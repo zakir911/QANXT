@@ -43,3 +43,4 @@ dump.rdb
 
 # Built test-lab bundles are produced by `pnpm --filter @qa-nxt/test-lab build`
 test-lab/*/dist/
+coverage/
