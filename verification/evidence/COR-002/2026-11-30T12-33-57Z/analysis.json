@@ -1,0 +1,14 @@
+{
+  "summary": "The step before this one made an API call that returned 500.",
+  "likelyCause": "GET /api/accounts/acc-1001/transactions → 500 in 6ms — the page had nothing to render, so the step that followed found nothing. The fault is in the application or a service it depends on, not in the test.",
+  "evidence": "GET /api/accounts/acc-1001/transactions → 500 in 6ms, made by step 3. Engine message: testId=\"transactions-table\" could not be used: No element matched testId=\"transactions-table\".",
+  "suggestedAction": "Take this request to the team that owns the endpoint. The failing assertion is the symptom; this call is the cause.",
+  "category": "applicationDefect",
+  "confidence": 90,
+  "isLikelyApplicationDefect": true,
+  "isHealable": false,
+  "producedByAi": false,
+  "provider": "local",
+  "model": "qanxt-rules-v1",
+  "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"2292edd3-4186-42bc-ad51-0068e463b161\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"31463f70-5e86-4bf3-8332-ae0f9818b672\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}, {\"id\": \"438aab0c-10cd-4204-b9ba-cefb2ba6d741\", \"kind\": \"ConsoleLog\", \"name\": \"execution.console.json\"}, {\"id\": \"59ee3771-7436-495b-9400-65f20f84cdf4\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"b63850bd-ba93-40af-a76b-2416eb339f3d\", \"kind\": \"Screenshot\", \"name\": \"step-4-failure.png\"}, {\"id\": \"d8a62d3b-c83e-466a-ba4f-e0b904fe0cdc\", \"kind\": \"Video\", \"name\": \"execution.webm\"}, {\"id\": \"e381fe43-266b-4142-b94b-ebee5af0b337\", \"kind\": \"AccessibilityTree\", \"name\": \"step-4-failure.a11y.json\"}, {\"id\": \"f17a0b6c-07f9-4bcb-a7d0-69a033d67ae3\", \"kind\": \"DomSnapshot\", \"name\": \"step-4-failure.html\"}], \"executionId\": \"b503a58c-41c7-485f-b463-3a52c05a0221\"}"
+}

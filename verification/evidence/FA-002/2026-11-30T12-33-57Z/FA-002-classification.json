@@ -1,0 +1,34 @@
+{
+  "case": "http-400",
+  "lab": "applicationError",
+  "accept": [
+    "applicationDefect"
+  ],
+  "actual": "applicationDefect",
+  "failure": {
+    "id": "22b81af8-413f-41cd-a718-fce8fdc0deb1",
+    "category": "applicationDefect",
+    "categoryConfidence": 85,
+    "rawMessage": "Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15075ms).",
+    "signature": "f1315db9ed8d99988e93c34c3a9ec1906dba76c3c419488d073c4208de01806f",
+    "isNewFailure": true,
+    "isRegression": false,
+    "occurrenceCount": 1,
+    "firstSeenAt": "2026-11-30T12:51:23.073834+00:00",
+    "lastSeenAt": "2026-11-30T12:51:23.073834+00:00",
+    "analysis": {
+      "summary": "The step failed because the API call it made was rejected with 400.",
+      "likelyCause": "GET /api/answer → 400 in 10ms — either the request the application sent was wrong, or the data the test used is not acceptable to this endpoint.",
+      "evidence": "GET /api/answer → 400 in 10ms. Engine message: Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15075ms).",
+      "suggestedAction": "Read the request in the network evidence. A 4xx here is usually the application sending something the service will not accept.",
+      "category": "applicationDefect",
+      "confidence": 85,
+      "isLikelyApplicationDefect": true,
+      "isHealable": false,
+      "producedByAi": false,
+      "provider": "local",
+      "model": "qanxt-rules-v1",
+      "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"0daeb17d-d3f9-4781-8f8d-e0fc11525e11\", \"kind\": \"DomSnapshot\", \"name\": \"step-3-failure.html\"}, {\"id\": \"29c889dc-2898-4503-9eab-c3cb626ead29\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}, {\"id\": \"4dc8f11a-984c-4c38-83da-e369f81a87ac\", \"kind\": \"Screenshot\", \"name\": \"step-3-failure.png\"}, {\"id\": \"71468bea-b25a-4a4e-a18e-e6c44e9a280c\", \"kind\": \"ConsoleLog\", \"name\": \"execution.console.json\"}, {\"id\": \"c5a53d2a-29e0-4819-a8c5-491dd90d2c20\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"d95df960-d74d-4b33-9bb9-6ce7e2db8739\", \"kind\": \"AccessibilityTree\", \"name\": \"step-3-failure.a11y.json\"}, {\"id\": \"e377d8ed-167f-439d-b0fb-0766d2d7a291\", \"kind\": \"Video\", \"name\": \"execution.webm\"}, {\"id\": \"eec0d42d-bb4b-41e5-b055-20b98b0912ec\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}], \"executionId\": \"da1f8698-df86-4e53-9937-d27145a9344d\"}"
+    }
+  }
+}

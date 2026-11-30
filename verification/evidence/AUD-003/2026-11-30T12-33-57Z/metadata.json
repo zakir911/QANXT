@@ -1,0 +1,34 @@
+{
+  "testId": "AUD-003",
+  "suite": "Isolation, audit and observability",
+  "runId": "2026-11-30T12-33-57Z",
+  "objective": "Changing a quality gate is recorded, because it changes what the platform will let through",
+  "preconditions": [
+    "a project exists"
+  ],
+  "input": "Create a gate rule, then read the trail filtered to gate changes",
+  "expected": "A qualityGateChanged record exists and names the rule",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "2 qualityGateChanged record(s); the new rule is named: true",
+  "metrics": {
+    "records": 2
+  },
+  "startedAt": "2026-11-30T13:08:22.043Z",
+  "durationMs": 25,
+  "build": {
+    "commit": "eb75cb7b",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "gate-audit.json",
+      "path": "evidence/AUD-003/2026-11-30T12-33-57Z/gate-audit.json",
+      "bytes": 401,
+      "sha256": "c6f20849f6225e6a780df63769648720f0077e320e9ddc7fab907ed6afd9a9b5"
+    }
+  ]
+}

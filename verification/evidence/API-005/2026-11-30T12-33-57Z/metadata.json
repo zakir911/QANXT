@@ -1,0 +1,38 @@
+{
+  "testId": "API-005",
+  "suite": "API testing",
+  "runId": "2026-11-30T12-33-57Z",
+  "objective": "A switched-on server fault fails the API test, with the response as evidence",
+  "preconditions": [
+    "FAULT_API_500 is enabled on the lab bank"
+  ],
+  "input": "A run of TC-0002 while the sign-in endpoint returns 500",
+  "expected": "A failed execution whose message names the 500 and whose evidence carries the application's own error body",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "run failed; message \"POST http://localhost:4300/api/session returned 500 Internal Server Error.\"; evidence body \"{\"error\":\"internal_error\",\"message\":\"The authentication service is unavailable.\"}\"",
+  "metrics": null,
+  "startedAt": "2026-11-30T12:59:57.080Z",
+  "durationMs": 2075,
+  "build": {
+    "commit": "eb75cb7b",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "execution.json",
+      "path": "evidence/API-005/2026-11-30T12-33-57Z/execution.json",
+      "bytes": 4123,
+      "sha256": "b7c210f4301629e3359222890c95c2fe5a2c68e300f0f72beaace55280ce8871"
+    },
+    {
+      "file": "network.json",
+      "path": "evidence/API-005/2026-11-30T12-33-57Z/network.json",
+      "bytes": 974,
+      "sha256": "a501ea8c44ca661d0058affc1084772013087351e7ac032d5265a20a6f700673"
+    }
+  ]
+}

@@ -1,0 +1,102 @@
+[
+  {
+    "route": "/dashboard",
+    "hasScreenshot": true
+  },
+  {
+    "route": "/login",
+    "hasScreenshot": true
+  },
+  {
+    "route": "/accounts",
+    "hasScreenshot": true
+  },
+  {
+    "route": "/accounts/acc-1001",
+    "hasScreenshot": true
+  },
+  {
+    "route": "/accounts/acc-1002",
+    "hasScreenshot": true
+  },
+  {
+    "route": "/accounts/acc-1003",
+    "hasScreenshot": true
+  },
+  {
+    "route": "/api/dashboard/acc-1001",
+    "hasScreenshot": true
+  },
+  {
+    "route": "/api/dashboard/acc-1002",
+    "hasScreenshot": true
+  },
+  {
+    "route": "/api/dashboard/acc-1003",
+    "hasScreenshot": true
+  },
+  {
+    "route": "/beneficiaries",
+    "hasScreenshot": true
+  },
+  {
+    "route": "/payments",
+    "hasScreenshot": true
+  },
+  {
+    "route": "/profile",
+    "hasScreenshot": true
+  },
+  {
+    "route": "/statements",
+    "hasScreenshot": true
+  },
+  {
+    "route": "/transactions",
+    "hasScreenshot": true
+  },
+  {
+    "route": "/api/accounts/acc-1001",
+    "hasScreenshot": true
+  },
+  {
+    "route": "/api/accounts/acc-1001/transactions/txn-1001-119",
+    "hasScreenshot": true
+  },
+  {
+    "route": "/api/accounts/acc-1001/transactions/txn-1001-120",
+    "hasScreenshot": true
+  },
+  {
+    "route": "/api/accounts/acc-1002",
+    "hasScreenshot": true
+  },
+  {
+    "route": "/api/accounts/acc-1003",
+    "hasScreenshot": true
+  },
+  {
+    "route": "/api/beneficiaries/ben-01",
+    "hasScreenshot": true
+  },
+  {
+    "route": "/api/beneficiaries/ben-02",
+    "hasScreenshot": true
+  },
+  {
+    "route": "/api/beneficiaries/ben-03",
+    "hasScreenshot": true
+  },
+  {
+    "route": "/api/transactions/txn-1001-120",
+    "hasScreenshot": true
+  },
+  {
+    "route": "/api/transactions/txn-1002-120",
+    "hasScreenshot": true
+  },
+  {
+    "route": "/api/transactions/txn-1003-120",
+    "hasScreenshot": true
+  }
+]

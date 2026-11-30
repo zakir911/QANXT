@@ -1,0 +1,44 @@
+{
+  "testId": "AQP-020",
+  "suite": "Autonomous policy",
+  "runId": "2026-11-30T12-33-57Z",
+  "objective": "Answering a question releases the pass",
+  "preconditions": [
+    "the pass is parked on one unanswered question"
+  ],
+  "input": "a granted approval with a reason",
+  "expected": "The pass resumes on its own and performs the action it asked about",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "answer 200, run awaitingApproval awaitingApproval, scan queued: true",
+  "metrics": null,
+  "startedAt": "2026-11-30T13:14:59.171Z",
+  "durationMs": 6080,
+  "build": {
+    "commit": "eb75cb7b",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "answer.json",
+      "path": "evidence/AQP-020/2026-11-30T12-33-57Z/answer.json",
+      "bytes": 780,
+      "sha256": "ec1dbdc2ea7919b86379be704706d133da8d9a2ed1b2cd334a239bf861d873e2"
+    },
+    {
+      "file": "released.json",
+      "path": "evidence/AQP-020/2026-11-30T12-33-57Z/released.json",
+      "bytes": 797,
+      "sha256": "3999deef63ca10366e2a4e524d2661226cefdc869a4312974ad67c9200fc7453"
+    },
+    {
+      "file": "after-decisions.json",
+      "path": "evidence/AQP-020/2026-11-30T12-33-57Z/after-decisions.json",
+      "bytes": 10341,
+      "sha256": "2b3114485a47987765ad1deae89a7ebee2a8b2f8b8c0095869d60aacf174e59c"
+    }
+  ]
+}

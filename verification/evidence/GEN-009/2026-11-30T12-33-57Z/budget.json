@@ -1,0 +1,17 @@
+{
+  "testSuiteId": "9a0d627e-898b-4f9f-84e5-d939ce372972",
+  "testSuiteName": "Budget of two",
+  "casesCreated": 2,
+  "stepsCreated": 4,
+  "planSummary": "Generated 68 scenarios covering \"Customer can use every page of the bank.\" using QA NXT's built-in rules (no model provider configured). Scoped to 11 of 25 discovered page(s) whose route or title carries a term from the requirement (bank): /dashboard, /login, /transactions, /accounts/acc-1003, /accounts/acc-1002, /accounts/acc-1001, /payments, /accounts, /profile, /beneficiaries, …. The other 14 page(s) were not tested for this requirement. Matching is on words, not meaning — this planner has no model — so a requirement phrased in language the application does not use will scope wrongly, and the terms above are there to be checked.",
+  "provider": "local",
+  "model": "qanxt-rules-v1",
+  "isLocalProvider": true,
+  "aiRequestId": "4bdc5960-ea0a-4bbf-8f2b-0bebfe4ca081",
+  "promptTokens": 0,
+  "completionTokens": 0,
+  "estimatedCostUsd": 0,
+  "warnings": [
+    "The plan proposed 68 scenarios; 66 were dropped to stay within the requested limit of 2. Raise or clear the limit to keep them."
+  ]
+}

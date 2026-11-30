@@ -1,0 +1,178 @@
+{
+  "discovery": {
+    "status": "completed",
+    "pages": 5
+  },
+  "items": [
+    {
+      "kind": "page",
+      "id": "5ce0cd86-65a3-4542-8aaf-06218a340632",
+      "identifier": "/",
+      "httpMethod": "GET",
+      "requiresAuthentication": false,
+      "changesState": false,
+      "acceptsInput": false,
+      "acceptsFileUpload": false,
+      "carriesObjectIdentifier": false,
+      "carriesUrlParameter": false,
+      "parameters": [],
+      "relevantChecks": [
+        "passive.cookies",
+        "passive.headers",
+        "passive.pii-in-url",
+        "passive.sensitive-data",
+        "xss.dom"
+      ],
+      "why": "a page discovery reached"
+    },
+    {
+      "kind": "page",
+      "id": "03926557-81ec-4d23-9553-a022954e8837",
+      "identifier": "/api/data",
+      "httpMethod": "GET",
+      "requiresAuthentication": false,
+      "changesState": false,
+      "acceptsInput": false,
+      "acceptsFileUpload": false,
+      "carriesObjectIdentifier": false,
+      "carriesUrlParameter": false,
+      "parameters": [],
+      "relevantChecks": [
+        "passive.cookies",
+        "passive.headers",
+        "passive.pii-in-url",
+        "passive.sensitive-data",
+        "xss.dom"
+      ],
+      "why": "a page discovery reached"
+    },
+    {
+      "kind": "page",
+      "id": "3b57b4fb-62e5-47c1-9b42-05aa97fa0fe8",
+      "identifier": "/strict",
+      "httpMethod": "GET",
+      "requiresAuthentication": false,
+      "changesState": false,
+      "acceptsInput": false,
+      "acceptsFileUpload": false,
+      "carriesObjectIdentifier": false,
+      "carriesUrlParameter": false,
+      "parameters": [],
+      "relevantChecks": [
+        "passive.cookies",
+        "passive.headers",
+        "passive.pii-in-url",
+        "passive.sensitive-data",
+        "xss.dom"
+      ],
+      "why": "a page discovery reached"
+    },
+    {
+      "kind": "page",
+      "id": "939f8fbf-2459-4929-a9be-43ad9e395142",
+      "identifier": "/api/public",
+      "httpMethod": "GET",
+      "requiresAuthentication": false,
+      "changesState": false,
+      "acceptsInput": false,
+      "acceptsFileUpload": false,
+      "carriesObjectIdentifier": false,
+      "carriesUrlParameter": false,
+      "parameters": [],
+      "relevantChecks": [
+        "passive.cookies",
+        "passive.headers",
+        "passive.pii-in-url",
+        "passive.sensitive-data",
+        "xss.dom"
+      ],
+      "why": "a page discovery reached"
+    },
+    {
+      "kind": "page",
+      "id": "f4fa643d-9871-4501-8007-a12a270af7bb",
+      "identifier": "/weak",
+      "httpMethod": "GET",
+      "requiresAuthentication": false,
+      "changesState": false,
+      "acceptsInput": false,
+      "acceptsFileUpload": false,
+      "carriesObjectIdentifier": false,
+      "carriesUrlParameter": false,
+      "parameters": [],
+      "relevantChecks": [
+        "passive.cookies",
+        "passive.headers",
+        "passive.pii-in-url",
+        "passive.sensitive-data",
+        "xss.dom"
+      ],
+      "why": "a page discovery reached"
+    },
+    {
+      "kind": "endpoint",
+      "id": "bdcb6dcd-f7f5-4560-9b97-da16f67752f3",
+      "identifier": "http://127.0.0.1:4406/api/data",
+      "httpMethod": "GET",
+      "requiresAuthentication": true,
+      "changesState": false,
+      "acceptsInput": false,
+      "acceptsFileUpload": false,
+      "carriesObjectIdentifier": false,
+      "carriesUrlParameter": false,
+      "parameters": [],
+      "relevantChecks": [
+        "api.excessive-data",
+        "authz.missing",
+        "authz.token",
+        "authz.vertical",
+        "passive.cors",
+        "passive.sensitive-data"
+      ],
+      "why": "an API call discovery observed (GET); it needs a session",
+      "witnessIdentifier": "http://127.0.0.1:4406/api/data",
+      "sampleIdentifier": "http://127.0.0.1:4406/api/data"
+    },
+    {
+      "kind": "endpoint",
+      "id": "bdf92d08-9c32-4139-b600-f89b48943956",
+      "identifier": "http://127.0.0.1:4406/api/public",
+      "httpMethod": "GET",
+      "requiresAuthentication": true,
+      "changesState": false,
+      "acceptsInput": false,
+      "acceptsFileUpload": false,
+      "carriesObjectIdentifier": false,
+      "carriesUrlParameter": false,
+      "parameters": [],
+      "relevantChecks": [
+        "api.excessive-data",
+        "authz.missing",
+        "authz.token",
+        "authz.vertical",
+        "passive.cors",
+        "passive.sensitive-data"
+      ],
+      "why": "an API call discovery observed (GET); it needs a session",
+      "witnessIdentifier": "http://127.0.0.1:4406/api/public",
+      "sampleIdentifier": "http://127.0.0.1:4406/api/public"
+    }
+  ],
+  "caveats": [
+    "This is what discovery walked, not the application. Anything a crawl did not reach is absent from this surface and is untested rather than safe.",
+    "No authentication surface was recognised, so the authentication and session checks are not implied by anything here.",
+    "DOM-based XSS is decided in a browser rather than from a response, so it executes only where a scan has one. A scan that could not start a browser reports it untested rather than clean."
+  ],
+  "implied": [
+    "api.excessive-data",
+    "authz.missing",
+    "authz.token",
+    "authz.vertical",
+    "passive.cookies",
+    "passive.cors",
+    "passive.headers",
+    "passive.pii-in-url",
+    "passive.sensitive-data",
+    "xss.dom"
+  ]
+}

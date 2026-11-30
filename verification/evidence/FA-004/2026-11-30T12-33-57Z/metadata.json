@@ -1,0 +1,34 @@
+{
+  "testId": "FA-004",
+  "suite": "Failure analysis",
+  "runId": "2026-11-30T12-33-57Z",
+  "objective": "A http 403 failure is classified as authenticationIssue",
+  "preconditions": [
+    "the http-403 case failed"
+  ],
+  "input": "The failure category the platform assigned to /case/http-403",
+  "expected": "One of: authenticationIssue — the lab calls this authorizationFailure",
+  "severity": "medium",
+  "result": "PASS",
+  "detail": "classified \"authenticationIssue\" at 85% confidence; the lab expects authorizationFailure (accepting authenticationIssue)",
+  "metrics": {
+    "correct": 1
+  },
+  "startedAt": "2026-11-30T12:54:12.363Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "eb75cb7b",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "FA-004-classification.json",
+      "path": "evidence/FA-004/2026-11-30T12-33-57Z/FA-004-classification.json",
+      "bytes": 2379,
+      "sha256": "315105cfea3c85bd3b2dbc642c9ff799c2b1dcf7f01ad6a445593ed8e2f5f962"
+    }
+  ]
+}

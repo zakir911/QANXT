@@ -1,0 +1,34 @@
+{
+  "case": "connection-reset",
+  "lab": "networkError",
+  "accept": [
+    "networkIssue"
+  ],
+  "actual": "networkIssue",
+  "failure": {
+    "id": "b7907141-7459-469e-8b2d-0a163010c606",
+    "category": "networkIssue",
+    "categoryConfidence": 90,
+    "rawMessage": "Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15047ms).",
+    "signature": "2d9ef9b5254422736dddcdeaf91c5c0922d91f484fe330ced72e9a7e4fafc3c1",
+    "isNewFailure": true,
+    "isRegression": false,
+    "occurrenceCount": 1,
+    "firstSeenAt": "2026-11-30T12:53:17.912687+00:00",
+    "lastSeenAt": "2026-11-30T12:53:17.912688+00:00",
+    "analysis": {
+      "summary": "The step failed because the API call it made never completed.",
+      "likelyCause": "GET /api/answer did not complete (net::ERR_EMPTY_RESPONSE) — the request did not reach the service, or the service did not answer.",
+      "evidence": "GET /api/answer did not complete (net::ERR_EMPTY_RESPONSE). Engine message: Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15047ms).",
+      "suggestedAction": "Confirm the service is running and reachable from the worker, then re-run.",
+      "category": "networkIssue",
+      "confidence": 90,
+      "isLikelyApplicationDefect": false,
+      "isHealable": false,
+      "producedByAi": false,
+      "provider": "local",
+      "model": "qanxt-rules-v1",
+      "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"10905bcb-b0e7-4978-a17e-37c1d5bf9bd4\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}, {\"id\": \"2cebc8e8-a4cf-498d-b39b-14863d7d7ae2\", \"kind\": \"Screenshot\", \"name\": \"step-3-failure.png\"}, {\"id\": \"3db1a0e1-bb1e-482c-8e27-3f1c0458fc47\", \"kind\": \"AccessibilityTree\", \"name\": \"step-3-failure.a11y.json\"}, {\"id\": \"471252fd-e809-418c-8e02-d2457aa92260\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"706aa4f4-d3ef-4c98-87cf-6d3de8d15139\", \"kind\": \"DomSnapshot\", \"name\": \"step-3-failure.html\"}, {\"id\": \"9b912bae-11b2-4fa2-be76-255645ab6152\", \"kind\": \"Video\", \"name\": \"execution.webm\"}, {\"id\": \"bbc9e082-d366-4ba6-8e0a-1b1f76c25ebb\", \"kind\": \"ConsoleLog\", \"name\": \"execution.console.json\"}, {\"id\": \"ee01385f-62d1-4744-ace3-9e23eb3716ca\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}], \"executionId\": \"37bdced8-d372-4b9a-ad3c-16acd84aef2d\"}"
+    }
+  }
+}

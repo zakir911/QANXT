@@ -1,0 +1,34 @@
+{
+  "testId": "FA-008",
+  "suite": "Failure analysis",
+  "runId": "2026-11-30T12-33-57Z",
+  "objective": "A connection reset failure is classified as networkIssue",
+  "preconditions": [
+    "the connection-reset case failed"
+  ],
+  "input": "The failure category the platform assigned to /case/connection-reset",
+  "expected": "One of: networkIssue — the lab calls this networkError",
+  "severity": "medium",
+  "result": "PASS",
+  "detail": "classified \"networkIssue\" at 90% confidence; the lab expects networkError (accepting networkIssue)",
+  "metrics": {
+    "correct": 1
+  },
+  "startedAt": "2026-11-30T12:54:12.367Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "eb75cb7b",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "FA-008-classification.json",
+      "path": "evidence/FA-008/2026-11-30T12-33-57Z/FA-008-classification.json",
+      "bytes": 2386,
+      "sha256": "49a2b43e749bfa5b37d08fcb9ecc901afd5a1348409b92aff4b0b10c502d88cd"
+    }
+  ]
+}

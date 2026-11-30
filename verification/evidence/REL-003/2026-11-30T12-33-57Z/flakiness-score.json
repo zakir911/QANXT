@@ -1,0 +1,31 @@
+{
+  "summary": {
+    "id": "c6a5ba9f-108c-403c-a463-c0e6567e1eb4",
+    "reference": "TC-0001",
+    "name": "The intermittently slow case",
+    "objective": "Reproduce the recorded journey: The intermittently slow case.",
+    "kind": "ui",
+    "priority": "medium",
+    "risk": "medium",
+    "tags": "recorded",
+    "source": "recordedJourney",
+    "isEnabled": true,
+    "version": 1,
+    "testSuiteId": "13bbea86-3fa0-4a1e-a35f-9b63d3b092f0",
+    "suiteName": "QA NXT Failure Lab — recorded",
+    "executionCount": 20,
+    "passCount": 11,
+    "failCount": 9,
+    "healCount": 0,
+    "flakinessScore": 78,
+    "lastExecutedAt": "2026-11-30T13:11:07.685+00:00",
+    "lastStatus": "passed",
+    "averageDurationMs": 1520,
+    "stepCount": 3,
+    "isAiGenerated": false
+  },
+  "observedPassed": 11,
+  "testCase": {
+    "name": "The intermittently slow case"
+  }
+}

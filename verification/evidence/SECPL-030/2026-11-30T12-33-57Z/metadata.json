@@ -1,0 +1,35 @@
+{
+  "testId": "SECPL-030",
+  "suite": "Security scopes, scans and findings",
+  "runId": "2026-11-30T12-33-57Z",
+  "objective": "The main dashboard carries security, and names what has never been scanned",
+  "preconditions": [
+    "a project with scanned and unscanned applications"
+  ],
+  "input": "GET the dashboard for this project",
+  "expected": "A security section is always present, counting open findings and — the number usually missing — applications nobody has scanned. A project with findings and full coverage and one with the same findings and two unscanned applications are in very different states, and they render identically without it",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "1 open, 0 critical, 1 never scanned, 0 not authorized",
+  "metrics": {
+    "neverScanned": 1,
+    "open": 1
+  },
+  "startedAt": "2026-11-30T13:09:16.725Z",
+  "durationMs": 171,
+  "build": {
+    "commit": "eb75cb7b",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "dashboard.json",
+      "path": "evidence/SECPL-030/2026-11-30T12-33-57Z/dashboard.json",
+      "bytes": 379,
+      "sha256": "640b52803307f2a2894c7965787e1065b0f70f1559d0f5803e4a58e401b33da0"
+    }
+  ]
+}

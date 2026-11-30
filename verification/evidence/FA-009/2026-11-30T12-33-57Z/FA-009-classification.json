@@ -1,0 +1,34 @@
+{
+  "case": "js-error",
+  "lab": "javascriptError",
+  "accept": [
+    "applicationDefect"
+  ],
+  "actual": "applicationDefect",
+  "failure": {
+    "id": "9b8e1375-94ed-4b23-aa88-bc94168fad45",
+    "category": "applicationDefect",
+    "categoryConfidence": 70,
+    "rawMessage": "Expected the element to contain \"OK 42\" but it read \"calculating…\" (waited 15083ms).",
+    "signature": "76e7a5886ebe40d6736982f855a0d4f55304550bea341999d0839569f4b8456d",
+    "isNewFailure": true,
+    "isRegression": false,
+    "occurrenceCount": 1,
+    "firstSeenAt": "2026-11-30T12:53:36.059493+00:00",
+    "lastSeenAt": "2026-11-30T12:53:36.059494+00:00",
+    "analysis": {
+      "summary": "An assertion failed on outcome reads \"OK 42\".",
+      "likelyCause": "The application produced a different value from the one the test expects. Either the application's behaviour changed, or the expectation is out of date.",
+      "evidence": "Expected the element to contain \"OK 42\" but it read \"calculating…\" (waited 15083ms).",
+      "suggestedAction": "Compare the expected and actual values in the failure message. If the application's new value is correct, update the expectation deliberately — never silently.",
+      "category": "applicationDefect",
+      "confidence": 70,
+      "isLikelyApplicationDefect": true,
+      "isHealable": false,
+      "producedByAi": false,
+      "provider": "local",
+      "model": "qanxt-rules-v1",
+      "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"350a2c44-89ea-4f88-848d-96db24cbcba8\", \"kind\": \"AccessibilityTree\", \"name\": \"step-3-failure.a11y.json\"}, {\"id\": \"3c21ee29-5b51-4c9d-af4b-3df2db45ee7f\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"5ca6fbee-10db-4043-841e-b880f3d3c959\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}, {\"id\": \"687ea8e4-55c3-48de-8fcb-9a2f21dea956\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"ab699fd2-2345-459b-bcfd-19e921dd6c40\", \"kind\": \"Screenshot\", \"name\": \"step-3-failure.png\"}, {\"id\": \"c4c6a8c4-0b33-40bb-bde2-44ba271ed2aa\", \"kind\": \"Video\", \"name\": \"execution.webm\"}, {\"id\": \"e91f4f2d-7c58-4530-a816-8e49c779fdde\", \"kind\": \"DomSnapshot\", \"name\": \"step-3-failure.html\"}, {\"id\": \"f0273ade-07a9-4075-85cd-8820d332913f\", \"kind\": \"ConsoleLog\", \"name\": \"execution.console.json\"}], \"executionId\": \"8fb89430-068f-4510-be5e-13f39e4e1b9a\"}"
+    }
+  }
+}

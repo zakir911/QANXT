@@ -1,0 +1,38 @@
+{
+  "timings": [
+    {
+      "attempt": 1,
+      "wallClockMs": 212,
+      "ok": true,
+      "status": 200,
+      "cases": 5,
+      "provider": "local/qanxt-rules-v1",
+      "isLocalProvider": true
+    },
+    {
+      "attempt": 2,
+      "wallClockMs": 66,
+      "ok": true,
+      "status": 200,
+      "cases": 5,
+      "provider": "local/qanxt-rules-v1",
+      "isLocalProvider": true
+    },
+    {
+      "attempt": 3,
+      "wallClockMs": 64,
+      "ok": true,
+      "status": 200,
+      "cases": 5,
+      "provider": "local/qanxt-rules-v1",
+      "isLocalProvider": true
+    }
+  ],
+  "stats": {
+    "runs": 3,
+    "min": 64,
+    "median": 66,
+    "p95": 212,
+    "max": 212
+  }
+}

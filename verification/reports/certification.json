@@ -1,26 +1,27 @@
 {
-  "runId": "2026-09-29T01-51-22Z",
-  "status": "CERTIFIED",
-  "generatedAt": "2026-09-29T02:32:49.956Z",
+  "runId": "2026-11-30T12-33-57Z",
+  "status": "NOT CERTIFIED",
+  "generatedAt": "2026-11-30T13:24:32.070Z",
   "build": {
-    "commit": "fb13a5e",
+    "commit": "eb75cb7b",
     "branch": "claude/blissful-pasteur-qtbzbs",
     "dirty": false
   },
   "answers": [
     {
       "question": "Can QA NXT discover a real web application?",
-      "answer": "YES",
+      "answer": "NO",
       "passed": [
         "DISC-001",
         "DISC-002",
-        "DISC-003",
         "DISC-004",
         "DISC-011",
         "DISC-012",
         "DISC-015"
       ],
-      "failed": [],
+      "failed": [
+        "DISC-003"
+      ],
       "notVerified": [],
       "missing": []
     },
@@ -157,15 +158,16 @@
     },
     {
       "question": "Can it produce physical evidence?",
-      "answer": "YES",
+      "answer": "NO",
       "passed": [
         "EXEC-012",
-        "EXEC-013",
         "EXEC-014",
         "DET-002",
         "DISC-014"
       ],
-      "failed": [],
+      "failed": [
+        "EXEC-013"
+      ],
       "notVerified": [],
       "missing": []
     }
@@ -175,7 +177,7 @@
     "incorrectHeals": 0,
     "confidenceMargin": 16,
     "pageRecall": 1,
-    "pagePrecision": 1,
+    "pagePrecision": 0.6429,
     "classificationAccuracy": 1
   }
 }

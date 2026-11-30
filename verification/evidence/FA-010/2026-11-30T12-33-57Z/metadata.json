@@ -1,0 +1,34 @@
+{
+  "testId": "FA-010",
+  "suite": "Failure analysis",
+  "runId": "2026-11-30T12-33-57Z",
+  "objective": "A wrong value failure is classified as applicationDefect or dataIssue",
+  "preconditions": [
+    "the wrong-value case failed"
+  ],
+  "input": "The failure category the platform assigned to /case/wrong-value",
+  "expected": "One of: applicationDefect, dataIssue — the lab calls this assertionFailed",
+  "severity": "medium",
+  "result": "PASS",
+  "detail": "classified \"applicationDefect\" at 70% confidence; the lab expects assertionFailed (accepting applicationDefect or dataIssue)",
+  "metrics": {
+    "correct": 1
+  },
+  "startedAt": "2026-11-30T12:54:12.367Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "eb75cb7b",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "FA-010-classification.json",
+      "path": "evidence/FA-010/2026-11-30T12-33-57Z/FA-010-classification.json",
+      "bytes": 2318,
+      "sha256": "5900358d341db495388d66bffa28a7db45206edc9aa9478c44c9fda220c01653"
+    }
+  ]
+}

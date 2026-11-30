@@ -1,0 +1,24 @@
+{
+  "status": "completed",
+  "routes": [
+    "/",
+    "/dialog",
+    "/feed",
+    "/late",
+    "/shuffle",
+    "/widgets",
+    "/api/feed/:id",
+    "/api/feed/:id",
+    "/api/feed/:id"
+  ],
+  "expected": 6,
+  "actual": 7,
+  "found": 6,
+  "missing": [],
+  "extra": [
+    "/api/feed/:id"
+  ],
+  "recall": 1,
+  "precision": 0.8571,
+  "generatedIdLocators": []
+}

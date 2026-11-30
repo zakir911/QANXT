@@ -1,0 +1,38 @@
+{
+  "testId": "AQI-058",
+  "suite": "Autonomous intelligence",
+  "runId": "2026-11-30T12-33-57Z",
+  "objective": "A pass checks whether the tests it wrote already existed",
+  "preconditions": [
+    "a pass has run end to end over an application"
+  ],
+  "input": "agent run f059277b-2f95-49a5-b70f-79218c9180e5",
+  "expected": "A decision records the comparison of new tests against existing ones",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "No duplication check was possible for 10 new test(s).",
+  "metrics": null,
+  "startedAt": "2026-11-30T13:24:31.109Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "eb75cb7b",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "decisions.json",
+      "path": "evidence/AQI-058/2026-11-30T12-33-57Z/decisions.json",
+      "bytes": 17465,
+      "sha256": "b29258d7b682a28a9653a511fae13a2dd4b23459f19a1373f681e0f13fb21c0d"
+    },
+    {
+      "file": "findings.json",
+      "path": "evidence/AQI-058/2026-11-30T12-33-57Z/findings.json",
+      "bytes": 24018,
+      "sha256": "0d19058705cdc3d7658c8992c23b27aa7276b73629ca6f72dc0f779966ce99f8"
+    }
+  ]
+}

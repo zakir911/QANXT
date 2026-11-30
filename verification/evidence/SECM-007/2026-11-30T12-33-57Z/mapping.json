@@ -1,0 +1,12 @@
+{
+  "expected": {
+    "id": "VULN_NO_LOCKOUT",
+    "type": "NoAccountLockout",
+    "endpoint": "POST /api/session",
+    "severity": "medium",
+    "cwe": "CWE-307",
+    "owaspWeb": "A07:2021",
+    "detectBy": "Repeated failed sign-ins are never throttled."
+  },
+  "got": null
+}

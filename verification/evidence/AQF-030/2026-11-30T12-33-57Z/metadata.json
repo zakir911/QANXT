@@ -1,0 +1,32 @@
+{
+  "testId": "AQF-030",
+  "suite": "Autonomous fault handling",
+  "runId": "2026-11-30T12-33-57Z",
+  "objective": "No pass under fault conditions recorded a decision without evidence",
+  "preconditions": [
+    "passes have run against deliberately broken applications"
+  ],
+  "input": "the recorded passes",
+  "expected": "The evidence rule holds when things are going wrong",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "0 of 32 without evidence",
+  "metrics": null,
+  "startedAt": "2026-11-30T13:21:56.677Z",
+  "durationMs": 1,
+  "build": {
+    "commit": "eb75cb7b",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "decisions.json",
+      "path": "evidence/AQF-030/2026-11-30T12-33-57Z/decisions.json",
+      "bytes": 17509,
+      "sha256": "ed6edb920ec06ff1f5b0145dd7ef66fcea36172b1b37097bbf33c367b80f08e6"
+    }
+  ]
+}

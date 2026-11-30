@@ -1,0 +1,29 @@
+{
+  "before": {
+    "summary": "The step failed because the API call it made was refused with 401.",
+    "likelyCause": "GET /api/accounts → 401 in 6ms — the session was not accepted, or the account lacks a permission this endpoint requires.",
+    "evidence": "GET /api/accounts → 401 in 6ms. Engine message: GET http://localhost:4300/api/accounts returned 401 Unauthorized.",
+    "suggestedAction": "Check the test account's permissions and this environment's session lifetime.",
+    "category": "authenticationIssue",
+    "confidence": 90,
+    "isLikelyApplicationDefect": false,
+    "isHealable": false,
+    "producedByAi": false,
+    "provider": "local",
+    "model": "qanxt-rules-v1",
+    "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"2478178c-aa09-4e12-8dd0-e25777416580\", \"kind\": \"Other\", \"name\": \"step-1-request.http.json\"}, {\"id\": \"cd8fd31d-5445-4ea3-85c9-abd40c55346e\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"d9efb753-067c-47a9-ad17-8fba3e6f23b4\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}], \"executionId\": \"d7885d3f-7eec-420d-8f8f-440b0ed5d1db\"}"
+  },
+  "after": {
+    "summary": "The step failed because the API call it made was refused with 401.",
+    "likelyCause": "GET /api/accounts → 401 in 6ms — the session was not accepted, or the account lacks a permission this endpoint requires.",
+    "evidence": "GET /api/accounts → 401 in 6ms. Engine message: GET http://localhost:4300/api/accounts returned 401 Unauthorized.",
+    "suggestedAction": "Check the test account's permissions and this environment's session lifetime.",
+    "category": "authenticationIssue",
+    "confidence": 90,
+    "isLikelyApplicationDefect": false,
+    "isHealable": false,
+    "producedByAi": false,
+    "provider": "local",
+    "model": "qanxt-rules-v1"
+  }
+}

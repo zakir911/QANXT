@@ -1,0 +1,32 @@
+{
+  "testId": "SECPL-018",
+  "suite": "Security scopes, scans and findings",
+  "runId": "2026-11-30T12-33-57Z",
+  "objective": "A scan that covered materially less than the one before it is flagged as not comparable",
+  "preconditions": [
+    "the application with several scans"
+  ],
+  "input": "A scan executing one of five checks, then the trend",
+  "expected": "That point reports comparableToPrevious false with the reason. A drop in findings after a narrowed scan is not an improvement, and a trend line that slopes down anyway is the most dangerous chart a security tool can produce",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "This scan executed 1 check(s) against the previous scan's 5. A drop in findings cannot be read as an improvement.",
+  "metrics": null,
+  "startedAt": "2026-11-30T13:09:20.439Z",
+  "durationMs": 22,
+  "build": {
+    "commit": "eb75cb7b",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "trend.json",
+      "path": "evidence/SECPL-018/2026-11-30T12-33-57Z/trend.json",
+      "bytes": 3568,
+      "sha256": "4a8735cd668479e7f689a58a2b0048579b474b440eb003a14ad5c9f7f7f8e13c"
+    }
+  ]
+}

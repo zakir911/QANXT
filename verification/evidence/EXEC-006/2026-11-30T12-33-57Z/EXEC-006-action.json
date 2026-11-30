@@ -1,0 +1,61 @@
+{
+  "action": {
+    "id": "38b627cb-4fd7-40c7-9ef5-8b57c5f44802",
+    "order": 9,
+    "action": "select",
+    "description": "Choose \"Salary\" in filter-category",
+    "status": "passed",
+    "startedAt": "2026-11-30T12:43:59.923+00:00",
+    "durationMs": 31,
+    "url": "http://localhost:4300/transactions",
+    "maskedValue": "Salary",
+    "wasHealed": false,
+    "locatorUsed": {
+      "strategy": "testId",
+      "value": "filter-category",
+      "exact": false,
+      "fallbacks": []
+    },
+    "locatorDescription": "testId=\"filter-category\""
+  },
+  "allOfThisType": [
+    {
+      "id": "38b627cb-4fd7-40c7-9ef5-8b57c5f44802",
+      "order": 9,
+      "action": "select",
+      "description": "Choose \"Salary\" in filter-category",
+      "status": "passed",
+      "startedAt": "2026-11-30T12:43:59.923+00:00",
+      "durationMs": 31,
+      "url": "http://localhost:4300/transactions",
+      "maskedValue": "Salary",
+      "wasHealed": false,
+      "locatorUsed": {
+        "strategy": "testId",
+        "value": "filter-category",
+        "exact": false,
+        "fallbacks": []
+      },
+      "locatorDescription": "testId=\"filter-category\""
+    },
+    {
+      "id": "91ab7914-0b21-4705-b4a2-abd77e75490a",
+      "order": 15,
+      "action": "select",
+      "description": "Choose \"acc-1001\" in statement-account",
+      "status": "passed",
+      "startedAt": "2026-11-30T12:44:00.696+00:00",
+      "durationMs": 25,
+      "url": "http://localhost:4300/statements",
+      "maskedValue": "acc-1001",
+      "wasHealed": false,
+      "locatorUsed": {
+        "strategy": "testId",
+        "value": "statement-account",
+        "exact": false,
+        "fallbacks": []
+      },
+      "locatorDescription": "testId=\"statement-account\""
+    }
+  ]
+}

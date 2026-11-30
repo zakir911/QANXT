@@ -1,0 +1,34 @@
+{
+  "case": "http-403",
+  "lab": "authorizationFailure",
+  "accept": [
+    "authenticationIssue"
+  ],
+  "actual": "authenticationIssue",
+  "failure": {
+    "id": "2dd4f070-136f-4b8b-8f5b-babee9123672",
+    "category": "authenticationIssue",
+    "categoryConfidence": 85,
+    "rawMessage": "Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15049ms).",
+    "signature": "c20fcd2f70599f2235ff2d6f4a48d1cd304f85b07d077c443ca9156436279154",
+    "isNewFailure": true,
+    "isRegression": false,
+    "occurrenceCount": 1,
+    "firstSeenAt": "2026-11-30T12:52:00.898091+00:00",
+    "lastSeenAt": "2026-11-30T12:52:00.898091+00:00",
+    "analysis": {
+      "summary": "The step before this one made an API call that was refused with 403.",
+      "likelyCause": "GET /api/answer → 403 in 8ms — the session was not accepted, so the page had nothing to render.",
+      "evidence": "GET /api/answer → 403 in 8ms, made by step 2. Engine message: Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15049ms).",
+      "suggestedAction": "Check the test account's permissions and this environment's session lifetime.",
+      "category": "authenticationIssue",
+      "confidence": 85,
+      "isLikelyApplicationDefect": false,
+      "isHealable": false,
+      "producedByAi": false,
+      "provider": "local",
+      "model": "qanxt-rules-v1",
+      "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"0c68f3af-2179-4e26-b274-899cf1f86800\", \"kind\": \"Screenshot\", \"name\": \"step-3-failure.png\"}, {\"id\": \"59ac137e-852d-4f90-84c9-2abd0f460838\", \"kind\": \"Video\", \"name\": \"execution.webm\"}, {\"id\": \"5bfbbfdb-1e76-45fa-886d-883da1be7335\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"6d4ac569-ec72-4897-b66b-e81d5714906d\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"83d6c53c-182f-4e9e-9696-fdd0b11ee712\", \"kind\": \"DomSnapshot\", \"name\": \"step-3-failure.html\"}, {\"id\": \"ab63164b-4e1a-4a62-a77e-f3e107b28b73\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}, {\"id\": \"c31afc4e-71e1-47bc-b180-f8f5f1810abd\", \"kind\": \"ConsoleLog\", \"name\": \"execution.console.json\"}, {\"id\": \"d863574c-a1c6-4a9b-8d43-d04e99615be5\", \"kind\": \"AccessibilityTree\", \"name\": \"step-3-failure.a11y.json\"}], \"executionId\": \"b28db12b-010b-42c1-8ec4-08fdadd1b364\"}"
+    }
+  }
+}

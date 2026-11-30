@@ -1,0 +1,72 @@
+{
+  "holds": {
+    "status": "passed",
+    "assertion": {
+      "id": "032e90dd-78d0-49bf-935d-348296e9f80f",
+      "order": 5,
+      "action": "assertVisible",
+      "description": "total-balance is visible",
+      "status": "passed",
+      "startedAt": "2026-11-30T12:44:29.451+00:00",
+      "durationMs": 59,
+      "url": "http://localhost:4300/dashboard",
+      "wasHealed": false,
+      "locatorUsed": {
+        "strategy": "testId",
+        "value": "total-balance",
+        "exact": false,
+        "fallbacks": []
+      },
+      "locatorDescription": "testId=\"total-balance\""
+    }
+  },
+  "breaks": {
+    "status": "failed",
+    "assertion": {
+      "id": "2875f356-9b54-4ddf-823b-53534881b4b9",
+      "order": 5,
+      "action": "assertVisible",
+      "description": "no-such-element-anywhere is visible",
+      "status": "failed",
+      "startedAt": "2026-11-30T12:44:31.55+00:00",
+      "durationMs": 15041,
+      "url": "http://localhost:4300/dashboard",
+      "wasHealed": false,
+      "errorMessage": "testId=\"no-such-element-anywhere\" could not be used: No element matched testId=\"no-such-element-anywhere\".",
+      "locatorUsed": {
+        "strategy": "testId",
+        "value": "no-such-element-anywhere",
+        "exact": false,
+        "fallbacks": []
+      },
+      "locatorDescription": "testId=\"no-such-element-anywhere\"",
+      "locatorAlternativesJson": "[]"
+    },
+    "failure": {
+      "id": "db8a00d2-99fb-431d-b4bb-40c36167bb11",
+      "category": "applicationDefect",
+      "categoryConfidence": 80,
+      "rawMessage": "testId=\"no-such-element-anywhere\" could not be used: No element matched testId=\"no-such-element-anywhere\".",
+      "signature": "3d8b3e12c41fb1aae21fd9377916dbaf5d4a5e520bcdc2393fa27b182e081baf",
+      "isNewFailure": true,
+      "isRegression": false,
+      "occurrenceCount": 1,
+      "firstSeenAt": "2026-11-30T12:44:49.263685+00:00",
+      "lastSeenAt": "2026-11-30T12:44:49.263686+00:00",
+      "analysis": {
+        "summary": "The API answered correctly and the page showed something else.",
+        "likelyCause": "Every API call the failing step made succeeded (POST /api/session → 200 in 8ms; GET /api/dashboard → 200 in 7ms), so the data was right and what was rendered from it was not. The defect is in the front end rather than the service.",
+        "evidence": "2 API call(s) during the failing step, all successful. Engine message: testId=\"no-such-element-anywhere\" could not be used: No element matched testId=\"no-such-element-anywhere\".",
+        "suggestedAction": "Compare the response body in the network evidence with what the failure screenshot shows. Start with the rendering, not the endpoint.",
+        "category": "applicationDefect",
+        "confidence": 80,
+        "isLikelyApplicationDefect": true,
+        "isHealable": false,
+        "producedByAi": false,
+        "provider": "local",
+        "model": "qanxt-rules-v1",
+        "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"1c958285-f016-484d-95aa-1faedf52d20d\", \"kind\": \"AccessibilityTree\", \"name\": \"step-5-failure.a11y.json\"}, {\"id\": \"39c99a15-6d54-4a01-aa19-fc448fc00bb8\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"7e461948-9486-410b-a780-47448738ea0a\", \"kind\": \"DomSnapshot\", \"name\": \"step-5-failure.html\"}, {\"id\": \"a5a51c46-0711-44a8-b401-4a80ac9e0e6d\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}, {\"id\": \"b9258724-d572-44e6-9186-cd50605f0a68\", \"kind\": \"Video\", \"name\": \"execution.webm\"}, {\"id\": \"ba262a8f-9c5c-45cd-bb1c-9ed0f24fb3fc\", \"kind\": \"ConsoleLog\", \"name\": \"execution.console.json\"}, {\"id\": \"c70c6aaa-b126-4b2c-bfa2-5f9b6958050c\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"e6650969-1a85-4459-9326-31a2f181485f\", \"kind\": \"Screenshot\", \"name\": \"step-5-failure.png\"}], \"executionId\": \"c7f2a74e-7837-4d10-bec9-1f86343e4346\"}"
+      }
+    }
+  }
+}

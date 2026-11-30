@@ -1,0 +1,35 @@
+{
+  "testId": "CON-002",
+  "suite": "API contracts",
+  "runId": "2026-11-30T12-33-57Z",
+  "objective": "Contract baselines are inferred from responses the application actually gave",
+  "preconditions": [
+    "discovery has observed the API"
+  ],
+  "input": "Capture baselines for every discovered endpoint",
+  "expected": "A baseline per endpoint with a usable JSON sample, each recording the fields that response carried; endpoints with no usable sample skipped rather than baselined as empty",
+  "severity": "critical",
+  "result": "FAIL",
+  "detail": "13 baseline(s) captured, 2 skipped; GET /api/accounts vundefined with undefined field(s)",
+  "metrics": {
+    "captured": 13,
+    "skipped": 2
+  },
+  "startedAt": "2026-11-30T13:00:41.762Z",
+  "durationMs": 123,
+  "build": {
+    "commit": "eb75cb7b",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "baselines.json",
+      "path": "evidence/CON-002/2026-11-30T12-33-57Z/baselines.json",
+      "bytes": 3420,
+      "sha256": "5fd119ad4abfa1e8b9c46f5318ce5b69e874e8a25fd7188e650cb1ec017e6f00"
+    }
+  ]
+}

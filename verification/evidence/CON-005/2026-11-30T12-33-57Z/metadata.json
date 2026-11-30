@@ -1,0 +1,33 @@
+{
+  "testId": "CON-005",
+  "suite": "API contracts",
+  "runId": "2026-11-30T12-33-57Z",
+  "objective": "A field whose type changes is classified as a breaking change",
+  "preconditions": [
+    "baselines captured",
+    "FAULT_API_FIELD_TYPE_CHANGED enabled"
+  ],
+  "input": "A run of the accounts test while balance is returned as a string",
+  "expected": "A breaking change naming both types",
+  "severity": "critical",
+  "result": "FAIL",
+  "detail": "the test passed; undefined: undefined → undefined (undefined)",
+  "metrics": null,
+  "startedAt": "2026-11-30T13:00:46.065Z",
+  "durationMs": 2071,
+  "build": {
+    "commit": "eb75cb7b",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "changes.json",
+      "path": "evidence/CON-005/2026-11-30T12-33-57Z/changes.json",
+      "bytes": 258,
+      "sha256": "cebb0140169ab431ea91aa070c0eb850f11ce52cf32e91bd4b52b115e4533d01"
+    }
+  ]
+}

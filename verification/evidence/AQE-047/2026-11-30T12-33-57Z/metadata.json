@@ -1,0 +1,38 @@
+{
+  "testId": "AQE-047",
+  "suite": "Autonomous execution",
+  "runId": "2026-11-30T12-33-57Z",
+  "objective": "A refused pass says what it therefore does not know",
+  "preconditions": [
+    "a pass has been refused permission for the action it asked about"
+  ],
+  "input": "agent run 50a97aba-0193-4b5c-8ccc-d50c0d239f78",
+  "expected": "The stop reason names what was not established",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "security.scan was refused by agentrefused-tudpbzlcxw@example.test: Refused by the golden suite to exercise the refusal path.. The pass stopped without performing it, and nothing it would have establis",
+  "metrics": null,
+  "startedAt": "2026-11-30T13:18:22.079Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "eb75cb7b",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "refused-run.json",
+      "path": "evidence/AQE-047/2026-11-30T12-33-57Z/refused-run.json",
+      "bytes": 931,
+      "sha256": "407add21654c5f4d2692f1b92d43db531bdbe4e40524b0e3d4cb692052968e0e"
+    },
+    {
+      "file": "refused-approvals.json",
+      "path": "evidence/AQE-047/2026-11-30T12-33-57Z/refused-approvals.json",
+      "bytes": 926,
+      "sha256": "8b12a872752ded44b8c796d1a60af1f36362193d1d6bf62d80abcddaff2a52e3"
+    }
+  ]
+}

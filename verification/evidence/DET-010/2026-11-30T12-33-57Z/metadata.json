@@ -1,0 +1,36 @@
+{
+  "testId": "DET-010",
+  "suite": "Failure detection",
+  "runId": "2026-11-30T12-33-57Z",
+  "objective": "A wrong value failure is detected and reported as a failure",
+  "preconditions": [
+    "the failure lab is running",
+    "the test targets /case/wrong-value"
+  ],
+  "input": "The same four-step test: open /case/wrong-value, press the button, expect \"OK 42\"",
+  "expected": "The run FAILS, with the failing step, an error message and a screenshot",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "failed, 3/4 steps; failed at step 4 (assertText): Expected the element to contain \"OK 42\" but it read \"OK 99\" (waited 15070ms).; 2 screenshot(s); classified applicationDefect",
+  "metrics": {
+    "screenshots": 2,
+    "consoleErrors": 0
+  },
+  "startedAt": "2026-11-30T12:50:18.084Z",
+  "durationMs": 20113,
+  "build": {
+    "commit": "eb75cb7b",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "DET-010-execution.json",
+      "path": "evidence/DET-010/2026-11-30T12-33-57Z/DET-010-execution.json",
+      "bytes": 2533,
+      "sha256": "f2e0d05ef0e58fd55013fff216e34386ff230d02c66b73007134f0392f0955cc"
+    }
+  ]
+}

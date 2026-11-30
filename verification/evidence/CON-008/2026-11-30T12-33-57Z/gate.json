@@ -1,0 +1,40 @@
+{
+  "passed": true,
+  "rules": [
+    {
+      "ruleId": "c30ca9cc-3f3f-4772-83d6-a0c4bcb24a3b",
+      "name": "No breaking contract changes",
+      "metric": "contractBreakingChangeCount",
+      "operator": "equal",
+      "threshold": 0,
+      "actualValue": 0,
+      "passed": true,
+      "isBlocking": true,
+      "explanation": "The number of breaking API contract changes was 0, which satisfies equalling 0.",
+      "action": "fail",
+      "measured": true
+    }
+  ],
+  "summary": "The quality gate passed: all 1 rule(s) were satisfied.",
+  "outcome": "pass",
+  "reviewReasons": [],
+  "metrics": {
+    "HighFailedCount": 0,
+    "MediumFailedCount": 0,
+    "BlockedCount": 0,
+    "RegressionFailedCount": 0,
+    "ApiFailedCount": 0,
+    "FlakyRatePercent": 0,
+    "PassRatePercent": 100,
+    "FailedCount": 0,
+    "CriticalFailedCount": 0,
+    "FlakyCount": 0,
+    "NewFailureCount": 0,
+    "HighConfidenceDefectCount": 0,
+    "CriticalJourneyFailedCount": 0,
+    "HealedCount": 0,
+    "AverageDurationMs": 36,
+    "ContractBreakingChangeCount": 0
+  },
+  "blocked": false
+}

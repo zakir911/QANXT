@@ -1,0 +1,16 @@
+[
+  {
+    "id": "cf7196e5-053f-411a-8132-f373813a9af8",
+    "projectId": "f9f5598b-a7b2-4074-88ba-824167a57ad0",
+    "integrationId": "70ee23b7-a09a-43ac-9297-e43129476ac2",
+    "event": "runFailed",
+    "channel": "webhook",
+    "testRunId": "0b095599-7399-4812-918d-3591eb0a18bb",
+    "title": "1 test(s) failed in Golden notifications",
+    "delivered": false,
+    "statusCode": 500,
+    "detail": "The receiver answered 500 Internal Server Error.",
+    "attempts": 1,
+    "attemptedAt": "2026-11-30T13:06:40.486341+00:00"
+  }
+]

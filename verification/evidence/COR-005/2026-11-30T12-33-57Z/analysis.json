@@ -1,0 +1,14 @@
+{
+  "summary": "The API answered correctly and the page showed something else.",
+  "likelyCause": "Every API call the step before it made succeeded (GET /api/session → 200 in 1ms; GET /api/dashboard → 200 in 1ms), so the data was right and what was rendered from it was not. The defect is in the front end rather than the service.",
+  "evidence": "2 API call(s) during the step before it, all successful. Engine message: Expected the element to contain \"£74,343.08\" but it read \"£81,797.38\" (waited 15097ms).",
+  "suggestedAction": "Compare the response body in the network evidence with what the failure screenshot shows. Start with the rendering, not the endpoint.",
+  "category": "applicationDefect",
+  "confidence": 80,
+  "isLikelyApplicationDefect": true,
+  "isHealable": false,
+  "producedByAi": false,
+  "provider": "local",
+  "model": "qanxt-rules-v1",
+  "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"1157d35f-6a62-478b-8c17-c85850695d5b\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"4676f1b3-a8ca-4389-8fcd-18b679be48f8\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"76728f4a-376d-482d-aeeb-4500de0ac75d\", \"kind\": \"DomSnapshot\", \"name\": \"step-2-failure.html\"}, {\"id\": \"831b3a84-0e8b-4203-9520-64054ba8069e\", \"kind\": \"Video\", \"name\": \"execution.webm\"}, {\"id\": \"8899018a-feaa-405e-8a53-20159eeb6445\", \"kind\": \"ConsoleLog\", \"name\": \"execution.console.json\"}, {\"id\": \"a53095b5-de7b-4841-bc25-fdc14065adb0\", \"kind\": \"AccessibilityTree\", \"name\": \"step-2-failure.a11y.json\"}, {\"id\": \"b0e35bc0-3b77-454d-8a79-c3e15ca8271b\", \"kind\": \"Screenshot\", \"name\": \"step-2-failure.png\"}, {\"id\": \"c2e211fd-149d-4ae5-a822-1c08652075f9\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}], \"executionId\": \"0b9b05f8-93e3-4e83-a719-196889831dd1\"}"
+}

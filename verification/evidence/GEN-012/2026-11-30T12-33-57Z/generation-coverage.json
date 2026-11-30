@@ -1,0 +1,97 @@
+{
+  "normalised": {
+    "discovered": [
+      "/dashboard",
+      "/login",
+      "/accounts",
+      "/accounts/:id",
+      "/api/dashboard/:id",
+      "/beneficiaries",
+      "/payments",
+      "/profile",
+      "/statements",
+      "/transactions",
+      "/api/accounts/:id",
+      "/api/accounts/:id/transactions/:id",
+      "/api/beneficiaries/:id",
+      "/api/transactions/:id"
+    ],
+    "targeted": [
+      "/dashboard",
+      "/login",
+      "/transactions",
+      "/accounts/:id",
+      "/payments",
+      "/accounts",
+      "/beneficiaries",
+      "/profile",
+      "/statements"
+    ],
+    "covered": [
+      "/dashboard",
+      "/login",
+      "/accounts",
+      "/accounts/:id",
+      "/beneficiaries",
+      "/payments",
+      "/profile",
+      "/statements",
+      "/transactions"
+    ]
+  },
+  "raw": {
+    "discovered": [
+      "/dashboard",
+      "/login",
+      "/accounts",
+      "/accounts/acc-1001",
+      "/accounts/acc-1002",
+      "/accounts/acc-1003",
+      "/api/dashboard/acc-1001",
+      "/api/dashboard/acc-1002",
+      "/api/dashboard/acc-1003",
+      "/beneficiaries",
+      "/payments",
+      "/profile",
+      "/statements",
+      "/transactions",
+      "/api/accounts/acc-1001",
+      "/api/accounts/acc-1001/transactions/txn-1001-119",
+      "/api/accounts/acc-1001/transactions/txn-1001-120",
+      "/api/accounts/acc-1002",
+      "/api/accounts/acc-1003",
+      "/api/beneficiaries/ben-01",
+      "/api/beneficiaries/ben-02",
+      "/api/beneficiaries/ben-03",
+      "/api/transactions/txn-1001-120",
+      "/api/transactions/txn-1002-120",
+      "/api/transactions/txn-1003-120"
+    ],
+    "targeted": [
+      "/dashboard",
+      "/login",
+      "/transactions",
+      "/accounts/acc-1001",
+      "/accounts/acc-1003",
+      "/accounts/acc-1002",
+      "/payments",
+      "/accounts",
+      "/beneficiaries",
+      "/profile",
+      "/statements"
+    ],
+    "covered": [
+      "/dashboard",
+      "/login",
+      "/accounts",
+      "/accounts/acc-1001",
+      "/accounts/acc-1002",
+      "/accounts/acc-1003",
+      "/beneficiaries",
+      "/payments",
+      "/profile",
+      "/statements",
+      "/transactions"
+    ]
+  }
+}

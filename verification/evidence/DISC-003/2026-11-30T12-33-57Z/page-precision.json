@@ -1,0 +1,36 @@
+{
+  "extra": [
+    "/api/dashboard/:id",
+    "/api/accounts/:id",
+    "/api/accounts/:id/transactions/:id",
+    "/api/beneficiaries/:id",
+    "/api/transactions/:id"
+  ],
+  "actualRoutes": [
+    "/dashboard",
+    "/login",
+    "/accounts",
+    "/accounts/:id",
+    "/accounts/:id",
+    "/accounts/:id",
+    "/api/dashboard/:id",
+    "/api/dashboard/:id",
+    "/api/dashboard/:id",
+    "/beneficiaries",
+    "/payments",
+    "/profile",
+    "/statements",
+    "/transactions",
+    "/api/accounts/:id",
+    "/api/accounts/:id/transactions/:id",
+    "/api/accounts/:id/transactions/:id",
+    "/api/accounts/:id",
+    "/api/accounts/:id",
+    "/api/beneficiaries/:id",
+    "/api/beneficiaries/:id",
+    "/api/beneficiaries/:id",
+    "/api/transactions/:id",
+    "/api/transactions/:id",
+    "/api/transactions/:id"
+  ]
+}

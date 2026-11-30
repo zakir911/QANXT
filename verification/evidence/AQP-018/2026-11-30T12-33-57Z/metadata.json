@@ -1,0 +1,44 @@
+{
+  "testId": "AQP-018",
+  "suite": "Autonomous policy",
+  "runId": "2026-11-30T12-33-57Z",
+  "objective": "The same question is not asked twice",
+  "preconditions": [
+    "a real autonomous pass has run against the lab bank"
+  ],
+  "input": "agent run 1e88cdbb-d9d5-4592-b6fb-1d0127906e3f",
+  "expected": "There is exactly one pending approval per tool",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "{\"security.scan\":1}",
+  "metrics": null,
+  "startedAt": "2026-11-30T13:14:59.155Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "eb75cb7b",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "decisions.json",
+      "path": "evidence/AQP-018/2026-11-30T12-33-57Z/decisions.json",
+      "bytes": 7344,
+      "sha256": "61cca00653ba12030d4827656a149904d3fec1852232642ccfafd14196a49e18"
+    },
+    {
+      "file": "approvals.json",
+      "path": "evidence/AQP-018/2026-11-30T12-33-57Z/approvals.json",
+      "bytes": 731,
+      "sha256": "12f031e01f65e50bec48f89e68b798b2abc8b4f32aae1f5ab4ad629cee055f8a"
+    },
+    {
+      "file": "run.json",
+      "path": "evidence/AQP-018/2026-11-30T12-33-57Z/run.json",
+      "bytes": 806,
+      "sha256": "a500a06d66ed7c2e96bd0dc524323ff0a2a1775a4f253bf05cdce4169f88a3a5"
+    }
+  ]
+}

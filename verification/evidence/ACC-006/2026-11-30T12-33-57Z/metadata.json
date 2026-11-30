@@ -1,0 +1,34 @@
+{
+  "testId": "ACC-006",
+  "suite": "Accessibility",
+  "runId": "2026-11-30T12-33-57Z",
+  "objective": "A run that does check reports the number it found, and the gate acts on it",
+  "preconditions": [
+    "a gate rule on accessibility, and a run that scans a broken page"
+  ],
+  "input": "A report-only scan of a page with two critical violations",
+  "expected": "The metric is measured at 2 and the rule blocks — report-only means the step does not fail, not that the finding disappears",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "run passed; metric measured 2; rule passed=false; gate fail",
+  "metrics": {
+    "measured": 2
+  },
+  "startedAt": "2026-11-30T13:07:29.051Z",
+  "durationMs": 2118,
+  "build": {
+    "commit": "eb75cb7b",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "gate.json",
+      "path": "evidence/ACC-006/2026-11-30T12-33-57Z/gate.json",
+      "bytes": 1169,
+      "sha256": "af2bc16c9259d90f8e78f1df5d2d77ca60e08303343fcaa5b48bc2e8356ca1d5"
+    }
+  ]
+}

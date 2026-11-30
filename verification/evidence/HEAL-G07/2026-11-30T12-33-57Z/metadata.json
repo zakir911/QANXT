@@ -1,0 +1,34 @@
+{
+  "testId": "HEAL-G07",
+  "suite": "Self-healing",
+  "runId": "2026-11-30T12-33-57Z",
+  "objective": "Every healing decision is recorded for a human to review",
+  "preconditions": [
+    "the healing runs above have executed"
+  ],
+  "input": "GET /api/v1/healing",
+  "expected": "The events are listed with their confidence, outcome and both locators",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "3 healing event(s) listed, 3 with confidence, outcome and both locators",
+  "metrics": {
+    "events": 3
+  },
+  "startedAt": "2026-11-30T12:56:08.835Z",
+  "durationMs": 40,
+  "build": {
+    "commit": "eb75cb7b",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "healing-events.json",
+      "path": "evidence/HEAL-G07/2026-11-30T12-33-57Z/healing-events.json",
+      "bytes": 3088,
+      "sha256": "f7378d83f8262abe5974e5d0235c3cea6fb3bb5475b523c188287653fe10db1c"
+    }
+  ]
+}

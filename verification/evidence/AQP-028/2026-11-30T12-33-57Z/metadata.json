@@ -1,0 +1,38 @@
+{
+  "testId": "AQP-028",
+  "suite": "Autonomous policy",
+  "runId": "2026-11-30T12-33-57Z",
+  "objective": "The refusal says what to change rather than only what is wrong",
+  "preconditions": [
+    "a pass has run against an application whose environment nothing identifies"
+  ],
+  "input": "agent run 4ed8b713-5dcb-4419-9bdf-72513829be77",
+  "expected": "It names registering an environment or naming one on the scope",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "'test.execute' would change something and nothing says what kind of environment this application lives in. Register an environment for it, or name one on its security scope, and this will run. Until then only observation",
+  "metrics": null,
+  "startedAt": "2026-11-30T13:15:46.173Z",
+  "durationMs": 1,
+  "build": {
+    "commit": "eb75cb7b",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "unknown-decisions.json",
+      "path": "evidence/AQP-028/2026-11-30T12-33-57Z/unknown-decisions.json",
+      "bytes": 10305,
+      "sha256": "8f3848dce0ab13ee53246fa6be059bed716e72dd5382518231a786dfcd44fff9"
+    },
+    {
+      "file": "unknown-run.json",
+      "path": "evidence/AQP-028/2026-11-30T12-33-57Z/unknown-run.json",
+      "bytes": 1306,
+      "sha256": "9e19ed4ec0043756cd713c319310c1289299db1ec4d0bca642e4b82ce13728c4"
+    }
+  ]
+}

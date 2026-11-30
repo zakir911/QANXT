@@ -1,0 +1,35 @@
+{
+  "testId": "CON-008",
+  "suite": "API contracts",
+  "runId": "2026-11-30T12-33-57Z",
+  "objective": "A quality gate rule over breaking contract changes fires when one is found",
+  "preconditions": [
+    "a rule \"no breaking contract changes\"",
+    "FAULT_API_FIELD_REMOVED enabled"
+  ],
+  "input": "A run of the accounts test with the field removed and the rule enabled",
+  "expected": "The gate measures ContractBreakingChangeCount, the rule fails, and the run is blocked even though every test passed",
+  "severity": "critical",
+  "result": "FAIL",
+  "detail": "run passed; ContractBreakingChangeCount=0; rule measured=true passed=true; outcome pass",
+  "metrics": {
+    "breakingChanges": 0
+  },
+  "startedAt": "2026-11-30T13:00:52.406Z",
+  "durationMs": 2097,
+  "build": {
+    "commit": "eb75cb7b",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "gate.json",
+      "path": "evidence/CON-008/2026-11-30T12-33-57Z/gate.json",
+      "bytes": 1075,
+      "sha256": "39a425519811fa410590c8cb4a613b040db9441e2a1f6d88cd22279d39c6d8f2"
+    }
+  ]
+}

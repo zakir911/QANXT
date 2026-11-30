@@ -1,0 +1,57 @@
+[
+  {
+    "id": "a80cb27d-e01f-4233-b15c-15475b7122da",
+    "method": "GET",
+    "url": "http://localhost:4300/api/session",
+    "statusCode": 200,
+    "durationMs": 5,
+    "isFailed": false,
+    "resourceType": "fetch",
+    "testActionId": "a1c6b4d0-4247-4d74-ad31-6bee1fc28141",
+    "actionOrder": 1
+  },
+  {
+    "id": "10164ef5-1cf0-4344-b9a5-d2f8f6aa13ac",
+    "method": "GET",
+    "url": "http://localhost:4300/api/dashboard",
+    "statusCode": 200,
+    "durationMs": 0,
+    "isFailed": false,
+    "resourceType": "fetch",
+    "testActionId": "a1c6b4d0-4247-4d74-ad31-6bee1fc28141",
+    "actionOrder": 1
+  },
+  {
+    "id": "f6e6fc69-6880-43c3-a638-20804fee10de",
+    "method": "GET",
+    "url": "http://localhost:4300/api/accounts",
+    "statusCode": 200,
+    "durationMs": 5,
+    "isFailed": false,
+    "resourceType": "fetch",
+    "testActionId": "e2b833e9-5eb2-44d5-949e-5e1b52c54cc5",
+    "actionOrder": 2
+  },
+  {
+    "id": "fdb51a1d-4ea8-41aa-830a-4f7fe0fb501c",
+    "method": "GET",
+    "url": "http://localhost:4300/api/accounts/acc-1001",
+    "statusCode": 200,
+    "durationMs": 9,
+    "isFailed": false,
+    "resourceType": "fetch",
+    "testActionId": "634ae6af-e413-4f96-9751-dc188418f847",
+    "actionOrder": 3
+  },
+  {
+    "id": "fade49a5-3532-462f-9d26-193a37ec7a44",
+    "method": "GET",
+    "url": "http://localhost:4300/api/accounts/acc-1001/transactions?page=1&pageSize=10",
+    "statusCode": 200,
+    "durationMs": 9,
+    "isFailed": false,
+    "resourceType": "fetch",
+    "testActionId": "634ae6af-e413-4f96-9751-dc188418f847",
+    "actionOrder": 3
+  }
+]

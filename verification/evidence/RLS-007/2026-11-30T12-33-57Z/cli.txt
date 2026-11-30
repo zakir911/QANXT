@@ -1,0 +1,21 @@
+$ qanxt release compare (regression)
+[exit 1]
+
+Against Release green 2a5fdf26-1f5f-47a9-b256-1997d9130cdb
+1 test(s) that used to pass now fail.
+
+Newly failing (1)
+  TC-0002 An account carries its sort code — Unknown
+Wrote /tmp/qanxt-release-Sfqe9i/comparison.md
+
+1 test(s) that used to pass now fail.
+
+
+$ qanxt release compare (already failing)
+[exit 0]
+
+Against Known A 1f8b68aa-dc6e-4f16-ae5a-d133e1c4656d
+Nothing changed. 1 test(s) are still failing, as they were before.
+
+Still failing (1)
+  TC-0002 An account carries its sort code — Unknown

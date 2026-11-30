@@ -1,0 +1,25 @@
+{
+  "without": {
+    "status": 400,
+    "body": {
+      "code": "validation_failed",
+      "title": "A security schedule needs the application it should scan.",
+      "status": 400,
+      "correlationId": "330ab5826d554f289cec1b362de42635"
+    }
+  },
+  "withOne": {
+    "id": "338f3515-5f5b-48d2-a898-1209478a0b8a",
+    "projectId": "1d85b0ed-e111-4adb-94a6-28a1d2e125cf",
+    "kind": "securityScan",
+    "applicationId": "86a45449-8498-4453-920e-ad45b9b03d5b",
+    "name": "Nightly security scan",
+    "cronExpression": "0 2 * * *",
+    "timeZone": "UTC",
+    "browser": "chromium",
+    "isEnabled": true,
+    "nextRunAt": "2026-12-01T02:00:00+00:00",
+    "consecutiveFailureCount": 0,
+    "createdAt": "2026-11-30T13:09:49.2749884+00:00"
+  }
+}

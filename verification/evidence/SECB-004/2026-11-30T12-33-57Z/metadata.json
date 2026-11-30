@@ -1,0 +1,40 @@
+{
+  "testId": "SECB-004",
+  "suite": "Security gate, regression and triage",
+  "runId": "2026-11-30T12-33-57Z",
+  "objective": "A resolved finding detected again is marked as a regression",
+  "preconditions": [
+    "a baseline in which the real BOLA finding was resolved"
+  ],
+  "input": "The live scan compared against that baseline",
+  "expected": "isRegression true and status Regressed, which the gate then fails at any severity",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "2 regression(s); gate FAIL",
+  "metrics": {
+    "regressions": 2
+  },
+  "startedAt": "2026-11-30T13:09:14.904Z",
+  "durationMs": 1,
+  "build": {
+    "commit": "eb75cb7b",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "comparison.json",
+      "path": "evidence/SECB-004/2026-11-30T12-33-57Z/comparison.json",
+      "bytes": 1388,
+      "sha256": "6c1592ccab735bc67097e94570fe5d677c763980be5205d70c8e25ae00cb9f26"
+    },
+    {
+      "file": "gate.json",
+      "path": "evidence/SECB-004/2026-11-30T12-33-57Z/gate.json",
+      "bytes": 2393,
+      "sha256": "cd6e523512f02abc2ff5fa7f172ae51233efd45d8b4ba4228af75b5b6427639c"
+    }
+  ]
+}
