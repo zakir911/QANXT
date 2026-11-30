@@ -3510,6 +3510,53 @@ refusal rule — the obvious thing, the one that names the defect — the run wo
 passing, I would have recorded FP_D09 as found, and the product would have been wrong about the
 one defect the feature was built to catch.
 
+## 93. A reverted heal could be rejected, erasing the fact that the test ever changed
+
+**Found by a test written to assert the opposite.** Healing is the one place where the house
+rule "nothing changes itself without asking" is actually enforced: the worker may repair a
+locator for a run in flight, but a stored test changes only through `HealingService.ApproveAsync`,
+only on a person's instruction, and always reversibly — the original locator is kept on the
+event so a revert is exact rather than reconstructed.
+
+`ApproveAsync` refused a proposal already decided three ways:
+
+```csharp
+if (healingEvent.Outcome is HealingOutcome.Approved or HealingOutcome.Rejected or HealingOutcome.Reverted)
+    return Error.Conflict("already_reviewed", ...);
+```
+
+`RejectAsync` refused two:
+
+```csharp
+if (healingEvent.Outcome is HealingOutcome.Approved or HealingOutcome.Rejected)
+```
+
+So a **reverted** proposal could still be rejected. The test that found it loops the three
+decided states through both verbs and expects a conflict from each; five of the six combinations
+conflicted and the sixth went through.
+
+| proposal state | approve | reject |
+| --- | --- | --- |
+| Approved | conflict | conflict |
+| Rejected | conflict | conflict |
+| Reverted | conflict | **accepted** |
+
+What that costs is not a wrong locator — the revert had already restored it and rejection does
+not touch the step. What it costs is the record. A reverted proposal says: this repair was
+applied to the stored test, and then rolled back. Overwriting that with "rejected" says: this
+repair was never applied. The step's `HealCount` is still 1 and the test's version has moved
+twice, so the trail and the test now disagree, and the trail is the thing a person reads to
+find out whether a test was ever edited.
+
+One line, and `Reverted` is in both lists now. Worth noting it was never going to be found by
+using the product: it needs someone to approve a heal, revert it, and then press Reject on the
+same proposal, which nobody would do on purpose. It was found by a test that asserted a property
+of the whole workflow — a decision is made once — rather than a property of one verb.
+
+The 26 tests around it were then checked by mutation, four for four: an approval that stops
+versioning the test, a revert that restores the healed locator instead of the original, an
+unreadable proposed locator applied anyway, and a revert permitted on a proposal nobody approved.
+
 ## 61. The measurement reported its own blind spot as the product's failure
 
 **Symptom.** Freight stood at 10 of 32 with 17 "missed". Three of those numbers were wrong,

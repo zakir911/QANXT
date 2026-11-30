@@ -122,7 +122,12 @@ public sealed class HealingService : IHealingService
         var healingEvent = await _db.HealingEvents.FirstOrDefaultAsync(h => h.Id == id, ct);
         if (healingEvent is null) return Error.NotFound("The healing proposal");
 
-        if (healingEvent.Outcome is HealingOutcome.Approved or HealingOutcome.Rejected)
+        // Reverted belongs in this list as much as the other two, and did not used to be here.
+        // A reverted proposal was applied to the test and then restored; overwriting that with
+        // "rejected" loses the fact that the test definition ever changed, in the one trail that
+        // exists so a person can see what happened to it.
+        if (healingEvent.Outcome is HealingOutcome.Approved or HealingOutcome.Rejected
+                                 or HealingOutcome.Reverted)
             return Error.Conflict("already_reviewed", $"This proposal has already been {healingEvent.Outcome.ToString().ToLowerInvariant()}.");
 
         healingEvent.Outcome = HealingOutcome.Rejected;

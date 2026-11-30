@@ -73,6 +73,15 @@ carries — only the paired acceptance rule exposed it, and without it FP_D09 wo
 recorded as found. Pair every `expect refused` with an `expect accepted`. Defects 90, 91 and 92.
 `docs/user-manual.md` section 5 has the format.
 
+**Control-plane coverage is being raised by consequence, not by size**, and each suite is
+checked by mutation rather than trusted for being green. The quality gate (37 tests) and the
+application's own settings (64) were at zero; the healing approval workflow (26) was too, and
+testing it found defect 93 — a reverted heal could be rejected, erasing the record that the test
+had ever changed. Fifteen mutations across the three, fifteen caught. The pattern underneath the
+45% figure is that the *decisions* live in pure classes that are well covered (the failure
+classifier at 72%, regression scoring at 96%, the bug-report renderer at 88%) and the
+*orchestration* around them was not covered at all.
+
 `verification/defects-found-by-measuring.md` is the product's own defects, each with the
 evidence that established it.
 
