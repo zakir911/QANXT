@@ -302,28 +302,40 @@ public sealed class RegressionSelectionService : IRegressionSelectionService
         }
         else
         {
-            selected = scored.Where(test => test.Score >= minScore || IsAlwaysRun(test)).ToList();
-            excluded = scored.Except(selected).ToList();
+            // Kept apart on purpose. Asking "did anything score above the bar?" of a list that
+            // already has the always-run tests folded into it cannot be answered: the two
+            // reasons a test is in that list are indistinguishable afterwards. That is how the
+            // intermediate fallback below came to be unreachable, and how its note — "the smoke
+            // set was selected instead of nothing" — came to be printed only ever beside "this
+            // project has no smoke tests either", which contradicts it.
+            var aboveBar = scored.Where(test => test.Score >= minScore).ToList();
+            var alwaysRun = scored.Where(IsAlwaysRun).ToList();
 
-            if (selected.Count == 0)
+            selected = scored.Where(test => test.Score >= minScore || IsAlwaysRun(test)).ToList();
+
+            if (aboveBar.Count == 0)
             {
                 // The change mapped to something, but nothing scored above the bar. Running
                 // nothing is still the wrong answer.
-                mode = RegressionMode.Smoke;
-                selected = scored.Where(IsAlwaysRun).ToList();
-                notes.Add($"No test scored {minScore} or above for this change, so the smoke set "
-                    + "was selected instead of nothing.");
-
-                if (selected.Count == 0)
+                if (alwaysRun.Count > 0)
+                {
+                    mode = RegressionMode.Smoke;
+                    selected = alwaysRun;
+                    notes.Add($"No test scored {minScore} or above for this change, so the smoke "
+                        + "set was selected instead of nothing.");
+                }
+                else
                 {
                     mode = RegressionMode.Full;
                     fellBack = true;
                     selected = scored;
-                    notes.Add("This project has no smoke tests either, so the whole suite was "
-                        + "selected. Tag the tests that must always run.");
+                    notes.Add($"No test scored {minScore} or above for this change and this "
+                        + "project has no smoke tests, so the whole suite was selected. Tag the "
+                        + "tests that must always run.");
                 }
-                excluded = scored.Except(selected).ToList();
             }
+
+            excluded = scored.Except(selected).ToList();
         }
 
         if (request.MaxTests is { } max && max > 0 && selected.Count > max)

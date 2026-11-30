@@ -3557,6 +3557,59 @@ The 26 tests around it were then checked by mutation, four for four: an approval
 versioning the test, a revert that restores the healed locator instead of the original, an
 unreadable proposed locator applied anyway, and a revert permitted on a proposal nobody approved.
 
+## 94. The selection report printed a sentence that could never be true
+
+**Found by a test that failed for the right reason and the wrong one.** `RegressionSelectionService`
+decides which tests a change needs, and it is built to fail towards running more rather than
+fewer, because the asymmetry is total: narrowing too little costs machine minutes, narrowing
+wrongly produces a green pipeline that never ran the test which would have caught the defect.
+
+Three fallbacks implement that. Nothing could be established about the change, so run everything.
+Nothing scored above the bar, so run the smoke set. No smoke set either, so run everything. The
+middle one could not fire:
+
+```csharp
+selected = scored.Where(test => test.Score >= minScore || IsAlwaysRun(test)).ToList();
+
+if (selected.Count == 0)
+{
+    mode = RegressionMode.Smoke;
+    selected = scored.Where(IsAlwaysRun).ToList();        // always empty here
+    notes.Add($"No test scored {minScore} or above ... so the smoke set was selected instead of nothing.");
+
+    if (selected.Count == 0) { ... run everything ... }
+}
+```
+
+`selected.Count == 0` means no test satisfied `Score >= minScore || IsAlwaysRun`, so no test
+satisfied `IsAlwaysRun` either, so the inner query is empty by construction and the outer branch
+always falls through. Which means the note above was only ever emitted **immediately before** the
+one saying the project has no smoke tests. A team hitting this path read:
+
+> No test scored 100 or above for this change, so the smoke set was selected instead of nothing.
+> This project has no smoke tests either, so the whole suite was selected.
+
+The first sentence is false, every time it appears. The file's own header says a team that
+cannot see why a test was skipped has no way to tell a good selection from a broken one — and a
+report that states the wrong reason is worse than one that states none, because it is believed.
+
+The behaviour was never unsafe: the outcome was the whole suite, which is the safe answer. What
+was wrong was the account of why.
+
+The cause is worth naming because it is a shape rather than a typo: the question "did anything
+score above the bar?" was asked of a list that already had the always-run tests folded into it,
+where the two reasons a test is present are no longer distinguishable. They are counted
+separately now, the intermediate fallback is reachable, and a project with a smoke set genuinely
+gets its smoke set rather than the whole suite.
+
+Found while writing the first tests this service has ever had. The failing assertion was my own
+test expecting Smoke mode; the obvious response was to fix the test to expect Impacted, and the
+reason not to was that the service's own comment said Smoke was supposed to happen there.
+
+34 tests, checked by four mutations: an unmappable change returning an empty selection (1
+failed), an always-run test no longer forced in (5), no tests at all becoming an empty success
+(2), and an Everything rule no longer widening to the full suite (1).
+
 ## 61. The measurement reported its own blind spot as the product's failure
 
 **Symptom.** Freight stood at 10 of 32 with 17 "missed". Three of those numbers were wrong,
