@@ -74,16 +74,16 @@ recorded as found. Pair every `expect refused` with an `expect accepted`. Defect
 `docs/user-manual.md` section 5 has the format.
 
 **Coverage is being raised by consequence, not by size**, and every suite is checked by mutation
-rather than trusted for being green. Seven services that were at zero now have tests: the quality
+rather than trusted for being green. Eight services that were at zero now have tests: the quality
 gate (37), the application's own settings (64), the healing approval workflow (26), regression
-selection (34), failure recording (27), the security scan launcher (35) and defect correlation
-(35). **Thirty-seven mutations, thirty-five caught**, one unobservable because the property is
+selection (34), failure recording (27), the security scan launcher (35), defect correlation (35)
+and the discovery boundary (31). **Forty-two mutations, forty caught**, one unobservable because the property is
 held in two places, and **two that exposed weak tests of mine rather than product faults** —
 six tests of the exclusion list that keeps test problems from being filed against the
 application all passed with the entire list deleted, because their fixtures tripped an earlier
 guard. Four defects came out of the exercise: 93, 94, 95 and 96.
 
-Control plane: **2098 tests**, from 1839. Worker: **861 tests, 66.5% of lines and 85.6% of
+Control plane: **2129 tests**, from 1839. Worker: **861 tests, 66.5% of lines and 85.6% of
 functions**, from 63.6% of lines. Two things the percentages do not say. The *decisions* already
 lived in pure classes that were well covered (the failure classifier at 72%, regression scoring
 at 96%, the bug-report renderer at 88%) and it was the *orchestration* around them that had
