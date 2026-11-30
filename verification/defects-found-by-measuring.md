@@ -3654,6 +3654,44 @@ testing no longer needing its permission, production no longer needing its permi
 authorization note accepted (4 tests failed), the organization taken from ambient context, and
 the narrowed check list reported as the configured set.
 
+## 96. A defect somebody rejected was recorded in the trail as a defect being created
+
+**Found while writing the defect service's first tests.** `SetStatusAsync` is how a person
+confirms, rejects or resolves a proposed defect. It wrote this:
+
+```csharp
+await _audit.LogAsync(AuditAction.DefectCreated, nameof(Defect), defect.Id,
+    $"Defect status changed from {previous} to {status}.", ...);
+```
+
+The summary says what happened; the action says something else. Every confirmation and every
+rejection was filed under `DefectCreated`, so the trail had no way to distinguish the platform
+proposing a defect from a person deciding about one. Counting proposals by action gave the
+proposals plus every subsequent decision about them — and a triage review asking "what has
+somebody set aside" had nothing to filter on at all.
+
+There was no other value to use: the enum ran out at `AgentApprovalDecided = 43`. Appended
+`DefectStatusChanged = 44`, which is safe because nothing maps these by name — checked the API,
+the console and the tests before adding it. The note a person typed now travels in the summary
+too, so the trail says why as well as what.
+
+**Two of my own tests were weak and mutation testing is the only reason I know.** The
+`NotDefects` exclusion list is what keeps a redesigned page, a dead environment or a stale test
+fixture from being filed against the application — the last of those having already cost 26
+failures in one run. I wrote six tests for it, they passed, and then deleting the entire list
+from the service left all six still passing.
+
+The reason: a failure only reaches that list if something establishes it is about the
+application at all, and my fixtures carried no failing assertion, so a *second* guard caught
+them first. The tests proved a guard existed, not the right one. With an assertion on the
+failing step, removing the list fails seven tests and removing `DataIssue` from it fails one.
+
+Honest tally on this file: eight mutations, seven caught. The eighth — deleting
+`copy.GenerationKey = null` from the regression-test path — is not a gap. `TestRepositoryService.Copy`
+already clears it for every copy, so the line is a restatement of intent at the point of use
+and either one alone holds the property. That is recorded in the test rather than counted as a
+catch.
+
 ## 61. The measurement reported its own blind spot as the product's failure
 
 **Symptom.** Freight stood at 10 of 32 with 17 "missed". Three of those numbers were wrong,

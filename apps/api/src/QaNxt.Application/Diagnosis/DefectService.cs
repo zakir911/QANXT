@@ -360,8 +360,10 @@ public sealed class DefectService : IDefectService
         defect.UpdatedByUserId = _currentUser.UserId;
         if (!string.IsNullOrWhiteSpace(note)) defect.Description = Truncate($"{defect.Description}\n\n{_clock.UtcNow:yyyy-MM-dd}: {note.Trim()}", 8000);
         await _db.SaveChangesAsync(ct);
-        await _audit.LogAsync(AuditAction.DefectCreated, nameof(Defect), defect.Id,
-            $"Defect status changed from {previous} to {status}.", projectId: defect.ProjectId, ct: ct);
+        await _audit.LogAsync(AuditAction.DefectStatusChanged, nameof(Defect), defect.Id,
+            $"Defect status changed from {previous} to {status}."
+            + (string.IsNullOrWhiteSpace(note) ? string.Empty : $" {note.Trim()}"),
+            projectId: defect.ProjectId, ct: ct);
         var number = await _db.Defects.CountAsync(d => d.ProjectId == defect.ProjectId && d.CreatedAt <= defect.CreatedAt, ct);
         return Result<DefectSummary>.Success(Summary(defect, number));
     }

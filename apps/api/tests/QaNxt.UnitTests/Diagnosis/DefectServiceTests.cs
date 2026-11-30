@@ -1,0 +1,665 @@
+using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
+using QaNxt.Application.Abstractions;
+using QaNxt.Application.Diagnosis;
+using QaNxt.Domain.Common;
+using QaNxt.Domain.Diagnosis;
+using QaNxt.Domain.Enums;
+using QaNxt.Domain.Evidence;
+using QaNxt.Domain.Projects;
+using QaNxt.Domain.Testing;
+using QaNxt.Infrastructure.Persistence;
+using Xunit;
+using ApplicationEntity = QaNxt.Domain.Applications.Application;
+
+namespace QaNxt.UnitTests.Diagnosis;
+
+/// <summary>
+/// Turning failures into the defects a developer acts on.
+/// </summary>
+/// <remarks>
+/// This service is judged on what it does *not* file. Every defect it proposes is work for a
+/// person: somebody reads it, decides whether it is real, and either acts or clears it. Noise
+/// here is not a cosmetic problem — it is the mechanism by which a team stops reading the
+/// output at all, and once that happens the real defect in the same list goes unread with the
+/// rest.
+///
+/// Two things it must get right in opposite directions. A test that broke because the page was
+/// redesigned, or the environment was down, or its own data went stale, is not a defect in the
+/// application; one such miss already cost 26 failures filed against an application whose only
+/// fault was a dropdown option the test still expected. And twenty tests failing on one server
+/// crash are one defect, not twenty, which is why correlation is by symptom and place and
+/// never by which test noticed.
+/// </remarks>
+public class DefectServiceTests
+{
+    private static readonly Guid OrgId = Guid.Parse("dddddddd-dddd-dddd-dddd-dddddddddddd");
+    private static readonly Guid UserId = Guid.Parse("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee");
+    private static readonly DateTimeOffset Now = new(2026, 11, 30, 12, 0, 0, TimeSpan.Zero);
+
+    private sealed class TestTenantContext : ITenantContext
+    {
+        private int _depth;
+        public Guid? OrganizationId { get; private set; } = OrgId;
+        public bool IsSystemContext => _depth > 0;
+        public void SetOrganization(Guid organizationId) => OrganizationId = organizationId;
+        public IDisposable EnterSystemContext(string reason) { _depth++; return new Scope(() => _depth--); }
+        private sealed class Scope(Action onDispose) : IDisposable { public void Dispose() => onDispose(); }
+    }
+
+    private sealed class FixedClock : IClock { public DateTimeOffset UtcNow => Now; }
+
+    private sealed class TestCurrentUser : ICurrentUser
+    {
+        public Guid? UserId => DefectServiceTests.UserId;
+        public Guid? OrganizationId => OrgId;
+        public string? Email => "triage@qanxt.test";
+        public bool IsAuthenticated => true;
+        public IReadOnlySet<string> Permissions => new HashSet<string>();
+        public bool HasPermission(string permission) => true;
+        public string? CorrelationId => null;
+    }
+
+    private sealed class RecordingAudit : IAuditLogger
+    {
+        public List<(AuditAction Action, string Summary)> Entries { get; } = new();
+        public Task LogAsync(AuditAction action, string entityType, Guid? entityId, string summary,
+            object? changes = null, bool succeeded = true, Guid? organizationId = null,
+            Guid? projectId = null, Guid? userId = null, string? userEmail = null,
+            CancellationToken ct = default)
+        {
+            Entries.Add((action, summary));
+            return Task.CompletedTask;
+        }
+    }
+
+    private sealed class Harness
+    {
+        public QaNxtDbContext Db { get; }
+        public Project Project { get; }
+        public ApplicationEntity Application { get; }
+        public DefectService Service { get; }
+        public RecordingAudit Audit { get; } = new();
+        private readonly TestTenantContext _tenant;
+
+        public Harness()
+        {
+            _tenant = new TestTenantContext();
+            var options = new DbContextOptionsBuilder<QaNxtDbContext>()
+                .UseInMemoryDatabase(Guid.NewGuid().ToString())
+                .ConfigureWarnings(w => w.Ignore(
+                    Microsoft.EntityFrameworkCore.Diagnostics.InMemoryEventId.TransactionIgnoredWarning))
+                .Options;
+            Db = new QaNxtDbContext(options, _tenant, new FixedClock());
+
+            Project = new Project { OrganizationId = OrgId, Name = "Freight", Key = "FR" };
+            Application = new ApplicationEntity
+            {
+                OrganizationId = OrgId, ProjectId = Project.Id,
+                Name = "Meridian Freight", BaseUrl = "https://freight.test"
+            };
+            using (_tenant.EnterSystemContext("seed"))
+            {
+                Db.Projects.Add(Project);
+                Db.Applications.Add(Application);
+                Db.SaveChanges();
+            }
+
+            Service = new DefectService(Db, new TestCurrentUser(), new FixedClock(), Audit,
+                NullLogger<DefectService>.Instance);
+        }
+
+        public TestCase NewTest(string reference, Guid? formId = null,
+            TestPriority priority = TestPriority.High, string? fieldKey = null)
+        {
+            var testCase = new TestCase
+            {
+                OrganizationId = OrgId, ProjectId = Project.Id, ApplicationId = Application.Id,
+                ApplicationFormId = formId, Reference = reference, Name = reference,
+                Tags = string.Empty, Priority = priority, FieldKey = fieldKey,
+                ExpectedResults = "The form refuses it.", Objective = "Check the rule."
+            };
+            using (_tenant.EnterSystemContext("seed"))
+            {
+                Db.TestCases.Add(testCase);
+                Db.TestSteps.Add(new TestStep
+                {
+                    OrganizationId = OrgId, TestCaseId = testCase.Id, Order = 1,
+                    Description = "Open the form", Action = BrowserActionType.Navigate
+                });
+                Db.SaveChanges();
+            }
+            return testCase;
+        }
+
+        public Guid NewForm(string name = "Credit note", string pageUrl = "https://freight.test/billing/credit-notes/new")
+        {
+            var form = new Domain.Applications.ApplicationForm
+            {
+                OrganizationId = OrgId, ApplicationId = Application.Id,
+                Name = name, PageUrl = pageUrl, Route = "/billing/credit-notes/new"
+            };
+            using (_tenant.EnterSystemContext("seed"))
+            {
+                Db.ApplicationForms.Add(form);
+                Db.SaveChanges();
+            }
+            return form.Id;
+        }
+
+        /// <summary>A failure, with the execution and optional action and server error behind it.</summary>
+        public Failure NewFailure(TestCase testCase, FailureCategory category,
+            string message = "The form accepted an invalid amount.",
+            BrowserActionType? actionType = null, string? actionUrl = null,
+            (string Method, string Url, int Status)? serverError = null)
+        {
+            var execution = new TestExecution
+            {
+                OrganizationId = OrgId, TestRunId = Guid.NewGuid(), TestCaseId = testCase.Id,
+                Status = ExecutionStatus.Failed, Browser = BrowserType.Chromium
+            };
+            Guid? actionId = null;
+            using (_tenant.EnterSystemContext("seed"))
+            {
+                Db.TestExecutions.Add(execution);
+                if (actionType is { } kind)
+                {
+                    var action = new TestAction
+                    {
+                        OrganizationId = OrgId, TestExecutionId = execution.Id, Order = 1,
+                        Action = kind, Description = "the step", Status = ExecutionStatus.Failed,
+                        Url = actionUrl, ErrorMessage = message
+                    };
+                    Db.TestActions.Add(action);
+                    actionId = action.Id;
+                }
+                if (serverError is { } error)
+                {
+                    Db.NetworkEvents.Add(new NetworkEvent
+                    {
+                        OrganizationId = OrgId, TestExecutionId = execution.Id,
+                        Method = error.Method, Url = error.Url, StatusCode = error.Status,
+                        OccurredAt = Now
+                    });
+                }
+                Db.SaveChanges();
+            }
+
+            var failure = new Failure
+            {
+                OrganizationId = OrgId, ProjectId = Project.Id,
+                TestExecutionId = execution.Id, TestCaseId = testCase.Id, TestActionId = actionId,
+                RawMessage = message, Signature = Guid.NewGuid().ToString("N"),
+                Category = category, CategoryConfidence = 85,
+                FirstSeenAt = Now, LastSeenAt = Now, CreatedAt = Now
+            };
+            using (_tenant.EnterSystemContext("seed"))
+            {
+                Db.Failures.Add(failure);
+                Db.SaveChanges();
+            }
+            return failure;
+        }
+    }
+
+    // ---- what must never become a defect -------------------------------------------
+
+    [Theory]
+    [InlineData(FailureCategory.LocatorChange)]
+    [InlineData(FailureCategory.TestDefect)]
+    [InlineData(FailureCategory.EnvironmentDefect)]
+    [InlineData(FailureCategory.NetworkIssue)]
+    [InlineData(FailureCategory.AuthenticationIssue)]
+    [InlineData(FailureCategory.ThirdPartyDependency)]
+    public async Task A_failure_that_is_the_tests_or_the_environments_fault_is_not_filed(
+        FailureCategory category)
+    {
+        // Proposing it is noise somebody has to clear, and a team that clears noise stops
+        // reading the list.
+        //
+        // The failing step is an assertion on purpose. An assertion is an oracle, so a failure
+        // carrying one gets past the "is this even about the application" guard on that basis
+        // alone — which means this list is the only thing standing between a redesigned page
+        // and a defect filed against the application. Written without the assertion, these
+        // tests passed whether the list existed or not, and mutation testing is what showed it.
+        var harness = new Harness();
+        var failure = harness.NewFailure(harness.NewTest("T-1"), category,
+            actionType: BrowserActionType.AssertFormRejected,
+            message: "The form accepted an invalid amount.");
+
+        var defect = await harness.Service.CorrelateAsync(failure);
+
+        defect.Should().BeNull();
+        harness.Db.Defects.AsNoTracking().Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task A_stale_test_fixture_is_not_the_applications_fault()
+    {
+        // DataIssue was missing from this list while the classifier had no rule producing it.
+        // When one arrived, a stale dropdown option made 26 failures on a single run and every
+        // one would have been filed against the application.
+        var harness = new Harness();
+        var failure = harness.NewFailure(harness.NewTest("T-1"), FailureCategory.DataIssue,
+            actionType: BrowserActionType.AssertFormRejected,
+            message: "The form accepted an invalid amount.");
+
+        (await harness.Service.CorrelateAsync(failure)).Should().BeNull();
+        harness.Db.Defects.AsNoTracking().Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task A_failure_pointing_at_no_test_files_nothing_rather_than_throwing()
+    {
+        // The title, the steps and the severity all come from the test, so without one there is
+        // nothing to propose. Throwing here would lose the failure as well as the defect.
+        var harness = new Harness();
+        var failure = harness.NewFailure(harness.NewTest("T-1"), FailureCategory.ApplicationDefect);
+        failure.TestCaseId = Guid.NewGuid();
+
+        (await harness.Service.CorrelateAsync(failure)).Should().BeNull();
+        harness.Db.Defects.AsNoTracking().Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task An_unclassified_failure_with_no_oracle_behind_it_is_not_filed()
+    {
+        // Something failed and nothing establishes the application did it. Filing that is a
+        // guess with a ticket number.
+        var harness = new Harness();
+        var failure = harness.NewFailure(harness.NewTest("T-1"), FailureCategory.Unknown,
+            actionType: BrowserActionType.Click);
+
+        (await harness.Service.CorrelateAsync(failure)).Should().BeNull();
+    }
+
+    [Fact]
+    public async Task A_failing_assertion_is_enough_even_without_a_category()
+    {
+        // An assertion is an oracle: it said what should be true and it was not.
+        var harness = new Harness();
+        var failure = harness.NewFailure(harness.NewTest("T-1"), FailureCategory.Unknown,
+            actionType: BrowserActionType.AssertFormRejected,
+            message: "The form accepted an invalid amount.");
+
+        (await harness.Service.CorrelateAsync(failure)).Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task An_element_check_that_ran_on_the_wrong_page_is_reclassified_as_a_test_problem()
+    {
+        // A check about the form's own elements that fails because the test ended up somewhere
+        // else says where the test went, not what the form does.
+        var harness = new Harness();
+        var formId = harness.NewForm(pageUrl: "https://freight.test/billing/credit-notes/new");
+        var failure = harness.NewFailure(harness.NewTest("T-1", formId: formId),
+            FailureCategory.ApplicationDefect,
+            message: "No element matched the locator.",
+            actionType: BrowserActionType.AssertVisible,
+            actionUrl: "https://freight.test/dashboard");
+
+        var defect = await harness.Service.CorrelateAsync(failure);
+
+        defect.Should().BeNull();
+        var stored = harness.Db.Failures.AsNoTracking().First(f => f.Id == failure.Id);
+        stored.Category.Should().Be(FailureCategory.TestDefect);
+        harness.Db.Defects.AsNoTracking().Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task The_same_element_check_on_the_forms_own_page_is_still_a_defect()
+    {
+        var harness = new Harness();
+        var formId = harness.NewForm(pageUrl: "https://freight.test/billing/credit-notes/new");
+        var failure = harness.NewFailure(harness.NewTest("T-1", formId: formId),
+            FailureCategory.ApplicationDefect,
+            message: "No element matched the locator.",
+            actionType: BrowserActionType.AssertVisible,
+            actionUrl: "https://freight.test/billing/credit-notes/new");
+
+        (await harness.Service.CorrelateAsync(failure)).Should().NotBeNull();
+    }
+
+    // ---- one problem, however many tests noticed it --------------------------------
+
+    [Fact]
+    public async Task Twenty_tests_failing_on_one_server_crash_are_one_defect()
+    {
+        // The whole reason correlation is by symptom and place. Keyed on the test, this was
+        // twenty defects with one cause between them.
+        var harness = new Harness();
+        var crash = ("POST", "https://freight.test/api/orders", 500);
+
+        for (var i = 0; i < 20; i++)
+        {
+            var failure = harness.NewFailure(harness.NewTest($"T-{i}"), FailureCategory.ApplicationDefect,
+                message: "The server answered 500.", actionType: BrowserActionType.AssertNoServerError,
+                serverError: crash);
+            await harness.Service.CorrelateAsync(failure);
+        }
+
+        var defects = harness.Db.Defects.AsNoTracking().ToList();
+        defects.Should().ContainSingle();
+        defects[0].OccurrenceCount.Should().Be(20);
+        defects[0].AffectedTestCount.Should().Be(20);
+        defects[0].Title.Should().Contain("/api/orders");
+    }
+
+    [Fact]
+    public async Task The_same_crash_at_different_record_ids_is_still_one_defect()
+    {
+        // The identifier in the path is incidental: /api/orders/41 and /api/orders/9007 are the
+        // same endpoint failing.
+        var harness = new Harness();
+
+        foreach (var id in new[] { "41", "9007", "a3f91b2c4d5e6f70" })
+        {
+            var failure = harness.NewFailure(harness.NewTest($"T-{id}"), FailureCategory.ApplicationDefect,
+                message: "The server answered 500.", actionType: BrowserActionType.AssertNoServerError,
+                serverError: ("GET", $"https://freight.test/api/orders/{id}", 500));
+            await harness.Service.CorrelateAsync(failure);
+        }
+
+        harness.Db.Defects.AsNoTracking().Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task Two_different_endpoints_crashing_are_two_defects()
+    {
+        var harness = new Harness();
+
+        foreach (var path in new[] { "/api/orders", "/api/invoices" })
+        {
+            var failure = harness.NewFailure(harness.NewTest($"T{path}"), FailureCategory.ApplicationDefect,
+                message: "The server answered 500.", actionType: BrowserActionType.AssertNoServerError,
+                serverError: ("POST", $"https://freight.test{path}", 500));
+            await harness.Service.CorrelateAsync(failure);
+        }
+
+        harness.Db.Defects.AsNoTracking().Should().HaveCount(2);
+    }
+
+    [Fact]
+    public async Task One_test_failing_the_same_way_twice_counts_once_against_the_affected_tests()
+    {
+        // OccurrenceCount is how often it happened; AffectedTestCount is how many tests see it.
+        // Conflating them makes one flapping test look like a widespread problem.
+        var harness = new Harness();
+        var testCase = harness.NewTest("T-1");
+        var crash = ("POST", "https://freight.test/api/orders", 500);
+
+        for (var i = 0; i < 3; i++)
+        {
+            var failure = harness.NewFailure(testCase, FailureCategory.ApplicationDefect,
+                message: "The server answered 500.", actionType: BrowserActionType.AssertNoServerError,
+                serverError: crash);
+            await harness.Service.CorrelateAsync(failure);
+        }
+
+        var defect = harness.Db.Defects.AsNoTracking().Single();
+        defect.OccurrenceCount.Should().Be(3);
+        defect.AffectedTestCount.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task A_rejected_defect_does_not_absorb_the_next_matching_failure()
+    {
+        // Somebody looked at it and said no. Re-attaching new failures to it would bury them.
+        var harness = new Harness();
+        var crash = ("POST", "https://freight.test/api/orders", 500);
+
+        var first = harness.NewFailure(harness.NewTest("T-1"), FailureCategory.ApplicationDefect,
+            message: "The server answered 500.", actionType: BrowserActionType.AssertNoServerError,
+            serverError: crash);
+        var defect = await harness.Service.CorrelateAsync(first);
+        await harness.Service.SetStatusAsync(defect!.Id, DefectStatus.Rejected, "not a defect");
+
+        var second = harness.NewFailure(harness.NewTest("T-2"), FailureCategory.ApplicationDefect,
+            message: "The server answered 500.", actionType: BrowserActionType.AssertNoServerError,
+            serverError: crash);
+        var again = await harness.Service.CorrelateAsync(second);
+
+        again!.Id.Should().NotBe(defect.Id);
+        harness.Db.Defects.AsNoTracking().Should().HaveCount(2);
+    }
+
+    // ---- what the proposal says ------------------------------------------------------
+
+    [Fact]
+    public async Task A_defect_is_proposed_and_never_asserted()
+    {
+        var harness = new Harness();
+        var failure = harness.NewFailure(harness.NewTest("T-1"), FailureCategory.ApplicationDefect,
+            actionType: BrowserActionType.AssertFormRejected);
+
+        var defect = await harness.Service.CorrelateAsync(failure);
+
+        defect!.Status.Should().Be(DefectStatus.Proposed);
+        defect.ProposedByAi.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task A_server_crash_is_at_least_major_whatever_test_reached_it()
+    {
+        // The input that found it is incidental; the crash is not.
+        var harness = new Harness();
+        var failure = harness.NewFailure(harness.NewTest("T-1", priority: TestPriority.Low),
+            FailureCategory.ApplicationDefect, message: "The server answered 500.",
+            actionType: BrowserActionType.AssertNoServerError,
+            serverError: ("POST", "https://freight.test/api/orders", 500));
+
+        var defect = await harness.Service.CorrelateAsync(failure);
+
+        ((int)defect!.Severity).Should().BeLessThanOrEqualTo((int)DefectSeverity.Major);
+    }
+
+    [Fact]
+    public async Task The_proposal_carries_the_steps_the_test_took_and_what_it_expected()
+    {
+        // A defect a developer cannot reproduce is a defect that gets closed unfixed.
+        var harness = new Harness();
+        var failure = harness.NewFailure(harness.NewTest("T-1"), FailureCategory.ApplicationDefect,
+            actionType: BrowserActionType.AssertFormRejected);
+
+        var defect = await harness.Service.CorrelateAsync(failure);
+
+        defect!.StepsToReproduce.Should().Contain("1. Open the form");
+        defect.ExpectedBehaviour.Should().Be("The form refuses it.");
+        defect.ActualBehaviour.Should().Contain("accepted an invalid amount");
+        defect.EvidenceRefsJson.Should().Contain("executionId").And.Contain("failureId");
+    }
+
+    [Fact]
+    public async Task The_title_says_where_it_happened_before_what_happened()
+    {
+        var harness = new Harness();
+        var formId = harness.NewForm(name: "Raise a credit note");
+        var failure = harness.NewFailure(harness.NewTest("T-1", formId: formId, fieldKey: "amountGbp"),
+            FailureCategory.ApplicationDefect, message: "The form accepted an invalid amount.",
+            actionType: BrowserActionType.AssertFormRejected);
+
+        var defect = await harness.Service.CorrelateAsync(failure);
+
+        defect!.Title.Should().StartWith("Raise a credit note: ");
+        defect.Title.Should().Contain("accepts an invalid amountGbp");
+    }
+
+    [Fact]
+    public async Task The_failure_is_linked_to_the_defect_so_every_affected_test_stays_reachable()
+    {
+        var harness = new Harness();
+        var failure = harness.NewFailure(harness.NewTest("T-1"), FailureCategory.ApplicationDefect,
+            actionType: BrowserActionType.AssertFormRejected);
+
+        var defect = await harness.Service.CorrelateAsync(failure);
+
+        harness.Db.Failures.AsNoTracking().First(f => f.Id == failure.Id)
+            .DefectId.Should().Be(defect!.Id);
+    }
+
+    [Fact]
+    public async Task Proposing_a_defect_leaves_a_trail()
+    {
+        var harness = new Harness();
+        var failure = harness.NewFailure(harness.NewTest("T-1"), FailureCategory.ApplicationDefect,
+            actionType: BrowserActionType.AssertFormRejected);
+
+        await harness.Service.CorrelateAsync(failure);
+
+        harness.Audit.Entries.Should().Contain(e => e.Action == AuditAction.DefectCreated);
+    }
+
+    // ---- a regression test comes only from a confirmed defect ----------------------
+
+    [Theory]
+    [InlineData(DefectStatus.Proposed)]
+    [InlineData(DefectStatus.Rejected)]
+    [InlineData(DefectStatus.Duplicate)]
+    public async Task A_proposal_nobody_has_looked_at_cannot_become_a_permanent_test(DefectStatus status)
+    {
+        var harness = new Harness();
+        var failure = harness.NewFailure(harness.NewTest("T-1"), FailureCategory.ApplicationDefect,
+            actionType: BrowserActionType.AssertFormRejected);
+        var defect = await harness.Service.CorrelateAsync(failure);
+        if (status != DefectStatus.Proposed)
+            await harness.Service.SetStatusAsync(defect!.Id, status, null);
+
+        var made = await harness.Service.CreateRegressionTestAsync(defect!.Id);
+
+        made.IsSuccess.Should().BeFalse();
+        made.Error!.Message.Should().Contain("Confirm the defect first");
+        harness.Db.TestCases.AsNoTracking().Should().NotContain(tc => tc.Category == TestCategory.Regression);
+    }
+
+    [Fact]
+    public async Task A_confirmed_defect_yields_a_regression_test_that_is_never_regenerated()
+    {
+        // GenerationKey is what the form engine uses to recognise and replace a test it made.
+        // Cleared, so this test outlives whatever happens to the form it came from.
+        //
+        // Held in two places: TestRepositoryService.Copy clears it for every copy, and the
+        // defect path restates it. Deleting either line alone leaves this test green, which is
+        // what mutation testing showed — the property is real, the second assignment is a
+        // restatement of intent rather than the thing that enforces it.
+        var harness = new Harness();
+        var failure = harness.NewFailure(harness.NewTest("T-1"), FailureCategory.ApplicationDefect,
+            actionType: BrowserActionType.AssertFormRejected);
+        var defect = await harness.Service.CorrelateAsync(failure);
+        await harness.Service.SetStatusAsync(defect!.Id, DefectStatus.Open, "confirmed");
+
+        var made = await harness.Service.CreateRegressionTestAsync(defect.Id);
+
+        made.IsSuccess.Should().BeTrue();
+        var copy = harness.Db.TestCases.AsNoTracking().First(tc => tc.Id == made.Value);
+        copy.Category.Should().Be(TestCategory.Regression);
+        copy.Source.Should().Be(TestCaseSource.DefectRegression);
+        copy.SourceDefectId.Should().Be(defect.Id);
+        copy.GenerationKey.Should().BeNull();
+        copy.Tags.Should().Contain("regression");
+        copy.Objective.Should().Contain("Guards against");
+    }
+
+    [Fact]
+    public async Task Asking_twice_returns_the_same_regression_test_rather_than_a_second_copy()
+    {
+        var harness = new Harness();
+        var failure = harness.NewFailure(harness.NewTest("T-1"), FailureCategory.ApplicationDefect,
+            actionType: BrowserActionType.AssertFormRejected);
+        var defect = await harness.Service.CorrelateAsync(failure);
+        await harness.Service.SetStatusAsync(defect!.Id, DefectStatus.Open, null);
+
+        var first = await harness.Service.CreateRegressionTestAsync(defect.Id);
+        var second = await harness.Service.CreateRegressionTestAsync(defect.Id);
+
+        second.Value.Should().Be(first.Value);
+        harness.Db.TestCases.AsNoTracking().Count(tc => tc.Category == TestCategory.Regression).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Regression_tests_are_filed_in_one_suite_per_project()
+    {
+        var harness = new Harness();
+        foreach (var reference in new[] { "T-1", "T-2" })
+        {
+            var failure = harness.NewFailure(harness.NewTest(reference), FailureCategory.ApplicationDefect,
+                message: $"The form accepted an invalid {reference}.",
+                actionType: BrowserActionType.AssertFormRejected);
+            var defect = await harness.Service.CorrelateAsync(failure);
+            await harness.Service.SetStatusAsync(defect!.Id, DefectStatus.Open, null);
+            await harness.Service.CreateRegressionTestAsync(defect.Id);
+        }
+
+        harness.Db.TestSuites.AsNoTracking()
+            .Count(s => s.Name == "Regression — confirmed defects").Should().Be(1);
+    }
+
+    [Fact]
+    public async Task A_defect_that_does_not_exist_yields_no_regression_test()
+    {
+        var harness = new Harness();
+        (await harness.Service.CreateRegressionTestAsync(Guid.NewGuid())).IsSuccess.Should().BeFalse();
+    }
+
+    // ---- triage ----------------------------------------------------------------------
+
+    [Fact]
+    public async Task Confirming_a_defect_records_who_and_when()
+    {
+        var harness = new Harness();
+        var failure = harness.NewFailure(harness.NewTest("T-1"), FailureCategory.ApplicationDefect,
+            actionType: BrowserActionType.AssertFormRejected);
+        var defect = await harness.Service.CorrelateAsync(failure);
+
+        var updated = await harness.Service.SetStatusAsync(defect!.Id, DefectStatus.Open, "reproduced by hand");
+
+        updated.IsSuccess.Should().BeTrue();
+        updated.Value!.Status.Should().Be(DefectStatus.Open);
+        // A status change is its own event. It used to be recorded as DefectCreated, so a
+        // reader counting proposals got every rejection as well.
+        harness.Audit.Entries.Should().Contain(e => e.Action == AuditAction.DefectStatusChanged
+                                                 && e.Summary.Contains("from Proposed to Open")
+                                                 && e.Summary.Contains("reproduced by hand"));
+        harness.Audit.Entries.Count(e => e.Action == AuditAction.DefectCreated).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Setting_the_status_of_a_defect_that_does_not_exist_is_not_found()
+    {
+        var harness = new Harness();
+        (await harness.Service.SetStatusAsync(Guid.NewGuid(), DefectStatus.Open, null))
+            .IsSuccess.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task The_list_filters_by_project_application_and_status()
+    {
+        var harness = new Harness();
+        var failure = harness.NewFailure(harness.NewTest("T-1"), FailureCategory.ApplicationDefect,
+            actionType: BrowserActionType.AssertFormRejected);
+        await harness.Service.CorrelateAsync(failure);
+
+        (await harness.Service.ListAsync(harness.Project.Id, null, null)).Should().ContainSingle();
+        (await harness.Service.ListAsync(harness.Project.Id, harness.Application.Id, null))
+            .Should().ContainSingle();
+        (await harness.Service.ListAsync(harness.Project.Id, null, DefectStatus.Proposed))
+            .Should().ContainSingle();
+        (await harness.Service.ListAsync(harness.Project.Id, null, DefectStatus.Resolved))
+            .Should().BeEmpty();
+        (await harness.Service.ListAsync(Guid.NewGuid(), null, null)).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Getting_a_defect_that_does_not_exist_is_not_found()
+    {
+        var harness = new Harness();
+        (await harness.Service.GetAsync(Guid.NewGuid())).IsSuccess.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task A_failure_report_for_a_failure_that_does_not_exist_is_not_found()
+    {
+        var harness = new Harness();
+        (await harness.Service.FailureReportAsync(Guid.NewGuid())).IsSuccess.Should().BeFalse();
+    }
+}

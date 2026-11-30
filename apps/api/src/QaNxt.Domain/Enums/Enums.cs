@@ -571,5 +571,11 @@ public enum AuditAction
     /// ran is a coverage decision too.</summary>
     AgentPlanRejected = 42,
     /// <summary>A person answered a question the agent stopped to ask mid-run.</summary>
-    AgentApprovalDecided = 43
+    AgentApprovalDecided = 43,
+    /// <summary>A person confirmed, rejected or resolved a proposed defect.
+    ///
+    /// Distinct from <see cref="DefectCreated"/>, which this used to be recorded as. A defect
+    /// somebody set aside and a defect the platform proposed are different events, and reading
+    /// the trail to count either one has to be able to tell them apart.</summary>
+    DefectStatusChanged = 44
 }
