@@ -69,6 +69,25 @@ public interface ISecurityScanLauncher
 /// </remarks>
 public sealed class SecurityScanLauncher : ISecurityScanLauncher
 {
+    /// <summary>How the scope snapshot is written.
+    ///
+    /// Camel case, like every other JSON this platform produces — the snapshot used to come out
+    /// in two conventions at once, because the scope's own properties serialized as PascalCase
+    /// while the fields added beside them were written camelCase by hand. Nothing read it yet,
+    /// which is the only reason that was harmless.
+    ///
+    /// Deliberately **not** <c>JsonDefaults.Options</c>, which drops nulls. This is a record of
+    /// what a scan was authorized to do, and "the scope named no environment" has to stay
+    /// distinguishable from "this version did not record one". A null that disappears is a fact
+    /// that disappears.
+    ///
+    /// Rows written before this keep their old casing, so anything that reads a snapshot has to
+    /// match names without regard to case.</summary>
+    private static readonly JsonSerializerOptions SnapshotFormat = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+    };
+
     private readonly IQaNxtDbContext _db;
     private readonly ISecuritySurfaceService _surface;
     private readonly IJobQueue _queue;
@@ -192,7 +211,7 @@ public sealed class SecurityScanLauncher : ISecurityScanLauncher
                 checksConfigured = implied,
                 checksExecuted = Array.Empty<string>(),
                 untestedAreas = surface.Value.Caveats
-            }),
+            }, SnapshotFormat),
             StartedAt = now,
             // The person who asked, or the person who set up the schedule that asked. Never
             // nobody, where there is somebody to name.

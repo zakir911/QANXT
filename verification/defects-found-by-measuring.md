@@ -3610,6 +3610,50 @@ reason not to was that the service's own comment said Smoke was supposed to happ
 failed), an always-run test no longer forced in (5), no tests at all becoming an empty success
 (2), and an Everything rule no longer widening to the full suite (1).
 
+## 95. The scope snapshot was written in two casings at once
+
+**Found by a test assertion that failed on the casing.** Every security scan stores a snapshot
+of the scope as it was authorized at the moment the scan started, so a gate evaluated next week
+reads what that scan was permitted rather than what the scope says by then. It came out like
+this:
+
+```json
+{"AllowedDomains":"","MaxRequestsPerSecond":5,"AuthorizationNote":"Signed off…",
+ "checksConfigured":["request.csrf"],"untestedAreas":["The adjustment page was not reached."]}
+```
+
+The scope's own properties serialized as PascalCase, because the call passed no options; the
+fields added beside them were written camelCase by hand in the anonymous object. Every other
+JSON this platform produces is camelCase, through `JsonDefaults.Options`, which this call simply
+did not pass.
+
+Nothing reads the snapshot today, which is the only reason it was harmless. The first reader
+would have had to know both conventions, and would most likely have discovered that by missing
+half the fields.
+
+**The obvious fix was the wrong one.** Passing `JsonDefaults.Options` also brings
+`DefaultIgnoreCondition = WhenWritingNull`, which drops `environmentId`, `authorizedByUserId`
+and `authorizedAt` whenever they are null. For a record of what a scan was authorized to do,
+that loses information: "the scope named no environment" stops being distinguishable from "this
+version did not record one". A null that disappears is a fact that disappears. So the snapshot
+now has its own options — camel case, nulls kept — and a comment saying why it is not the
+platform's usual one.
+
+Rows written before this keep their old casing, so anything that ever reads a snapshot has to
+match names without regard to case. That is stated where the options live.
+
+Found while writing the launcher's first tests. Two other things came out of the same exercise
+and were my errors rather than the product's, both worth recording because the second looked
+like a bug for a while: the tenant filter correctly hid another tenant's scan from a test
+reading it in the wrong context, and that read-back is now the clearest evidence the row is
+stamped at all — a scan written with an empty organization would be invisible to everybody and
+visible to any query that forgets to filter.
+
+35 tests, checked by six mutations and six caught: an empty surface scanned anyway, destructive
+testing no longer needing its permission, production no longer needing its permission, a blank
+authorization note accepted (4 tests failed), the organization taken from ambient context, and
+the narrowed check list reported as the configured set.
+
 ## 61. The measurement reported its own blind spot as the product's failure
 
 **Symptom.** Freight stood at 10 of 32 with 17 "missed". Three of those numbers were wrong,
