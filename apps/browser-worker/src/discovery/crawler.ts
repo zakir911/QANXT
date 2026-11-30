@@ -1338,9 +1338,32 @@ export class Crawler {
       // meant to describe what a caller gets when the endpoint works, and a 401 picked up
       // while crawling signed-out pages is not that. Otherwise the most recent observation
       // wins, so an endpoint only ever seen failing is still recorded honestly.
+      // An observation that read no body does not displace one that did.
+      //
+      // `await response.text()` above throws whenever the body is no longer available — a
+      // response served from cache, a request the page abandoned by navigating, an aborted
+      // fetch — and leaves `responseSample` undefined. Keeping status and sample together,
+      // which the paragraph above is about, then meant a later unreadable repeat replaced the
+      // only body ever captured with nothing.
+      //
+      // Every API contract check rests on that body: no sample, no baseline; no baseline,
+      // nothing to diff, so the checks asking whether a removed field is a breaking change
+      // report their own inputs as undefined rather than answering. Eight checks in the
+      // product's own verification failed exactly that way, from this one line. It is
+      // non-deterministic — the same endpoint, same 200, same content type, had a 608-byte
+      // sample in two recorded runs and none in three others — which is how it survived.
+      //
+      // The trade: where a repeat brings no body, nothing is updated, so the status stays the
+      // one that describes the stored sample. An endpoint that later succeeded without a
+      // readable body therefore still reports its earlier status until an observation arrives
+      // carrying both. That is the lesser wrong. Reporting the new status beside the old body
+      // is BUG-0040 again, and reporting it with no body is this bug.
       const existingIsSuccess = existing.statusCode !== undefined
         && existing.statusCode >= 200 && existing.statusCode < 300;
-      if (isSuccess || !existingIsSuccess) {
+      const broughtASample = responseSample !== undefined;
+      const holdsASample = existing.responseSample !== undefined;
+
+      if ((isSuccess || !existingIsSuccess) && (broughtASample || !holdsASample)) {
         existing.statusCode = status;
         existing.responseSample = responseSample;
         existing.responseContentType = contentType || undefined;

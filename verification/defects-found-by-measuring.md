@@ -3844,3 +3844,101 @@ report.
 self-inflicted, caused by rebuilding the API mid-run. The second had the same 300-second
 signature with nothing rebuilt, which corrected it. Attributing a real defect to one's own
 error is the same failure as the reverse, and costs the same: the defect goes unfixed.
+
+## 97. One line destroyed the evidence every API contract check rests on, intermittently
+
+**Found by root-causing twenty-one failures in a complete `verify-product` run.** Eight of the
+twenty-one were API contract checks, and all eight failed the same way: they reported
+`undefined`. Not a wrong answer about the application — no answer at all, which is worse,
+because a check that cannot speak still occupies a row that reads as a verdict.
+
+The chain runs: a response sample is captured while the application is driven, a contract
+baseline is inferred from that sample, and every later check diffs a live response against the
+baseline. No sample, no baseline. No baseline, nothing to diff. The checks asking whether a
+removed field is a breaking change then report their own missing inputs.
+
+The sample was being destroyed on a *later* observation of an endpoint already recorded. In
+`crawler.ts`, the branch that updates an endpoint seen more than once did this:
+
+```ts
+if (isSuccess || !existingIsSuccess) {
+  existing.statusCode = status;
+  existing.responseSample = responseSample;
+  existing.responseContentType = contentType || undefined;
+}
+```
+
+`responseSample` comes from `await response.text()`, which throws whenever the body is no
+longer available: a response served from cache, a request the page abandoned by navigating, an
+aborted fetch. The `catch` above deliberately records the endpoint anyway, without a sample,
+which is right. What was wrong is that the update never asked whether *this* observation had
+produced a body. One unreadable repeat overwrote the only body ever captured with `undefined`.
+
+**It is non-deterministic, which is how it survived.** The same endpoint, same 200, same
+content type, had a 608-byte sample in two recorded runs and none in three others. Nothing in
+the application changed between them. A product whose evidence disappears on a timing race
+cannot be trusted about the runs where it happens to appear, either.
+
+The fix moves the status and the sample together, or not at all:
+
+```ts
+const existingIsSuccess = existing.statusCode !== undefined
+  && existing.statusCode >= 200 && existing.statusCode < 300;
+const broughtASample = responseSample !== undefined;
+const holdsASample = existing.responseSample !== undefined;
+
+if ((isSuccess || !existingIsSuccess) && (broughtASample || !holdsASample)) { … }
+```
+
+**The trade is deliberate and is the interesting part.** Where a repeat brings no body, nothing
+is updated, so the status stays the one that describes the stored sample. An endpoint that
+later succeeded without a readable body therefore still reports its earlier status until an
+observation arrives carrying both. That is the lesser of three wrongs, and the three are worth
+writing out, because two of them are shipped bugs:
+
+| recorded | |
+| --- | --- |
+| `401` + `{"error":…}` | the pair actually observed together — what the fix keeps |
+| `200` + `{"error":…}` | a status from one response, a body from another — BUG-0040 |
+| `200` + no sample | the newest status, baseline destroyed — this defect |
+
+**The pairing rule had been fixed once before and was protected by nothing but a comment.**
+BUG-0040 was exactly case two: an endpoint seen signed-out and then signed-in, 401 `{"error":…}`
+then 200 `{"user":…}`, recorded as 200 carrying the 401 body, so every later check compared a
+real success against an error body it had never returned with that status. That fix, and the
+companion rule that a success is not displaced by a failure observed later, existed only as
+prose above the branch. `grep` for a test guarding either found nothing. I had just edited the
+line both rules live on.
+
+So the test file asserts four properties, not one, and mutation testing is what established
+that each is actually held:
+
+| mutation | caught by |
+| --- | --- |
+| sample guard removed (the defect itself) | 3 tests |
+| status and sample assigned independently (BUG-0040's shape) | 2 tests |
+| status guard removed (a failure displaces a success) | 1 test |
+| update made unconditional (the line as it originally stood) | 4 tests |
+
+**The first version of my own fixture was flaky and nearly shipped that way.** It reproduced
+the unreadable body by issuing a `fetch` and `location.replace` in the same tick. That reaches
+the intended state most of the time; the rest of the time the navigation cancels the request
+*before it is sent*, so there is no second observation at all and the test is exercising a
+different scenario wearing this one's clothes. It failed once in four runs. Two things caught
+it: asserting the premise (`timesObserved > 1`) before asserting the property, so a broken
+fixture fails loudly instead of passing vacuously, and running it five times rather than once.
+
+The fixture now pins the sequence instead of racing it. The server flushes the response headers
+and the first bytes, so the observation is certainly recorded, and the page then aborts the
+request through an `AbortController`, so the body is certainly unreadable. Nine tests, five
+consecutive clean runs.
+
+An intermediate attempt — stalling the whole body for ten seconds — was deterministic and
+wrong: `recordApiCall` awaits `response.text()` before incrementing, so a body held that long
+pushes the increment past the end of the crawl and the second observation never lands. It
+failed consistently and for a reason that had nothing to do with the defect. Worth recording
+because a deterministic red is not the same as a correct test.
+
+**Evidence.** `apps/browser-worker/test/endpoint-sample-retention.test.ts`, 9 tests. Before the
+fix: 2 failed, with the premise assertions passing, so the failure was real behaviour and not a
+fixture fault. After: 9 passed, five runs. Full worker suite 845 passed, 26 skipped, 871 total.

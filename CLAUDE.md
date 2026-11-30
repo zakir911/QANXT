@@ -83,9 +83,18 @@ six tests of the exclusion list that keeps test problems from being filed agains
 application all passed with the entire list deleted, because their fixtures tripped an earlier
 guard. Four defects came out of the exercise: 93, 94, 95 and 96.
 
-Control plane: **2129 tests**, from 1839. Worker: **861 tests, 66.5% of lines and 85.6% of
-functions**, from 63.6% of lines. Two things the percentages do not say. The *decisions* already
-lived in pure classes that were well covered (the failure classifier at 72%, regression scoring
+One line in the crawler was destroying the evidence every API contract check rests on, on a
+timing race: a repeat observation that could not read its body overwrote the only sample ever
+captured, so eight checks in `verify-product` reported `undefined` rather than an answer. The
+status and the sample now move together or not at all. The pairing rule had been fixed once
+before (BUG-0040) and was held by nothing but a comment; it is now four asserted properties,
+each confirmed by a mutation. Defect 97 has the three-way trade and the flaky fixture that
+nearly shipped with it.
+
+Control plane: **2129 tests**, from 1839. Worker: **871 tests**, from 861; the last coverage
+measurement, at 861, read **66.5% of lines and 85.6% of functions**, from 63.6% of lines, and
+the ten tests since have not been measured. Two things the percentages do not say. The
+*decisions* already lived in pure classes that were well covered (the failure classifier at 72%, regression scoring
 at 96%, the bug-report renderer at 88%) and it was the *orchestration* around them that had
 nothing; and the worker's four largest remaining gaps — `page-extractor`, `form-extractor`,
 `visual-runner`, `accessibility-runner` — run inside the browser page, where V8 coverage in the
