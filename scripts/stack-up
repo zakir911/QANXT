@@ -72,7 +72,17 @@ redis-cli ping >/dev/null 2>&1 && ok "Redis answers PING" || warn "Redis did not
 #    Both are skipped while a measurement is in flight. Restarting either mid-run kills the job
 #    it is holding, and the run carries on to print a number built from a crawl that was cut
 #    off — worse than an error, because it looks like a result.
-if pgrep -f 'run-target\.mjs|verify-product' >/dev/null 2>&1; then
+# Matched on the interpreter as well as the script, and never on this script's own process
+# tree. A bare `pgrep -f run-target.mjs` also matches any shell whose command line merely
+# mentions it — a `tail` waiting on the log, or this check written into a watcher — so it
+# reported a measurement in flight when nothing was running, and skipped the restarts the
+# whole script exists to perform.
+measurement_running() {
+  pgrep -f '(^|/)node .*(run-target\.mjs|verify-product)' 2>/dev/null \
+    | grep -vx "$$" | grep -q .
+}
+
+if measurement_running; then
   warn "a measurement is running, so the control plane and worker were left alone: restarting"
   warn "either would kill the job it holds and the run would still print a number."
   warn "Wait for it to finish, or stop it, then run this again."
