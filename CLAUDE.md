@@ -100,6 +100,26 @@ asserted a trace existed for an execution that passes, which stopped being true 
 retention was bounded. Its replacement asserts both halves of the rule and is caught by the
 regression that keeps traces for everything. Defect 99.
 
+**There is now a detection rate against an application the product was not built around: 5 of
+11.** `SECN-003` abstained because every flaw in the security lab was written beside the check
+that finds it, so `test-lab/registry-records` was built the other way: eleven defects chosen by
+walking the OWASP Top 10 2021 categories, written into `target.json` before a line of the
+application, then implemented to contain exactly those. The lab's own figure is 34 of 34. This
+is the first number that is not that, and `verification/blind-target-detection-rate.md` has it
+with a cause for every one of the six misses — including three real gaps the lab cannot show,
+of which two are one pattern: **several checks examine only the JSON surface**, so a reset token
+printed on a page and a stack trace on a page route are both invisible to them (defect 106).
+
+It is still not a blind test and must never be quoted as one. I have read these checks and fixed
+several; `test-lab/registry-records/METHOD.md` states what that does and does not leave intact.
+
+The run's headline moved **5 → 3 → 5** before it settled, because the join that scores detections
+was wrong in three ways — two inflating it, one deflating it (defects 104 and 105). The rule that
+earns: **check each credit against the finding behind it before quoting a detection count.** Two
+further faults were in the target and both were mine: national insurance numbers with a prefix
+letter that is never issued, which a correct check must ignore, and a defect naming two of the
+three routes it actually lives on.
+
 **`./scripts/verify-product` is at 761 passed, 0 failed, 10 not verified of 771, overall PASS,
 and the certification reads CERTIFIED on 10 of 10 questions** (2026-12-01, 2550s, 1281
 artifacts). It read 740 passed / 21 failed / FAILED four days before. All eight gates pass:
@@ -136,9 +156,9 @@ before (BUG-0040) and was held by nothing but a comment; it is now four asserted
 each confirmed by a mutation. Defect 97 has the three-way trade and the flaky fixture that
 nearly shipped with it.
 
-Control plane: **2143 tests**, from 1839. Worker: **878 tests**, from 861; the last coverage
+Control plane: **2143 tests**, from 1839. Worker: **907 tests**, from 861; the last coverage
 measurement, at 861, read **66.5% of lines and 85.6% of functions**, from 63.6% of lines, and
-the seventeen tests since have not been measured. Two things the percentages do not say. The
+coverage was re-measured at 878 tests and read **65.28% of lines and 83.74% of functions**, slightly below the earlier figure rather than above it. Two things the percentages do not say. The
 *decisions* already lived in pure classes that were well covered (the failure classifier at 72%, regression scoring
 at 96%, the bug-report renderer at 88%) and it was the *orchestration* around them that had
 nothing; and the worker's four largest remaining gaps — `page-extractor`, `form-extractor`,

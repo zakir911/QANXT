@@ -4322,3 +4322,90 @@ external taxonomy was to find out what the product misses when the application w
 around its checks. The first run produced a discovery gap in the first flow it touched. That is
 the exercise working, and it is also a reminder that the existing lab's 34 of 34 describes the
 lab.
+
+## 104. The detection join credited defects to evidence about something else
+
+**Found by checking each credit on the blind target against the finding behind it**, rather
+than reading the run's summary line. Two of five "detected" were not detections.
+
+A defect about password-reset tokens being sequential was credited to a finding that the reset
+form accepts any username. The keyword `reset` matched because the evidence quotes the address
+it concerns — `POST http://host/account/reset accepted the submission` — and a defect's keyword
+list naturally contains words from its own route. **The route match and the keyword match were
+the same fact counted twice.** Nothing in that run mentions token predictability at all.
+
+A defect about the register serving national insurance numbers to every signed-in user was
+credited to a structural finding that a search field does not declare `autocomplete`. Both are
+"personal data" on `/students`. One is the defect.
+
+**Counting a non-detection as a detection is the worst direction for this measurement to be
+wrong in**, and it is worth saying why: nothing downstream questions a success. Defect 61 was
+the opposite failure — true detections the join could not score, published as the product's
+failure — and that at least provokes somebody to look. This flatters, and a flattering number
+is read and repeated.
+
+Two changes. Addresses and URLs are stripped from the evidence text before keywords are read,
+so a keyword can only match a finding's description and not the address it is about. And a
+defect may name the weakness its evidence has to carry: where it states a CWE, only evidence
+carrying that CWE earns a full credit, and a route match with a different weakness reads **same
+screen, different weakness** rather than counting. Optional by design, because the other
+targets' ground truth states none and this must not silently restate their scores.
+
+The three the new verdict catches on the registry target are exactly the right three: a PII
+finding standing in for mass assignment, a form-acceptance finding standing in for token
+predictability, and an XSS finding standing in for an error-disclosure leak.
+
+## 105. A route written as a template did not match one that arrived encoded
+
+**The third fault in the same join**, and the only one of the three that cost a true detection
+rather than inventing a false one.
+
+The product reported an object-level authorization failure on `/api/students/%7Bid%7D`. The
+ground truth names `/api/students/{id}`. Those are the same route. The join decoded nothing and
+read `{id}` as four literal characters, so a correct finding scored as wording-only and the
+defect read as not found.
+
+An evidence route is now decoded before it is matched, and braces are read as a placeholder the
+way `:id` already was, so a ground truth written in either notation matches evidence written in
+either. Checked against the five cases that matter, including two unrelated routes that must
+still not match.
+
+**Taken together, 104 and 105 moved the same run's headline from 5 to 3 to 5.** The two faults
+in 104 inflated it and this one deflated it, which is the argument for the rule the exercise
+earned: check each credit against the finding behind it before quoting a detection count. The
+final 5 is the same number as the first 5 and means something different — every credit now
+carries the weakness its ground truth demands, on a route that ground truth names.
+
+`verification/blind-target-detection-rate.md` has the full result, the six non-detections with a
+cause each, and the two faults in the target that were mine.
+
+## 106. Several security checks examine only the JSON surface
+
+**Named by the blind target's non-detections**, which is the thing that exercise was for. Two
+of the six misses are one pattern, and it is a pattern rather than two bugs.
+
+`auth.reset-reuse` reported, of an application that prints the reset reference on the page:
+
+> The reset token is not returned in the response, which is correct behaviour for a real
+> application. Reuse cannot be tested without the token.
+
+It reads the token from a JSON body. On a server-rendered application the question of whether a
+reset token is predictable is therefore never asked — and there is no check for predictability
+as such in any case, only for reuse. The planted defect was a counter: `reset-4`, `reset-5`,
+`reset-6`.
+
+`api.error-disclosure` requires a path containing `{id}` and probes API endpoint templates with
+a word, a negative number and three hundred characters. The stack trace planted here is on the
+page route `/students/:id`, which never enters that surface, so a server-rendered application
+that leaks its source paths on a malformed identifier is not examined.
+
+A third miss has the same shape from a different direction: `auth.session-logout` reported "The
+session did not authenticate even before sign-out (404)" and could not establish a session at
+all — while `auth.lockout`, on the same application in the same run, signed in successfully
+through the application's own form. The capability exists; that check is not using it.
+
+**Recorded as a named gap rather than fixed here**, because each is a distinct piece of work:
+read a reset reference from a rendered page and compare two for predictability; probe page
+routes that take an identifier, not only endpoint templates; route every check's sign-in
+through the shared form-aware path. All three are the kind of gap that a lab whose flaws were
+written beside its checks cannot show, which is the argument for keeping a target like this one.

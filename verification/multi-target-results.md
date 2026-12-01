@@ -820,3 +820,32 @@ it, clinic-spa is 3 of 4 and CS_D04 comes back `weakOnly` — and that was true 
 change as well as after, which is what the stored `test-lab/clinic-spa/run-result.json` records.
 A drop seen in one configuration is not a regression until it is compared against the same
 configuration.
+
+
+## A fifth target, built the other way round (2026-12-01)
+
+`registry-records` — Pellworth University Registry, a hybrid of server-rendered pages and a
+JSON API the pages call. It exists for one reason: every other application here has its flaws
+written beside the checks that find them, so `SECN-003` abstains on the only security number
+that matters commercially. This one's eleven defects were chosen by walking the OWASP Top 10
+2021 categories and written into `target.json` before a line of the application.
+
+| | registry-records |
+| --- | --- |
+| Pages discovered | 13 |
+| Forms extracted | 9 |
+| Tests designed and run | 553 |
+| Security checks executed | 23 of 28 |
+| Security findings | 16 |
+| **Planted defects detected on evidence** | **5 of 11** |
+
+Against 34 of 34 on the lab whose flaws were written beside its checks. The gap is the point,
+and `blind-target-detection-rate.md` has a cause for each of the six misses rather than a
+shrug: three real product gaps (two of them one pattern — several checks read only the JSON
+surface), one known reach class already named on freight, one by design because no business
+rules file is present, and one not yet root-caused.
+
+Two cautions that belong with the number. It is not a blind test — I have read these checks —
+and `METHOD.md` says what that leaves intact. And the headline moved 5 → 3 → 5 before it
+settled, because the join that scores detections was wrong three ways; defects 104 and 105 have
+it. Check each credit against the finding behind it before quoting a detection count.
