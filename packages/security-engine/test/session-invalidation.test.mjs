@@ -70,6 +70,10 @@ test('the application\'s own sign-out is used, not a convention', async () => {
   assert.equal(result.findings.length, 1);
   assert.equal(result.findings[0].category, 'SessionNotInvalidatedOnLogout');
   assert.equal(result.findings[0].cwe, 'CWE-613');
+  // The subject is the control that failed, not the page the replay was witnessed on. A
+  // reader asks which control did not do its job, and the witness is how that was shown.
+  assert.match(result.findings[0].endpoint, /\/sign-out$/);
+  assert.equal(result.findings[0].httpMethod, 'GET');
 
   // And it signed out through /sign-out with a GET, rather than DELETE /api/session.
   const signOut = sent.find(o => o.url.endsWith('/sign-out'));

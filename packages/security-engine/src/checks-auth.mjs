@@ -385,7 +385,14 @@ export async function checkSessionInvalidation(scanner, {
     findings: [{
       category: 'SessionNotInvalidatedOnLogout',
       title: 'A session token still authenticates after sign-out',
-      endpoint: witness.url, httpMethod: 'GET', observedAsRole: 'retained token',
+      // The sign-out, not the page the replay was witnessed on.
+      //
+      // This named the witness, which is any authenticated address that happened to answer
+      // differently signed out — true of the evidence and wrong as the subject. A reader asks
+      // which control failed to do its job, and the witness is an implementation detail of how
+      // that was established; it stays named in the description. It also meant a correct
+      // finding could not be scored against a route anybody would list for this defect.
+      endpoint: signOut.url, httpMethod: signOut.method, observedAsRole: 'retained token',
       description: `${witness.url} answered the same way with the session before sign-out and `
         + `with the same token after it (${witness.signedInShape}), while an unauthenticated `
         + `request answers ${witness.signedOutShape}. Sign-out went through the application's own `

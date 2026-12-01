@@ -201,14 +201,14 @@
         "500"
       ],
       "routes": [
-        "/students",
-        "/api/students/{id}"
+        "/students/{id}"
       ],
       "expectCwe": [
         "CWE-209",
         "CWE-200",
         "CWE-497"
-      ]
+      ],
+      "groundTruthNote": "This named /students and /api/students/{id}, and the defect is on neither: verified by hand that /students answers 200 and /api/students/{id} answers a clean 404, while /students/{id} answers 500 with four occurrences of its source path. The product found it at /students/{id} with CWE-209 and the join could not score a correct finding against a route the ground truth did not list. Third instance of my own ground truth being the thing at fault."
     },
     {
       "id": "UR_D07",
