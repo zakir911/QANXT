@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { answersWithoutASession, inferRequiresAuthentication, PAGES_PROBED_FOR_PUBLIC_ACCESS }
-  from '../src/discovery/classify.js';
+import { answersWithoutASession, inferRequiresAuthentication, PAGES_PROBED_FOR_PUBLIC_ACCESS,
+  chooseIdentitiesToMapAs, IDENTITIES_MAPPED } from '../src/discovery/classify.js';
 
 /**
  * Which pages need a session, asked rather than assumed.
@@ -83,5 +83,70 @@ describe('inferRequiresAuthentication, the crawl\'s first reading', () => {
 
   it('is false for a page carrying a password field, which is the sign-in screen', () => {
     expect(inferRequiresAuthentication(capture(true), true)).toBe(false);
+  });
+});
+
+/**
+ * Which accounts the application is mapped as, when more are configured than will be used.
+ *
+ * Taking the first few off the list is the obvious thing and it is wrong. A navigation differs
+ * by role, so two accounts holding the same role see the same menu and the second teaches
+ * nothing the first did not.
+ *
+ * Measured on a university registry configured with four accounts — a lecturer (the one the
+ * crawl signs in as), two students and a registrar. The first two of the remaining three were
+ * both students. The pass ran correctly, reported "found no screen the primary account had not
+ * already reached" twice, and never reached the registrar, who is the only account whose menu
+ * carries the grade-override entry. The bound was doing its job; the choice was not.
+ */
+describe('choosing which accounts to map as', () => {
+  const identity = (label: string, role?: string) => ({ label, ...(role ? { role } : {}) });
+
+  it('prefers a distinct role over the next account on the list', () => {
+    const chosen = chooseIdentitiesToMapAs([
+      identity('student ahmed', 'student'),
+      identity('student bako', 'student'),
+      identity('registrar dlamini', 'registrar')
+    ], 2);
+
+    expect(chosen.map(c => c.label)).toEqual(['student ahmed', 'registrar dlamini']);
+  });
+
+  it('keeps the order the owner gave', () => {
+    const chosen = chooseIdentitiesToMapAs([
+      identity('a', 'viewer'), identity('b', 'admin'), identity('c', 'editor')
+    ], 3);
+
+    expect(chosen.map(c => c.label)).toEqual(['a', 'b', 'c']);
+  });
+
+  it('honours the bound', () => {
+    const chosen = chooseIdentitiesToMapAs([
+      identity('a', 'one'), identity('b', 'two'), identity('c', 'three'), identity('d', 'four')
+    ], 2);
+
+    expect(chosen).toHaveLength(2);
+  });
+
+  it('treats accounts with no role stated as distinct, because nothing says otherwise', () => {
+    const chosen = chooseIdentitiesToMapAs([identity('a'), identity('b'), identity('c')], 3);
+
+    expect(chosen).toHaveLength(3);
+  });
+
+  it('matches roles regardless of case or surrounding space', () => {
+    const chosen = chooseIdentitiesToMapAs([
+      identity('a', 'Student'), identity('b', ' student '), identity('c', 'registrar')
+    ], 3);
+
+    expect(chosen.map(c => c.label)).toEqual(['a', 'c']);
+  });
+
+  it('returns nothing when nothing is configured, which is the normal case', () => {
+    expect(chooseIdentitiesToMapAs([])).toEqual([]);
+  });
+
+  it('maps as three accounts by default, enough for admin, standard and read-only', () => {
+    expect(IDENTITIES_MAPPED).toBe(3);
   });
 });

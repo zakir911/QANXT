@@ -203,6 +203,20 @@ public sealed class DiscoveryService : IDiscoveryService
                 StorageStateJson = credentials.StorageStateJson,
                 OtpMode = credentials.OtpMode,
                 OtpValue = credentials.OtpValue,
+                // Further accounts to map as, resolved from the same encrypted blob as the
+                // primary password. Empty for almost every application, and the primary
+                // account remains the authority on the page model when it is not.
+                AdditionalIdentities = (credentials.AdditionalIdentities ?? [])
+                    .Where(i => !string.IsNullOrWhiteSpace(i.Username)
+                             && !string.IsNullOrWhiteSpace(i.Password))
+                    .Select(i => new AdditionalIdentityPayload
+                    {
+                        Label = string.IsNullOrWhiteSpace(i.Label) ? i.Username : i.Label,
+                        Username = i.Username,
+                        Password = i.Password,
+                        Role = i.Role
+                    })
+                    .ToList(),
                 SuccessUrlContains = ExtractLoginFlowValue(application.LoginFlowJson, "successUrlContains"),
                 UsernameLocator = LoginFlowHints.CssLocator(application.LoginFlowJson, "usernameSelector"),
                 PasswordLocator = LoginFlowHints.CssLocator(application.LoginFlowJson, "passwordSelector"),

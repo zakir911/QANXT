@@ -13,7 +13,7 @@ import { isUrlAllowed, normalizeUrl, visitKey } from '../security/url-guard.js';
 import { RobotsPolicy, requestContextFetcher } from '../security/robots.js';
 import type { Logger } from '../util/logger.js';
 import { classifyPage, inferRequiresAuthentication, answersWithoutASession,
-  PAGES_PROBED_FOR_PUBLIC_ACCESS, IDENTITIES_MAPPED, PAGES_REREAD_PER_IDENTITY,
+  PAGES_PROBED_FOR_PUBLIC_ACCESS, chooseIdentitiesToMapAs, PAGES_REREAD_PER_IDENTITY,
   PAGES_MAPPED_PER_IDENTITY } from './classify.js';
 import { decide, linkLooksMutating, looksMutating } from './clickable.js';
 import type { RawClickCandidate } from './page-extractor.js';
@@ -671,9 +671,12 @@ export class Crawler {
    *   Bounded, in both directions. Pages re-read per identity, new addresses mapped per
    *   identity, and identities. A second full crawl per account would multiply a run's cost
    *   by the size of the organisation chart.
+   *
+   * Which accounts, when more are configured than the bound allows, is decided by role rather
+   * than by position — see `chooseIdentitiesToMapAs`.
    */
   private async mapAsOtherIdentities(authenticated: boolean): Promise<void> {
-    const others = (this.options.auth.additionalIdentities ?? []).slice(0, IDENTITIES_MAPPED);
+    const others = chooseIdentitiesToMapAs(this.options.auth.additionalIdentities ?? []);
     if (!authenticated || others.length === 0 || this.pages.size === 0) return;
 
     if (this.inApp) {

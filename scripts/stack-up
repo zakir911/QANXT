@@ -1,0 +1,111 @@
+#!/usr/bin/env bash
+# Brings the whole stack up and proves each part answers before returning.
+#
+# Why it exists: this container restarts, and when it does PostgreSQL stops, the API's pid
+# file goes stale, the test-lab targets die and the Playwright links vanish. Each failure
+# then surfaces somewhere misleading — "could not register a tenant: fetch failed", or a
+# discovery run reporting that the browser Playwright needs is not installed, which reads
+# like a product fault in the run's own report. Three separate sessions have lost time to
+# exactly that, so the order and the checks live here instead of in somebody's memory.
+#
+# Safe to run repeatedly. Each step does nothing when its part is already healthy.
+set -uo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+
+ok()   { printf '  \033[32mok\033[0m      %s\n' "$1"; }
+warn() { printf '  \033[33mwarn\033[0m    %s\n' "$1"; }
+fail() { printf '  \033[31mfailed\033[0m  %s\n' "$1"; }
+
+# The API picks its port from configuration, so it is read rather than assumed.
+api_port() {
+  grep -o 'http://localhost:[0-9]\+' /tmp/qanxt-api.log 2>/dev/null | tail -1 | grep -o '[0-9]*$'
+}
+
+wait_for() {                       # wait_for <url> <seconds> <name>
+  local url=$1 limit=$2 name=$3 waited=0
+  while [[ $waited -lt $limit ]]; do
+    if [[ "$(curl -s -o /dev/null -w '%{http_code}' "$url" 2>/dev/null)" == "200" ]]; then
+      ok "$name answers at $url"
+      return 0
+    fi
+    sleep 2; waited=$((waited + 2))
+  done
+  fail "$name did not answer at $url within ${limit}s"
+  return 1
+}
+
+printf '\n\033[1mBringing the stack up\033[0m\n'
+problems=0
+
+# 1. The browser links, first: discovery fails without them and says something misleading.
+if ./scripts/shim-playwright >/dev/null 2>&1; then
+  ok "Playwright is pointed at the Chromium this container ships"
+else
+  warn "the Playwright shim did not apply; discovery may report no browser"
+  problems=$((problems + 1))
+fi
+
+# 2. PostgreSQL and Redis. The API will not start without the database and its stack trace
+#    does not say so in the first twenty lines.
+if ! pg_isready -h "${PGHOST:-localhost}" >/dev/null 2>&1; then
+  bash scripts/services-ctl.sh --with-database >/dev/null 2>&1
+fi
+if pg_isready -h "${PGHOST:-localhost}" >/dev/null 2>&1; then
+  ok "PostgreSQL is accepting connections"
+else
+  fail "PostgreSQL is not accepting connections; nothing below will work"
+  exit 1
+fi
+redis-cli ping >/dev/null 2>&1 && ok "Redis answers PING" || warn "Redis did not answer PING"
+
+# 3 and 4. The control plane and the worker, both restarted so they are running the code
+#    that is on disk right now.
+#
+#    Restarting only when something is unhealthy is the obvious economy and it is a trap. A
+#    healthy API serving the previous build looks identical to a healthy API serving this one,
+#    so a change is made, the stack is brought up, the measurement runs, and the result
+#    describes code that was replaced ten minutes ago. That happened here: a field added to the
+#    discovery job never reached the worker, the feature read as not working, and the cause was
+#    an API that had never been asked to restart because it was answering fine.
+#
+#    Both are skipped while a measurement is in flight. Restarting either mid-run kills the job
+#    it is holding, and the run carries on to print a number built from a crawl that was cut
+#    off — worse than an error, because it looks like a result.
+if pgrep -f 'run-target\.mjs|verify-product' >/dev/null 2>&1; then
+  warn "a measurement is running, so the control plane and worker were left alone: restarting"
+  warn "either would kill the job it holds and the run would still print a number."
+  warn "Wait for it to finish, or stop it, then run this again."
+  port=$(api_port); port=${port:-5080}
+  wait_for "http://localhost:$port/health" 30 "the control plane" || problems=$((problems + 1))
+else
+  scripts/api-ctl.sh restart >/dev/null 2>&1
+  sleep 8
+  port=$(api_port); port=${port:-5080}
+  wait_for "http://localhost:$port/health" 90 "the control plane (restarted, so it is running
+          the code on disk)" || problems=$((problems + 1))
+
+  scripts/worker-ctl.sh restart >/dev/null 2>&1 \
+    && ok "the worker was rebuilt and restarted" \
+    || { fail "the worker did not restart"; problems=$((problems + 1)); }
+fi
+
+# 5. The test-lab targets, if the caller named any.
+for target in "$@"; do
+  bash test-lab/scripts/lab-ctl.sh start "$target" >/dev/null 2>&1
+  target_port=$(grep -o "\"$target|[^\"]*\"" test-lab/scripts/lab-ctl.sh 2>/dev/null \
+                 | grep -o '[0-9]*"$' | grep -o '[0-9]*' | tail -1)
+  if [[ -n "$target_port" ]]; then
+    wait_for "http://127.0.0.1:$target_port/health" 30 "$target" || problems=$((problems + 1))
+  else
+    warn "$target is not registered in lab-ctl.sh"
+  fi
+done
+
+printf '\n'
+if [[ $problems -eq 0 ]]; then
+  printf '\033[32mThe stack is up.\033[0m  Control plane on port %s.\n\n' "$port"
+else
+  printf '\033[33m%d part(s) need attention — see above.\033[0m\n\n' "$problems"
+  exit 1
+fi

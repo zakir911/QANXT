@@ -20,6 +20,10 @@
 # is worth suspecting here before it is treated as a defect. The supported fix is a network
 # path to the Playwright CDN and a plain `./setup`.
 #
+# More than one client needs this. The worker pins one revision; gstack's own headless
+# browser, which the PDF and browsing skills print through, pins another. Both are served,
+# because a second tool failing the same way is not a second problem.
+#
 #   scripts/shim-playwright [browsers-path]
 #
 set -euo pipefail
@@ -38,6 +42,21 @@ pinned="${PINNED:-$(cd "$worker" && node -e '
   process.stdout.write(found ? found[1] : "");
 ' 2>/dev/null || true)}"
 
+# What gstack's own headless browser pins, if it is installed here. Read the same way and
+# for the same reason: written down, it would drift the first time either side upgraded.
+gstack_pinned=""
+for candidate in "$HOME/.claude/skills/gstack" "$HOME/.gstack"; do
+  [ -d "$candidate" ] || continue
+  gstack_pinned=$(cd "$candidate" 2>/dev/null && node -e '
+    try {
+      const { chromium } = require("playwright");
+      const found = /chromium[_a-z]*-(\d+)/.exec(chromium.executablePath());
+      process.stdout.write(found ? found[1] : "");
+    } catch { process.stdout.write(""); }
+  ' 2>/dev/null || true)
+  [ -n "$gstack_pinned" ] && break
+done
+
 cd "$root"
 
 if [ -z "$pinned" ]; then
@@ -46,38 +65,62 @@ if [ -z "$pinned" ]; then
   exit 1
 fi
 
+# Every revision some client here asks for. EXTRA=<n>[,<n>] adds one by hand, for a tool
+# whose pin cannot be read — gstack's browser reports its own in an error message rather
+# than through a module this script can require.
+wanted="$pinned"
+for extra in $gstack_pinned $(printf '%s' "${EXTRA:-}" | tr ',' ' '); do
+  case " $wanted " in *" $extra "*) ;; *) wanted="$wanted $extra" ;; esac
+done
+
 # What the container actually has: the newest revision present for each flavour.
 present() { ls -d "${1}"-* 2>/dev/null | sed "s|.*${1}-||" | grep -E '^[0-9]+$' | sort -n | tail -1; }
 
 linked=0
-for flavour in chromium chromium_headless_shell; do
-  have=$(present "$flavour")
-  [ -n "$have" ] || continue
-  [ "$have" = "$pinned" ] && continue
-  ln -sfn "${flavour}-${have}" "${flavour}-${pinned}"
-  linked=$((linked + 1))
+for revision in $wanted; do
+  for flavour in chromium chromium_headless_shell; do
+    have=$(present "$flavour")
+    [ -n "$have" ] || continue
+    [ "$have" = "$revision" ] && continue
+    ln -sfn "${flavour}-${have}" "${flavour}-${revision}"
+    linked=$((linked + 1))
 
-  # The newer layout renames the directory and the binary inside it as well.
-  if [ "$flavour" = "chromium_headless_shell" ] \
-     && [ ! -e "${flavour}-${have}/chrome-linux/headless_shell" ] \
-     && [ -e "${flavour}-${have}/chrome-headless-shell-linux64/chrome-headless-shell" ]; then
-    mkdir -p "${flavour}-${have}/chrome-linux"
-    ln -sfn ../chrome-headless-shell-linux64/chrome-headless-shell \
-            "${flavour}-${have}/chrome-linux/headless_shell"
-  fi
+    # Two layouts, and a client asks for whichever its own version used. The older one is
+    # chrome-linux/headless_shell; the newer is
+    # chrome-headless-shell-linux64/chrome-headless-shell. Both are made to exist, so a
+    # client expecting either finds it rather than failing on a path that differs by a
+    # directory name.
+    if [ "$flavour" = "chromium_headless_shell" ]; then
+      if [ ! -e "${flavour}-${have}/chrome-linux/headless_shell" ] \
+         && [ -e "${flavour}-${have}/chrome-headless-shell-linux64/chrome-headless-shell" ]; then
+        mkdir -p "${flavour}-${have}/chrome-linux"
+        ln -sfn ../chrome-headless-shell-linux64/chrome-headless-shell \
+                "${flavour}-${have}/chrome-linux/headless_shell"
+      fi
+      if [ ! -e "${flavour}-${have}/chrome-headless-shell-linux64/chrome-headless-shell" ] \
+         && [ -e "${flavour}-${have}/chrome-linux/headless_shell" ]; then
+        mkdir -p "${flavour}-${have}/chrome-headless-shell-linux64"
+        ln -sfn ../chrome-linux/headless_shell \
+                "${flavour}-${have}/chrome-headless-shell-linux64/chrome-headless-shell"
+      fi
+    fi
+  done
 done
 
 if [ "$linked" -eq 0 ]; then
-  echo "Nothing to shim: revision $pinned is already what this container has."
+  echo "Nothing to shim: this container already has every revision asked for ($wanted)."
   exit 0
 fi
 
-echo "Playwright revision $pinned now resolves to:"
 status=0
-for path in \
-  "$root/chromium_headless_shell-${pinned}/chrome-linux/headless_shell" \
-  "$root/chromium-${pinned}/chrome-linux/chrome"
-do
-  if [ -x "$path" ]; then echo "  ok      $path"; else echo "  MISSING $path"; status=1; fi
+for revision in $wanted; do
+  echo "Playwright revision $revision now resolves to:"
+  for path in \
+    "$root/chromium_headless_shell-${revision}/chrome-linux/headless_shell" \
+    "$root/chromium_headless_shell-${revision}/chrome-headless-shell-linux64/chrome-headless-shell" \
+    "$root/chromium-${revision}/chrome-linux/chrome"
+  do
+    if [ -x "$path" ]; then echo "  ok      $path"; else echo "  MISSING $path"; status=1; fi
+  done
 done
 exit $status

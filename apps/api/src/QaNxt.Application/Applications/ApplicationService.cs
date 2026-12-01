@@ -15,8 +15,23 @@ namespace QaNxt.Application.Applications;
 /// secret behind an authenticator app, from which a fresh code is made at each sign-in. An SMS
 /// or email code cannot be read from here and needs one of the two.</param>
 /// <param name="OtpValue">The fixed code, or the authenticator secret (base32).</param>
+/// <summary>
+/// A further account the application can be mapped and scanned as.
+///
+/// Stored in the same encrypted blob as the primary credentials, so there is no second place
+/// for a password to live and no schema change: an existing blob deserialises with this null.
+/// The label is what appears in evidence; it is never a credential.
+/// </summary>
+public sealed record ApplicationIdentity(string Label, string Username, string Password,
+    /// <summary>What this account is: 'registrar', 'admin', 'viewer'. Optional, and used to
+    /// pick which accounts to map as when more are listed than will be used.</summary>
+    string? Role = null);
+
 public sealed record ApplicationCredentials(string? Username, string? Password, string? BearerToken, string? StorageStateJson,
-    string? OtpMode = null, string? OtpValue = null);
+    string? OtpMode = null, string? OtpValue = null,
+    /// <summary>Further accounts to map the application as. Null or empty on almost every
+    /// application; the primary account above stays the authority on the page model.</summary>
+    IReadOnlyList<ApplicationIdentity>? AdditionalIdentities = null);
 
 public sealed record CreateApplicationRequest(
     Guid ProjectId, string Name, string BaseUrl, string? Description,

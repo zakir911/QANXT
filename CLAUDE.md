@@ -171,17 +171,24 @@ and the certification reads CERTIFIED on 10 of 10 questions** (2026-12-01, 2550s
 artifacts). It read 740 passed / 21 failed / FAILED four days before. All eight gates pass:
 Functional, Discovery, AI, Self-healing, Security, Reliability, Failure detection, Evidence.
 
-The ten not verified are abstentions with a reason each and must not be read as passes. Two of
-them have since changed meaning. `GEN-016` abstained because no hosted model provider is
-configured; the product is deliberately independent of one, so that is no longer a gap — the
-suite above it measures the rules engine, which is the product. And `SECN-003` reads "not
-measurable here", which stopped being true when `test-lab/registry-records` was built: it has a
-measurement now, 9 of 11, and the abstention is stale rather than honest. Firefox and WebKit
-cannot be installed here (the Playwright CDN is blocked), which is this container; production security scanning and the schedule
-and sweep paths are off by default, which is deliberate; and `SECN-003`, the detection rate
-against an application the product has not seen, is **not measurable in this lab at all**,
-because every flaw in it was written alongside the check that finds it. That last one is the
-honest limit of the whole exercise and no amount of green moves it.
+The ten not verified are abstentions with a reason each and must not be read as passes.
+
+Two of them have since changed meaning, and the distinction is worth keeping straight.
+`GEN-016` abstained because no hosted model provider is configured. The product is
+deliberately independent of one, so that is no longer a gap: the suite above it measures the
+rules engine, which *is* the product rather than a fallback.
+
+`SECN-003` abstained because the security lab cannot answer it — every flaw in that lab was
+written alongside the check that finds it, so a rate measured there describes the lab and
+nothing else. That remains exactly true of the lab. What changed is that the question is no
+longer unanswerable: `test-lab/registry-records` was built the other way round and gives
+**9 of 11**. So the check's "not measurable" is right about where it looks and stale about the
+product, and it should be reading the registry measurement rather than abstaining.
+
+The rest are the environment or a deliberate default. Firefox and WebKit cannot be installed
+here because the Playwright CDN is blocked. Production security scanning and the schedule and
+sweep paths are off by default; the refusal paths are covered and the permitted ones are not
+exercised anywhere, which is a real gap rather than a container limit.
 
 **The eleven remaining `verify-product` failures were worked to a cause each, and four of the
 eleven were the product.** The agent generated no API tests at all, on any application, because

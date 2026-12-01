@@ -135,7 +135,8 @@ export async function createProject(tenant, name, overrides = {}) {
  * @param {string} [options.bearerToken]
  */
 export async function registerApplication(tenant, projectId,
-  { name, baseUrl, loginUrl, username, password, bearerToken, strategy, maxPages = 25 }) {
+  { name, baseUrl, loginUrl, username, password, bearerToken, strategy, maxPages = 25,
+    additionalIdentities = [] }) {
   const host = new URL(baseUrl).hostname;
   const authStrategy = strategy ?? (username ? 'formLogin' : 'none');
   const response = await request('/api/v1/applications', {
@@ -149,7 +150,12 @@ export async function registerApplication(tenant, projectId,
       explorationTimeoutSeconds: 180,
       authStrategy,
       loginUrl: loginUrl ?? null,
-      credentials: authStrategy === 'none' ? null : { username, password, bearerToken }
+      credentials: authStrategy === 'none' ? null : {
+        username, password, bearerToken,
+        // Further accounts to map the application as. What an application shows depends on
+        // who is asking, and a screen one role cannot see is not in its navigation at all.
+        ...(additionalIdentities.length > 0 ? { additionalIdentities } : {})
+      }
     }
   });
   if (!response.ok) throw new Error(`could not register ${name}: ${response.status} ${response.text.slice(0, 300)}`);

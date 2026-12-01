@@ -65,9 +65,42 @@ export const PAGES_PROBED_FOR_PUBLIC_ACCESS = 200;
  * difference between two navigations, which is small: the pages a session lands on, re-read,
  * and whatever they offer that nothing else reached.
  */
-export const IDENTITIES_MAPPED = 2;
+export const IDENTITIES_MAPPED = 3;
 export const PAGES_REREAD_PER_IDENTITY = 20;
 export const PAGES_MAPPED_PER_IDENTITY = 12;
+
+/**
+ * Which of the configured accounts to map the application as.
+ *
+ * Taking the first few off the list is the obvious thing and it is wrong. A navigation differs
+ * by *role*, so two accounts holding the same role see the same menu and the second teaches
+ * nothing the first did not. Measured on a university registry configured with four accounts —
+ * a lecturer (the primary), two students and a registrar: the first two of the remaining three
+ * were both students, the pass reported "found no screen the primary account had not already
+ * reached" twice, and the registrar, who is the only one with the grade-override entry in their
+ * menu, was never reached at all.
+ *
+ * So: one account per distinct role, in the order given, up to the bound. Accounts with no
+ * role stated are kept and treated as distinct from each other, because with nothing to go on
+ * the honest assumption is that the owner listed them for a reason.
+ */
+export function chooseIdentitiesToMapAs<T extends { role?: string; label?: string }>(
+  configured: readonly T[], limit = IDENTITIES_MAPPED
+): T[] {
+  const chosen: T[] = [];
+  const rolesTaken = new Set<string>();
+
+  for (const identity of configured) {
+    if (chosen.length >= limit) break;
+    const role = identity.role?.trim().toLowerCase();
+    if (role) {
+      if (rolesTaken.has(role)) continue;
+      rolesTaken.add(role);
+    }
+    chosen.push(identity);
+  }
+  return chosen;
+}
 
 /** A password field in the answer, which is what a sign-in page returned instead looks like. */
 const PASSWORD_FIELD = /<input[^>]+type\s*=\s*["']?password/i;

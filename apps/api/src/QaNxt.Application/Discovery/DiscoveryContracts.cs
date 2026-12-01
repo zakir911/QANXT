@@ -51,6 +51,29 @@ public static class LoginFlowHints
         => Read(loginFlowJson, property) is { } selector ? new { strategy = "css", value = selector } : null;
 }
 
+/// <summary>
+/// A further account discovery maps the application as, after the primary crawl.
+///
+/// It exists because a crawl holds one identity and what an application shows depends on who
+/// is asking. A registrar-only screen is not in a lecturer's navigation at all — not refused,
+/// not greyed out, absent — so neither the screen nor the endpoint behind it is ever mapped,
+/// and a privilege escalation is exactly the defect that lives there.
+///
+/// The label travels in the job and into evidence. The credentials are resolved at dispatch
+/// from encrypted storage, like the primary account's, and are masked wherever the worker
+/// writes.
+/// </summary>
+public sealed record AdditionalIdentityPayload
+{
+    [JsonPropertyName("label")] public string Label { get; init; } = string.Empty;
+    [JsonPropertyName("username")] public string Username { get; init; } = string.Empty;
+    [JsonPropertyName("password")] public string Password { get; init; } = string.Empty;
+    /// <summary>What this account is, when the owner said. Decides which accounts are mapped
+    /// as when more are configured than the worker's bound allows: one per distinct role
+    /// reaches more of the application than the first few on a list.</summary>
+    [JsonPropertyName("role")] public string? Role { get; init; }
+}
+
 public sealed record AuthConfigPayload
 {
     [JsonPropertyName("strategy")] public AuthenticationStrategy Strategy { get; init; } = AuthenticationStrategy.None;
@@ -68,6 +91,11 @@ public sealed record AuthConfigPayload
     [JsonPropertyName("otpMode")] public string? OtpMode { get; init; }
     /// <summary>The fixed code, or the authenticator secret the worker makes a code from.</summary>
     [JsonPropertyName("otpValue")] public string? OtpValue { get; init; }
+
+    /// <summary>Further accounts to map the application as. Empty on almost every run; the
+    /// primary account stays the authority on the page model either way.</summary>
+    [JsonPropertyName("additionalIdentities")]
+    public IReadOnlyList<AdditionalIdentityPayload>? AdditionalIdentities { get; init; }
 
     // ---- Token sign-in ---------------------------------------------------------------
     // Where the credentials go, what comes back, and how it is sent afterwards. Every one is

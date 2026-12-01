@@ -28,6 +28,16 @@ export interface AdditionalIdentity {
   label: string;
   username: string;
   password: string;
+  /**
+   * What this account is, when the owner said: 'registrar', 'admin', 'viewer'.
+   *
+   * Used to choose *which* accounts to map as when more are configured than will be used.
+   * Role is what makes a navigation differ, so one account per distinct role reaches more of
+   * the application than the first few accounts in a list — which on a university registry
+   * were two students who see exactly what each other sees, while the registrar who has the
+   * extra menu entry was never reached.
+   */
+  role?: string;
 }
 
 export interface AuthConfig {

@@ -217,7 +217,20 @@ async function runOne(key) {
     loginUrl: target.auth.loginUrl,
     username: target.auth.username, password: target.auth.password,
     bearerToken: target.auth.bearerToken,
-    maxPages
+    maxPages,
+    // The identities the ground truth declares, minus the one the crawl signs in as. These
+    // let discovery reach a screen only another role is offered — on the registry the
+    // grade-override screen is in a registrar's navigation and absent from a lecturer's.
+    additionalIdentities: (target.identities ?? [])
+      .filter(identity => identity.username && identity.username !== target.auth.username)
+      .map(identity => ({
+        label: identity.label ?? identity.username,
+        username: identity.username,
+        password: identity.password,
+        // The role is what makes one account's navigation differ from another's, so it
+        // decides which accounts get mapped when there are more than the bound allows.
+        role: identity.role
+      }))
   });
   // Business rules the target's owner states, if the target ships a file of them. These carry
   // the one input no amount of crawling derives: what the application is supposed to work out.
