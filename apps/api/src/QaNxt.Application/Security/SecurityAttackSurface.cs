@@ -444,6 +444,17 @@ public static class SecurityAttackSurfaceBuilder
             checks.Add(SecurityChecks.MissingAuthorization);
             reasons.Add("it needs a session");
         }
+        else
+        {
+            // Said rather than left silent, for the same reason as the endpoint branch below:
+            // a reader looking at a public page and wondering why it was not asked for
+            // missing authorization should find the answer here. Discovery establishes this
+            // by asking the application — one request carrying no credentials per mapped
+            // address — rather than assuming every page in an authenticated crawl is behind
+            // the session, which is what it used to do.
+            reasons.Add("it answered a caller with no session, so being public is an "
+                + "observation rather than a finding");
+        }
 
         // A page that takes an identifier gets the same question an endpoint does.
         //
@@ -551,10 +562,27 @@ public static class SecurityAttackSurfaceBuilder
         }
         else
         {
-            // Unauthenticated and returning something is exactly what missing authorization
-            // looks like from outside, so it is worth checking rather than assumed public.
-            checks.Add(SecurityChecks.MissingAuthorization);
-            reasons.Add("it answered without a session");
+            // No missing-authorization check here, and the reason is what the flag now means.
+            //
+            // The thinking used to be that an address answering without a session is exactly
+            // what missing authorization looks like from outside, so it was worth asking.
+            // But `authz.missing` does not ask a question; it publishes "Protected data is
+            // served to an unauthenticated caller", a CWE-862 claim that the data is
+            // protected. Nothing on this branch establishes that. The branch is reached
+            // precisely because the address was observed answering a caller with no
+            // credentials, which is the evidence for the opposite conclusion.
+            //
+            // Measured on a university registry whose password-reset page is public by
+            // design: a page whose whole purpose is to be reachable by somebody who cannot
+            // sign in was reported as leaking protected data, twice — once as a page and
+            // once as the endpoint its own form declares. A tool that reports a public
+            // sign-up page as a critical is not used twice.
+            //
+            // So the check is assigned only where its claim can hold: an address observed to
+            // need a session that nonetheless answers an anonymous caller with data. That is
+            // missing authorization, and the branch above is where it is asked.
+            reasons.Add("it answered a caller with no session, so being public is an "
+                + "observation rather than a finding");
         }
 
         if (mutates)

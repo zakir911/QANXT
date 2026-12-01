@@ -42,8 +42,62 @@ export function classifyPage(capture: RawPageCapture): PageKind {
   return 'unknown';
 }
 
-/** A page is treated as behind authentication if reaching it required a session. */
+/**
+ * The crawl's first reading: a page reached with a session is assumed to have needed it.
+ *
+ * It is only an assumption, and the comment that used to sit here said it was established.
+ * `establishWhichPagesNeedASession` asks the application afterwards and clears the flag for
+ * the pages that answer a caller with no session at all.
+ */
 export function inferRequiresAuthentication(capture: RawPageCapture, wasAuthenticated: boolean): boolean {
   if (!wasAuthenticated) return false;
   return !capture.hasPasswordField;
+}
+
+/** How many mapped pages are asked whether they answer without a session. */
+export const PAGES_PROBED_FOR_PUBLIC_ACCESS = 200;
+
+/**
+ * Bounds on mapping the application as a second account.
+ *
+ * A second full crawl per account would multiply a run's cost by the size of the organisation
+ * chart, and almost all of it would re-map pages every account can see. What is wanted is the
+ * difference between two navigations, which is small: the pages a session lands on, re-read,
+ * and whatever they offer that nothing else reached.
+ */
+export const IDENTITIES_MAPPED = 2;
+export const PAGES_REREAD_PER_IDENTITY = 20;
+export const PAGES_MAPPED_PER_IDENTITY = 12;
+
+/** A password field in the answer, which is what a sign-in page returned instead looks like. */
+const PASSWORD_FIELD = /<input[^>]+type\s*=\s*["']?password/i;
+
+/**
+ * Whether this answer shows the address is reachable with no session.
+ *
+ * Deliberately narrow, because the cost of the two mistakes is not symmetric. Calling a
+ * protected page public turns a real finding into silence; calling a public page protected
+ * costs one false finding that a reader can dismiss. So every uncertain answer reads as
+ * protected: a non-2xx status, a redirect to a different address (which is how most
+ * frameworks refuse an anonymous caller), and a body carrying a password field (which is how
+ * the rest refuse one, by rendering the sign-in form at 200 under the original address).
+ */
+export function answersWithoutASession(
+  answered: { status: number; url: string; body: string }, requested: string
+): boolean {
+  if (answered.status < 200 || answered.status >= 300) return false;
+  if (PASSWORD_FIELD.test(answered.body)) return false;
+
+  // Compared on origin and path only. A query string or fragment the application tidied up
+  // is not a refusal, and neither is a trailing slash.
+  try {
+    const asked = new URL(requested);
+    const got = new URL(answered.url);
+    const same = (u: URL) => `${u.origin}${u.pathname.replace(/\/+$/, '')}`;
+    if (same(asked) !== same(got)) return false;
+  } catch {
+    return false;
+  }
+
+  return true;
 }

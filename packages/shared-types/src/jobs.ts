@@ -15,6 +15,21 @@ export const QUEUE_NAMES = {
 } as const;
 
 /** How the worker authenticates into the application under test. */
+/**
+ * A second account discovery may map the application as.
+ *
+ * Needed because a crawl holds one identity, and what an application shows depends on who is
+ * asking. A registrar-only screen is not in a lecturer's navigation at all — not refused, not
+ * linked, simply absent — so neither the screen nor the endpoint behind it is ever mapped, and
+ * a privilege escalation is exactly the defect that lives there.
+ */
+export interface AdditionalIdentity {
+  /** How this account is named in the exploration log and in evidence. Never a credential. */
+  label: string;
+  username: string;
+  password: string;
+}
+
 export interface AuthConfig {
   strategy: AuthenticationStrategy;
   loginUrl?: string;
@@ -28,6 +43,14 @@ export interface AuthConfig {
   /** Resolved at dispatch time from encrypted storage; never persisted by the worker. */
   username?: string;
   password?: string;
+  /**
+   * Further accounts to map the application as, after the primary crawl has finished.
+   *
+   * Resolved at dispatch like the password, and masked in evidence the same way. The primary
+   * identity above stays the authority on the page model: these only add addresses nothing
+   * reached, each recorded with the account that reached it.
+   */
+  additionalIdentities?: AdditionalIdentity[];
   bearerToken?: string;
   storageStateJson?: string;
   /**

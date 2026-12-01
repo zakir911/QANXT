@@ -12,7 +12,9 @@ import { SecretMasker } from '../security/masker.js';
 import { isUrlAllowed, normalizeUrl, visitKey } from '../security/url-guard.js';
 import { RobotsPolicy, requestContextFetcher } from '../security/robots.js';
 import type { Logger } from '../util/logger.js';
-import { classifyPage, inferRequiresAuthentication } from './classify.js';
+import { classifyPage, inferRequiresAuthentication, answersWithoutASession,
+  PAGES_PROBED_FOR_PUBLIC_ACCESS, IDENTITIES_MAPPED, PAGES_REREAD_PER_IDENTITY,
+  PAGES_MAPPED_PER_IDENTITY } from './classify.js';
 import { decide, linkLooksMutating, looksMutating } from './clickable.js';
 import type { RawClickCandidate } from './page-extractor.js';
 
@@ -197,7 +199,11 @@ export class Crawler {
     private readonly logger: Logger
   ) {
     this.masker = new SecretMasker().withLiterals([
-      options.auth.password, options.auth.bearerToken, options.auth.username, options.auth.otpValue
+      options.auth.password, options.auth.bearerToken, options.auth.username, options.auth.otpValue,
+      // The extra identities' credentials are masked on the same footing as the primary's.
+      // A second account whose password reaches the exploration log is a leak the first
+      // account's masking does nothing about.
+      ...(options.auth.additionalIdentities ?? []).flatMap(i => [i.username, i.password])
     ]);
   }
 
@@ -211,10 +217,13 @@ export class Crawler {
     const page = await this.context.newPage();
     this.attachListeners(page);
 
+    // Declared out here because the pass that asks which pages need a session runs after the
+    // crawl's own try block has closed and its session has been signed out.
+    let authenticated = false;
+
     try {
       await this.loadRobotsPolicy(page);
 
-      let authenticated = false;
       let signInPage: CrawledPage | null = null;
       if (this.options.auth.strategy !== 'none') {
         // Map the sign-in page before signing in. Afterwards the application redirects a
@@ -448,6 +457,14 @@ export class Crawler {
       this.leaveSession?.();
     }
 
+    // Which pages actually need the session, asked rather than assumed. This runs after the
+    // sign-out above because it needs a context with no session in it at all.
+    await this.establishWhichPagesNeedASession(authenticated);
+
+    // What a different account can see that this one cannot. Also after the sign-out, and in
+    // a context of its own per identity.
+    await this.mapAsOtherIdentities(authenticated);
+
     // Pages the crawl chose not to open, said once at the end as well as per link. A
     // reader who sees "7 pages" and a map missing the approvals screen should not have to
     // search the progress log to learn that it was deliberate.
@@ -624,6 +641,279 @@ export class Crawler {
     const waitMs = delayMs - (Date.now() - this.lastNavigationAt);
     if (waitMs <= 0) return;
     await new Promise(resolve => setTimeout(resolve, waitMs));
+  }
+
+  /**
+   * Maps what a second account can see and the first cannot.
+   *
+   * A crawl holds one identity, and what an application shows depends on who is asking. On a
+   * university registry the grade-override screen is in a registrar's navigation and simply
+   * absent from a lecturer's — not refused, not greyed out, absent. So the screen is never
+   * mapped, the endpoint behind it (the screen's own form action) is never learned, and the
+   * check that would catch a lecturer overriding a grade has nothing to point at. The same
+   * gap misses the freight target's adjustment page.
+   *
+   * Revisiting addresses the primary identity was *denied* would not help: nothing was
+   * denied, because nothing was requested. The navigation is what differs, so the navigation
+   * is what gets read again.
+   *
+   * Three constraints shape this, and each of them cost something to learn:
+   *
+   *   The primary crawl stays the authority on the page model. This pass adds addresses and
+   *   changes none, so a run with no extra identities configured maps exactly what it mapped
+   *   before.
+   *
+   *   A context per identity, never a shared one. Evidence attributed to the wrong account is
+   *   worse than no evidence: "a lecturer reaches the override screen" and "a registrar
+   *   reaches it" are opposite facts about the application, and a leaked cookie turns one
+   *   into the other silently.
+   *
+   *   Bounded, in both directions. Pages re-read per identity, new addresses mapped per
+   *   identity, and identities. A second full crawl per account would multiply a run's cost
+   *   by the size of the organisation chart.
+   */
+  private async mapAsOtherIdentities(authenticated: boolean): Promise<void> {
+    const others = (this.options.auth.additionalIdentities ?? []).slice(0, IDENTITIES_MAPPED);
+    if (!authenticated || others.length === 0 || this.pages.size === 0) return;
+
+    if (this.inApp) {
+      this.note(`${others.length} further account(s) were configured, and the application was `
+        + 'not mapped as any of them: this application keeps its session in the page, where a '
+        + 'document load signs it out, so a second sign-in cannot be driven the same way. A '
+        + 'screen only another role can see is not mapped here.');
+      return;
+    }
+
+    const browser = this.context.browser();
+    if (!browser) {
+      this.note('Further accounts were configured but no browser was available to map the '
+        + 'application as them.');
+      return;
+    }
+
+    // Shallowest first: role-conditional navigation lives on the pages a session lands on.
+    const reRead = [...this.pages.values()]
+      .filter(candidate => candidate.kind !== 'document' && !this.isLoginPage(candidate.url))
+      .sort((a, b) => a.depth - b.depth)
+      .slice(0, PAGES_REREAD_PER_IDENTITY)
+      .map(candidate => candidate.url);
+
+    const loginOptions = {
+      navigationTimeoutMs: this.options.navigationTimeoutMs,
+      actionTimeoutMs: this.options.navigationTimeoutMs
+    };
+
+    for (const identity of others) {
+      let session: BrowserContext | undefined;
+      try {
+        session = await browser.newContext();
+        const page = await session.newPage();
+        this.attachListeners(page);
+
+        const login = await performLogin(
+          page,
+          { ...this.options.auth, username: identity.username, password: identity.password },
+          loginOptions);
+        this.actionsUsed += login.actionsUsed;
+        if (!login.succeeded) {
+          this.note(`Could not sign in as ${identity.label}, so nothing was mapped as that `
+            + `account: ${this.masker.maskText(login.message)}. A screen only that role can `
+            + 'see is not in this map.');
+          continue;
+        }
+
+        const queue: QueueEntry[] = [];
+        for (const url of reRead) {
+          for (const offered of await this.navigationOfferedTo(page, url, identity.label)) {
+            if (queue.some(entry => visitKey(entry.url) === visitKey(offered.url))) continue;
+            queue.push(offered);
+          }
+        }
+
+        const mapped: string[] = [];
+        while (queue.length > 0 && mapped.length < PAGES_MAPPED_PER_IDENTITY) {
+          const entry = queue.shift()!;
+          const normalized = visitKey(entry.url);
+          if (this.visited.has(normalized)) continue;
+          if (this.isLoginPage(entry.url)) { this.visited.add(normalized); continue; }
+
+          const guard = isUrlAllowed(entry.url, {
+            allowedHosts: this.options.budget.allowedHosts,
+            excludedPathPrefixes: this.options.budget.excludedPathPrefixes,
+            allowPrivateNetworks: this.options.budget.allowPrivateNetworks
+          });
+          if (!guard.allowed) {
+            this.blockedByPolicy++;
+            this.note(`Skipped ${entry.url}: ${guard.reason}`);
+            continue;
+          }
+          const robots = await this.robots?.allows(entry.url);
+          if (robots && !robots.allowed) {
+            this.blockedByPolicy++;
+            this.note(`Skipped ${entry.url}: ${robots.reason}`);
+            continue;
+          }
+
+          this.visited.add(normalized);
+          const discovered = await this.visit(page, entry, true);
+          if (!discovered) continue;
+
+          // Which account reached it, on the page itself. A reader needs this: the whole
+          // reason the page is here is that one identity sees it and another does not.
+          discovered.reachedAs = identity.label;
+          mapped.push(discovered.route || '/');
+
+          for (const link of this.collectLinks(discovered, entry.depth)) {
+            if (!this.visited.has(visitKey(link.url))) queue.push(link);
+          }
+        }
+
+        this.note(mapped.length === 0
+          ? `Mapped the application as ${identity.label} as well and found no screen the `
+            + 'primary account had not already reached.'
+          : `${mapped.length} screen(s) were reached as ${identity.label} and by no other `
+            + `account in this run: ${mapped.join(', ')}. Each is recorded with that account `
+            + 'against it, because which role can open a screen is part of what the screen is.');
+
+        // Sign out, so an application allowing one session per account lets the next one in.
+        await performLogout(page).catch(() => false);
+      } catch (error) {
+        this.note(`Mapping the application as ${identity.label} failed: `
+          + this.masker.maskText(error instanceof Error ? error.message : String(error))
+          + '. The rest of the map is unaffected.');
+      } finally {
+        await session?.close().catch(() => undefined);
+      }
+    }
+  }
+
+  /**
+   * The addresses this page offers an account, read from its links alone.
+   *
+   * Links only, and no capture: the page itself is already in the map from the primary crawl,
+   * and re-recording it as a second identity would overwrite a mapped page with another
+   * account's view of it. What is wanted here is the difference between two navigations, which
+   * is in the hrefs.
+   *
+   * The same two refusals every other link goes through still apply, for the same reasons: a
+   * link whose own words say it changes something is not followed (mapping must not alter the
+   * application), and the host and exclusion guard is applied where the address is dequeued.
+   */
+  private async navigationOfferedTo(page: Page, url: string, label: string): Promise<QueueEntry[]> {
+    try {
+      await page.goto(url, { waitUntil: 'domcontentloaded', timeout: this.options.navigationTimeoutMs });
+    } catch {
+      return [];
+    }
+
+    let anchors: { href: string; name: string }[];
+    try {
+      anchors = await page.$$eval('a[href]', nodes => nodes.map(node => ({
+        href: (node as HTMLAnchorElement).href,
+        name: (node.textContent ?? '').trim().slice(0, 120)
+      })));
+    } catch {
+      return [];
+    }
+
+    const out: QueueEntry[] = [];
+    const seen = new Set<string>();
+    for (const anchor of anchors) {
+      const normalized = visitKey(anchor.href);
+      if (seen.has(normalized) || this.visited.has(normalized)) continue;
+      seen.add(normalized);
+
+      if (linkLooksMutating(anchor.name, anchor.href, false)) {
+        const shape = routeShapeOf(anchor.href);
+        if (!this.stateChangingLinks.has(shape)) {
+          this.stateChangingLinks.set(shape, {
+            url: anchor.href, foundOnUrl: url,
+            ...(anchor.name ? { accessibleName: anchor.name } : {})
+          });
+        }
+        this.mutatingLinksSkipped++;
+        continue;
+      }
+
+      out.push({
+        url: anchor.href,
+        depth: 1,
+        parentNormalizedUrl: visitKey(url),
+        viaAccessibleName: anchor.name
+          ? `"${anchor.name}", offered to ${label} and not to the primary account`
+          : `a link offered to ${label} and not to the primary account`
+      });
+    }
+    return out;
+  }
+
+  /**
+   * Asks each mapped address whether it answers a caller with no session.
+   *
+   * `requiresAuthentication` was decided by `inferRequiresAuthentication`, whose own comment
+   * says a page is treated as behind authentication if reaching it required a session — and
+   * which established only that the *crawl* held one. Every page in an authenticated crawl
+   * came back protected, public pages included.
+   *
+   * That is not a cosmetic flag. The surface builder reads it to decide which checks a page
+   * gets, and `authz.missing` reads it to decide whether an unauthenticated 200 is a leak. On
+   * a university registry whose password-reset page is public by design, the scan reported
+   * "Protected data is served to an unauthenticated caller" against it: a false positive on a
+   * page whose whole purpose is to be reachable by someone who cannot sign in.
+   *
+   * The probe can only ever clear the flag, never set it. Anything uncertain — a request that
+   * threw, no browser to borrow, a redirect away, a body carrying a password field — leaves
+   * the page protected, which is the reading that costs a false positive rather than a miss.
+   * So this change can remove a wrong finding and cannot introduce one.
+   */
+  private async establishWhichPagesNeedASession(authenticated: boolean): Promise<void> {
+    if (!authenticated || this.pages.size === 0) return;
+
+    const browser = this.context.browser();
+    if (!browser) {
+      this.note('Whether each page needs a session could not be established: no browser was '
+        + 'available for a request carrying no credentials. Every page stays recorded as '
+        + 'needing one, which is the cautious reading.');
+      return;
+    }
+
+    const timeout = Math.min(this.options.navigationTimeoutMs, 10_000);
+    let anonymous: BrowserContext | undefined;
+    const open: string[] = [];
+    try {
+      // A context of its own, so nothing this crawl signed in as can leak into the probe.
+      anonymous = await browser.newContext();
+      const candidates = [...this.pages.values()]
+        .filter(candidate => candidate.requiresAuthentication)
+        .slice(0, PAGES_PROBED_FOR_PUBLIC_ACCESS);
+
+      for (const candidate of candidates) {
+        let answered: { status: number; url: string; body: string } | null = null;
+        try {
+          const response = await anonymous.request.get(candidate.url, { timeout });
+          answered = { status: response.status(), url: response.url(), body: await response.text() };
+        } catch {
+          continue; // Unknown stays protected.
+        }
+
+        if (!answersWithoutASession(answered, candidate.url)) continue;
+        candidate.requiresAuthentication = false;
+        open.push(candidate.route || '/');
+      }
+    } catch (error) {
+      this.note('Whether each page needs a session could not be established: '
+        + this.masker.maskText(error instanceof Error ? error.message : String(error))
+        + '. Every page stays recorded as needing one.');
+    } finally {
+      await anonymous?.close().catch(() => undefined);
+    }
+
+    if (open.length > 0) {
+      this.note(`${open.length} page(s) answered a caller with no session and are recorded as `
+        + `public rather than protected: ${open.slice(0, 12).join(', ')}`
+        + `${open.length > 12 ? ', and others' : ''}. A check that reads an unauthenticated `
+        + '200 as a leak would otherwise report each of them.');
+    }
   }
 
   /**

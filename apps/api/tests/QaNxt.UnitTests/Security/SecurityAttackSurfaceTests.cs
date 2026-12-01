@@ -382,6 +382,87 @@ public class SecurityAttackSurfaceTests
            }
            """.Replace("TOKEN", tokenField);
 
+    /// <summary>
+    /// A missing-authorization claim needs an address observed to need a session.
+    ///
+    /// `authz.missing` does not ask a question; it publishes "Protected data is served to an
+    /// unauthenticated caller", a CWE-862 claim that the data is protected. It used to be
+    /// assigned to every address observed answering *without* credentials, which is the
+    /// evidence for the opposite conclusion.
+    ///
+    /// Measured on a university registry whose password-reset page is public by design: the
+    /// page was reported as leaking protected data, twice — once as a page and once as the
+    /// endpoint its own form declares. A tool that reports a public sign-up page as a
+    /// critical is not used twice.
+    ///
+    /// Both halves are asserted, because removing the assignment without keeping the real
+    /// one would turn a false positive into a miss. Before this pair, 84 tests passed with
+    /// the assignment present and 84 passed with it deleted: the behaviour was held by
+    /// nothing.
+    /// </summary>
+    [Fact]
+    public void A_page_observed_without_a_session_is_not_asked_for_missing_authorization()
+    {
+        var surface = Build(pages: new[] { Page("/account/reset", PageKind.Form, authenticated: false) });
+
+        surface.Items.Should().ContainSingle();
+        surface.Items[0].RelevantChecks.Should().NotContain(SecurityChecks.MissingAuthorization,
+            "the address was observed answering a caller with no credentials, so being public "
+            + "is an observation rather than a finding");
+    }
+
+    [Fact]
+    public void A_page_observed_to_need_a_session_is_still_asked_for_missing_authorization()
+    {
+        var surface = Build(pages: new[] { Page("/grades", PageKind.List, authenticated: true) });
+
+        surface.Items.Should().ContainSingle();
+        surface.Items[0].RelevantChecks.Should().Contain(SecurityChecks.MissingAuthorization,
+            "an address that needs a session and answers an anonymous caller with data is "
+            + "exactly what missing authorization is");
+    }
+
+    [Fact]
+    public void An_endpoint_observed_without_credentials_is_not_asked_for_missing_authorization()
+    {
+        var surface = Build(endpoints: new[]
+        {
+            new EndpointInput(Guid.NewGuid(), "GET", "https://app.test/api/public/rates",
+                "https://app.test/api/public/rates", false, null, null, Seen)
+        });
+
+        surface.Items.Should().ContainSingle();
+        surface.Items[0].RelevantChecks.Should().NotContain(SecurityChecks.MissingAuthorization);
+    }
+
+    [Fact]
+    public void An_endpoint_observed_to_need_a_session_is_still_asked_for_missing_authorization()
+    {
+        var surface = Build(endpoints: new[]
+        {
+            new EndpointInput(Guid.NewGuid(), "GET", "https://app.test/api/students",
+                "https://app.test/api/students", true, null, null, Seen)
+        });
+
+        surface.Items.Should().ContainSingle();
+        surface.Items[0].RelevantChecks.Should().Contain(SecurityChecks.MissingAuthorization);
+    }
+
+    /// <summary>
+    /// And the reason is recorded, so a reader can see why the check was not offered.
+    ///
+    /// Silence about an omission is how the earlier version of this survived: the surface
+    /// said nothing about why an address got the checks it got.
+    /// </summary>
+    [Fact]
+    public void The_surface_says_why_a_public_address_is_not_asked()
+    {
+        var surface = Build(pages: new[] { Page("/account/reset", PageKind.Form, authenticated: false) });
+
+        surface.Items[0].Why
+            .Should().Contain("being public is an observation rather than a finding");
+    }
+
     private static SecurityAttackSurface Build(
         IEnumerable<PageInput>? pages = null, IEnumerable<EndpointInput>? endpoints = null,
         IEnumerable<FormInput>? forms = null, SecurityAttackSurfaceBuilder.SignInInput? signIn = null,

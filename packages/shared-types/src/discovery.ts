@@ -25,6 +25,16 @@ export interface DiscoveredPage {
   elements: DiscoveredElement[];
   /** Forms on the page, each with its fields, constraints and observed dependencies. */
   forms?: DiscoveredForm[];
+  /**
+   * The account this page was reached as, when it was not the primary one.
+   *
+   * A label, never a credential. Unset for everything the primary crawl mapped, which is
+   * almost every page: it is set only for a screen that one identity can see and another
+   * cannot, and a reader needs to know which, because "an operations user reaches the
+   * adjustment page" and "only a registrar reaches it" are different facts about the
+   * application.
+   */
+  reachedAs?: string;
 }
 
 export interface DiscoveredElement {
