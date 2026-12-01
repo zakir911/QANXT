@@ -49,6 +49,11 @@ const DESTRUCTIVE = argv.includes('--destructive');
 const line = (text = '') => console.log(text);
 const section = (title) => { line(); line('─'.repeat(78)); line(`  ${title}`); line('─'.repeat(78)); };
 
+/** An address as written down, with percent-encoding undone where it is safe to undo. */
+function decodeRoute(route) {
+  try { return decodeURIComponent(String(route)); } catch { return String(route); }
+}
+
 /**
  * Does a failure or finding describe this planted defect?
  *
@@ -58,7 +63,15 @@ const section = (title) => { line(); line('─'.repeat(78)); line(`  ${title}`);
  * than counted silently.
  */
 function matches(defect, evidence) {
-  const route = (evidence.route ?? '').toLowerCase();
+  // Decoded, because a template in an address arrives percent-encoded.
+  //
+  // The product reported an object-level authorization failure on
+  // `/api/students/%7Bid%7D` and the ground truth names `/api/students/{id}`. Those are the
+  // same route and the join called it wording-only, so a true detection went uncounted for a
+  // third distinct reason after the two in the commit before this one. Braces are also read
+  // as a placeholder here, the way `:id` already was: a ground truth written in either
+  // notation has to match evidence written in either.
+  const route = decodeRoute(evidence.route ?? '').toLowerCase();
   const raw = [evidence.message, evidence.asserts, evidence.name, evidence.code, evidence.checkId]
     .filter(Boolean).join(' ').toLowerCase();
 
@@ -83,7 +96,11 @@ function matches(defect, evidence) {
   // planted route said /api/appointments.
   const routeHit = route !== '' && defect.routes.some(candidate => {
     const pattern = candidate.toLowerCase()
-      .replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/:[a-z0-9_]+/gi, '[^/]+');
+      // Placeholders first, in both notations, then everything left is literal.
+      .replace(/\{[a-z0-9_]+\}/gi, '\u0000')
+      .replace(/:[a-z0-9_]+/gi, '\u0000')
+      .replace(/[.+?^${}()|[\]\\]/g, '\\$&')
+      .replace(/\u0000/g, '[^/]+');
     return new RegExp(`^${pattern}$`).test(route.split('?')[0]);
   });
   const keywordHits = defect.keywords.filter(k => text.includes(k.toLowerCase()));
