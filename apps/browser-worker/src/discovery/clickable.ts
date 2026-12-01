@@ -120,7 +120,24 @@ export function linkLooksMutating(accessibleName: string, url: string, inNav = f
   // Clear basket, Reset, Sign out. Those are refused wherever they appear, navigation
   // included — signing out changes no record but ends the crawl's session, and everything
   // mapped afterwards is a signed-out shell.
-  if (matchesAny(words, ACTS_ON_ARRIVAL)) return true;
+  //
+  // With one exception, which the list's own premise got wrong. It claims that none of these
+  // words "is a common way to name a screen", and "reset" is: "Reset your password",
+  // "Forgotten your password?" and "Password reset" name a screen on a very large share of
+  // the applications there are, and that screen is a form, reached by a GET, that changes
+  // nothing until it is submitted.
+  //
+  // Refusing it cost the whole password-reset flow. Measured on a target built to check the
+  // detection rate against an application the product had not seen: `/account/reset` was
+  // among nine unreached routes, and behind it was a reset flow issuing sequential tokens —
+  // one of the more serious things an application can get wrong, on a screen discovery
+  // would not open.
+  //
+  // So a password reset falls through to the structural test below rather than being refused
+  // outright, which is what this file already argues is the real discriminator: `/account/reset`
+  // addresses nothing and is a screen, while `/users/42/reset-password` carries a record and
+  // is an act. Nothing else moves.
+  if (matchesAny(words, ACTS_ON_ARRIVAL) && !namesAPasswordReset(words)) return true;
 
   // Everything else in the list is ambiguous on a link, because the list was written for
   // buttons. "Save", "Transfer", "Checkout", "New" and "Upload" name the screen as often
@@ -143,6 +160,18 @@ export function linkLooksMutating(accessibleName: string, url: string, inNav = f
  * them is a common way to name a screen. The broader half of MUTATING_WORDS stays in force
  * for buttons, where it belongs.
  */
+/**
+ * Whether these words name the password-reset screen rather than an act.
+ *
+ * Deliberately requires the credential word. "Reset" alone stays refused — it is "reset this
+ * device", "reset the counter", "reset to defaults" as often as anything else — and only the
+ * pairing with a password or passcode identifies the one screen that is reliably a form.
+ */
+function namesAPasswordReset(words: string): boolean {
+  return /\b(password|passcode|passphrase|credential)/i.test(words)
+    && /\b(reset|forgot|forgotten|recover|change)/i.test(words);
+}
+
 const ACTS_ON_ARRIVAL = [
   'delete', 'remove', 'destroy', 'drop', 'erase', 'purge', 'clear',
   'approve', 'reject', 'decline', 'revoke', 'cancel', 'reset', 'restore',

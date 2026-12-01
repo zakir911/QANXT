@@ -4238,3 +4238,87 @@ times out of eleven is a measurement that cannot be read without investigation, 
 those four were wrong in a way that made the product look worse than it is. The product's own
 verification is part of the product, which is why 99, 101 and 102 are numbered alongside the
 rest rather than filed as test maintenance.
+
+## 103. Nothing the sign-in page links to was ever mapped, and a password-reset link was refused twice over
+
+**Found by the first run against a target built to measure the detection rate against an
+application the product had not seen** — the one `SECN-003` abstains on. The run's own report
+named nine routes nothing reached and said what to do about it:
+
+> either a gap in discovery or a fixture that does not exercise its own route — worth checking
+> which before reading the detection count
+
+Checking which is how this was found, and the answer was: both, in different places. This
+defect is the discovery half. `/account/reset` was unreached, and behind it was a password-reset
+flow issuing **sequential tokens** — among the more serious things an application can get
+wrong, on a screen discovery would not open.
+
+### Part one: the sign-in page's links are read and then dropped
+
+The sign-in page is mapped before signing in, because afterwards the application redirects a
+signed-in visitor away from it. That capture happens outside the loop that follows links:
+
+```ts
+await this.captureLoginPage(page);     // returns void; the page's links go nowhere
+const login = await this.authenticate(page);
+…
+const queue: QueueEntry[] = [{ url: start, depth: 0 }];   // seeded from the landing URL
+```
+
+So a page reachable **only** from the sign-in screen is never mapped. That is not an obscure
+corner: password reset lives there, and so do registration, help, terms and a public locator.
+On a great many applications the sign-in page is the only place any of them is linked from.
+
+`captureLoginPage` now returns the page it captured and the queue is seeded from
+`collectLinks` of it — through the ordinary path, not as raw URLs, so these links go through
+the same host guard and the same refusal to follow a link whose own words say it changes
+something. Seeding them raw would have been one line shorter and would let a "Sign out" link
+on a sign-in page end the session the crawl is about to establish; that is one of the
+mutations below.
+
+### Part two: "Forgotten your password?" was classified as an act
+
+With part one fixed the page was still not reached. The sign-in page carried three links and
+`collectLinks` returned one: `/sign-out` refused correctly, `/help` followed — and
+`/account/reset` refused, because `reset` is in `ACTS_ON_ARRIVAL`, the list of words refused
+wherever they appear. That list's stated premise is that
+
+> none of them is a common way to name a screen
+
+and for `reset` that is simply not true. "Reset your password", "Forgotten your password?" and
+"Password reset" name a screen on a very large share of the applications there are, and that
+screen is a form, reached by a GET, which changes nothing until it is submitted.
+
+The fix uses the discriminator the same file already argues for twenty lines further down —
+whether the link addresses a record:
+
+> A link that performs an act acts on a record and carries its identifier — `/approve.asp?id=1`,
+> `/orders/99/cancel`. A link that opens a screen carries none.
+
+So a password reset falls through to that structural test instead of being refused on the word.
+`/account/reset` addresses nothing and is followed; `/users/42/reset-password` carries a record
+and is still refused. The exception requires the credential word as well as the verb, because
+"reset" alone is "reset the counter", "reset to defaults", "reset this device" at least as
+often — widening it to any `reset` is a mutation below, and it is caught.
+
+**Four mutations, four caught:**
+
+| mutation | caught by |
+| --- | --- |
+| the password-reset exception removed (part two) | 3 tests |
+| the exception widened to any reset (opens the admin reset-this-user hole) | 2 tests |
+| the sign-in page's links not followed (part one) | 2 tests |
+| those links seeded raw, bypassing the link guard | the sign-out test |
+
+**Evidence.** `apps/browser-worker/test/sign-in-page-links.test.ts` (5 tests) and 11 tests
+added to `clickable.test.ts`, which is now 92. The fixture asserts the premise — that the crawl
+signed in and mapped the application behind the screen — so a crawl that never got past the
+sign-in page cannot pass it vacuously, and asserts that the reset page arrives **with its form
+extracted**, because a route on the map with no form is a page a reader can see and a test
+engine cannot use.
+
+**What this says about the exercise.** The point of a target whose defects were chosen from an
+external taxonomy was to find out what the product misses when the application was not written
+around its checks. The first run produced a discovery gap in the first flow it touched. That is
+the exercise working, and it is also a reminder that the existing lab's 34 of 34 describes the
+lab.

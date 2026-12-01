@@ -183,6 +183,54 @@ describe('an unrecognised mode', () => {
  */
 describe('linkLooksMutating', () => {
   const mutating = (name: string, url: string) => linkLooksMutating(name, url);
+
+  describe('the password-reset screen is a screen, not an act', () => {
+    /**
+     * `reset` sits in the list of words that act the moment a link is opened, whose premise
+     * is that none of them is a common way to name a screen. "Reset your password" is one of
+     * the most common screen names there is, and refusing it cost the whole reset flow:
+     * `/account/reset` went unmapped on a target whose reset tokens turn out to be
+     * sequential.
+     *
+     * So a password reset falls through to the structural test — does the link address a
+     * record — rather than being refused on the word. These tests pin both sides of that,
+     * because the narrowing is only safe if the structural test still catches the act.
+     */
+    it('a reset link that addresses nothing is followed', () => {
+      expect(mutating('Forgotten your password?', 'https://app.test/account/reset')).toBe(false);
+      expect(mutating('Reset your password', 'https://app.test/password/reset')).toBe(false);
+      expect(mutating('Password reset', 'https://app.test/auth/reset-password')).toBe(false);
+      expect(mutating('Recover your password', 'https://app.test/recover')).toBe(false);
+      expect(mutating('Change your password', 'https://app.test/account/password')).toBe(false);
+    });
+
+    it('a reset link that addresses a record is still refused', () => {
+      // The hole the narrowing could have opened. An administrator's "reset this user's
+      // password" link acts on arrival and names the user it acts on.
+      expect(mutating('Reset password', 'https://app.test/users/42/reset-password')).toBe(true);
+      expect(mutating('Reset password', 'https://app.test/admin/reset?userId=42')).toBe(true);
+      expect(mutating('Reset', 'https://app.test/accounts/1001/password/reset')).toBe(true);
+    });
+
+    it('reset without a credential word is refused as before', () => {
+      // The pairing is what identifies the screen. "Reset" on its own is "reset the counter",
+      // "reset to defaults", "reset this device" at least as often.
+      expect(mutating('Reset', 'https://app.test/settings/reset')).toBe(true);
+      expect(mutating('Reset the dashboard', 'https://app.test/dashboard/reset')).toBe(true);
+      expect(mutating('Restore defaults', 'https://app.test/settings/restore')).toBe(true);
+    });
+
+    it('the other words that act on arrival are untouched', () => {
+      // Nothing else moved, which is the point of making the exception narrow.
+      expect(mutating('Sign out', 'https://app.test/sign-out')).toBe(true);
+      expect(mutating('Delete all', 'https://app.test/records/delete')).toBe(true);
+      expect(mutating('Unsubscribe', 'https://app.test/unsubscribe')).toBe(true);
+      expect(mutating('Clear basket', 'https://app.test/basket/clear')).toBe(true);
+      // Even when a password is mentioned beside them, because the exception requires a
+      // reset-shaped verb and not merely the word "password".
+      expect(mutating('Delete my password vault', 'https://app.test/vault/delete')).toBe(true);
+    });
+  });
   const inNav = (name: string, url: string) => linkLooksMutating(name, url, true);
 
   it('refuses the link that approved every permit in a register', () => {

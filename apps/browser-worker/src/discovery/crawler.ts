@@ -215,12 +215,13 @@ export class Crawler {
       await this.loadRobotsPolicy(page);
 
       let authenticated = false;
+      let signInPage: CrawledPage | null = null;
       if (this.options.auth.strategy !== 'none') {
         // Map the sign-in page before signing in. Afterwards the application redirects a
         // signed-in visitor away from it, so this is the only moment it can be captured —
         // and a model with no sign-in screen cannot produce a sign-in test, which is the
         // one test almost every application needs (BUG-0008).
-        await this.captureLoginPage(page);
+        signInPage = await this.captureLoginPage(page);
 
         const login = await this.authenticate(page);
         authenticated = login.succeeded;
@@ -254,6 +255,32 @@ export class Crawler {
       const queue: QueueEntry[] = [{ url: start, depth: 0 }];
       if (visitKey(start) !== visitKey(this.options.baseUrl) && !(authenticated && this.isLoginPage(this.options.baseUrl))) {
         queue.push({ url: this.options.baseUrl, depth: 0 });
+      }
+
+      // What the sign-in page links to, which nothing used to follow.
+      //
+      // The sign-in page is mapped before signing in, and its links were read, recorded on
+      // the page and then dropped: the queue below is seeded from the landing URL and the
+      // owner's route list, and the pre-sign-in capture happens outside the loop that
+      // follows links. So a page reachable *only* from the sign-in screen was never mapped.
+      //
+      // That is not an obscure corner. Password reset lives there, and so do registration,
+      // help, terms and a public locator — on most applications the sign-in page is the
+      // only place any of them is linked from. Found on a target built to measure the
+      // detection rate against an application the product had not seen: nine routes were
+      // unreached and `/account/reset` was one, with a password-reset flow behind it whose
+      // tokens are sequential.
+      //
+      // Through `collectLinks`, not as raw URLs, so these go through the same rules every
+      // other link does: the host and exclusion guard, and the refusal to follow a link
+      // whose own words say it changes something. A "Sign out" link on a sign-in page would
+      // otherwise end the session the crawl is about to establish.
+      if (signInPage) {
+        for (const link of this.collectLinks(signInPage, 0)) {
+          if (this.isLoginPage(link.url)) continue;
+          if (queue.some(entry => visitKey(entry.url) === visitKey(link.url))) continue;
+          queue.push({ ...link, depth: 0, viaAccessibleName: link.viaAccessibleName ?? 'a link on the sign-in page' });
+        }
       }
 
       for (const seed of this.options.budget.seedUrls ?? []) {
@@ -605,9 +632,9 @@ export class Crawler {
    * Failing here must not fail the run: the page is worth having, but it is not worth
    * losing a whole crawl over, and the sign-in that follows is the part that matters.
    */
-  private async captureLoginPage(page: Page): Promise<void> {
+  private async captureLoginPage(page: Page): Promise<CrawledPage | null> {
     const loginUrl = this.options.auth.loginUrl;
-    if (!loginUrl) return;
+    if (!loginUrl) return null;
 
     const guard = isUrlAllowed(loginUrl, {
       allowedHosts: this.options.budget.allowedHosts,
@@ -616,7 +643,7 @@ export class Crawler {
     });
     if (!guard.allowed) {
       this.note(`Did not map the sign-in page: ${guard.reason}`);
-      return;
+      return null;
     }
 
     const robots = await this.robots?.allows(loginUrl);
@@ -626,7 +653,7 @@ export class Crawler {
       // with an account told it to; what it must not do is add the page to the map as a
       // crawl result.
       this.note(`Did not map the sign-in page: ${robots.reason}`);
-      return;
+      return null;
     }
 
     try {
@@ -635,8 +662,10 @@ export class Crawler {
       this.routeShapeCounts.set(routeShapeOf(loginUrl), 1);
       const captured = await this.visit(page, { url: loginUrl, depth: 0 }, false);
       if (captured) this.note(`Mapped the sign-in page before signing in (${captured.elements.length} elements).`);
+      return captured;
     } catch (error) {
       this.note(`Could not map the sign-in page: ${this.masker.maskText(String(error))}`);
+      return null;
     }
   }
 

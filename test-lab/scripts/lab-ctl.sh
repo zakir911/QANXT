@@ -20,6 +20,12 @@ APPS=(
   "self-healing-app|self-healing-app|4350"
   # The golden form lab: twenty forms with known rules and known deliberate defects.
   "form-lab|form-lab|4370"
+  # A target whose defects were written before the application, each chosen by OWASP category
+  # rather than from this product's check list, so that a detection rate against an
+  # application the product has not seen can be measured at all. See
+  # test-lab/registry-records/METHOD.md for what that does and does not establish.
+  "registry-records|registry-records|4800"
+
   # Not an application under test: a receiver, so that "QA NXT sent the notification" is
   # something a test can observe rather than infer from the sending code.
   "notification-sink|notification-sink|4360"
