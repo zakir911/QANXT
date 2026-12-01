@@ -1,0 +1,35 @@
+{
+  "testId": "SECW-011",
+  "suite": "Security scans QA NXT runs itself",
+  "runId": "2026-12-01T01-57-44Z",
+  "objective": "Discovery is what decides where a scan points",
+  "preconditions": [
+    "the discovery run above"
+  ],
+  "input": "The discovered surface and the scan that was started from it",
+  "expected": "The surface names its own caveats, starting with the one saying it describes what discovery walked. A scan inherits that limit, and a reader who is told the coverage fraction without it will read it as a fraction of the application",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "discovery completed, 5 surface item(s), 3 caveat(s)",
+  "metrics": {
+    "items": 5,
+    "caveats": 3
+  },
+  "startedAt": "2026-12-01T01:57:55.585Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "d2b0a2d3",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": true
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "surface.json",
+      "path": "evidence/SECW-011/2026-12-01T01-57-44Z/surface.json",
+      "bytes": 4032,
+      "sha256": "e321ba5ee70ea7c0166be6b2edbb2cf94cd9cc76697fea7336792abef02e8f00"
+    }
+  ]
+}

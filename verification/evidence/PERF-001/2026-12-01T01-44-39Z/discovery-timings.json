@@ -1,0 +1,32 @@
+{
+  "timings": [
+    {
+      "attempt": 1,
+      "status": "completed",
+      "wallClockMs": 25088,
+      "pages": 11,
+      "elements": 259
+    },
+    {
+      "attempt": 2,
+      "status": "completed",
+      "wallClockMs": 22569,
+      "pages": 11,
+      "elements": 259
+    },
+    {
+      "attempt": 3,
+      "status": "completed",
+      "wallClockMs": 22566,
+      "pages": 11,
+      "elements": 259
+    }
+  ],
+  "stats": {
+    "runs": 3,
+    "min": 22566,
+    "median": 22569,
+    "p95": 25088,
+    "max": 25088
+  }
+}

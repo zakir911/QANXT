@@ -1,0 +1,18 @@
+{
+  "before": {
+    "reference": "SCAN-20261201-52B6FD",
+    "findings": 3,
+    "fingerprint": "DangerousCorsPolicy:high:/api/data|InsecureCookieAttributes:medium:/weak|MissingSecurityHeader:medium:/weak",
+    "gate": "fail"
+  },
+  "after": {
+    "reference": "SCAN-20261201-52B6FD",
+    "findings": 3,
+    "fingerprint": "DangerousCorsPolicy:high:/api/data|InsecureCookieAttributes:medium:/weak|MissingSecurityHeader:medium:/weak",
+    "gate": "fail"
+  },
+  "later": {
+    "reference": "SCAN-20261201-7544E8",
+    "findings": 3
+  }
+}

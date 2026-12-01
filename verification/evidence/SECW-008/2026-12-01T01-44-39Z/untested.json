@@ -1,0 +1,24 @@
+{
+  "implied": [
+    "api.excessive-data",
+    "authz.missing",
+    "authz.token",
+    "authz.vertical",
+    "passive.cookies",
+    "passive.cors",
+    "passive.headers",
+    "passive.pii-in-url",
+    "passive.sensitive-data",
+    "xss.dom"
+  ],
+  "executed": 6,
+  "missing": 4,
+  "named": [
+    "authz.missing",
+    "authz.token",
+    "authz.vertical",
+    "passive.cookies",
+    "passive.pii-in-url"
+  ],
+  "summary": "NEEDS REVIEW. 3 open finding(s) (1 High, 2 Medium) from 6 of 10 configured check(s), 31 request(s) issued. Findings describe what these tests reached; areas they did not reach are untested, not clean. Untested: passive.cookies on /: Inconclusive: Not evaluated: no credentials were supplied, so only the page under test could be read, and it set no session cookie. A session cookie is issued by signing in, which this check was not given the means to do.; passive.pii-in-url on /: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.; passive.pii-in-url on /weak: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.; passive.pii-in-url on /strict: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.; authz.missing on http://127.0.0.1:4406/api/data: Inconclusive: An owning identity is needed to establish the control.; authz.token on http://127.0.0.1:4406/api/data: Inconclusive: The endpoint answers 200 with no credentials at all, so accepting a forged token says nothing about token verification. It is a missing-authorization finding instead, which is reported separately.; authz.vertical on http://127.0.0.1:4406/api/data: Inconclusive: A privileged and a lesser identity are needed; both were not available.; authz.missing on http://127.0.0.1:4406/api/public: Inconclusive: An owning identity is needed to establish the control.; authz.token on http://127.0.0.1:4406/api/public: Inconclusive: The endpoint answers 200 with no credentials at all, so accepting a forged token says nothing about token verification. It is a missing-authorization finding instead, which is reported separately.; authz.vertical on http://127.0.0.1:4406/api/public: Inconclusive: A privileged and a lesser identity are needed; both were not available.."
+}

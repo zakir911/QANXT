@@ -4091,3 +4091,150 @@ since a trace existing was all it ever asked.
 **Evidence.** Execution suite 18 passed, 0 failed, 2 not verified (Firefox and WebKit, which
 this container cannot install). EXEC-013 reports `failed run: 1 trace(s) 356204 byte(s);
 passing run: 0 trace(s)`.
+
+## 100. The UI phase spent the whole test budget, so the agent never generated an API test
+
+**Found by working the last eleven failures of the `verify-product` run.** Six of them were
+`AQE-010`, `AQE-011`, `AQE-012`, `AQE-012b`, `AQE-034` and `AQE-035`, all reporting an empty
+detail — `(none)`, `null`, `trimmed: null`. An empty detail says nothing about why, which is
+its own small lesson: a check that looks something up and reports what it found reports
+nothing at all when it finds nothing.
+
+Two of the six — the exclusion pair, AQE-034 and AQE-035 — passed on a re-run with no change
+made. They are not counted as fixed here because nothing was fixed; they were failing for a
+reason that had already gone.
+
+The other four were one cause. Each looks for a journal decision whose summary matches
+`/API test/i`, and no such decision existed, because the agent generated no API tests at all:
+
+```
+affordable = Math.Max(0, run.MaxGeneratedTests - run.TestsGenerated)   // 12 - 12 = 0
+```
+
+The phases run in order. The UI phase asked for `run.MaxGeneratedTests` outright; the API
+phase, which runs second, works out what it can afford by subtracting what has been generated
+already. That was harmless while the page and form designers produced less than a budget's
+worth. It stopped being harmless when they grew capable enough to fill one — so the
+subtraction reached zero, the API phase took its "budget already fully spent" branch on every
+pass, and an application with a JSON API got no API tests.
+
+**The product had already argued against this in its own comments**, which is what makes it
+worth recording rather than just fixing:
+
+> A budget is meant to shape work, not eliminate it, and a pass that silently drops every API
+> test because it wanted one too many is the worst version of a bound.
+
+The API phase does trim itself to what it can afford. It cannot trim its way out of nothing,
+and nothing is what the earlier phase was leaving it. `AQE-012b` is named "A tight budget trims
+the API work rather than dropping all of it" — the check describing the exact failure, written
+before it happened, and it caught it.
+
+**The fix holds a share back rather than making the API phase beg for it.** A quarter, at least
+one test, and only when the plan includes the API category, so a UI-only pass keeps the whole
+budget as before. The share is modest on purpose: the UI is where most of the value is on most
+applications, and the point is that the API phase is not starved, not that it is favoured. The
+UI phase now says in its decision that it held some back, because a phase that stops short of
+the run's stated budget otherwise looks like a planner that ran out of ideas.
+
+After: `Generated 3 API test(s) for 3 endpoint(s)`, and AQE-012b reads
+`trimmed: yes — 15 endpoint(s) discovered, 3 within the run's remaining budget of 3` — trimmed,
+which is the behaviour it asks for, rather than dropped.
+
+**Four mutations, four caught**, by ten tests over the extracted rule: nothing held back (the
+defect), the floor removed so a small budget starves the API phase again, held back from a
+UI-only pass too, and a share so large it starves the UI instead. The last one matters: a rule
+that simply reversed the unfairness would have satisfied every other assertion.
+
+**Evidence.** `AgentTestBudgetTests`, 10 tests. Agent-execution suite 51 of 51, from 47 of 51.
+
+## 101. The lockout probe's positive control was never given a password, so it never ran
+
+**Found working the same eleven.** `SECD-007`, `SECM-007` and `SECR-001` were one cause, and
+`SECR-001` named it precisely: 33 of 34 lab flaws detected, and the one missed was `lockout`.
+
+The lockout check's first act is a positive control — one correct sign-in, to establish that
+the endpoint evaluates credentials at all — because an application that refuses every request
+before looking at a password answers six failed sign-ins identically, and that is not a
+throttling result. Without the control it falls back to comparing the failed attempts against
+an empty submission.
+
+That fallback reads a correct application as a broken one. A sign-in that evaluates credentials
+answers `401` to a wrong password *and* `401` to a submission with no credentials, because both
+are invalid. Which is to say: **the fallback disables the lockout check against every sign-in
+that behaves properly** — exactly the applications it exists for. The product reported, with
+some dignity, "Nothing can be concluded about throttling from answers to a sign-in that never
+happened", and the planted flaw sat there unfound.
+
+**The product passes the password. The measurement did not.** The worker's own dispatch reads:
+
+```ts
+// The password as well as the name: one correct sign-in is what establishes that the
+// endpoint evaluates credentials …
+knownUser: a.username, knownPassword: a.password
+```
+
+while the golden harness called `checkAccountLockout(scanner, { baseUrl: LABS.auth, knownUser:
+'alice' })` and stopped there — with the password sitting two scenarios below in the same file,
+where `session-logout` passes it. So the measurement was exercising a path the product never
+takes, and publishing the result as the product's failure.
+
+Finding this took instrumenting the probe rather than reading it. Two earlier guesses — that
+the lab answered 401 to everything, and that the form-encoded body was not being parsed — were
+both wrong and both took a `curl` apiece to kill. The log line that settled it was
+`knownUser=alice hasPassword=false`.
+
+**No assertion was changed.** The scenario still expects `NoAccountLockout`; it is given the
+input the product's own caller gives. After: `6 consecutive failed sign-ins were never
+throttled`, the finding carries `CWE-307, A07:2021, Medium (11/19)`, and `SECR-001` reads **34
+of 34 detected, 0 false positives**.
+
+## 102. A check looked for the shape of a bug and found an honest zero instead
+
+**The last of the eleven.** `SECW-012` asks whether scanning an application twice empties the
+first scan's record — a real bug with a real fix, recorded in the code it guards:
+
+> Read through the sightings, not through the findings' own scan id. That id says which scan
+> saw a flaw last, so reading a scan by it empties out every scan but the newest.
+
+The check looked for the *shape* that bug leaves across all of an application's scans: any
+completed scan that executed checks and holds no findings. An emptied scan looks like that.
+So does a scan that honestly found nothing.
+
+`SECW-007`, forty lines above it in the same file, deliberately narrows a run to a single
+implied check to prove that narrowing costs coverage. When that one check happens to be one the
+lab does not trip — `api.excessive-data` against the headers lab — its scan is a legitimate
+zero, and `SECW-012` called it the bug. Which check it is depends on the order the surface
+implies them, so **the measurement passed or failed on an accident**. In September it drew a
+check that found something and passed; in November it drew one that did not.
+
+The rewrite reads the property in the objective instead of a proxy for it: take a scan that
+reported findings, scan the same application again, re-read the first, and assert it still
+reports the same findings at the same severities with the same gate. It asserts the premise
+first — the later scan has to have seen the same flaws, or the earlier scan keeping its own
+proves nothing.
+
+**Stronger, not weaker, and checked by mutation.** Restoring the original bug — joining the
+sightings to the findings' own `SecurityScanId` — is caught, and the failure now states the
+defect rather than a symptom: `SCAN-1A5F8F held 3 finding(s) and holds 0 after SCAN-A712B3
+reported 3`. The old form would also have caught that mutation, so the change is not about
+catching more; it is about not crying wolf at a scan that was behaving.
+
+**Evidence.** Security-worker suite 16 of 16 (3 not verified), security-scan 154 of 154,
+performance including `PERF-001` restored.
+
+## A note on the eleven, and on what "failure" meant in that run
+
+Of the eleven failures left after defects 97, 98 and 99:
+
+| | |
+| --- | --- |
+| product defects | 4 — the four AQE checks, all defect 100 |
+| measurement defects | 4 — SECD-007, SECM-007, SECR-001 (defect 101) and SECW-012 (defect 102) |
+| environment | 1 — PERF-001 reported `0 pages, 0 elements` because the container had restarted and the Playwright shim was gone. It is the failure mode `CLAUDE.md` warns about in as many words: it "reads like a product fault in the run's own report". It read like one. |
+| already gone | 2 — AQE-034 and AQE-035 passed on a re-run with nothing changed |
+
+Four of eleven were the product. That ratio is not a boast: a measurement that is wrong four
+times out of eleven is a measurement that cannot be read without investigation, and three of
+those four were wrong in a way that made the product look worse than it is. The product's own
+verification is part of the product, which is why 99, 101 and 102 are numbered alongside the
+rest rather than filed as test maintenance.

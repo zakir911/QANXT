@@ -1,0 +1,32 @@
+{
+  "testId": "SECW-016",
+  "suite": "Security scans QA NXT runs itself",
+  "runId": "2026-12-01T01-57-44Z",
+  "objective": "A security schedule names the application it scans, and refuses without one",
+  "preconditions": [
+    "the authorized application"
+  ],
+  "input": "A security schedule with no application, then one with it",
+  "expected": "The first is refused; the second is stored as a security schedule against that application. A schedule that fires for ever and starts nothing reads in a list exactly like one that is working",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "without an application 400; with one 201 (securityScan, next run 2026-12-01T02:00:00+00:00)",
+  "metrics": null,
+  "startedAt": "2026-12-01T01:58:12.763Z",
+  "durationMs": 19,
+  "build": {
+    "commit": "d2b0a2d3",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": true
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "schedules.json",
+      "path": "evidence/SECW-016/2026-12-01T01-57-44Z/schedules.json",
+      "bytes": 745,
+      "sha256": "b85080c1ce88a7a195822b775a040c8531d541282b5273070ab987879907416d"
+    }
+  ]
+}

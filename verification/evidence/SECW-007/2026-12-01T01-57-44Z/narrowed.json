@@ -1,0 +1,20 @@
+{
+  "started": {
+    "securityScanId": "b6a17a3a-42c1-41aa-8a0e-a10e590f191c",
+    "reference": "SCAN-20261201-18EC1F",
+    "queue": "qanxt:security",
+    "jobId": "1796090273561-0",
+    "targets": 5,
+    "checksToRun": 1,
+    "checksConfigured": 10,
+    "summary": "Queued SCAN-20261201-18EC1F: 1 of 10 implied check(s) across 5 discovered target(s). This is a narrowed run, so it will report as partial coverage and cannot pass the gate on that basis. 3 caveat(s) apply to that surface, the first being that it describes what discovery walked rather than the application."
+  },
+  "outcome": "review",
+  "coverage": {
+    "name": "Enough of the configured checks executed",
+    "passed": false,
+    "measured": true,
+    "explanation": "1 of 10 configured check(s) executed (10%; the policy requires 80%)."
+  },
+  "summary": "Within the configured scope and test coverage, no security findings were detected by the executed QA NXT security tests (1 of 10 configured check(s), 2 request(s) issued). This is not a statement that the application is secure or that no vulnerabilities exist. Untested: authz.missing: nothing in the discovered surface implied it, so it was not attempted.; authz.token: nothing in the discovered surface implied it, so it was not attempted.; authz.vertical: nothing in the discovered surface implied it, so it was not attempted.; passive.cookies: nothing in the discovered surface implied it, so it was not attempted.; passive.cors: nothing in the discovered surface implied it, so it was not attempted.; passive.headers: nothing in the discovered surface implied it, so it was not attempted.; passive.pii-in-url: nothing in the discovered surface implied it, so it was not attempted.; passive.sensitive-data: nothing in the discovered surface implied it, so it was not attempted.; xss.dom: nothing in the discovered surface implied it, so it was not attempted.."
+}

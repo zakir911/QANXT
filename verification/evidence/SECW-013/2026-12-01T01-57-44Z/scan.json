@@ -1,0 +1,26 @@
+{
+  "started": {
+    "securityScanId": "4d83ba50-e831-4c42-a304-a0bd07a83c0e",
+    "reference": "SCAN-20261201-05E78D",
+    "queue": "qanxt:security",
+    "jobId": "1796090280644-0",
+    "targets": 6,
+    "checksToRun": 1,
+    "checksConfigured": 16,
+    "summary": "Queued SCAN-20261201-05E78D: 1 of 16 implied check(s) across 6 discovered target(s). This is a narrowed run, so it will report as partial coverage and cannot pass the gate on that basis. 5 caveat(s) apply to that surface, the first being that it describes what discovery walked rather than the application."
+  },
+  "status": "completed",
+  "requestsIssued": 7,
+  "testsExecuted": 1,
+  "findings": [
+    {
+      "category": "DomXSS",
+      "severity": "high",
+      "confidence": "high",
+      "endpoint": "/dom",
+      "parameter": "location.hash",
+      "cwe": "CWE-79"
+    }
+  ],
+  "gate": "BLOCKED. 1 open finding(s) (1 High) from 1 of 16 configured check(s), 7 request(s) issued. Findings describe what these tests reached; areas they did not reach are untested, not clean. Untested: xss.dom on http://127.0.0.1:4403/search?q=hello: Refused by the scope guard: The URL is not absolute..; xss.dom on http://127.0.0.1:4403/greet?name=hello: Refused by the scope guard: The URL is not absolute..; api.input-validation: nothing in the discovered surface implied it, so it was not attempted.; api.mass-assignment: nothing in the discovered surface implied it, so it was not attempted.; authz.missing: nothing in the discovered surface implied it, so it was not attempted.; authz.readonly: nothing in the discovered surface implied it, so it was not attempted.; injection.nosql: nothing in the discovered surface implied it, so it was not attempted.; injection.sql: nothing in the discovered surface implied it, so it was not attempted.; passive.cookies: nothing in the discovered surface implied it, so it was not attempted.; passive.cors: nothing in the discovered surface implied it, so it was not attempted.; passive.headers: nothing in the discovered surface implied it, so it was not attempted.; passive.pii-in-url: nothing in the discovered surface implied it, so it was not attempted.; passive.sensitive-data: nothing in the discovered surface implied it, so it was not attempted.; request.csrf: nothing in the discovered surface implied it, so it was not attempted.; request.origin: nothing in the discovered surface implied it, so it was not attempted.; xss.reflected: nothing in the discovered surface implied it, so it was not attempted.; xss.stored: nothing in the discovered surface implied it, so it was not attempted.."
+}

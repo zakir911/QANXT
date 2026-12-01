@@ -205,7 +205,17 @@ export const SCENARIOS = [
     key: 'lockout', vuln: 'VULN_NO_LOCKOUT', lab: LABS.auth, family: 'Authentication',
     objective: 'Repeated failed sign-ins that are never throttled are reported, from a bounded probe',
     expectCategory: 'NoAccountLockout',
-    run: async scanner => auth.checkAccountLockout(scanner, { baseUrl: LABS.auth, knownUser: 'alice' })
+    // The password as well as the name, because the check's first act is a positive control:
+    // one correct sign-in, to establish that the endpoint evaluates credentials at all.
+    // Without it the check falls back to comparing the failed attempts against an empty
+    // submission, and a sign-in that correctly answers 401 to both looks like an endpoint
+    // that refuses everything without listening — so the check reported "nothing can be
+    // concluded" and the planted flaw went unfound. The worker passes the identity's
+    // password here (`knownPassword: a.password` in security-handler.ts); the harness did
+    // not, so the measurement was exercising a path the product never takes.
+    run: async scanner => auth.checkAccountLockout(scanner, {
+      baseUrl: LABS.auth, knownUser: 'alice', knownPassword: 'lab-password'
+    })
   },
   {
     key: 'session-logout', vuln: 'VULN_SESSION_SURVIVES_LOGOUT', lab: LABS.auth, family: 'Session',

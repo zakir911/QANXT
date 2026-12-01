@@ -100,6 +100,21 @@ asserted a trace existed for an execution that passes, which stopped being true 
 retention was bounded. Its replacement asserts both halves of the rule and is caught by the
 regression that keeps traces for everything. Defect 99.
 
+**The eleven remaining `verify-product` failures were worked to a cause each, and four of the
+eleven were the product.** The agent generated no API tests at all, on any application, because
+the UI phase asked for the whole test budget and the API phase works out what it can afford by
+subtraction: once the page and form designers grew able to fill a budget, that subtraction
+reached zero. A quarter is now held back when the plan includes API testing. Defect 100. Four
+were the measurement: the lockout probe's positive control was never given a password, so it
+never ran, so the check fell back to a heuristic that reads every correctly-behaving sign-in as
+an endpoint that is not listening — the security detection rate is **34 of 34** rather than 33,
+and the missing one was never the product's (defect 101); and a scan check looked for the shape
+of a bug rather than the property, and caught an honest zero (defect 102). One was the
+environment — `PERF-001` read `0 pages` because the container had restarted without the
+Playwright shim, the exact failure this file warns reads like a product fault. Two had already
+stopped failing. A measurement wrong four times in eleven cannot be read without investigation,
+which is why 99, 101 and 102 are numbered with the product's own defects.
+
 One line in the crawler was destroying the evidence every API contract check rests on, on a
 timing race: a repeat observation that could not read its body overwrote the only sample ever
 captured, so eight checks in `verify-product` reported `undefined` rather than an answer. The
@@ -108,7 +123,7 @@ before (BUG-0040) and was held by nothing but a comment; it is now four asserted
 each confirmed by a mutation. Defect 97 has the three-way trade and the flaky fixture that
 nearly shipped with it.
 
-Control plane: **2133 tests**, from 1839. Worker: **878 tests**, from 861; the last coverage
+Control plane: **2143 tests**, from 1839. Worker: **878 tests**, from 861; the last coverage
 measurement, at 861, read **66.5% of lines and 85.6% of functions**, from 63.6% of lines, and
 the seventeen tests since have not been measured. Two things the percentages do not say. The
 *decisions* already lived in pure classes that were well covered (the failure classifier at 72%, regression scoring

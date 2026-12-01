@@ -1,0 +1,34 @@
+{
+  "scans": [
+    {
+      "reference": "SCAN-20261201-E2C9F3",
+      "startedAt": "2026-12-01T01:46:58.669805+00:00",
+      "testsExecuted": 1,
+      "findings": 0,
+      "gate": "review"
+    },
+    {
+      "reference": "SCAN-20261201-7F7F12",
+      "startedAt": "2026-12-01T01:46:54.63489+00:00",
+      "testsExecuted": 6,
+      "findings": 3,
+      "gate": "review"
+    },
+    {
+      "reference": "SCAN-20261201-B060C9",
+      "startedAt": "2026-12-01T01:46:54.612188+00:00",
+      "testsExecuted": 6,
+      "findings": 3,
+      "gate": "fail"
+    }
+  ],
+  "emptied": [
+    {
+      "reference": "SCAN-20261201-E2C9F3",
+      "startedAt": "2026-12-01T01:46:58.669805+00:00",
+      "testsExecuted": 1,
+      "findings": 0,
+      "gate": "review"
+    }
+  ]
+}

@@ -1785,13 +1785,39 @@ public sealed class AgentLoop : IAgentLoop
             .Select(t => t.Id)
             .ToListAsync(ct);
 
+        // The UI phase does not get to spend the whole budget when the plan also includes API
+        // testing.
+        //
+        // It used to ask for `run.MaxGeneratedTests` outright, and the API phase, which runs
+        // afterwards, computes what it can afford as the budget minus what has been generated.
+        // Once the page and form designers grew capable enough to fill a budget on their own,
+        // that subtraction reached zero and the API phase took its "budget already fully
+        // spent" branch on every pass: a pass against an application with a JSON API generated
+        // no API tests at all, and the only trace of it was a policy-ladder decision reading
+        // "Wanted to use test.generate".
+        //
+        // The API phase was already written against this: "A budget is meant to shape work,
+        // not eliminate it, and a pass that silently drops every API test because it wanted
+        // one too many is the worst version of a bound." It trims itself to what it can
+        // afford. It cannot trim its way out of nothing, which is what the earlier phase left
+        // it.
+        //
+        // So a share is held back rather than the API phase being made to beg for it. A
+        // quarter, at least one test, and only when API testing is in the plan — a pass with
+        // no API category keeps the whole budget for the UI, as before. The share is
+        // deliberately modest: the UI is where most of the value is on most applications, and
+        // the point is that the API phase is not starved, not that it is favoured.
+        var apiInPlan = state.PlanIncludes(AgentPlanCategory.Api);
+        var heldBackForApi = TestsHeldBackForApi(run.MaxGeneratedTests, apiInPlan);
+        var uiBudget = Math.Max(1, run.MaxGeneratedTests - heldBackForApi);
+
         var generated = await _generation.GenerateAsync(new GenerateTestsRequest(
             run.ApplicationId,
             run.TestSuiteId,
             $"{run.Name} — generated",
             run.Objective,
             targets.Select(t => t.Page.Id).ToArray(),
-            run.MaxGeneratedTests), ct);
+            uiBudget), ct);
 
         if (generated.IsFailure)
         {
@@ -1822,14 +1848,41 @@ public sealed class AgentLoop : IAgentLoop
             ? $" {summary.Warnings.Count} scenario(s) were dropped: {string.Join("; ", summary.Warnings.Take(3))}"
             : string.Empty;
 
+        // Said out loud, because a UI phase that stops short of the run's stated budget looks
+        // like a planner that ran out of ideas unless the reason is on the record.
+        var heldBack = heldBackForApi == 0
+            ? string.Empty
+            : $" {heldBackForApi} of the run's {run.MaxGeneratedTests}-test budget was held back "
+              + "for API testing, which this plan includes.";
+
         return PhaseOutcome.Ok(
             $"Generated {summary.CasesCreated} test(s) across {summary.StepsCreated} step(s) for "
             + $"{targets.Count} uncovered area(s).",
-            summary.IsLocalProvider
+            (summary.IsLocalProvider
                 ? "Produced by the built-in deterministic planner; no external model was used."
-                : $"Planned by {summary.Provider} ({summary.Model}); every step was validated before it was stored.",
+                : $"Planned by {summary.Provider} ({summary.Model}); every step was validated before it was stored.")
+            + heldBack,
             $"{summary.PlanSummary}{warnings}");
     }
+
+    /// <summary>How much of a pass's test budget is kept back for API testing.
+    ///
+    /// A quarter, at least one test, and nothing at all when the plan has no API category —
+    /// a UI-only pass keeps the whole budget, as it always did.
+    ///
+    /// The share is deliberately modest. The UI is where most of the value is on most
+    /// applications and the point is that the API phase is not starved, not that it is
+    /// favoured. It is held back here rather than requested there because the API phase runs
+    /// second and computes what it can afford by subtraction: once the page and form designers
+    /// grew capable enough to fill a budget on their own, that subtraction reached zero and
+    /// the API phase could not trim its way out of nothing.
+    ///
+    /// A budget of one is the edge worth stating: the quarter rounds to zero, the floor lifts
+    /// it to one, and the UI floor keeps one as well, so a one-test budget generates one UI
+    /// test and one API test rather than refusing both. A bound that small is a smoke test
+    /// either way and spending two tests on it is the lesser surprise.</summary>
+    public static int TestsHeldBackForApi(int maxGeneratedTests, bool apiInPlan)
+        => apiInPlan ? Math.Max(1, maxGeneratedTests / 4) : 0;
 
     // ---- Execute -------------------------------------------------------------------
 

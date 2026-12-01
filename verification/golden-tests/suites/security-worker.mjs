@@ -641,39 +641,82 @@ export default async function run() {
     evidence: ['both.json'],
     severity: 'critical',
     run: async () => {
-      // Every completed scan of this application, oldest first. By this point the suite has
-      // run several, all reporting the same flaws in the same lab.
+      // Read the earlier scan before and after a later one, rather than looking for the
+      // shape a bug would leave across all of them.
+      //
+      // This used to scan the whole list for "executed checks and reported nothing", which
+      // is what an emptied scan looks like — and also what a scan that honestly found
+      // nothing looks like. SECW-007 above deliberately narrows a run to a single implied
+      // check to prove that narrowing costs coverage; when that one check happens to be one
+      // the lab does not trip, its scan is a legitimate zero and this check called it the
+      // bug. Which check that is depends on the order the surface implies them, so the
+      // measurement passed or failed on an accident rather than on the product.
+      //
+      // The property in the objective is about one scan's record surviving a later scan, so
+      // that is read directly: a scan that reported findings, re-read after another scan of
+      // the same application recorded the same flaws, still reports them.
       const listed = (await api(`/api/v1/security/scans?applicationId=${application.id}&take=20`)).json ?? [];
       const completed = listed.filter(s => s.status === 'completed');
-      if (completed.length < 2) {
+
+      const detailOf = async id => (await api(`/api/v1/security/scans/${id}`)).json;
+      const fingerprint = scan => (scan.findings ?? [])
+        .map(f => `${f.category}:${f.severity}:${f.endpoint ?? ''}`)
+        .sort()
+        .join('|');
+
+      // The subject: the oldest completed scan that actually reported something. A scan with
+      // nothing to lose cannot show that nothing was lost.
+      let earlier = null;
+      for (const summary of [...completed].reverse()) {
+        const full = await detailOf(summary.id);
+        if ((full.findings ?? []).length > 0) { earlier = full; break; }
+      }
+      if (earlier === null) {
         return {
-          pass: false, detail: `${completed.length} completed scan(s); two are needed`,
+          pass: false,
+          detail: `${completed.length} completed scan(s) and none of them reported a finding, `
+            + 'so there is nothing whose survival can be tested',
           evidence: { 'both.json': { listed } }
         };
       }
 
-      const full = [];
-      for (const summary of completed) {
-        const detail = (await api(`/api/v1/security/scans/${summary.id}`)).json;
-        full.push({
-          reference: detail.reference,
-          startedAt: detail.startedAt,
-          testsExecuted: detail.testsExecuted,
-          findings: detail.findings.length,
-          gate: detail.gate.outcome
-        });
-      }
+      const before = { reference: earlier.reference, findings: earlier.findings.length,
+                       fingerprint: fingerprint(earlier), gate: earlier.gate.outcome };
 
-      // A scan that executed checks and reported nothing is the shape this bug takes, so that
-      // is what is looked for rather than a count on one particular scan.
-      const emptied = full.filter(scan => scan.testsExecuted > 0 && scan.findings === 0);
+      // Scan again. The same lab, the same flaws, so the later scan sees what the earlier
+      // one saw — which is exactly the condition under which a "last sighting" model drops
+      // the earlier scan's copy.
+      const started = await api('/api/v1/security/scans/start', {
+        method: 'POST', body: { applicationId: application.id }
+      });
+      if (!started.ok) {
+        return {
+          pass: false, detail: `could not start the later scan: ${started.status}`,
+          evidence: { 'both.json': { before, started: started.json } }
+        };
+      }
+      const later = await waitForScan(api, started.json.securityScanId);
+
+      const reread = await detailOf(earlier.id);
+      const after = { reference: reread.reference, findings: reread.findings.length,
+                      fingerprint: fingerprint(reread), gate: reread.gate.outcome };
+
+      const laterFound = (later?.findings ?? []).length;
 
       return {
-        pass: emptied.length === 0,
-        detail: `${full.length} completed scan(s); ${emptied.length} executed checks and hold no `
-          + 'findings',
-        metrics: { scans: full.length, emptied: emptied.length },
-        evidence: { 'both.json': { scans: full, emptied } }
+        // The premise first: the later scan has to have seen the same flaws, or the earlier
+        // scan keeping its own is not evidence of anything.
+        pass: laterFound > 0
+          && after.findings === before.findings
+          && after.fingerprint === before.fingerprint
+          && after.gate === before.gate,
+        detail: laterFound === 0
+          ? `the later scan reported nothing, so the premise does not hold`
+          : `${before.reference} held ${before.findings} finding(s) and holds ${after.findings} `
+            + `after ${later.reference} reported ${laterFound}; gate ${before.gate} → ${after.gate}`,
+        metrics: { before: before.findings, after: after.findings, later: laterFound },
+        evidence: { 'both.json': { before, after, later: { reference: later?.reference,
+                                                           findings: laterFound } } }
       };
     }
   }, context);

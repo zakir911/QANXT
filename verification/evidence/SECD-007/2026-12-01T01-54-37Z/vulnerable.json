@@ -1,0 +1,8 @@
+{
+  "skipped": false,
+  "denial": null,
+  "inconclusive": true,
+  "reason": "Every attempt and an empty submission all answered 401, so the application refused these requests rather than evaluating them. Nothing can be concluded about throttling from answers to a sign-in that never happened.",
+  "detail": null,
+  "findings": []
+}
