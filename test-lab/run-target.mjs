@@ -59,8 +59,24 @@ const section = (title) => { line(); line('─'.repeat(78)); line(`  ${title}`);
  */
 function matches(defect, evidence) {
   const route = (evidence.route ?? '').toLowerCase();
-  const text = [evidence.message, evidence.asserts, evidence.name, evidence.code, evidence.checkId]
+  const raw = [evidence.message, evidence.asserts, evidence.name, evidence.code, evidence.checkId]
     .filter(Boolean).join(' ').toLowerCase();
+
+  // Addresses are removed before the words are read.
+  //
+  // Evidence quotes the address it is about — "POST http://host/account/reset accepted the
+  // submission" — and a defect's keyword list naturally contains words from its own route.
+  // So "reset" matched the URL rather than the finding's subject, and the route match and
+  // the keyword match were the same fact counted twice.
+  //
+  // Measured: a defect about password-reset tokens being sequential was credited to a
+  // finding that the reset form accepts any username. Both are about /account/reset, only
+  // one is the defect, and the run reported it as detected. Counting a non-detection as a
+  // detection is the worst direction for this measurement to be wrong in, because nothing
+  // downstream questions a success.
+  const text = raw
+    .replace(/https?:\/\/[^\s"']+/g, ' ')
+    .replace(/\/[a-z0-9._~\-/{}]+/g, ' ');
   // A defect names every route its evidence can legitimately appear on: the screen a user
   // meets it through as well as the endpoint behind it. Recording only the endpoint hid a
   // true detection — "Schedule: refuses End before Start" is about /schedule, and the
@@ -71,6 +87,31 @@ function matches(defect, evidence) {
     return new RegExp(`^${pattern}$`).test(route.split('?')[0]);
   });
   const keywordHits = defect.keywords.filter(k => text.includes(k.toLowerCase()));
+
+  // A defect may name the weakness its evidence has to carry, and when it does that is the
+  // join rather than the prose.
+  //
+  // Keywords cannot tell two subjects apart when both are about the same thing on the same
+  // screen. A register that serves national insurance numbers to everyone and a search field
+  // that does not declare `autocomplete` are both "personal data" on /students, and the
+  // second was credited as the first. A CWE is a claim about which weakness this is, so a
+  // defect that states one is only credited by evidence that carries it.
+  //
+  // Optional on purpose: the other targets' ground truth does not state one, and adding this
+  // must not silently restate their scores. Where a defect names a CWE and the evidence
+  // carries a different one, the match is downgraded rather than dropped, so the report still
+  // shows that something was found on that screen.
+  const expected = (defect.expectCwe ?? []).map(c => String(c).toLowerCase());
+  if (expected.length > 0) {
+    const carries = expected.some(cwe => raw.includes(cwe));
+    if (routeHit && carries && keywordHits.length) {
+      return { strength: 'route and wording', keywordHits };
+    }
+    if (routeHit) return { strength: 'same screen, different weakness', keywordHits };
+    if (carries && keywordHits.length >= 2) return { strength: 'wording only, no route', keywordHits };
+    return null;
+  }
+
   if (routeHit && keywordHits.length) return { strength: 'route and wording', keywordHits };
   // Route alone is not a detection. On an application with two forms, every piece of
   // evidence about either of them matches the route of whatever was planted there: the
