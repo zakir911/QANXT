@@ -768,10 +768,17 @@ export const RUNNERS: Record<string, CheckRunner> = {
     const lesser = [...context.identities.values()].find(i => i !== admin && i.role !== 'privileged'
       && i.role !== 'admin' && i.role !== 'administrator');
     if (!admin || !lesser) return inconclusive('A privileged and a lesser identity are needed; both were not available.');
+    // A write carries its screen with it. The screen is where the application says who may
+    // use this control, which is better evidence than a word in the path — and the only
+    // evidence that reaches a route whose name reads as ordinary.
+    const shape = requestShapeOf(target);
     return authz.checkVerticalEscalation(scanner, {
       baseUrl: context.baseUrl, path: target.identifier,
       privileged: asActor(admin),
-      lesser: asActor(lesser)
+      lesser: asActor(lesser),
+      method: target.httpMethod ?? 'GET',
+      witnessUrl: target.witnessUrl ?? null,
+      body: shape.body, contentType: shape.contentType, tokenField: shape.tokenField
     });
   },
   'authz.readonly': async (scanner, target, context) => {

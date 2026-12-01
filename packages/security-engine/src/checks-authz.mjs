@@ -249,7 +249,11 @@ function sameIdentity(a, b) {
 }
 
 /** Broken function level authorization — a lesser role reaching a privileged route. */
-export async function checkVerticalEscalation(scanner, { baseUrl, path, privileged, lesser, testId = 'SECA-VERT' }) {
+export async function checkVerticalEscalation(scanner, {
+  baseUrl, path, privileged, lesser,
+  witnessUrl = null, method = 'GET', body = null, contentType = 'application/json',
+  tokenField = null, tokenHeader = 'x-csrf-token', testId = 'SECA-VERT'
+}) {
   const url = at(baseUrl, `${path}`);
 
   // Two identities that are one identity cannot establish anything. The caller resolved both
@@ -266,6 +270,27 @@ export async function checkVerticalEscalation(scanner, { baseUrl, path, privileg
         + 'show a privilege escalation, because the lesser identity holds every privilege. '
         + 'Supply two distinct identities, declaring which is which by role.'
     };
+  }
+
+  // A privileged *function* is a write, and this check could only ever read.
+  //
+  // Asking whether both roles can GET a route answers the wrong question for an endpoint that
+  // does something. And the restriction itself was read from the route's name, which this
+  // function's own notes call a convention rather than proof. Both are fixed by the same
+  // evidence: the screen the form lives on. An application that shows a control to one role
+  // and refuses the screen to another has *declared* the function restricted, in its own
+  // interface, where a name in a path only hints.
+  //
+  // Measured on a university registry: `/grades/override` answers 200 to a registrar and 403
+  // to a lecturer, and `POST /api/grades/override` accepts the lecturer anyway. The route
+  // reads as ordinary by name — correctly, because stretching that word list to catch it
+  // produced seven false positives on a freight platform — so nothing could reach this defect
+  // until the interface was used as the evidence.
+  if (method !== 'GET' && witnessUrl) {
+    return await escalationOnAWrite(scanner, {
+      baseUrl, path, url, witnessUrl, privileged, lesser,
+      method, body, contentType, tokenField, tokenHeader, testId
+    });
   }
 
   const control = await scanner.request({
@@ -653,6 +678,108 @@ export function carriesData(response) {
  * Matched on whole path segments so `/users` counts and `/user-preferences` does not, and
  * `/manage` counts while `/management-report` does not.
  */
+/**
+ * Whether a lesser role can perform a write the application offers only to a privileged one.
+ *
+ * Three observations, in order, and each one can stop the check honestly:
+ *
+ *   1. The privileged role opens the screen the form lives on. If it cannot, there is nothing
+ *      to compare and the check says so.
+ *   2. The lesser role is refused that screen. If it is not refused, the application is not
+ *      declaring the function restricted and no finding can follow — most screens are open to
+ *      every role, which is what a screen is.
+ *   3. The lesser role sends the application's own request to the endpoint behind it. If that
+ *      is accepted, the gate is in the interface alone.
+ *
+ * Only all three together are a finding, and then it is observed rather than inferred: the
+ * application said who may see the control, and the endpoint disagreed.
+ */
+async function escalationOnAWrite(scanner, {
+  baseUrl, path, url, witnessUrl, privileged, lesser,
+  method, body, contentType, tokenField, tokenHeader, testId
+}) {
+  const screen = at(baseUrl, `${witnessUrl}`);
+
+  const shown = await scanner.request({
+    url: screen, risk: SECURITY_RISK.ACTIVE, testId: `${testId}:screen-privileged`,
+    headers: authHeaders(privileged), as: privileged.label,
+    note: 'the screen that offers this control, as the role it is offered to'
+  });
+  if (!shown.allowed) return { skipped: true, decision: shown.decision, findings: [] };
+
+  if (shown.status !== 200) {
+    return { skipped: false, findings: [], inconclusive: true,
+             reason: `${privileged.label} could not open ${witnessUrl} either (${shown.status}), `
+               + 'so there is no control offered to one role to compare against.' };
+  }
+
+  const hidden = await scanner.request({
+    url: screen, risk: SECURITY_RISK.ACTIVE, testId: `${testId}:screen-lesser`,
+    headers: authHeaders(lesser), as: lesser.label,
+    note: 'the same screen, as a role it may not be offered to'
+  });
+  if (!hidden.allowed) return { skipped: true, decision: hidden.decision, findings: [] };
+
+  if (!refusal(hidden, witnessUrl).refused) {
+    return {
+      skipped: false, findings: [], inconclusive: true,
+      reason: `${witnessUrl} is shown to ${lesser.label} as well as to ${privileged.label} `
+        + `(${hidden.status} and ${shown.status}), so the application is not declaring this `
+        + 'function restricted and a write reaching it is not an escalation.'
+    };
+  }
+
+  // The application refuses the screen to this role. Now ask the endpoint behind it, in the
+  // shape the form itself submits — a body the endpoint would reject for its own reasons
+  // measures the body, not the permission.
+  const sent = tokenField && lesser.csrf
+    ? { ...(body ?? {}), [tokenField]: lesser.csrf }
+    : (body ?? {});
+  const attempt = await scanner.request({
+    url, method, risk: SECURITY_RISK.STATE_CHANGING, testId: `${testId}:write`,
+    headers: {
+      'content-type': contentType,
+      ...authHeaders(lesser),
+      ...(lesser.csrf ? { [tokenHeader]: lesser.csrf } : {})
+    },
+    body: encodeBody(sent, contentType), as: lesser.label,
+    note: 'the write behind a control this role is not offered'
+  });
+  if (!attempt.allowed) return { skipped: true, decision: attempt.decision, findings: [] };
+
+  if (refusal(attempt, path).refused || attempt.status >= 400) {
+    return { skipped: false, findings: [], ok: true,
+             detail: `${witnessUrl} is refused to ${lesser.label} (${hidden.status}) and so is `
+               + `${method} ${path} (${attempt.status}): the gate is on the endpoint, not only `
+               + 'in the interface' };
+  }
+
+  return {
+    skipped: false,
+    findings: [{
+      category: 'BrokenFunctionLevelAuthorization',
+      title: `${lesser.label} can ${method} ${path}, a control only ${privileged.label} is offered`,
+      endpoint: path, httpMethod: method, observedAsRole: lesser.label,
+      description: `The application refuses ${witnessUrl} to ${lesser.label} (${hidden.status}) `
+        + `and shows it to ${privileged.label} (${shown.status}), so it declares this function `
+        + `restricted in its own interface. The endpoint behind it answered ${attempt.status} `
+        + `to ${lesser.label} sending the request that screen's own form submits. The gate is `
+        + 'in the interface and not on the endpoint.',
+      impact: 'A lower-privileged account can perform a privileged function by calling the '
+        + 'endpoint directly, without ever seeing the control.',
+      remediation: 'Check the caller\'s role on the endpoint. Hiding a control is presentation, '
+        + 'not authorization.',
+      cwe: 'CWE-285', cweConfidence: 'confirmed',
+      owaspApiCategory: 'API5:2023', owaspWebCategory: 'A01:2021',
+      severityFactors: new SeverityFactors('trivial', 'serious', 'authenticatedUser', 'personalData', 'authenticatedUsers'),
+      // Unambiguous: the restriction was observed in the application's own interface rather
+      // than read from a word in the path.
+      confidence: confidenceFrom({ reproduced: false, corroborated: true, unambiguous: true }),
+      exchanges: [shown, hidden, attempt]
+    }]
+  };
+}
+
 export function looksPrivileged(path) {
   // One word each. A hyphenated entry could never match, because the path is split on its
   // separators before being compared — three of them were dead on arrival, and `/back-office`

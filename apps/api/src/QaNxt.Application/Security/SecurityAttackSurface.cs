@@ -346,7 +346,17 @@ public static class SecurityAttackSurfaceBuilder
             shape?.ContentType ?? "application/x-www-form-urlencoded",
             shape is null ? null : FormRequestShape.ToSampleJson(shape),
             form.LastSeenAt,
-            WitnessUrl: null,
+            // The screen this form lives on, which is the evidence a privilege check needs.
+            //
+            // `authz.vertical` could only ever ask whether a route's *name* looked
+            // administrative, and said so in its own code: "the stronger version of this
+            // check is the application's own interface — a control the privileged user is
+            // shown and the lesser user is not is the application declaring the route
+            // restricted." That page is exactly this one, so it is handed over instead of
+            // being thrown away. A grade-override endpoint whose screen answers 200 to a
+            // registrar and 403 to a lecturer is declared restricted by the application,
+            // with no guessing from words in the path.
+            WitnessUrl: form.PageUrl,
             RequestTokenField: shape?.TokenField);
     }
 
@@ -590,6 +600,13 @@ public static class SecurityAttackSurfaceBuilder
             checks.Add(SecurityChecks.CsrfToken);
             checks.Add(SecurityChecks.OriginValidation);
             checks.Add(SecurityChecks.ReadOnlyWrite);
+            // A privileged *function* is a write, not a read. This check was offered only to
+            // authenticated collections that take no identifier — the read shape — so the one
+            // place broken function-level authorization actually lives was never asked. A
+            // grade-override endpoint offered in the interface to a registrar alone, and
+            // accepted from a lecturer, is the defect in its textbook form and nothing
+            // pointed at it.
+            checks.Add(SecurityChecks.VerticalEscalation);
             reasons.Add("it changes state");
         }
         if (takesBody)
