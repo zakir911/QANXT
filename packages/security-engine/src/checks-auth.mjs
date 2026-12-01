@@ -317,7 +317,10 @@ export async function checkSessionInvalidation(scanner, {
         // it, and that is where the sign-out control lives. Looking for it on `/` instead
         // found nothing on an application whose root redirects: the body of a 302 is empty,
         // and the navigation carrying "Sign out" is on the page it redirects to.
-        signedInBody: typeof withSession.responseText === 'string' ? withSession.responseText : null
+        signedInBody: typeof withSession.responseText === 'string' ? withSession.responseText : null,
+        // The exchange itself, because a finding carries the requests behind it and a report
+        // with nothing behind it is refused by both the gate and the control plane.
+        exchange: withSession
       };
       break;
     }
@@ -367,6 +370,7 @@ export async function checkSessionInvalidation(scanner, {
   });
   if (!replayed.allowed) return { skipped: true, decision: replayed.decision, findings: [] };
 
+  const withSessionBefore = witness.exchange;
   const replayedShape = shapeOf(replayed);
   if (replayedShape !== witness.signedInShape) {
     return {
@@ -388,12 +392,15 @@ export async function checkSessionInvalidation(scanner, {
         + `control (${signOut.method} ${signOut.url}) and answered ${ended.status}. A token read `
         + 'from a shared machine, a log or a backup therefore outlives the session it belongs to, '
         + 'and signing out does not take it back.',
-      severity: 'High',
-      cwe: 'CWE-613',
-      owasp: 'A07:2021',
+      impact: 'Signing out does not end the session. A token taken from a shared machine, a log '
+        + 'or a proxy remains valid, and the person who signed out has no way to revoke it.',
       remediation: 'Delete or revoke the session server-side when the user signs out, rather '
         + 'than only clearing the cookie in the browser.',
-      exchanges: [witness.url, signOut.url]
+      cwe: 'CWE-613', cweConfidence: 'confirmed',
+      owaspApiCategory: 'API2:2023', owaspWebCategory: 'A07:2021',
+      severityFactors: new SeverityFactors('straightforward', 'serious', 'none', 'credentials', 'public'),
+      confidence: confidenceFrom({ reproduced: false, corroborated: true, unambiguous: true }),
+      exchanges: [withSessionBefore, ended, replayed]
     }]
   };
 }
@@ -596,10 +603,11 @@ export async function checkResetTokenPredictable(scanner, {
           + 'enforcement does not help: each guessed reference is still unspent.',
         remediation: 'Issue the reference from a cryptographically secure random source with at '
           + 'least 128 bits of entropy, and bind it to the account and a short expiry.',
-        severity: 'High',
         cwe: 'CWE-340', cweConfidence: 'confirmed',
-        owasp: 'A02:2021',
-        exchanges: observed.map(() => form.url)
+        owaspApiCategory: 'API2:2023', owaspWebCategory: 'A02:2021',
+        severityFactors: new SeverityFactors('straightforward', 'serious', 'none', 'credentials', 'public'),
+        confidence: confidenceFrom({ reproduced: true, corroborated: true, unambiguous: true }),
+        exchanges: observed
       }]
     };
   }
