@@ -20,7 +20,7 @@ import { SECURITY_RISK } from './scope-guard.mjs';
 import { SeverityFactors, confidenceFrom } from './severity.mjs';
 import { authHeaders, isSignedIn } from './credentials.mjs';
 import { at } from './target-url.mjs';
-import { dedupe } from './engine.mjs';
+import { dedupe, readSignOut } from './engine.mjs';
 
 /** A username that cannot exist, used to draw the comparison for enumeration. */
 const ABSENT_USER = 'qanxt-nonexistent-user-6f2a9c';
@@ -311,7 +311,14 @@ export async function checkSessionInvalidation(scanner, {
 
     const signedInShape = shapeOf(withSession);
     if (signedInShape !== shapeOf(withoutSession)) {
-      witness = { url, signedInShape, signedOutShape: shapeOf(withoutSession) };
+      witness = {
+        url, signedInShape, signedOutShape: shapeOf(withoutSession),
+        // Kept, because this is the one page established to render as a signed-in user sees
+        // it, and that is where the sign-out control lives. Looking for it on `/` instead
+        // found nothing on an application whose root redirects: the body of a 302 is empty,
+        // and the navigation carrying "Sign out" is on the page it redirects to.
+        signedInBody: typeof withSession.responseText === 'string' ? withSession.responseText : null
+      };
       break;
     }
   }
@@ -329,9 +336,13 @@ export async function checkSessionInvalidation(scanner, {
   // The application's own sign-out, not a convention. `DELETE /api/session` was the whole of
   // this before, and an application whose sign-out is `GET /sign-out` was never signed out —
   // so the replay afterwards used a session nothing had tried to end.
+  // The witness page first: it is already fetched, already proven to render signed in, and
+  // the sign-out control is drawn on it. Only when it carries none is the application asked
+  // again elsewhere.
   const signOut = signOutPath !== null
     ? { url: signOutPath.startsWith('http') ? signOutPath : at(baseUrl, `${signOutPath}`), method: 'DELETE' }
-    : await scanner.findSignOut(baseUrl, signedIn);
+    : (witness.signedInBody !== null ? readSignOut(witness.signedInBody, witness.url) : null)
+      ?? await scanner.findSignOut(baseUrl, signedIn);
 
   if (signOut === null) {
     return {

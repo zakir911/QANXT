@@ -79,6 +79,40 @@ test('the application\'s own sign-out is used, not a convention', async () => {
     'no conventional address was guessed at');
 });
 
+test('the sign-out is found on the page that renders, not on a root that redirects', async () => {
+  // What failed live. `/` answers 302 to `/students` for a signed-in user, so its body is
+  // empty and carries no navigation; the "Sign out" link is on the page it redirects to. The
+  // witness page is already fetched and already proven to render signed in, so that is where
+  // the control is read from.
+  const { scanner, sent } = scannerThat(options => {
+    const path = new URL(options.url).pathname;
+    // Sign-out answers, and does nothing: the token keeps working, which is the defect.
+    if (path === '/sign-out') return { status: 302, responseHeaders: { location: '/sign-in' } };
+    if (path === '/') {
+      // A redirect either way, and an empty body: nothing to find here.
+      return signedIn(options)
+        ? { status: 302, responseHeaders: { location: '/students' }, responseText: '' }
+        : { status: 302, responseHeaders: { location: '/sign-in' }, responseText: '' };
+    }
+    if (path === '/students') {
+      return signedIn(options)
+        ? { status: 200, responseText: '<nav><a href="/students">Students</a>'
+            + '<a href="/sign-out">Sign out</a></nav>' + 'z'.repeat(400) }
+        : { status: 302, responseHeaders: { location: '/sign-in' }, responseText: '' };
+    }
+    return { status: 404, responseText: '' };
+  });
+
+  const result = await checkSessionInvalidation(scanner, {
+    baseUrl: 'http://host', probeCandidates: ['/students'],
+    credentials: { username: 'u', password: 'p' }
+  });
+
+  assert.equal(result.findings.length, 1, 'the surviving session is reported');
+  assert.equal(result.findings[0].cwe, 'CWE-613');
+  assert.ok(sent.some(o => o.url.endsWith('/sign-out')), 'the control on the inner page was used');
+});
+
 test('an application that does invalidate its session passes', async () => {
   // The other direction. Without this the check could report the defect unconditionally and
   // the test above would still pass.
