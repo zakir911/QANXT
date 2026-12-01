@@ -1,0 +1,32 @@
+{
+  "testId": "SECQ-007",
+  "suite": "Security gate, regression and triage",
+  "runId": "2026-12-01T02-08-56Z",
+  "objective": "A regression fails at any severity",
+  "preconditions": [
+    "a low-severity finding previously recorded as resolved"
+  ],
+  "input": "One Low finding with isRegression true",
+  "expected": "FAIL. Something that was repaired has been undone, and severity is not the question",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "FAIL: Only 2 of 5 configured check(s) executed. A result from a partial scan describes the part that ran and nothing else. 1 security finding(s) that were fixed have come back. A regression fails at any severity: something that was repaired has been undone.",
+  "metrics": null,
+  "startedAt": "2026-12-01T02:42:05.545Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "793aaf6f",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "gate.json",
+      "path": "evidence/SECQ-007/2026-12-01T02-08-56Z/gate.json",
+      "bytes": 2358,
+      "sha256": "309367f8d1e4dc785c699185892c76df10450a67c159722f8ca6c76338faf046"
+    }
+  ]
+}

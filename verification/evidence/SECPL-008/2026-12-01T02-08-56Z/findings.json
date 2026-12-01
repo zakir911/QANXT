@@ -1,0 +1,23 @@
+[
+  {
+    "id": "04616d95-3e4f-425f-83ae-0552afbe0cc7",
+    "reference": "SF-20261201-870EB2",
+    "fingerprint": "20c6a0c1019b918caf2745ae9b88fe47",
+    "category": "BOLA",
+    "title": "Completely different wording",
+    "severity": "critical",
+    "confidence": "high",
+    "status": "confirmed",
+    "cwe": "CWE-639",
+    "owaspWebCategory": "A01:2021",
+    "owaspApiCategory": "API1:2023",
+    "endpoint": "/api/accounts/{id}",
+    "parameter": "id",
+    "observedAsRole": "alice",
+    "firstSeenAt": "2026-12-01T02:42:05.688972+00:00",
+    "lastSeenAt": "2026-12-01T02:42:05.720556+00:00",
+    "isNew": false,
+    "isRegression": false,
+    "evidencePath": "evidence/SECD-001/latest"
+  }
+]

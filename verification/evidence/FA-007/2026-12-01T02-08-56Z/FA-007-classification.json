@@ -1,0 +1,35 @@
+{
+  "case": "timeout",
+  "lab": "timeout",
+  "accept": [
+    "timingIssue",
+    "applicationDefect"
+  ],
+  "actual": "applicationDefect",
+  "failure": {
+    "id": "abe5846c-0abe-4a53-bcf4-7cfd5d1fa4b7",
+    "category": "applicationDefect",
+    "categoryConfidence": 70,
+    "rawMessage": "Expected the element to contain \"OK 42\" but it read \"calculating…\" (waited 15018ms).",
+    "signature": "6a673dad203cc38915d5b81c6d2a589b7e299e4f3b4dd7c9e6e35029a804ddf6",
+    "isNewFailure": true,
+    "isRegression": false,
+    "occurrenceCount": 1,
+    "firstSeenAt": "2026-12-01T02:25:47.769236+00:00",
+    "lastSeenAt": "2026-12-01T02:25:47.769237+00:00",
+    "analysis": {
+      "summary": "An assertion failed on outcome reads \"OK 42\".",
+      "likelyCause": "The application produced a different value from the one the test expects. Either the application's behaviour changed, or the expectation is out of date.",
+      "evidence": "Expected the element to contain \"OK 42\" but it read \"calculating…\" (waited 15018ms).",
+      "suggestedAction": "Compare the expected and actual values in the failure message. If the application's new value is correct, update the expectation deliberately — never silently.",
+      "category": "applicationDefect",
+      "confidence": 70,
+      "isLikelyApplicationDefect": true,
+      "isHealable": false,
+      "producedByAi": false,
+      "provider": "local",
+      "model": "qanxt-rules-v1",
+      "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"0c60f872-2e1d-4094-a39d-bb109e067ecc\", \"kind\": \"AccessibilityTree\", \"name\": \"step-3-failure.a11y.json\"}, {\"id\": \"a1612e32-b729-40c1-aa35-9d1cbe8961da\", \"kind\": \"Screenshot\", \"name\": \"step-3-failure.png\"}, {\"id\": \"bd9a0f47-58bf-49ec-ba45-41b82fd40754\", \"kind\": \"DomSnapshot\", \"name\": \"step-3-failure.html\"}, {\"id\": \"c31b40a1-216c-42dd-926b-be9469402fab\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}, {\"id\": \"de4caab1-5d6a-449c-8425-15441b45df90\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"f45d8645-7449-4442-bce4-c768c3364c70\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"fced611f-3ddf-4557-8ae8-51a2ee77d3a2\", \"kind\": \"Video\", \"name\": \"execution.webm\"}], \"executionId\": \"687b650d-0d0e-469f-973c-0ed1d1d6cd66\"}"
+    }
+  }
+}

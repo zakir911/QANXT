@@ -1,0 +1,32 @@
+{
+  "testId": "AQP-019",
+  "suite": "Autonomous policy",
+  "runId": "2026-12-01T02-08-56Z",
+  "objective": "An answer with no reason is refused",
+  "preconditions": [
+    "the pass has asked a question"
+  ],
+  "input": "a grant with a two-word justification",
+  "expected": "The API refuses it: an approval with nobody's reasoning behind it is indistinguishable from the control being switched off",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "400 {\"code\":\"validation_failed\",\"title\":\"An answer needs a reason of at least ten characters. An approval with nobody's reasoning behind it is indistinguishable from the control being switched off.\",\"stat",
+  "metrics": null,
+  "startedAt": "2026-12-01T02:47:42.695Z",
+  "durationMs": 11,
+  "build": {
+    "commit": "793aaf6f",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "thin-answer.json",
+      "path": "evidence/AQP-019/2026-12-01T02-08-56Z/thin-answer.json",
+      "bytes": 259,
+      "sha256": "88496248347ec2abe90a7a5f506f3fa7f55a346281eb8138604bec81c6c5cb15"
+    }
+  ]
+}

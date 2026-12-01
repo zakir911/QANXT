@@ -1,0 +1,52 @@
+{
+  "id": "26822bfd-6e7a-42d9-b651-44a9187e937d",
+  "sequence": 2,
+  "phase": "analysingGaps",
+  "tool": "coverage.analyse",
+  "summary": "Assessed 25 capability(ies): 25 uncovered, 45 unknown.",
+  "reason": "25 capability(ies) assessed across 70 applicable dimension(s): 0 covered, 0 partial, 25 not covered, 45 unknown. 3 of the capabilities with gaps were called business-critical by a person. Coverage is measured against what discovery reached; anything it did not reach is absent from this report rather than covered by it.",
+  "evidence": [
+    {
+      "name": "capabilities",
+      "value": "25"
+    },
+    {
+      "name": "covered",
+      "value": "0"
+    },
+    {
+      "name": "partiallyCovered",
+      "value": "0"
+    },
+    {
+      "name": "notCovered",
+      "value": "25"
+    },
+    {
+      "name": "unknown",
+      "value": "45"
+    },
+    {
+      "name": "businessCriticalWithGaps",
+      "value": "3"
+    },
+    {
+      "name": "namedAreasMatchingNothingDiscoveryReached",
+      "value": "authentication"
+    },
+    {
+      "name": "measuredAgainst",
+      "value": "10 page(s) and 15 endpoint(s) discovery reached"
+    },
+    {
+      "name": "excludedByAPerson",
+      "value": "/statements"
+    }
+  ],
+  "result": "25 gap(s)",
+  "allowed": true,
+  "risk": "Observation",
+  "modelContributed": false,
+  "aiCostUsd": 0,
+  "occurredAt": "2026-12-01T02:54:46.081392+00:00"
+}

@@ -1,0 +1,35 @@
+{
+  "statuses": [
+    401,
+    401,
+    401,
+    401,
+    401,
+    429,
+    429,
+    429,
+    429,
+    429,
+    429,
+    429,
+    429,
+    429,
+    429,
+    429,
+    429,
+    429,
+    429,
+    429
+  ],
+  "refused": 15,
+  "limiterLines": [
+    "[02:41:17 WRN] Rate limit refused POST /api/v1/auth/login from 127.0.0.1 (credential endpoint: True) {\"SourceContext\": \"QaNxt.Api.RateLimiter\", \"RequestId\": \"0HNQF9RDJFFJN:0000009A\", \"RequestPath\": \"/api/v1/auth/login\", \"ConnectionId\": \"0HNQF9RDJFFJN\", \"CorrelationId\": \"5343fec252b7499885a3c967f47c5e64\", \"Service\": \"qanxt-api\"}",
+    "[02:41:17 WRN] Rate limit refused POST /api/v1/auth/login from 127.0.0.1 (credential endpoint: True) {\"SourceContext\": \"QaNxt.Api.RateLimiter\", \"RequestId\": \"0HNQF9RDJFFJJ:000000DB\", \"RequestPath\": \"/api/v1/auth/login\", \"ConnectionId\": \"0HNQF9RDJFFJJ\", \"CorrelationId\": \"2e77994712644015926765fc87f2593d\", \"Service\": \"qanxt-api\"}",
+    "[02:41:17 WRN] Rate limit refused POST /api/v1/auth/login from 127.0.0.1 (credential endpoint: True) {\"SourceContext\": \"QaNxt.Api.RateLimiter\", \"RequestId\": \"0HNQF9RDJFFJN:0000009B\", \"RequestPath\": \"/api/v1/auth/login\", \"ConnectionId\": \"0HNQF9RDJFFJN\", \"CorrelationId\": \"1dd6825df64d4c85bd4b169d656da463\", \"Service\": \"qanxt-api\"}",
+    "[02:41:17 WRN] Rate limit refused POST /api/v1/auth/login from 127.0.0.1 (credential endpoint: True) {\"SourceContext\": \"QaNxt.Api.RateLimiter\", \"RequestId\": \"0HNQF9RDJFFJJ:000000DC\", \"RequestPath\": \"/api/v1/auth/login\", \"ConnectionId\": \"0HNQF9RDJFFJJ\", \"CorrelationId\": \"6e64b2edd94b4e669506e6a08c2d20d9\", \"Service\": \"qanxt-api\"}",
+    "[02:41:17 WRN] Rate limit refused POST /api/v1/auth/login from 127.0.0.1 (credential endpoint: True) {\"SourceContext\": \"QaNxt.Api.RateLimiter\", \"RequestId\": \"0HNQF9RDJFFJN:0000009C\", \"RequestPath\": \"/api/v1/auth/login\", \"ConnectionId\": \"0HNQF9RDJFFJN\", \"CorrelationId\": \"028df1521d3241f6a9b60a6ea8a6f25b\", \"Service\": \"qanxt-api\"}"
+  ],
+  "atWarningLevel": 15,
+  "markedAsCredentialEndpoint": 15,
+  "attributedToTheRateLimiter": 15
+}

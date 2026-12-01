@@ -1,0 +1,28 @@
+{
+  "id": "ddf41c5f-ebb8-42a2-8617-9b780b63d56f",
+  "sequence": 13,
+  "phase": "executing",
+  "tool": "test.execute",
+  "summary": "Started a verification run against build golden-mx43t0rr.",
+  "reason": "The build reference travels with the run, so the release assessment for this build includes what this pass executed.",
+  "evidence": [
+    {
+      "name": "testRunId",
+      "value": "7d9a4178-edb2-4ee0-a970-71a2ad06913f"
+    },
+    {
+      "name": "buildRef",
+      "value": "golden-mx43t0rr"
+    },
+    {
+      "name": "testsQueued",
+      "value": "10"
+    }
+  ],
+  "result": "started",
+  "allowed": true,
+  "risk": "Interaction",
+  "modelContributed": false,
+  "aiCostUsd": 0,
+  "occurredAt": "2026-12-01T02:55:01.468849+00:00"
+}

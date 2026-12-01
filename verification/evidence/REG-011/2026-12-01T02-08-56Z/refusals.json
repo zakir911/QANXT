@@ -1,0 +1,24 @@
+{
+  "blankPattern": {
+    "code": "validation_failed",
+    "title": "The rule is not valid.",
+    "status": 400,
+    "correlationId": "787d3d9426024fb2b9a39dfc4cbc4672",
+    "errors": {
+      "pathPattern": [
+        "A path pattern is required, for example src/pages/accounts/**."
+      ]
+    }
+  },
+  "missingValue": {
+    "code": "validation_failed",
+    "title": "The rule is not valid.",
+    "status": 400,
+    "correlationId": "68026dce0f0c407f815bfc79725b51ad",
+    "errors": {
+      "value": [
+        "A rule of kind Route needs a value: the route, endpoint template, tag or test reference it affects."
+      ]
+    }
+  }
+}

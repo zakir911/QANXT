@@ -1,0 +1,40 @@
+{
+  "action": {
+    "id": "2d626059-df74-4343-b746-ed61a86b260d",
+    "order": 4,
+    "action": "check",
+    "description": "Tick remember-me",
+    "status": "passed",
+    "startedAt": "2026-12-01T02:16:49.202+00:00",
+    "durationMs": 28,
+    "url": "http://localhost:4300/login",
+    "wasHealed": false,
+    "locatorUsed": {
+      "strategy": "testId",
+      "value": "remember-me",
+      "exact": false,
+      "fallbacks": []
+    },
+    "locatorDescription": "testId=\"remember-me\""
+  },
+  "allOfThisType": [
+    {
+      "id": "2d626059-df74-4343-b746-ed61a86b260d",
+      "order": 4,
+      "action": "check",
+      "description": "Tick remember-me",
+      "status": "passed",
+      "startedAt": "2026-12-01T02:16:49.202+00:00",
+      "durationMs": 28,
+      "url": "http://localhost:4300/login",
+      "wasHealed": false,
+      "locatorUsed": {
+        "strategy": "testId",
+        "value": "remember-me",
+        "exact": false,
+        "fallbacks": []
+      },
+      "locatorDescription": "testId=\"remember-me\""
+    }
+  ]
+}

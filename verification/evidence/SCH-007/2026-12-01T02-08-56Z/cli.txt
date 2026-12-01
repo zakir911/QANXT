@@ -1,0 +1,63 @@
+$ qanxt schedule add
+[exit 0]
+{
+  "id": "6ab877e0-055b-4386-b9d4-ec2710fddcd8",
+  "projectId": "80421d8e-82de-4c50-ae41-5d71ab531efb",
+  "kind": "testRun",
+  "name": "From the CLI (SCH-007)",
+  "cronExpression": "0 3 * * mon-fri",
+  "timeZone": "UTC",
+  "browser": "chromium",
+  "isEnabled": true,
+  "nextRunAt": "2026-12-01T03:00:00+00:00",
+  "consecutiveFailureCount": 0,
+  "createdAt": "2026-12-01T02:39:22.8305858+00:00"
+}
+
+
+$ qanxt schedule list
+[exit 0]
+off Accounts only (SCH-002) 66035bc6-a6e0-41d3-b618-65855d650b10
+    * * * * * (UTC) · tags accounts
+off Advances (SCH-003) fe0a4ac4-6153-4846-a691-906fe394be48
+    * * * * * (UTC) · tags smoke
+off Every minute (SCH-001) abe9cfa6-7e71-480b-a5df-3cce582ceb3b
+    * * * * * (UTC) · tags smoke
+on From the CLI (SCH-007) 6ab877e0-055b-4386-b9d4-ec2710fddcd8
+    0 3 * * mon-fri (UTC)
+    next 2026-12-01T03:00:00+00:00 · has not run yet
+off London nights (SCH-006) fb55e0b5-3779-4c15-9f29-ca2cc26c1cb6
+    30 2 * * * (Europe/London)
+off SCH-004 valid — must be accepted 0efc4458-143e-4d1a-8c28-b9c35761ebad
+    0 0 * * * (UTC)
+
+
+$ qanxt schedule preview
+[exit 0]
+2026-12-01T03:00:00+00:00
+2026-12-02T03:00:00+00:00
+2026-12-03T03:00:00+00:00
+
+
+$ qanxt schedule disable
+[exit 0]
+Disabled From the CLI (SCH-007)
+
+
+$ qanxt schedule remove
+[exit 0]
+Removed 6ab877e0-055b-4386-b9d4-ec2710fddcd8
+
+
+$ qanxt schedule list (after removal)
+[exit 0]
+off Accounts only (SCH-002) 66035bc6-a6e0-41d3-b618-65855d650b10
+    * * * * * (UTC) · tags accounts
+off Advances (SCH-003) fe0a4ac4-6153-4846-a691-906fe394be48
+    * * * * * (UTC) · tags smoke
+off Every minute (SCH-001) abe9cfa6-7e71-480b-a5df-3cce582ceb3b
+    * * * * * (UTC) · tags smoke
+off London nights (SCH-006) fb55e0b5-3779-4c15-9f29-ca2cc26c1cb6
+    30 2 * * * (Europe/London)
+off SCH-004 valid — must be accepted 0efc4458-143e-4d1a-8c28-b9c35761ebad
+    0 0 * * * (UTC)

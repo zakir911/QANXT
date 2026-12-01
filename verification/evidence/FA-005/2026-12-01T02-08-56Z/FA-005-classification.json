@@ -1,0 +1,34 @@
+{
+  "case": "http-404",
+  "lab": "applicationError",
+  "accept": [
+    "applicationDefect"
+  ],
+  "actual": "applicationDefect",
+  "failure": {
+    "id": "f3565e54-6bbe-4f62-9d68-d30bfdbaccdd",
+    "category": "applicationDefect",
+    "categoryConfidence": 85,
+    "rawMessage": "Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15054ms).",
+    "signature": "e973c6548152727a92ca2c73c5ad5126cee666dae48125bc5513adf37eb84161",
+    "isNewFailure": true,
+    "isRegression": false,
+    "occurrenceCount": 1,
+    "firstSeenAt": "2026-12-01T02:25:12.045623+00:00",
+    "lastSeenAt": "2026-12-01T02:25:12.045624+00:00",
+    "analysis": {
+      "summary": "The step failed because the API call it made was rejected with 404.",
+      "likelyCause": "GET /api/answer → 404 in 6ms — either the request the application sent was wrong, or the data the test used is not acceptable to this endpoint.",
+      "evidence": "GET /api/answer → 404 in 6ms. Engine message: Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15054ms).",
+      "suggestedAction": "Read the request in the network evidence. A 4xx here is usually the application sending something the service will not accept.",
+      "category": "applicationDefect",
+      "confidence": 85,
+      "isLikelyApplicationDefect": true,
+      "isHealable": false,
+      "producedByAi": false,
+      "provider": "local",
+      "model": "qanxt-rules-v1",
+      "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"08d9d5dc-90b7-4f0a-af87-4caab67b1d44\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}, {\"id\": \"1004a714-ce13-4f75-9cb2-91e240ff27d7\", \"kind\": \"ConsoleLog\", \"name\": \"execution.console.json\"}, {\"id\": \"1ef3623b-d2f1-4502-b6b5-f6fbeac2f043\", \"kind\": \"AccessibilityTree\", \"name\": \"step-3-failure.a11y.json\"}, {\"id\": \"261af3fa-6ab2-4a80-8d62-387b99fa39e8\", \"kind\": \"Video\", \"name\": \"execution.webm\"}, {\"id\": \"402a14bc-175a-4c3f-af80-434e267e9fe0\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"a7bdf60b-a434-4490-bb9b-1cf137a31f5f\", \"kind\": \"DomSnapshot\", \"name\": \"step-3-failure.html\"}, {\"id\": \"e161e1f4-a3bb-46d1-8ca1-09a0fae0d0bd\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"e88c03eb-31fa-4e1b-af98-dd194482649f\", \"kind\": \"Screenshot\", \"name\": \"step-3-failure.png\"}], \"executionId\": \"6f2a6538-bb2c-4986-9a44-5a081423bafc\"}"
+    }
+  }
+}

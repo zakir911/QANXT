@@ -1,0 +1,39 @@
+{
+  "testId": "PERF-002",
+  "suite": "Performance baseline",
+  "runId": "2026-12-01T02-08-56Z",
+  "objective": "How long a twelve-step journey takes from queued to verdict",
+  "preconditions": [
+    "the journey above is imported",
+    "the bank is healthy"
+  ],
+  "input": "Ten executions of the same unedited test",
+  "expected": "Ten passing runs, with their durations recorded",
+  "severity": "low",
+  "result": "PASS",
+  "detail": "queued to verdict: median 2034ms (min 2030ms, p95 4041ms, max 4041ms, n=10); in the browser: median 1586ms (min 1492ms, p95 1743ms, max 1743ms, n=10); platform overhead about 448ms; about 132ms per step",
+  "metrics": {
+    "runWallClockMs": 2034,
+    "runWallClockP95Ms": 4041,
+    "runEngineMs": 1586,
+    "platformOverheadMs": 448,
+    "perStepMs": 132
+  },
+  "startedAt": "2026-12-01T02:45:53.524Z",
+  "durationMs": 22346,
+  "build": {
+    "commit": "793aaf6f",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "execution-timings.json",
+      "path": "evidence/PERF-002/2026-12-01T02-08-56Z/execution-timings.json",
+      "bytes": 1507,
+      "sha256": "8256a9d9e5176246b22b0e4510f6ab9a50d432af877ceda85796a9e3e801e3bd"
+    }
+  ]
+}

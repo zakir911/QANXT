@@ -1,0 +1,71 @@
+{
+  "holds": {
+    "status": "passed",
+    "assertion": {
+      "id": "94ae0eb6-9d3a-4cbb-956a-569e9c1e6077",
+      "order": 5,
+      "action": "assertText",
+      "description": "page-title reads \"Dashboard\"",
+      "status": "passed",
+      "startedAt": "2026-12-01T02:17:58.803+00:00",
+      "durationMs": 66,
+      "url": "http://localhost:4300/login",
+      "wasHealed": false,
+      "locatorUsed": {
+        "strategy": "testId",
+        "value": "page-title",
+        "exact": false,
+        "fallbacks": []
+      },
+      "locatorDescription": "testId=\"page-title\""
+    }
+  },
+  "breaks": {
+    "status": "failed",
+    "assertion": {
+      "id": "0b427b88-2ffd-4815-90ef-728b1663d9b6",
+      "order": 5,
+      "action": "assertText",
+      "description": "page-title reads \"Something Else Entirely\"",
+      "status": "failed",
+      "startedAt": "2026-12-01T02:18:00.888+00:00",
+      "durationMs": 15126,
+      "url": "http://localhost:4300/login",
+      "wasHealed": false,
+      "errorMessage": "Expected the element to contain \"Something Else Entirely\" but it read \"Dashboard\" (waited 15093ms).",
+      "locatorUsed": {
+        "strategy": "testId",
+        "value": "page-title",
+        "exact": false,
+        "fallbacks": []
+      },
+      "locatorDescription": "testId=\"page-title\""
+    },
+    "failure": {
+      "id": "d9b6fc53-6915-4b66-a522-c65dbdd672bd",
+      "category": "applicationDefect",
+      "categoryConfidence": 80,
+      "rawMessage": "Expected the element to contain \"Something Else Entirely\" but it read \"Dashboard\" (waited 15093ms).",
+      "signature": "40ed2bd32af79b1248122fd81d82e667361b7a4c84fa5797c2d5efd62c293013",
+      "isNewFailure": true,
+      "isRegression": false,
+      "occurrenceCount": 1,
+      "firstSeenAt": "2026-12-01T02:18:18.741149+00:00",
+      "lastSeenAt": "2026-12-01T02:18:18.741149+00:00",
+      "analysis": {
+        "summary": "The API answered correctly and the page showed something else.",
+        "likelyCause": "Every API call the failing step made succeeded (POST /api/session → 200 in 7ms; GET /api/dashboard → 200 in 3ms), so the data was right and what was rendered from it was not. The defect is in the front end rather than the service.",
+        "evidence": "2 API call(s) during the failing step, all successful. Engine message: Expected the element to contain \"Something Else Entirely\" but it read \"Dashboard\" (waited 15093ms).",
+        "suggestedAction": "Compare the response body in the network evidence with what the failure screenshot shows. Start with the rendering, not the endpoint.",
+        "category": "applicationDefect",
+        "confidence": 80,
+        "isLikelyApplicationDefect": true,
+        "isHealable": false,
+        "producedByAi": false,
+        "provider": "local",
+        "model": "qanxt-rules-v1",
+        "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"196258da-5bbf-47bd-90ba-4643a6aed274\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"5249c9b3-2565-4222-928a-e0479131a074\", \"kind\": \"AccessibilityTree\", \"name\": \"step-5-failure.a11y.json\"}, {\"id\": \"5b94e1af-561f-45e8-9fa2-cffe2a2998e6\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"737a78fe-ad38-4b16-82e9-243f3c79fd21\", \"kind\": \"Screenshot\", \"name\": \"step-5-failure.png\"}, {\"id\": \"97f0f6bb-f9fc-48fe-a03e-a908cc34295e\", \"kind\": \"DomSnapshot\", \"name\": \"step-5-failure.html\"}, {\"id\": \"ca2ff89d-1cbe-4427-9309-fbc09545efef\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}, {\"id\": \"d8759e99-f8bf-4f17-b464-ebcddac47d88\", \"kind\": \"Video\", \"name\": \"execution.webm\"}, {\"id\": \"f0a49f8a-1ab3-47cd-b2e2-64a8ab796bc1\", \"kind\": \"ConsoleLog\", \"name\": \"execution.console.json\"}], \"executionId\": \"d8dcca19-3aac-42ab-bd35-a772e830c68b\"}"
+      }
+    }
+  }
+}

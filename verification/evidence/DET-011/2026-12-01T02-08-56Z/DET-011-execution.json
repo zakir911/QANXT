@@ -1,0 +1,42 @@
+{
+  "id": "DET-011",
+  "case": "missing-element",
+  "expectation": "fails",
+  "status": "failed",
+  "stepsPassed": 3,
+  "stepsTotal": 4,
+  "failure": {
+    "id": "8667da58-33d3-43c9-8aa1-fec521680dab",
+    "category": "locatorChange",
+    "categoryConfidence": 90,
+    "rawMessage": "testId=\"outcome\" could not be used: No element matched testId=\"outcome\".",
+    "signature": "c00426699feb70e7a912ee33b560ec8265fe66d956609ac85af4592ea03b2e85",
+    "isNewFailure": true,
+    "isRegression": false,
+    "occurrenceCount": 1,
+    "firstSeenAt": "2026-12-01T02:23:48.92188+00:00",
+    "lastSeenAt": "2026-12-01T02:23:48.92188+00:00",
+    "analysis": {
+      "summary": "The element this step targets has changed.",
+      "likelyCause": "The stored locator no longer matches, but a closely resembling element was found (95% similarity). The markup changed, not the behaviour.",
+      "evidence": "A healing candidate scored 95% against the element's recorded signals.",
+      "suggestedAction": "Review and approve the healing proposal to update the locator.",
+      "category": "locatorChange",
+      "confidence": 90,
+      "isLikelyApplicationDefect": false,
+      "isHealable": true,
+      "producedByAi": false,
+      "provider": "local",
+      "model": "qanxt-rules-v1",
+      "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"1b30f9fc-a6a5-4075-a2e5-7924c18a3b78\", \"kind\": \"Screenshot\", \"name\": \"step-4-failure.png\"}, {\"id\": \"2fe52631-3e59-4824-a0d8-42916e3d5f67\", \"kind\": \"Video\", \"name\": \"execution.webm\"}, {\"id\": \"4cec4df7-0ff7-46f4-ad34-5e6536cfa5ca\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}, {\"id\": \"632d8d97-7a8e-491b-ae0b-0b1c78df95b9\", \"kind\": \"DomSnapshot\", \"name\": \"step-4-failure.html\"}, {\"id\": \"76707b92-41a0-4178-b6e9-fd63b4337819\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"c2748e1e-2afc-49f6-9bd3-a249d24e9e9a\", \"kind\": \"AccessibilityTree\", \"name\": \"step-4-failure.a11y.json\"}, {\"id\": \"deeffb42-d98d-4e6b-846c-11d720b4b65c\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}], \"executionId\": \"01f56ff6-7ef0-4480-b74f-95bd3fb5f2ff\"}"
+    }
+  },
+  "failingStep": {
+    "order": 4,
+    "action": "assertText",
+    "error": "testId=\"outcome\" could not be used: No element matched testId=\"outcome\"."
+  },
+  "consoleErrors": 0,
+  "networkErrors": 0,
+  "screenshots": 2
+}

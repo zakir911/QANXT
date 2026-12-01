@@ -1,0 +1,54 @@
+{
+  "outcome": "fail",
+  "summary": "BLOCKED. 3 open finding(s) (1 High, 2 Medium) from 6 of 10 configured check(s), 31 request(s) issued. Findings describe what these tests reached; areas they did not reach are untested, not clean. Untested: passive.cookies on /: Inconclusive: Not evaluated: no credentials were supplied, so only the page under test could be read, and it set no session cookie. A session cookie is issued by signing in, which this check was not given the means to do.; passive.pii-in-url on /: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.; passive.pii-in-url on /weak: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.; passive.pii-in-url on /strict: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.; authz.missing on http://127.0.0.1:4406/api/public: Inconclusive: An owning identity is needed to establish the control.; authz.token on http://127.0.0.1:4406/api/public: Inconclusive: The endpoint answers 200 with no credentials at all, so accepting a forged token says nothing about token verification. It is a missing-authorization finding instead, which is reported separately.; authz.vertical on http://127.0.0.1:4406/api/public: Inconclusive: A privileged and a lesser identity are needed; both were not available.; authz.missing on http://127.0.0.1:4406/api/data: Inconclusive: An owning identity is needed to establish the control.; authz.token on http://127.0.0.1:4406/api/data: Inconclusive: The endpoint answers 200 with no credentials at all, so accepting a forged token says nothing about token verification. It is a missing-authorization finding instead, which is reported separately.; authz.vertical on http://127.0.0.1:4406/api/data: Inconclusive: A privileged and a lesser identity are needed; both were not available..",
+  "rules": [
+    {
+      "name": "A security scan ran",
+      "passed": true,
+      "measured": true,
+      "explanation": "31 request(s) issued under the Standard profile."
+    },
+    {
+      "name": "Enough of the configured checks executed",
+      "passed": false,
+      "measured": true,
+      "explanation": "6 of 10 configured check(s) executed (60%; the policy requires 80%)."
+    },
+    {
+      "name": "The scan reached what it was aiming at",
+      "passed": true,
+      "measured": true,
+      "explanation": "0 of 31 request(s) were refused by the scope (0%)."
+    },
+    {
+      "name": "Every suppressed finding carries a written justification and a name",
+      "passed": true,
+      "measured": true,
+      "explanation": "No finding is suppressed without a reason."
+    },
+    {
+      "name": "Every finding carries evidence",
+      "passed": true,
+      "measured": true,
+      "explanation": "Every finding carries at least one request/response exchange."
+    },
+    {
+      "name": "No previously resolved finding has reappeared",
+      "passed": true,
+      "measured": true,
+      "explanation": "No regression."
+    },
+    {
+      "name": "No new finding at or above High",
+      "passed": false,
+      "measured": true,
+      "explanation": "DangerousCorsPolicy (High, Medium)"
+    },
+    {
+      "name": "No open finding at or above Critical",
+      "passed": true,
+      "measured": true,
+      "explanation": "No pre-existing finding at or above Critical."
+    }
+  ]
+}

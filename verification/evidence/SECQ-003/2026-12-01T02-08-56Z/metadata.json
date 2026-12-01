@@ -1,0 +1,32 @@
+{
+  "testId": "SECQ-003",
+  "suite": "Security gate, regression and triage",
+  "runId": "2026-12-01T02-08-56Z",
+  "objective": "A clean scan never claims the application is secure",
+  "preconditions": [
+    "the same lab with both flaws corrected"
+  ],
+  "input": "A live scan of the corrected application",
+  "expected": "The sentence the brief requires — \"Within the configured scope and test coverage, no security findings were detected by the executed QA NXT security tests\" — and never \"secure\" or \"zero vulnerabilities\"",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "Within the configured scope and test coverage, no security findings were detected by the executed QA NXT security tests (2 of 5 configured check(s), 34 request(s) issued). This is not a statement that the application is secure or that no vulnerabilities exist. Untested: DOM-based XSS (needs a browser-driven scan); cloud metadata (off by default).",
+  "metrics": null,
+  "startedAt": "2026-12-01T02:42:05.544Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "793aaf6f",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "gate.json",
+      "path": "evidence/SECQ-003/2026-12-01T02-08-56Z/gate.json",
+      "bytes": 2232,
+      "sha256": "c275a1a9ec96d5f16fe354c89f12645b8547080457a1c2f41b4f735325150114"
+    }
+  ]
+}

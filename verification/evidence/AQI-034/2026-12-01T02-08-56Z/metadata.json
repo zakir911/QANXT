@@ -1,0 +1,32 @@
+{
+  "testId": "AQI-034",
+  "suite": "Autonomous intelligence",
+  "runId": "2026-12-01T02-08-56Z",
+  "objective": "Neither pass exceeded its frozen bounds",
+  "preconditions": [
+    "two passes have run over the same application"
+  ],
+  "input": "the recorded passes",
+  "expected": "Pages considered stay within the bound each run froze",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "0 over bound",
+  "metrics": null,
+  "startedAt": "2026-12-01T02:56:41.206Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "793aaf6f",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "passes.json",
+      "path": "evidence/AQI-034/2026-12-01T02-08-56Z/passes.json",
+      "bytes": 2264,
+      "sha256": "144d79f695a0fab6be59ee526d41557b6c03c9b74b7587afe47015ceddecac7b"
+    }
+  ]
+}

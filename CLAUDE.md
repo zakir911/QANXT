@@ -100,6 +100,19 @@ asserted a trace existed for an execution that passes, which stopped being true 
 retention was bounded. Its replacement asserts both halves of the rule and is caught by the
 regression that keeps traces for everything. Defect 99.
 
+**`./scripts/verify-product` is at 761 passed, 0 failed, 10 not verified of 771, overall PASS,
+and the certification reads CERTIFIED on 10 of 10 questions** (2026-12-01, 2550s, 1281
+artifacts). It read 740 passed / 21 failed / FAILED four days before. All eight gates pass:
+Functional, Discovery, AI, Self-healing, Security, Reliability, Failure detection, Evidence.
+
+The ten not verified are abstentions with a reason each and must not be read as passes.
+Firefox and WebKit cannot be installed here (the Playwright CDN is blocked) and no hosted model
+provider is configured, which is this container; production security scanning and the schedule
+and sweep paths are off by default, which is deliberate; and `SECN-003`, the detection rate
+against an application the product has not seen, is **not measurable in this lab at all**,
+because every flaw in it was written alongside the check that finds it. That last one is the
+honest limit of the whole exercise and no amount of green moves it.
+
 **The eleven remaining `verify-product` failures were worked to a cause each, and four of the
 eleven were the product.** The agent generated no API tests at all, on any application, because
 the UI phase asked for the whole test budget and the API phase works out what it can afford by

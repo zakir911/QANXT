@@ -1,0 +1,78 @@
+{
+  "id": "55945f47-6cdf-4f2b-b010-0ed4aaf088f7",
+  "testRunId": "390a84ab-495e-413e-a8bf-1733a2995254",
+  "testCaseId": "2e6c4831-0373-4739-a961-da425e858de7",
+  "reference": "TC-0001",
+  "name": "Creating a beneficiary is refused in production",
+  "objective": "",
+  "expectedResults": "",
+  "status": "failed",
+  "startedAt": "2026-12-01T02:33:05.718463+00:00",
+  "completedAt": "2026-12-01T02:33:05.734+00:00",
+  "durationMs": 13,
+  "attempt": 1,
+  "testCaseVersion": 1,
+  "browser": "chromium",
+  "browserVersion": "153.0.8010.12",
+  "workerId": "worker-local-1",
+  "correlationId": "bfb0ee2bd6244a64a91a4b873670ba8d",
+  "stepsTotal": 1,
+  "stepsPassed": 0,
+  "stepsFailed": 1,
+  "stepsHealed": 0,
+  "consoleErrorCount": 0,
+  "networkErrorCount": 0,
+  "errorMessage": "A POST request is not permitted against this environment. Destructive API requests are disabled for it.",
+  "actions": [
+    {
+      "id": "8a914493-1738-4f6e-9dd9-c4609291969a",
+      "order": 1,
+      "action": "apiRequest",
+      "description": "Create a beneficiary",
+      "status": "failed",
+      "startedAt": "2026-12-01T02:33:05.724+00:00",
+      "durationMs": 0,
+      "url": "/api/beneficiaries",
+      "wasHealed": false,
+      "errorMessage": "A POST request is not permitted against this environment. Destructive API requests are disabled for it."
+    }
+  ],
+  "artifacts": [
+    {
+      "id": "f6ac637a-712e-4f6e-a40b-a7d880fc1426",
+      "kind": "trace",
+      "name": "trace.zip",
+      "contentType": "application/zip",
+      "sizeBytes": 640,
+      "isMasked": false
+    }
+  ],
+  "apiCalls": [],
+  "failure": {
+    "id": "795258d1-441c-4fa5-91e7-eef9761abad4",
+    "category": "unknown",
+    "categoryConfidence": 30,
+    "rawMessage": "A POST request is not permitted against this environment. Destructive API requests are disabled for it.",
+    "signature": "1d057883c567f032f30ddc3a5f4c56314d91dd7868698395b7bd92ce785ba870",
+    "isNewFailure": true,
+    "isRegression": false,
+    "occurrenceCount": 1,
+    "firstSeenAt": "2026-12-01T02:33:06.099055+00:00",
+    "lastSeenAt": "2026-12-01T02:33:06.099055+00:00",
+    "analysis": {
+      "summary": "Create a beneficiary failed.",
+      "likelyCause": "The available evidence does not identify a cause. The engine error is reproduced verbatim below.",
+      "evidence": "A POST request is not permitted against this environment. Destructive API requests are disabled for it.",
+      "suggestedAction": "Review the failure screenshot, DOM snapshot and trace for this execution. Configure a model provider for a deeper analysis of failures like this one.",
+      "category": "unknown",
+      "confidence": 30,
+      "isLikelyApplicationDefect": false,
+      "isHealable": false,
+      "producedByAi": false,
+      "provider": "local",
+      "model": "qanxt-rules-v1",
+      "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"f6ac637a-712e-4f6e-a40b-a7d880fc1426\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}], \"executionId\": \"55945f47-6cdf-4f2b-b010-0ed4aaf088f7\"}"
+    }
+  },
+  "healingEvents": []
+}

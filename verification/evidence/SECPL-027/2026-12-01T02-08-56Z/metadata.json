@@ -1,0 +1,34 @@
+{
+  "testId": "SECPL-027",
+  "suite": "Security scopes, scans and findings",
+  "runId": "2026-12-01T02-08-56Z",
+  "objective": "The engine and the platform name every security check identically",
+  "preconditions": [
+    "the platform serving its check vocabulary"
+  ],
+  "input": "GET /api/v1/security/checks, compared against the engine's own list",
+  "expected": "The two lists are identical, in content and in membership. A check named one way in the selector and another in the scan record produces a gate reporting full coverage from a scan that ran nothing — a false green arriving through a typo",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "35 check(s), identical on both sides; 1 needing a browser",
+  "metrics": {
+    "checks": 35
+  },
+  "startedAt": "2026-12-01T02:42:05.852Z",
+  "durationMs": 5,
+  "build": {
+    "commit": "793aaf6f",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "checks.json",
+      "path": "evidence/SECPL-027/2026-12-01T02-08-56Z/checks.json",
+      "bytes": 1826,
+      "sha256": "bf7a2678fe475cb9c475e70bc15493fdf9f2e68856b7ffd7c87dfaf194c3159d"
+    }
+  ]
+}

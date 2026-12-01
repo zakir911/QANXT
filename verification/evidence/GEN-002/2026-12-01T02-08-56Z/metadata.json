@@ -1,0 +1,38 @@
+{
+  "testId": "GEN-002",
+  "suite": "AI test generation",
+  "runId": "2026-12-01T02-08-56Z",
+  "objective": "A requirement in plain English produces runnable test cases: \"Customer can download account statement.\"",
+  "preconditions": [
+    "the bank has been discovered",
+    "no faults are enabled"
+  ],
+  "input": "Customer can download account statement.",
+  "expected": "At least one test case, with steps and at least one assertion, related to the requirement",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "5 case(s), 3 with an assertion, 10 step(s) total; provider local/qanxt-rules-v1; requirement keywords present: statement, download",
+  "metrics": {
+    "cases": 5,
+    "withAssertions": 3,
+    "steps": 10,
+    "keywordsMatched": 2
+  },
+  "startedAt": "2026-12-01T02:15:05.857Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "793aaf6f",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "GEN-002-generated.json",
+      "path": "evidence/GEN-002/2026-12-01T02-08-56Z/GEN-002-generated.json",
+      "bytes": 5964,
+      "sha256": "ac7616be3d83442a4c8d5bac8c5b23c29320a64eee4d3d108ef5a54eceb90345"
+    }
+  ]
+}

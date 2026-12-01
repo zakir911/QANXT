@@ -1,0 +1,21 @@
+{
+  "id": "3671cc98-e7c3-4a35-87ac-1eb9aa97b2de",
+  "projectId": "e9e56c8b-1402-457f-8fa0-7ac53f95b927",
+  "applicationId": "9d64c1db-d51e-4d42-8b87-a48359636ad9",
+  "applicationName": "AgentCancel application",
+  "name": "Golden autonomous pass",
+  "objective": "Release validation",
+  "status": "cancelled",
+  "phase": "awaitingApproval",
+  "createdAt": "2026-12-01T02:54:15.949124+00:00",
+  "startedAt": "2026-12-01T02:54:20.90617+00:00",
+  "completedAt": "2026-12-01T02:54:21.994881+00:00",
+  "pagesConsidered": 6,
+  "areasAssessed": 6,
+  "testsGenerated": 0,
+  "testsExecuted": 0,
+  "failuresInvestigated": 0,
+  "proposalsMade": 0,
+  "aiCostUsd": 0,
+  "stopReason": "Cancelled by a person."
+}

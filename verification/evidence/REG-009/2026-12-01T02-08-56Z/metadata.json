@@ -1,0 +1,42 @@
+{
+  "testId": "REG-009",
+  "suite": "Regression selection",
+  "runId": "2026-12-01T02-08-56Z",
+  "objective": "A pipeline can select, inspect and run a regression set through the CLI",
+  "preconditions": [
+    "the CLI is built",
+    "the lab bank is running"
+  ],
+  "input": "\"qanxt regression select --explain\", then \"qanxt regression run\", on a change to the accounts area",
+  "expected": "select exits 0 and prints each test's components; run exits 0 and executes only the selected tests; the selection is written as an artifact",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "select exit 0, run exit 0; artifact: 3/5 test(s)",
+  "metrics": {
+    "selectExit": 0,
+    "runExit": 0
+  },
+  "startedAt": "2026-12-01T02:35:31.822Z",
+  "durationMs": 6571,
+  "build": {
+    "commit": "793aaf6f",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "cli-output.txt",
+      "path": "evidence/REG-009/2026-12-01T02-08-56Z/cli-output.txt",
+      "bytes": 2611,
+      "sha256": "b916e2739cd6be5b269cf0580687c662e7b3f27037d69977b5993cff7e0226cd"
+    },
+    {
+      "file": "regression-selection.json",
+      "path": "evidence/REG-009/2026-12-01T02-08-56Z/regression-selection.json",
+      "bytes": 7618,
+      "sha256": "cbf99a4078205a52f08972940ae98627e1ce42bc4cb6586daa75dd2681190aa7"
+    }
+  ]
+}

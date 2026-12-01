@@ -1,0 +1,32 @@
+{
+  "testId": "AQP-037",
+  "suite": "Autonomous policy",
+  "runId": "2026-12-01T02-08-56Z",
+  "objective": "Model spend is reported even when it is nothing",
+  "preconditions": [
+    "passes have run against the lab"
+  ],
+  "input": "every decision recorded by the passes in this suite",
+  "expected": "Every decision carries a cost figure rather than leaving it null",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "0 without a cost",
+  "metrics": null,
+  "startedAt": "2026-12-01T02:48:35.617Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "793aaf6f",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "decisions.json",
+      "path": "evidence/AQP-037/2026-12-01T02-08-56Z/decisions.json",
+      "bytes": 7521,
+      "sha256": "134cfb9b54a0d0cac0548f17146e50410fd0e142534450d7ee45a578169a094a"
+    }
+  ]
+}

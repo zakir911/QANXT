@@ -1,0 +1,32 @@
+{
+  "testId": "AQF-015",
+  "suite": "Autonomous fault handling",
+  "runId": "2026-12-01T02-08-56Z",
+  "objective": "A pass for an application that does not exist is refused",
+  "preconditions": [
+    "the platform is running"
+  ],
+  "input": "a deliberately wrong request",
+  "expected": "Starting one answers with an error rather than creating an empty run",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "404 {\"code\":\"not_found\",\"title\":\"The application was not found.\",\"status\":404,\"correlationId\":\"781785fb604c4c32a2c779cac3097",
+  "metrics": null,
+  "startedAt": "2026-12-01T02:53:53.261Z",
+  "durationMs": 4,
+  "build": {
+    "commit": "793aaf6f",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "response.json",
+      "path": "evidence/AQF-015/2026-12-01T02-08-56Z/response.json",
+      "bytes": 171,
+      "sha256": "93ba358d8a636b6d7c3d9a6644ff7e1cc8bf8170cee96d1ce13998f6643ec604"
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "testId": "AQN-022",
+  "suite": "Autonomous planning",
+  "runId": "2026-12-01T02-08-56Z",
+  "objective": "An area a person excluded is named as not covered",
+  "preconditions": [
+    "a real autonomous pass has run against the lab bank and produced a plan"
+  ],
+  "input": "agent run 54c63d6c-d4b9-4a95-89f2-4f160566b1e2",
+  "expected": "The exclusion appears in notCovered with the route the operator wrote",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "No journey has been recorded for this application, so nothing here follows a path a real user was seen to take. The journey tests are assembled from pages discovery walked. | 1 area(s) a person exclud",
+  "metrics": null,
+  "startedAt": "2026-12-01T02:47:07.836Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "793aaf6f",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "plan.json",
+      "path": "evidence/AQN-022/2026-12-01T02-08-56Z/plan.json",
+      "bytes": 4708,
+      "sha256": "b29a512229a6a428e23545055a28271dc081089a9aa4e6b2b1ff38d14dae42b8"
+    },
+    {
+      "file": "run.json",
+      "path": "evidence/AQN-022/2026-12-01T02-08-56Z/run.json",
+      "bytes": 759,
+      "sha256": "ac98f5898362ad12e662289ba1d807325997fa695b05661756cbd20ef306ded9"
+    },
+    {
+      "file": "decisions.json",
+      "path": "evidence/AQN-022/2026-12-01T02-08-56Z/decisions.json",
+      "bytes": 3579,
+      "sha256": "da8ffc9399107d3da20f200266862349c2e8955bf4e5313961f2b182d8d94829"
+    }
+  ]
+}

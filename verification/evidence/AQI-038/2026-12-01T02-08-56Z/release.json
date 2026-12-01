@@ -1,0 +1,23 @@
+{
+  "id": "7d9a4178-edb2-4ee0-a970-71a2ad06913f",
+  "projectId": "273bc8cd-b39d-41c2-b657-92025959c92d",
+  "name": "Golden autonomous pass — verification",
+  "status": "passed",
+  "trigger": "agent",
+  "browser": "chromium",
+  "createdAt": "2026-12-01T02:55:01.443754+00:00",
+  "startedAt": "2026-12-01T02:55:01.462524+00:00",
+  "completedAt": "2026-12-01T02:55:24.458606+00:00",
+  "durationMs": 22996,
+  "totalCount": 10,
+  "passedCount": 10,
+  "failedCount": 0,
+  "skippedCount": 0,
+  "blockedCount": 0,
+  "healedCount": 0,
+  "flakyCount": 0,
+  "qualityGatePassed": true,
+  "applicationBuildRef": "golden-mx43t0rr",
+  "contractBreakingChangeCount": 0,
+  "contractPotentiallyBreakingChangeCount": 0
+}

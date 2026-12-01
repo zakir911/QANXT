@@ -1,0 +1,37 @@
+{
+  "testId": "HEAL-N10",
+  "suite": "Self-healing",
+  "runId": "2026-12-01T02-08-56Z",
+  "objective": "Healing is refused: two controls share the label and do opposite things",
+  "preconditions": [
+    "FAULT_DUPLICATE_CONTROLS is enabled",
+    "the project is on healingPolicy=auto — the permissive setting"
+  ],
+  "input": "The same unedited sign-in test",
+  "expected": "The run FAILS, no heal is applied, and the browser never reaches /welcome",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "failed; heals applied: 0; reached /welcome: false; classified as locatorChange; 1 candidate(s) considered, best 84%",
+  "metrics": {
+    "applied": 0,
+    "candidates": 1,
+    "reachedWelcome": false
+  },
+  "startedAt": "2026-12-01T02:32:24.678Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "793aaf6f",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "HEAL-N10.json",
+      "path": "evidence/HEAL-N10/2026-12-01T02-08-56Z/HEAL-N10.json",
+      "bytes": 4868,
+      "sha256": "25fba02b396c67414c2d0543f446ba0b4c8c03a76230a090845f17331e8b7507"
+    }
+  ]
+}

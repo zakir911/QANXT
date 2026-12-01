@@ -1,0 +1,71 @@
+{
+  "holds": {
+    "status": "passed",
+    "assertion": {
+      "id": "17a6b787-c939-4687-83ab-e87a97d48fb8",
+      "order": 2,
+      "action": "assertAttribute",
+      "description": "username's name is \"username\"",
+      "status": "passed",
+      "startedAt": "2026-12-01T02:19:22.961+00:00",
+      "durationMs": 52,
+      "url": "http://localhost:4300/login",
+      "wasHealed": false,
+      "locatorUsed": {
+        "strategy": "testId",
+        "value": "username",
+        "exact": false,
+        "fallbacks": []
+      },
+      "locatorDescription": "testId=\"username\""
+    }
+  },
+  "breaks": {
+    "status": "failed",
+    "assertion": {
+      "id": "0ae812f4-29fe-4ccf-8077-0b1d5a892fe3",
+      "order": 2,
+      "action": "assertAttribute",
+      "description": "username's name is \"account-number\"",
+      "status": "failed",
+      "startedAt": "2026-12-01T02:19:25.055+00:00",
+      "durationMs": 15036,
+      "url": "http://localhost:4300/login",
+      "wasHealed": false,
+      "errorMessage": "Expected attribute \"name\" to be \"account-number\" but it was \"username\" (waited 15008ms).",
+      "locatorUsed": {
+        "strategy": "testId",
+        "value": "username",
+        "exact": false,
+        "fallbacks": []
+      },
+      "locatorDescription": "testId=\"username\""
+    },
+    "failure": {
+      "id": "d9895ce5-0b9b-4225-81a4-515b05ec5d4e",
+      "category": "authenticationIssue",
+      "categoryConfidence": 85,
+      "rawMessage": "Expected attribute \"name\" to be \"account-number\" but it was \"username\" (waited 15008ms).",
+      "signature": "e57872c18209dd0b3e5cdba9130e11ae05e52e6bf8e379d7b742929a6dbbd5c7",
+      "isNewFailure": true,
+      "isRegression": false,
+      "occurrenceCount": 1,
+      "firstSeenAt": "2026-12-01T02:19:43.566838+00:00",
+      "lastSeenAt": "2026-12-01T02:19:43.566839+00:00",
+      "analysis": {
+        "summary": "The step before this one made an API call that was refused with 401.",
+        "likelyCause": "GET /api/session → 401 in 3ms — the session was not accepted, so the page had nothing to render.",
+        "evidence": "GET /api/session → 401 in 3ms, made by step 1. Engine message: Expected attribute \"name\" to be \"account-number\" but it was \"username\" (waited 15008ms).",
+        "suggestedAction": "Check the test account's permissions and this environment's session lifetime.",
+        "category": "authenticationIssue",
+        "confidence": 85,
+        "isLikelyApplicationDefect": false,
+        "isHealable": false,
+        "producedByAi": false,
+        "provider": "local",
+        "model": "qanxt-rules-v1",
+        "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"3db64213-fb34-42b9-ba1a-6e5e867de3f9\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}, {\"id\": \"4323795a-2774-4798-bb3a-c82d134f7e33\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"538ab25f-7d07-45a5-9b2b-f4c2851ca14b\", \"kind\": \"Video\", \"name\": \"execution.webm\"}, {\"id\": \"b8730d90-c64d-43cd-b57e-190876ce6156\", \"kind\": \"DomSnapshot\", \"name\": \"step-2-failure.html\"}, {\"id\": \"b887fbdf-2ab8-46d9-9bf2-f7925f14ca9c\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"d6163b33-e073-4de3-9c17-2971ff682382\", \"kind\": \"ConsoleLog\", \"name\": \"execution.console.json\"}, {\"id\": \"e5a4e4e4-4e76-468c-974c-262b2e3d2dfe\", \"kind\": \"AccessibilityTree\", \"name\": \"step-2-failure.a11y.json\"}, {\"id\": \"e8729446-0399-4c76-88cd-a74a722bedf8\", \"kind\": \"Screenshot\", \"name\": \"step-2-failure.png\"}], \"executionId\": \"c5edb621-e07b-4889-a04b-cdcb7a3145e2\"}"
+      }
+    }
+  }
+}

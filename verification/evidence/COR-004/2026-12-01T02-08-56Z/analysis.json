@@ -1,0 +1,14 @@
+{
+  "summary": "The step failed because the API call it made never completed.",
+  "likelyCause": "POST /api/session did not complete (apiRequestContext.fetch: socket hang up) — the request did not reach the service, or the service did not answer.",
+  "evidence": "POST /api/session did not complete (apiRequestContext.fetch: socket hang up). Engine message: POST http://localhost:4300/api/session did not complete: apiRequestContext.fetch: socket hang up",
+  "suggestedAction": "Confirm the service is running and reachable from the worker, then re-run.",
+  "category": "networkIssue",
+  "confidence": 90,
+  "isLikelyApplicationDefect": false,
+  "isHealable": false,
+  "producedByAi": false,
+  "provider": "local",
+  "model": "qanxt-rules-v1",
+  "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"55338e38-7cd2-42b0-b87b-673209c4a4ba\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"847c3148-dd2d-4d7a-a0c1-ca4d2d241294\", \"kind\": \"Other\", \"name\": \"step-1-request.http.json\"}, {\"id\": \"d2fe3f50-4da7-4f5a-bbfa-cc9787f365b4\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}], \"executionId\": \"7f35e036-130f-4d7b-87d2-a24cfd46ecfd\"}"
+}

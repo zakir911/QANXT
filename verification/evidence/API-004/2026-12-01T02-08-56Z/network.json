@@ -1,0 +1,19 @@
+[
+  {
+    "id": "f13bede2-6e9f-4b9a-8841-88067329d424",
+    "method": "GET",
+    "url": "http://localhost:4300/api/accounts",
+    "resourceType": "apiTest",
+    "statusCode": 401,
+    "durationMs": 2,
+    "requestSizeBytes": 0,
+    "responseSizeBytes": 60,
+    "isFailed": true,
+    "occurredAt": "2026-12-01T02:32:45.91+00:00",
+    "requestHeadersJson": "{\"accept\": \"application/json, text/plain, */*\"}",
+    "responseHeadersJson": "{\"date\": \"Tue, 01 Dec 2026 02:32:45 GMT\", \"connection\": \"keep-alive\", \"keep-alive\": \"timeout=5\", \"content-type\": \"application/json; charset=utf-8\", \"content-length\": \"60\"}",
+    "responseBodyExcerpt": "{\"error\":\"unauthenticated\",\"message\":\"Sign in to continue.\"}",
+    "testActionId": "98535c1a-ce51-43f2-968c-e232f7d877e6",
+    "actionOrder": 1
+  }
+]

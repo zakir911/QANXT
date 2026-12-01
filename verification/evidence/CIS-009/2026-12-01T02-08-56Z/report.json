@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-01T02:36:17.407Z",
+  "project": {
+    "id": "eba1bcf6-fd19-4df2-b826-de4ba18214a9",
+    "name": "CI simulation",
+    "key": "GIV7E2Z",
+    "description": "Golden verification",
+    "applicationCount": 1,
+    "testCaseCount": 2,
+    "openDefectCount": 0,
+    "createdAt": "2026-12-01T02:35:59.194809+00:00"
+  },
+  "run": {
+    "id": "f66b9199-6b33-4859-82a0-7f9c91f75ac9",
+    "name": "GIV7E2Z run 2026-12-01 02:36",
+    "status": "passed",
+    "trigger": "cicd",
+    "browser": "chromium",
+    "startedAt": "2026-12-01T02:36:14.348149+00:00",
+    "completedAt": "2026-12-01T02:36:14.387058+00:00",
+    "durationMs": 38,
+    "ci": {
+      "provider": "simulation",
+      "buildId": "4471",
+      "branch": "feature/accounts",
+      "commitSha": "deadbeefcafe0000111122223333444455556666",
+      "applicationBuildRef": null
+    },
+    "environment": {
+      "id": "7ecd750b-9b2c-4c47-815a-1fef1ddcc9d2",
+      "key": "prod",
+      "name": "Lab Production"
+    },
+    "contracts": null,
+    "url": null
+  },
+  "totals": {
+    "total": 1,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "blocked": 0,
+    "healed": 0,
+    "flaky": 0,
+    "healsAwaitingApproval": 0
+  },
+  "healsAwaitingApproval": [],
+  "qualityGate": {
+    "passed": true,
+    "summary": "No quality gates are configured for this project, so the run does not block.",
+    "rules": []
+  },
+  "tests": [
+    {
+      "id": "cb7ed657-b944-4bb0-9012-ec021f2983e6",
+      "reference": "TC-0001",
+      "name": "The application answers",
+      "suite": "Smoke",
+      "priority": "medium",
+      "status": "passed",
+      "verdict": "passed",
+      "qualification": null,
+      "durationMs": 19,
+      "attempt": 1,
+      "steps": {
+        "total": 1,
+        "passed": 1,
+        "failed": 0,
+        "healed": 0
+      },
+      "consoleErrors": 0,
+      "networkErrors": 0,
+      "message": null,
+      "browser": "chromium",
+      "browserVersion": "153.0.8010.12",
+      "correlationId": "02cc555d9d3649d0ad0eea4a6543688a",
+      "url": null
+    }
+  ]
+}

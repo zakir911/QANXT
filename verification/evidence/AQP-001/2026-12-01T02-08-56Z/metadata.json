@@ -1,0 +1,44 @@
+{
+  "testId": "AQP-001",
+  "suite": "Autonomous policy",
+  "runId": "2026-12-01T02-08-56Z",
+  "objective": "Every action the pass takes is recorded as a decision",
+  "preconditions": [
+    "a real autonomous pass has run against the lab bank"
+  ],
+  "input": "agent run d8423653-8167-4ce8-8439-44959f9f0c34",
+  "expected": "The pass recorded decisions rather than acting silently",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "7 decisions",
+  "metrics": null,
+  "startedAt": "2026-12-01T02:47:42.684Z",
+  "durationMs": 1,
+  "build": {
+    "commit": "793aaf6f",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "decisions.json",
+      "path": "evidence/AQP-001/2026-12-01T02-08-56Z/decisions.json",
+      "bytes": 7521,
+      "sha256": "134cfb9b54a0d0cac0548f17146e50410fd0e142534450d7ee45a578169a094a"
+    },
+    {
+      "file": "approvals.json",
+      "path": "evidence/AQP-001/2026-12-01T02-08-56Z/approvals.json",
+      "bytes": 731,
+      "sha256": "d5674a0138bebc907bd09772245425d0f34bdeafe1402fcf9d34e6151119ba95"
+    },
+    {
+      "file": "run.json",
+      "path": "evidence/AQP-001/2026-12-01T02-08-56Z/run.json",
+      "bytes": 806,
+      "sha256": "b814e0054bbf6fce00c96a1df1c87f0dd8055a399892a34f2d6b24f5ea107091"
+    }
+  ]
+}

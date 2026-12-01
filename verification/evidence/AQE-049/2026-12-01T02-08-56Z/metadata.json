@@ -1,0 +1,38 @@
+{
+  "testId": "AQE-049",
+  "suite": "Autonomous execution",
+  "runId": "2026-12-01T02-08-56Z",
+  "objective": "A refusal records who refused and why",
+  "preconditions": [
+    "a pass has been refused permission for the action it asked about"
+  ],
+  "input": "agent run fea16445-ebbb-4a43-8986-902f9f7ce9fc",
+  "expected": "The approval carries a person and a reason",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "agentrefused-ii2bol1pn5@example.test: Refused by the golden suite to exercise the refusal path.",
+  "metrics": null,
+  "startedAt": "2026-12-01T02:50:53.147Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "793aaf6f",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "refused-run.json",
+      "path": "evidence/AQE-049/2026-12-01T02-08-56Z/refused-run.json",
+      "bytes": 931,
+      "sha256": "519e31ec869ca18db4bcb8ea85d049f60873ecd18a129fdd8fff1e019f1ca7ae"
+    },
+    {
+      "file": "refused-approvals.json",
+      "path": "evidence/AQE-049/2026-12-01T02-08-56Z/refused-approvals.json",
+      "bytes": 926,
+      "sha256": "c42b80ceb1318f140e0322f5a61c4cbd7f60044030c42412cedb70b5c637d936"
+    }
+  ]
+}

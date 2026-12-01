@@ -1,0 +1,42 @@
+{
+  "id": "DET-008",
+  "case": "connection-reset",
+  "expectation": "fails",
+  "status": "failed",
+  "stepsPassed": 3,
+  "stepsTotal": 4,
+  "failure": {
+    "id": "4641bccd-a20c-4ac0-8ba5-161e41e24700",
+    "category": "networkIssue",
+    "categoryConfidence": 90,
+    "rawMessage": "Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15051ms).",
+    "signature": "bbb20527d653bec9144e961d2bbac60973a27294b790b8dc225071e496c0a8f4",
+    "isNewFailure": true,
+    "isRegression": false,
+    "occurrenceCount": 1,
+    "firstSeenAt": "2026-12-01T02:22:52.906112+00:00",
+    "lastSeenAt": "2026-12-01T02:22:52.906113+00:00",
+    "analysis": {
+      "summary": "The step failed because the API call it made never completed.",
+      "likelyCause": "GET /api/answer did not complete (net::ERR_EMPTY_RESPONSE) — the request did not reach the service, or the service did not answer.",
+      "evidence": "GET /api/answer did not complete (net::ERR_EMPTY_RESPONSE). Engine message: Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15051ms).",
+      "suggestedAction": "Confirm the service is running and reachable from the worker, then re-run.",
+      "category": "networkIssue",
+      "confidence": 90,
+      "isLikelyApplicationDefect": false,
+      "isHealable": false,
+      "producedByAi": false,
+      "provider": "local",
+      "model": "qanxt-rules-v1",
+      "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"0397bc14-1cf3-4b57-994a-8a69807a1172\", \"kind\": \"AccessibilityTree\", \"name\": \"step-4-failure.a11y.json\"}, {\"id\": \"209248fa-36a3-4f3f-bf9b-91b1cb139c0a\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"22f37bc9-6c39-4657-902e-77a3f86d21e0\", \"kind\": \"DomSnapshot\", \"name\": \"step-4-failure.html\"}, {\"id\": \"28499365-cf07-43dc-b49f-3a92b502adcb\", \"kind\": \"Video\", \"name\": \"execution.webm\"}, {\"id\": \"37329a1a-bc44-4a80-8a1f-04b6842e8e80\", \"kind\": \"ConsoleLog\", \"name\": \"execution.console.json\"}, {\"id\": \"b1706510-4ddb-4a83-aab3-6a382374fad5\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}, {\"id\": \"bbf87a31-fe30-4092-aa8e-f909196465bf\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"f6c8a13b-8001-4059-a87c-91f0bf19b3ed\", \"kind\": \"Screenshot\", \"name\": \"step-4-failure.png\"}], \"executionId\": \"b1e241a0-faff-41ee-8c90-f685fc5394ba\"}"
+    }
+  },
+  "failingStep": {
+    "order": 4,
+    "action": "assertText",
+    "error": "Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15051ms)."
+  },
+  "consoleErrors": 1,
+  "networkErrors": 1,
+  "screenshots": 2
+}

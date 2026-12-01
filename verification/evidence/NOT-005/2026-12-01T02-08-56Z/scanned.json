@@ -1,0 +1,12 @@
+{
+  "deliveries": 1,
+  "checkedFor": [
+    "the signing secret",
+    "the application's password",
+    "the session token"
+  ],
+  "findings": [],
+  "bodies": [
+    "{\"schemaVersion\":1,\"event\":\"RunFailed\",\"severity\":\"Problem\",\"title\":\"1 test(s) failed in Golden notifications\",\"body\":\"No quality gates are configured for this project, so the run does not block.\",\"project\":{\"id\":\"b40b7390-6de2-4950-b456-e17d81cf1437\",\"name\":\"Golden notifications\"},\"run\":{\"id\":\"fe51d275-a80d-4457-b0f8-da21ac0a753c\",\"name\":\"NOT-005 run\"},\"facts\":{\"passed\":1,\"failed\":1,\"blocked\":0,\"healed\":0,\"flaky\":0,\"qualityGate\":\"Pass\",\"branch\":null,\"commit\":null},\"sentAt\":\"2026-12-01T02:39:35.1935646+00:00\"}"
+  ]
+}

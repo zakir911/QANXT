@@ -1,0 +1,38 @@
+{
+  "testId": "CI-006",
+  "suite": "CI integration",
+  "runId": "2026-12-01T02-08-56Z",
+  "objective": "The JUnit XML reports the same counts as the run it came from",
+  "preconditions": [
+    "a run with one pass and one failure"
+  ],
+  "input": "A run of both tests",
+  "expected": "A testsuites element whose tests and failures counts match the run, so the CI system's own test view agrees with QA NXT's",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "junit tests=2 failures=1; run 2 test(s), 1 failed",
+  "metrics": null,
+  "startedAt": "2026-12-01T02:35:52.381Z",
+  "durationMs": 3233,
+  "build": {
+    "commit": "793aaf6f",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "junit.xml",
+      "path": "evidence/CI-006/2026-12-01T02-08-56Z/junit.xml",
+      "bytes": 1036,
+      "sha256": "0deefa8e26cdc779a0e5fca5793ae47c62ffc2549a5f5598dea02a985e2e1538"
+    },
+    {
+      "file": "run.json",
+      "path": "evidence/CI-006/2026-12-01T02-08-56Z/run.json",
+      "bytes": 357,
+      "sha256": "d5e3a42ef78e1e3f301637f5a5ccba7b90f6d2005dabca7a56f47778c3a7a291"
+    }
+  ]
+}

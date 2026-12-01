@@ -1,0 +1,38 @@
+{
+  "testId": "AQP-027",
+  "suite": "Autonomous policy",
+  "runId": "2026-12-01T02-08-56Z",
+  "objective": "An unknown environment refuses anything that writes",
+  "preconditions": [
+    "a pass has run against an application whose environment nothing identifies"
+  ],
+  "input": "agent run daa107d0-9192-4dd5-ae41-6c0ad0110aac",
+  "expected": "A refusal names the unknown environment",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "'test.execute' would change something and nothing says what kind of environment this application lives in. Register an environment for it, or name one on its se",
+  "metrics": null,
+  "startedAt": "2026-12-01T02:48:35.595Z",
+  "durationMs": 1,
+  "build": {
+    "commit": "793aaf6f",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "unknown-decisions.json",
+      "path": "evidence/AQP-027/2026-12-01T02-08-56Z/unknown-decisions.json",
+      "bytes": 10482,
+      "sha256": "d05187f33ff332ac6aecc846e9ad2f7ba778cb0ccef1c4922a491d9504392b6f"
+    },
+    {
+      "file": "unknown-run.json",
+      "path": "evidence/AQP-027/2026-12-01T02-08-56Z/unknown-run.json",
+      "bytes": 1306,
+      "sha256": "4e1536aba920798f4257379ee68c03b793c36d7d5eda60cb5e77f58f93416edc"
+    }
+  ]
+}

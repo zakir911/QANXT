@@ -1,0 +1,38 @@
+{
+  "testId": "CON-009",
+  "suite": "API contracts",
+  "runId": "2026-12-01T02-08-56Z",
+  "objective": "A breaking change can be acknowledged, and the acknowledgement carries forward",
+  "preconditions": [
+    "CON-008 produced a breaking change"
+  ],
+  "input": "Acknowledge the removed-field change, then run again with the same fault",
+  "expected": "The acknowledgement is refused without a reason, accepted with one, and the same change on the next run comes back already acknowledged",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "without a reason: 400; with one: 204; the same change on the next run: acknowledged=true",
+  "metrics": null,
+  "startedAt": "2026-12-01T02:33:43.147Z",
+  "durationMs": 4131,
+  "build": {
+    "commit": "793aaf6f",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "acknowledgement.json",
+      "path": "evidence/CON-009/2026-12-01T02-08-56Z/acknowledgement.json",
+      "bytes": 345,
+      "sha256": "33e090c3e9c11420d7ca81913b97224d5ac35b68728e60b05026366c93bba7ec"
+    },
+    {
+      "file": "second-run-changes.json",
+      "path": "evidence/CON-009/2026-12-01T02-08-56Z/second-run-changes.json",
+      "bytes": 663,
+      "sha256": "24ad883e1b01c31159598c5044a45c793d1a3a97cc20e948625ad9fb17d46b9a"
+    }
+  ]
+}

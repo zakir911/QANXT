@@ -1,0 +1,13 @@
+{
+  "ruleId": "7dc3b0d3-8c0c-4d68-937c-8d0c221b7bcb",
+  "entries": [
+    {
+      "action": "qualityGateChanged",
+      "summary": "Quality gate rule 'Audited gate rule' created: PassRatePercent GreaterThanOrEqual 95 (action Fail)."
+    },
+    {
+      "action": "qualityGateChanged",
+      "summary": "Quality gate rule 'Tenant A rule' created: FailedCount LessThanOrEqual 0 (action Fail)."
+    }
+  ]
+}

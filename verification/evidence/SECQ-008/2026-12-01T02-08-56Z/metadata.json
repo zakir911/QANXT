@@ -1,0 +1,32 @@
+{
+  "testId": "SECQ-008",
+  "suite": "Security gate, regression and triage",
+  "runId": "2026-12-01T02-08-56Z",
+  "objective": "A single unreproduced indicator goes to review rather than stopping the release",
+  "preconditions": [
+    "a new High finding at Low confidence"
+  ],
+  "input": "One High/Low finding",
+  "expected": "REVIEW, not FAIL. A gate that stops a release on one unreproduced signal gets switched off, and then nothing is gated at all",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "REVIEW: Only 2 of 5 configured check(s) executed. A result from a partial scan describes the part that ran and nothing else. 1 new finding(s) at or above High rest on a single unreproduced indicator. A person should look rather than the build stopping.",
+  "metrics": null,
+  "startedAt": "2026-12-01T02:42:05.546Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "793aaf6f",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "gate.json",
+      "path": "evidence/SECQ-008/2026-12-01T02-08-56Z/gate.json",
+      "bytes": 2296,
+      "sha256": "b465d1de2ce8cab06f3f4af1fab086e1fa46413db95c1eb16290e3ecfa92fa41"
+    }
+  ]
+}

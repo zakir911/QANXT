@@ -1,0 +1,35 @@
+{
+  "case": "missing-element",
+  "lab": "elementNotFound",
+  "accept": [
+    "locatorChange",
+    "applicationDefect"
+  ],
+  "actual": "locatorChange",
+  "failure": {
+    "id": "6f828046-aa6d-4303-9564-57bc76ede75e",
+    "category": "locatorChange",
+    "categoryConfidence": 90,
+    "rawMessage": "testId=\"outcome\" could not be used: No element matched testId=\"outcome\".",
+    "signature": "15127d52db098b7e28caddf6a42aee3b7f8ca8498887208ff290d00dbbe42ff9",
+    "isNewFailure": true,
+    "isRegression": false,
+    "occurrenceCount": 1,
+    "firstSeenAt": "2026-12-01T02:27:04.260442+00:00",
+    "lastSeenAt": "2026-12-01T02:27:04.260442+00:00",
+    "analysis": {
+      "summary": "The element this step targets has changed.",
+      "likelyCause": "The stored locator no longer matches, but a closely resembling element was found (95% similarity). The markup changed, not the behaviour.",
+      "evidence": "A healing candidate scored 95% against the element's recorded signals.",
+      "suggestedAction": "Review and approve the healing proposal to update the locator.",
+      "category": "locatorChange",
+      "confidence": 90,
+      "isLikelyApplicationDefect": false,
+      "isHealable": true,
+      "producedByAi": false,
+      "provider": "local",
+      "model": "qanxt-rules-v1",
+      "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"189245b7-a4f4-43eb-a99a-0935c951fbd9\", \"kind\": \"Video\", \"name\": \"execution.webm\"}, {\"id\": \"6e62e56b-4c37-4a4a-8861-a8e0f2691034\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"736c67e9-3651-4e5c-8d79-b3ce427b8bce\", \"kind\": \"AccessibilityTree\", \"name\": \"step-3-failure.a11y.json\"}, {\"id\": \"7b83cee3-eb40-40d1-a93a-26a70c2f65e6\", \"kind\": \"DomSnapshot\", \"name\": \"step-3-failure.html\"}, {\"id\": \"b8690855-0754-421d-bc6b-49be381fb54a\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}, {\"id\": \"cf0884fe-4187-4dc0-95f8-8fb2a2b64a8e\", \"kind\": \"Screenshot\", \"name\": \"step-3-failure.png\"}, {\"id\": \"eb0069cf-e481-470a-bbaf-e9d6589a9df5\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}], \"executionId\": \"2bfb9f46-de98-4a9c-b060-b104c5c5b3c9\"}"
+    }
+  }
+}
