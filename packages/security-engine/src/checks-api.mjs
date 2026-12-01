@@ -258,7 +258,62 @@ export async function checkUnsafeMethods(scanner, { baseUrl, createPath, deleteP
  * or encoded is sent: this is an error-handling check, and a probe that looks like an exploit
  * attempt would be refused by the scope guard for the wrong reason.
  */
+/**
+ * The identifier segment of a literal path, replaced by `{id}`.
+ *
+ * Narrow on purpose, because the cost of being wrong is a probe against an address that was
+ * never parameterised. That cost is small — an unparameterised path answers 404 and a 404
+ * discloses nothing, so a wrong guess wastes a request rather than producing a finding — but
+ * it is not nothing, and a segment is only taken as an identifier when it could not plausibly
+ * be a word somebody chose for a route:
+ *
+ *   /students/stu-1001          → /students/{id}
+ *   /orders/4821/lines          → /orders/{id}/lines
+ *   /accounts/9f2e...-uuid      → /accounts/{id}
+ *   /students /about /sign-in   → null, nothing here is an identifier
+ *
+ * The last such segment wins, so `/orders/99/items/4` templates the item rather than the
+ * order: the deeper identifier is the one the page is about.
+ */
+const LOOKS_LIKE_AN_IDENTIFIER = [
+  /^\d+$/,                                        // 4821
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,  // a uuid
+  /^[0-9a-f]{16,}$/i,                             // a long hex token
+  /^[A-Za-z]{1,6}[-_]\d+$/,                       // stu-1001, acc_42
+  // Two digits at least, so a version marker is not an identifier: `/v1/users` would
+  // otherwise template as `/{id}/users` and probe an address the application never had.
+  /^[A-Za-z]{0,4}\d{2,}[A-Za-z0-9]*$/             // MF770013, 2024Q3 — a reference with digits
+];
+
+export function templateFromLiteral(path) {
+  const [withoutQuery] = String(path ?? '').split('?');
+  const segments = withoutQuery.split('/');
+  if (segments.length < 3) return null;   // '', 'students' — nothing below a collection
+
+  for (let index = segments.length - 1; index >= 1; index--) {
+    const segment = segments[index];
+    if (segment === '') continue;
+    if (!LOOKS_LIKE_AN_IDENTIFIER.some(pattern => pattern.test(segment))) continue;
+    const copy = [...segments];
+    copy[index] = '{id}';
+    return copy.join('/');
+  }
+  return null;
+}
+
 export async function checkErrorDisclosure(scanner, { baseUrl, path, actor, testId = 'SECA-ERRDISC' }) {
+  // A literal identifier is an identifier. The template is derived where the caller has none.
+  //
+  // This required `{id}` in the path, which only an API endpoint ever carries: a page's route
+  // is recorded literally — `/students/stu-1001` — so every page was refused here, and the
+  // reasoning this check opens with ("an endpoint that takes an identifier will be given one
+  // it cannot parse, by a client with a bug long before anyone malicious tries") is just as
+  // true of a page. Measured on a registry that answers a malformed student id with a stack
+  // trace naming its source files: the page was mapped, the check was offered it, and the
+  // path had no braces in it, so nothing was probed.
+  const templated = path.includes('{id}') ? path : templateFromLiteral(path);
+  if (templated !== null) path = templated;
+
   if (!path.includes('{id}')) {
     // Inconclusive, not skipped, and a reason rather than a decision.
     //

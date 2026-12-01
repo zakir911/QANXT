@@ -80,6 +80,16 @@ export interface ScanContext {
   identities: Map<string, SignedInIdentity>;
   logger: Logger;
   /**
+   * Addresses the surface says need a session, for a check that needs a witness.
+   *
+   * `auth.session-logout` had `/api/session` written into it as both the thing to probe and
+   * the thing to sign out through. On an application with neither, the probe answered 404 and
+   * the check reported "The session did not authenticate even before sign-out" — which reads
+   * as a broken session and meant the address was a guess. Discovery already recorded which
+   * addresses require authentication; the scan simply was not passing them on.
+   */
+  authenticatedAddresses: string[];
+  /**
    * A browser, for the one check that needs one.
    *
    * Null when the worker could not start one. A check needing it then reports inconclusive
@@ -260,7 +270,13 @@ export async function handleSecurityScanJob(
     baseUrl: job.baseUrl,
     identities: await signInIdentities(scanner, job, log),
     logger: log,
-    browser
+    browser,
+    // Pages before endpoints: a page that needs a session answers differently signed out in a
+    // way a check can read, where an endpoint often answers 401 either way with the same body.
+    authenticatedAddresses: [
+      ...job.targets.filter(t => t.requiresAuthentication && t.kind === 'page'),
+      ...job.targets.filter(t => t.requiresAuthentication && t.kind !== 'page')
+    ].map(t => t.identifier).slice(0, 8)
   };
 
   const outcomes: CheckOutcome[] = [];
@@ -797,7 +813,11 @@ export const RUNNERS: Record<string, CheckRunner> = {
     const a = owner(context);
     if (!a) return inconclusive('Credentials are needed to observe what sign-out does.');
     return auth.checkSessionInvalidation(scanner, {
-      baseUrl: context.baseUrl, credentials: { username: a.username, password: a.password }
+      baseUrl: context.baseUrl,
+      // What the surface found, rather than a convention. The check establishes which of these
+      // actually answers differently with and without a session before it concludes anything.
+      probeCandidates: context.authenticatedAddresses,
+      credentials: { username: a.username, password: a.password }
     });
   },
   'auth.session-lifetime': async (scanner, _target, context) => {

@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using QaNxt.Application.Forms;
 using QaNxt.Domain.Enums;
 
@@ -437,6 +438,25 @@ public static class SecurityAttackSurfaceBuilder
             reasons.Add("it needs a session");
         }
 
+        // A page that takes an identifier gets the same question an endpoint does.
+        //
+        // The reasoning two hundred lines below, where this check is added for endpoints, is
+        // not about endpoints: "an endpoint that takes an identifier will be given one it
+        // cannot parse, by a client with a bug long before anyone malicious tries. Whether it
+        // refuses cleanly or answers with a stack trace is the cheapest question in security
+        // testing." All of that is true of `/students/stu-1001`.
+        //
+        // It was never asked of a page, because a page's target is its literal route and the
+        // check required a `{id}` template. Measured on a registry that answers a malformed
+        // student id with a stack trace naming its source files: the page was mapped, the
+        // check existed, and the two never met. The engine now derives the template from the
+        // literal route; this decides the page is worth offering it.
+        if (TakesAnIdentifier(page.Route) || HasPlaceholder(page.NormalizedUrl))
+        {
+            checks.Add(SecurityChecks.ErrorDisclosure);
+            reasons.Add("its address carries an identifier that can be made unparseable");
+        }
+
         return new SecuritySurfaceItem(
             SecuritySurfaceKind.Page, page.Id,
             PageTarget(page, queryParameters.Count > 0),
@@ -781,6 +801,36 @@ public static class SecurityAttackSurfaceBuilder
 
     private static bool HasPlaceholder(string? template)
         => template?.Contains('{') == true && template.Contains('}');
+
+    /// <summary>Whether a literal route carries a record identifier in a path segment.
+    ///
+    /// The same rule the engine uses to derive a template from a literal path, and
+    /// deliberately as narrow: a segment counts only where it could not plausibly be a word
+    /// somebody chose for a route. `stu-1001`, `4821` and a uuid do; `about`, `settings` and
+    /// a version marker like `v1` do not, which is why the mixed case needs two digits rather
+    /// than one.
+    ///
+    /// Being wrong costs a probe against an address that was never parameterised, which
+    /// answers 404 and discloses nothing. Being wrong the other way costs the finding.</summary>
+    private static bool TakesAnIdentifier(string? route)
+    {
+        if (string.IsNullOrWhiteSpace(route)) return false;
+        var segments = route.Split('?')[0].Split('/');
+        if (segments.Length < 3) return false;
+
+        for (var index = 1; index < segments.Length; index++)
+        {
+            var segment = segments[index];
+            if (segment.Length == 0) continue;
+            if (IdentifierSegment.IsMatch(segment)) return true;
+        }
+        return false;
+    }
+
+    private static readonly Regex IdentifierSegment = new(
+        @"^(\d+|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
+        + @"|[0-9a-fA-F]{16,}|[A-Za-z]{1,6}[-_]\d+|[A-Za-z]{0,4}\d{2,}[A-Za-z0-9]*)$",
+        RegexOptions.Compiled);
 
     private static bool IsAuthenticationish(string? value)
         => value is not null

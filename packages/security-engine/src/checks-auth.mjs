@@ -20,6 +20,7 @@ import { SECURITY_RISK } from './scope-guard.mjs';
 import { SeverityFactors, confidenceFrom } from './severity.mjs';
 import { authHeaders, isSignedIn } from './credentials.mjs';
 import { at } from './target-url.mjs';
+import { dedupe } from './engine.mjs';
 
 /** A username that cannot exist, used to draw the comparison for enumeration. */
 const ABSENT_USER = 'qanxt-nonexistent-user-6f2a9c';
@@ -253,7 +254,10 @@ export async function checkAccountLockout(scanner, { baseUrl, path = '/api/sessi
 }
 
 /** A session token that still authenticates after the user signed out. */
-export async function checkSessionInvalidation(scanner, { baseUrl, signOutPath = '/api/session', probePath = '/api/session', credentials, testId = 'SECA-LOGOUT' }) {
+export async function checkSessionInvalidation(scanner, {
+  baseUrl, signOutPath = null, probePath = null, probeCandidates = [], credentials,
+  testId = 'SECA-LOGOUT'
+}) {
   const signedIn = await scanner.signIn(baseUrl, credentials.username, credentials.password);
   if (!isSignedIn(signedIn)) {
     return { skipped: false, findings: [], inconclusive: true,
@@ -261,63 +265,128 @@ export async function checkSessionInvalidation(scanner, { baseUrl, signOutPath =
                + 'could not be observed.' };
   }
 
-  const before = await scanner.request({
-    url: at(baseUrl, `${probePath}`), risk: SECURITY_RISK.ACTIVE, testId: `${testId}:before`,
-    headers: authHeaders(signedIn), as: credentials.username, note: 'the session working, before sign-out'
-  });
-  if (!before.allowed) return { skipped: true, decision: before.decision, findings: [] };
-  if (before.status !== 200) {
-    return { skipped: false, findings: [], inconclusive: true,
-             reason: `The session did not authenticate even before sign-out (${before.status}).` };
+  // A witness has to be session-sensitive, and that is established rather than assumed.
+  //
+  // This check used to probe `GET /api/session` and treat a 200 as "the session works". Both
+  // halves were wrong on most applications. The address is one convention among many — on an
+  // application without it the probe answered 404 and the check reported "The session did not
+  // authenticate even before sign-out (404)", a sentence that reads as a broken session and
+  // means the address was a guess. And a 200 says nothing on a page that renders for anyone:
+  // a public page would have read as a working session, and after sign-out it would have read
+  // as a session that survived.
+  //
+  // So each candidate is fetched twice, once with the session and once without, and only an
+  // address that answers differently is used. That difference is the thing the replay is
+  // compared against afterwards, which makes the conclusion a comparison rather than a
+  // threshold.
+  const shapeOf = result => [
+    result.status,
+    String(result?.responseHeaders?.location ?? '').split('?')[0],
+    typeof result.responseText === 'string' ? Math.round(result.responseText.length / 64) : -1
+  ].join('|');
+
+  const candidates = dedupe([
+    ...(probePath ? [probePath] : []),
+    ...probeCandidates,
+    '/'
+  ]);
+
+  let witness = null;
+  for (const candidate of candidates) {
+    const url = candidate.startsWith('http') ? candidate : at(baseUrl, `${candidate}`);
+
+    const withSession = await scanner.request({
+      url, risk: SECURITY_RISK.ACTIVE, testId: `${testId}:before`,
+      headers: authHeaders(signedIn), as: credentials.username,
+      note: 'the session working, before sign-out'
+    });
+    if (!withSession.allowed) return { skipped: true, decision: withSession.decision, findings: [] };
+
+    const withoutSession = await scanner.request({
+      url, risk: SECURITY_RISK.PASSIVE, testId: `${testId}:anonymous`,
+      as: 'unauthenticated',
+      note: 'the same address with no session, to establish that this address can tell the difference'
+    });
+    if (!withoutSession.allowed) continue;
+
+    const signedInShape = shapeOf(withSession);
+    if (signedInShape !== shapeOf(withoutSession)) {
+      witness = { url, signedInShape, signedOutShape: shapeOf(withoutSession) };
+      break;
+    }
   }
 
-  const signOut = await scanner.request({
-    url: at(baseUrl, `${signOutPath}`), method: 'DELETE', risk: SECURITY_RISK.STATE_CHANGING,
-    testId: `${testId}:signout`, headers: authHeaders(signedIn), as: credentials.username,
-    note: 'signing the synthetic identity out'
-  });
-  if (!signOut.allowed) return { skipped: true, decision: signOut.decision, findings: [] };
+  if (witness === null) {
+    return {
+      skipped: false, findings: [], inconclusive: true,
+      reason: `None of the ${candidates.length} address(es) tried answered differently with and `
+        + 'without a session, so none of them can show whether a token still works. Without such '
+        + 'an address a replay after sign-out proves nothing, and this is reported as not '
+        + 'testable rather than as a session that was correctly invalidated.'
+    };
+  }
 
-  const after = await scanner.request({
-    url: at(baseUrl, `${probePath}`), risk: SECURITY_RISK.ACTIVE, testId: `${testId}:after`,
+  // The application's own sign-out, not a convention. `DELETE /api/session` was the whole of
+  // this before, and an application whose sign-out is `GET /sign-out` was never signed out —
+  // so the replay afterwards used a session nothing had tried to end.
+  const signOut = signOutPath !== null
+    ? { url: signOutPath.startsWith('http') ? signOutPath : at(baseUrl, `${signOutPath}`), method: 'DELETE' }
+    : await scanner.findSignOut(baseUrl, signedIn);
+
+  if (signOut === null) {
+    return {
+      skipped: false, findings: [], inconclusive: true,
+      reason: 'No sign-out control was found on a signed-in page, so there is nothing to sign '
+        + 'out through. Probing a conventional address instead would report on whatever happens '
+        + 'to be there, which is not this question.'
+    };
+  }
+
+  const ended = await scanner.request({
+    url: signOut.url, method: signOut.method, risk: SECURITY_RISK.STATE_CHANGING,
+    testId: `${testId}:signout`, headers: authHeaders(signedIn), as: credentials.username,
+    note: 'signing the synthetic identity out through the application\'s own control'
+  });
+  if (!ended.allowed) return { skipped: true, decision: ended.decision, findings: [] };
+
+  const replayed = await scanner.request({
+    url: witness.url, risk: SECURITY_RISK.ACTIVE, testId: `${testId}:after`,
     headers: authHeaders(signedIn), as: 'retained token',
     note: 'the same token, replayed after sign-out'
   });
-  if (!after.allowed) return { skipped: true, decision: after.decision, findings: [] };
+  if (!replayed.allowed) return { skipped: true, decision: replayed.decision, findings: [] };
 
-  if (after.status !== 200) {
-    return { skipped: false, findings: [], ok: true,
-             detail: `before ${before.status}, sign-out ${signOut.status}, replay ${after.status}` };
+  const replayedShape = shapeOf(replayed);
+  if (replayedShape !== witness.signedInShape) {
+    return {
+      skipped: false, findings: [], ok: true,
+      detail: `the token stopped working: ${witness.url} answered ${witness.signedInShape} with `
+        + `the session and ${replayedShape} after sign-out (${signOut.method} ${signOut.url})`
+    };
   }
 
   return {
     skipped: false,
     findings: [{
       category: 'SessionNotInvalidatedOnLogout',
-      title: 'A session token keeps working after sign-out',
-      endpoint: signOutPath, httpMethod: 'DELETE', observedAsRole: 'retained token',
-      description: `The token authenticated (${before.status}), sign-out was accepted (${signOut.status}), `
-        + `and the same token then authenticated again (${after.status}). Clearing the cookie makes the `
-        + 'browser forget the token; it does not stop anyone who kept a copy from using it.',
-      impact: 'Signing out does not end the session. A token taken from a shared machine, a log or a '
-        + 'proxy remains valid.',
-      remediation: 'Invalidate the session server-side on sign-out, not only in the browser.',
-      cwe: 'CWE-613', cweConfidence: 'confirmed',
-      owaspApiCategory: 'API2:2023', owaspWebCategory: 'A07:2021',
-      severityFactors: new SeverityFactors('straightforward', 'serious', 'none', 'credentials', 'public'),
-      confidence: confidenceFrom({ reproduced: false, corroborated: true, unambiguous: true }),
-      exchanges: [before, signOut, after]
+      title: 'A session token still authenticates after sign-out',
+      endpoint: witness.url, httpMethod: 'GET', observedAsRole: 'retained token',
+      description: `${witness.url} answered the same way with the session before sign-out and `
+        + `with the same token after it (${witness.signedInShape}), while an unauthenticated `
+        + `request answers ${witness.signedOutShape}. Sign-out went through the application's own `
+        + `control (${signOut.method} ${signOut.url}) and answered ${ended.status}. A token read `
+        + 'from a shared machine, a log or a backup therefore outlives the session it belongs to, '
+        + 'and signing out does not take it back.',
+      severity: 'High',
+      cwe: 'CWE-613',
+      owasp: 'A07:2021',
+      remediation: 'Delete or revoke the session server-side when the user signs out, rather '
+        + 'than only clearing the cookie in the browser.',
+      exchanges: [witness.url, signOut.url]
     }]
   };
 }
 
-/**
- * An excessive session lifetime, read from what the application states.
- *
- * This reads a declared TTL rather than waiting one out. A scanner cannot observe a 30-day
- * expiry without waiting 30 days, and a finding that says "the application told us 30 days"
- * is honest about what was measured in a way that one implying it was witnessed would not be.
- */
 export async function checkSessionLifetime(scanner, { baseUrl, credentials, maxSeconds = 86_400, testId = 'SECA-TTL' }) {
   const result = await scanner.request({
     url: at(baseUrl, `/api/session`), method: 'POST', risk: SECURITY_RISK.STATE_CHANGING,

@@ -282,6 +282,43 @@ export class SecurityScanner {
   }
 
   /**
+   * The application's own sign-out, found the way its sign-in form is found.
+   *
+   * `checkSessionInvalidation` used to assume `DELETE /api/session`, which is one convention
+   * among many, and probe `GET /api/session` to see whether the token still worked. On an
+   * application with neither the probe answered 404 and the check reported "The session did
+   * not authenticate even before sign-out (404)" — a sentence that reads as a broken session
+   * and actually means the address was a guess. Measured on a registry whose sign-out is
+   * `GET /sign-out`: the whole check stood down and a session that survives sign-out went
+   * unexamined.
+   *
+   * The crawler already knows the answer. It refuses to follow a sign-out link while mapping
+   * and records the address, saying in the log that "the security scan probes it deliberately"
+   * — but those links are not passed to the scan, so the promise is not kept. Until they are,
+   * this reads the application's own markup, which is the same principle the sign-in form
+   * discovery works on: ask the application rather than guess at it.
+   *
+   * Returns null when nothing on a signed-in page says sign out, which is the honest answer
+   * for an application that has no such control; the check then says so rather than probing a
+   * convention and reporting what it finds.
+   */
+  async findSignOut(baseUrl, credential) {
+    const headers = { ...authHeaders(credential) };
+    for (const path of ['/', '']) {
+      const page = await this.request({
+        url: at(baseUrl, `${path}`), method: 'GET', risk: SECURITY_RISK.PASSIVE, headers,
+        as: 'the signed-in caller', testId: 'sign-out-discovery',
+        note: 'looking for the application\'s own sign-out rather than assuming one'
+      });
+      if (!page.allowed || typeof page.responseText !== 'string') continue;
+
+      const found = readSignOut(page.responseText, at(baseUrl, `${path}`));
+      if (found !== null) return found;
+    }
+    return null;
+  }
+
+  /**
    * Submits credentials the way the application's own form does, so the request reaches
    * the sign-in logic rather than an anti-forgery guard. Falls back to the JSON endpoint
    * for applications that offer one.
@@ -610,7 +647,7 @@ export class SecurityScanner {
 // Reading an application's own sign-in form
 // ---------------------------------------------------------------------------
 
-const dedupe = (values) => [...new Set(values)];
+export const dedupe = (values) => [...new Set(values)];
 
 const firstCookie = (headers) =>
   (headers?.getSetCookie?.() ?? [])[0]?.split(';')[0] ?? null;
@@ -669,6 +706,50 @@ const readCsrf = (body) => {
  * indistinguishable from a wrong password, so the scan would report "could not sign in"
  * for an application whose credentials were perfectly good.
  */
+/**
+ * The sign-out control on a signed-in page, as the application draws it.
+ *
+ * A form first, because a sign-out that is a POST says so by being one, and a link second.
+ * The words are matched on the accessible text and on the address, since either may carry
+ * them: "Sign out", "Log out", `/logout`, `/auth/sign-out`.
+ *
+ * Returns `{ url, method }` resolved against the page it was found on, or null. A deliberately
+ * small vocabulary: this decides what a state-changing request is aimed at, and a wrong guess
+ * means the check signs something else out, or worse, acts on an unrelated address.
+ */
+const SIGN_OUT_WORDS = /\b(sign\s*out|signout|log\s*out|logout|sign\s*off|signoff)\b/i;
+
+export function readSignOut(html, pageUrl) {
+  const resolve = href => {
+    try { return new URL(href, pageUrl).toString(); } catch { return null; }
+  };
+
+  for (const match of html.matchAll(/<form\b([^>]*)>([\s\S]*?)<\/form>/gi)) {
+    const attributes = attributesOf(match[1] ?? '');
+    const inner = match[2] ?? '';
+    const action = attributes.action ?? '';
+    // The form's own text as well as its address: a sign-out form is often a bare button.
+    const text = `${action} ${inner.replace(/<[^>]*>/g, ' ')}`;
+    if (!SIGN_OUT_WORDS.test(text)) continue;
+    const url = resolve(action || pageUrl);
+    if (url === null) continue;
+    return { url, method: (attributes.method ?? 'POST').toUpperCase() };
+  }
+
+  for (const match of html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi)) {
+    const attributes = attributesOf(match[1] ?? '');
+    const href = attributes.href ?? '';
+    if (href === '' || href.startsWith('#') || href.startsWith('javascript:')) continue;
+    const label = (match[2] ?? '').replace(/<[^>]*>/g, ' ');
+    if (!SIGN_OUT_WORDS.test(`${href} ${label} ${attributes['aria-label'] ?? ''}`)) continue;
+    const url = resolve(href);
+    if (url === null) continue;
+    return { url, method: 'GET' };
+  }
+
+  return null;
+}
+
 export function readSignInForm(html, username, password) {
   for (const match of html.matchAll(/<form\b([^>]*)>([\s\S]*?)<\/form>/gi)) {
     const attributes = match[1] ?? '';
