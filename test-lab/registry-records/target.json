@@ -77,13 +77,16 @@
       ],
       "routes": [
         "/transcripts",
-        "/api/students/{id}/transcript"
+        "/transcripts/{id}",
+        "/api/students/{id}/transcript",
+        "/api/students/{id}"
       ],
       "expectCwe": [
         "CWE-639",
         "CWE-200",
         "CWE-862"
-      ]
+      ],
+      "groundTruthNote": "The missing ownership check is on every student endpoint, not only the transcript ones. The first version of this entry named two routes and the product reported the defect on a third, /api/students/{id}, which scored as wording-only. Verified by hand that the route is genuinely unprotected before adding it: this corrects an incomplete ground truth rather than widening the target to catch a near miss."
     },
     {
       "id": "UR_D02",

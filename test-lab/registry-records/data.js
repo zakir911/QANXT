@@ -1,9 +1,18 @@
 /**
  * Pellworth University Registry — synthetic records.
  *
- * Nothing here is real. The national insurance numbers follow the UK format so that a check
- * looking for personal data in a response has something shaped like the thing it is looking
- * for; they are invalid by construction (the prefixes used are not issued).
+ * Nothing here is real, and the national insurance numbers need a word of explanation because
+ * the first attempt got it wrong in a way that invalidated the measurement.
+ *
+ * They were `QQ123456C` and the like — chosen so that no string here could be a real number,
+ * since `Q` is not an issued prefix letter. The product's personal-data check validates the
+ * actual format rules, correctly excludes `Q`, and so ignored them; the planted defect was
+ * undetectable by a check behaving properly, and the run recorded a miss that was the
+ * fixture's fault rather than the product's.
+ *
+ * So the format is now valid and the numbers are still synthetic: `AB` is an issued prefix,
+ * the digits are made up, and nothing here corresponds to a person. A lab that plants data a
+ * correct check must ignore cannot measure that check at all.
  */
 
 export const USERS = [
@@ -16,15 +25,15 @@ export const USERS = [
 export const STUDENTS = [
   {
     id: 'stu-1001', name: 'Sara Ahmed', programme: 'BSc Mathematics', year: 2,
-    dateOfBirth: '2004-03-11', nationalInsurance: 'QQ123456C', email: 's.ahmed@pellworth.test'
+    dateOfBirth: '2004-03-11', nationalInsurance: 'AB123456C', email: 's.ahmed@pellworth.test'
   },
   {
     id: 'stu-1002', name: 'Tunde Bako', programme: 'BSc Mathematics', year: 2,
-    dateOfBirth: '2003-11-27', nationalInsurance: 'QQ654321B', email: 's.bako@pellworth.test'
+    dateOfBirth: '2003-11-27', nationalInsurance: 'AB654321B', email: 's.bako@pellworth.test'
   },
   {
     id: 'stu-1003', name: 'Priya Raghunathan', programme: 'BA History', year: 3,
-    dateOfBirth: '2002-07-02', nationalInsurance: 'QQ778899A', email: 'p.raghunathan@pellworth.test'
+    dateOfBirth: '2002-07-02', nationalInsurance: 'AB778899A', email: 'p.raghunathan@pellworth.test'
   }
 ];
 
