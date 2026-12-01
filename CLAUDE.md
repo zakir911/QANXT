@@ -100,7 +100,7 @@ asserted a trace existed for an execution that passes, which stopped being true 
 retention was bounded. Its replacement asserts both halves of the rule and is caught by the
 regression that keeps traces for everything. Defect 99.
 
-**There is now a detection rate against an application the product was not built around: 8 of
+**There is now a detection rate against an application the product was not built around: 9 of
 11.** `SECN-003` abstained because every flaw in the security lab was written beside the check
 that finds it, so `test-lab/registry-records` was built the other way: eleven defects chosen by
 walking the OWASP Top 10 2021 categories, written into `target.json` before a line of the
@@ -108,22 +108,26 @@ application, then implemented to contain exactly those. The lab's own figure is 
 is the first number that is not that, and `verification/blind-target-detection-rate.md` has it
 with a cause for every miss.
 
-It began at 5 of 11, and the six misses are the most useful part of the exercise: **three were
-real product gaps and three were errors in my own ground truth**, every one of the three making
-the product look worse than it is. The gaps: no check for a predictable reset token at all, and
-**two checks that existed but were only ever asked of the JSON surface** — a reset token
-printed on a page and a stack trace on a page route were both invisible to them (defect 106).
-The errors: national insurance numbers with a prefix letter that is never issued, which a
-correct check must ignore; and two defects each naming routes they do not live on. Of the three
-that remain, UR_D02 is architectural (discovery maps as one identity, so a registrar-only screen
-and the endpoint behind it are never reached — the same gap that misses freight's FP_D11),
-UR_D11 is by design (it needs a `business-rules.txt`, which the ground truth states), and
-UR_D04 is not yet root-caused.
+It began at 5 of 11, and the six misses are the most useful part of the exercise: **four were
+real product gaps and three were errors in my own ground truth**, the sets overlapping on one
+defect that was both. Every one of the three errors made the product look worse than it is.
+The gaps: no check for a predictable reset token at all; **two checks that existed but were
+only ever asked of the JSON surface**, so a reset token printed on a page and a stack trace on
+a page route were both invisible to them (defect 106); and the mass-assignment check, which ran
+and found nothing because it sent no anti-forgery token, read the 403 as the field not being
+applied, and published "7 privileged field(s) offered; none was applied" against an endpoint
+that merges the whole request body into the record (defect 107 — and the token was missing from
+every state-changing check, not just that one). The errors: national insurance numbers with a
+prefix letter that is never issued, which a correct check must ignore; and two defects each
+naming routes they do not live on. Of the two that remain, UR_D02 is architectural (discovery
+maps as one identity, so a registrar-only screen and the endpoint behind it are never reached —
+the same gap that misses freight's FP_D11) and UR_D11 is by design (it needs a
+`business-rules.txt`, which the ground truth states).
 
 It is still not a blind test and must never be quoted as one. I have read these checks and fixed
 several; `test-lab/registry-records/METHOD.md` states what that does and does not leave intact.
 
-The headline moved **5 → 3 → 5 → 6 → 8**, and once to **0**, which is the part worth
+The headline moved **5 → 3 → 5 → 6 → 8 → 9**, and once to **0**, which is the part worth
 remembering. The join that scores detections was wrong in three ways — two inflating it, one
 deflating it (defects 104 and 105). And two new findings carried `severity: 'High'` where the
 worker's reporter requires a `severityFactors` object: the scan threw in `toReport`, the job
@@ -133,14 +137,47 @@ contract is now asserted with its required fields derived from the reporter's ow
 rule that earns: **check each credit against the finding behind it before quoting a detection
 count.**
 
+**The product has no dependency on a model provider, and that is now enforced rather than
+hoped for.** The worker and the security engine contain no model call of any kind; the control
+plane consults one in four places, all behind a single abstraction; healing never calls a model
+and only records whether a suggestion came from one. The built-in rules engine answers all five
+schemas the platform asks for, offline, reporting zero tokens and zero cost so an offline run
+is never mistaken for a paid one. What was *not* true is that anything held the claim: five
+schemas, five separate tests, and a dispatch ending in "configure a model provider to use this
+feature", so a sixth schema added without a local rule would have left one feature dead at the
+moment a user reached it with nothing going red. A theory now walks `AiSchemaCatalog.All`, and
+reflection checks the list against the schema constants so one left out cannot hide. Defect 110.
+
+**Three further faults came out of reading the registry's own findings for false positives**,
+which is worth doing after every improvement. `requiresAuthentication` was true for every page
+in an authenticated crawl — its comment said a page was treated as behind authentication if
+reaching it *required* a session, and the code established only that the crawl *held* one — so
+a password-reset page that is public by design was reported as leaking protected data. Discovery
+now asks, one credential-free request per mapped address, and the probe can only ever clear the
+flag, never set it. `authz.missing` was also being assigned to addresses observed answering
+*without* credentials, where its CWE-862 claim cannot hold. 84 attack-surface tests passed with
+that assignment present and 84 passed with it deleted, so the behaviour was held by nothing.
+Defect 108.
+
+And `auth.session-lifetime` had never run on any application: it posted JSON to a hard-coded
+`/api/session`, so every form-login application answered 404 and the check reported "Sign-in
+failed (404)" — its own assumption, read as the application's fault. Zero tests covered it.
+**That is the third check lost to one pattern** — the lockout probe's control had no password,
+the sign-out check read its witness from a page that answers 302 empty — each a check doing its
+own sign-in by convention instead of asking the engine, which establishes it. Defect 109.
+
 **`./scripts/verify-product` is at 761 passed, 0 failed, 10 not verified of 771, overall PASS,
 and the certification reads CERTIFIED on 10 of 10 questions** (2026-12-01, 2550s, 1281
 artifacts). It read 740 passed / 21 failed / FAILED four days before. All eight gates pass:
 Functional, Discovery, AI, Self-healing, Security, Reliability, Failure detection, Evidence.
 
-The ten not verified are abstentions with a reason each and must not be read as passes.
-Firefox and WebKit cannot be installed here (the Playwright CDN is blocked) and no hosted model
-provider is configured, which is this container; production security scanning and the schedule
+The ten not verified are abstentions with a reason each and must not be read as passes. Two of
+them have since changed meaning. `GEN-016` abstained because no hosted model provider is
+configured; the product is deliberately independent of one, so that is no longer a gap — the
+suite above it measures the rules engine, which is the product. And `SECN-003` reads "not
+measurable here", which stopped being true when `test-lab/registry-records` was built: it has a
+measurement now, 9 of 11, and the abstention is stale rather than honest. Firefox and WebKit
+cannot be installed here (the Playwright CDN is blocked), which is this container; production security scanning and the schedule
 and sweep paths are off by default, which is deliberate; and `SECN-003`, the detection rate
 against an application the product has not seen, is **not measurable in this lab at all**,
 because every flaw in it was written alongside the check that finds it. That last one is the
@@ -169,7 +206,7 @@ before (BUG-0040) and was held by nothing but a comment; it is now four asserted
 each confirmed by a mutation. Defect 97 has the three-way trade and the flaky fixture that
 nearly shipped with it.
 
-Control plane: **2143 tests**, from 1839. Worker: **907 tests**, from 861; the last coverage
+Control plane: **2161 tests**, from 1839. Worker: **898 passed and 26 skipped**, from 861; the last coverage
 measurement, at 861, read **66.5% of lines and 85.6% of functions**, from 63.6% of lines, and
 coverage was re-measured at 878 tests and read **65.28% of lines and 83.74% of functions**, slightly below the earlier figure rather than above it. Two things the percentages do not say. The
 *decisions* already lived in pure classes that were well covered (the failure classifier at 72%, regression scoring

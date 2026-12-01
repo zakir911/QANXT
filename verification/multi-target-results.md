@@ -836,28 +836,37 @@ that matters commercially. This one's eleven defects were chosen by walking the 
 | Forms extracted | 9 |
 | Tests designed and run | 553 |
 | Security checks executed | 25 of 29 |
-| Security requests | 683 |
-| **Planted defects detected on evidence** | **8 of 11** |
+| Security requests | 682 |
+| **Planted defects detected on evidence** | **9 of 11** |
 
-Eight of the ten security defects; the eleventh is a calculation error that needs a stated
+Nine of the ten security defects; the eleventh is a calculation error that needs a stated
 business rule, and no `business-rules.txt` is present, which the ground truth says. Against 34
 of 34 on the lab whose flaws were written beside its checks: that gap is the point of the
 exercise.
 
-The first run read **5 of 11**. The six misses then resolved into three categories, and the
-split is more useful than the number: **three were real product gaps**, now fixed (a
-predictability check that did not exist, and two checks that existed but were only ever asked
-of the JSON surface — a reset token printed on a page and a stack trace on a page route were
-invisible to them); **three were errors in this target's own ground truth**, all mine and all
-making the product look worse (a national insurance prefix letter that is never issued, so a
-correct check had to ignore it; and two defects naming routes they do not live on). Of the
-three that remain, one is architectural — discovery maps as a single identity, so the
+The first run read **5 of 11**. The six misses then resolved into two categories, and the split
+is more useful than the number: **four were real product gaps**, now fixed, and **three were
+errors in this target's own ground truth**, all mine and all making the product look worse. The
+sets overlap on one defect whose ground truth was wrong *and* whose check only read JSON.
+
+The gaps: a predictability check that did not exist; two checks that existed but were only ever
+asked of the JSON surface, so a reset token printed on a page and a stack trace on a page route
+were invisible to them; and the mass-assignment check, which ran, sent a `PATCH` with no
+anti-forgery token, read the 403 as the field not being applied, and published "7 privileged
+field(s) offered; none was applied" against an endpoint that merges the whole request body into
+the record. Defect 107 — and the token had been missing from every state-changing check, not
+just that one.
+
+The errors: a national insurance prefix letter that is never issued, so a correct check had to
+ignore it, and two defects naming routes they do not live on.
+
+Of the two that remain, one is architectural — discovery maps as a single identity, so the
 registrar-only screen and the endpoint behind it are never reached, the same gap that misses
-freight's FP_D11 — one is by design, and one is not yet root-caused.
+freight's FP_D11 — and one is by design.
 
 Three cautions belong with the number. It is not a blind test — I have read these checks and
 fixed several — and `METHOD.md` says what that leaves intact. The headline moved
-5 → 3 → 5 → 6 → 8, and once to **0**, because two new findings carried `severity: 'High'`
+5 → 3 → 5 → 6 → 8 → 9, and once to **0**, because two new findings carried `severity: 'High'`
 where the reporter requires a `severityFactors` object: the scan threw, the job retried five
 times, and 29 of 29 checks did not execute with nothing wrong in any check's logic. And so the
 rule that earns: **check each credit against the finding behind it before quoting a detection

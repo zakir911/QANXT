@@ -1,11 +1,14 @@
 # Detection rate against an application the product was not built around
 
-**8 of 11 planted defects detected on evidence** (8 of the 10 security defects; the eleventh is
+**9 of 11 planted defects detected on evidence** (9 of the 10 security defects; the eleventh is
 a calculation error that needs a stated business rule). Measured 2026-12-01 against
-`test-lab/registry-records`, 13 pages, 9 forms, 553 designed tests, 683 scan requests, 25 of 29
-checks executed.
+`test-lab/registry-records`, 13 pages, 9 forms, 553 designed tests, 682 scan requests, 25 of 29
+checks executed. The four that did not execute each state why, and three of those reasons are
+honest: no read-only identity is declared, a reset token correctly absent from the response
+cannot be tested for reuse, and both roles reach `/grades` so nothing says it was meant to be
+restricted. The fourth was a bug in the check and is fixed — defect 109.
 
-It began at 5 of 11 and reached 8 by fixing what the misses pointed at. Three were real gaps in
+It began at 5 of 11 and reached 9 by fixing what the misses pointed at. Three were real gaps in
 the product, three were faults in the measurement, and three were errors in this target's own
 ground truth — mine, every one of them making the product look worse than it is. The sequence
 is below, because the arithmetic matters less than which category each miss turned out to be in.
@@ -29,7 +32,7 @@ length. The honest claim is narrow: these defects came from an external taxonomy
 from the product's check list, chosen by someone who has seen the check list. A real detection
 rate needs an application this product's authors did not write.
 
-## The eight it found
+## The nine it found
 
 Each credit was checked against the finding behind it: every one matched on route *and*
 wording, carrying the CWE its ground truth demands on a route that ground truth names.
@@ -38,6 +41,7 @@ wording, carrying the CWE its ground truth demands on a route that ground truth 
 | --- | --- | --- | --- |
 | UR_D01 | CWE-639 object-level authorization | `/api/students/{id}` | student ahmed can read a resource owned by lecturer chen |
 | UR_D03 | CWE-79 reflected XSS | `/students` | `'q'` is reflected into HTML without encoding |
+| UR_D04 | CWE-915 mass assignment | `/api/students/{id}` | a caller sets `role` on their own record and it comes back applied |
 | UR_D05 | CWE-340 predictable token | `/account/reset` | password-reset references are issued in sequence |
 | UR_D06 | CWE-209 error disclosure | `/students/{id}` | an unparseable identifier returns a stack trace |
 | UR_D07 | CWE-307 no attempt limit | `/sign-in` | 6 consecutive failed sign-ins were never throttled |
@@ -45,11 +49,14 @@ wording, carrying the CWE its ground truth demands on a route that ground truth 
 | UR_D09 | CWE-918 SSRF | `/timetable/import` | `'url'` is fetched without validating the destination |
 | UR_D10 | CWE-359 personal data | `/api/students` | 3 national insurance numbers appear in one response |
 
-Three of these — D05, D06 and D08 — were misses on the first run and are the three product gaps
-closed since. D05 needed a check that did not exist; the other two existed and were never asked
-of the half of the surface a person looks at.
+Four of these — D04, D05, D06 and D08 — were misses on the first run and are the four product
+gaps closed since. D05 needed a check that did not exist. D06 and D08 existed and were never
+asked of the half of the surface a person looks at. D04 is the most instructive: the check ran,
+sent a `PATCH` with no anti-forgery token, read the 403 as the field not being applied, and
+published *"7 privileged field(s) offered; none was applied"* — a sentence a reader takes for a
+clean result, against an endpoint that merges the whole request body into the record. Defect 107.
 
-## The three that remain, each with a cause
+## The two that remain, each with a cause
 
 **UR_D02 — the override endpoint accepts a lecturer. The architectural one.**
 The screen is registrar-only and correct; the endpoint behind it is not. Discovery crawls as a
@@ -57,11 +64,6 @@ single identity, a lecturer, so nothing links to the registrar-only screen and n
 the endpoint. The same gap misses freight's FP_D11. Until discovery maps as more than one
 identity, every role-gated screen and everything behind it is invisible — and a privilege
 escalation is precisely the defect that lives there.
-
-**UR_D04 — updating a student accepts a `role` field.**
-`api.mass-assignment` executes and produces nothing against the `PATCH` endpoint. It scores
-"same screen, different weakness": a CWE-359 personal-data finding on the same address, which
-is true and is not this defect. Not yet root-caused beyond that.
 
 **UR_D11 — the grade point average counts withdrawn enrolments. By design.**
 No `business-rules.txt` is present, which is the honest default, and the ground truth says so in
@@ -114,10 +116,10 @@ Eleven defects, and the first run found five. The other six resolved like this:
 | real product gaps, now fixed | **3** — D05 needed a predictability check that did not exist; D06 and D08 existed and were asked only of the JSON surface |
 | my ground truth was wrong | **3** — D10's prefix letter is never issued so a correct check had to ignore it; D01 named two of three routes; D06 named two routes the defect is not on |
 | architectural, not yet fixed | **1** — D02 needs discovery to map as more than one identity |
-| not root-caused | **1** — D04, mass assignment on a PATCH |
 | by design | **1** — D11 needs a stated business rule |
 
-That the same six misses contained three product gaps and three errors of mine is the most
+That the same six misses contained four product gaps and three errors of mine — the two sets
+overlapping on D06, whose ground truth was wrong *and* whose check only read JSON — is the most
 useful thing on this page. A miss is not evidence of a product fault until somebody reads the
 finding behind it, and on this target half of them were not.
 

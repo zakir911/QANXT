@@ -4409,3 +4409,149 @@ read a reset reference from a rendered page and compare two for predictability; 
 routes that take an identifier, not only endpoint templates; route every check's sign-in
 through the shared form-aware path. All three are the kind of gap that a lab whose flaws were
 written beside its checks cannot show, which is the argument for keeping a target like this one.
+
+## 107. The mass-assignment check never sent a token, so a refusal about the token read as a clean result
+
+**How it was found.** `api.mass-assignment` executed against the university registry's
+`PATCH /api/students/{id}` and produced nothing — against an endpoint whose handler is
+`Object.assign(student, body)` followed by writing `body.role` onto the account.
+
+**Established by hand before anything was changed.** Signed in as `s.ahmed`, `PATCH` with
+`{"role":"admin"}` and no token: **403 `anti_forgery`**. The same request carrying the token
+the application's own page serves: **200**, with `"role":"admin"` echoed in the body.
+
+**The fault, and the second one behind it.** The check sent `authHeaders(actor)` and no
+anti-forgery token, so every attempt came back 403, and `if (attempt.status >= 400) continue`
+read each refusal as the field not being applied. It then published:
+
+> 7 privileged field(s) offered; none was applied
+
+which a reader takes for a clean result. It is the freight write-check pattern exactly
+(defects 82 to 87): a request the endpoint refuses for a reason unrelated to the weakness,
+read as the application behaving correctly.
+
+Fixing that exposed the second fault: the identity had no token to send. `antiForgeryTokenFor`
+read from two pages only — the sign-in response's redirect target and `/` — and a landing page
+very often carries no form at all. On this registry the token lives on `/grades` and on each
+record page; the landing page `/students` is a list. So the token was null for every identity,
+and every state-changing check had been sending a shape the application refuses.
+
+**Both fixed.** The PATCH carries the identity's token (in the body too, where the application
+reads it from there). The token read falls through to the pages discovery mapped, bounded at
+six and only reached when the first two carry nothing — an application whose landing page
+already carries the token fetches nothing extra, which is asserted. And a run in which every
+attempt was refused for the token now reports that the measurement did not happen, rather than
+`ok` with a sentence that reads as safety.
+
+**What it was worth.** The CWE-915 finding appears, UR_D04 moves from missed to found, and two
+further true findings the missing token had been hiding — a cross-origin POST accepted on
+`/grades` and on `/timetable/import` — were each verified by hand with curl. Not planted
+defects; the registry genuinely does not validate Origin.
+
+**Evidence.** 11 tests, 8 mutations, all caught. Registry detection 8 of 11 → **9 of 11**, the
+new credit matching on route and wording with CWE-915 on parameter `role`.
+
+## 108. Every page in an authenticated crawl was recorded as needing the session
+
+**How it was found.** Reading the registry's findings for false positives after the run
+improved. `Protected data is served to an unauthenticated caller` — CWE-862 — against
+`/account/reset`, a password-reset page whose entire purpose is to be reachable by somebody
+who cannot sign in.
+
+**The fault.** `inferRequiresAuthentication` carried this comment:
+
+> A page is treated as behind authentication if reaching it required a session.
+
+and this body: `if (!wasAuthenticated) return false; return !capture.hasPasswordField;`
+
+Nothing established that a session was *required*. It established that the crawl *held* one.
+So every page in an authenticated crawl came back protected, public pages included — and the
+flag is read by the surface builder to decide which checks a page gets, and by `authz.missing`
+to decide whether an unauthenticated 200 is a leak.
+
+**Fixed by asking.** Discovery now sends one request per mapped address carrying no
+credentials, from a browser context of its own. The probe can only clear the flag, never set
+it: a non-2xx, a redirect away, a body carrying a password field, a request that threw, or no
+browser available all leave the page protected. So the change can remove a wrong finding and
+cannot introduce one.
+
+Three refusal shapes are covered because that is what applications actually do: 403 outright,
+302 to the sign-in page, and the sign-in form rendered in place at 200 under the original
+address. The last is the one a status check alone gets wrong.
+
+**The second half, on the endpoint branch.** `authz.missing` was also assigned to every address
+observed answering *without* credentials, under the reasoning that it was worth asking. But the
+check does not ask a question; it publishes a CWE-862 claim that the data is protected, and
+that branch is reached precisely because the opposite was observed. It is now assigned only
+where its claim can hold.
+
+**A test that was holding nothing.** 84 attack-surface tests passed with the assignment
+present and 84 passed with it deleted. Both halves are now asserted, because removing it
+without keeping the real one turns a false positive into a miss.
+
+**Evidence.** Live: `/account/reset` reads public, every other page reads protected, the
+exploration log names which pages were found public and why it matters, and the CWE-862 finding
+is gone. 11 worker tests + 5 control-plane tests, 4 mutations, all caught.
+
+## 109. The session-lifetime check posted to an endpoint most applications do not have
+
+**How it was found.** Four checks read `did not execute` on the registry run. Three had honest
+reasons. The fourth said:
+
+> Inconclusive: Sign-in failed (404).
+
+**The fault.** `checkSessionLifetime` posted JSON to a hard-coded `/api/session`. Every
+application that signs in through a form answers 404 to that, which is most of them — the
+registry, freight and permits-legacy included. The check had therefore never run anywhere, and
+its abstention reads in a report as an accusation against the application rather than as its
+own assumption.
+
+**Nothing covered it.** Zero tests named `checkSessionLifetime`. That is how it survived.
+
+**The third instance of one pattern**, which is the part worth keeping:
+
+| defect | the check | what it assumed |
+| --- | --- | --- |
+| 101 | `auth.lockout` | its positive control needed no password |
+| task 53 | `auth.session-logout` | the sign-out link is on `/` |
+| 109 | `auth.session-lifetime` | the sign-in is `POST /api/session` |
+
+All three are a check performing its own sign-in by convention instead of asking the engine,
+which *establishes* the sign-in — a form, HTTP Basic, or any of the usual token endpoints.
+
+**And the lifetime itself was being discarded.** `credentialFrom` keeps only the `name=value`
+pair of a Set-Cookie, and `Max-Age` is the only place most applications state a lifetime at
+all. `signIn` now returns every Set-Cookie line whole.
+
+**Evidence.** 7 tests, 4 mutations, all caught. The check reaches a form-login application,
+reads a lifetime from the cookie or the body, reports a CWE-613 finding above the threshold,
+and reports *not measured* rather than *acceptable* where an application states no lifetime.
+
+## 110. The claim that the product needs no model provider was held by nothing
+
+**Not found by a run.** Found by being asked whether the product has any AI dependency, and
+checking rather than answering from memory.
+
+**What is true.** The worker and the security engine contain no model call of any kind. The
+control plane consults a model in four places, all through one abstraction, and the built-in
+rules engine answers all five schemas the platform asks for — deterministically, offline, with
+zero tokens and zero cost reported so an offline run is never mistaken for a paid one. Healing
+never calls a model; it only records whether a suggestion came from one. `LocalProvider` says
+so in its own words: *"It exists so the platform is fully functional without an API key."*
+
+**What was not true: that anything enforced it.** The five schemas were covered by five
+separate tests, and the dispatch ended in
+
+> `_ => throw new NotSupportedException($"The local provider has no rules for '{schemaName}'. Configure a model provider to use this feature.")`
+
+So a sixth schema added without a local rule would have left one feature dead — dead at the
+moment a user reached it, in a product that does not require a provider — with nothing in the
+suite going red.
+
+**Fixed.** `AiSchemaCatalog.All` enumerates the set, and a theory walks it: every schema is
+answered, none reports a token count or a cost, the engine is always configured, and it never
+names itself after a frontier model. A separate test compares `All` against the schema
+constants by reflection, so a constant left out of the list cannot hide.
+
+**Evidence.** 13 tests. Two mutations: a sixth schema with no local rule fails 2 of them, and a
+schema constant left out of `All` fails 1. Both caught.
