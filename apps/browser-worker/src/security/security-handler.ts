@@ -266,17 +266,23 @@ export async function handleSecurityScanJob(
     }
   }
 
+  // Pages before endpoints: a page that needs a session answers differently signed out in a
+  // way a check can read, where an endpoint often answers 401 either way with the same body.
+  const authenticatedAddresses = [
+    ...job.targets.filter(t => t.requiresAuthentication && t.kind === 'page'),
+    ...job.targets.filter(t => t.requiresAuthentication && t.kind !== 'page')
+  ].map(t => t.identifier).slice(0, 8);
+
   const context: ScanContext = {
     baseUrl: job.baseUrl,
-    identities: await signInIdentities(scanner, job, log),
+    // The mapped pages are handed to the sign-in so it can read the anti-forgery token from a
+    // page that carries a form. A landing page frequently carries none, and an identity with
+    // no token sends every state-changing check's control request in a shape the application
+    // refuses — which the check then reads as the application refusing the write.
+    identities: await signInIdentities(scanner, job, log, authenticatedAddresses),
     logger: log,
     browser,
-    // Pages before endpoints: a page that needs a session answers differently signed out in a
-    // way a check can read, where an endpoint often answers 401 either way with the same body.
-    authenticatedAddresses: [
-      ...job.targets.filter(t => t.requiresAuthentication && t.kind === 'page'),
-      ...job.targets.filter(t => t.requiresAuthentication && t.kind !== 'page')
-    ].map(t => t.identifier).slice(0, 8)
+    authenticatedAddresses
   };
 
   const outcomes: CheckOutcome[] = [];
@@ -630,13 +636,14 @@ function confidenceNumber(level: string): number {
  * reporting nothing at all.
  */
 export async function signInIdentities(
-  scanner: Scanner, job: SecurityScanJob, logger: Logger
+  scanner: Scanner, job: SecurityScanJob, logger: Logger, tokenPages: string[] = []
 ): Promise<Map<string, SignedInIdentity>> {
   const identities = new Map<string, SignedInIdentity>();
 
   for (const identity of job.identities) {
     try {
-      const session = await scanner.signIn(job.baseUrl, identity.username, identity.password);
+      const session = await scanner.signIn(
+        job.baseUrl, identity.username, identity.password, { tokenPages });
       // Whatever authenticates a request counts, not only a cookie.
       if (!session || !isSignedIn(session)) {
         logger.warn(`Could not sign in as ${identity.label}; checks needing it will be inconclusive`);

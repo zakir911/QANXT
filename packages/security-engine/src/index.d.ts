@@ -236,8 +236,10 @@ export class SecurityScanner {
   }): Promise<{ allowed: boolean; decision: ScopeDecision }>;
   /** Records work the caller performed under a decision `authorize` already granted. */
   record(exchange: SecurityExchange): SecurityExchange;
-  signIn(baseUrl: string, username: string, password?: string):
-    Promise<{ cookie: string | null; body: unknown; csrf: string | null } | null>;
+  signIn(
+    baseUrl: string, username: string, password?: string,
+    options?: { signInPath?: string; tokenPages?: string[] }
+  ): Promise<{ cookie: string | null; body: unknown; csrf: string | null } | null>;
   summary(): ScannerSummary;
 }
 
@@ -336,6 +338,7 @@ export namespace api {
   const checkRateLimit: Check;
   const checkExcessiveData: Check;
   const checkErrorDisclosure: Check;
+  function refusedForAntiForgery(status: number, body: unknown): boolean;
 }
 export namespace xss {
   const checkReflectedXss: Check;

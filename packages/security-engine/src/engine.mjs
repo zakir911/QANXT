@@ -577,7 +577,8 @@ export class SecurityScanner {
         return {
           ...credential,
           body: submitted.responseBody,
-          csrf: await this.antiForgeryTokenFor(baseUrl, credential, submitted, path)
+          csrf: await this.antiForgeryTokenFor(
+            baseUrl, credential, submitted, path, options.tokenPages ?? [])
         };
       }
     }
@@ -616,10 +617,24 @@ export class SecurityScanner {
    * read in it. So: the response itself where it carries one, then the page the redirect led
    * to, then the application's root. One extra request per identity, at most two.
    *
+   * Three places are tried, in order: the sign-in response itself, the page it redirected to
+   * and `/`, then the authenticated pages discovery mapped. That last one is not padding.
+   * A landing page is very often a dashboard with no form on it, and the token lives on the
+   * pages that carry the forms, one click away. With only the first two candidates this
+   * returned null on a registry whose every form carries a token, and the write checks then
+   * reported either nothing or, worse, a missing token on endpoints that enforce theirs.
+   *
+   * The risk this carries, which the landing-page read carried identically: a token tied to
+   * one form rather than to the session is valid on the page it came from and wrong anywhere
+   * else, and a wrong token is worse than none because the check believes it has one. Nothing
+   * here can tell the two apart from outside, so the write checks are built to survive it —
+   * each sends the application's own request shape and reads a refusal naming the token as a
+   * measurement that did not happen rather than as the application behaving correctly.
+   *
    * Returns null when nothing carries a token, which is the honest answer for an application
    * that has none — and the checks say what they are holding rather than assuming.
    */
-  async antiForgeryTokenFor(baseUrl, credential, submitted, signInPath) {
+  async antiForgeryTokenFor(baseUrl, credential, submitted, signInPath, mappedPages = []) {
     const fromResponse = readCsrf(submitted.responseBody);
     if (fromResponse !== null) return fromResponse;
 
@@ -633,6 +648,12 @@ export class SecurityScanner {
       try { candidates.push(new URL(landedOn, at(baseUrl, `${signInPath}`)).toString()); } catch { /* not an address */ }
     }
     candidates.push(at(baseUrl, '/'));
+
+    // Bounded: six pages is enough to find a form on any application whose forms carry a
+    // token, and an application with no token at all should not cost a GET per mapped page.
+    for (const page of mappedPages.slice(0, 6)) {
+      try { candidates.push(at(baseUrl, `${page}`)); } catch { /* not an address */ }
+    }
 
     for (const url of dedupe(candidates)) {
       const page = await this.request({

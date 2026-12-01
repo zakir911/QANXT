@@ -33,15 +33,37 @@ const SECRET_FIELDS = [
   /^token$/i, /apitoken/i, /api_key/i, /apikey/i, /secret/i, /privatekey/i, /ssn/i, /creditcard/i
 ];
 
+/** A refusal that is about the request's token rather than the caller's permission. */
+const ANTI_FORGERY_REFUSAL = /csrf|xsrf|anti.?forgery|forgery|requestverification|invalid.token|missing.token|token.required/i;
+
+/** True when this refusal says the token was wrong, not that the field was rejected. */
+export function refusedForAntiForgery(status, body) {
+  if (status !== 400 && status !== 403 && status !== 419 && status !== 422) return false;
+  const text = typeof body === 'string' ? body : JSON.stringify(body ?? '');
+  return ANTI_FORGERY_REFUSAL.test(text);
+}
+
 /**
  * Mass assignment / broken object property level authorization.
  *
  * The claim is narrow on purpose: the caller sent a privileged field and the application
  * echoed it back as applied. An application that accepts the field and silently ignores it
  * returns the old value, and that is not a finding.
+ *
+ * The PATCH carries this identity's own anti-forgery token, for the reason every write check
+ * here does: without it an application that guards its writes refuses the request, and the
+ * check reads its own omission as the application refusing to apply the field. That is how
+ * this check reported nothing against an endpoint that merges the whole request body into
+ * the record and hands back the caller's new role.
+ *
+ * And a refusal that names the token is not evidence either way. When every field is refused
+ * for that reason the check did not run, so it says so rather than publishing
+ * "none was applied" — a sentence a reader would take for a clean result.
  */
-export async function checkMassAssignment(scanner, { baseUrl, path, actor, fields = PRIVILEGED_FIELDS, escalateTo = 'admin', testId = 'SECA-MASSASSIGN' }) {
+export async function checkMassAssignment(scanner, { baseUrl, path, actor, fields = PRIVILEGED_FIELDS, escalateTo = 'admin', tokenHeader = 'x-csrf-token', tokenField = null, testId = 'SECA-MASSASSIGN' }) {
   const url = at(baseUrl, `${path.replace('{id}', actor.resourceId)}`);
+  const antiForgeryHeader = actor.csrf ? { [tokenHeader]: actor.csrf } : {};
+  const withToken = (body) => (tokenField && actor.csrf ? { ...body, [tokenField]: actor.csrf } : body);
 
   const before = await scanner.request({
     url, risk: SECURITY_RISK.ACTIVE, testId: `${testId}:before`,
@@ -52,17 +74,19 @@ export async function checkMassAssignment(scanner, { baseUrl, path, actor, field
 
   const found = [];
   const exchanges = [before];
+  let refusedForToken = 0;
 
   for (const field of fields) {
     const attempt = await scanner.request({
       url, method: 'PATCH', risk: SECURITY_RISK.STATE_CHANGING, testId: `${testId}:${field}`,
-      headers: { 'content-type': 'application/json', ...authHeaders(actor) },
-      body: { [field]: escalateTo }, as: actor.label,
+      headers: { 'content-type': 'application/json', ...authHeaders(actor), ...antiForgeryHeader },
+      body: withToken({ [field]: escalateTo }), as: actor.label,
       note: `attempting to set '${field}' on the caller's own object`
     });
     if (!attempt.allowed) return { skipped: true, decision: attempt.decision, findings: [] };
     exchanges.push(attempt);
 
+    if (refusedForAntiForgery(attempt.status, attempt.responseBody)) refusedForToken += 1;
     if (attempt.status >= 400) continue;
 
     // Accepted is not applied. The finding requires the new value to come back.
@@ -70,6 +94,13 @@ export async function checkMassAssignment(scanner, { baseUrl, path, actor, field
     const applied = Array.isArray(body.applied) ? body.applied.includes(field) : null;
     const echoed = JSON.stringify(body).includes(`"${field}":"${escalateTo}"`);
     if (applied === true || echoed) found.push({ field, status: attempt.status });
+  }
+
+  if (found.length === 0 && refusedForToken === fields.length) {
+    return { skipped: false, findings: [], inconclusive: true,
+             detail: `all ${fields.length} attempt(s) were refused for the anti-forgery token`
+               + `${actor.csrf ? ' this identity carries' : ', and this identity carries none'}`
+               + ', so whether the field would be applied was never established' };
   }
 
   if (found.length === 0) {
