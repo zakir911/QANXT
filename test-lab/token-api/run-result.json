@@ -3,18 +3,18 @@
   "name": "Northwind Orders API",
   "technology": "bearer-token sign-in answering JSON rather than a cookie; X-CSRF-Token header convention; one HTML page over a JSON API",
   "domain": "order management",
-  "ranAt": "2026-11-26T16:40:37.501Z",
+  "ranAt": "2026-11-30T18:10:41.155Z",
   "planted": 4,
   "stages": {
     "application": {
-      "id": "bb2c1090-0d96-4e68-b913-a8d3198b99aa",
+      "id": "6ce734a1-f2a8-4c4d-9c3c-64a1431703eb",
       "authStrategy": "tokenLogin",
       "budget": 180,
       "maxPages": 20
     },
     "discovery": {
       "status": "completed",
-      "pages": 4,
+      "pages": 2,
       "elements": 4,
       "endpoints": 2,
       "byKind": {
@@ -23,8 +23,6 @@
       },
       "paths": [
         "/",
-        "/api/orders",
-        "/api/orders/ord-1",
         "/search"
       ],
       "groundTruthRoutesNothingReached": [
@@ -37,26 +35,26 @@
       "list": []
     },
     "design": {
-      "testSuiteId": "e6757e7d-a0ba-4e1b-8688-2f92b6206988",
+      "testSuiteId": "a9979f45-0dae-4d0e-b91a-dfbab906693e",
       "testSuiteName": "Northwind Orders API — form level",
       "forms": 0,
-      "testsCreated": 32,
+      "testsCreated": 17,
       "testsUpdated": 0,
       "testsUnchanged": 0,
       "testsDeprecated": 0,
       "testsLeftAsEdited": 0,
-      "gaps": 6,
+      "gaps": 3,
       "humanTasks": 0,
       "findings": 0,
       "usedAi": false,
       "engine": "QA NXT form and page test engine (deterministic)",
       "perForm": [],
       "warnings": [],
-      "pages": 4,
-      "pageTests": 32,
+      "pages": 2,
+      "pageTests": 17,
       "perPage": [
         {
-          "pageId": "1d891f00-4443-4cc2-ae10-3aaedbb2f720",
+          "pageId": "33f2848e-d922-4773-8507-57481c7c95e0",
           "name": "Token API (/)",
           "route": "/",
           "tests": 8,
@@ -70,21 +68,7 @@
           }
         },
         {
-          "pageId": "7de688d1-0d38-4303-8ae1-7b778405f29e",
-          "name": "/api/orders",
-          "route": "/api/orders",
-          "tests": 8,
-          "reachedByClicking": true,
-          "testsByCategory": {
-            "smoke": 1,
-            "workflow": 1,
-            "accessibility": 2,
-            "performance": 1,
-            "responsive": 3
-          }
-        },
-        {
-          "pageId": "5ce6329d-fe7b-4231-aa28-e505df7ca2ba",
+          "pageId": "70644f5d-b005-483f-8da5-a67495ab8d68",
           "name": "Search (/search)",
           "route": "/search",
           "tests": 9,
@@ -97,27 +81,14 @@
             "performance": 1,
             "responsive": 3
           }
-        },
-        {
-          "pageId": "354814f5-5d3b-4f44-a2c7-bf425ff54a4f",
-          "name": "/api/orders/ord-1",
-          "route": "/api/orders/ord-1",
-          "tests": 7,
-          "reachedByClicking": false,
-          "testsByCategory": {
-            "smoke": 1,
-            "accessibility": 2,
-            "performance": 1,
-            "responsive": 3
-          }
         }
       ]
     },
     "scan": {
       "ok": true,
-      "id": "af1c49e2-d014-4193-aa51-b14de56b571b",
+      "id": "69eee4f7-f752-4574-9c6b-a31f1d75c277",
       "status": "completed",
-      "requestsIssued": 185,
+      "requestsIssued": 145,
       "requestsBlocked": 0,
       "checksExecuted": [
         "passive.headers",
@@ -181,11 +152,7 @@
         "authz.missing on /: Inconclusive: The route answered 200 to an anonymous caller, but with no data in it (only 33 characters of visible text — an application shell). An application that renders in the browser serves the same shell on every route and fetches its data separately, so this route cannot show an exposure. Check the endpoints it calls.",
         "passive.cookies on /: Inconclusive: Not evaluated: signing in was examined and no response set a cookie that looks like a session. The application may carry its session in a header or a token, which this check cannot judge.",
         "passive.pii-in-url on /: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
-        "passive.cookies on /api/orders/ord-1: Inconclusive: Not evaluated: signing in was examined and no response set a cookie that looks like a session. The application may carry its session in a header or a token, which this check cannot judge.",
-        "passive.pii-in-url on /api/orders/ord-1: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
         "passive.cookies on http://127.0.0.1:4500/search?q=example: Inconclusive: Not evaluated: signing in was examined and no response set a cookie that looks like a session. The application may carry its session in a header or a token, which this check cannot judge.",
-        "passive.cookies on /api/orders: Inconclusive: Not evaluated: signing in was examined and no response set a cookie that looks like a session. The application may carry its session in a header or a token, which this check cannot judge.",
-        "passive.pii-in-url on /api/orders: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
         "authz.vertical on http://127.0.0.1:4500/api/orders: Inconclusive: A privileged and a lesser identity are needed; both were not available.",
         "api.excessive-data on http://127.0.0.1:4500/api/orders/{id}: Inconclusive: The endpoint answered 500.",
         "api.input-validation on http://127.0.0.1:4500/api/auth/token: Inconclusive: No parameter was discovered on this endpoint to probe.",
@@ -201,12 +168,12 @@
     },
     "run": {
       "ok": true,
-      "runId": "7a0ab910-a760-4a49-bf73-06ce62bc277f",
+      "runId": "81d8ea7a-3035-43dd-b05f-f2cef4978680",
       "status": "failed",
-      "executions": 32,
+      "executions": 17,
       "byStatus": {
-        "passed": 25,
-        "failed": 7
+        "passed": 12,
+        "failed": 5
       },
       "failures": [
         {
@@ -220,11 +187,6 @@
           "message": "1 violation(s) against wcag2a, wcag2aa, wcag21aa: 1 serious. 1 at serious or worse: html-has-lang (serious) <html> element must have a lang attribute at html — https://dequeuniversity.com/rules/axe/4.13/html-has-lang?application=axeAPI."
         },
         {
-          "name": "/api/orders: has no serious automated accessibility violations",
-          "route": null,
-          "message": "2 violation(s) against wcag2a, wcag2aa, wcag21aa: 2 serious. 2 at serious or worse: document-title (serious) Documents must have <title> element to aid in navigation at html — https://dequeuniversity.com/rules/axe/4.13/document-title?application=axeAPI; html-has-lang (serious) <html> element must have a lang attribute at html — https://dequeuniversity.com/rules/axe/4.13/html-has-lang?application=a"
-        },
-        {
           "name": "Search (/search): opens and shows its content",
           "route": null,
           "message": "role=heading name=\"Results\" could not be used: No element matched role=heading name=\"Results\" (or 2 declared fallback(s))."
@@ -236,11 +198,6 @@
         },
         {
           "name": "Search (/search): has no serious automated accessibility violations",
-          "route": null,
-          "message": "2 violation(s) against wcag2a, wcag2aa, wcag21aa: 2 serious. 2 at serious or worse: document-title (serious) Documents must have <title> element to aid in navigation at html — https://dequeuniversity.com/rules/axe/4.13/document-title?application=axeAPI; html-has-lang (serious) <html> element must have a lang attribute at html — https://dequeuniversity.com/rules/axe/4.13/html-has-lang?application=a"
-        },
-        {
-          "name": "/api/orders/ord-1: has no serious automated accessibility violations",
           "route": null,
           "message": "2 violation(s) against wcag2a, wcag2aa, wcag21aa: 2 serious. 2 at serious or worse: document-title (serious) Documents must have <title> element to aid in navigation at html — https://dequeuniversity.com/rules/axe/4.13/document-title?application=axeAPI; html-has-lang (serious) <html> element must have a lang attribute at html — https://dequeuniversity.com/rules/axe/4.13/html-has-lang?application=a"
         }
@@ -284,10 +241,31 @@
         },
         {
           "severity": "medium",
+          "checkId": "NoAccountLockout",
+          "route": "/api/auth/token",
+          "parameter": null,
+          "message": "6 consecutive failed sign-ins were never throttled — CWE-307"
+        },
+        {
+          "severity": "medium",
           "checkId": "MissingSecurityHeader",
           "route": "/",
           "parameter": "x-content-type-options",
           "message": "x-content-type-options is not set — parameter \"x-content-type-options\" — CWE-1021"
+        },
+        {
+          "severity": "medium",
+          "checkId": "MissingSecurityHeader",
+          "route": "/",
+          "parameter": "referrer-policy",
+          "message": "referrer-policy is not set — parameter \"referrer-policy\" — CWE-1021"
+        },
+        {
+          "severity": "medium",
+          "checkId": "MissingSecurityHeader",
+          "route": "/",
+          "parameter": "x-frame-options",
+          "message": "x-frame-options is not set — parameter \"x-frame-options\" — CWE-1021"
         },
         {
           "severity": "medium",
@@ -307,29 +285,8 @@
           "severity": "medium",
           "checkId": "MissingSecurityHeader",
           "route": "/",
-          "parameter": "x-frame-options",
-          "message": "x-frame-options is not set — parameter \"x-frame-options\" — CWE-1021"
-        },
-        {
-          "severity": "medium",
-          "checkId": "NoAccountLockout",
-          "route": "/api/auth/token",
-          "parameter": null,
-          "message": "6 consecutive failed sign-ins were never throttled — CWE-307"
-        },
-        {
-          "severity": "medium",
-          "checkId": "MissingSecurityHeader",
-          "route": "/",
           "parameter": "content-security-policy",
           "message": "content-security-policy is not set — parameter \"content-security-policy\" — CWE-1021"
-        },
-        {
-          "severity": "medium",
-          "checkId": "MissingSecurityHeader",
-          "route": "/",
-          "parameter": "referrer-policy",
-          "message": "referrer-policy is not set — parameter \"referrer-policy\" — CWE-1021"
         }
       ],
       "gaps": [
@@ -344,24 +301,6 @@
           "status": "partially-covered",
           "route": "/",
           "message": "Token API (/): navigation to the page — Discovery reached this page by its address (a listed route, the sitemap or the start page), not by clicking, so no click path is known."
-        },
-        {
-          "category": "workflow",
-          "status": "partially-covered",
-          "route": "/api/orders/ord-1",
-          "message": "/api/orders/ord-1: navigation to the page — Discovery reached this page by its address (a listed route, the sitemap or the start page), not by clicking, so no click path is known."
-        },
-        {
-          "category": "smoke",
-          "status": "partially-covered",
-          "route": "/api/orders",
-          "message": "/api/orders: content check — Discovery saw no stable heading or control on this page to look for, so the test checks only that it opens."
-        },
-        {
-          "category": "smoke",
-          "status": "partially-covered",
-          "route": "/api/orders/ord-1",
-          "message": "/api/orders/ord-1: content check — Discovery saw no stable heading or control on this page to look for, so the test checks only that it opens."
         },
         {
           "category": "performance",

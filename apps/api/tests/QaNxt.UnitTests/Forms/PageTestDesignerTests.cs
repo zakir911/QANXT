@@ -343,4 +343,64 @@ public class PageTestDesignerTests
         withEmpty.Should().Equal(without);
         without.Should().NotContain(t => t!.StartsWith("business-rule-"));
     }
+
+    /// <summary>A machine-readable response is not a screen.
+    ///
+    /// Discovery used to file a JSON document in the page list, which is where DISC-003's
+    /// precision failure came from, and the designer then asked a screen's questions about
+    /// it: does it show its landmarks, do its colours carry meaning alone, does it pass the
+    /// accessibility rules, does it lay out at tablet width, did it paint inside the budget.
+    /// A JSON body has no layout for any of that to be wrong about, so each answer was noise
+    /// that read as coverage — worse than a gap, because a gap is visible in the report.
+    ///
+    /// The response is still tested: discovery records it on the API surface, where the
+    /// contract checks and the security scan reach it.</summary>
+    private static DesignPage Document(string route)
+        => new(Guid.NewGuid(), $"https://bank.test{route}", route, string.Empty, PageKind.Document, true, 200,
+            Array.Empty<DesignElement>());
+
+    [Fact]
+    public void A_machine_readable_response_gets_no_page_tests()
+    {
+        Design(Document("/api/accounts/acc-1001")).Tests.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void A_machine_readable_response_says_why_it_has_none_rather_than_passing_over_it()
+    {
+        var gaps = Design(Document("/api/accounts/acc-1001")).Gaps;
+
+        gaps.Should().HaveCount(1);
+        gaps[0].Missing.Should().Contain("/api/accounts/acc-1001");
+        gaps[0].Reason.Should().Contain("machine-readable");
+        // Unsupported, not NotCovered: the coverage report counts these apart, because
+        // nothing here is a missing test — the checks do not apply.
+        gaps[0].Status.Should().Be(CoverageGapStatus.Unsupported);
+    }
+
+    [Fact]
+    public void A_screen_still_gets_the_page_level_checks_the_document_does_not()
+    {
+        // The other direction. Without this the change above could have emptied the designer
+        // for every page and both tests above would still pass.
+        var screen = Page("/accounts", "Accounts", Element("My accounts", ElementKind.Heading));
+        var techniques = Design(screen).Tests.Select(t => t.Technique).ToList();
+
+        techniques.Should().Contain("page-opens");
+        techniques.Should().Contain("axe-page");
+        techniques.Should().Contain("colour-only");
+    }
+
+    [Fact]
+    public void The_document_kind_is_what_decides_it_not_the_address()
+    {
+        // A screen whose address happens to sit under /api is still a screen, and a document
+        // at an ordinary-looking address is still a document. The crawler decides this from
+        // the response's content type; the designer must not second-guess it from the path.
+        var screenUnderApi = new DesignPage(Guid.NewGuid(), "https://bank.test/api/console", "/api/console",
+            "API console", PageKind.Detail, true, 200, new[] { Element("API console", ElementKind.Heading) });
+
+        Design(screenUnderApi).Tests.Should().NotBeEmpty();
+        Design(Document("/reports/summary")).Tests.Should().BeEmpty();
+    }
 }

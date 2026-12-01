@@ -750,6 +750,30 @@ export class Crawler {
     // spent from the budget for nothing.
     this.visited.add(normalized);
 
+    // A URL this crawler invented, which the application says is not there, is not a page.
+    //
+    // `entry.apiInstanceId` is set only for an address the crawler built itself, by appending
+    // an identifier it read out of a collection. A 404 is the application answering that the
+    // guess was wrong. `readJsonDocument` already refuses to record such a URL as an
+    // *endpoint*, and says so in the exploration log — "it is recorded as an endpoint rather
+    // than a page" — but the page record below was written unconditionally, so the same dead
+    // guess was filed as a page anyway and the note was false.
+    //
+    // Measured on the demo bank: 14 of 25 discovered pages were `/api/...` documents and 11
+    // of those answered 404, among them three `/api/dashboard/{id}` addresses the application
+    // has never had. Those three were classified `dashboard`, on the word in the URL, so the
+    // page list carried three dashboards that do not exist, each getting a full page suite.
+    //
+    // The distinction is whose idea the URL was, not the status. A 404 on a URL the
+    // application itself linked to is a dead link: a real finding, which stays a page so the
+    // report can say the link is broken.
+    if (entry.apiInstanceId !== undefined && httpStatus === 404) {
+      this.note(`${safeRoute(capture.url)} answered 404, so the identifier read from its `
+        + 'collection does not address a record this way. Nothing is recorded: an address '
+        + 'this crawler invented and the application denies is neither a page nor an endpoint.');
+      return null;
+    }
+
     const screenshotKey = await this.captureScreenshot(page, normalized);
     const domKey = await this.captureDom(page, normalized);
     const accessibilityKey = await this.captureAccessibilityTree(page, normalized);
@@ -761,7 +785,9 @@ export class Crawler {
       normalizedUrl: normalized,
       route: safeRoute(capture.url),
       title: capture.title,
-      kind: classifyPage(capture),
+      // What the response was decides this, ahead of any guess from the URL or the text.
+      // `/api/dashboard/{id}` is not a dashboard because "dashboard" appears in its path.
+      kind: isJsonContentType(documentContentType) ? 'document' : classifyPage(capture),
       depth: entry.depth,
       parentNormalizedUrl: entry.parentNormalizedUrl,
       requiresAuthentication: inferRequiresAuthentication(capture, authenticated),
@@ -786,15 +812,38 @@ export class Crawler {
         .map(element => [element.attributes['href']!, element.rowCells!]))
     };
 
-    this.pages.set(normalized, discovered);
+    // A machine-readable response is not a page, and the page list is the map of the
+    // application's screens.
+    //
+    // `readJsonDocument` above has already recorded this address on the API surface, where
+    // the contract checks and the security scan look for it, and said so in the exploration
+    // log: "it is recorded as an endpoint rather than a page". Writing the page record as
+    // well made that note false and put JSON bodies in the screen map, where the page
+    // designer then asked whether their colours carried meaning and whether they laid out at
+    // tablet width.
+    //
+    // It is deliberately not enough to mark the kind and leave it in the list. Marking alone
+    // would let the precision measurement exclude documents from its comparison — and the
+    // eleven invented addresses this run used to carry answered 404 *with JSON bodies*, so
+    // they would have been excluded too and the measurement would have passed with the
+    // defect in place. A document that is not in the page list cannot be missed that way.
+    //
+    // `discovered` is still returned, because the queue loop reads the links and the record
+    // addresses this document names, and that derivation is the only route an application
+    // with no server-rendered markup has to its own record endpoints.
+    const isDocument = discovered.kind === 'document';
 
-    if (entry.parentNormalizedUrl && entry.parentNormalizedUrl !== normalized) {
-      this.transitions.push({
-        fromNormalizedUrl: entry.parentNormalizedUrl,
-        toNormalizedUrl: normalized,
-        action: 'click',
-        triggerAccessibleName: entry.viaAccessibleName
-      });
+    if (!isDocument) {
+      this.pages.set(normalized, discovered);
+
+      if (entry.parentNormalizedUrl && entry.parentNormalizedUrl !== normalized) {
+        this.transitions.push({
+          fromNormalizedUrl: entry.parentNormalizedUrl,
+          toNormalizedUrl: normalized,
+          action: 'click',
+          triggerAccessibleName: entry.viaAccessibleName
+        });
+      }
     }
 
     const formSummary = forms.length === 0 ? '' : `, ${forms.length} form(s) with ${forms.reduce((n, f) => n + f.fields.length, 0)} field(s)`;

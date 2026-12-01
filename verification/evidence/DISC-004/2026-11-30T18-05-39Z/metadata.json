@@ -1,0 +1,32 @@
+{
+  "testId": "DISC-004",
+  "suite": "Discovery",
+  "runId": "2026-11-30T18-05-39Z",
+  "objective": "The sign-in page is discovered and recognised as public",
+  "preconditions": [
+    "discovery has completed"
+  ],
+  "input": "The discovered page for /login",
+  "expected": "A page at /login exists and is not marked as requiring authentication",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "found, requiresAuthentication=false",
+  "metrics": null,
+  "startedAt": "2026-11-30T18:06:20.999Z",
+  "durationMs": 1,
+  "build": {
+    "commit": "e67af1f5",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": true
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "login-page.json",
+      "path": "evidence/DISC-004/2026-11-30T18-05-39Z/login-page.json",
+      "bytes": 606,
+      "sha256": "1607fce0131e76597927e7460eb5901ccfe8ddffef5fd9cd1b142350988119bd"
+    }
+  ]
+}

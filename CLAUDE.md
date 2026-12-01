@@ -83,6 +83,23 @@ six tests of the exclusion list that keeps test problems from being filed agains
 application all passed with the entire list deleted, because their fixtures tripped an earlier
 guard. Four defects came out of the exercise: 93, 94, 95 and 96.
 
+**Discovery was filing addresses it invented as screens.** On the demo bank, 14 of 25 pages
+were `/api/...` documents and 11 of those had answered 404 — three of them `/api/dashboard/{id}`
+addresses that have never existed, classified `dashboard` on the word in a path the crawler made
+up, each getting a full page suite. The rule was already written one function away and applied
+to endpoints only, so the exploration log's "it is recorded as an endpoint rather than a page"
+was false every time it printed. Two parts: an invented address the application denies is not a
+page (a dead link the application itself declares still is, so broken links stay reportable),
+and a JSON response is kept off the page list rather than labelled — labelling invites the
+precision check to exclude documents, and those 11 invented 404s carried JSON bodies, so the
+measurement would have passed with the defect in place. Page precision 25/5 extra → 11/0.
+Defect 98 has the arithmetic and the eight mutations.
+
+A check was also reporting a product failure for a rule the product is meant to follow: EXEC-013
+asserted a trace existed for an execution that passes, which stopped being true when artifact
+retention was bounded. Its replacement asserts both halves of the rule and is caught by the
+regression that keeps traces for everything. Defect 99.
+
 One line in the crawler was destroying the evidence every API contract check rests on, on a
 timing race: a repeat observation that could not read its body overwrote the only sample ever
 captured, so eight checks in `verify-product` reported `undefined` rather than an answer. The
@@ -91,9 +108,9 @@ before (BUG-0040) and was held by nothing but a comment; it is now four asserted
 each confirmed by a mutation. Defect 97 has the three-way trade and the flaky fixture that
 nearly shipped with it.
 
-Control plane: **2129 tests**, from 1839. Worker: **871 tests**, from 861; the last coverage
+Control plane: **2133 tests**, from 1839. Worker: **878 tests**, from 861; the last coverage
 measurement, at 861, read **66.5% of lines and 85.6% of functions**, from 63.6% of lines, and
-the ten tests since have not been measured. Two things the percentages do not say. The
+the seventeen tests since have not been measured. Two things the percentages do not say. The
 *decisions* already lived in pure classes that were well covered (the failure classifier at 72%, regression scoring
 at 96%, the bug-report renderer at 88%) and it was the *orchestration* around them that had
 nothing; and the worker's four largest remaining gaps — `page-extractor`, `form-extractor`,

@@ -1,0 +1,35 @@
+{
+  "testId": "EXEC-020",
+  "suite": "Browser execution",
+  "runId": "2026-11-30T18-36-24Z",
+  "objective": "A multi-step purchase journey completes, with each step depending on the last",
+  "preconditions": [
+    "the commerce lab is running and reset"
+  ],
+  "input": "Sign in, search, open a product, add to basket, apply a coupon, check out, confirm",
+  "expected": "An order confirmation is reached",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "passed, 21/21 steps; the shop's order endpoint answers 200",
+  "metrics": {
+    "steps": 21,
+    "durationMs": 3110
+  },
+  "startedAt": "2026-11-30T18:37:08.777Z",
+  "durationMs": 4524,
+  "build": {
+    "commit": "e67af1f5",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": true
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "EXEC-020-run.json",
+      "path": "evidence/EXEC-020/2026-11-30T18-36-24Z/EXEC-020-run.json",
+      "bytes": 12158,
+      "sha256": "b33aa338d83ba7983925b6ee076fa622b0aa9327208eac7fffe724a063b0ad74"
+    }
+  ]
+}

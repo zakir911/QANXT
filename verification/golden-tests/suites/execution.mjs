@@ -213,20 +213,83 @@ export default async function run() {
 
   await golden({
     id: 'EXEC-013',
-    objective: 'A Playwright trace is captured for the execution',
-    preconditions: ['EXEC-001 executed', 'the project captures traces'],
-    input: 'The artifact list for the execution',
-    expected: 'A trace artifact exists and is larger than a kilobyte',
-    evidence: ['trace.json'],
+    objective: 'A trace is kept for a failed execution and not for a passing one',
+    preconditions: ['EXEC-001 executed and passed', 'a second journey was executed and failed'],
+    input: 'The artifact lists for a passing execution and a failing one',
+    expected: 'The failure has a trace over a kilobyte; the pass has none, and still has its '
+      + 'screenshot and step results',
+    evidence: ['trace-retention.json'],
     severity: 'medium',
     run: async () => {
-      const traces = artifacts.filter(artifact => String(artifact.kind).toLowerCase() === 'trace');
+      // This check used to assert only that a trace existed for EXEC-001's execution, which
+      // passed. That became false when heavy artifacts stopped being kept for passes, and it
+      // had been reporting a product failure for a rule the product is meant to follow.
+      //
+      // Asserting the new behaviour alone would be just as weak in the other direction: a
+      // regression that kept traces for everything would pass a check that only looks at a
+      // pass having none... and a check that only looks at a failure having one would pass a
+      // regression that kept everything. The rule has two halves and both are asserted here,
+      // because the failure mode is expensive and already happened: a 6,354-test run wrote
+      // 7.3GB of traces and video, filled the disk, took the database down twice and left
+      // 992 tests with no verdict at all.
+      const failing = journey({
+        name: 'A step that cannot pass',
+        startUrl: `${BANK}/dashboard`,
+        steps: [
+          step.navigate(`${BANK}/dashboard`),
+          // A test id the application does not have, so the run fails on a real assertion
+          // rather than on a broken fixture or an unreachable application.
+          step.assertVisible('no-such-element-exists-here', `${BANK}/dashboard`)
+        ]
+      });
+      const failingImport = await importJourney(tenant, {
+        projectId: project.id, applicationId: application.id, journey: failing
+      });
+      const failingRun = await execute(tenant, {
+        projectId: project.id, testCaseId: failingImport.testCaseId,
+        name: 'EXEC trace retention (failing)', timeoutMs: 300_000
+      });
+
+      const kinds = list => list.map(artifact => String(artifact.kind).toLowerCase());
+      const failingArtifacts = await artifactsFor(tenant, failingRun.executions?.[0]?.id);
+      const failingTraces = failingArtifacts.filter(a => String(a.kind).toLowerCase() === 'trace');
+      const passingTraces = artifacts.filter(a => String(a.kind).toLowerCase() === 'trace');
+
+      // The premise. If the second run did not actually fail, or the first did not actually
+      // pass, neither half below means anything — a broken fixture would otherwise read as
+      // the rule being honoured.
+      const premise = failingRun.run?.status === 'failed' && vocabularyRun.run?.status === 'passed';
+
+      // What a pass is evidenced by instead, which is the reason dropping its trace is safe
+      // rather than merely cheap.
+      const passKeeps = kinds(artifacts).includes('screenshot') && (detail?.stepsPassed ?? 0) > 0;
+
+      const keptForTheFailure = failingTraces.length > 0
+        && failingTraces.every(artifact => artifact.sizeBytes > 1024);
+      const notKeptForThePass = passingTraces.length === 0;
+
       return {
-        pass: traces.length > 0 && traces.every(artifact => artifact.sizeBytes > 1024),
-        detail: traces.length
-          ? `${traces.length} trace(s), ${traces.map(artifact => artifact.sizeBytes).join('/')} bytes`
-          : 'no trace artifact was stored',
-        evidence: { 'trace.json': traces }
+        pass: premise && keptForTheFailure && notKeptForThePass && passKeeps,
+        detail: !premise
+          ? `the premise did not hold: the failing run was ${failingRun.run?.status} and the `
+            + `passing run was ${vocabularyRun.run?.status}`
+          : `failed run: ${failingTraces.length} trace(s) `
+            + `${failingTraces.map(a => a.sizeBytes).join('/')} byte(s); `
+            + `passing run: ${passingTraces.length} trace(s); `
+            + `the pass keeps ${kinds(artifacts).join(', ')} and ${detail?.stepsPassed} step result(s)`,
+        metrics: {
+          failingTraceBytes: failingTraces[0]?.sizeBytes ?? 0,
+          passingTraces: passingTraces.length
+        },
+        evidence: {
+          'trace-retention.json': {
+            rule: 'A trace and a video are kept for an execution that failed, was healed, timed '
+              + 'out or errored. They are not kept for a pass, which is evidenced by its step '
+              + 'results and its final screenshot.',
+            failing: { status: failingRun.run?.status, artifacts: failingArtifacts },
+            passing: { status: vocabularyRun.run?.status, artifacts }
+          }
+        }
       };
     }
   }, context);

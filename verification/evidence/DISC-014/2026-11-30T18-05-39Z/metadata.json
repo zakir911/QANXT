@@ -1,0 +1,32 @@
+{
+  "testId": "DISC-014",
+  "suite": "Discovery",
+  "runId": "2026-11-30T18-05-39Z",
+  "objective": "Discovery captures a screenshot of each page it maps",
+  "preconditions": [
+    "discovery has completed"
+  ],
+  "input": "The hasScreenshot flag on every discovered page",
+  "expected": "Every discovered page has a screenshot artifact",
+  "severity": "medium",
+  "result": "PASS",
+  "detail": "14/14 page(s) have a screenshot",
+  "metrics": null,
+  "startedAt": "2026-11-30T18:06:21.007Z",
+  "durationMs": 1,
+  "build": {
+    "commit": "e67af1f5",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": true
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "screenshots.json",
+      "path": "evidence/DISC-014/2026-11-30T18-05-39Z/screenshots.json",
+      "bytes": 930,
+      "sha256": "4c9e416a7e9d897620b20cf657ce98b088b6cec0af55a361252df7279837f264"
+    }
+  ]
+}

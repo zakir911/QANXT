@@ -1,0 +1,32 @@
+{
+  "testId": "EXEC-010",
+  "suite": "Browser execution",
+  "runId": "2026-11-30T18-36-24Z",
+  "objective": "A text assertion reads the rendered text of an element",
+  "preconditions": [
+    "EXEC-001 executed"
+  ],
+  "input": "assertText on the statements page title",
+  "expected": "The assertion passed",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "assertText passed — page-title reads \"Statements\"",
+  "metrics": null,
+  "startedAt": "2026-11-30T18:36:30.246Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "e67af1f5",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": true
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "EXEC-010-action.json",
+      "path": "evidence/EXEC-010/2026-11-30T18-36-24Z/EXEC-010-action.json",
+      "bytes": 466,
+      "sha256": "c133db8b13e8f7e514785e623e918c95a060e929ac286b3d8f26eabfd4716d1d"
+    }
+  ]
+}

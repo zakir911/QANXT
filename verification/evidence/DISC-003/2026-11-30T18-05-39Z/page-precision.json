@@ -1,0 +1,21 @@
+{
+  "extra": [
+    "/api/accounts/:id"
+  ],
+  "actualRoutes": [
+    "/dashboard",
+    "/login",
+    "/accounts",
+    "/accounts/:id",
+    "/accounts/:id",
+    "/accounts/:id",
+    "/beneficiaries",
+    "/payments",
+    "/profile",
+    "/statements",
+    "/transactions",
+    "/api/accounts/:id",
+    "/api/accounts/:id",
+    "/api/accounts/:id"
+  ]
+}

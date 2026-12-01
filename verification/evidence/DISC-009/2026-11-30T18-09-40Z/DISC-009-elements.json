@@ -1,0 +1,114 @@
+{
+  "expectedIds": [
+    "filter-category",
+    "payment-payee",
+    "statement-account"
+  ],
+  "missing": [],
+  "sample": [
+    {
+      "id": "559d205d-56e3-445a-a765-df28f93449a4",
+      "kind": "select",
+      "tagName": "select",
+      "ariaRole": "combobox",
+      "accessibleName": "Pay from",
+      "text": "Everyday Current — £20,942.80Rainy Day Savings — £36,834.07Travel Credit — £16,566.21",
+      "label": "Pay from",
+      "testId": "payment-from",
+      "elementId": "payment-from-18dbe217",
+      "isVisible": true,
+      "isEnabled": true,
+      "isRequired": false,
+      "stabilityScore": 95,
+      "preferredLocator": "{\"exact\": false, \"value\": \"payment-from\", \"strategy\": \"testId\", \"fallbacks\": [{\"name\": \"Pay from\", \"exact\": false, \"value\": \"combobox\", \"strategy\": \"role\", \"fallbacks\": []}, {\"exact\": false, \"value\": \"Pay from\", \"strategy\": \"label\", \"fallbacks\": []}, {\"exact\": false, \"value\": \"#payment-from-18dbe217\", \"strategy\": \"css\", \"fallbacks\": []}]}",
+      "bounding": {
+        "x": 239,
+        "y": 173,
+        "width": 232,
+        "height": 39
+      },
+      "lastSeenAt": "2026-11-30T18:10:10.61272+00:00",
+      "pageId": "a433bbaa-c13d-4cf6-baba-fc61bbfec70c",
+      "pageUrl": "http://localhost:4300/payments",
+      "pageRoute": "/payments"
+    },
+    {
+      "id": "ab638502-d17d-4162-b29f-14063acde4a0",
+      "kind": "select",
+      "tagName": "select",
+      "ariaRole": "combobox",
+      "accessibleName": "Payee",
+      "text": "Thames EnergyHarriet ValeGreenfield Council",
+      "label": "Payee",
+      "testId": "payment-payee",
+      "elementId": "payment-payee-18dbe217",
+      "isVisible": true,
+      "isEnabled": true,
+      "isRequired": false,
+      "stabilityScore": 95,
+      "preferredLocator": "{\"exact\": false, \"value\": \"payment-payee\", \"strategy\": \"testId\", \"fallbacks\": [{\"name\": \"Payee\", \"exact\": false, \"value\": \"combobox\", \"strategy\": \"role\", \"fallbacks\": []}, {\"exact\": false, \"value\": \"Payee\", \"strategy\": \"label\", \"fallbacks\": []}, {\"exact\": false, \"value\": \"#payment-payee-18dbe217\", \"strategy\": \"css\", \"fallbacks\": []}]}",
+      "bounding": {
+        "x": 483,
+        "y": 173,
+        "width": 232,
+        "height": 39
+      },
+      "lastSeenAt": "2026-11-30T18:10:10.61272+00:00",
+      "pageId": "a433bbaa-c13d-4cf6-baba-fc61bbfec70c",
+      "pageUrl": "http://localhost:4300/payments",
+      "pageRoute": "/payments"
+    },
+    {
+      "id": "d48ed0a2-ffe2-4c9f-bf00-584d334bd6f0",
+      "kind": "select",
+      "tagName": "select",
+      "ariaRole": "combobox",
+      "accessibleName": "Account",
+      "text": "Everyday CurrentRainy Day SavingsTravel Credit",
+      "label": "Account",
+      "testId": "statement-account",
+      "elementId": "statement-account-18dbe217",
+      "isVisible": true,
+      "isEnabled": true,
+      "isRequired": false,
+      "stabilityScore": 95,
+      "preferredLocator": "{\"exact\": false, \"value\": \"statement-account\", \"strategy\": \"testId\", \"fallbacks\": [{\"name\": \"Account\", \"exact\": false, \"value\": \"combobox\", \"strategy\": \"role\", \"fallbacks\": []}, {\"exact\": false, \"value\": \"Account\", \"strategy\": \"label\", \"fallbacks\": []}, {\"exact\": false, \"value\": \"#statement-account-18dbe217\", \"strategy\": \"css\", \"fallbacks\": []}]}",
+      "bounding": {
+        "x": 239,
+        "y": 173,
+        "width": 232,
+        "height": 39
+      },
+      "lastSeenAt": "2026-11-30T18:10:10.61272+00:00",
+      "pageId": "5ce4a96a-db05-4984-996e-3662e1707571",
+      "pageUrl": "http://localhost:4300/statements",
+      "pageRoute": "/statements"
+    },
+    {
+      "id": "68fe01db-6146-4f23-bd79-953d855f48c4",
+      "kind": "select",
+      "tagName": "select",
+      "ariaRole": "combobox",
+      "accessibleName": "Category",
+      "text": "All categoriesGroceriesTransportUtilitiesDiningSalaryTransferEntertainment",
+      "label": "Category",
+      "testId": "filter-category",
+      "elementId": "category-18dbe217",
+      "isVisible": true,
+      "isEnabled": true,
+      "isRequired": false,
+      "stabilityScore": 95,
+      "preferredLocator": "{\"exact\": false, \"value\": \"filter-category\", \"strategy\": \"testId\", \"fallbacks\": [{\"name\": \"Category\", \"exact\": false, \"value\": \"combobox\", \"strategy\": \"role\", \"fallbacks\": []}, {\"exact\": false, \"value\": \"Category\", \"strategy\": \"label\", \"fallbacks\": []}, {\"exact\": false, \"value\": \"#category-18dbe217\", \"strategy\": \"css\", \"fallbacks\": []}]}",
+      "bounding": {
+        "x": 239,
+        "y": 248,
+        "width": 232,
+        "height": 39
+      },
+      "lastSeenAt": "2026-11-30T18:10:10.61272+00:00",
+      "pageId": "e8582da1-5238-435f-897e-6aed46be320d",
+      "pageUrl": "http://localhost:4300/transactions",
+      "pageRoute": "/transactions"
+    }
+  ]
+}

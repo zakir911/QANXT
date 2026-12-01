@@ -71,7 +71,13 @@ export const ELEMENT_KINDS = [
 export type ElementKind = (typeof ELEMENT_KINDS)[number];
 
 export const PAGE_KINDS = [
-  'unknown', 'login', 'dashboard', 'list', 'detail', 'form', 'report', 'settings', 'error'
+  // Appended, never reordered: the kind is stored as this list's index.
+  // `document` is not a screen — it is a JSON (or other machine-readable) response that a
+  // browser happened to render. It is already recorded on the API surface, where contract
+  // checks belong; keeping it in the page list as well is what put accessibility, contrast,
+  // viewport and load-time tests on responses that have no layout to be wrong about.
+  'unknown', 'login', 'dashboard', 'list', 'detail', 'form', 'report', 'settings', 'error',
+  'document'
 ] as const;
 export type PageKind = (typeof PAGE_KINDS)[number];
 

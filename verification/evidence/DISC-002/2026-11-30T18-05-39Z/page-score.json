@@ -1,0 +1,38 @@
+{
+  "expectedRoutes": [
+    "/login",
+    "/dashboard",
+    "/accounts",
+    "/accounts/:id",
+    "/transactions",
+    "/statements",
+    "/payments",
+    "/beneficiaries",
+    "/profile"
+  ],
+  "actualRoutes": [
+    "/dashboard",
+    "/login",
+    "/accounts",
+    "/accounts/:id",
+    "/accounts/:id",
+    "/accounts/:id",
+    "/beneficiaries",
+    "/payments",
+    "/profile",
+    "/statements",
+    "/transactions",
+    "/api/accounts/:id",
+    "/api/accounts/:id",
+    "/api/accounts/:id"
+  ],
+  "expected": 9,
+  "actual": 10,
+  "found": 9,
+  "missing": [],
+  "extra": [
+    "/api/accounts/:id"
+  ],
+  "recall": 1,
+  "precision": 0.9
+}

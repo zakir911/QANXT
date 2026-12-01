@@ -53,7 +53,9 @@ public enum ElementKind
     Heading = 18, Image = 19, Alert = 20, Text = 21
 }
 
-public enum PageKind { Unknown = 0, Login = 1, Dashboard = 2, List = 3, Detail = 4, Form = 5, Report = 6, Settings = 7, Error = 8 }
+// Document = 9 is a JSON response a browser rendered, not a screen. Values are stored as
+// integers, so these are appended and never reordered.
+public enum PageKind { Unknown = 0, Login = 1, Dashboard = 2, List = 3, Detail = 4, Form = 5, Report = 6, Settings = 7, Error = 8, Document = 9 }
 
 public enum TestCaseSource
 {

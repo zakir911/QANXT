@@ -1,0 +1,35 @@
+{
+  "testId": "DISC-003",
+  "suite": "Discovery",
+  "runId": "2026-11-30T18-09-40Z",
+  "objective": "Nothing is discovered that the application does not have",
+  "preconditions": [
+    "discovery has completed"
+  ],
+  "input": "The discovered page list against the hand-written ground truth",
+  "expected": "Precision is 1.0 — every discovered route exists in the application",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "precision 100.0%",
+  "metrics": {
+    "precision": 1,
+    "extra": 0
+  },
+  "startedAt": "2026-11-30T18:10:13.474Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "e67af1f5",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": true
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "page-precision.json",
+      "path": "evidence/DISC-003/2026-11-30T18-09-40Z/page-precision.json",
+      "bytes": 248,
+      "sha256": "c1e1f68e733d50fe58b7526a4e2833f50f5cb81293bd90185cb44bec648c5e33"
+    }
+  ]
+}

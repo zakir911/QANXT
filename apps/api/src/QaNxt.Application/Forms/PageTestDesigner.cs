@@ -58,6 +58,36 @@ public static class PageTestDesigner
         var gaps = new List<DesignedGap>();
         var page = ctx.Page;
         var profile = ctx.Profile;
+
+        // A machine-readable response is not a screen, and every test below asks a question
+        // about a screen: does it show its landmarks, do the colours carry meaning on their
+        // own, does it pass the accessibility rules, does it lay out at tablet width, did it
+        // paint inside the budget. None of that is answerable about a JSON body, so the
+        // answers were noise — and noise that reads as coverage, which is worse than a gap,
+        // because a gap is at least visible in the report.
+        //
+        // This is a backstop, not the main defence, and it would be dishonest to present it
+        // as one: the crawler now keeps a document out of the page list entirely, so no
+        // current worker sends one here. It is kept because `kind` is part of the ingest wire
+        // contract rather than an internal detail — the control plane is not version-locked to
+        // the worker, and a response the crawler does not yet recognise as a document (XML,
+        // CSV) could still arrive as a page. The cost of being wrong once was a full page
+        // suite against every JSON body an application serves.
+        if (page.Kind == PageKind.Document)
+        {
+            // Recorded rather than passed over in silence: a reader comparing the page list
+            // against the test list is owed the reason a page has no page tests. The status is
+            // Unsupported, which the coverage report counts apart from NotCovered, because
+            // nothing here is a missing test — the checks do not apply.
+            gaps.Add(new DesignedGap(TestCategory.Smoke, null, $"{page.Route}: page-level checks",
+                "This address answers with a machine-readable body rather than a screen, so the "
+                + "page checks — accessibility, colour, screen sizes, load budget, navigation — have "
+                + "no layout to ask about. It is covered as an API endpoint, where the contract "
+                + "checks and the security scan reach it.",
+                "Nothing to do: if this address is meant to render a screen, the application is "
+                + "answering with the wrong content type.", CoverageGapStatus.Unsupported));
+            return new PageDesign(tests, gaps);
+        }
         var name = PageName(page);
         var landmarks = Landmarks(page, ctx.SignInPageNames);
         var open = new DesignedStep(BrowserActionType.Navigate, $"Open {name}", Url: page.Url);

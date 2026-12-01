@@ -36,7 +36,7 @@ interaction authorised: `node test-lab/run-target.mjs clinic-spa permits-legacy 
 
 | | clinic-spa | permits-legacy | token-api |
 | --- | --- | --- | --- |
-| Pages discovered | 4 | 7 | 4 |
+| Pages discovered | 4 | 7 | 2 |
 | Forms extracted | 4 | 2 | 0 |
 | Tests designed and run | 198 | 203 | 32 |
 | Security checks executed | 24 of 29 | 18 of 22 | 16 of 26 |
@@ -795,3 +795,28 @@ against another row's rate. Nothing in a per-row rule expresses it, and contorti
 this particular table would be fitting the tool to the answer. A rule language over a table's
 rows *and across them* is a third shape; it is not built, and no run claims it.
 
+
+
+## Page counts after defect 98 (2026-11-30)
+
+A JSON response is no longer counted as a page, so the page figures above moved on two targets
+and the comparison is worth stating plainly rather than letting the table drift.
+
+| target | pages before | pages after | what left |
+| --- | --- | --- | --- |
+| clinic-spa | 4 | 4 | nothing: with interaction authorised the crawl reaches four screens |
+| permits-legacy | 7 | 7 | nothing: it serves no JSON documents a crawl opens |
+| token-api | 4 | 2 | two JSON documents, now on the API surface only |
+| banking-app (golden) | 25 | 11 | 11 invented 404s and 3 documents |
+
+The endpoints those documents describe are unchanged: they were already on the API surface,
+which is where the contract checks and the security scan look for them. token-api is the target
+this could plausibly have broken, since half its page list was documents, and it is still at
+**4 of 4** planted defects.
+
+All three small targets remain at 4 of 4. One correction on how that is measured: clinic-spa
+reaches 4 of 4 only with `--destructive`, because CS_D04 needs a control pressed. Run without
+it, clinic-spa is 3 of 4 and CS_D04 comes back `weakOnly` — and that was true before this
+change as well as after, which is what the stored `test-lab/clinic-spa/run-result.json` records.
+A drop seen in one configuration is not a regression until it is compared against the same
+configuration.

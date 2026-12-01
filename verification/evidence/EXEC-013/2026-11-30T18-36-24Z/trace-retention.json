@@ -1,0 +1,115 @@
+{
+  "rule": "A trace and a video are kept for an execution that failed, was healed, timed out or errored. They are not kept for a pass, which is evidenced by its step results and its final screenshot.",
+  "failing": {
+    "status": "failed",
+    "artifacts": [
+      {
+        "id": "2ec34e8a-5443-4950-be7f-7652da399891",
+        "kind": "screenshot",
+        "name": "final.png",
+        "contentType": "image/png",
+        "sizeBytes": 318923,
+        "isMasked": false,
+        "createdAt": "2026-11-30T18:36:50.795586+00:00"
+      },
+      {
+        "id": "5043c256-8d30-4295-8d12-8293c751ce23",
+        "kind": "screenshot",
+        "name": "step-2-failure.png",
+        "contentType": "image/png",
+        "sizeBytes": 108395,
+        "isMasked": false,
+        "createdAt": "2026-11-30T18:36:50.795479+00:00",
+        "testActionId": "ee09eb92-b9ae-4efd-82b8-30ace6631d0b"
+      },
+      {
+        "id": "14797038-ddcb-449d-9a90-21ab053e8666",
+        "kind": "video",
+        "name": "execution.webm",
+        "contentType": "video/webm",
+        "sizeBytes": 855782,
+        "isMasked": false,
+        "createdAt": "2026-11-30T18:36:50.795597+00:00"
+      },
+      {
+        "id": "c1e5e87a-2acc-46e9-ab1c-3640cd7dac36",
+        "kind": "trace",
+        "name": "trace.zip",
+        "contentType": "application/zip",
+        "sizeBytes": 356204,
+        "isMasked": false,
+        "createdAt": "2026-11-30T18:36:50.795581+00:00"
+      },
+      {
+        "id": "0e74e7c2-4929-4320-8c28-23254d1811f8",
+        "kind": "domSnapshot",
+        "name": "step-2-failure.html",
+        "contentType": "text/html",
+        "sizeBytes": 4238,
+        "isMasked": true,
+        "createdAt": "2026-11-30T18:36:50.795569+00:00",
+        "testActionId": "ee09eb92-b9ae-4efd-82b8-30ace6631d0b"
+      },
+      {
+        "id": "e8aa189a-1b5e-4062-bd86-2ae972a40742",
+        "kind": "accessibilityTree",
+        "name": "step-2-failure.a11y.json",
+        "contentType": "application/json",
+        "sizeBytes": 2868,
+        "isMasked": true,
+        "createdAt": "2026-11-30T18:36:50.795579+00:00",
+        "testActionId": "ee09eb92-b9ae-4efd-82b8-30ace6631d0b"
+      },
+      {
+        "id": "7d2c47b0-1d81-4bee-803c-a538759883ae",
+        "kind": "consoleLog",
+        "name": "execution.console.json",
+        "contentType": "application/json",
+        "sizeBytes": 220,
+        "isMasked": true,
+        "createdAt": "2026-11-30T18:36:50.795588+00:00"
+      },
+      {
+        "id": "7070191b-ad7a-4d13-b950-0b08166bdcea",
+        "kind": "networkLog",
+        "name": "execution.network.json",
+        "contentType": "application/json",
+        "sizeBytes": 12332,
+        "isMasked": true,
+        "createdAt": "2026-11-30T18:36:50.79559+00:00"
+      }
+    ]
+  },
+  "passing": {
+    "status": "passed",
+    "artifacts": [
+      {
+        "id": "f93a85a3-f0fb-4481-beaf-884f0de762a3",
+        "kind": "screenshot",
+        "name": "final.png",
+        "contentType": "image/png",
+        "sizeBytes": 104576,
+        "isMasked": false,
+        "createdAt": "2026-11-30T18:36:27.649503+00:00"
+      },
+      {
+        "id": "4b99bc3c-d7cf-4f08-b9af-a86741ca1c7e",
+        "kind": "consoleLog",
+        "name": "execution.console.json",
+        "contentType": "application/json",
+        "sizeBytes": 242,
+        "isMasked": true,
+        "createdAt": "2026-11-30T18:36:27.649567+00:00"
+      },
+      {
+        "id": "aa375231-b3f9-40b1-a943-cbd5c33dafa6",
+        "kind": "networkLog",
+        "name": "execution.network.json",
+        "contentType": "application/json",
+        "sizeBytes": 22443,
+        "isMasked": true,
+        "createdAt": "2026-11-30T18:36:27.649571+00:00"
+      }
+    ]
+  }
+}

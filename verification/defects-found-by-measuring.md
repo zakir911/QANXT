@@ -3942,3 +3942,152 @@ because a deterministic red is not the same as a correct test.
 **Evidence.** `apps/browser-worker/test/endpoint-sample-retention.test.ts`, 9 tests. Before the
 fix: 2 failed, with the premise assertions passing, so the failure was real behaviour and not a
 fixture fault. After: 9 passed, five runs. Full worker suite 845 passed, 26 skipped, 871 total.
+
+## 98. Addresses the crawler invented were filed as screens, and JSON bodies got page suites
+
+**Found by root-causing the same `verify-product` run as defect 97.** DISC-003 asks whether
+anything is discovered that the application does not have. It reported 90% precision on the
+demo bank with five routes not in the ground truth, all of them `/api/...`. The real figure was
+worse than the five suggested: the check collapses identifiers into `:id`, so five templates
+stood for **fourteen of the twenty-five discovered pages**, and **eleven of those fourteen had
+answered 404**.
+
+```
+/api/dashboard/acc-1001   404   kind=dashboard
+/api/dashboard/acc-1002   404   kind=dashboard
+/api/dashboard/acc-1003   404   kind=dashboard
+/api/accounts/acc-1001/transactions/txn-1001-119   404
+/api/beneficiaries/ben-01 404
+…
+```
+
+Three dashboards that have never existed, classified `dashboard` because the word appears in a
+path the crawler made up itself, each receiving a full page suite.
+
+**The product already knew the rule and applied it in one place only.** Reading identifiers out
+of a collection and appending them is a hypothesis about REST's convention. `readJsonDocument`
+refuses to record such a URL as an *endpoint* when the application answers 404, and writes the
+reason into the exploration log — "it is recorded as an endpoint rather than a page". The page
+record was written unconditionally twenty lines earlier, so the dead guess was filed as a page
+anyway and **that note was false every time it was printed**. A correct rule, stated in prose,
+one function away from the line that needed it.
+
+### The fix is two parts, and the second one matters more than it looks
+
+**(a) An address the crawler invented and the application denies is not a page.** The guard
+turns on whose idea the URL was — `apiInstanceId` is set only for an address the crawler built
+— and not on the status. A 404 on a URL the application itself linked to is a dead link: a real
+finding, which stays on the page list so the report can say the link is broken. Dropping every
+404 would be simpler, and would delete a class of real defect in order to improve the product's
+own precision score.
+
+**(b) A machine-readable response is not a screen.** `PAGE_KINDS` had no value for a JSON
+document, which is exactly why nothing downstream could tell a screen from a document: the page
+designer asked every one of them whether its colours carried meaning on their own, whether it
+passed the accessibility rules, whether it laid out at tablet width and whether it painted
+inside the budget. `document` was appended to the kind list (appended, never reordered — the
+kind is stored as the list's index) and a JSON response is now kept off the page list entirely.
+
+**Marking the kind and leaving it in the list is the version of this fix that looks right and
+is not.** With documents labelled, the obvious next move is to exclude them from the precision
+comparison. The eleven invented addresses answered 404 **with JSON bodies**, so they would have
+been labelled documents too, excluded by the same rule, and the measurement would have passed
+with the whole defect in place. A document that is not in the page list cannot be excluded from
+a comparison it is not in, and DISC-003 needed no change at all.
+
+That is the test I nearly wrote. It is recorded here because the reasoning that produces it —
+"the ground truth lists screens, so the check should compare screens" — is sound right up to
+the point where it hides eleven fabricated pages.
+
+### What had to keep working
+
+The document is still returned from `visit`, because the queue loop reads the record addresses
+it names, and on an application with no server-rendered markup that derivation is the only
+route to its own record endpoints. Returning `null` instead is a one-word change that passes
+the headline assertion and silently removes an endpoint class; it is one of the mutations
+below. The transition is skipped with the page, or it dangles.
+
+### Measured, not assumed
+
+| run | pages | not in the ground truth |
+| --- | --- | --- |
+| before | 25 | 5 templates, standing for 14 pages |
+| part (a) only | 14 | 1 |
+| parts (a) and (b) | 11 | none — precision 100% |
+
+A run from 2026-09-29 recorded 11 pages and no extras, so this was a regression, introduced
+with the instance derivation rather than present from the start.
+
+The whole discovery suite passes, and the checks that would have caught an over-broad fix
+confirm nothing else moved: recall still 9 of 9 pages, API endpoint recall unchanged at 83%,
+transitions 9 with 0 dangling, screenshots 11 of 11.
+
+**Eight mutations, eight caught** — five on the crawler, three on the designer:
+
+| mutation | caught by |
+| --- | --- |
+| the invented-404 page guard removed (the defect) | the invented-address test |
+| the guard drops every 404 (deletes real dead links) | the dead-link test |
+| the guard ignores the status (drops live derived records) | the API-surface test |
+| the document filter removed | the page-list test |
+| the filter returns `null` (loses the derivation) | the premise and API-surface tests |
+| the designer's document guard removed | 3 designer tests |
+| the designer guard applied to every page | 18 designer tests |
+| the designer's gap dropped (silent skip) | 1 designer test |
+
+**Evidence.** `apps/browser-worker/test/invented-page.test.ts` (7 tests) and four tests in
+`PageTestDesignerTests`. Control plane 2133 passed, from 2129. Golden discovery suite 15 of 15.
+All three small targets re-measured and all three still at 4 of 4: token-api, permits-legacy
+and clinic-spa. The API-only target was the one at risk, since two of its four pages were
+documents, and it holds.
+
+One scare worth recording, because the first reading of it was wrong. clinic-spa came back **3
+of 4** and the obvious conclusion was that the change had cost CS_D04. It had not: that run
+omitted `--destructive`, and the stored result from before the change is **also 3 of 4 with
+CS_D04 identical** — same `weakOnly` verdict, same mismatched evidence. Re-run in the
+configuration the measurement is documented for, clinic-spa is 4 of 4 and CS_D04 is found on a
+security finding (`A read-only account can perform a write — CWE-269`). The lesson is the
+cheap one: compare against the same configuration before concluding a change caused a drop.
+
+**One honest note on the designer guard.** With documents kept off the page list, no current
+worker sends one to the designer, so that branch is a backstop rather than the main defence.
+It is kept because `kind` is part of the ingest wire contract and the control plane is not
+version-locked to the worker — and because a response the crawler does not yet classify as a
+document, XML or CSV, could still arrive as a page. Its four tests exercise it synthetically
+and the comment says so rather than implying the path is hot.
+
+## 99. A check reported a product failure for a rule the product is meant to follow
+
+**Found in the same `verify-product` run as 97 and 98.** EXEC-013 asserted that a Playwright
+trace existed for EXEC-001's execution. EXEC-001 passes, and heavy artifacts stopped being kept
+for passing executions when artifact retention was bounded — so the check had been failing for
+a behaviour that is correct, and was doing it under a "medium" severity label in a certification
+report.
+
+A stale check is not a harmless one. It spends a reader's attention, and a report that cries
+wolf about its own correct behaviour teaches the reader to discount the rest of it.
+
+**The replacement is stronger than the check it replaces, which is the only reason to touch
+it.** Asserting the current behaviour alone would have been just as weak, in the other
+direction: a check that only looks at a pass having no trace is satisfied by a product that
+keeps no traces at all, and one that only looks at a failure having a trace is satisfied by a
+product that keeps traces for everything. The rule has two halves:
+
+> A trace and a video are kept for an execution that failed, was healed, timed out or errored.
+> They are not kept for a pass, which is evidenced by its step results and its final screenshot.
+
+so EXEC-013 now runs a journey that fails on a real assertion, and asserts all three parts: the
+failure has a trace over a kilobyte, the pass has none, and the pass still carries its
+screenshot and its step results. It asserts the premise first — that the failing run really
+failed and the passing run really passed — so a broken fixture cannot read as the rule being
+honoured.
+
+**Mutation.** Making `shouldRetainHeavyArtifacts` return true unconditionally — the 7.3GB
+regression that once filled the disk, took the database down twice and left 992 tests with no
+verdict — is caught: `passing run: 1 trace(s); the pass keeps screenshot, video, trace,
+consolelog, networklog`. The check it replaced would have passed under that same mutation,
+since a trace existing was all it ever asked.
+
+**Evidence.** Execution suite 18 passed, 0 failed, 2 not verified (Firefox and WebKit, which
+this container cannot install). EXEC-013 reports `failed run: 1 trace(s) 356204 byte(s);
+passing run: 0 trace(s)`.
