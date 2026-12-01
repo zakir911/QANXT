@@ -412,21 +412,34 @@ export async function checkSessionInvalidation(scanner, {
   };
 }
 
-export async function checkSessionLifetime(scanner, { baseUrl, credentials, maxSeconds = 86_400, testId = 'SECA-TTL' }) {
-  const result = await scanner.request({
-    url: at(baseUrl, `/api/session`), method: 'POST', risk: SECURITY_RISK.STATE_CHANGING,
-    headers: { 'content-type': 'application/json' },
-    body: { username: credentials.username, password: credentials.password ?? 'lab-password' },
-    as: credentials.username, testId: `${testId}:signin`, note: 'reading the declared session lifetime'
-  });
-  if (!result.allowed) return { skipped: true, decision: result.decision, findings: [] };
-  if (result.status !== 200) {
-    return { skipped: false, findings: [], inconclusive: true, reason: `Sign-in failed (${result.status}).` };
+export async function checkSessionLifetime(scanner, { baseUrl, credentials, maxSeconds = 86_400, signInPath, tokenPages = [], testId = 'SECA-TTL' }) {
+  // Signs in the way the application signs in, rather than assuming `POST /api/session`.
+  //
+  // That assumption is why this check never ran. It posted JSON to one hard-coded address and
+  // reported `Sign-in failed (404)` on every application that signs in through a form — which
+  // is most of them, and which reads as the application's fault rather than the check's. The
+  // engine already knows how to sign in: a form, HTTP Basic, or any of the usual token
+  // endpoints, established rather than guessed.
+  //
+  // Third time this exact shape has cost a check. The lockout probe's positive control was
+  // never given a password, so it never ran and a heuristic read every correctly-behaving
+  // sign-in as an endpoint that was not listening. The sign-out check read its witness from
+  // `/` which answers 302 with an empty body to a signed-in caller. Both were the same
+  // mistake: a check performing its own sign-in by convention instead of asking the engine.
+  const session = await scanner.signIn(
+    baseUrl, credentials.username, credentials.password ?? 'lab-password',
+    { ...(signInPath ? { signInPath } : {}), tokenPages });
+
+  if (!session || !isSignedIn(session)) {
+    return { skipped: false, findings: [], inconclusive: true,
+             reason: `Could not sign in as ${credentials.username}, so no session lifetime could `
+               + 'be read. Reported as not measured rather than as acceptable.' };
   }
 
+  const result = { responseBody: session.body, setCookie: session.setCookie ?? [] };
+
   const body = result.responseBody ?? {};
-  const setCookie = result.headers?.getSetCookie?.() ?? [];
-  const maxAge = setCookie.map(c => /max-age=(\d+)/i.exec(c)?.[1]).find(Boolean);
+  const maxAge = result.setCookie.map(c => /max-age=(\d+)/i.exec(c)?.[1]).find(Boolean);
   const declared = Number(body.expiresInSeconds ?? body.expires_in ?? maxAge ?? NaN);
 
   if (!Number.isFinite(declared)) {
@@ -443,7 +456,7 @@ export async function checkSessionLifetime(scanner, { baseUrl, credentials, maxS
     findings: [{
       category: 'ExcessiveSessionLifetime',
       title: `The application states a session lifetime of ${Math.round(declared / 86_400)} day(s)`,
-      endpoint: '/api/session', httpMethod: 'POST', observedAsRole: credentials.username,
+      endpoint: 'the sign-in', httpMethod: 'POST', observedAsRole: credentials.username,
       description: `The sign-in response states a lifetime of ${declared} seconds, above the `
         + `${maxSeconds}-second threshold this scan was configured with. This is what the application `
         + 'declared, not an expiry that was waited out and witnessed.',

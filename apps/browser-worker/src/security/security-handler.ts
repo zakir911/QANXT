@@ -840,7 +840,9 @@ export const RUNNERS: Record<string, CheckRunner> = {
     const a = owner(context);
     if (!a) return inconclusive('Credentials are needed to read the declared session lifetime.');
     return auth.checkSessionLifetime(scanner, {
-      baseUrl: context.baseUrl, credentials: { username: a.username, password: a.password }
+      baseUrl: context.baseUrl, credentials: { username: a.username, password: a.password },
+      // The same pages the sign-in uses to find an anti-forgery token, for the same reason.
+      tokenPages: context.authenticatedAddresses
     });
   },
   'auth.reset-reuse': async (scanner, target, context) => {

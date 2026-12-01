@@ -21,6 +21,23 @@ public static class AiSchemaCatalog
     public const string JourneyRisk = "journey_risk";
     public const string QualityInsight = "quality_insight";
 
+    /// <summary>Every schema this platform asks for, so the set can be asserted over.
+    ///
+    /// It exists because of what the local provider promises. QA NXT is fully functional with
+    /// no model provider configured: the built-in rules engine answers every one of these
+    /// deterministically, and that is the product rather than a fallback. But the promise was
+    /// held by five separate tests and a switch whose default throws, so adding a sixth schema
+    /// without a local rule would leave one feature dead — raising "configure a model provider
+    /// to use this feature" at the moment a user reached it, in a product that does not
+    /// require one.
+    ///
+    /// Add a schema here and the test that walks this list fails until the rules engine can
+    /// answer it.</summary>
+    public static readonly string[] All =
+    [
+        TestPlan, FailureAnalysis, DefectProposal, JourneyRisk, QualityInsight
+    ];
+
     private const string LocatorSchema = """
     {
       "type": "object",

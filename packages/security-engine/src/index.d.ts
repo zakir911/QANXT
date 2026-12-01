@@ -239,7 +239,11 @@ export class SecurityScanner {
   signIn(
     baseUrl: string, username: string, password?: string,
     options?: { signInPath?: string; tokenPages?: string[] }
-  ): Promise<{ cookie: string | null; body: unknown; csrf: string | null } | null>;
+  ): Promise<{
+    cookie: string | null; body: unknown; csrf: string | null;
+    /** Every Set-Cookie line whole, attributes included: a declared lifetime lives there. */
+    setCookie?: string[];
+  } | null>;
   summary(): ScannerSummary;
 }
 

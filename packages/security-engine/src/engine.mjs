@@ -577,6 +577,9 @@ export class SecurityScanner {
         return {
           ...credential,
           body: submitted.responseBody,
+          // The raw Set-Cookie strings, because `credentialFrom` keeps only the name=value
+          // pair and a declared session lifetime lives in the attributes after it.
+          setCookie: setCookieStringsFrom(submitted),
           csrf: await this.antiForgeryTokenFor(
             baseUrl, credential, submitted, path, options.tokenPages ?? [])
         };
@@ -597,6 +600,7 @@ export class SecurityScanner {
       const credential = credentialFrom(result);
       if (credential) {
         return { ...credential, body: result.responseBody,
+                 setCookie: setCookieStringsFrom(result),
                  csrf: readCsrf(result.responseBody) };
       }
     }
@@ -723,6 +727,16 @@ export const dedupe = (values) => [...new Set(values)];
 
 const firstCookie = (headers) =>
   (headers?.getSetCookie?.() ?? [])[0]?.split(';')[0] ?? null;
+
+/** Every Set-Cookie line a response carried, whole, attributes included. */
+export function setCookieStringsFrom(response) {
+  const fromHeaders = response?.headers?.getSetCookie?.();
+  if (Array.isArray(fromHeaders) && fromHeaders.length > 0) return fromHeaders;
+  const raw = response?.responseHeaders?.['set-cookie'];
+  if (Array.isArray(raw)) return raw;
+  if (typeof raw === 'string' && raw !== '') return [raw];
+  return [];
+}
 
 /** The same names the form extractor uses to decide a hidden field is an anti-forgery token. */
 const CSRF_FIELD_NAME = /csrf|xsrf|_token|authenticity|requestverification|anti.?forgery/i;
