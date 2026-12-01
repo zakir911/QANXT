@@ -100,34 +100,42 @@ asserted a trace existed for an execution that passes, which stopped being true 
 retention was bounded. Its replacement asserts both halves of the rule and is caught by the
 regression that keeps traces for everything. Defect 99.
 
-**There is now a detection rate against an application the product was not built around: 9 of
+**There is now a detection rate against an application the product was not built around: 10 of
 11.** `SECN-003` abstained because every flaw in the security lab was written beside the check
 that finds it, so `test-lab/registry-records` was built the other way: eleven defects chosen by
 walking the OWASP Top 10 2021 categories, written into `target.json` before a line of the
 application, then implemented to contain exactly those. The lab's own figure is 34 of 34. This
 is the first number that is not that, and `verification/blind-target-detection-rate.md` has it
-with a cause for every miss.
+with a cause for every miss. All ten security defects are found; the eleventh needs a stated
+business rule, which the ground truth says.
 
-It began at 5 of 11, and the six misses are the most useful part of the exercise: **four were
-real product gaps and three were errors in my own ground truth**, the sets overlapping on one
-defect that was both. Every one of the three errors made the product look worse than it is.
-The gaps: no check for a predictable reset token at all; **two checks that existed but were
-only ever asked of the JSON surface**, so a reset token printed on a page and a stack trace on
-a page route were both invisible to them (defect 106); and the mass-assignment check, which ran
-and found nothing because it sent no anti-forgery token, read the 403 as the field not being
-applied, and published "7 privileged field(s) offered; none was applied" against an endpoint
-that merges the whole request body into the record (defect 107 — and the token was missing from
-every state-changing check, not just that one). The errors: national insurance numbers with a
-prefix letter that is never issued, which a correct check must ignore; and two defects each
-naming routes they do not live on. Of the two that remain, UR_D02 is architectural (discovery
-maps as one identity, so a registrar-only screen and the endpoint behind it are never reached —
-the same gap that misses freight's FP_D11) and UR_D11 is by design (it needs a
-`business-rules.txt`, which the ground truth states).
+It began at 5 of 11, and the six misses are the most useful part of the exercise: **five were
+real product gaps and three were errors in my own ground truth**, two defects being in both
+sets. Every one of the three errors made the product look worse than it is. The gaps: no check
+for a predictable reset token at all; **two checks that existed but were only ever asked of the
+JSON surface** (defect 106); the mass-assignment check, which ran and found nothing because it
+sent no anti-forgery token and read the 403 as the field not being applied (defect 107, and the
+token was missing from every state-changing check); and UR_D02, which took three fixes in
+series and is the one worth reading twice.
+
+**UR_D02 — three fixes, each exposing the next.** Discovery mapped as one identity, so a
+registrar-only screen was never seen: not refused, not greyed out, absent from the lecturer's
+navigation. Mapping as more accounts then found the two *students* first, because the bound
+took the first on the list rather than one per role, and two students see an identical menu —
+the bound was doing its job, the choice was not. And once the registrar's screen was mapped,
+`authz.vertical` still could not use it: it compared *reads* where a privileged function is a
+write, and judged whether a route was restricted from the words in its path. `/grades/override`
+reads as ordinary by name, correctly, because widening that list once produced seven false
+positives on freight. The check's own comment had already named the right evidence — *a control
+the privileged user is shown and the lesser user is not is the application declaring the route
+restricted* — and discovery now supplies exactly that. The finding states the whole chain: the
+screen is refused to the lecturer (403) and shown to the registrar (200), and the endpoint
+behind it answered 200 to the lecturer sending that screen's own form.
 
 It is still not a blind test and must never be quoted as one. I have read these checks and fixed
 several; `test-lab/registry-records/METHOD.md` states what that does and does not leave intact.
 
-The headline moved **5 → 3 → 5 → 6 → 8 → 9**, and once to **0**, which is the part worth
+The headline moved **5 → 3 → 5 → 6 → 8 → 9 → 10**, and once to **0**, which is the part worth
 remembering. The join that scores detections was wrong in three ways — two inflating it, one
 deflating it (defects 104 and 105). And two new findings carried `severity: 'High'` where the
 worker's reporter requires a `severityFactors` object: the scan threw in `toReport`, the job
@@ -136,6 +144,15 @@ logic, while every unit test stayed green because a stub scanner never runs the 
 contract is now asserted with its required fields derived from the reporter's own source. The
 rule that earns: **check each credit against the finding behind it before quoting a detection
 count.**
+
+**Discovery maps the application as more than one account.** A crawl holds one identity and what
+an application shows depends on who is asking. After the main walk it signs in as the other
+accounts configured, in a browser context of its own each time — evidence attributed to the
+wrong account is worse than no evidence — re-reads the pages already mapped, and follows
+whatever they offer that nothing else reached. Screens found this way carry the account that
+reached them. Bounded in three directions, and which accounts, when more are configured than the
+bound allows, is decided by **role** rather than position. The primary crawl stays the authority
+on the page model, so a run with no extra accounts maps what it mapped before.
 
 **The product has no dependency on a model provider, and that is now enforced rather than
 hoped for.** The worker and the security engine contain no model call of any kind; the control

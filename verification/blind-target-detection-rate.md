@@ -1,6 +1,6 @@
 # Detection rate against an application the product was not built around
 
-**9 of 11 planted defects detected on evidence** (9 of the 10 security defects; the eleventh is
+**10 of 11 planted defects detected on evidence** (all 10 security defects; the eleventh is
 a calculation error that needs a stated business rule). Measured 2026-12-01 against
 `test-lab/registry-records`, 13 pages, 9 forms, 553 designed tests, 682 scan requests, 25 of 29
 checks executed. The four that did not execute each state why, and three of those reasons are
@@ -8,7 +8,7 @@ honest: no read-only identity is declared, a reset token correctly absent from t
 cannot be tested for reuse, and both roles reach `/grades` so nothing says it was meant to be
 restricted. The fourth was a bug in the check and is fixed — defect 109.
 
-It began at 5 of 11 and reached 9 by fixing what the misses pointed at. Three were real gaps in
+It began at 5 of 11 and reached 10 by fixing what the misses pointed at. Three were real gaps in
 the product, three were faults in the measurement, and three were errors in this target's own
 ground truth — mine, every one of them making the product look worse than it is. The sequence
 is below, because the arithmetic matters less than which category each miss turned out to be in.
@@ -32,7 +32,7 @@ length. The honest claim is narrow: these defects came from an external taxonomy
 from the product's check list, chosen by someone who has seen the check list. A real detection
 rate needs an application this product's authors did not write.
 
-## The nine it found
+## The ten it found
 
 Each credit was checked against the finding behind it: every one matched on route *and*
 wording, carrying the CWE its ground truth demands on a route that ground truth names.
@@ -40,6 +40,7 @@ wording, carrying the CWE its ground truth demands on a route that ground truth 
 | defect | weakness | where | evidence |
 | --- | --- | --- | --- |
 | UR_D01 | CWE-639 object-level authorization | `/api/students/{id}` | student ahmed can read a resource owned by lecturer chen |
+| UR_D02 | CWE-285 function-level authorization | `/api/grades/override` | the screen is refused to a lecturer and the endpoint accepts one |
 | UR_D03 | CWE-79 reflected XSS | `/students` | `'q'` is reflected into HTML without encoding |
 | UR_D04 | CWE-915 mass assignment | `/api/students/{id}` | a caller sets `role` on their own record and it comes back applied |
 | UR_D05 | CWE-340 predictable token | `/account/reset` | password-reset references are issued in sequence |
@@ -56,14 +57,7 @@ sent a `PATCH` with no anti-forgery token, read the 403 as the field not being a
 published *"7 privileged field(s) offered; none was applied"* — a sentence a reader takes for a
 clean result, against an endpoint that merges the whole request body into the record. Defect 107.
 
-## The two that remain, each with a cause
-
-**UR_D02 — the override endpoint accepts a lecturer. The architectural one.**
-The screen is registrar-only and correct; the endpoint behind it is not. Discovery crawls as a
-single identity, a lecturer, so nothing links to the registrar-only screen and nothing reaches
-the endpoint. The same gap misses freight's FP_D11. Until discovery maps as more than one
-identity, every role-gated screen and everything behind it is invisible — and a privilege
-escalation is precisely the defect that lives there.
+## The one that remains
 
 **UR_D11 — the grade point average counts withdrawn enrolments. By design.**
 No `business-rules.txt` is present, which is the honest default, and the ground truth says so in
@@ -115,12 +109,21 @@ Eleven defects, and the first run found five. The other six resolved like this:
 | --- | --- |
 | real product gaps, now fixed | **3** — D05 needed a predictability check that did not exist; D06 and D08 existed and were asked only of the JSON surface |
 | my ground truth was wrong | **3** — D10's prefix letter is never issued so a correct check had to ignore it; D01 named two of three routes; D06 named two routes the defect is not on |
-| architectural, not yet fixed | **1** — D02 needs discovery to map as more than one identity |
 | by design | **1** — D11 needs a stated business rule |
 
-That the same six misses contained four product gaps and three errors of mine — the two sets
-overlapping on D06, whose ground truth was wrong *and* whose check only read JSON — is the most
-useful thing on this page. A miss is not evidence of a product fault until somebody reads the
+That the same six misses contained five product gaps and three errors of mine — two defects
+being in both sets — is the most useful thing on this page.
+
+D02 is the one worth reading twice, because it took three separate fixes and each exposed the
+next. Discovery mapped as one identity, so the registrar-only screen was never seen. Mapping as
+more accounts found the two students first, because the bound took the first on the list rather
+than one per role, and two students see an identical menu. And once the registrar's screen was
+mapped, the privilege check still could not use it: it compared *reads*, and judged whether a
+route was restricted from the words in its path — a route named `/grades/override` reads as
+ordinary, correctly, because widening that word list once produced seven false positives on
+another target. The check's own comment had named the right evidence years before anything
+could supply it: a control shown to one role and refused to another is the application
+declaring the function restricted. Discovery now supplies exactly that. A miss is not evidence of a product fault until somebody reads the
 finding behind it, and on this target half of them were not.
 
 One regression along the way, worth recording because it was invisible to every test: two new

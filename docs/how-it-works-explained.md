@@ -511,10 +511,10 @@ So the fifth was built backwards. Eleven bugs were chosen by walking an industry
 the ten most common categories of web security flaw, written down **before a single line
 of the application existed**, and only then implemented.
 
-**It finds 9 of those 11.**
+**It finds 10 of those 11.**
 
-The two it misses are both named, with reasons: one needs a business rules file, which is
-section 8 working exactly as described, and one needs a capability still being finished.
+All ten of the security flaws are found. The one it misses is named, with its reason: it needs
+a business rules file, which is section 8 working exactly as described.
 
 For honest comparison: against the test lab whose flaws were written alongside the checks,
 the score is 34 of 34. The gap between those two numbers is the single most useful fact in
@@ -522,12 +522,12 @@ this document.
 
 ### The score went down before it went up
 
-It started at 5 of 11. Getting to 9 meant fixing six misses, and those six split in a way
+It started at 5 of 11. Getting to 10 meant fixing six misses, and those six split in a way
 worth knowing:
 
 ```mermaid
 flowchart TD
-    A["6 missed bugs"] --> B["4 were real gaps<br/>in the product"]
+    A["6 missed bugs"] --> B["5 were real gaps<br/>in the product"]
     A --> C["3 were mistakes in<br/>the test itself"]
     B --> D["Fixed"]
     C --> E["All three made the<br/>product look <i>worse</i><br/>than it was"]
@@ -537,14 +537,21 @@ flowchart TD
     style C fill:#1a4d8b,color:#fff
 ```
 
-Two overlap, which is why the numbers add to more than six.
+Two bugs are in both groups, which is why the numbers add to more than six.
+
+The most stubborn one took three fixes in a row, each revealing the next. The tool explored as
+only one kind of user, so a manager-only screen was invisible. Teaching it to explore as several
+users made it pick two accounts of the *same* kind, who of course saw the same menu. And once it
+finally saw the manager's screen, the check that should have used it was still asking the wrong
+question: whether two people could *look* at a page, when the flaw was about what one of them
+could *do*.
 
 Half the misses were faults in the measuring, not the thing being measured. That is the
 lesson the product's own rule now encodes: **check each individual result against the
 evidence behind it before quoting a total.**
 
-Along the way the headline figure moved 5, then 3, then 5, then 6, then 8, then 9 — and
-once, briefly, to **zero**, when a code change made every single check crash while every
+Along the way the headline figure moved 5, then 3, then 5, then 6, then 8, then 9, then 10 —
+and once, briefly, to **zero**, when a code change made every single check crash while every
 automated test stayed green. Each of those swings was a fault found in the measuring
 apparatus. All of them are written up, with the arithmetic, in the project's records.
 
@@ -557,7 +564,7 @@ apparatus. All of them are written up, with the arithmetic, in the project's rec
   the test notices. A test that passes whether or not the code works is worse than no test,
   and this product has found several of its own.
 
-**110 defects in the product itself** have been found this way and written up, each with
+**112 defects in the product itself** have been found this way and written up, each with
 the evidence that established it. Some of them were embarrassing. They are all published.
 
 ---

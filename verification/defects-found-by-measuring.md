@@ -4555,3 +4555,83 @@ constants by reflection, so a constant left out of the list cannot hide.
 
 **Evidence.** 13 tests. Two mutations: a sixth schema with no local rule fails 2 of them, and a
 schema constant left out of `All` fails 1. Both caught.
+
+## 111. Discovery mapped the application as one identity, so role-gated screens did not exist
+
+**How it was found.** UR_D02 on the university registry: a grade-override endpoint offered in
+the interface to a registrar alone and accepting a lecturer. The ground truth named two routes
+and the run reported both as never reached.
+
+**Established by hand.** Signed in as the lecturer, `/grades/override` answers **403**. Signed
+in as the registrar, **200**. And the link to it appears in the registrar's navigation and not
+in the lecturer's: not greyed out, not refused — absent.
+
+That last fact is what makes this architectural rather than a reach problem. Re-visiting
+addresses the crawl was *denied* would find nothing, because nothing was denied: nothing was
+ever requested. The navigation is what differs, so the navigation is what has to be read again.
+
+**The fix, and the two faults behind it.** After the main crawl, discovery signs in as the
+other accounts configured and re-reads the pages already mapped, following whatever they offer
+that nothing else reached. A browser context per account, never shared. Bounded in three
+directions. The primary crawl stays the authority on the page model.
+
+Then the first run of it mapped the two **students** and never the registrar, and reported
+truthfully both times that it had found nothing new. The bound took the first accounts on the
+list; two students hold the same role and see the same menu. It now takes one account per
+distinct **role**, which is what makes a navigation differ. The bound was doing its job; the
+choice was not.
+
+**Evidence.** `1 screen(s) were reached as registrar dlamini and by no other account in this
+run: /grades/override`. 14 pages rather than 13, 10 forms rather than 9, 618 designed tests
+rather than 553, 29 scan targets rather than 27. 25 tests across the worker and the control
+plane, 7 mutations, all caught.
+
+## 112. The privilege check compared reads, and judged restriction by the words in a path
+
+**How it was found.** Immediately after 111. The registrar-only screen was mapped and the
+endpoint behind it was in the surface, and `authz.vertical` still reported nothing.
+
+**Two faults, both named in the check's own source.**
+
+It could only ever read. It asked whether two roles could `GET` a route — which answers the
+wrong question for an endpoint that *does* something, and a privileged function is a write. It
+was also only offered to authenticated collections taking no identifier, the read shape, so the
+one shape broken function-level authorization actually takes was never pointed at.
+
+And whether a route was *meant* to be restricted came from the route's own name. The function's
+notes already called that a convention rather than proof, and it cannot be widened: doing so
+once produced seven false positives on the freight platform, of the form `operations reaches
+/billing/payments, which names itself administrative` — about a page a finance team uses all
+day. `/grades/override` reads as ordinary, and correctly so.
+
+**The evidence it was missing was in its own comment:**
+
+> The stronger version of this check is the application's own interface: a control the
+> privileged user is shown and the lesser user is not is the application declaring the route
+> restricted.
+
+That screen is the form's own page, which the attack surface was discarding (`WitnessUrl:
+null`). It is now carried.
+
+**A write is judged in three observations, each able to stop the check honestly.** The
+privileged role opens the screen. The lesser role is refused it — which is the application
+declaring the function restricted. The lesser role sends the request that screen's own form
+submits, carrying its own anti-forgery token, because a body the endpoint rejects for its own
+reasons measures the body and not the permission. Only all three together are a finding, and
+then it is observed rather than inferred.
+
+**Evidence.** The finding states the chain: *"The application refuses /grades/override to
+lecturer chen (403) and shows it to registrar dlamini (200), so it declares this function
+restricted in its own interface. The endpoint behind it answered 200 to lecturer chen sending
+the request that screen's own form submits."* CWE-285, which is one of the three the ground
+truth accepts, on one of the two routes it names.
+
+The guard matters as much as the finding. On `/timetable/import` the same check abstained:
+*"/timetable is shown to lecturer chen as well as to registrar dlamini (200 and 200), so the
+application is not declaring this function restricted and a write reaching it is not an
+escalation."* That is the difference between this and the version it replaced.
+
+Registry detection 9 of 11 → **10 of 11**, all ten security defects found. 9 tests, 6
+mutations, all caught. One of the nine failures along the way was my own fixture rather than
+the check: `/api/grades/override` also ends with `/grades/override`, so the write was matching
+the screen's branch and the check looked wrong while behaving correctly.

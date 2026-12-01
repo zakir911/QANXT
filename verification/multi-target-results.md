@@ -837,9 +837,9 @@ that matters commercially. This one's eleven defects were chosen by walking the 
 | Tests designed and run | 553 |
 | Security checks executed | 25 of 29 |
 | Security requests | 682 |
-| **Planted defects detected on evidence** | **9 of 11** |
+| **Planted defects detected on evidence** | **10 of 11** |
 
-Nine of the ten security defects; the eleventh is a calculation error that needs a stated
+All ten security defects; the eleventh is a calculation error that needs a stated
 business rule, and no `business-rules.txt` is present, which the ground truth says. Against 34
 of 34 on the lab whose flaws were written beside its checks: that gap is the point of the
 exercise.
@@ -860,13 +860,13 @@ just that one.
 The errors: a national insurance prefix letter that is never issued, so a correct check had to
 ignore it, and two defects naming routes they do not live on.
 
-Of the two that remain, one is architectural — discovery maps as a single identity, so the
-registrar-only screen and the endpoint behind it are never reached, the same gap that misses
-freight's FP_D11 — and one is by design.
+The one that remains is by design: it needs a `business-rules.txt`, which the ground truth
+states. Discovery now maps the application as more than one account, so a role-gated screen and
+the endpoint behind it are reached — the same gap that missed freight's FP_D11.
 
 Three cautions belong with the number. It is not a blind test — I have read these checks and
 fixed several — and `METHOD.md` says what that leaves intact. The headline moved
-5 → 3 → 5 → 6 → 8 → 9, and once to **0**, because two new findings carried `severity: 'High'`
+5 → 3 → 5 → 6 → 8 → 9 → 10, and once to **0**, because two new findings carried `severity: 'High'`
 where the reporter requires a `severityFactors` object: the scan threw, the job retried five
 times, and 29 of 29 checks did not execute with nothing wrong in any check's logic. And so the
 rule that earns: **check each credit against the finding behind it before quoting a detection
