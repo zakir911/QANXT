@@ -430,6 +430,13 @@ public static class SecurityAttackSurfaceBuilder
             checks.Add(SecurityChecks.AccountLockout);
             checks.Add(SecurityChecks.SessionInvalidation);
             checks.Add(SecurityChecks.SessionLifetime);
+            // The reset checks were offered to authentication-ish *endpoints* and not to
+            // authentication-ish pages, which is the wrong half: a reset flow reached from a
+            // "Forgotten your password?" link is a page with a form far more often than it is
+            // a JSON endpoint. On a registry whose reset lives at `POST /account/reset`,
+            // neither reset check was ever assigned to it.
+            checks.Add(SecurityChecks.ResetTokenReuse);
+            checks.Add(SecurityChecks.ResetTokenPredictable);
             reasons.Add("it looks like authentication");
         }
         if (page.RequiresAuthentication)
@@ -625,6 +632,7 @@ public static class SecurityAttackSurfaceBuilder
             checks.Add(SecurityChecks.SessionInvalidation);
             checks.Add(SecurityChecks.SessionLifetime);
             checks.Add(SecurityChecks.ResetTokenReuse);
+            checks.Add(SecurityChecks.ResetTokenPredictable);
             reasons.Add("it looks like authentication");
         }
 

@@ -282,6 +282,57 @@ export class SecurityScanner {
   }
 
   /**
+   * The application's own password-reset request form.
+   *
+   * Found rather than guessed, for the same reason the sign-out is: `/api/password-reset` is
+   * one convention and a registry's is `POST /account/reset`, reached from a "Forgotten your
+   * password?" link on the sign-in page. Guessing meant the reset flow — one of the few places
+   * an unauthenticated stranger can make an application do something — went unexamined.
+   *
+   * The sign-in page is where the link lives on almost every application, so that is where
+   * this looks, then the conventional addresses as a fallback. A form qualifies when its words
+   * say reset or forgot and it takes one identity-shaped field and no password: a form with a
+   * password field is a sign-in or a change-password, not a request for a reference.
+   */
+  async findPasswordResetForm(baseUrl, username) {
+    const pages = [];
+    const signIn = await this.findSignInForm(baseUrl);
+    if (signIn !== null) {
+      const page = await this.request({
+        url: at(baseUrl, `${signIn.page}`), method: 'GET', risk: SECURITY_RISK.PASSIVE,
+        as: 'unauthenticated', testId: 'reset-form-discovery',
+        note: 'looking for the link to the application\'s own password-reset flow'
+      });
+      if (page.allowed && typeof page.responseText === 'string') {
+        for (const match of page.responseText.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi)) {
+          const attributes = attributesOf(match[1] ?? '');
+          const href = attributes.href ?? '';
+          if (href === '' || href.startsWith('#')) continue;
+          const words = `${href} ${(match[2] ?? '').replace(/<[^>]*>/g, ' ')}`;
+          if (!/\b(reset|forgot|forgotten|recover)/i.test(words)) continue;
+          try { pages.push(new URL(href, at(baseUrl, `${signIn.page}`)).toString()); } catch { /* not an address */ }
+        }
+      }
+    }
+
+    for (const conventional of ['/account/reset', '/password-reset', '/forgot-password', '/api/password-reset']) {
+      pages.push(at(baseUrl, `${conventional}`));
+    }
+
+    for (const url of dedupe(pages)) {
+      const page = await this.request({
+        url, method: 'GET', risk: SECURITY_RISK.PASSIVE, as: 'unauthenticated',
+        testId: 'reset-form-discovery', note: 'reading a candidate password-reset page'
+      });
+      if (!page.allowed || page.status >= 400 || typeof page.responseText !== 'string') continue;
+
+      const form = readPasswordResetForm(page.responseText, url, username);
+      if (form !== null) return form;
+    }
+    return null;
+  }
+
+  /**
    * The application's own sign-out, found the way its sign-in form is found.
    *
    * `checkSessionInvalidation` used to assume `DELETE /api/session`, which is one convention
@@ -718,6 +769,52 @@ const readCsrf = (body) => {
  * means the check signs something else out, or worse, acts on an unrelated address.
  */
 const SIGN_OUT_WORDS = /\b(sign\s*out|signout|log\s*out|logout|sign\s*off|signoff)\b/i;
+
+/**
+ * A password-reset request form on a page, filled for one account.
+ *
+ * Qualifies on three things together: the words say reset or forgot, there is one
+ * identity-shaped field, and there is no password field. The last is what separates a request
+ * for a reference from a sign-in and from a change-password form, both of which sit on pages
+ * whose words say the same thing.
+ */
+export function readPasswordResetForm(html, pageUrl, username) {
+  const resolve = href => {
+    try { return new URL(href, pageUrl).toString(); } catch { return null; }
+  };
+
+  for (const match of html.matchAll(/<form\b([^>]*)>([\s\S]*?)<\/form>/gi)) {
+    const attributes = attributesOf(match[1] ?? '');
+    const inner = match[2] ?? '';
+
+    const controls = [...inner.matchAll(/<input\b([^>]*)>/gi)]
+      .map(input => attributesOf(input[1] ?? ''))
+      .filter(control => control.name);
+
+    if (controls.some(c => (c.type ?? '').toLowerCase() === 'password')) continue;
+
+    const words = `${attributes.action ?? ''} ${inner.replace(/<[^>]*>/g, ' ')} ${pageUrl}`;
+    if (!/\b(reset|forgot|forgotten|recover)/i.test(words)) continue;
+
+    const identity = controls.find(c =>
+      /^(username|user|email|login|identifier|userid|user_name|account)$/i.test(c.name))
+      ?? controls.find(c => !['hidden', 'checkbox', 'radio', 'submit', 'button'].includes((c.type ?? 'text').toLowerCase()));
+    if (identity === undefined) continue;
+
+    const fields = {};
+    for (const control of controls) {
+      const type = (control.type ?? 'text').toLowerCase();
+      if (['submit', 'button', 'image', 'reset'].includes(type)) continue;
+      fields[control.name] = control.value ?? '';
+    }
+    fields[identity.name] = username;
+
+    const url = resolve(attributes.action || pageUrl);
+    if (url === null) continue;
+    return { url, method: (attributes.method ?? 'POST').toUpperCase(), fields };
+  }
+  return null;
+}
 
 export function readSignOut(html, pageUrl) {
   const resolve = href => {

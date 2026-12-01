@@ -809,6 +809,15 @@ export const RUNNERS: Record<string, CheckRunner> = {
       knownUser: a.username, knownPassword: a.password
     });
   },
+  'auth.reset-predictable': async (scanner, _target, context) => {
+    const a = owner(context);
+    if (!a) return inconclusive('A known account is needed to request a reset.');
+    // No address is passed: the check finds the application's own reset form, because
+    // `/api/password-reset` is one convention and guessing it left the flow unexamined.
+    return auth.checkResetTokenPredictable(scanner, {
+      baseUrl: context.baseUrl, knownUser: a.username
+    });
+  },
   'auth.session-logout': async (scanner, _target, context) => {
     const a = owner(context);
     if (!a) return inconclusive('Credentials are needed to observe what sign-out does.');

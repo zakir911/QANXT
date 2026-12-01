@@ -435,6 +435,171 @@ export async function checkSessionLifetime(scanner, { baseUrl, credentials, maxS
 }
 
 /** A password-reset token accepted more than once. */
+/**
+ * Whether a password-reset reference can be guessed from one you were given.
+ *
+ * A different question from reuse, and the one a counter fails. Reuse asks whether a reference
+ * survives being spent, and single-use enforcement answers it; this asks whether the next one
+ * is predictable, which no amount of single-use enforcement helps with. An attacker who
+ * requests a reset for their own account and receives `reset-4` knows that somebody else holds
+ * `reset-3` and that `reset-5` is next.
+ *
+ * Measured on a registry issuing `reset-4`, `reset-5`, `reset-6`: `auth.reset-reuse` correctly
+ * reported that it could not test reuse, because the reference is printed on the page rather
+ * than returned as JSON, and nothing asked the predictability question at all.
+ *
+ * ## How the reference is found without being told where it is
+ *
+ * Three resets are requested and the responses compared. A reference is the thing that differs
+ * between them: every other token in the page — field names, asset paths, the anti-forgery
+ * token where one is reissued — is either identical across the three or is itself varying, and
+ * a varying anti-forgery token is exactly what this check must not mistake for a weak one. So
+ * candidates are grouped into families that share a prefix, and a family is only judged when
+ * all three of its members parse as a prefix plus a number.
+ *
+ * That makes the check narrow on purpose: it reports a counter and says nothing about a token
+ * that merely looks short. A random 8-character reference is weak and this will not call it
+ * so, which is a gap named rather than a claim made.
+ */
+const TOKENISH = /[A-Za-z0-9][A-Za-z0-9_-]{2,127}/g;
+const PREFIX_AND_NUMBER = /^(.*?)(\d+)$/;
+
+/** Every token-shaped substring of a response, from its body however the body arrived. */
+export function tokensIn(result) {
+  const body = typeof result?.responseText === 'string'
+    ? result.responseText
+    : typeof result?.responseBody === 'string'
+      ? result.responseBody
+      : JSON.stringify(result?.responseBody ?? '');
+  return new Set(body.match(TOKENISH) ?? []);
+}
+
+/**
+ * A family of references that counts.
+ *
+ * Returns the prefix and the numbers where every observation parses as the same prefix
+ * followed by a number and the numbers advance; null otherwise. Equal numbers are not a
+ * sequence — that is one reference seen three times, which means the application reissues
+ * rather than counts.
+ */
+export function countingFamily(candidates) {
+  if (candidates.length < 3) return null;
+
+  const parsed = candidates.map(value => PREFIX_AND_NUMBER.exec(value));
+  if (parsed.some(match => match === null)) return null;
+
+  const prefix = parsed[0][1];
+  if (parsed.some(match => match[1] !== prefix)) return null;
+
+  const numbers = parsed.map(match => Number(match[2]));
+  if (numbers.some(n => !Number.isFinite(n))) return null;
+
+  const strictlyRising = numbers.every((n, i) => i === 0 || n > numbers[i - 1]);
+  if (!strictlyRising) return null;
+
+  // A counter advances by a small, regular amount. A timestamp also rises, and rises by
+  // thousands, so a large jump is not called a counter here.
+  const steps = numbers.slice(1).map((n, i) => n - numbers[i]);
+  if (steps.some(step => step > 16)) return null;
+
+  return { prefix, numbers, steps };
+}
+
+export async function checkResetTokenPredictable(scanner, {
+  baseUrl, requestPath = null, knownUser, attempts = 3, testId = 'SECA-RESET-PREDICT'
+}) {
+  if (!knownUser) {
+    return { skipped: false, findings: [], inconclusive: true,
+             reason: 'A known account is needed to request a reset.' };
+  }
+
+  // The application's own reset form, rather than a guessed address. `/api/password-reset` is
+  // one convention; a registry's is `POST /account/reset` reached from a link on the sign-in
+  // page, and guessing meant the whole flow went unexamined.
+  const form = requestPath !== null
+    ? { url: at(baseUrl, `${requestPath}`), method: 'POST', fields: { username: knownUser } }
+    : await scanner.findPasswordResetForm(baseUrl, knownUser);
+
+  if (form === null) {
+    return { skipped: false, findings: [], inconclusive: true,
+             reason: 'No password-reset form was found, so no reference could be requested. '
+               + 'Probing a conventional address instead would report on whatever is there.' };
+  }
+
+  const observed = [];
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    const result = await scanner.request({
+      url: form.url, method: form.method, risk: SECURITY_RISK.STATE_CHANGING,
+      headers: form.headers ?? { 'content-type': 'application/x-www-form-urlencoded' },
+      body: form.body ?? new URLSearchParams(form.fields).toString(),
+      as: 'unauthenticated', testId: `${testId}:${attempt}`,
+      note: `requesting a reset reference, ${attempt} of ${attempts}, to compare them`
+    });
+    if (!result.allowed) return { skipped: true, decision: result.decision, findings: [] };
+    observed.push(result);
+  }
+
+  // What differs between the three. A reference is per-request; everything structural is not.
+  const sets = observed.map(tokensIn);
+  const varying = sets.map((set, index) =>
+    [...set].filter(token => sets.every((other, j) => j === index || !other.has(token))));
+
+  if (varying.some(list => list.length === 0)) {
+    return {
+      skipped: false, findings: [], inconclusive: true,
+      reason: `${attempts} reset requests produced no value that differed between them, so `
+        + 'either no reference is disclosed to the caller — which is correct behaviour — or it '
+        + 'is not in the response. Nothing can be concluded about predictability from that, and '
+        + 'it is not reported as a pass.'
+    };
+  }
+
+  // Group across the responses by prefix, then judge each family.
+  const families = new Map();
+  for (const list of varying) {
+    for (const token of list) {
+      const match = PREFIX_AND_NUMBER.exec(token);
+      const key = match === null ? `\u0000${token}` : match[1];
+      if (!families.has(key)) families.set(key, []);
+      families.get(key).push(token);
+    }
+  }
+
+  for (const [, candidates] of families) {
+    const family = countingFamily(candidates.slice(0, attempts));
+    if (family === null) continue;
+
+    return {
+      skipped: false,
+      findings: [{
+        category: 'PredictableResetToken',
+        title: 'Password-reset references are issued in sequence',
+        endpoint: form.url, httpMethod: form.method, parameter: 'token',
+        observedAsRole: 'unauthenticated',
+        description: `${attempts} reset requests for one account returned `
+          + `${family.numbers.map(n => `${family.prefix}${n}`).join(', ')} — the same prefix with a `
+          + `number advancing by ${[...new Set(family.steps)].join(' and ')}. A reference obtained `
+          + 'for one account therefore names the references issued to others.',
+        impact: 'Anyone who can request a reset for an account they control learns the references '
+          + 'issued around it, and can take over an account by guessing one. Single-use '
+          + 'enforcement does not help: each guessed reference is still unspent.',
+        remediation: 'Issue the reference from a cryptographically secure random source with at '
+          + 'least 128 bits of entropy, and bind it to the account and a short expiry.',
+        severity: 'High',
+        cwe: 'CWE-340', cweConfidence: 'confirmed',
+        owasp: 'A02:2021',
+        exchanges: observed.map(() => form.url)
+      }]
+    };
+  }
+
+  return {
+    skipped: false, findings: [], ok: true,
+    detail: `${attempts} reset references differed without forming a sequence; this check reports `
+      + 'a counter and does not assess the entropy of a reference that is not one'
+  };
+}
+
 export async function checkResetTokenReuse(scanner, { baseUrl, requestPath = '/api/password-reset', confirmPath = '/api/password-reset/confirm', knownUser, testId = 'SECA-RESET' }) {
   const issued = await scanner.request({
     url: at(baseUrl, `${requestPath}`), method: 'POST', risk: SECURITY_RISK.STATE_CHANGING,

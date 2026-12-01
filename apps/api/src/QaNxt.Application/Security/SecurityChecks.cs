@@ -30,6 +30,15 @@ public static class SecurityChecks
     public const string SessionLifetime = "auth.session-lifetime";
     public const string ResetTokenReuse = "auth.reset-reuse";
 
+    /// <summary>Whether a password-reset reference can be guessed from one you were given.
+    ///
+    /// A different question from reuse, and the one a counter fails. Reuse asks whether a
+    /// reference survives being spent; this asks whether the next one is predictable, which
+    /// no amount of single-use enforcement helps with. Measured on a registry issuing
+    /// reset-4, reset-5, reset-6: reuse was correctly reported as not testable and the
+    /// sequential references went unexamined.</summary>
+    public const string ResetTokenPredictable = "auth.reset-predictable";
+
     // API behaviour
     public const string MassAssignment = "api.mass-assignment";
     public const string InputValidation = "api.input-validation";
@@ -77,6 +86,7 @@ public static class SecurityChecks
     {
         Bola, VerticalEscalation, ReadOnlyWrite, MissingAuthorization, TokenVerification,
         UserEnumeration, AccountLockout, SessionInvalidation, SessionLifetime, ResetTokenReuse,
+        ResetTokenPredictable,
         MassAssignment, InputValidation, UnsafeMethod, RateLimit, ExcessiveData, ErrorDisclosure,
         ReflectedXss, StoredXss, DomXss,
         SqlInjection, NoSqlInjection, CommandInjection, TemplateInjection,
