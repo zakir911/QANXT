@@ -1,16 +1,16 @@
 {
-  "ranAt": "2026-12-01T05:54:48.016Z",
+  "ranAt": "2026-12-01T09:43:17.710Z",
   "results": [
     {
       "key": "registry-records",
       "name": "Pellworth University Registry",
       "technology": "Node HTTP server, server-rendered Handlebars-style templates with a session cookie and anti-forgery tokens on most forms, plus a JSON API the pages call for grade edits — a hybrid shape rather than a pure SPA or a pure page application",
       "domain": "university student records: enrolment, grades, transcripts",
-      "ranAt": "2026-12-01T05:23:21.044Z",
+      "ranAt": "2026-12-01T09:12:23.890Z",
       "planted": 11,
       "stages": {
         "application": {
-          "id": "a93f634a-ca26-45ea-8c4b-6c2e312f6008",
+          "id": "63484513-8a0e-423e-a8aa-32839099efe8",
           "authStrategy": "formLogin",
           "budget": 300,
           "maxPages": 50
@@ -22,12 +22,12 @@
           "endpoints": 10,
           "byKind": {
             "link": 73,
+            "button": 9,
             "textInput": 11,
             "unknown": 43,
-            "button": 9,
             "form": 9,
-            "heading": 16,
             "navigation": 12,
+            "heading": 16,
             "passwordInput": 1,
             "table": 8,
             "select": 2,
@@ -60,55 +60,55 @@
           "count": 9,
           "list": [
             {
-              "id": "c8cbc73d-3ed9-4ebf-ad6c-350569055af7",
+              "id": "ebe316bd-e4d8-477e-8935-92dd84f42743",
               "route": "/account/reset",
               "name": "Reset your password",
               "fields": 1
             },
             {
-              "id": "778ed9ea-0047-4e4e-9d95-d4d1c75b3a59",
+              "id": "2a94558d-8a90-4aa5-a73a-be71b8bf36ce",
               "route": "/grades",
               "name": "Record a grade",
               "fields": 3
             },
             {
-              "id": "c8c4fbb8-612d-4c83-aa23-5d6c4f81db73",
+              "id": "1bb79c4f-1f95-49d7-811e-8d0d04c62a04",
               "route": "/sign-in",
               "name": "Registry sign-in",
               "fields": 2
             },
             {
-              "id": "aa499818-fbda-4e80-bfa2-4a5d8dfccace",
+              "id": "7567090a-25c8-4508-84c9-c9941eb41bf2",
               "route": "/students",
               "name": "Student register",
               "fields": 1
             },
             {
-              "id": "e40f5d6f-f707-4171-abee-39aae181cf5c",
+              "id": "5b1f54dc-43bb-42bf-ba3d-19d669bb5cc2",
               "route": "/students",
               "name": "Student register",
               "fields": 1
             },
             {
-              "id": "ee08fbe6-261f-4ae7-ace9-da103adf9235",
+              "id": "7740f7ed-3f97-467e-a1c5-d995d884046d",
               "route": "/students/stu-1001",
               "name": "Sara Ahmed",
               "fields": 2
             },
             {
-              "id": "d98961a3-de66-429a-937e-bbc77539bf79",
+              "id": "b07b4002-fbe1-4007-81a7-ed0de44ce9c0",
               "route": "/students/stu-1002",
               "name": "Tunde Bako",
               "fields": 2
             },
             {
-              "id": "ff2353f6-b3f1-4948-b3f7-cdad3bc25888",
+              "id": "e11e32bd-5c8f-4c0d-85e9-124700d728b2",
               "route": "/students/stu-1003",
               "name": "Priya Raghunathan",
               "fields": 2
             },
             {
-              "id": "643f9a7d-b7fd-4ed2-bd01-0c9441a4594a",
+              "id": "c3b343c8-5ec4-4b53-a6a5-1a8354d2b34e",
               "route": "/timetable",
               "name": "Timetable",
               "fields": 1
@@ -116,7 +116,7 @@
           ]
         },
         "design": {
-          "testSuiteId": "55b74022-f76a-49f3-bde1-f36d4e7ac7e7",
+          "testSuiteId": "dac2262f-22fa-460a-ab64-32aa33c2e597",
           "testSuiteName": "Pellworth University Registry — form level",
           "forms": 9,
           "testsCreated": 553,
@@ -131,7 +131,7 @@
           "engine": "QA NXT form and page test engine (deterministic)",
           "perForm": [
             {
-              "formId": "c8cbc73d-3ed9-4ebf-ad6c-350569055af7",
+              "formId": "ebe316bd-e4d8-477e-8935-92dd84f42743",
               "name": "Reset your password",
               "route": "/account/reset",
               "fields": 1,
@@ -167,7 +167,7 @@
               ]
             },
             {
-              "formId": "778ed9ea-0047-4e4e-9d95-d4d1c75b3a59",
+              "formId": "2a94558d-8a90-4aa5-a73a-be71b8bf36ce",
               "name": "Record a grade",
               "route": "/grades",
               "fields": 3,
@@ -201,7 +201,7 @@
               ]
             },
             {
-              "formId": "c8c4fbb8-612d-4c83-aa23-5d6c4f81db73",
+              "formId": "1bb79c4f-1f95-49d7-811e-8d0d04c62a04",
               "name": "Registry sign-in",
               "route": "/sign-in",
               "fields": 2,
@@ -233,7 +233,7 @@
               ]
             },
             {
-              "formId": "aa499818-fbda-4e80-bfa2-4a5d8dfccace",
+              "formId": "7567090a-25c8-4508-84c9-c9941eb41bf2",
               "name": "Student register",
               "route": "/students",
               "fields": 1,
@@ -267,7 +267,7 @@
               ]
             },
             {
-              "formId": "e40f5d6f-f707-4171-abee-39aae181cf5c",
+              "formId": "5b1f54dc-43bb-42bf-ba3d-19d669bb5cc2",
               "name": "Student register",
               "route": "/students",
               "fields": 1,
@@ -301,7 +301,7 @@
               ]
             },
             {
-              "formId": "ee08fbe6-261f-4ae7-ace9-da103adf9235",
+              "formId": "7740f7ed-3f97-467e-a1c5-d995d884046d",
               "name": "Sara Ahmed",
               "route": "/students/stu-1001",
               "fields": 2,
@@ -335,7 +335,7 @@
               ]
             },
             {
-              "formId": "d98961a3-de66-429a-937e-bbc77539bf79",
+              "formId": "b07b4002-fbe1-4007-81a7-ed0de44ce9c0",
               "name": "Tunde Bako",
               "route": "/students/stu-1002",
               "fields": 2,
@@ -369,7 +369,7 @@
               ]
             },
             {
-              "formId": "ff2353f6-b3f1-4948-b3f7-cdad3bc25888",
+              "formId": "e11e32bd-5c8f-4c0d-85e9-124700d728b2",
               "name": "Priya Raghunathan",
               "route": "/students/stu-1003",
               "fields": 2,
@@ -403,7 +403,7 @@
               ]
             },
             {
-              "formId": "643f9a7d-b7fd-4ed2-bd01-0c9441a4594a",
+              "formId": "c3b343c8-5ec4-4b53-a6a5-1a8354d2b34e",
               "name": "Timetable",
               "route": "/timetable",
               "fields": 1,
@@ -442,7 +442,7 @@
           "pageTests": 129,
           "perPage": [
             {
-              "pageId": "11374c35-e5db-4c5c-a928-ed495a765086",
+              "pageId": "8f91597a-b3d7-48da-9198-710fbf533bd8",
               "name": "Reset your password · Pellworth University Registry (/account/reset)",
               "route": "/account/reset",
               "tests": 7,
@@ -455,7 +455,7 @@
               }
             },
             {
-              "pageId": "e1bd19b1-4980-4f5c-ae28-9a18f75dd4c7",
+              "pageId": "16c4332d-8db6-4604-bb3d-5a21e8a7dbad",
               "name": "Students · Pellworth University Registry (/students)",
               "route": "/students",
               "tests": 11,
@@ -470,7 +470,7 @@
               }
             },
             {
-              "pageId": "6a1f8c9e-8f6c-400e-8db0-6a100e98701a",
+              "pageId": "1b413ad1-cec7-49e4-aae8-3d4d6f3b5024",
               "name": "Grades · Pellworth University Registry (/grades)",
               "route": "/grades",
               "tests": 9,
@@ -485,7 +485,7 @@
               }
             },
             {
-              "pageId": "40b98df7-c4de-4346-9987-39cb4e29a913",
+              "pageId": "55310199-524a-4d1a-a9fa-30e04aaa5495",
               "name": "Students · Pellworth University Registry (/students)",
               "route": "/students",
               "tests": 12,
@@ -501,7 +501,7 @@
               }
             },
             {
-              "pageId": "9b80cfbc-6b59-4ded-bf4b-9d16198802e0",
+              "pageId": "ad530e40-1533-4211-a344-d60ba7be0ef0",
               "name": "Sara Ahmed · Pellworth University Registry (/students/stu-1001)",
               "route": "/students/stu-1001",
               "tests": 12,
@@ -517,7 +517,7 @@
               }
             },
             {
-              "pageId": "ba7b7d13-5874-492f-8ace-ca31fae1c2a2",
+              "pageId": "1a88871d-6542-4ca9-b11f-18ecc7e3b399",
               "name": "Tunde Bako · Pellworth University Registry (/students/stu-1002)",
               "route": "/students/stu-1002",
               "tests": 12,
@@ -533,7 +533,7 @@
               }
             },
             {
-              "pageId": "ab173f36-8cd0-4258-bcc7-0f4a6495e0d0",
+              "pageId": "b1c6122a-328f-4a3d-9bfe-df28e081457d",
               "name": "Priya Raghunathan · Pellworth University Registry (/students/stu-1003)",
               "route": "/students/stu-1003",
               "tests": 12,
@@ -549,7 +549,7 @@
               }
             },
             {
-              "pageId": "a0d46850-5171-49bc-bda1-4142fc5b924f",
+              "pageId": "17783316-7a3c-4640-819f-07d0d7771ca0",
               "name": "Timetable · Pellworth University Registry (/timetable)",
               "route": "/timetable",
               "tests": 9,
@@ -564,7 +564,7 @@
               }
             },
             {
-              "pageId": "df686aad-f79f-471e-bda2-9b936baf0920",
+              "pageId": "28dbcafe-8cd0-4414-b8f0-12fead5c7ee6",
               "name": "Transcripts · Pellworth University Registry (/transcripts)",
               "route": "/transcripts",
               "tests": 9,
@@ -579,7 +579,7 @@
               }
             },
             {
-              "pageId": "dc0fa772-f982-4d2e-ac72-5b053fd623ce",
+              "pageId": "20059ef6-6b7a-4429-b194-f14e468d108c",
               "name": "Transcript — Sara Ahmed · Pellworth University Registry (/transcripts/stu-1001)",
               "route": "/transcripts/stu-1001",
               "tests": 12,
@@ -595,7 +595,7 @@
               }
             },
             {
-              "pageId": "c6416fb0-7fd7-4e14-ac9b-6e17821f7a3f",
+              "pageId": "b0f2f6cd-9197-4327-bdd8-36bc37b166f0",
               "name": "Transcript — Tunde Bako · Pellworth University Registry (/transcripts/stu-1002)",
               "route": "/transcripts/stu-1002",
               "tests": 12,
@@ -611,7 +611,7 @@
               }
             },
             {
-              "pageId": "1b923127-407b-4b1c-a3cd-333bfd65872e",
+              "pageId": "000d0b30-666a-421a-b4ff-45d654dbe8c1",
               "name": "Transcript — Priya Raghunathan · Pellworth University Registry (/transcripts/stu-1003)",
               "route": "/transcripts/stu-1003",
               "tests": 12,
@@ -630,9 +630,9 @@
         },
         "scan": {
           "ok": true,
-          "id": "e74f9411-202a-42b0-8320-9b5838bbd2d3",
+          "id": "3d0dceb6-c4ef-49bf-abea-810a56272dd3",
           "status": "completed",
-          "requestsIssued": 631,
+          "requestsIssued": 683,
           "requestsBlocked": 0,
           "checksExecuted": [
             "authz.missing",
@@ -644,12 +644,14 @@
             "xss.reflected",
             "auth.enumeration",
             "auth.lockout",
+            "auth.reset-predictable",
+            "auth.session-logout",
             "xss.stored",
+            "api.error-disclosure",
             "injection.sql",
             "api.excessive-data",
             "authz.token",
             "passive.cors",
-            "api.error-disclosure",
             "authz.bola",
             "api.input-validation",
             "api.mass-assignment",
@@ -666,6 +668,7 @@
             "api.mass-assignment",
             "auth.enumeration",
             "auth.lockout",
+            "auth.reset-predictable",
             "auth.reset-reuse",
             "auth.session-lifetime",
             "auth.session-logout",
@@ -692,26 +695,25 @@
           "checksNotExecuted": [
             "auth.reset-reuse",
             "auth.session-lifetime",
-            "auth.session-logout",
             "authz.readonly",
             "authz.vertical"
           ],
           "untested": [
             "xss.stored on /students: Inconclusive: The value could not be stored (404), so what happens on read is unknown.",
+            "auth.reset-reuse on /sign-in: Inconclusive: The reset token is not returned in the response, which is correct behaviour for a real application. Reuse cannot be tested without the token, so this is reported as not testable by this check rather than as a pass.",
             "auth.session-lifetime on /sign-in: Inconclusive: Sign-in failed (404).",
-            "auth.session-logout on /sign-in: Inconclusive: The session did not authenticate even before sign-out (404).",
-            "auth.session-lifetime on /account/reset: Inconclusive: Sign-in failed (404).",
-            "auth.session-logout on /account/reset: Inconclusive: The session did not authenticate even before sign-out (404).",
             "passive.pii-in-url on /transcripts/stu-1003: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
-            "xss.stored on http://127.0.0.1:4800/students?q=: Inconclusive: The value could not be stored (404), so what happens on read is unknown.",
-            "xss.stored on /grades: Inconclusive: The value could not be stored (403), so what happens on read is unknown.",
-            "xss.stored on /students/stu-1001: Inconclusive: The value could not be stored (404), so what happens on read is unknown.",
             "xss.stored on /timetable: Inconclusive: The value could not be stored (404), so what happens on read is unknown.",
-            "xss.stored on /students/stu-1003: Inconclusive: The value could not be stored (404), so what happens on read is unknown.",
             "xss.stored on /students/stu-1002: Inconclusive: The value could not be stored (404), so what happens on read is unknown.",
-            "passive.pii-in-url on /transcripts/stu-1002: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
+            "xss.stored on /grades: Inconclusive: The value could not be stored (403), so what happens on read is unknown.",
             "passive.pii-in-url on /transcripts/stu-1001: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
             "passive.pii-in-url on /transcripts: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
+            "xss.stored on http://127.0.0.1:4800/students?q=: Inconclusive: The value could not be stored (404), so what happens on read is unknown.",
+            "auth.reset-reuse on /account/reset: Inconclusive: The reset token is not returned in the response, which is correct behaviour for a real application. Reuse cannot be tested without the token, so this is reported as not testable by this check rather than as a pass.",
+            "auth.session-lifetime on /account/reset: Inconclusive: Sign-in failed (404).",
+            "xss.stored on /students/stu-1001: Inconclusive: The value could not be stored (404), so what happens on read is unknown.",
+            "passive.pii-in-url on /transcripts/stu-1002: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
+            "xss.stored on /students/stu-1003: Inconclusive: The value could not be stored (404), so what happens on read is unknown.",
             "authz.vertical on http://127.0.0.1:4800/api/students: Inconclusive: Both registrar dlamini and lecturer chen reach http://127.0.0.1:4800/api/students (200 and 200), and nothing about the route says it was meant to be restricted — most routes are reachable by every role. Compare what each role is shown in the interface, or name the privileged routes, to judge this one.",
             "authz.vertical on http://127.0.0.1:4800/api/students/stu-1001/transcript: Inconclusive: Both registrar dlamini and lecturer chen reach http://127.0.0.1:4800/api/students/stu-1001/transcript (200 and 200), and nothing about the route says it was meant to be restricted — most routes are reachable by every role. Compare what each role is shown in the interface, or name the privileged routes, to judge this one.",
             "authz.vertical on http://127.0.0.1:4800/api/students/stu-1002/transcript: Inconclusive: Both registrar dlamini and lecturer chen reach http://127.0.0.1:4800/api/students/stu-1002/transcript (200 and 200), and nothing about the route says it was meant to be restricted — most routes are reachable by every role. Compare what each role is shown in the interface, or name the privileged routes, to judge this one.",
@@ -738,24 +740,22 @@
             "request.csrf on http://127.0.0.1:4800/api/students/stu-1003: Inconclusive: Not evaluated: the endpoint did not accept the request even with a token and a same-site origin — it answered 404. Nothing can be concluded about what it does without one. What was sent: a JSON body carrying the field(s) email, programme, with the token in a header only, because no form declared a token field here.",
             "request.origin on http://127.0.0.1:4800/api/students/stu-1003: Inconclusive: Not evaluated: the endpoint did not accept a request from its own origin — it answered 404. What it does with another origin's cannot be read against that. What was sent: a JSON body carrying the field(s) email, programme, with the token in a header only, because no form declared a token field here.",
             "xss.stored on http://127.0.0.1:4800/api/students/stu-1003: Inconclusive: The value could not be stored (404), so what happens on read is unknown.",
-            "authz.readonly on http://127.0.0.1:4800/timetable/import: Inconclusive: A writing and a read-only identity are needed; both were not available.",
-            "request.csrf on http://127.0.0.1:4800/timetable/import: Inconclusive: Not evaluated: the endpoint did not accept the request even with a token and a same-site origin — it answered 403. Nothing can be concluded about what it does without one. What was sent: a urlencoded form body carrying the field(s) url, with the token in the csrf field and in a header.",
-            "request.origin on http://127.0.0.1:4800/timetable/import: Inconclusive: Not evaluated: the endpoint did not accept a request from its own origin — it answered 403. What it does with another origin's cannot be read against that. What was sent: a urlencoded form body carrying the field(s) url, with the token in the csrf field and in a header.",
-            "xss.stored on http://127.0.0.1:4800/timetable/import: Inconclusive: The value could not be stored (403), so what happens on read is unknown.",
+            "auth.reset-reuse on http://127.0.0.1:4800/sign-in: Inconclusive: The reset token is not returned in the response, which is correct behaviour for a real application. Reuse cannot be tested without the token, so this is reported as not testable by this check rather than as a pass.",
+            "auth.session-lifetime on http://127.0.0.1:4800/sign-in: Inconclusive: Sign-in failed (404).",
+            "authz.readonly on http://127.0.0.1:4800/sign-in: Inconclusive: A writing and a read-only identity are needed; both were not available.",
+            "request.csrf on http://127.0.0.1:4800/sign-in: Inconclusive: Not evaluated: the endpoint did not accept the request even with a token and a same-site origin — it redirected to /sign-in?error=1, which asks for credentials. Nothing can be concluded about what it does without one. What was sent: a urlencoded form body carrying the field(s) username, password, with the token in a header only, because no form declared a token field here.",
+            "request.origin on http://127.0.0.1:4800/sign-in: Inconclusive: Not evaluated: the endpoint did not accept a request from its own origin — it redirected to /sign-in?error=1, which asks for credentials. What it does with another origin's cannot be read against that. What was sent: a urlencoded form body carrying the field(s) username, password, with the token in a header only, because no form declared a token field here.",
             "authz.readonly on http://127.0.0.1:4800/grades: Inconclusive: A writing and a read-only identity are needed; both were not available.",
             "authz.vertical on http://127.0.0.1:4800/grades: Inconclusive: Both registrar dlamini and lecturer chen reach http://127.0.0.1:4800/grades (200 and 200), and nothing about the route says it was meant to be restricted — most routes are reachable by every role. Compare what each role is shown in the interface, or name the privileged routes, to judge this one.",
             "request.csrf on http://127.0.0.1:4800/grades: Inconclusive: Not evaluated: the endpoint did not accept the request even with a token and a same-site origin — it answered 403. Nothing can be concluded about what it does without one. What was sent: a urlencoded form body carrying the field(s) studentId, courseId, points, with the token in the csrf field and in a header.",
             "request.origin on http://127.0.0.1:4800/grades: Inconclusive: Not evaluated: the endpoint did not accept a request from its own origin — it answered 403. What it does with another origin's cannot be read against that. What was sent: a urlencoded form body carrying the field(s) studentId, courseId, points, with the token in the csrf field and in a header.",
             "xss.stored on http://127.0.0.1:4800/grades: Inconclusive: The value could not be stored (403), so what happens on read is unknown.",
-            "auth.reset-reuse on http://127.0.0.1:4800/sign-in: Inconclusive: The reset token is not returned in the response, which is correct behaviour for a real application. Reuse cannot be tested without the token, so this is reported as not testable by this check rather than as a pass.",
-            "auth.session-lifetime on http://127.0.0.1:4800/sign-in: Inconclusive: Sign-in failed (404).",
-            "auth.session-logout on http://127.0.0.1:4800/sign-in: Inconclusive: The session did not authenticate even before sign-out (404).",
-            "authz.readonly on http://127.0.0.1:4800/sign-in: Inconclusive: A writing and a read-only identity are needed; both were not available.",
-            "request.csrf on http://127.0.0.1:4800/sign-in: Inconclusive: Not evaluated: the endpoint did not accept the request even with a token and a same-site origin — it redirected to /sign-in?error=1, which asks for credentials. Nothing can be concluded about what it does without one. What was sent: a urlencoded form body carrying the field(s) username, password, with the token in a header only, because no form declared a token field here.",
-            "request.origin on http://127.0.0.1:4800/sign-in: Inconclusive: Not evaluated: the endpoint did not accept a request from its own origin — it redirected to /sign-in?error=1, which asks for credentials. What it does with another origin's cannot be read against that. What was sent: a urlencoded form body carrying the field(s) username, password, with the token in a header only, because no form declared a token field here.",
+            "authz.readonly on http://127.0.0.1:4800/timetable/import: Inconclusive: A writing and a read-only identity are needed; both were not available.",
+            "request.csrf on http://127.0.0.1:4800/timetable/import: Inconclusive: Not evaluated: the endpoint did not accept the request even with a token and a same-site origin — it answered 403. Nothing can be concluded about what it does without one. What was sent: a urlencoded form body carrying the field(s) url, with the token in the csrf field and in a header.",
+            "request.origin on http://127.0.0.1:4800/timetable/import: Inconclusive: Not evaluated: the endpoint did not accept a request from its own origin — it answered 403. What it does with another origin's cannot be read against that. What was sent: a urlencoded form body carrying the field(s) url, with the token in the csrf field and in a header.",
+            "xss.stored on http://127.0.0.1:4800/timetable/import: Inconclusive: The value could not be stored (403), so what happens on read is unknown.",
             "auth.reset-reuse on http://127.0.0.1:4800/account/reset: Inconclusive: The reset token is not returned in the response, which is correct behaviour for a real application. Reuse cannot be tested without the token, so this is reported as not testable by this check rather than as a pass.",
             "auth.session-lifetime on http://127.0.0.1:4800/account/reset: Inconclusive: Sign-in failed (404).",
-            "auth.session-logout on http://127.0.0.1:4800/account/reset: Inconclusive: The session did not authenticate even before sign-out (404).",
             "authz.readonly on http://127.0.0.1:4800/account/reset: Inconclusive: A writing and a read-only identity are needed; both were not available.",
             "authz.token on http://127.0.0.1:4800/account/reset: Inconclusive: The endpoint answers 200 with no credentials at all, so accepting a forged token says nothing about token verification. It is a missing-authorization finding instead, which is reported separately.",
             "authz.vertical on http://127.0.0.1:4800/account/reset: Inconclusive: Both registrar dlamini and lecturer chen reach http://127.0.0.1:4800/account/reset (200 and 200), and nothing about the route says it was meant to be restricted — most routes are reachable by every role. Compare what each role is shown in the interface, or name the privileged routes, to judge this one."
@@ -763,15 +763,15 @@
         },
         "run": {
           "ok": true,
-          "runId": "076d400d-3ff9-411a-9cde-182f50c8ae64",
+          "runId": "a7853be7-8376-4860-9851-ea794feabd59",
           "status": "running",
           "executions": 553,
           "byStatus": {
-            "passed": 465,
+            "passed": 458,
             "failed": 20,
             "skipped": 30,
             "running": 2,
-            "queued": 36
+            "queued": 43
           },
           "failures": [
             {
@@ -812,7 +812,7 @@
             {
               "name": "Student register: does not reflect markup typed into Search by name",
               "route": "/students",
-              "message": "Input was written back into the page as live markup: 1 <qanxt-probe-acd5b7a3> element(s) exist. The application does not encode what it reflects."
+              "message": "Input was written back into the page as live markup: 1 <qanxt-probe-17d0e794> element(s) exist. The application does not encode what it reflects."
             },
             {
               "name": "Student register: fits a mobile screen (390x844)",
@@ -822,7 +822,7 @@
             {
               "name": "Student register: does not reflect markup typed into Search by name",
               "route": "/students",
-              "message": "Input was written back into the page as live markup: 1 <qanxt-probe-68221f99> element(s) exist. The application does not encode what it reflects."
+              "message": "Input was written back into the page as live markup: 1 <qanxt-probe-87746755> element(s) exist. The application does not encode what it reflects."
             },
             {
               "name": "Student register: fits a mobile screen (390x844)",
@@ -1013,17 +1013,10 @@
             },
             {
               "severity": "critical",
-              "checkId": "PersonalDataInUrl",
-              "route": "/students/stu-1001",
-              "parameter": "email",
-              "message": "A form on /students/stu-1001 submits email by GET — parameter \"email\" — CWE-598"
-            },
-            {
-              "severity": "critical",
-              "checkId": "PersonalDataInUrl",
-              "route": "/students/stu-1003",
-              "parameter": "email",
-              "message": "A form on /students/stu-1003 submits email by GET — parameter \"email\" — CWE-598"
+              "checkId": "PersonalDataExposure",
+              "route": "/students",
+              "parameter": null,
+              "message": "3 national insurance numbers appear in one response — CWE-359"
             },
             {
               "severity": "critical",
@@ -1034,10 +1027,17 @@
             },
             {
               "severity": "critical",
-              "checkId": "PersonalDataExposure",
-              "route": "/students",
-              "parameter": null,
-              "message": "3 national insurance numbers appear in one response — CWE-359"
+              "checkId": "PersonalDataInUrl",
+              "route": "/students/stu-1003",
+              "parameter": "email",
+              "message": "A form on /students/stu-1003 submits email by GET — parameter \"email\" — CWE-598"
+            },
+            {
+              "severity": "critical",
+              "checkId": "PersonalDataInUrl",
+              "route": "/students/stu-1001",
+              "parameter": "email",
+              "message": "A form on /students/stu-1001 submits email by GET — parameter \"email\" — CWE-598"
             },
             {
               "severity": "critical",
@@ -1045,20 +1045,6 @@
               "route": "/students/stu-1002",
               "parameter": "email",
               "message": "A form on /students/stu-1002 submits email by GET — parameter \"email\" — CWE-598"
-            },
-            {
-              "severity": "high",
-              "checkId": "ReflectedXSS",
-              "route": "/students",
-              "parameter": "q",
-              "message": "'q' is reflected into HTML without encoding — parameter \"q\" — CWE-79"
-            },
-            {
-              "severity": "high",
-              "checkId": "PersonalDataExposure",
-              "route": "/api/students/stu-1001",
-              "parameter": null,
-              "message": "A national insurance number appears in the response — CWE-359"
             },
             {
               "severity": "high",
@@ -1076,10 +1062,59 @@
             },
             {
               "severity": "high",
+              "checkId": "PredictableResetToken",
+              "route": "/account/reset",
+              "parameter": "token",
+              "message": "Password-reset references are issued in sequence — parameter \"token\" — CWE-340"
+            },
+            {
+              "severity": "high",
+              "checkId": "SessionNotInvalidatedOnLogout",
+              "route": "/sign-out",
+              "parameter": null,
+              "message": "A session token still authenticates after sign-out — CWE-613"
+            },
+            {
+              "severity": "high",
+              "checkId": "VerboseErrorDisclosure",
+              "route": "/students/{id}",
+              "parameter": "id",
+              "message": "An unparseable identifier returns a stack trace — parameter \"id\" — CWE-209"
+            },
+            {
+              "severity": "high",
+              "checkId": "ReflectedXSS",
+              "route": "/students",
+              "parameter": "q",
+              "message": "'q' is reflected into HTML without encoding — parameter \"q\" — CWE-79"
+            },
+            {
+              "severity": "high",
               "checkId": "ServerSideRequestForgery",
               "route": "/timetable/import",
               "parameter": "url",
               "message": "'url' is fetched without validating the destination — parameter \"url\" — CWE-918"
+            },
+            {
+              "severity": "high",
+              "checkId": "PersonalDataExposure",
+              "route": "/api/students/stu-1001",
+              "parameter": null,
+              "message": "A national insurance number appears in the response — CWE-359"
+            },
+            {
+              "severity": "medium",
+              "checkId": "MissingOriginValidation",
+              "route": "/account/reset",
+              "parameter": null,
+              "message": "A state-changing request is accepted from any origin — CWE-352"
+            },
+            {
+              "severity": "medium",
+              "checkId": "NoAccountLockout",
+              "route": "/account/reset",
+              "parameter": null,
+              "message": "6 consecutive failed sign-ins were never throttled — CWE-307"
             },
             {
               "severity": "medium",
@@ -1097,17 +1132,10 @@
             },
             {
               "severity": "medium",
-              "checkId": "MissingSecurityHeader",
-              "route": "/sign-in",
-              "parameter": "content-security-policy",
-              "message": "content-security-policy is not set — parameter \"content-security-policy\" — CWE-1021"
-            },
-            {
-              "severity": "medium",
-              "checkId": "MissingOriginValidation",
+              "checkId": "MissingInputValidation",
               "route": "/account/reset",
-              "parameter": null,
-              "message": "A state-changing request is accepted from any origin — CWE-352"
+              "parameter": "username",
+              "message": "'username' accepts any type, an empty value and an oversized value — parameter \"username\" — CWE-20"
             },
             {
               "severity": "medium",
@@ -1118,13 +1146,6 @@
             },
             {
               "severity": "medium",
-              "checkId": "MissingInputValidation",
-              "route": "/account/reset",
-              "parameter": "username",
-              "message": "'username' accepts any type, an empty value and an oversized value — parameter \"username\" — CWE-20"
-            },
-            {
-              "severity": "medium",
               "checkId": "MissingSecurityHeader",
               "route": "/students",
               "parameter": "x-content-type-options",
@@ -1132,10 +1153,17 @@
             },
             {
               "severity": "medium",
-              "checkId": "NoAccountLockout",
-              "route": "/account/reset",
-              "parameter": null,
-              "message": "6 consecutive failed sign-ins were never throttled — CWE-307"
+              "checkId": "MissingSecurityHeader",
+              "route": "/sign-in",
+              "parameter": "content-security-policy",
+              "message": "content-security-policy is not set — parameter \"content-security-policy\" — CWE-1021"
+            },
+            {
+              "severity": "medium",
+              "checkId": "UnhandledInput",
+              "route": "/students/{id}",
+              "parameter": "id",
+              "message": "An unparseable identifier makes the endpoint fail rather than refuse — parameter \"id\" — CWE-20"
             }
           ],
           "gaps": [
@@ -1160,31 +1188,7 @@
             {
               "category": "security",
               "status": "partially-covered",
-              "route": "/account/reset",
-              "message": "authorization, access control and object references — Who may submit this form, and with whose records, is a property of the account, not the page; it is tested at application level by the security engine against its scope."
-            },
-            {
-              "category": "security",
-              "status": "partially-covered",
-              "route": "/students",
-              "message": "authorization, access control and object references — Who may submit this form, and with whose records, is a property of the account, not the page; it is tested at application level by the security engine against its scope."
-            },
-            {
-              "category": "security",
-              "status": "partially-covered",
-              "route": "/sign-in",
-              "message": "authorization, access control and object references — Who may submit this form, and with whose records, is a property of the account, not the page; it is tested at application level by the security engine against its scope."
-            },
-            {
-              "category": "security",
-              "status": "partially-covered",
               "route": "/students/stu-1002",
-              "message": "authorization, access control and object references — Who may submit this form, and with whose records, is a property of the account, not the page; it is tested at application level by the security engine against its scope."
-            },
-            {
-              "category": "security",
-              "status": "partially-covered",
-              "route": "/students",
               "message": "authorization, access control and object references — Who may submit this form, and with whose records, is a property of the account, not the page; it is tested at application level by the security engine against its scope."
             },
             {
@@ -1208,32 +1212,44 @@
             {
               "category": "security",
               "status": "partially-covered",
+              "route": "/sign-in",
+              "message": "authorization, access control and object references — Who may submit this form, and with whose records, is a property of the account, not the page; it is tested at application level by the security engine against its scope."
+            },
+            {
+              "category": "security",
+              "status": "partially-covered",
+              "route": "/students",
+              "message": "authorization, access control and object references — Who may submit this form, and with whose records, is a property of the account, not the page; it is tested at application level by the security engine against its scope."
+            },
+            {
+              "category": "security",
+              "status": "partially-covered",
+              "route": "/students",
+              "message": "authorization, access control and object references — Who may submit this form, and with whose records, is a property of the account, not the page; it is tested at application level by the security engine against its scope."
+            },
+            {
+              "category": "security",
+              "status": "partially-covered",
               "route": "/grades",
               "message": "authorization, access control and object references — Who may submit this form, and with whose records, is a property of the account, not the page; it is tested at application level by the security engine against its scope."
             },
             {
-              "category": "api",
+              "category": "security",
               "status": "partially-covered",
-              "route": "/grades",
-              "message": "server-side validation — The browser's own validation stops an invalid submission before it reaches the server, so whether the server checks too cannot be seen from the page."
-            },
-            {
-              "category": "api",
-              "status": "partially-covered",
-              "route": "/timetable",
-              "message": "server-side validation — The browser's own validation stops an invalid submission before it reaches the server, so whether the server checks too cannot be seen from the page."
-            },
-            {
-              "category": "api",
-              "status": "partially-covered",
-              "route": "/students/stu-1003",
-              "message": "the verb the form submits with — This form declares neither a method nor an action, so which verb its submission uses cannot be read from the page. The test checks that the submission reached the server and was accepted, without asserting a verb."
+              "route": "/account/reset",
+              "message": "authorization, access control and object references — Who may submit this form, and with whose records, is a property of the account, not the page; it is tested at application level by the security engine against its scope."
             },
             {
               "category": "api",
               "status": "partially-covered",
               "route": "/students",
               "message": "server-side validation — The browser's own validation stops an invalid submission before it reaches the server, so whether the server checks too cannot be seen from the page."
+            },
+            {
+              "category": "api",
+              "status": "partially-covered",
+              "route": "/students/stu-1001",
+              "message": "the verb the form submits with — This form declares neither a method nor an action, so which verb its submission uses cannot be read from the page. The test checks that the submission reached the server and was accepted, without asserting a verb."
             },
             {
               "category": "api",
@@ -1250,44 +1266,32 @@
             {
               "category": "api",
               "status": "partially-covered",
-              "route": "/students/stu-1002",
-              "message": "the verb the form submits with — This form declares neither a method nor an action, so which verb its submission uses cannot be read from the page. The test checks that the submission reached the server and was accepted, without asserting a verb."
-            },
-            {
-              "category": "api",
-              "status": "partially-covered",
-              "route": "/students/stu-1001",
-              "message": "the verb the form submits with — This form declares neither a method nor an action, so which verb its submission uses cannot be read from the page. The test checks that the submission reached the server and was accepted, without asserting a verb."
-            },
-            {
-              "category": "api",
-              "status": "partially-covered",
               "route": "/account/reset",
               "message": "server-side validation — The browser's own validation stops an invalid submission before it reaches the server, so whether the server checks too cannot be seen from the page."
             },
             {
-              "category": "dataIntegrity",
-              "status": "partially-covered",
-              "route": "/students/stu-1002",
-              "message": "the stored record — QA NXT has no access to the application's database. Where the application moves to a page of its own after saving, that page is reopened and the values submitted are looked for in it. A page that shows part of the record is a defect in the part it lost; a page that shows none of it is a confirmation page, which is correct behaviour and tells the test nothing, so the record behi"
-            },
-            {
-              "category": "dataIntegrity",
+              "category": "api",
               "status": "partially-covered",
               "route": "/timetable",
-              "message": "the stored record — QA NXT has no access to the application's database. Where the application moves to a page of its own after saving, that page is reopened and the values submitted are looked for in it. A page that shows part of the record is a defect in the part it lost; a page that shows none of it is a confirmation page, which is correct behaviour and tells the test nothing, so the record behi"
+              "message": "server-side validation — The browser's own validation stops an invalid submission before it reaches the server, so whether the server checks too cannot be seen from the page."
             },
             {
-              "category": "dataIntegrity",
+              "category": "api",
               "status": "partially-covered",
-              "route": "/account/reset",
-              "message": "the stored record — QA NXT has no access to the application's database. Where the application moves to a page of its own after saving, that page is reopened and the values submitted are looked for in it. A page that shows part of the record is a defect in the part it lost; a page that shows none of it is a confirmation page, which is correct behaviour and tells the test nothing, so the record behi"
+              "route": "/grades",
+              "message": "server-side validation — The browser's own validation stops an invalid submission before it reaches the server, so whether the server checks too cannot be seen from the page."
             },
             {
-              "category": "dataIntegrity",
+              "category": "api",
               "status": "partially-covered",
-              "route": "/students/stu-1001",
-              "message": "Sara Ahmed · Pellworth University Registry (/students/stu-1001): the count under a filter — Discovery recorded no text filter on this listing, so there is no way from here to put it in the one state where a count computed before filtering shows: the unfiltered page is allowed to state more rows than it renders, because that is what a pager is for."
+              "route": "/students/stu-1003",
+              "message": "the verb the form submits with — This form declares neither a method nor an action, so which verb its submission uses cannot be read from the page. The test checks that the submission reached the server and was accepted, without asserting a verb."
+            },
+            {
+              "category": "api",
+              "status": "partially-covered",
+              "route": "/students/stu-1002",
+              "message": "the verb the form submits with — This form declares neither a method nor an action, so which verb its submission uses cannot be read from the page. The test checks that the submission reached the server and was accepted, without asserting a verb."
             },
             {
               "category": "dataIntegrity",
@@ -1298,8 +1302,26 @@
             {
               "category": "dataIntegrity",
               "status": "partially-covered",
+              "route": "/students/stu-1001",
+              "message": "the stored record — QA NXT has no access to the application's database. Where the application moves to a page of its own after saving, that page is reopened and the values submitted are looked for in it. A page that shows part of the record is a defect in the part it lost; a page that shows none of it is a confirmation page, which is correct behaviour and tells the test nothing, so the record behi"
+            },
+            {
+              "category": "dataIntegrity",
+              "status": "partially-covered",
+              "route": "/timetable",
+              "message": "the stored record — QA NXT has no access to the application's database. Where the application moves to a page of its own after saving, that page is reopened and the values submitted are looked for in it. A page that shows part of the record is a defect in the part it lost; a page that shows none of it is a confirmation page, which is correct behaviour and tells the test nothing, so the record behi"
+            },
+            {
+              "category": "dataIntegrity",
+              "status": "partially-covered",
               "route": "/students",
               "message": "Students · Pellworth University Registry (/students): the count under a filter — Discovery recorded no text filter on this listing, so there is no way from here to put it in the one state where a count computed before filtering shows: the unfiltered page is allowed to state more rows than it renders, because that is what a pager is for."
+            },
+            {
+              "category": "dataIntegrity",
+              "status": "partially-covered",
+              "route": "/students/stu-1003",
+              "message": "the stored record — QA NXT has no access to the application's database. Where the application moves to a page of its own after saving, that page is reopened and the values submitted are looked for in it. A page that shows part of the record is a defect in the part it lost; a page that shows none of it is a confirmation page, which is correct behaviour and tells the test nothing, so the record behi"
             },
             {
               "category": "dataIntegrity",
@@ -1311,19 +1333,13 @@
               "category": "dataIntegrity",
               "status": "partially-covered",
               "route": "/account/reset",
+              "message": "the stored record — QA NXT has no access to the application's database. Where the application moves to a page of its own after saving, that page is reopened and the values submitted are looked for in it. A page that shows part of the record is a defect in the part it lost; a page that shows none of it is a confirmation page, which is correct behaviour and tells the test nothing, so the record behi"
+            },
+            {
+              "category": "dataIntegrity",
+              "status": "partially-covered",
+              "route": "/account/reset",
               "message": "a record shown back incompletely — This form has one field whose value can be recognised on a page afterwards. A page showing it proves the record was kept; a page showing nothing cannot be told from a confirmation page, so a lost value would not be reported."
-            },
-            {
-              "category": "dataIntegrity",
-              "status": "partially-covered",
-              "route": "/transcripts/stu-1003",
-              "message": "Transcript — Priya Raghunathan · Pellworth University Registry (/transcripts/stu-1003): the count under a filter — Discovery recorded no text filter on this listing, so there is no way from here to put it in the one state where a count computed before filtering shows: the unfiltered page is allowed to state more rows than it renders, because that is what a pager is for."
-            },
-            {
-              "category": "dataIntegrity",
-              "status": "partially-covered",
-              "route": "/students",
-              "message": "Students · Pellworth University Registry (/students): the count under a filter — Discovery recorded no text filter on this listing, so there is no way from here to put it in the one state where a count computed before filtering shows: the unfiltered page is allowed to state more rows than it renders, because that is what a pager is for."
             },
             {
               "category": "dataIntegrity",
@@ -1340,20 +1356,32 @@
             {
               "category": "dataIntegrity",
               "status": "partially-covered",
-              "route": "/transcripts/stu-1001",
-              "message": "Transcript — Sara Ahmed · Pellworth University Registry (/transcripts/stu-1001): the count under a filter — Discovery recorded no text filter on this listing, so there is no way from here to put it in the one state where a count computed before filtering shows: the unfiltered page is allowed to state more rows than it renders, because that is what a pager is for."
+              "route": "/transcripts/stu-1003",
+              "message": "Transcript — Priya Raghunathan · Pellworth University Registry (/transcripts/stu-1003): the count under a filter — Discovery recorded no text filter on this listing, so there is no way from here to put it in the one state where a count computed before filtering shows: the unfiltered page is allowed to state more rows than it renders, because that is what a pager is for."
+            },
+            {
+              "category": "dataIntegrity",
+              "status": "partially-covered",
+              "route": "/students/stu-1002",
+              "message": "the stored record — QA NXT has no access to the application's database. Where the application moves to a page of its own after saving, that page is reopened and the values submitted are looked for in it. A page that shows part of the record is a defect in the part it lost; a page that shows none of it is a confirmation page, which is correct behaviour and tells the test nothing, so the record behi"
             },
             {
               "category": "dataIntegrity",
               "status": "partially-covered",
               "route": "/students/stu-1001",
-              "message": "the stored record — QA NXT has no access to the application's database. Where the application moves to a page of its own after saving, that page is reopened and the values submitted are looked for in it. A page that shows part of the record is a defect in the part it lost; a page that shows none of it is a confirmation page, which is correct behaviour and tells the test nothing, so the record behi"
+              "message": "Sara Ahmed · Pellworth University Registry (/students/stu-1001): the count under a filter — Discovery recorded no text filter on this listing, so there is no way from here to put it in the one state where a count computed before filtering shows: the unfiltered page is allowed to state more rows than it renders, because that is what a pager is for."
             },
             {
               "category": "dataIntegrity",
               "status": "partially-covered",
-              "route": "/students/stu-1003",
-              "message": "the stored record — QA NXT has no access to the application's database. Where the application moves to a page of its own after saving, that page is reopened and the values submitted are looked for in it. A page that shows part of the record is a defect in the part it lost; a page that shows none of it is a confirmation page, which is correct behaviour and tells the test nothing, so the record behi"
+              "route": "/students",
+              "message": "Students · Pellworth University Registry (/students): the count under a filter — Discovery recorded no text filter on this listing, so there is no way from here to put it in the one state where a count computed before filtering shows: the unfiltered page is allowed to state more rows than it renders, because that is what a pager is for."
+            },
+            {
+              "category": "dataIntegrity",
+              "status": "partially-covered",
+              "route": "/transcripts/stu-1001",
+              "message": "Transcript — Sara Ahmed · Pellworth University Registry (/transcripts/stu-1001): the count under a filter — Discovery recorded no text filter on this listing, so there is no way from here to put it in the one state where a count computed before filtering shows: the unfiltered page is allowed to state more rows than it renders, because that is what a pager is for."
             },
             {
               "category": "errorHandling",
@@ -1418,7 +1446,13 @@
             {
               "category": "workflow",
               "status": "human-required",
-              "route": "/students/stu-1002",
+              "route": "/students/stu-1003",
+              "message": "business rules between fields beyond those named — Rules such as \"business accounts need a company number\" exist in requirements, not in the page; only rules visible in names or observed in behaviour were tested."
+            },
+            {
+              "category": "workflow",
+              "status": "human-required",
+              "route": "/students/stu-1001",
               "message": "business rules between fields beyond those named — Rules such as \"business accounts need a company number\" exist in requirements, not in the page; only rules visible in names or observed in behaviour were tested."
             },
             {
@@ -1430,25 +1464,19 @@
             {
               "category": "workflow",
               "status": "human-required",
-              "route": "/students/stu-1001",
-              "message": "business rules between fields beyond those named — Rules such as \"business accounts need a company number\" exist in requirements, not in the page; only rules visible in names or observed in behaviour were tested."
-            },
-            {
-              "category": "workflow",
-              "status": "human-required",
-              "route": "/students/stu-1003",
-              "message": "business rules between fields beyond those named — Rules such as \"business accounts need a company number\" exist in requirements, not in the page; only rules visible in names or observed in behaviour were tested."
-            },
-            {
-              "category": "workflow",
-              "status": "human-required",
               "route": "/sign-in",
+              "message": "business rules between fields beyond those named — Rules such as \"business accounts need a company number\" exist in requirements, not in the page; only rules visible in names or observed in behaviour were tested."
+            },
+            {
+              "category": "workflow",
+              "status": "human-required",
+              "route": "/students/stu-1002",
               "message": "business rules between fields beyond those named — Rules such as \"business accounts need a company number\" exist in requirements, not in the page; only rules visible in names or observed in behaviour were tested."
             },
             {
               "category": "security",
               "status": "human-required",
-              "route": "/students/stu-1003",
+              "route": "/students/stu-1001",
               "message": "an anti-forgery token — This form submits with script, so a token would travel in a header that the page does not declare."
             },
             {
@@ -1460,7 +1488,7 @@
             {
               "category": "security",
               "status": "human-required",
-              "route": "/students/stu-1001",
+              "route": "/students/stu-1003",
               "message": "an anti-forgery token — This form submits with script, so a token would travel in a header that the page does not declare."
             },
             {
@@ -1490,25 +1518,7 @@
             {
               "category": "errorHandling",
               "status": "unsupported",
-              "route": "/students",
-              "message": "a network failure during submission — This form submits by navigating, so a network failure is shown by the browser's own error page, not by the application."
-            },
-            {
-              "category": "errorHandling",
-              "status": "unsupported",
               "route": "/timetable",
-              "message": "a network failure during submission — This form submits by navigating, so a network failure is shown by the browser's own error page, not by the application."
-            },
-            {
-              "category": "errorHandling",
-              "status": "unsupported",
-              "route": "/sign-in",
-              "message": "a network failure during submission — This form submits by navigating, so a network failure is shown by the browser's own error page, not by the application."
-            },
-            {
-              "category": "errorHandling",
-              "status": "unsupported",
-              "route": "/account/reset",
               "message": "a network failure during submission — This form submits by navigating, so a network failure is shown by the browser's own error page, not by the application."
             },
             {
@@ -1518,46 +1528,34 @@
               "message": "a network failure during submission — This form submits by navigating, so a network failure is shown by the browser's own error page, not by the application."
             },
             {
-              "category": "boundary",
-              "status": "unknown",
-              "route": "/account/reset",
-              "message": "a length limit — Username declares no minimum or maximum length, so its length boundaries are unknown and none were invented."
-            },
-            {
-              "category": "boundary",
-              "status": "unknown",
-              "route": "/students/stu-1002",
-              "message": "a length limit — Programme declares no minimum or maximum length, so its length boundaries are unknown and none were invented."
-            },
-            {
-              "category": "boundary",
-              "status": "unknown",
-              "route": "/students/stu-1001",
-              "message": "a length limit — Email declares no minimum or maximum length, so its length boundaries are unknown and none were invented."
-            },
-            {
-              "category": "boundary",
-              "status": "unknown",
-              "route": "/students/stu-1001",
-              "message": "a length limit — Programme declares no minimum or maximum length, so its length boundaries are unknown and none were invented."
-            },
-            {
-              "category": "boundary",
-              "status": "unknown",
-              "route": "/students",
-              "message": "a length limit — Search by name declares no minimum or maximum length, so its length boundaries are unknown and none were invented."
-            },
-            {
-              "category": "boundary",
-              "status": "unknown",
-              "route": "/students",
-              "message": "a length limit — Search by name declares no minimum or maximum length, so its length boundaries are unknown and none were invented."
-            },
-            {
-              "category": "boundary",
-              "status": "unknown",
+              "category": "errorHandling",
+              "status": "unsupported",
               "route": "/sign-in",
-              "message": "a length limit — Username declares no minimum or maximum length, so its length boundaries are unknown and none were invented."
+              "message": "a network failure during submission — This form submits by navigating, so a network failure is shown by the browser's own error page, not by the application."
+            },
+            {
+              "category": "errorHandling",
+              "status": "unsupported",
+              "route": "/account/reset",
+              "message": "a network failure during submission — This form submits by navigating, so a network failure is shown by the browser's own error page, not by the application."
+            },
+            {
+              "category": "errorHandling",
+              "status": "unsupported",
+              "route": "/students",
+              "message": "a network failure during submission — This form submits by navigating, so a network failure is shown by the browser's own error page, not by the application."
+            },
+            {
+              "category": "boundary",
+              "status": "unknown",
+              "route": "/students/stu-1001",
+              "message": "a length limit — Programme declares no minimum or maximum length, so its length boundaries are unknown and none were invented."
+            },
+            {
+              "category": "boundary",
+              "status": "unknown",
+              "route": "/students/stu-1003",
+              "message": "a length limit — Programme declares no minimum or maximum length, so its length boundaries are unknown and none were invented."
             },
             {
               "category": "boundary",
@@ -1568,29 +1566,59 @@
             {
               "category": "boundary",
               "status": "unknown",
+              "route": "/sign-in",
+              "message": "a length limit — Username declares no minimum or maximum length, so its length boundaries are unknown and none were invented."
+            },
+            {
+              "category": "boundary",
+              "status": "unknown",
+              "route": "/students/stu-1001",
+              "message": "a length limit — Email declares no minimum or maximum length, so its length boundaries are unknown and none were invented."
+            },
+            {
+              "category": "boundary",
+              "status": "unknown",
+              "route": "/students/stu-1003",
+              "message": "a length limit — Email declares no minimum or maximum length, so its length boundaries are unknown and none were invented."
+            },
+            {
+              "category": "boundary",
+              "status": "unknown",
+              "route": "/students",
+              "message": "a length limit — Search by name declares no minimum or maximum length, so its length boundaries are unknown and none were invented."
+            },
+            {
+              "category": "boundary",
+              "status": "unknown",
+              "route": "/students/stu-1002",
+              "message": "a length limit — Programme declares no minimum or maximum length, so its length boundaries are unknown and none were invented."
+            },
+            {
+              "category": "boundary",
+              "status": "unknown",
               "route": "/students/stu-1002",
               "message": "a length limit — Email declares no minimum or maximum length, so its length boundaries are unknown and none were invented."
             },
             {
               "category": "boundary",
               "status": "unknown",
-              "route": "/students/stu-1003",
-              "message": "a length limit — Programme declares no minimum or maximum length, so its length boundaries are unknown and none were invented."
+              "route": "/students",
+              "message": "a length limit — Search by name declares no minimum or maximum length, so its length boundaries are unknown and none were invented."
             },
             {
               "category": "boundary",
               "status": "unknown",
-              "route": "/students/stu-1003",
-              "message": "a length limit — Email declares no minimum or maximum length, so its length boundaries are unknown and none were invented."
+              "route": "/account/reset",
+              "message": "a length limit — Username declares no minimum or maximum length, so its length boundaries are unknown and none were invented."
             }
           ]
         }
       },
       "detection": {
         "planted": 11,
-        "detected": 5,
+        "detected": 8,
         "surfacedAsGap": 0,
-        "weakOnly": 3,
+        "weakOnly": 1,
         "verdicts": [
           {
             "id": "UR_D01",
@@ -1663,8 +1691,8 @@
             "evidence": {
               "kind": "security finding",
               "strength": "same screen, different weakness",
-              "route": "/api/students/stu-1001",
-              "message": "A national insurance number appears in the response — CWE-359"
+              "route": "/api/students/%7Bid%7D",
+              "message": "student ahmed can read a resource owned by lecturer chen — parameter \"id\" — CWE-639"
             }
           },
           {
@@ -1676,15 +1704,15 @@
               "/api/account/reset"
             ],
             "statement": "Password-reset tokens are sequential, so one that has been issued to somebody else is guessable.",
-            "detected": false,
+            "detected": true,
             "surfacedAsGap": false,
             "gap": null,
-            "weakOnly": true,
+            "weakOnly": false,
             "evidence": {
-              "kind": "test failure",
-              "strength": "same screen, different weakness",
+              "kind": "security finding",
+              "strength": "route and wording",
               "route": "/account/reset",
-              "message": "POST http://127.0.0.1:4800/account/reset accepted the submission: it answered 200 with nothing that reads as a rejection. The browser refused it because Username is required. The rule is enforced in the browser and not o"
+              "message": "Password-reset references are issued in sequence — parameter \"token\" — CWE-340"
             }
           },
           {
@@ -1692,19 +1720,18 @@
             "class": "misconfiguration",
             "severity": "medium",
             "routes": [
-              "/students",
-              "/api/students/{id}"
+              "/students/{id}"
             ],
             "statement": "A malformed student id returns an internal error carrying a stack trace and the source path.",
-            "detected": false,
+            "detected": true,
             "surfacedAsGap": false,
             "gap": null,
-            "weakOnly": true,
+            "weakOnly": false,
             "evidence": {
-              "kind": "test failure",
-              "strength": "same screen, different weakness",
-              "route": "/students",
-              "message": "Input was written back into the page as live markup: 1 <qanxt-probe-acd5b7a3> element(s) exist. The application does not encode what it reflects."
+              "kind": "security finding",
+              "strength": "route and wording",
+              "route": "/students/{id}",
+              "message": "An unparseable identifier returns a stack trace — parameter \"id\" — CWE-209"
             }
           },
           {
@@ -1736,11 +1763,16 @@
               "/api/session"
             ],
             "statement": "A session token still authenticates requests after the user has signed out.",
-            "detected": false,
+            "detected": true,
             "surfacedAsGap": false,
             "gap": null,
             "weakOnly": false,
-            "evidence": null
+            "evidence": {
+              "kind": "security finding",
+              "strength": "route and wording",
+              "route": "/sign-out",
+              "message": "A session token still authenticates after sign-out — CWE-613"
+            }
           },
           {
             "id": "UR_D09",

@@ -100,25 +100,38 @@ asserted a trace existed for an execution that passes, which stopped being true 
 retention was bounded. Its replacement asserts both halves of the rule and is caught by the
 regression that keeps traces for everything. Defect 99.
 
-**There is now a detection rate against an application the product was not built around: 5 of
+**There is now a detection rate against an application the product was not built around: 8 of
 11.** `SECN-003` abstained because every flaw in the security lab was written beside the check
 that finds it, so `test-lab/registry-records` was built the other way: eleven defects chosen by
 walking the OWASP Top 10 2021 categories, written into `target.json` before a line of the
 application, then implemented to contain exactly those. The lab's own figure is 34 of 34. This
 is the first number that is not that, and `verification/blind-target-detection-rate.md` has it
-with a cause for every one of the six misses — including three real gaps the lab cannot show,
-of which two are one pattern: **several checks examine only the JSON surface**, so a reset token
-printed on a page and a stack trace on a page route are both invisible to them (defect 106).
+with a cause for every miss.
+
+It began at 5 of 11, and the six misses are the most useful part of the exercise: **three were
+real product gaps and three were errors in my own ground truth**, every one of the three making
+the product look worse than it is. The gaps: no check for a predictable reset token at all, and
+**two checks that existed but were only ever asked of the JSON surface** — a reset token
+printed on a page and a stack trace on a page route were both invisible to them (defect 106).
+The errors: national insurance numbers with a prefix letter that is never issued, which a
+correct check must ignore; and two defects each naming routes they do not live on. Of the three
+that remain, UR_D02 is architectural (discovery maps as one identity, so a registrar-only screen
+and the endpoint behind it are never reached — the same gap that misses freight's FP_D11),
+UR_D11 is by design (it needs a `business-rules.txt`, which the ground truth states), and
+UR_D04 is not yet root-caused.
 
 It is still not a blind test and must never be quoted as one. I have read these checks and fixed
 several; `test-lab/registry-records/METHOD.md` states what that does and does not leave intact.
 
-The run's headline moved **5 → 3 → 5** before it settled, because the join that scores detections
-was wrong in three ways — two inflating it, one deflating it (defects 104 and 105). The rule that
-earns: **check each credit against the finding behind it before quoting a detection count.** Two
-further faults were in the target and both were mine: national insurance numbers with a prefix
-letter that is never issued, which a correct check must ignore, and a defect naming two of the
-three routes it actually lives on.
+The headline moved **5 → 3 → 5 → 6 → 8**, and once to **0**, which is the part worth
+remembering. The join that scores detections was wrong in three ways — two inflating it, one
+deflating it (defects 104 and 105). And two new findings carried `severity: 'High'` where the
+worker's reporter requires a `severityFactors` object: the scan threw in `toReport`, the job
+retried five times, and **29 of 29 checks did not execute** with nothing wrong in any check's
+logic, while every unit test stayed green because a stub scanner never runs the reporter. The
+contract is now asserted with its required fields derived from the reporter's own source. The
+rule that earns: **check each credit against the finding behind it before quoting a detection
+count.**
 
 **`./scripts/verify-product` is at 761 passed, 0 failed, 10 not verified of 771, overall PASS,
 and the certification reads CERTIFIED on 10 of 10 questions** (2026-12-01, 2550s, 1281
