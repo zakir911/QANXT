@@ -199,7 +199,7 @@ rules engine, which *is* the product rather than a fallback.
 written alongside the check that finds it, so a rate measured there describes the lab and
 nothing else. That remains exactly true of the lab. What changed is that the question is no
 longer unanswerable: `test-lab/registry-records` was built the other way round and gives
-**9 of 11**. So the check's "not measurable" is right about where it looks and stale about the
+**10 of 11**. So the check's "not measurable" is right about where it looks and stale about the
 product, and it should be reading the registry measurement rather than abstaining.
 
 The rest are the environment or a deliberate default. Firefox and WebKit cannot be installed
