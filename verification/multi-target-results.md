@@ -872,3 +872,37 @@ times, and 29 of 29 checks did not execute with nothing wrong in any check's log
 rule that earns: **check each credit against the finding behind it before quoting a detection
 count.** Defects 104 and 105 have the join faults; `blind-target-detection-rate.md` has a cause
 for every miss.
+
+## Two projects at once (2026-12-02)
+
+Asked before a pilot across several internal projects, and never measured before: what happens
+when two applications are tested at the same time. Every figure above was taken from a run that
+had the machine to itself.
+
+`clinic-spa` and `permits-legacy` were started five seconds apart and ran concurrently through
+discovery, test design, the security scan and execution.
+
+| | clinic-spa | permits-legacy |
+| --- | --- | --- |
+| Planted defects detected, alone | 4 of 4 | 4 of 4 |
+| **Planted defects detected, concurrently** | **4 of 4** | **4 of 4** |
+| Tests designed | 196 | 203 |
+
+No cross-contamination and no degradation: each found everything it finds alone. Two separate
+tenants, two applications, two sets of credentials, two browser sessions, and neither run's
+evidence appeared in the other's.
+
+**What this does and does not establish.** It establishes that two concurrent projects do not
+interfere. It does not establish a limit. `WORKER_CONCURRENCY` defaults to **2** and is shared
+across all three queues — discovery, execution and security — so a third project queues rather
+than running, and each browser wants about a gigabyte. Ten projects on one worker would
+serialise, not fail, but nobody has measured where the useful ceiling is.
+
+Nothing here has run for longer than a few hours either. There is no soak measurement, and the
+container these runs happen in restarts often enough that a multi-day run has never been
+observed.
+
+**Storage, measured rather than estimated.** 1,431 MB of database holds 346 application runs,
+254 discovery runs and 105,308 test executions — roughly **4 MB per application run**. Ten
+projects run weekly for a year is on the order of 2 GB, against the 10 GB minimum the
+installation guide asks for.

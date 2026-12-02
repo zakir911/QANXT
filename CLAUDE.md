@@ -154,6 +154,16 @@ reached them. Bounded in three directions, and which accounts, when more are con
 bound allows, is decided by **role** rather than position. The primary crawl stays the authority
 on the page model, so a run with no extra accounts maps what it mapped before.
 
+**Two projects at once was measured for the first time on 2026-12-02**, because every figure
+in this file had been taken from a run with the machine to itself. `clinic-spa` and
+`permits-legacy` ran concurrently and each detected 4 of 4, the same as alone, with no
+cross-contamination in either direction. What that does *not* establish is a ceiling:
+`WORKER_CONCURRENCY` defaults to **2** and is shared across discovery, execution and security,
+so a third project queues rather than running, and each browser wants about a gigabyte. Storage
+is measured rather than guessed — 1,431 MB holds 346 application runs, so roughly **4 MB per
+run**. There is no soak measurement and no multi-day run has ever been observed.
+`multi-target-results.md` has it.
+
 **The product has no dependency on a model provider, and that is now enforced rather than
 hoped for.** The worker and the security engine contain no model call of any kind; the control
 plane consults one in four places, all behind a single abstraction; healing never calls a model
