@@ -1,10 +1,10 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '../api/client';
 import { Permissions, useAuth } from '../lib/auth';
 import { useProject } from '../lib/project';
-import { Card, EmptyState, ErrorNotice, FilterNote, Metric, PageHeader, ProviderNote, Spinner, StatusBadge, useDisclosedPanel, useMetricFilter } from '../components/ui';
+import { Card, EmptyState, ErrorNotice, FilterNote, Metric, PageHeader, Pagination, ProviderNote, Spinner, StatusBadge, TableSearch, useDisclosedPanel, useMetricFilter, useTableView } from '../components/ui';
 import { formatDuration, formatRelative } from '../lib/format';
 
 interface TestCaseRow {
@@ -47,6 +47,16 @@ export default function TestCasesPage() {
     queryFn: () => apiRequest<TestCaseRow[]>(`/api/v1/testcases?projectId=${projectId}`),
     enabled: Boolean(projectId)
   });
+
+  // The status cards filter first; search and paging then apply to what they left. Order
+  // matters: searching the whole list and then applying the card would show a count that
+  // disagreed with the card the reader just pressed.
+  const selected = cases.filter(c =>
+    last.filter === null || (last.filter === 'disabled' ? !c.isEnabled : resultOf(c) === last.filter));
+  const view = useTableView(selected, c => [c.name, c.reference], 50);
+
+  // A card press changes which rows qualify, so page 40 of the old list means nothing.
+  useEffect(() => { view.resetPage(); }, [last.filter]);
 
   const { data: applications = [] } = useQuery({
     queryKey: ['applications', projectId],
@@ -222,6 +232,15 @@ export default function TestCasesPage() {
           <Metric label="Disabled" value={cases.filter(c => !c.isEnabled).length} onClick={() => last.toggle('disabled')} active={last.is('disabled')} />
         </div>
         <FilterNote label={last.filter === null ? null : { passed: 'Last run passed', failed: 'Last run failed', never: 'Never run', disabled: 'Disabled' }[last.filter]} onClear={() => last.set(null)} />
+        <div className="mb-3">
+          <TableSearch
+            id="test-case-search"
+            value={view.query}
+            onChange={view.setQuery}
+            placeholder="Search by name or reference"
+            resultLabel={view.query ? `${view.matchCount.toLocaleString()} of ${selected.length.toLocaleString()} match` : undefined}
+          />
+        </div>
         <div className="table-wrap">
           <table className="table">
             <thead>
@@ -231,7 +250,7 @@ export default function TestCasesPage() {
               </tr>
             </thead>
             <tbody>
-              {cases.filter(c => last.filter === null || (last.filter === 'disabled' ? !c.isEnabled : resultOf(c) === last.filter)).map(testCase => (
+              {view.visible.map(testCase => (
                 <tr key={testCase.id}>
                   <td className="font-mono text-xs whitespace-nowrap">{testCase.reference}</td>
                   <td>
@@ -272,6 +291,12 @@ export default function TestCasesPage() {
             </tbody>
           </table>
         </div>
+        <Pagination
+          page={view.page} pageCount={view.pageCount}
+          from={view.from} to={view.to}
+          matchCount={view.matchCount} total={cases.length}
+          onPage={view.setPage} noun="test cases"
+        />
         </>
       )}
     </>

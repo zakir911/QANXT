@@ -67,9 +67,53 @@ export default function DashboardPage() {
     refetchInterval: 30_000
   });
 
+  // A new account has no project, so the query never runs and `data` stays undefined. That
+  // used to fall through to `return null`, which rendered the navigation, the footer and
+  // about a thousand pixels of nothing — the first screen anybody sees after signing up.
+  // Every other page in the console has an empty state; this one is the one that needed it
+  // most and was the only one without.
+  if (!projectId) {
+    return (
+      <>
+        <PageHeader
+          title="Welcome to QA NXT"
+          description="Point it at a web application and it explores the application, writes the tests, runs them in a real browser and keeps the evidence."
+        />
+        <Card>
+          <EmptyState
+            title="Create a project to begin"
+            description="A project groups the applications, tests and quality rules for one product. After that you add the application and its sign-in, and discovery maps it for you."
+            action={<Link to="/projects" className="btn-primary">Create your first project</Link>}
+          />
+          <ol className="mx-auto mt-2 mb-8 max-w-md space-y-2 text-sm text-ink-muted">
+            <li><span className="font-medium text-ink">1. Project</span> — the product you are testing.</li>
+            <li><span className="font-medium text-ink">2. Application</span> — its address and a sign-in.</li>
+            <li><span className="font-medium text-ink">3. Discovery</span> — it maps the screens and forms.</li>
+            <li><span className="font-medium text-ink">4. Testing</span> — it writes the tests and runs them.</li>
+          </ol>
+        </Card>
+      </>
+    );
+  }
+
   if (isLoading) return <Spinner label="Loading quality metrics" />;
   if (error) return <ErrorNotice error={error} onRetry={() => void refetch()} />;
-  if (!data) return null;
+
+  // A project that exists but has no run yet. Also silence before this.
+  if (!data) {
+    return (
+      <>
+        <PageHeader title="Dashboard" description={project?.name ?? undefined} />
+        <Card>
+          <EmptyState
+            title="Nothing has run yet"
+            description="Add an application to this project and run discovery against it. The numbers here appear after the first test run."
+            action={<Link to="/applications" className="btn-primary">Add an application</Link>}
+          />
+        </Card>
+      </>
+    );
+  }
 
   const { summary } = data;
   const riskTone = summary.regressionRiskScore >= 60 ? 'bad'

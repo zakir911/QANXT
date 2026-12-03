@@ -366,3 +366,132 @@ export function ConfidenceBar({ value }: { value: number }) {
     </div>
   );
 }
+
+/**
+ * Search and paging over a long list, as one hook so every table behaves the same way.
+ *
+ * Measured on a real project before this existed: the test case list rendered **7,774 rows
+ * in one table** — 489,741 pixels tall, 132,745 DOM nodes — with no search and no paging.
+ * The status cards above it filter, which helps until you filter to "never run" and get
+ * 7,304 rows. Coverage did the same with 771. Finding one test meant scrolling half a
+ * million pixels or using the browser's own find, which only sees what is rendered.
+ *
+ * Three decisions worth stating, because each is a trade:
+ *
+ * Search filters the whole list, not the page you are looking at. A search that only looked
+ * at the current page would be a worse lie than no search at all.
+ *
+ * Paging rather than infinite scroll or virtualisation. A QA lead needs to say "row 340 of
+ * 7,774" to somebody else and have them find it, which an infinite list cannot do; and
+ * paging keeps the DOM small without the scroll-position bugs virtualisation brings.
+ *
+ * Changing the search or the filter returns to page one. Staying on page 40 of a list that
+ * now has two pages shows an empty table, which reads as "nothing found" when the truth is
+ * "you are past the end".
+ */
+export function useTableView<T>(
+  rows: readonly T[],
+  searchFields: (row: T) => (string | null | undefined)[],
+  pageSize = 50
+) {
+  const [query, setQuery] = useState('');
+  const [page, setPage] = useState(1);
+
+  const needle = query.trim().toLowerCase();
+  const matched = needle === ''
+    ? rows
+    : rows.filter(row => searchFields(row).some(
+        field => typeof field === 'string' && field.toLowerCase().includes(needle)));
+
+  const pageCount = Math.max(1, Math.ceil(matched.length / pageSize));
+  // Clamped rather than stored, so a filter applied from somewhere else in the page cannot
+  // strand the reader past the end without this hook being told.
+  const current = Math.min(page, pageCount);
+  const start = (current - 1) * pageSize;
+  const visible = matched.slice(start, start + pageSize);
+
+  return {
+    query,
+    setQuery: (next: string) => { setQuery(next); setPage(1); },
+    /** Call when something outside the search changes which rows qualify. */
+    resetPage: () => setPage(1),
+    visible,
+    total: rows.length,
+    matchCount: matched.length,
+    page: current,
+    pageCount,
+    setPage,
+    /** The range being shown, 1-based and inclusive, for "341 to 390 of 7,774". */
+    from: matched.length === 0 ? 0 : start + 1,
+    to: Math.min(start + pageSize, matched.length)
+  };
+}
+
+/** A search box over a table. Labelled, because a bare magnifying glass is not a label. */
+export function TableSearch(
+  { value, onChange, placeholder, id = 'table-search', resultLabel }:
+  { value: string; onChange: (next: string) => void; placeholder: string; id?: string;
+    resultLabel?: string }
+) {
+  return (
+    <div className="flex items-center gap-3">
+      <label htmlFor={id} className="sr-only">{placeholder}</label>
+      <input
+        id={id}
+        type="search"
+        className="input w-72 max-w-full"
+        placeholder={placeholder}
+        value={value}
+        onChange={event => onChange(event.target.value)}
+      />
+      {/* Announced, so somebody using a screen reader learns the list changed under them. */}
+      <span className="text-sm text-ink-muted" role="status" aria-live="polite">{resultLabel}</span>
+    </div>
+  );
+}
+
+/**
+ * Paging controls, shown only when there is more than one page.
+ *
+ * The count is always the denominator as well as the range, because DESIGN.md's rule about
+ * never showing a figure without what it is out of applies here too: "Page 3 of 156" tells
+ * you where you are, "341 to 390 of 7,774" tells you how much is left.
+ */
+export function Pagination(
+  { page, pageCount, from, to, matchCount, total, onPage, noun }:
+  { page: number; pageCount: number; from: number; to: number; matchCount: number;
+    total: number; onPage: (page: number) => void; noun: string }
+) {
+  const filtered = matchCount !== total;
+  const summary = matchCount === 0
+    ? `No ${noun} match`
+    : `${from.toLocaleString()} to ${to.toLocaleString()} of ${matchCount.toLocaleString()} ${noun}`
+      + (filtered ? ` (filtered from ${total.toLocaleString()})` : '');
+
+  if (pageCount <= 1) {
+    return <p className="mt-3 text-sm text-ink-muted" role="status">{summary}</p>;
+  }
+
+  return (
+    <nav className="mt-3 flex items-center justify-between gap-4" aria-label={`${noun} pages`}>
+      <p className="text-sm text-ink-muted" role="status" aria-live="polite">{summary}</p>
+      <div className="flex items-center gap-2">
+        <button
+          type="button" className="btn-secondary"
+          onClick={() => onPage(page - 1)} disabled={page <= 1}
+        >
+          Previous
+        </button>
+        <span className="text-sm text-ink-muted tabular-nums">
+          Page {page.toLocaleString()} of {pageCount.toLocaleString()}
+        </span>
+        <button
+          type="button" className="btn-secondary"
+          onClick={() => onPage(page + 1)} disabled={page >= pageCount}
+        >
+          Next
+        </button>
+      </div>
+    </nav>
+  );
+}

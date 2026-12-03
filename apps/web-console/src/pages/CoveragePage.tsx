@@ -1,9 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { apiRequest } from '../api/client';
 import { useProject } from '../lib/project';
-import { Card, EmptyState, ErrorNotice, FilterNote, Metric, PageHeader, Spinner, StatusBadge, useMetricFilter } from '../components/ui';
+import { Card, EmptyState, ErrorNotice, FilterNote, Metric, PageHeader, Pagination, Spinner, StatusBadge, TableSearch, useMetricFilter, useTableView } from '../components/ui';
 import {
   ApplicationPicker, categoryLabel, percent, useApplications, useSelectedApplication,
   type ApplicationCoverage, type CategoryCoverage, type FormCoverage
@@ -41,6 +41,11 @@ export default function CoveragePage() {
   });
 
   const gaps = useMemo(() => (coverage?.gaps ?? []).filter(g => gapFilter === 'all' || g.status === gapFilter), [coverage, gapFilter]);
+  // 771 gap rows rendered at once on a real project, 84,372 pixels of them. Searchable and
+  // paged like every other long table, so a reader can find the gap they were told about.
+  const gapView = useTableView(gaps, g =>
+    [g.formName, g.fieldKey, g.missing, g.reason, g.recommendedAction], 50);
+  useEffect(() => { gapView.resetPage(); }, [gapFilter]);
 
   if (!projectId) return <EmptyState title="Choose a project" description="Coverage is measured per application." />;
 
@@ -123,11 +128,20 @@ export default function CoveragePage() {
               </select>
             }
           >
+            <div className="mb-3">
+              <TableSearch
+                id="coverage-gap-search"
+                value={gapView.query}
+                onChange={gapView.setQuery}
+                placeholder="Search gaps by form, field or reason"
+                resultLabel={gapView.query ? `${gapView.matchCount.toLocaleString()} of ${gaps.length.toLocaleString()} match` : undefined}
+              />
+            </div>
             <div className="table-wrap">
               <table className="table">
                 <thead><tr><th>Status</th><th>Form</th><th>Field</th><th>Category</th><th>Missing</th><th>Why</th><th>What to do</th></tr></thead>
                 <tbody>
-                  {gaps.map(g => (
+                  {gapView.visible.map(g => (
                     <tr key={g.id}>
                       <td><StatusBadge status={g.status === 'unsupported' ? 'skipped' : g.status === 'human-required' ? 'review' : 'partiallyCompleted'} title={GAP_STATUS_LABEL[g.status]} /> <span className="text-xs">{GAP_STATUS_LABEL[g.status]}</span></td>
                       <td className="text-xs">{g.formName ?? 'Application'}</td>
@@ -141,6 +155,12 @@ export default function CoveragePage() {
                 </tbody>
               </table>
             </div>
+            <Pagination
+              page={gapView.page} pageCount={gapView.pageCount}
+              from={gapView.from} to={gapView.to}
+              matchCount={gapView.matchCount} total={coverage.gaps.length}
+              onPage={gapView.setPage} noun="gaps"
+            />
           </Card>
         </>
       ) : null}

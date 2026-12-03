@@ -12,7 +12,21 @@ interface Meta { product: string; tagline: string; version: string }
  * run the tests, then read what they found. The numbered steps are that path; the rest
  * supports it (the test library, security scope, automation, administration).
  */
-const NAV: { to: string; label: string; end?: boolean; step?: number; title?: string }[] = [
+/**
+ * Two rows, because there are two kinds of destination and they were in one list.
+ *
+ * Twenty items shared a single horizontally-scrolling row. At 1440px "Security" was already
+ * clipped mid-word and four more were off-screen with nothing to say so — a scrollbar that
+ * only appears while scrolling is not an affordance. Eight carried workflow step numbers and
+ * twelve did not, mixed together, so the numbering taught nothing: a reader could not tell
+ * whether "Failures" was step 9 or a different kind of thing entirely.
+ *
+ * The numbering is the good idea here and it is kept. What changes is that the steps get the
+ * row to themselves, in order, and everything else sits below them grouped by what it is for.
+ * DESIGN.md names Linear and Datadog as references; both separate a primary spine from the
+ * places you go to look things up.
+ */
+const WORKFLOW: { to: string; label: string; end?: boolean; step?: number; title?: string }[] = [
   { to: '/', label: 'Dashboard', end: true },
   { to: '/projects', label: 'Projects', step: 1, title: 'Step 1: choose or create the project' },
   { to: '/applications', label: 'Applications', step: 2, title: 'Step 2: add the application and its sign-in' },
@@ -21,19 +35,39 @@ const NAV: { to: string; label: string; end?: boolean; step?: number; title?: st
   { to: '/runs', label: 'Test runs', step: 5, title: 'Step 5: follow the run and download the bug report' },
   { to: '/defects', label: 'Defects', step: 6, title: 'Step 6: confirm or reject what the tests found' },
   { to: '/human-tasks', label: 'Human checks', step: 7, title: 'Step 7: do the checks only a person can make' },
-  { to: '/coverage', label: 'Coverage', step: 8, title: 'Step 8: see what was tested and what was not' },
-  { to: '/failures', label: 'Failures' },
-  { to: '/repository', label: 'Repository' },
-  { to: '/tests', label: 'Test cases' },
-  { to: '/security', label: 'Security' },
-  { to: '/schedules', label: 'Schedules' },
-  { to: '/healing', label: 'Healing' },
-  { to: '/agent', label: 'Agent' },
-  { to: '/insights', label: 'AI insights' },
-  { to: '/audit', label: 'Audit' },
-  { to: '/verification', label: 'Verification' },
-  { to: '/settings', label: 'Settings' }
+  { to: '/coverage', label: 'Coverage', step: 8, title: 'Step 8: see what was tested and what was not' }
 ];
+
+/** Everything that is not a step, grouped by the question it answers. */
+const SECTIONS: { heading: string; items: { to: string; label: string; title?: string }[] }[] = [
+  {
+    heading: 'Evidence',
+    items: [
+      { to: '/tests', label: 'Test cases', title: 'Every test, searchable' },
+      { to: '/failures', label: 'Failures', title: 'Failures grouped by cause' },
+      { to: '/repository', label: 'Repository', title: 'The application model discovery built' },
+      { to: '/security', label: 'Security', title: 'Security scans and their findings' },
+      { to: '/audit', label: 'Audit', title: 'Who did what, and when' },
+      { to: '/verification', label: 'Verification', title: "The product's own verification record" }
+    ]
+  },
+  {
+    heading: 'Automation',
+    items: [
+      { to: '/schedules', label: 'Schedules', title: 'Runs that start on their own' },
+      { to: '/healing', label: 'Healing', title: 'Repairs waiting for your approval' },
+      { to: '/agent', label: 'Agent', title: 'The autonomous agent and its proposals' },
+      { to: '/insights', label: 'AI insights', title: 'Questions answered from the records' }
+    ]
+  },
+  {
+    heading: 'Setup',
+    items: [
+      { to: '/settings', label: 'Settings', title: 'People, providers and quality gates' }
+    ]
+  }
+];
+
 
 /// Whether the navigation has more items off the left or right edge.
 ///
@@ -141,9 +175,9 @@ export default function Layout() {
           <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0 z-10 w-8
                                       bg-gradient-to-l from-surface to-transparent" />
         )}
-        <nav ref={nav.ref} aria-label="Main" className="bg-surface border-b border-line overflow-x-auto">
+        <nav ref={nav.ref} aria-label="Workflow" className="bg-surface overflow-x-auto">
           <ul className="flex px-3">
-            {NAV.map(item => (
+            {WORKFLOW.map(item => (
               <li key={item.to}>
                 <NavLink
                   to={item.to}
@@ -162,6 +196,42 @@ export default function Layout() {
                   )}
                   {item.label}
                 </NavLink>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        {/* The second row is visibly subordinate: smaller text, a sunken ground and a group
+            heading before each set. Without the headings this is just a shorter version of
+            the row that did not work. */}
+        <nav aria-label="Sections"
+             className="bg-surface-sunken border-y border-line overflow-x-auto">
+          <ul className="flex items-center gap-1 px-3 py-1.5">
+            {SECTIONS.map((section, index) => (
+              <li key={section.heading} className="flex items-center gap-1">
+                {index > 0 && <span aria-hidden className="mx-2 h-4 w-px bg-line-strong" />}
+                <span className="whitespace-nowrap pr-1 text-[11px] font-medium uppercase tracking-wide text-ink-subtle">
+                  {section.heading}
+                </span>
+                <ul className="flex items-center gap-0.5">
+                  {section.items.map(item => (
+                    <li key={item.to}>
+                      <NavLink
+                        to={item.to}
+                        title={item.title}
+                        className={({ isActive }) =>
+                          `inline-block whitespace-nowrap rounded px-2.5 py-1 text-[13px] transition-colors ${
+                            isActive
+                              ? 'bg-brand-light font-medium text-brand'
+                              : 'text-ink-muted hover:bg-surface hover:text-ink'
+                          }`
+                        }
+                      >
+                        {item.label}
+                      </NavLink>
+                    </li>
+                  ))}
+                </ul>
               </li>
             ))}
           </ul>
