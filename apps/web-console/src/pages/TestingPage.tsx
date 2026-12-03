@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '../api/client';
 import { Permissions, useAuth } from '../lib/auth';
 import { useProject } from '../lib/project';
-import { Card, EmptyState, ErrorNotice, PageHeader, Spinner, StatusBadge } from '../components/ui';
+import { Card, EmptyState, ErrorNotice, PageHeader, Pagination, Spinner, StatusBadge, TableSearch, useTableView } from '../components/ui';
 import {
   ApplicationPicker, categoryLabel, useApplications, useSelectedApplication, useTaxonomy,
   type ApplicationCoverage, type FormSummary, type TestingProfile
@@ -111,6 +111,15 @@ export default function TestingPage() {
     onError: setError
   });
 
+  // Above the early return below, because a hook that runs on only some renders changes the
+  // hook order and React throws. Placed next to the table it serves, which reads better and
+  // is wrong.
+  //
+  // Step 1 listed all 91 discovered forms at once. It is a "check what was found" step, so
+  // the reader arrives looking for one particular form to confirm it was seen — which is a
+  // search, not a scroll.
+  const formView = useTableView(forms, f => [f.name, f.route, f.method], 25);
+
   if (!projectId) return <EmptyState title="Choose a project" description="Testing is configured per application within a project." action={<Link to="/projects" className="btn-primary">Go to projects</Link>} />;
 
   const toggle = (key: string) => {
@@ -130,6 +139,25 @@ export default function TestingPage() {
   const step1Done = forms.length > 0 || pageCount > 0;
   const step2Done = Boolean(draft) && !dirty && effective.size > 0;
   const testsExist = (coverage?.surface.testableTests ?? 0) > 0 || generation !== null;
+
+  /**
+   * Which single step the reader can act on right now.
+   *
+   * This is a four-step wizard whose steps are all on one page, and each carried its own
+   * solid-blue button. Three were lit at once on a project that had already generated its
+   * tests — so the page offered three equally loud "do this" buttons, two of which were for
+   * work already finished. DESIGN.md allows one primary per view, and the reason is exactly
+   * this: the blue button is how a reader is told what to do next, and three of them tell
+   * them nothing.
+   *
+   * Every step's button still works, and a step already done can still be redone — it is
+   * only the emphasis that moves. The button that is lit is the one the wizard is waiting on.
+   */
+  const nextAction: 'save' | 'generate' | 'run' | 'follow' =
+    !step2Done ? 'save'
+    : !testsExist ? 'generate'
+    : lastRun?.testRunId ? 'follow'
+    : 'run';
   const scopeAuthorised = Boolean(securityScope?.enabled && securityScope?.authorizedAt);
 
   return (
@@ -173,11 +201,21 @@ export default function TestingPage() {
           ) : forms.length === 0 ? (
             <p className="text-sm text-ink-muted">{pageCount} page(s) discovered and no forms. Each page gets page tests in step 3.</p>
           ) : (
+            <>
+            <div className="mb-3">
+              <TableSearch
+                id="testing-form-search"
+                value={formView.query}
+                onChange={formView.setQuery}
+                placeholder="Search forms by name or page"
+                resultLabel={formView.query ? `${formView.matchCount.toLocaleString()} of ${forms.length.toLocaleString()} match` : undefined}
+              />
+            </div>
             <div className="table-wrap">
               <table className="table">
                 <thead><tr><th>Form</th><th>Page</th><th>Fields</th><th>Required</th><th>Dependencies</th><th>Kind</th><th>Changed</th></tr></thead>
                 <tbody>
-                  {forms.map(form => (
+                  {formView.visible.map(form => (
                     <tr key={form.id}>
                       <td>{form.name}</td>
                       <td className="font-mono text-xs">{form.route}</td>
@@ -191,6 +229,13 @@ export default function TestingPage() {
                 </tbody>
               </table>
             </div>
+            <Pagination
+              page={formView.page} pageCount={formView.pageCount}
+              from={formView.from} to={formView.to}
+              matchCount={formView.matchCount} total={forms.length}
+              onPage={formView.setPage} noun="forms"
+            />
+            </>
           )}
         </Step>
       ) : null}
@@ -199,7 +244,7 @@ export default function TestingPage() {
         <Step n={2} id="step-2" title="Choose what to test" done={step2Done}
           help="Pick a mode. Comprehensive tests everything that applies to each form and suits most people. Ticking categories by hand switches to Custom. Save when you are done."
           actions={can(Permissions.applicationWrite) ? (
-            <button type="button" className="btn-primary btn-sm" disabled={!dirty || save.isPending} onClick={() => save.mutate(draft)}>
+            <button type="button" className={`${nextAction === 'save' ? 'btn-primary' : 'btn-secondary'} btn-sm`} disabled={!dirty || save.isPending} onClick={() => save.mutate(draft)}>
               {save.isPending ? 'Saving…' : dirty ? 'Save configuration' : 'Saved'}
             </button>
           ) : undefined}>
@@ -301,7 +346,7 @@ export default function TestingPage() {
         <Step n={3} id="step-3" title="Generate the tests" done={testsExist}
           help="Makes every test that applies to each page and each form, with no cap, and lists anything it could not test as a gap. Generating again after a new discovery updates the same tests; tests you edited are left as you left them."
           actions={can(Permissions.testGenerate) ? (
-            <button type="button" className="btn-primary btn-sm" disabled={generate.isPending || !step1Done || dirty}
+            <button type="button" className={`${nextAction === 'generate' ? 'btn-primary' : 'btn-secondary'} btn-sm`} disabled={generate.isPending || !step1Done || dirty}
               title={dirty ? 'Save the configuration first (step 2)' : !step1Done ? 'Run discovery first (step 1)' : undefined} onClick={() => generate.mutate()}>
               {generate.isPending ? 'Generating…' : 'Generate tests'}
             </button>
@@ -370,7 +415,7 @@ export default function TestingPage() {
               <input type="checkbox" checked={watchRun} onChange={e => setWatchRun(e.target.checked)} />
               Watch in a browser window
             </label>
-            <button type="button" className="btn-primary" disabled={run.isPending || !testsExist} title={!testsExist ? 'Generate the tests first (step 3)' : undefined}
+            <button type="button" className={nextAction === 'run' ? 'btn-primary' : 'btn-secondary'} disabled={run.isPending || !testsExist} title={!testsExist ? 'Generate the tests first (step 3)' : undefined}
               onClick={() => run.mutate({ mode: 'all' })}>
               {run.isPending ? 'Starting…' : includeSecurity ? 'Run all tests and the security scan' : 'Run all tests'}
             </button>
@@ -416,7 +461,7 @@ export default function TestingPage() {
               <p>{lastRun.selected} test(s) selected. {lastRun.explanation}</p>
               {lastRun.securityNote ? <p className={`mt-1 ${lastRun.securityScanId ? 'text-ink' : 'text-warn'}`}>{lastRun.securityNote}</p> : null}
               {lastRun.testRunId ? (
-                <p className="mt-2"><Link className="btn-primary btn-sm" to={`/runs/${lastRun.testRunId}`}>Follow the run and download the bug report →</Link></p>
+                <p className="mt-2"><Link className={`${nextAction === 'follow' ? 'btn-primary' : 'btn-secondary'} btn-sm`} to={`/runs/${lastRun.testRunId}`}>Follow the run and download the bug report →</Link></p>
               ) : null}
             </div>
           ) : null}
