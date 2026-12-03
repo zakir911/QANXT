@@ -47,6 +47,18 @@ export default function CoveragePage() {
     [g.formName, g.fieldKey, g.missing, g.reason, g.recommendedAction], 50);
   useEffect(() => { gapView.resetPage(); }, [gapFilter]);
 
+  // The form cards are the other long thing here: one card per discovered form, each with a
+  // dozen figures, so a wide application rendered thousands of nodes below the fold. Twenty
+  // a page, searchable by name and route.
+  const shownForms = useMemo(() => (coverage?.forms ?? []).filter(form =>
+    formFilter.filter === null
+    || formFilter.filter === 'failed' && form.failed > 0
+    || formFilter.filter === 'notRun' && form.notRun > 0
+    || formFilter.filter === 'belowFull' && form.passPercent !== null && form.passPercent < 100
+    || formFilter.filter === 'gaps' && form.gaps > 0), [coverage, formFilter.filter]);
+  const formView = useTableView(shownForms, f => [f.name, f.route], 20);
+  useEffect(() => { formView.resetPage(); }, [formFilter.filter]);
+
   if (!projectId) return <EmptyState title="Choose a project" description="Coverage is measured per application." />;
 
   return (
@@ -108,15 +120,26 @@ export default function CoveragePage() {
             <CategoryTable categories={coverage.categories} />
           </Card>
 
+          <div className="mb-1">
+            <TableSearch
+              id="coverage-form-search"
+              value={formView.query}
+              onChange={formView.setQuery}
+              placeholder="Search forms by name or route"
+              resultLabel={formView.query ? `${formView.matchCount.toLocaleString()} of ${shownForms.length.toLocaleString()} match` : undefined}
+            />
+          </div>
           <section aria-label="Forms" className="grid gap-4 lg:grid-cols-2">
-            {coverage.forms.filter(form => formFilter.filter === null
-                || formFilter.filter === 'failed' && form.failed > 0
-                || formFilter.filter === 'notRun' && form.notRun > 0
-                || formFilter.filter === 'belowFull' && form.passPercent !== null && form.passPercent < 100
-                || formFilter.filter === 'gaps' && form.gaps > 0).map(form => (
+            {formView.visible.map(form => (
               <FormCard key={form.formId} form={form} open={expanded === form.formId} onToggle={() => setExpanded(expanded === form.formId ? null : form.formId)} />
             ))}
           </section>
+          <Pagination
+            page={formView.page} pageCount={formView.pageCount}
+            from={formView.from} to={formView.to}
+            matchCount={formView.matchCount} total={coverage.forms.length}
+            onPage={formView.setPage} noun="forms"
+          />
 
           <Card
             title={`Gaps (${coverage.gaps.length})`}
@@ -133,7 +156,7 @@ export default function CoveragePage() {
                 id="coverage-gap-search"
                 value={gapView.query}
                 onChange={gapView.setQuery}
-                placeholder="Search gaps by form, field or reason"
+                placeholder="Search gaps by form or field"
                 resultLabel={gapView.query ? `${gapView.matchCount.toLocaleString()} of ${gaps.length.toLocaleString()} match` : undefined}
               />
             </div>

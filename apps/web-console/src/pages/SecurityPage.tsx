@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, apiRequest } from '../api/client';
 import { Permissions, useAuth } from '../lib/auth';
 import { useProject } from '../lib/project';
-import { Card, EmptyState, ErrorNotice, FilterNote, Metric, PageHeader, Spinner, StatusBadge, useMetricFilter } from '../components/ui';
+import { Card, EmptyState, ErrorNotice, FilterNote, Metric, PageHeader, Pagination, Spinner, StatusBadge, TableSearch, useMetricFilter, useTableView } from '../components/ui';
 import { formatRelative } from '../lib/format';
 import SecurityScopeEditor, { type SecurityScopeRecord } from './SecurityScopeEditor';
 
@@ -143,6 +143,20 @@ export default function SecurityPage() {
     },
     enabled: mayRead && Boolean(selected)
   });
+
+  // 249 findings rendered at once on a real scan. The severity cards narrow it; a search
+  // over title and endpoint is what finds the one somebody is asking about.
+  const matchingFindings = (findingsQuery.data ?? []).filter(
+    finding => severity.filter === null || finding.severity.toLowerCase() === severity.filter);
+  const findingView = useTableView(
+    matchingFindings, f => [f.title, f.endpoint, f.category, f.severity], 50);
+  useEffect(() => { findingView.resetPage(); }, [severity.filter, statusFilter, selected]);
+
+  // The attack surface is the other long table here: 249 rows of every address a check could
+  // be pointed at, which is the list a reader scans to ask "did it look at this screen?".
+  // Searchable by address for exactly that question.
+  const surfaceView = useTableView(
+    surfaceQuery.data?.items ?? [], i => [i.identifier, i.why, i.kind], 50);
 
   /**
    * Asking QA NXT to scan this application.
@@ -516,7 +530,17 @@ export default function SecurityPage() {
                 )}
 
                 {surfaceQuery.data.items.length > 0 && (
-                  <table className="table mt-4" data-testid="security-surface">
+                  <>
+                  <div className="mt-4">
+                    <TableSearch
+                      id="security-surface-search"
+                      value={surfaceView.query}
+                      onChange={surfaceView.setQuery}
+                      placeholder="Search the surface by address"
+                      resultLabel={surfaceView.query ? `${surfaceView.matchCount.toLocaleString()} of ${surfaceQuery.data.items.length.toLocaleString()} match` : undefined}
+                    />
+                  </div>
+                  <table className="table mt-3" data-testid="security-surface">
                     <thead>
                       <tr>
                         <th>Where</th>
@@ -525,7 +549,7 @@ export default function SecurityPage() {
                       </tr>
                     </thead>
                     <tbody>
-                      {surfaceQuery.data.items.map(item => (
+                      {surfaceView.visible.map(item => (
                         <tr key={item.id}>
                           <td>
                             <code className="font-mono text-xs">
@@ -545,6 +569,14 @@ export default function SecurityPage() {
                       ))}
                     </tbody>
                   </table>
+                  <Pagination
+                    page={surfaceView.page} pageCount={surfaceView.pageCount}
+                    from={surfaceView.from} to={surfaceView.to}
+                    matchCount={surfaceView.matchCount}
+                    total={surfaceQuery.data.items.length}
+                    onPage={surfaceView.setPage} noun="addresses"
+                  />
+                  </>
                 )}
               </>
             )}
@@ -587,6 +619,16 @@ export default function SecurityPage() {
             )}
             <FilterNote label={severity.filter === null ? null : `${severity.filter[0]!.toUpperCase()}${severity.filter.slice(1)} severity`} onClear={() => severity.set(null)} />
             {(findingsQuery.data?.length ?? 0) > 0 && (
+              <>
+              <div className="mt-3">
+                <TableSearch
+                  id="security-finding-search"
+                  value={findingView.query}
+                  onChange={findingView.setQuery}
+                  placeholder="Search findings by title or address"
+                  resultLabel={findingView.query ? `${findingView.matchCount.toLocaleString()} of ${matchingFindings.length.toLocaleString()} match` : undefined}
+                />
+              </div>
               <div className="table-wrap mt-3">
               <table className="table" data-testid="security-findings">
                 <thead>
@@ -596,7 +638,7 @@ export default function SecurityPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {findingsQuery.data!.filter(finding => severity.filter === null || finding.severity.toLowerCase() === severity.filter).map(finding => (
+                  {findingView.visible.map(finding => (
                     <tr key={finding.id}>
                       <td>
                         <StatusBadge status={finding.severity}
@@ -636,6 +678,13 @@ export default function SecurityPage() {
                 </tbody>
               </table>
               </div>
+              <Pagination
+                page={findingView.page} pageCount={findingView.pageCount}
+                from={findingView.from} to={findingView.to}
+                matchCount={findingView.matchCount} total={findingsQuery.data?.length ?? 0}
+                onPage={findingView.setPage} noun="findings"
+              />
+              </>
             )}
           </Card>
 

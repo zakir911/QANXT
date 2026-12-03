@@ -439,7 +439,7 @@ export function TableSearch(
       <input
         id={id}
         type="search"
-        className="input w-72 max-w-full"
+        className="input w-80 max-w-full"
         placeholder={placeholder}
         value={value}
         onChange={event => onChange(event.target.value)}

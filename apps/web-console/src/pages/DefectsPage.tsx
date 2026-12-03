@@ -117,7 +117,7 @@ export default function DefectsPage() {
                     <td className="space-x-1 whitespace-nowrap">
                       {can(Permissions.defectWrite) && d.status === 'proposed' ? (
                         <>
-                          <button type="button" className="btn-primary btn-sm" onClick={() => setDefectStatus.mutate({ id: d.id, next: 'Open' })}>Confirm</button>
+                          <button type="button" className="btn-secondary btn-sm" onClick={() => setDefectStatus.mutate({ id: d.id, next: 'Open' })}>Confirm</button>
                           <button type="button" className="btn-secondary btn-sm" onClick={() => setDefectStatus.mutate({ id: d.id, next: 'Rejected' })}>Reject</button>
                         </>
                       ) : null}

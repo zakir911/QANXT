@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ApiError, apiRequest } from '../api/client';
 import { formatBytes, formatDateTime, formatDuration } from '../lib/format';
-import { Card, EmptyState, ErrorNotice, Metric, PageHeader, Spinner } from '../components/ui';
+import { Card, EmptyState, ErrorNotice, Metric, PageHeader, Pagination, Spinner, TableSearch, useTableView } from '../components/ui';
 
 /**
  * The Verification Center: what the golden suite found, last time it ran.
@@ -119,6 +119,19 @@ export default function VerificationPage() {
     enabled: status.data?.certificationAvailable === true
   });
 
+  // Above the early returns, because a hook that runs only on some renders is a hook that
+  // crashes React: "Rendered more hooks than during the previous render." Placing it next to
+  // the table it serves read better and broke six tests.
+  //
+  // 803 checks rendered at once, 43,110 pixels of them. The two filters narrow by result and
+  // suite; neither helps somebody looking for one check by its id.
+  const allTests = report.data?.tests ?? [];
+  const matchingTests = allTests.filter(test =>
+    (filter === 'all' || test.result === filter)
+    && (suiteFilter === 'all' || test.suite === suiteFilter));
+  const view = useTableView(matchingTests, t => [t.id, t.objective, t.suite, t.detail], 50);
+  useEffect(() => { view.resetPage(); }, [filter, suiteFilter]);
+
   if (status.isLoading) return <Spinner label="Looking for a golden run" />;
   if (status.isError) return <ErrorNotice error={status.error} onRetry={() => status.refetch()} />;
 
@@ -157,9 +170,7 @@ export default function VerificationPage() {
   const failingGates = data.gates.filter(gate => !gate.passed);
 
   const suites = ['all', ...data.bySuite.map(entry => entry.suite)];
-  const visible = data.tests.filter(test =>
-    (filter === 'all' || test.result === filter)
-    && (suiteFilter === 'all' || test.suite === suiteFilter));
+  const visible = matchingTests;
 
   const falseHealing = metrics.healing.falseHealingRate;
 
@@ -347,6 +358,15 @@ export default function VerificationPage() {
           </div>
         }
       >
+        <div className="mb-3">
+          <TableSearch
+            id="verification-search"
+            value={view.query}
+            onChange={view.setQuery}
+            placeholder="Search checks by id or objective"
+            resultLabel={view.query ? `${view.matchCount.toLocaleString()} of ${visible.length.toLocaleString()} match` : undefined}
+          />
+        </div>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
@@ -360,7 +380,7 @@ export default function VerificationPage() {
               </tr>
             </thead>
             <tbody>
-              {visible.map(test => (
+              {view.visible.map(test => (
                 <tr key={test.id} className="border-b border-line last:border-0 align-top">
                   <td className="py-2 pr-4 font-mono text-xs whitespace-nowrap text-ink">{test.id}</td>
                   <td className="py-2 pr-4 text-ink max-w-xs">{test.objective}</td>
@@ -378,6 +398,12 @@ export default function VerificationPage() {
             <p className="py-6 text-center text-sm text-ink-muted">No test matches that filter.</p>
           )}
         </div>
+        <Pagination
+          page={view.page} pageCount={view.pageCount}
+          from={view.from} to={view.to}
+          matchCount={view.matchCount} total={data.tests.length}
+          onPage={view.setPage} noun="checks"
+        />
       </Card>
     </>
   );

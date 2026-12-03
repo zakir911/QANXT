@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiRequest, apiUpload } from '../api/client';
 import { Permissions, useAuth } from '../lib/auth';
 import { useProject } from '../lib/project';
-import { Card, EmptyState, ErrorNotice, FilterNote, Metric, PageHeader, Spinner, StatusBadge } from '../components/ui';
+import { Card, EmptyState, ErrorNotice, FilterNote, Metric, PageHeader, Pagination, Spinner, StatusBadge, TableSearch, useTableView } from '../components/ui';
 import { categoryLabel } from '../lib/quality';
 
 interface HumanTask {
@@ -34,6 +34,14 @@ export default function HumanTasksPage() {
     queryFn: () => apiRequest<HumanTask[]>(`/api/v1/human-tasks?projectId=${projectId}`),
     enabled: Boolean(projectId)
   });
+
+  // Each task is a card carrying a comment box and four verdict buttons, so the whole list
+  // rendered 405 cards: 116,135 pixels and 11,873 DOM nodes, with 405 solid-blue buttons
+  // competing for the eye on one screen. Twenty-five at a time is a session of work; the
+  // rest are a page away.
+  const shown = tasks.filter(task => !status || task.status === status);
+  const view = useTableView(shown, t => [t.title, t.formName, t.reason, t.steps, t.origin], 25);
+  useEffect(() => { view.resetPage(); }, [status]);
 
   const refresh = async () => { setError(null); await queryClient.invalidateQueries({ queryKey: ['human-tasks'] }); };
   const verdict = useMutation({
@@ -80,8 +88,17 @@ export default function HumanTasksPage() {
         </div>
       ) : null}
       <FilterNote label={status ? LABEL[status] ?? status : null} onClear={() => setStatus('')} />
+      <div className="mb-3">
+        <TableSearch
+          id="human-task-search"
+          value={view.query}
+          onChange={view.setQuery}
+          placeholder="Search checks by title or form"
+          resultLabel={view.query ? `${view.matchCount.toLocaleString()} of ${shown.length.toLocaleString()} match` : undefined}
+        />
+      </div>
 
-      {tasks.filter(task => !status || task.status === status).map(task => (
+      {view.visible.map(task => (
         <Card key={task.id} title={task.title}
           description={`${categoryLabel(task.category)}${task.formName ? ` · ${task.formName}` : ''} · ${task.origin}`}
           actions={<StatusBadge status={['pending', 'passed', 'failed'].includes(task.status) ? task.status : 'skipped'} title={LABEL[task.status] ?? task.status} />}>
@@ -102,7 +119,7 @@ export default function HumanTasksPage() {
                   placeholder="What you observed (required for a failure)" />
               </label>
               {['passed', 'failed', 'blocked', 'notApplicable'].map(next => (
-                <button key={next} type="button" className={next === 'passed' ? 'btn-primary btn-sm' : next === 'failed' ? 'btn-danger btn-sm' : 'btn-secondary btn-sm'}
+                <button key={next} type="button" className={next === 'failed' ? 'btn-danger btn-sm' : 'btn-secondary btn-sm'}
                   disabled={verdict.isPending} onClick={() => verdict.mutate({ id: task.id, next })}>
                   {LABEL[next]}
                 </button>
@@ -116,6 +133,13 @@ export default function HumanTasksPage() {
           ) : null}
         </Card>
       ))}
+
+      <Pagination
+        page={view.page} pageCount={view.pageCount}
+        from={view.from} to={view.to}
+        matchCount={view.matchCount} total={tasks.length}
+        onPage={view.setPage} noun="checks"
+      />
     </div>
   );
 }

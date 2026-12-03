@@ -23,7 +23,10 @@ interface ImportResult {
 interface Version { version: number; changeSummary: string; at: string }
 
 const LIFECYCLES = ['Draft', 'Active', 'Disabled', 'Deprecated', 'Archived'];
-const PAGE = 200;
+// 50, not 200. The pagination below the table was always here and works; a 200-row page was
+// still 13,206 pixels of scrolling before reaching it, which is the same problem the pager
+// exists to solve. Matches the 50 every other long list in the console now uses.
+const PAGE = 50;
 
 /**
  * The test repository: every test, whatever made it — generated, imported, recorded or

@@ -53,6 +53,10 @@
   .btn-secondary { @apply btn border border-line bg-surface text-ink hover:bg-surface-sunken; }
   .btn-danger { @apply btn border border-bad/30 bg-bad-light text-bad hover:bg-bad/10; }
   .btn-sm { @apply px-2.5 py-1 text-xs; }
+  /* A row action takes .btn-secondary .btn-sm, never .btn-primary. DESIGN.md allows one
+     solid-blue button per view; a per-row action breaks that by however many rows there
+     are. Measured before this rule: 405 solid-blue buttons on the human-checks page and 32
+     on defects, which is the same as none — nothing stands out when everything does. */
 
   .badge {
     @apply inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold whitespace-nowrap;
