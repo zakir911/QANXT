@@ -133,10 +133,10 @@ export default function Layout() {
         Skip to the main content
       </a>
 
-      <header className="bg-[#0b2545] text-white">
+      <header className="bg-chrome text-white">
         <div className="flex flex-wrap items-center gap-4 px-5 py-2.5">
           <div className="flex items-baseline gap-2">
-            <span className="font-bold tracking-tight">{meta?.product ?? 'QA NXT'}</span>
+            <span className="font-semibold">{meta?.product ?? 'QA NXT'}</span>
             <span className="text-xs text-white/60">{meta?.tagline}</span>
           </div>
 
@@ -192,7 +192,7 @@ export default function Layout() {
                   }
                 >
                   {item.step !== undefined && (
-                    <span aria-hidden className="mr-1.5 inline-flex h-4 w-4 items-center justify-center rounded-full bg-brand/10 text-[10px] font-bold text-brand">{item.step}</span>
+                    <span aria-hidden className="mr-1.5 inline-flex h-4 w-4 items-center justify-center rounded-full bg-brand/10 text-[10px] font-semibold text-brand">{item.step}</span>
                   )}
                   {item.label}
                 </NavLink>
@@ -210,7 +210,7 @@ export default function Layout() {
             {SECTIONS.map((section, index) => (
               <li key={section.heading} className="flex items-center gap-1">
                 {index > 0 && <span aria-hidden className="mx-2 h-4 w-px bg-line-strong" />}
-                <span className="whitespace-nowrap pr-1 text-[11px] font-medium uppercase tracking-wide text-ink-subtle">
+                <span className="whitespace-nowrap pr-1 text-xs font-medium text-ink-subtle">
                   {section.heading}
                 </span>
                 <ul className="flex items-center gap-0.5">
@@ -240,7 +240,7 @@ export default function Layout() {
 
       {/* tabIndex={-1} so the skip link can move focus here; without it the browser scrolls
           but focus stays behind, and the next Tab returns to the navigation. */}
-      <main id="main" tabIndex={-1} className="flex-1 w-full max-w-[1400px] mx-auto px-5 py-6 focus:outline-none">
+      <main id="main" tabIndex={-1} className="flex-1 w-full max-w-[1180px] mx-auto px-4 py-6 focus:outline-none">
         <Outlet />
       </main>
 

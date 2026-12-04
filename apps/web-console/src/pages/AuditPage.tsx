@@ -69,7 +69,7 @@ export default function AuditPage() {
   if (!mayRead) {
     return (
       <div>
-        <PageHeader title="Audit" description="Who did what, and whether it worked." />
+        <PageHeader title="Audit" description="Who did what, and whether it worked" />
         <EmptyState
           title="You do not have permission to read the audit trail"
           description={

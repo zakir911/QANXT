@@ -5,7 +5,7 @@ import { apiRequest } from '../api/client';
 import { Permissions, useAuth } from '../lib/auth';
 import { useProject } from '../lib/project';
 import { Card, EmptyState, ErrorNotice, FilterNote, Metric, PageHeader, Pagination, ProviderNote, Spinner, StatusBadge, TableSearch, useDisclosedPanel, useMetricFilter, useTableView } from '../components/ui';
-import { formatDuration, formatRelative } from '../lib/format';
+import { formatDuration, formatRelative, plural } from '../lib/format';
 
 interface TestCaseRow {
   id: string; reference: string; name: string; objective: string;
@@ -114,7 +114,7 @@ export default function TestCasesPage() {
     <>
       <PageHeader
         title="Test cases"
-        description={`${cases.length} test case(s) in ${project?.name ?? 'this project'}.`}
+        description={`${plural(cases.length, 'test case')} in ${project?.name ?? 'this project'}.`}
         actions={
           <div className="flex gap-2">
             {can(Permissions.testGenerate) && (
@@ -143,7 +143,7 @@ export default function TestCasesPage() {
 
       {generating && (
         <Card title="Generate tests from the application model" {...panel.panelProps}
-              description="Generation works only from pages and elements discovery actually observed, so the steps it produces reference real controls."
+              description="Generation works only from pages and elements discovery actually observed, so the steps it produces reference real controls"
               className="mb-4">
           <form onSubmit={handleGenerate} className="grid gap-3.5 sm:grid-cols-2">
             <div>
@@ -190,11 +190,11 @@ export default function TestCasesPage() {
       )}
 
       {result && (
-        <Card title={`Generated ${result.casesCreated} test case(s)`} className="mb-4"
+        <Card title={`Generated ${plural(result.casesCreated, 'test case')}`} className="mb-4"
               actions={<button type="button" className="btn-secondary btn-sm" onClick={() => setResult(null)}>Dismiss</button>}>
           <p className="text-sm text-ink">{result.planSummary}</p>
           <p className="mt-1.5 text-sm text-ink-muted">
-            {result.stepsCreated} step(s) in suite “{result.testSuiteName}”.
+            {plural(result.stepsCreated, 'step')} in suite “{result.testSuiteName}”.
             {result.promptTokens > 0 && ` ${result.promptTokens + result.completionTokens} tokens, about $${result.estimatedCostUsd.toFixed(4)}.`}
           </p>
           <div className="mt-2"><ProviderNote provider={result.provider} model={result.model} isLocal={result.isLocalProvider} /></div>
@@ -202,7 +202,7 @@ export default function TestCasesPage() {
           {result.warnings.length > 0 && (
             <div className="mt-3 rounded-lg border border-warn/25 bg-warn-light px-3 py-2">
               <p className="text-sm font-semibold text-warn">
-                {result.warnings.length} scenario(s) were dropped because the engine could not run them:
+                {plural(result.warnings.length, 'scenario')} were dropped because the engine could not run them:
               </p>
               <ul className="mt-1 space-y-0.5 text-xs text-warn/90 list-disc list-inside">
                 {result.warnings.slice(0, 5).map(warning => <li key={warning}>{warning}</li>)}

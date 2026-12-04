@@ -4,7 +4,7 @@ import { ApiError, apiRequest } from '../api/client';
 import { Permissions, useAuth } from '../lib/auth';
 import { useProject } from '../lib/project';
 import { Card, EmptyState, ErrorNotice, FilterNote, Metric, PageHeader, Pagination, Spinner, StatusBadge, TableSearch, useMetricFilter, useTableView } from '../components/ui';
-import { formatRelative } from '../lib/format';
+import { formatRelative, plural } from '../lib/format';
 import SecurityScopeEditor, { type SecurityScopeRecord } from './SecurityScopeEditor';
 
 // The editor round-trips the whole record, so the full shape lives with it rather than
@@ -242,7 +242,7 @@ export default function SecurityPage() {
     <>
       <PageHeader
         title="Security"
-        description="Findings, the coverage behind them, and what has not been tested."
+        description="Findings, the coverage behind them, and what has not been tested"
         actions={
           <select
             className="input w-auto"
@@ -259,7 +259,7 @@ export default function SecurityPage() {
       {!selected && (
         <EmptyState
           title="No applications"
-          description="Register an application before it can be security tested."
+          description="Register an application before it can be security tested"
         />
       )}
 
@@ -268,7 +268,7 @@ export default function SecurityPage() {
           {/* ---- Authorization, first, because nothing else matters without it ---- */}
           <Card
             title="Authorization"
-            description="Nothing can be security tested without a written authorization against this application."
+            description="Nothing can be security tested without a written authorization against this application"
             actions={mayAuthorize ? (
               <button
                 type="button"
@@ -298,7 +298,7 @@ export default function SecurityPage() {
               />
             )}
             {scopeQuery.data && (
-              <dl className="grid gap-3 sm:grid-cols-2 [&_dt]:text-xs [&_dt]:font-semibold [&_dt]:uppercase [&_dt]:tracking-wide [&_dt]:text-ink-subtle [&_dd]:text-sm [&_dd]:text-ink [&_dd]:mb-2" data-testid="security-scope">
+              <dl className="grid gap-3 sm:grid-cols-2 [&_dt]:text-xs [&_dt]:font-medium [&_dt]:text-ink-subtle [&_dd]:text-sm [&_dd]:text-ink [&_dd]:mb-2" data-testid="security-scope">
                 <dt>Status</dt>
                 <dd><StatusBadge status={scopeQuery.data.enabled ? 'enabled' : 'disabled'} /></dd>
                 <dt>Authorization</dt>
@@ -342,7 +342,7 @@ export default function SecurityPage() {
           {mayScan && (
             <Card
               title="Run a scan"
-              description="QA NXT queues the scan, a worker issues the requests, and the result appears here when it reports."
+              description="QA NXT queues the scan, a worker issues the requests, and the result appears here when it reports"
               actions={
                 <button
                   type="button"
@@ -420,7 +420,7 @@ export default function SecurityPage() {
               value={trend?.medianDaysToResolution?.toFixed(1) ?? '—'}
               hint={trend?.medianDaysToResolution == null
                 ? `${trend?.resolvedCount ?? 0} resolved — too few for a median that would mean anything`
-                : `over ${trend?.resolvedCount} resolved finding(s)`}
+                : `over ${plural(trend?.resolvedCount, 'resolved finding')}`}
             />
           </div>
 
@@ -507,7 +507,7 @@ export default function SecurityPage() {
           {/* ---- What is being tested, and what is not ------------------------ */}
           <Card
             title="Attack surface"
-            description="What discovery walked, what each part of it implies, and — first — what this does not cover."
+            description="What discovery walked, what each part of it implies, and — first — what this does not cover"
           >
             {surfaceQuery.isLoading && <Spinner label="Loading the surface" />}
             {surfaceQuery.data && (

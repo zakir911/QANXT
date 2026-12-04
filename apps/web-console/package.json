@@ -13,6 +13,9 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@fontsource/ibm-plex-mono": "5.1.1",
+    "@fontsource/ibm-plex-sans": "5.1.1",
+    "@fontsource/martian-mono": "5.1.0",
     "@microsoft/signalr": "^8.0.7",
     "@tanstack/react-query": "^5.62.7",
     "react": "^18.3.1",

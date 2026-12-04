@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { apiRequest } from '../api/client';
 import { Card, ErrorNotice, PageHeader, Spinner, StatusBadge } from '../components/ui';
-import { humanize } from '../lib/format';
+import { humanize, plural } from '../lib/format';
 
 interface GraphPage {
   id: string; route: string; title: string; normalizedUrl: string; kind: string;
@@ -67,7 +67,7 @@ export default function ApplicationGraphPage() {
     <>
       <PageHeader
         title="Application map"
-        description={`${data.pages.length} page(s), ${data.transitions.length} transition(s), ${data.apiEndpoints.length} API call(s) observed.`}
+        description={`${plural(data.pages.length, 'page')}, ${plural(data.transitions.length, 'transition')}, ${plural(data.apiEndpoints.length, 'API call')} observed.`}
         actions={<Link to="/applications" className="btn-secondary">Back to applications</Link>}
       />
 
@@ -95,14 +95,14 @@ export default function ApplicationGraphPage() {
                         <span className="badge bg-surface-sunken text-ink-muted">authenticated</span>
                       )}
                       {page.consoleErrorCount > 0 && (
-                        <span className="badge bg-bad-light text-bad">{page.consoleErrorCount} console error(s)</span>
+                        <span className="badge bg-bad-light text-bad">{plural(page.consoleErrorCount, 'console error')}</span>
                       )}
                       <span className="ml-auto text-xs text-ink-subtle">{page.elementCount} elements</span>
                     </div>
                     <div className="mt-0.5 text-xs text-ink-muted truncate">{page.title}</div>
                     {outgoing(page.id).length > 0 && (
                       <div className="mt-1 text-xs text-ink-subtle">
-                        Leads to {outgoing(page.id).length} page(s)
+                        Leads to {plural(outgoing(page.id).length, 'page')}
                       </div>
                     )}
                   </button>
@@ -140,7 +140,7 @@ export default function ApplicationGraphPage() {
           {selectedPageId && elements ? (
             <Card
               title={elements.page.route || '/'}
-              description={`${elements.elements.length} element(s) — the signals self-healing scores against`}
+              description={`${plural(elements.elements.length, 'element')} — the signals self-healing scores against`}
             >
               <ul className="space-y-2 max-h-[34rem] overflow-y-auto pr-1">
                 {elements.elements.map(element => (

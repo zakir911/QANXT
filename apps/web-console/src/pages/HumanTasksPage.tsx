@@ -58,14 +58,14 @@ export default function HumanTasksPage() {
     onSuccess: refresh, onError: setError
   });
 
-  if (!projectId) return <EmptyState title="Choose a project" description="Verification tasks belong to a project." />;
+  if (!projectId) return <EmptyState title="Choose a project" description="Verification tasks belong to a project" />;
   const mayWrite = can(Permissions.testWrite);
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Human verification"
-        description="What a machine cannot decide — screen-reader experience, business rules, brute-force protection — done and recorded like any other result."
+        description="What a machine cannot decide — screen-reader experience, business rules, brute-force protection — done and recorded like any other result"
         actions={
           <select className="input" aria-label="Filter by status" value={status} onChange={e => setStatus(e.target.value)}>
             <option value="">All</option>
@@ -75,7 +75,7 @@ export default function HumanTasksPage() {
       />
       {error ? <ErrorNotice error={error} /> : null}
       {isLoading ? <Spinner label="Loading tasks" /> : null}
-      {!isLoading && tasks.length === 0 ? <EmptyState title="Nothing here" description="Generation and manual-test import create tasks for anything that needs a person." /> : null}
+      {!isLoading && tasks.length === 0 ? <EmptyState title="Nothing here" description="Generation and manual-test import create tasks for anything that needs a person" /> : null}
 
       {tasks.length > 0 ? (
         <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-6">

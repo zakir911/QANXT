@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ApiError, apiRequest } from '../api/client';
-import { formatBytes, formatDateTime, formatDuration } from '../lib/format';
+import { formatBytes, formatDateTime, formatDuration, plural } from '../lib/format';
 import { Card, EmptyState, ErrorNotice, Metric, PageHeader, Pagination, Spinner, TableSearch, useTableView } from '../components/ui';
 
 /**
@@ -138,7 +138,7 @@ export default function VerificationPage() {
   if (!status.data?.reportAvailable) {
     return (
       <>
-        <PageHeader title="Verification Center" description="What the golden test suite found, last time it ran." />
+        <PageHeader title="Verification Center" description="What the golden test suite found, last time it ran" />
         <Card>
           <EmptyState
             title="No golden run has been recorded"
@@ -187,13 +187,13 @@ export default function VerificationPage() {
           ? 'border-good/25 bg-good-light'
           : 'border-bad/25 bg-bad-light'}`}
       >
-        <p className={`text-base font-bold ${green ? 'text-good' : 'text-bad'}`}>
+        <p className={`text-sm font-semibold ${green ? 'text-good' : 'text-bad'}`}>
           {green ? 'All quality gates passed' : 'Quality gates did not pass'}
         </p>
         <p className={`mt-1 text-sm ${green ? 'text-good/90' : 'text-bad/90'}`}>
           {green
             ? `${totals.passed} of ${totals.total} golden tests passed. ${totals.notVerified} could not be executed in this environment and are recorded as not verified, not as passes.`
-            : `${totals.failed} test(s) failed, ${totals.criticalFailures} of them critical.${failingGates.length ? ` Failing gate(s): ${failingGates.map(gate => gate.name).join(', ')}.` : ''}`}
+            : `${plural(totals.failed, 'test')} failed, ${totals.criticalFailures} of them critical.${failingGates.length ? ` Failing gates: ${failingGates.map(gate => gate.name).join(', ')}.` : ''}`}
         </p>
       </div>
 
@@ -207,16 +207,16 @@ export default function VerificationPage() {
           label="False-healing rate"
           value={share(falseHealing)}
           tone={falseHealing === 0 ? 'good' : falseHealing === null ? 'neutral' : 'bad'}
-          hint={`${count(metrics.healing.incorrectHeals)} incorrect heal(s) — target 0`}
+          hint={`${plural(metrics.healing.incorrectHeals, 'incorrect heal')} — target 0`}
         />
       </div>
 
-      <Card title="Quality gates" description="A gate passes only when every executed test behind it passed."
+      <Card title="Quality gates" description="A gate passes only when every executed test behind it passed"
             className="mb-6">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-xs uppercase tracking-wide text-ink-subtle border-b border-line">
+              <tr className="text-left text-xs font-medium text-ink-subtle border-b border-line">
                 <th className="pb-2 pr-4 font-semibold">Gate</th>
                 <th className="pb-2 pr-4 font-semibold">Status</th>
                 <th className="pb-2 pr-4 font-semibold">Executed</th>
@@ -244,7 +244,7 @@ export default function VerificationPage() {
       </Card>
 
       <div className="grid gap-4 lg:grid-cols-2 mb-6">
-        <Card title="Discovery" description="Measured against hand-written ground truth.">
+        <Card title="Discovery" description="Measured against hand-written ground truth">
           <MetricTable rows={[
             ['Page recall', share(metrics.discovery.pageRecall)],
             ['Page precision', share(metrics.discovery.pagePrecision)],
@@ -255,7 +255,7 @@ export default function VerificationPage() {
           ]} />
         </Card>
 
-        <Card title="Test generation" description="Structure and reach, not prose quality.">
+        <Card title="Test generation" description="Structure and reach, not prose quality">
           <MetricTable rows={[
             ['Discovered pages reached', share(metrics.generation.coverageOfDiscoveredPages)],
             ['Steps using a stable locator', share(metrics.generation.stableLocatorShare)],
@@ -265,7 +265,7 @@ export default function VerificationPage() {
           ]} />
         </Card>
 
-        <Card title="Self-healing" description="The rejection numbers matter more than the repair numbers.">
+        <Card title="Self-healing" description="The rejection numbers matter more than the repair numbers">
           <MetricTable rows={[
             ['Healing opportunities', count(metrics.healing.opportunities)],
             ['Correct heals', count(metrics.healing.correctHeals)],
@@ -284,22 +284,22 @@ export default function VerificationPage() {
           <MetricTable rows={[
             ['Classification accuracy', `${share(metrics.failureAnalysis.classificationAccuracy)} (${count(metrics.failureAnalysis.classesCorrect)}/${count(metrics.failureAnalysis.classesTotal)})`],
             ['Classified unknown', count(metrics.failureAnalysis.classifiedUnknown)],
-            ['Repeatability', `${count(metrics.reliability.repeatabilityRuns)} runs, ${count(metrics.reliability.repeatabilityDistinctVerdicts)} distinct verdict(s)`],
+            ['Repeatability', `${count(metrics.reliability.repeatabilityRuns)} runs, ${plural(metrics.reliability.repeatabilityDistinctVerdicts, 'distinct verdict')}`],
             ['Unstable application', `${count(metrics.reliability.flakyPassed)} passed / ${count(metrics.reliability.flakyFailed)} failed of ${count(metrics.reliability.flakyRuns)}`],
             ['Concurrency', `${count(metrics.reliability.concurrentReachedVerdict)}/${count(metrics.reliability.concurrentRuns)} reached a verdict`]
           ]} />
         </Card>
       </div>
 
-      <Card title="Result integrity" description="Whether a verdict can be trusted at all."
+      <Card title="Result integrity" description="Whether a verdict can be trusted at all"
             className="mb-6">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Metric label="False passes observed" value={metrics.integrity.falsePasses}
                   tone={metrics.integrity.falsePasses === 0 ? 'good' : 'bad'}
-                  hint={`across ${metrics.integrity.falsePassChecks} check(s)`} />
+                  hint={`across ${plural(metrics.integrity.falsePassChecks, 'check')}`} />
           <Metric label="False failures observed" value={metrics.integrity.falseNegatives}
                   tone={metrics.integrity.falseNegatives === 0 ? 'good' : 'bad'}
-                  hint={`across ${metrics.integrity.falseNegativeChecks} check(s)`} />
+                  hint={`across ${plural(metrics.integrity.falseNegativeChecks, 'check')}`} />
           <Metric label="Evidence artifacts" value={data.evidence.artifacts}
                   hint={formatBytes(data.evidence.bytes)} />
           <Metric label="Artifacts missing or altered"
@@ -370,7 +370,7 @@ export default function VerificationPage() {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-xs uppercase tracking-wide text-ink-subtle border-b border-line">
+              <tr className="text-left text-xs font-medium text-ink-subtle border-b border-line">
                 <th className="pb-2 pr-4 font-semibold">ID</th>
                 <th className="pb-2 pr-4 font-semibold">Objective</th>
                 <th className="pb-2 pr-4 font-semibold">Result</th>

@@ -66,7 +66,7 @@ export default function DefectsPage() {
     onSuccess: refresh, onError: setError
   });
 
-  if (!projectId) return <EmptyState title="Choose a project" description="Defects belong to a project." />;
+  if (!projectId) return <EmptyState title="Choose a project" description="Defects belong to a project" />;
 
   return (
     <div className="space-y-6">
@@ -82,7 +82,7 @@ export default function DefectsPage() {
       />
       {error ? <ErrorNotice error={error} /> : null}
       {isLoading ? <Spinner label="Loading defects" /> : null}
-      {!isLoading && defects.length === 0 ? <EmptyState title="No defects" description="A failing test that shows an application problem proposes one here." /> : null}
+      {!isLoading && defects.length === 0 ? <EmptyState title="No defects" description="A failing test that shows an application problem proposes one here" /> : null}
 
       {defects.length > 0 ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">

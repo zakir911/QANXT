@@ -237,7 +237,7 @@ describe('AgentPage', () => {
 
   test('a question the pass asked is shown with its evidence and what would happen', async () => {
     renderPage();
-    expect(await screen.findByText('1 question(s) waiting')).toBeInTheDocument();
+    expect(await screen.findByText('1 question waiting')).toBeInTheDocument();
     // The proposal appears twice on purpose — once in the question, once as the timeline's
     // detail for that moment — so this asserts both are there rather than assuming one is.
     expect(screen.getAllByText(APPROVAL_PENDING.proposal)).toHaveLength(2);
@@ -247,7 +247,7 @@ describe('AgentPage', () => {
 
   test('an answer with no reason cannot be submitted', async () => {
     renderPage();
-    await screen.findByText('1 question(s) waiting');
+    await screen.findByText('1 question waiting');
     // The API refuses a thin justification. Letting the button send it would turn a designed
     // refusal into a confusing error.
     // Named for the tool, because two buttons reading "Refuse" on one screen with different
@@ -276,7 +276,7 @@ describe('AgentPage', () => {
   test('a reader without the permission is told why they cannot answer', async () => {
     permissions.current = new Set(['test:read']);
     renderPage();
-    await screen.findByText('1 question(s) waiting');
+    await screen.findByText('1 question waiting');
     expect(screen.getByText(/needs the agent:run permission/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Grant security.scan' })).not.toBeInTheDocument();
   });
@@ -331,7 +331,7 @@ describe('AgentPage', () => {
       : Promise.resolve(respond(path)));
     renderPage();
     // The questions card still renders, so a 404 on one endpoint does not take the page down.
-    expect(await screen.findByText('1 question(s) waiting')).toBeInTheDocument();
+    expect(await screen.findByText('1 question waiting')).toBeInTheDocument();
     expect(screen.queryByText('The agent is waiting for an answer')).not.toBeInTheDocument();
   });
 });

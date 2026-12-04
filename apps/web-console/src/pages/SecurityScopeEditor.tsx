@@ -283,7 +283,7 @@ export default function SecurityScopeEditor({
         </p>
 
         <fieldset className="space-y-2 rounded-lg border border-line p-3">
-          <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-ink-subtle">
+          <legend className="px-1 text-xs font-medium text-ink-subtle">
             What may be sent
           </legend>
 

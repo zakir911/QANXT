@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { formatBytes, formatDuration, formatPercent, humanize } from './format';
+import { formatBytes, formatCount, formatDuration, formatPercent, humanize, plural } from './format';
 
 describe('formatDuration', () => {
   test('renders sub-second values in milliseconds', () => {
@@ -57,5 +57,41 @@ describe('humanize', () => {
 
   test('handles absent values', () => {
     expect(humanize(null)).toBe('—');
+  });
+});
+
+describe('formatCount', () => {
+  it('separates thousands, so a four-digit count reads as a quantity', () => {
+    expect(formatCount(7774)).toBe('7,774');
+    expect(formatCount(405)).toBe('405');
+    expect(formatCount(0)).toBe('0');
+  });
+
+  it('shows a missing count as an em dash rather than NaN or 0', () => {
+    expect(formatCount(null)).toBe('—');
+    expect(formatCount(undefined)).toBe('—');
+    expect(formatCount(Number.NaN)).toBe('—');
+  });
+});
+
+describe('plural', () => {
+  it('agrees with its count', () => {
+    expect(plural(1, 'failure')).toBe('1 failure');
+    expect(plural(2, 'failure')).toBe('2 failures');
+    expect(plural(0, 'failure')).toBe('0 failures');
+  });
+
+  it('separates thousands in the count it renders', () => {
+    expect(plural(7774, 'test')).toBe('7,774 tests');
+  });
+
+  it('takes an irregular plural when one is given', () => {
+    expect(plural(1, 'category', 'categories')).toBe('1 category');
+    expect(plural(3, 'category', 'categories')).toBe('3 categories');
+  });
+
+  it('takes the plural word for a missing count, because "— check" reads as one check', () => {
+    expect(plural(null, 'check')).toBe('— checks');
+    expect(plural(undefined, 'check')).toBe('— checks');
   });
 });

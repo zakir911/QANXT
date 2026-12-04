@@ -54,15 +54,15 @@ export default function FailuresPage() {
         <>
           <div className="grid gap-4 sm:grid-cols-3 mb-4">
             <Card title="Failure rate">
-              <p className="text-2xl font-bold text-bad tabular-nums">
+              <p className="text-display font-semibold text-bad tabular-nums">
                 {formatPercent(data.summary.failureRatePercent)}
               </p>
             </Card>
             <Card title="Failed executions">
-              <p className="text-2xl font-bold tabular-nums">{data.summary.failed}</p>
+              <p className="text-display font-semibold tabular-nums">{data.summary.failed}</p>
             </Card>
             <Card title="New failures">
-              <p className="text-2xl font-bold text-warn tabular-nums">{data.summary.newFailures}</p>
+              <p className="text-display font-semibold text-warn tabular-nums">{data.summary.newFailures}</p>
               <p className="mt-1 text-xs text-ink-muted">
                 These correlate with the most recent change and are worth looking at first.
               </p>
@@ -70,7 +70,7 @@ export default function FailuresPage() {
           </div>
 
           <Card title="By category" className="mb-4"
-                description="What kind of problem each failure actually is, which decides who should look at it.">
+                description="What kind of problem each failure actually is, which decides who should look at it">
             <ul className="flex flex-wrap gap-2">
               {data.failureCategories.map(entry => (
                 <li key={entry.category}>

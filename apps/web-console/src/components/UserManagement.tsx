@@ -65,7 +65,7 @@ export default function UserManagement() {
     <Card
       title="People"
       className="lg:col-span-2"
-      description="Who is in this organization and what each of them can do."
+      description="Who is in this organization and what each of them can do"
       actions={canEdit && !isInviting
         ? <button className="btn-secondary text-xs" onClick={() => setIsInviting(true)}>Add someone</button>
         : undefined}

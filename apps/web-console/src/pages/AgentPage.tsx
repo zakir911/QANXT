@@ -6,7 +6,7 @@ import { useProject } from '../lib/project';
 import {
   Card, ConfidenceBar, EmptyState, ErrorNotice, PageHeader, Spinner, StatusBadge
 } from '../components/ui';
-import { formatRelative, humanize } from '../lib/format';
+import { formatRelative, humanize, plural } from '../lib/format';
 
 /**
  * The autonomous agent.
@@ -137,14 +137,14 @@ export default function AgentPage() {
   });
 
   if (!projectId) {
-    return <EmptyState title="Choose a project" description="The agent works on one application at a time." />;
+    return <EmptyState title="Choose a project" description="The agent works on one application at a time" />;
   }
 
   return (
     <>
       <PageHeader
         title="Autonomous agent"
-        description="A bounded pass over an application: explore, score the risk, cover what is untested, run it, and write up what it found."
+        description="A bounded pass over an application: explore, score the risk, cover what is untested, run it, and write up what it found"
         actions={can(Permissions.agentRun) && !isStarting
           ? <button className="btn-primary" onClick={() => setIsStarting(true)}>Start a pass</button>
           : undefined}
@@ -299,8 +299,8 @@ function PassDetail({ runId, detail, canAct, isCancelling, onCancel }: {
         {/* Showing the bounds next to the counters is what lets a reader tell "it found
             nothing else" apart from "it ran out of budget". */}
         <p className="mt-3 text-xs text-ink-muted">
-          Bounded to {bounds.maxPages} page(s) at depth {bounds.maxDepth}, {bounds.maxTargets} target(s),{' '}
-          {bounds.maxGeneratedTests} test(s), {bounds.timeBudgetSeconds}s and ${bounds.maxAiCostUsd.toFixed(2)} of model spend.
+          Bounded to {plural(bounds.maxPages, 'page')} at depth {bounds.maxDepth}, {plural(bounds.maxTargets, 'target')},{' '}
+          {plural(bounds.maxGeneratedTests, 'test')}, {bounds.timeBudgetSeconds}s and ${bounds.maxAiCostUsd.toFixed(2)} of model spend.
           {!bounds.explore && ' Exploration was disabled.'}
           {!bounds.execute && ' Execution was disabled.'}
           {' '}Model spend used: ${summary.aiCostUsd.toFixed(2)}.
@@ -319,7 +319,7 @@ function PassDetail({ runId, detail, canAct, isCancelling, onCancel }: {
 
       <DecisionLog decisions={decisions} />
 
-      <Card title="What it did" description="Every phase, including the ones that decided to do nothing.">
+      <Card title="What it did" description="Every phase, including the ones that decided to do nothing">
         <ol className="space-y-2.5">
           {steps.map(step => (
             <li key={step.order} className="border-l-2 border-line pl-3">
@@ -452,7 +452,7 @@ function PlanCard({ runId, plan, canDecide }: {
                 <span className="text-sm font-medium text-ink">{humanize(item.category)}</span>
                 <span className={`badge ${severityClass(item.risk)}`}>{humanize(item.risk)}</span>
                 <span className="text-xs text-ink-muted">
-                  {item.testCount} test(s), {item.toGenerate} to write
+                  {plural(item.testCount, 'test')}, {item.toGenerate} to write
                 </span>
                 {!item.included && <span className="badge bg-surface-sunken text-ink-muted">switched off</span>}
               </div>
@@ -463,7 +463,7 @@ function PlanCard({ runId, plan, canDecide }: {
               {/* Where the estimate came from, every time. A number whose provenance is
                   invisible is one people either over-trust or ignore. */}
               <p className="mt-0.5 text-xs text-ink-muted">
-                Roughly {Math.round(item.estimatedSeconds / 60)} minute(s) —{' '}
+                Roughly {plural(Math.round(item.estimatedSeconds / 60), 'minute')} —{' '}
                 {item.estimateFromHistory
                   ? 'estimated from how long these have taken on this application before'
                   : 'estimated from defaults; this application has no execution history yet'}
@@ -505,8 +505,8 @@ function PlanCard({ runId, plan, canDecide }: {
               onClick={() => decide.mutate(true)}
             >
               {excluded.size > 0
-                ? `Approve ${included.length} of ${plan.items.length} categories (${plannedTests} new test(s))`
-                : `Approve the plan (${plan.totalTests} test(s))`}
+                ? `Approve ${included.length} of ${plan.items.length} categories (${plural(plannedTests, 'new test')})`
+                : `Approve the plan (${plural(plan.totalTests, 'test')})`}
             </button>
             <button className="btn-secondary" disabled={decide.isPending} onClick={() => decide.mutate(false)}>
               Refuse the plan
@@ -547,7 +547,7 @@ function ApprovalQueue({ runId, approvals, canDecide }: {
 
   if (approvals.length === 0) {
     return (
-      <Card title="Questions" description="Anything that changes state stops the pass and asks.">
+      <Card title="Questions" description="Anything that changes state stops the pass and asks">
         <p className="text-sm text-ink-muted">This pass has not needed to ask anything yet.</p>
       </Card>
     );
@@ -555,7 +555,7 @@ function ApprovalQueue({ runId, approvals, canDecide }: {
 
   return (
     <Card
-      title={pending.length > 0 ? `${pending.length} question(s) waiting` : 'Questions'}
+      title={pending.length > 0 ? `${plural(pending.length, 'question')} waiting` : 'Questions'}
       description="Anything that changes state stops the pass and asks. Asking is not granting."
       className={pending.length > 0 ? 'border-warn' : ''}
     >
@@ -693,7 +693,7 @@ function TimelineCard({ entries }: { entries: AgentTimelineEntry[] }) {
   return (
     <Card
       title="Timeline"
-      description="Every phase, question and decision in the order it happened."
+      description="Every phase, question and decision in the order it happened"
     >
       {entries.length === 0 ? (
         <p className="text-sm text-ink-muted">Nothing recorded yet.</p>

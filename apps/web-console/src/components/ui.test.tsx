@@ -45,3 +45,53 @@ describe('status badge', () => {
     expect(screen.queryByTestId('status-spinner')).toBeNull();
   });
 });
+
+/**
+ * DESIGN.md: "Red appears only where something really failed." Colour on a metric tile is a
+ * verdict, so it belongs to the number being non-zero and not to the label above it. Before
+ * this rule the Test runs page showed a violet 0, a green 0 and a red 0 side by side, none
+ * of which stood for anything that had happened.
+ */
+describe('a metric tile does not colour a zero', () => {
+  const figure = (value: number | string) =>
+    render(<Metric label="Failed" value={value} tone="bad" />).container
+      .querySelector('.tabular-nums') as HTMLElement;
+
+  test('a zero takes the neutral ink colour even when the caller asks for bad', () => {
+    const el = figure(0);
+    expect(el.className).toContain('text-ink');
+    expect(el.className).not.toContain('text-bad');
+  });
+
+  test('a zero passed as a string is treated the same way', () => {
+    expect(figure('0').className).not.toContain('text-bad');
+  });
+
+  test('a non-zero still takes the tone it was given, or the rule would hide real failures', () => {
+    expect(figure(57).className).toContain('text-bad');
+  });
+
+  test('a formatted non-zero keeps its tone', () => {
+    expect(figure('7,774').className).toContain('text-bad');
+  });
+});
+
+/**
+ * DESIGN.md's north star: "Proven numbers look different from unproven ones." A tile whose
+ * figure opens the records behind it is set in the count face; a figure you can only take on
+ * trust is not. Before this the two were indistinguishable and Martian Mono, which the design
+ * system exists to carry, was loaded on every page and used nowhere.
+ */
+describe('a figure that opens its evidence is set apart from one that does not', () => {
+  const figureOf = (el: HTMLElement) => el.querySelector('.tabular-nums') as HTMLElement;
+
+  test('a tile that opens its records uses the count face', () => {
+    const { container } = render(<Metric label="Failed" value={57} onClick={() => {}} />);
+    expect(figureOf(container).className).toContain('font-count');
+  });
+
+  test('a tile with nothing to open does not', () => {
+    const { container } = render(<Metric label="Failed" value={57} />);
+    expect(figureOf(container).className).not.toContain('font-count');
+  });
+});

@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { apiRequest } from '../api/client';
 import { useAuth } from '../lib/auth';
 import { Card, PageHeader, Spinner } from '../components/ui';
-import { humanize } from '../lib/format';
+import { humanize, plural } from '../lib/format';
 import { useProject } from '../lib/project';
 import QualityGates from '../components/QualityGates';
 import UserManagement from '../components/UserManagement';
@@ -36,7 +36,7 @@ export default function SettingsPage() {
 
   return (
     <>
-      <PageHeader title="Settings" description="Your access, and how this deployment is configured." />
+      <PageHeader title="Settings" description="Your access, and how this deployment is configured" />
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card title="Your account">
@@ -56,7 +56,7 @@ export default function SettingsPage() {
         </Card>
 
         <Card title="AI providers"
-              description="A provider without an API key falls back to the built-in rules, and its output is labelled accordingly.">
+              description="A provider without an API key falls back to the built-in rules, and its output is labelled accordingly">
           <ul className="space-y-2.5">
             {providers.map(provider => (
               <li key={provider.kind} className="flex items-start gap-3">
@@ -104,8 +104,8 @@ export default function SettingsPage() {
                       <td className="text-sm text-ink-muted">{role.description}</td>
                       <td>
                         <details>
-                          <summary className="cursor-pointer text-xs text-brand">
-                            {role.permissions.length} permission(s)
+                          <summary className="cursor-pointer text-xs text-ink-muted hover:text-brand">
+                            {plural(role.permissions.length, 'permission')}
                           </summary>
                           <ul className="mt-1.5 flex flex-wrap gap-1">
                             {role.permissions.map(permission => (

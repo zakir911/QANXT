@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { apiRequest } from '../api/client';
 import { Permissions, useAuth } from '../lib/auth';
 import { Card, ErrorNotice, PageHeader, Spinner, StatusBadge } from '../components/ui';
-import { formatDuration, formatRelative, humanize } from '../lib/format';
+import { formatDuration, formatRelative, humanize, plural } from '../lib/format';
 
 interface TestCaseDetail {
   id: string; reference: string; name: string; objective: string; preconditions: string;
@@ -92,7 +92,7 @@ export default function TestCaseDetailPage() {
 
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="lg:col-span-2 space-y-4">
-          <Card title="Steps" description={`${data.steps.length} step(s), version ${data.version}`}>
+          <Card title="Steps" description={`${plural(data.steps.length, 'step')}, version ${data.version}`}>
             <ol className="space-y-2.5">
               {data.steps.map(step => (
                 <li key={step.id} className="rounded-lg border border-line px-3.5 py-3">

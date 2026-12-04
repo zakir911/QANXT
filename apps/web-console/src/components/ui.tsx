@@ -216,10 +216,31 @@ export function Metric({ label, value, tone = 'neutral', hint, onClick, active =
     warn: 'text-warn',
     info: 'text-info'
   };
+  /**
+   * A zero is never coloured, whatever tone the caller asked for.
+   *
+   * DESIGN.md: "Red appears only where something really failed." A tile reading FAILED 0 in
+   * red says the opposite of what it counts, and the Test runs page showed three coloured
+   * zeros side by side — a violet 0, a green 0 and a red 0 — none of which stood for
+   * anything that happened. Colour here is a verdict, so it belongs to the number being
+   * non-zero, not to the label above it. The caller keeps passing its tone; this only
+   * withholds it while there is nothing to report.
+   */
+  const nothingToReport = value === 0 || value === '0';
+  const tone_ = nothingToReport ? 'neutral' : tone;
   const body = (
     <>
-      <div className="text-xs font-semibold uppercase tracking-wide text-ink-subtle">{label}</div>
-      <div className={`mt-1 text-2xl font-bold tabular-nums ${tones[tone]}`}>{value}</div>
+      <div className="text-xs font-medium text-ink-subtle">{label}</div>
+      {/*
+        * Martian Mono on a figure that opens its evidence, Plex Sans on one that does not.
+        *
+        * DESIGN.md reserves Martian Mono for "evidence-backed counts", and its north star is
+        * that "proven numbers look different from unproven ones". A tile with an onClick
+        * navigates to the records behind its figure; a tile without one is a number you have
+        * to take on trust. That difference was invisible — every figure was set identically —
+        * so the one typographic decision that makes this console itself was doing no work.
+        */}
+      <div className={`mt-1 text-display font-semibold tabular-nums ${onClick ? 'font-count' : ''} ${tones[tone_]}`}>{value}</div>
       {hint && <div className="mt-1 text-xs text-ink-muted">{hint}</div>}
     </>
   );
@@ -330,7 +351,7 @@ export function PageHeader({ title, description, actions }: {
   return (
     <div className="flex flex-wrap items-start justify-between gap-4 mb-6">
       <div>
-        <h1 className="text-xl font-bold text-ink">{title}</h1>
+        <h1 className="text-display font-semibold text-ink">{title}</h1>
         {description && <p className="text-sm text-ink-muted mt-1">{description}</p>}
       </div>
       {actions && <div className="flex items-center gap-2">{actions}</div>}

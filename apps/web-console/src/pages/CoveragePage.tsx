@@ -59,7 +59,7 @@ export default function CoveragePage() {
   const formView = useTableView(shownForms, f => [f.name, f.route], 20);
   useEffect(() => { formView.resetPage(); }, [formFilter.filter]);
 
-  if (!projectId) return <EmptyState title="Choose a project" description="Coverage is measured per application." />;
+  if (!projectId) return <EmptyState title="Choose a project" description="Coverage is measured per application" />;
 
   return (
     <div className="space-y-6">
@@ -89,7 +89,7 @@ export default function CoveragePage() {
           </div>
           <FilterNote label={formFilter.filter === null ? null : FORM_FILTER_LABEL[formFilter.filter]} onClear={() => formFilter.set(null)} />
 
-          <Card title="Surface" description="What exists, what can be tested, what was, and what cannot be here.">
+          <Card title="Surface" description="What exists, what can be tested, what was, and what cannot be here">
             <dl className="kv grid gap-x-6 gap-y-2 sm:grid-cols-2 lg:grid-cols-4 text-sm">
               <div><dt>Pages discovered</dt><dd>{coverage.surface.discoveredPages}</dd></div>
               <div><dt>Forms discovered</dt><dd>{coverage.surface.discoveredForms}</dd></div>

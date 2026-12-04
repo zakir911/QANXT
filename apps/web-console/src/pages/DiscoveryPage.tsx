@@ -38,7 +38,7 @@ export default function DiscoveryPage() {
   if (!projectId) {
     return (
       <>
-        <PageHeader title="Discovery" description="Bounded exploration of an application: what exists, what it contains, and what it calls." />
+        <PageHeader title="Discovery" description="Bounded exploration of an application: what exists, what it contains, and what it calls" />
         <Card><EmptyState title="Choose a project" description="Discovery runs belong to a project's applications. Choose or create a project first."
           action={<Link to="/projects" className="btn-primary">Go to projects</Link>} /></Card>
       </>
@@ -51,7 +51,7 @@ export default function DiscoveryPage() {
     <>
       <PageHeader
         title="Discovery"
-        description="Bounded exploration of an application: what exists, what it contains, and what it calls."
+        description="Bounded exploration of an application: what exists, what it contains, and what it calls"
         actions={<Link to="/applications" className="btn-secondary">Start a run from an application</Link>}
       />
 
@@ -73,7 +73,7 @@ export default function DiscoveryPage() {
         <Card>
           <EmptyState
             title="No discovery runs yet"
-            description="Discovery explores your application within the depth, page and time budgets you set, and builds the model that test generation works from."
+            description="Discovery explores your application within the depth, page and time budgets you set, and builds the model that test generation works from"
             action={<Link to="/applications" className="btn-primary">Go to applications</Link>}
           />
         </Card>

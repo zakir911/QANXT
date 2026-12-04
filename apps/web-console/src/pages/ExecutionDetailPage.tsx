@@ -154,7 +154,7 @@ export default function ExecutionDetailPage() {
 
       {data.healingEvents.length > 0 && (
         <Card title="Healing during this execution" className="mb-4"
-              description="Each proposal keeps the original locator, so approval and reversal are both exact.">
+              description="Each proposal keeps the original locator, so approval and reversal are both exact">
           <ul className="space-y-3">
             {data.healingEvents.map(event => (
               <li key={event.id} className="rounded-lg border border-line p-3.5">
@@ -362,7 +362,7 @@ function NetworkTab({ executionId }: { executionId: string }) {
 
   return (
     <Card title="Network activity"
-          description="Authorization headers, cookies and API keys are redacted before capture.">
+          description="Authorization headers, cookies and API keys are redacted before capture">
       {data.length === 0 ? (
         <p className="text-sm text-ink-muted py-6 text-center">No documents or API calls were recorded.</p>
       ) : (

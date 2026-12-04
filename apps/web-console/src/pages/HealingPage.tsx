@@ -123,7 +123,7 @@ export default function HealingPage() {
 
                     {Object.keys(breakdown).length > 0 && (
                       <div>
-                        <h4 className="text-xs font-semibold uppercase tracking-wide text-ink-subtle mb-1.5">
+                        <h4 className="text-xs font-medium text-ink-subtle mb-1.5">
                           Signal agreement
                         </h4>
                         <ul className="flex flex-wrap gap-1.5">
@@ -140,7 +140,7 @@ export default function HealingPage() {
 
                   <div className="space-y-3">
                     <div>
-                      <div className="text-xs font-semibold uppercase tracking-wide text-ink-subtle mb-1.5">
+                      <div className="text-xs font-medium text-ink-subtle mb-1.5">
                         Confidence
                       </div>
                       <ConfidenceBar value={proposal.confidence} />
@@ -158,7 +158,7 @@ export default function HealingPage() {
                     </dl>
 
                     {proposal.reviewComment && (
-                      <p className="text-xs text-ink-muted italic">“{proposal.reviewComment}”</p>
+                      <p className="text-xs text-ink-muted">“{proposal.reviewComment}”</p>
                     )}
 
                     {can(Permissions.healingApprove) && (

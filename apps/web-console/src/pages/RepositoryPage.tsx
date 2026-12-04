@@ -6,6 +6,7 @@ import { Permissions, useAuth } from '../lib/auth';
 import { useProject } from '../lib/project';
 import { Card, EmptyState, ErrorNotice, Metric, PageHeader, Spinner, StatusBadge } from '../components/ui';
 import { ApplicationPicker, CATEGORY_LABEL, categoryLabel, useApplications, useSelectedApplication, type FormSummary } from '../lib/quality';
+import { plural } from '../lib/format';
 
 interface RepositoryItem {
   id: string; reference: string; name: string; category?: string | null; technique?: string | null; lifecycle: string;
@@ -84,11 +85,11 @@ export default function RepositoryPage() {
   };
   const bulk = useMutation({
     mutationFn: (lifecycle: string) => apiRequest<{ changed: number }>('/api/v1/test-cases/bulk/lifecycle', { method: 'POST', body: { projectId, testCaseIds: [...selected], lifecycle } }),
-    onSuccess: (result, lifecycle) => refresh(`${result.changed} test(s) moved to ${lifecycle}.`), onError: setError
+    onSuccess: (result, lifecycle) => refresh(`${plural(result.changed, 'test')} moved to ${lifecycle}.`), onError: setError
   });
   const bulkTag = useMutation({
     mutationFn: (remove: boolean) => apiRequest<{ changed: number }>('/api/v1/test-cases/bulk/tags', { method: 'POST', body: { projectId, testCaseIds: [...selected], tag, remove } }),
-    onSuccess: result => refresh(`${result.changed} test(s) re-tagged.`), onError: setError
+    onSuccess: result => refresh(`${plural(result.changed, 'test')} re-tagged.`), onError: setError
   });
   const runSelected = useMutation({
     mutationFn: () => apiRequest<{ id: string }>('/api/v1/testruns', { method: 'POST', body: { projectId, testCaseIds: [...selected], name: 'Selected from repository' } }),
@@ -107,7 +108,7 @@ export default function RepositoryPage() {
     onSuccess: async result => { setImported(result); await refresh(); }, onError: setError
   });
 
-  if (!projectId) return <EmptyState title="Choose a project" description="The repository belongs to a project." />;
+  if (!projectId) return <EmptyState title="Choose a project" description="The repository belongs to a project" />;
   const items = data?.items ?? [];
   const mayWrite = can(Permissions.testWrite);
   const allSelected = items.length > 0 && items.every(i => selected.has(i.id));
@@ -169,7 +170,7 @@ export default function RepositoryPage() {
       </Card>
 
       {mayWrite ? (
-        <Card title={`Selected: ${selected.size}`} description="Bulk changes apply to the selected tests.">
+        <Card title={`Selected: ${selected.size}`} description="Bulk changes apply to the selected tests">
           <div className="flex flex-wrap items-center gap-2">
             {LIFECYCLES.map(l => (
               <button key={l} type="button" className="btn-secondary btn-sm" disabled={selected.size === 0 || bulk.isPending} onClick={() => bulk.mutate(l)}>
@@ -188,7 +189,7 @@ export default function RepositoryPage() {
 
       {isLoading ? <Spinner label="Loading tests" /> : null}
       {data ? (
-        <Card title={`${data.total} test(s)`}>
+        <Card title={`${plural(data.total, 'test')}`}>
           <div className="table-wrap">
             <table className="table">
               <thead>

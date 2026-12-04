@@ -102,7 +102,7 @@ export default function ProjectsPage() {
         <Card>
           <EmptyState
             title="No projects yet"
-            description="Create a project, add the application you want to test, and run discovery against it."
+            description="Create a project, add the application you want to test, and run discovery against it"
             action={can(Permissions.projectWrite) && (
               <button type="button" className="btn-primary" onClick={() => setCreating(true)} {...panel.triggerProps}>
                 Create your first project

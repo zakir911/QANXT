@@ -137,8 +137,8 @@ export default function TestRunDetailPage() {
             <span className="tabular-nums text-ink-muted">{finished} of {run.totalCount} complete</span>
           </div>
           <div className="h-2 rounded-full bg-line overflow-hidden">
-            <div className="h-full bg-brand transition-all duration-500"
-                 style={{ width: `${run.totalCount === 0 ? 0 : (finished / run.totalCount) * 100}%` }} />
+            <div className="h-full w-full origin-left bg-brand transition-transform duration-300 ease-out"
+                 style={{ transform: `scaleX(${run.totalCount === 0 ? 0 : finished / run.totalCount})` }} />
           </div>
         </div>
       )}

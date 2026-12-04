@@ -14,7 +14,13 @@ interface TestRunSummary {
 }
 
 type RunState = 'inProgress' | 'passed' | 'failed' | 'other';
-const RUN_STATE_LABEL: Record<RunState, string> = { inProgress: 'In progress', passed: 'Passed', failed: 'Failed', other: 'Cancelled or blocked' };
+/**
+ * These tiles count RUNS. The Results column counts the tests inside a run, and both used
+ * the bare words "passed" and "failed": a screen with one cancelled run showed "Passed 0"
+ * and "Failed 0" immediately above a row reading "348 passed · 57 failed". Same words,
+ * different nouns, eighty pixels apart.
+ */
+const RUN_STATE_LABEL: Record<RunState, string> = { inProgress: 'Runs in progress', passed: 'Runs passed', failed: 'Runs failed', other: 'Runs cancelled or blocked' };
 const stateOf = (status: string): RunState =>
   status === 'queued' || status === 'running' ? 'inProgress' : status === 'passed' ? 'passed' : status === 'failed' || status === 'error' ? 'failed' : 'other';
 
@@ -40,7 +46,7 @@ export default function TestRunsPage() {
     <>
       <PageHeader
         title="Test runs"
-        description="Every execution, its evidence and its quality gate."
+        description="Every execution, its evidence and its quality gate"
         actions={<Link to="/testing#step-4" className="btn-secondary">Start a run from Testing</Link>}
       />
 
@@ -104,7 +110,7 @@ export default function TestRunsPage() {
                           ? <span className="badge bg-good-light text-good">passed</span>
                           : <span className="badge bg-bad-light text-bad">failed</span>}
                     </td>
-                    <td className="tabular-nums text-xs">{formatDuration(run.durationMs)}</td>
+                    <td className="tabular-nums text-xs">{run.durationMs > 0 ? formatDuration(run.durationMs) : '—'}</td>
                     <td className="text-xs text-ink-muted whitespace-nowrap">
                       {formatRelative(run.startedAt ?? run.createdAt)}
                     </td>

@@ -1,3 +1,16 @@
+/* The three faces DESIGN.md names, bundled rather than fetched: bank networks block
+   font CDNs, and a self-hosted console cannot depend on one resolving.
+   Plex Sans carries the interface, Martian Mono the evidence-backed counts, Plex Mono the
+   IDs, hashes, selectors and durations. Only the weights the design system uses are
+   imported, because each one is a file every reader downloads. */
+@import '@fontsource/ibm-plex-sans/400.css';
+@import '@fontsource/ibm-plex-sans/500.css';
+@import '@fontsource/ibm-plex-sans/600.css';
+@import '@fontsource/ibm-plex-mono/400.css';
+@import '@fontsource/ibm-plex-mono/500.css';
+@import '@fontsource/martian-mono/500.css';
+@import '@fontsource/martian-mono/600.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -28,7 +41,7 @@
      the Settings cards laid out at 686px and the document scrolled to 750. The table
      inside is what should scroll, and it cannot until the card agrees to be narrow. */
   .card {
-    @apply bg-surface border border-line rounded-xl min-w-0;
+    @apply bg-surface border border-line rounded-lg min-w-0;
   }
 
   .card-pad {
@@ -40,12 +53,12 @@
   }
 
   .input {
-    @apply w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm
+    @apply w-full rounded border border-line bg-surface px-3 py-2 text-sm
            placeholder:text-ink-subtle focus:border-brand;
   }
 
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2
+    @apply inline-flex items-center justify-center gap-2 rounded-md px-4 py-2
            text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed;
   }
 
@@ -59,7 +72,10 @@
      on defects, which is the same as none — nothing stands out when everything does. */
 
   .badge {
-    @apply inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold whitespace-nowrap;
+    /* rounded (4px), not rounded-full. DESIGN.md sets badges at 4px and says plainly
+       "No pills"; the radius scale tops out at 8px for cards. A measurement before this
+       change found 184 full pills on Settings, 68 on Verification and 67 on Test cases. */
+    @apply inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs font-medium whitespace-nowrap;
   }
 
   /* overflow-x-auto, not overflow-hidden. Both clip to the card's rounded corners —
@@ -72,7 +88,10 @@
   .table-wrap { @apply card overflow-x-auto min-w-0; }
   .table { @apply w-full text-sm; }
   .table thead th {
-    @apply bg-surface-sunken text-left text-xs font-semibold uppercase tracking-wide
+    /* Sentence case at zero tracking, weight 500: DESIGN.md's label token. Uppercase with
+       wide tracking is what a column header defaults to when nobody chose, and it costs
+       width on every table in a product whose primary layout is tables. */
+    @apply bg-surface-sunken text-left text-xs font-medium
            text-ink-muted px-4 py-2.5 border-b border-line;
   }
   .table tbody td { @apply px-4 py-2.5 border-b border-line/70 align-top; }
@@ -80,6 +99,6 @@
   .table tbody tr:hover { @apply bg-surface-sunken/60; }
 
   .kv { @apply flex flex-col gap-0.5; }
-  .kv dt { @apply text-xs font-medium uppercase tracking-wide text-ink-subtle; }
+  .kv dt { @apply text-xs font-medium text-ink-subtle; }
   .kv dd { @apply text-sm text-ink; }
 }

@@ -15,7 +15,7 @@ export default function NotFoundPage() {
 
   return (
     <div>
-      <PageHeader title="That page does not exist" description="The address did not match anything in the console." />
+      <PageHeader title="That page does not exist" description="The address did not match anything in the console" />
       <EmptyState
         title={pathname}
         description={

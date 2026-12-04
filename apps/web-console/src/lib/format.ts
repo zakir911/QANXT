@@ -61,3 +61,31 @@ export function humanize(value: string | null | undefined): string {
     .toLowerCase()
     .replace(/^./, c => c.toUpperCase());
 }
+
+/**
+ * A whole number with its thousands separated.
+ *
+ * One screen was showing `7774` for total tests next to `348 passed` and `85.9%`, which is
+ * three number formats in one row of tiles. A four-digit count read as a part number rather
+ * than a quantity.
+ */
+export function formatCount(value: number | null | undefined): string {
+  if (value === null || value === undefined || Number.isNaN(value)) return '—';
+  return value.toLocaleString();
+}
+
+/**
+ * `1 failure`, `3 failures`. Replaces the `(s)` suffix, which is a note the programmer left
+ * for the reader to finish — "0 proposal(s) awaiting review" asks somebody reading a
+ * dashboard to do agreement in their head.
+ */
+export function plural(
+  count: number | null | undefined,
+  singular: string,
+  pluralForm?: string
+): string {
+  // A missing count takes the plural word, because "— check" reads as one unknown check
+  // rather than as an unknown number of them.
+  const word = count === 1 ? singular : (pluralForm ?? `${singular}s`);
+  return `${formatCount(count)} ${word}`;
+}

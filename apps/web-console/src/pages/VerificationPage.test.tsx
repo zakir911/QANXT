@@ -96,7 +96,7 @@ describe('VerificationPage', () => {
 
     expect(await screen.findByText(/Quality gates did not pass/i)).toBeInTheDocument();
     expect(screen.queryByText(/All quality gates passed/i)).not.toBeInTheDocument();
-    expect(screen.getByText(/Failing gate\(s\): Self-healing/i)).toBeInTheDocument();
+    expect(screen.getByText(/Failing gates: Self-healing/i)).toBeInTheDocument();
   });
 
   test('a non-zero false-healing rate is shown as a problem, not folded into a success rate', async () => {
@@ -110,12 +110,17 @@ describe('VerificationPage', () => {
       throw new Error(`unexpected call to ${path}`);
     });
 
-    const { container } = renderPage();
+    renderPage();
 
     await waitFor(() => expect(screen.getAllByText('10.0%').length).toBeGreaterThan(0));
-    const headline = [...container.querySelectorAll('.text-2xl')]
-      .find(node => node.textContent === '10.0%');
+    // Find the figure by its own text rather than by the size class it happens to carry.
+    // The old selector was `.text-2xl`, which made the assertion fail the moment the display
+    // size was moved onto DESIGN.md's scale — a rename of a utility class is not a change in
+    // whether a bad rate is shown as bad, and the test should not have been able to tell.
+    const headline = screen.getAllByText('10.0%')
+      .find(node => node.className.includes('text-bad') || node.className.includes('text-good'));
+    expect(headline).toBeDefined();
     expect(headline?.className).toContain('text-bad');
-    expect(screen.getByText(/2 incorrect heal\(s\) — target 0/i)).toBeInTheDocument();
+    expect(screen.getByText(/2 incorrect heals — target 0/i)).toBeInTheDocument();
   });
 });

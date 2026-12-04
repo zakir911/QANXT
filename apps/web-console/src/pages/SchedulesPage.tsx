@@ -4,7 +4,7 @@ import { apiRequest } from '../api/client';
 import { Permissions, useAuth } from '../lib/auth';
 import { useProject } from '../lib/project';
 import { Card, EmptyState, ErrorNotice, PageHeader, Spinner, StatusBadge } from '../components/ui';
-import { formatRelative } from '../lib/format';
+import { formatRelative, plural } from '../lib/format';
 
 interface Schedule {
   id: string; projectId: string; name: string;
@@ -63,8 +63,8 @@ export default function SchedulesPage() {
   if (!projectId) {
     return (
       <div>
-        <PageHeader title="Schedules" description="Regression that happens without anybody asking." />
-        <EmptyState title="Choose a project" description="Schedules belong to a project." />
+        <PageHeader title="Schedules" description="Regression that happens without anybody asking" />
+        <EmptyState title="Choose a project" description="Schedules belong to a project" />
       </div>
     );
   }
@@ -109,7 +109,7 @@ export default function SchedulesPage() {
 
           {schedule.isEnabled && schedule.consecutiveFailureCount > 0 ? (
             <p className="text-sm text-warn bg-warn-light rounded-lg px-3 py-2 my-2">
-              {schedule.consecutiveFailureCount} run(s) in a row have failed. Three disables it.
+              {plural(schedule.consecutiveFailureCount, 'run')} in a row have failed. Three disables it.
             </p>
           ) : null}
 

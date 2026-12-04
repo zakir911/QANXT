@@ -9,6 +9,7 @@ import {
   ApplicationPicker, categoryLabel, useApplications, useSelectedApplication, useTaxonomy,
   type ApplicationCoverage, type FormSummary, type TestingProfile
 } from '../lib/quality';
+import { plural } from '../lib/format';
 
 interface GenerationResult {
   testSuiteId: string; testSuiteName: string; forms: number; testsCreated: number; testsUpdated: number;
@@ -120,7 +121,7 @@ export default function TestingPage() {
   // search, not a scroll.
   const formView = useTableView(forms, f => [f.name, f.route, f.method], 25);
 
-  if (!projectId) return <EmptyState title="Choose a project" description="Testing is configured per application within a project." action={<Link to="/projects" className="btn-primary">Go to projects</Link>} />;
+  if (!projectId) return <EmptyState title="Choose a project" description="Testing is configured per application within a project" action={<Link to="/projects" className="btn-primary">Go to projects</Link>} />;
 
   const toggle = (key: string) => {
     if (!draft) return;
@@ -183,7 +184,7 @@ export default function TestingPage() {
           ].map(item => (
             <li key={item.n}>
               <a href={`#step-${item.n}`} className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-sm ${item.done ? 'border-good/40 bg-good-light text-good' : 'border-line text-ink-muted'}`}>
-                <span className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold ${item.done ? 'bg-good text-white' : 'bg-surface-sunken text-ink'}`}>{item.done ? '✓' : item.n}</span>
+                <span className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold ${item.done ? 'bg-good text-white' : 'bg-surface-sunken text-ink'}`}>{item.done ? '✓' : item.n}</span>
                 {item.label}
               </a>
             </li>
@@ -199,7 +200,7 @@ export default function TestingPage() {
             <EmptyState title="Nothing discovered yet" description="Run discovery on this application first. Every page it reaches, and every form with its fields and their limits, appears here."
               action={<Link to="/discovery" className="btn-primary">Go to Discovery</Link>} />
           ) : forms.length === 0 ? (
-            <p className="text-sm text-ink-muted">{pageCount} page(s) discovered and no forms. Each page gets page tests in step 3.</p>
+            <p className="text-sm text-ink-muted">{plural(pageCount, 'page')} discovered and no forms. Each page gets page tests in step 3.</p>
           ) : (
             <>
             <div className="mb-3">
@@ -271,7 +272,7 @@ export default function TestingPage() {
             </div>
             {groups.map(group => (
               <div key={group} className="mb-3">
-                <h3 className="text-xs font-semibold uppercase tracking-wide text-ink-subtle mb-1">{group}</h3>
+                <h3 className="text-xs font-medium text-ink-subtle mb-1">{group}</h3>
                 <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                   {taxonomy.categories.filter(c => c.group === group).map(category => (
                     <label key={category.key} className="flex items-start gap-2 text-sm rounded border border-line p-2">
@@ -359,7 +360,7 @@ export default function TestingPage() {
             <div className="rounded-lg border border-line p-4 text-sm" role="status">
               <p className="font-semibold">
                 {generation.testsCreated} created, {generation.testsUpdated} updated, {generation.testsUnchanged} unchanged,
-                {' '}{generation.testsDeprecated} deprecated across {generation.pages ?? 0} page(s) and {generation.forms} form(s). {generation.gaps} gap(s), {generation.humanTasks} human verification task(s), {generation.findings} finding(s).
+                {' '}{generation.testsDeprecated} deprecated across {plural(generation.pages ?? 0, 'page')} and {plural(generation.forms, 'form')}. {plural(generation.gaps, 'gap')}, {generation.humanTasks} human verification tasks, {plural(generation.findings, 'finding')}.
               </p>
               <p className="text-ink-muted text-xs mt-1">{generation.engine}. AI used: {generation.usedAi ? 'yes' : 'no'}.</p>
               {generation.perPage && generation.perPage.length > 0 ? (
@@ -458,7 +459,7 @@ export default function TestingPage() {
 
           {lastRun ? (
             <div className="mt-4 rounded-lg border border-line p-3 text-sm" role="status">
-              <p>{lastRun.selected} test(s) selected. {lastRun.explanation}</p>
+              <p>{plural(lastRun.selected, 'test')} selected. {lastRun.explanation}</p>
               {lastRun.securityNote ? <p className={`mt-1 ${lastRun.securityScanId ? 'text-ink' : 'text-warn'}`}>{lastRun.securityNote}</p> : null}
               {lastRun.testRunId ? (
                 <p className="mt-2"><Link className={`${nextAction === 'follow' ? 'btn-primary' : 'btn-secondary'} btn-sm`} to={`/runs/${lastRun.testRunId}`}>Follow the run and download the bug report →</Link></p>
@@ -478,7 +479,7 @@ function Step({ n, id, title, help, done, actions, children }: {
   return (
     <Card id={id}
       title={<span className="flex items-center gap-2">
-        <span className={`inline-flex h-7 w-7 items-center justify-center rounded-full text-sm font-bold ${done ? 'bg-good text-white' : 'bg-brand text-white'}`} aria-hidden>{done ? '✓' : n}</span>
+        <span className={`inline-flex h-7 w-7 items-center justify-center rounded-full text-sm font-semibold ${done ? 'bg-good text-white' : 'bg-brand text-white'}`} aria-hidden>{done ? '✓' : n}</span>
         <span>Step {n}: {title}</span>
       </span>}
       description={help}
