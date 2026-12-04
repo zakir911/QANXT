@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { FilterNote, Metric, StatusBadge, useMetricFilter } from './ui';
+import { EmptyState, FilterNote, Metric, StatusBadge, useMetricFilter } from './ui';
 
 function Tiles() {
   const filter = useMetricFilter<'failed'>();
@@ -93,5 +93,32 @@ describe('a figure that opens its evidence is set apart from one that does not',
   test('a tile with nothing to open does not', () => {
     const { container } = render(<Metric label="Failed" value={57} />);
     expect(figureOf(container).className).not.toContain('font-count');
+  });
+});
+
+/**
+ * unslop's visuals pass: an empty state is one of the few places in an app that earns a
+ * visual, and it comes from the product's own world rather than from stock decoration.
+ * QA NXT's object is the tagged exhibit, so an empty screen shows an empty one.
+ */
+describe('an empty state shows an empty exhibit', () => {
+  test('it draws the tag with its ground, hole and torn edge', () => {
+    const { container } = render(
+      <EmptyState title="Nothing yet" description="Run discovery to fill this." />);
+    const tag = container.querySelector('[aria-hidden] .bg-tag') as HTMLElement;
+    expect(tag).not.toBeNull();
+    expect(tag.style.borderLeftStyle).toBe('dashed');
+    expect(tag.querySelector('.rounded-full')).not.toBeNull();
+  });
+
+  test('it is decoration, so it is hidden from assistive technology', () => {
+    const { container } = render(
+      <EmptyState title="Nothing yet" description="Run discovery to fill this." />);
+    expect(container.querySelector('.bg-tag')!.closest('[aria-hidden]')).not.toBeNull();
+  });
+
+  test('the words still carry the meaning on their own', () => {
+    render(<EmptyState title="Nothing yet" description="Run discovery to fill this." />);
+    expect(screen.getByRole('heading', { name: 'Nothing yet' })).toBeInTheDocument();
   });
 });

@@ -6,6 +6,7 @@ import { useExecutionStream, type ExecutionEvent } from '../lib/live';
 import { Card, ErrorNotice, FilterNote, Metric, PageHeader, Spinner, StatusBadge, useMetricFilter } from '../components/ui';
 import { BugReportDownloads } from '../components/BugReportDownloads';
 import { formatDuration, formatPercent, formatRelative, humanize } from '../lib/format';
+import { Icon } from '../components/Icon';
 
 interface TestRunSummary {
   id: string; name: string; status: string; browser: string; trigger: string;
@@ -173,7 +174,7 @@ export default function TestRunDetailPage() {
                 <li key={rule.ruleId} className="flex items-start gap-2.5">
                   <span className={`mt-0.5 ${rule.passed ? 'text-good' : rule.isBlocking ? 'text-bad' : 'text-warn'}`}
                         aria-hidden="true">
-                    {rule.passed ? '✓' : '✕'}
+                    <Icon name={rule.passed ? 'check' : 'cross'} />
                   </span>
                   <div>
                     <div className="text-sm font-medium text-ink">

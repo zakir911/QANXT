@@ -28,7 +28,12 @@ export default {
         // hard-coded hex in a component, and therefore the one colour a rebrand would miss.
         // Deliberately NOT `seal` (#13213d): DESIGN.md reserves the evidence tokens for
         // evidence and says never to use them for decoration or layout.
-        chrome: '#0b2545'
+        chrome: '#0b2545',
+        // Evidence tokens. DESIGN.md reserves these for evidence and says never to use them
+        // for decoration or layout: the custody tag's ground and punched edge, and the
+        // treatment for a figure with no proof behind it.
+        tag: { DEFAULT: '#edf2f9', edge: '#b9c6da' },
+        unbacked: '#9aa6b8'
       },
       fontFamily: {
         // DESIGN.md names three faces and its decision log records Plex replacing Inter on

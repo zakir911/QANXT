@@ -50,9 +50,14 @@ export default function TestRunsPage() {
         actions={<Link to="/testing#step-4" className="btn-secondary">Start a run from Testing</Link>}
       />
 
+      {/* "Runs" is the whole and the four beside it are its parts, so it gets the width of
+          two. Five tiles of equal size said they were five peers, and a reader had to add
+          four numbers to notice the first one already held their sum. */}
       {runs.length > 0 && (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5 mb-4">
-          <Metric label="Runs" value={runs.length} onClick={() => state.set(null)} active={state.filter === null} />
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6 mb-4">
+          <div className="lg:col-span-2">
+            <Metric label="Runs" value={runs.length} onClick={() => state.set(null)} active={state.filter === null} />
+          </div>
           {(['inProgress', 'passed', 'failed', 'other'] as RunState[]).map(key => (
             <Metric key={key} label={RUN_STATE_LABEL[key]} value={runs.filter(r => stateOf(r.status) === key).length}
                     tone={key === 'passed' ? 'good' : key === 'failed' ? 'bad' : key === 'inProgress' ? 'info' : 'neutral'}

@@ -10,6 +10,7 @@ import {
   type ApplicationCoverage, type FormSummary, type TestingProfile
 } from '../lib/quality';
 import { plural } from '../lib/format';
+import { Icon } from '../components/Icon';
 
 interface GenerationResult {
   testSuiteId: string; testSuiteName: string; forms: number; testsCreated: number; testsUpdated: number;
@@ -184,7 +185,7 @@ export default function TestingPage() {
           ].map(item => (
             <li key={item.n}>
               <a href={`#step-${item.n}`} className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-sm ${item.done ? 'border-good/40 bg-good-light text-good' : 'border-line text-ink-muted'}`}>
-                <span className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold ${item.done ? 'bg-good text-white' : 'bg-surface-sunken text-ink'}`}>{item.done ? '✓' : item.n}</span>
+                <span className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold ${item.done ? 'bg-good text-white' : 'bg-surface-sunken text-ink'}`}>{item.done ? <Icon name="check" className="text-white" /> : item.n}</span>
                 {item.label}
               </a>
             </li>
@@ -479,7 +480,7 @@ function Step({ n, id, title, help, done, actions, children }: {
   return (
     <Card id={id}
       title={<span className="flex items-center gap-2">
-        <span className={`inline-flex h-7 w-7 items-center justify-center rounded-full text-sm font-semibold ${done ? 'bg-good text-white' : 'bg-brand text-white'}`} aria-hidden>{done ? '✓' : n}</span>
+        <span className={`inline-flex h-7 w-7 items-center justify-center rounded-full text-sm font-semibold ${done ? 'bg-good text-white' : 'bg-brand text-white'}`} aria-hidden>{done ? <Icon name="check" className="text-white" /> : n}</span>
         <span>Step {n}: {title}</span>
       </span>}
       description={help}

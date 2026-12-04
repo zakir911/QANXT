@@ -201,7 +201,7 @@ export default function RepositoryPage() {
               </thead>
               <tbody>
                 {items.map(item => (
-                  <tr key={item.id}>
+                  <tr key={item.id} data-selected={selected.has(item.id)}>
                     <td><input type="checkbox" aria-label={`Select ${item.reference}`} checked={selected.has(item.id)}
                       onChange={() => { const next = new Set(selected); if (next.has(item.id)) next.delete(item.id); else next.add(item.id); setSelected(next); }} /></td>
                     <td><Link className="text-brand underline" to={`/tests/${item.id}`}>{item.reference}</Link> <span className="text-xs">{item.name}</span></td>

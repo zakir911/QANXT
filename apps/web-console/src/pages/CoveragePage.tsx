@@ -74,10 +74,10 @@ export default function CoveragePage() {
       {coverage ? (
         <>
           <p className="text-sm text-ink-muted" role="status">{coverage.statement}</p>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-            <Metric label="Coverage" value={percent(coverage.overallCoveragePercent)} tone={tone(coverage.overallCoveragePercent)}
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+            <div className="lg:col-span-2"><Metric label="Coverage" value={percent(coverage.overallCoveragePercent)} tone={tone(coverage.overallCoveragePercent)}
               hint="Weighted share of applicable tests that have run, with each open gap counted against it."
-              onClick={() => formFilter.set(null)} active={formFilter.filter === null} />
+              onClick={() => formFilter.set(null)} active={formFilter.filter === null} /></div>
             <Metric label="Pass rate" value={percent(coverage.passPercent)} tone={tone(coverage.passPercent)} hint="Of the tests that ran, how many passed. Shows forms below 100%."
               onClick={() => formFilter.toggle('belowFull')} active={formFilter.is('belowFull')} />
             <Metric label="Tests" value={`${coverage.surface.executedTests} / ${coverage.surface.testableTests}`} hint="Executed of active tests. Shows forms with tests not yet run."
@@ -129,11 +129,22 @@ export default function CoveragePage() {
               resultLabel={formView.query ? `${formView.matchCount.toLocaleString()} of ${shownForms.length.toLocaleString()} match` : undefined}
             />
           </div>
-          <section aria-label="Forms" className="grid gap-4 lg:grid-cols-2">
-            {formView.visible.map(form => (
-              <FormCard key={form.formId} form={form} open={expanded === form.formId} onToggle={() => setExpanded(expanded === form.formId ? null : form.formId)} />
-            ))}
-          </section>
+          <div className="table-wrap">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Form</th><th>Coverage</th><th>Pass rate</th><th>Tests</th>
+                  <th>Failed</th><th>Gaps</th><th>Human checks</th><th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {formView.visible.map(form => (
+                  <FormRow key={form.formId} form={form} open={expanded === form.formId}
+                           onToggle={() => setExpanded(expanded === form.formId ? null : form.formId)} />
+                ))}
+              </tbody>
+            </table>
+          </div>
           <Pagination
             page={formView.page} pageCount={formView.pageCount}
             from={formView.from} to={formView.to}
@@ -196,44 +207,63 @@ function tone(value: number | null | undefined): 'good' | 'warn' | 'bad' | 'neut
   return value >= 90 ? 'good' : value >= 60 ? 'warn' : 'bad';
 }
 
-function FormCard({ form, open, onToggle }: { form: FormCoverage; open: boolean; onToggle(): void }) {
+/**
+ * One form, one row.
+ *
+ * This was a Card, and 24 of them sat in a two-column grid: every card the same width with
+ * the same six figures in the same places, which is what a template looks like, and the page
+ * ran to 12,134px. The figures were already tabular — the card was a table row wearing a
+ * border. The detail that used to be inside each card now opens under the row that asked
+ * for it, so the page shows all 24 forms at once and the depth on demand.
+ */
+function FormRow({ form, open, onToggle }: { form: FormCoverage; open: boolean; onToggle(): void }) {
   const counted = form.categories.filter(c => c.status !== 'not-selected' && c.status !== 'n/a');
+  const detailId = `form-detail-${form.formId}`;
   return (
-    <Card
-      title={`Form: ${form.name}`}
-      description={<span className="font-mono text-xs">{form.route}</span>}
-      actions={<button type="button" className="btn-secondary btn-sm" aria-expanded={open} onClick={onToggle}>{open ? 'Hide categories' : 'All categories'}</button>}
-    >
-      <dl className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-1 text-sm">
-        <div><dt className="text-ink-muted inline">Fields: </dt><dd className="inline font-semibold">{form.fields}</dd></div>
-        <div><dt className="text-ink-muted inline">Generated tests: </dt><dd className="inline font-semibold">{form.generated}</dd></div>
-        <div><dt className="text-ink-muted inline">Executed: </dt><dd className="inline font-semibold">{form.executed}</dd></div>
-        <div><dt className="text-ink-muted inline">Passed: </dt><dd className="inline font-semibold text-good">{form.passed}</dd></div>
-        <div><dt className="text-ink-muted inline">Failed: </dt><dd className={`inline font-semibold ${form.failed > 0 ? 'text-bad' : ''}`}>{form.failed}</dd></div>
-        <div><dt className="text-ink-muted inline">Not run: </dt><dd className="inline font-semibold">{form.notRun}</dd></div>
-      </dl>
-      <ul className="mt-3 grid grid-cols-2 gap-x-4 text-sm font-mono">
-        {counted.filter(c => open || c.generated > 0).map(c => (
-          <li key={c.category} className="flex justify-between">
-            <span>{categoryLabel(c.category)}:</span>
-            <span>{c.executed}/{c.generated}{c.openGaps > 0 ? ` (+${c.openGaps} gap)` : ''}</span>
-          </li>
-        ))}
-      </ul>
-      {open ? (
-        <p className="mt-2 text-xs text-ink-muted">
-          N/A: {form.categories.filter(c => c.status === 'n/a').map(c => categoryLabel(c.category)).join(', ') || 'none'}.
-          {' '}Not selected: {form.categories.filter(c => c.status === 'not-selected').map(c => categoryLabel(c.category)).join(', ') || 'none'}.
-        </p>
-      ) : null}
-      <p className="mt-3 text-sm">
-        <span className="font-semibold">Coverage: {percent(form.coveragePercent)}</span>
-        {' · '}Pass rate: {percent(form.passPercent)}
-        {' · '}Gaps: {form.gaps}
-        {' · '}Human verification: {form.humanTasksOpen} open of {form.humanTasks}
-        {' · '}Findings: {form.findings}
-      </p>
-    </Card>
+    <>
+      <tr>
+        <td>
+          <span className="font-medium">{form.name}</span>
+          <span className="block font-mono text-xs text-ink-muted">{form.route}</span>
+        </td>
+        <td className="tabular-nums font-medium">{percent(form.coveragePercent)}</td>
+        <td className="tabular-nums">{percent(form.passPercent)}</td>
+        <td className="tabular-nums text-xs">{form.executed} of {form.generated}</td>
+        <td className={`tabular-nums ${form.failed > 0 ? 'text-bad font-medium' : 'text-ink-muted'}`}>{form.failed}</td>
+        <td className={`tabular-nums ${form.gaps > 0 ? 'text-warn' : 'text-ink-muted'}`}>{form.gaps}</td>
+        <td className="tabular-nums text-xs">{form.humanTasksOpen} open of {form.humanTasks}</td>
+        <td>
+          <button type="button" className="btn-secondary btn-sm"
+                  aria-expanded={open} aria-controls={detailId} onClick={onToggle}>
+            {open ? 'Hide' : 'Categories'}
+          </button>
+        </td>
+      </tr>
+      {open && (
+        <tr id={detailId}>
+          <td colSpan={8} className="bg-surface-sunken">
+            <dl className="grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-1 text-sm">
+              <div><dt className="text-ink-muted inline">Fields: </dt><dd className="inline font-medium">{form.fields}</dd></div>
+              <div><dt className="text-ink-muted inline">Passed: </dt><dd className="inline font-medium text-good">{form.passed}</dd></div>
+              <div><dt className="text-ink-muted inline">Not run: </dt><dd className="inline font-medium">{form.notRun}</dd></div>
+              <div><dt className="text-ink-muted inline">Findings: </dt><dd className="inline font-medium">{form.findings}</dd></div>
+            </dl>
+            <ul className="mt-3 grid grid-cols-2 lg:grid-cols-4 gap-x-6 text-sm font-mono">
+              {counted.map(c => (
+                <li key={c.category} className="flex justify-between gap-2">
+                  <span className="text-ink-muted">{categoryLabel(c.category)}:</span>
+                  <span className="tabular-nums">{c.executed}/{c.generated}{c.openGaps > 0 ? ` (+${c.openGaps} gap)` : ''}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-3 text-xs text-ink-muted">
+              Not applicable here: {form.categories.filter(c => c.status === 'n/a').map(c => categoryLabel(c.category)).join(', ') || 'none'}.
+              {' '}Not selected for testing: {form.categories.filter(c => c.status === 'not-selected').map(c => categoryLabel(c.category)).join(', ') || 'none'}.
+            </p>
+          </td>
+        </tr>
+      )}
+    </>
   );
 }
 

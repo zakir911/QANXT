@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode, Ref } from 'react';
 import { humanize } from '../lib/format';
+import { CustodyTag } from './CustodyTag';
 
 /** Status colouring, in one place so a verdict never looks different on two screens. */
 const STATUS_TONE: Record<string, string> = {
@@ -204,7 +205,7 @@ export function Metric({ label, value, tone = 'neutral', hint, onClick, active =
   value: ReactNode;
   tone?: 'neutral' | 'good' | 'bad' | 'warn' | 'info';
   hint?: string;
-  /** Makes the tile a filter: pressing it narrows the list below to what it counts. */
+  /** Makes the tile a filter or a link: pressing it reaches the records behind the figure. */
   onClick?: () => void;
   /** Whether this tile's filter is the one applied. */
   active?: boolean;
@@ -228,30 +229,26 @@ export function Metric({ label, value, tone = 'neutral', hint, onClick, active =
    */
   const nothingToReport = value === 0 || value === '0';
   const tone_ = nothingToReport ? 'neutral' : tone;
-  const body = (
-    <>
-      <div className="text-xs font-medium text-ink-subtle">{label}</div>
-      {/*
-        * Martian Mono on a figure that opens its evidence, Plex Sans on one that does not.
-        *
-        * DESIGN.md reserves Martian Mono for "evidence-backed counts", and its north star is
-        * that "proven numbers look different from unproven ones". A tile with an onClick
-        * navigates to the records behind its figure; a tile without one is a number you have
-        * to take on trust. That difference was invisible — every figure was set identically —
-        * so the one typographic decision that makes this console itself was doing no work.
-        */}
-      <div className={`mt-1 text-display font-semibold tabular-nums ${onClick ? 'font-count' : ''} ${tones[tone_]}`}>{value}</div>
-      {hint && <div className="mt-1 text-xs text-ink-muted">{hint}</div>}
-    </>
-  );
-  if (!onClick) return <div className="card-pad">{body}</div>;
+
+  /*
+   * A metric tile IS the custody tag DESIGN.md specifies: a count, a muted label, and a way
+   * to reach the records behind it. It had been drawn as a plain card, so a figure you can
+   * open and a figure you can only take on trust looked the same. The tag draws that line.
+   */
   return (
-    <button type="button" onClick={onClick} aria-pressed={active}
-            title={active ? `Showing ${label.toLowerCase()} — press again to show all` : `Show only ${label.toLowerCase()}`}
-            className={`card-pad text-left w-full rounded-lg border transition-colors hover:border-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand
-                        ${active ? 'border-brand ring-2 ring-brand/30 bg-brand/5' : 'border-transparent'}`}>
-      {body}
-    </button>
+    <CustodyTag
+      label={label}
+      value={value}
+      hint={hint}
+      tone={tones[tone_]}
+      onOpen={onClick}
+      active={active}
+      openLabel={onClick
+        ? (active
+            ? `Showing ${label.toLowerCase()} — press again to show all`
+            : `Show only ${label.toLowerCase()}`)
+        : undefined}
+    />
   );
 }
 
@@ -283,6 +280,36 @@ export function FilterNote({ label, onClear }: { label: string | null; onClear: 
  * screen that tells you nothing is the most common way a product feels broken when it is
  * merely new.
  */
+/**
+ * An empty exhibit: the custody tag with nothing filed in it.
+ *
+ * unslop's visuals pass asks for one moment that could only belong to this product, built
+ * from what the product itself deals with rather than from stock decoration — and says an
+ * empty state is one of the few places in an app that earns a visual at all. QA NXT's object
+ * is the tagged exhibit, so an empty screen shows an empty tag: the ground, the punched hole
+ * and the torn leading edge are all there, and the two rules where a count and a label
+ * belong are blank.
+ *
+ * It is decoration in the strict sense — it carries no information the heading does not —
+ * so it is hidden from assistive technology and drawn only where a screen has nothing else
+ * to show.
+ */
+function EmptyExhibit() {
+  return (
+    <div aria-hidden className="mx-auto mb-5 w-40">
+      <div className="relative rounded border border-solid border-tag-edge bg-tag px-4 py-3.5"
+           style={{ borderLeftStyle: 'dashed', borderLeftWidth: 2 }}>
+        <span className="absolute left-0 top-1/2 -ml-[3px] -mt-[4px] h-2 w-2 rounded-full
+                         border border-tag-edge bg-surface-sunken" />
+        {/* Where the label goes. */}
+        <span className="block h-1.5 w-12 rounded-sm bg-tag-edge/60" />
+        {/* Where the count goes. Wider and taller, because a count is the loud part. */}
+        <span className="mt-2.5 block h-3.5 w-20 rounded-sm border border-dashed border-unbacked" />
+      </div>
+    </div>
+  );
+}
+
 export function EmptyState({ title, description, action }: {
   title: string;
   description: string;
@@ -290,6 +317,7 @@ export function EmptyState({ title, description, action }: {
 }) {
   return (
     <div className="text-center py-12 px-6">
+      <EmptyExhibit />
       <h3 className="text-base font-semibold text-ink">{title}</h3>
       <p className="mt-1.5 text-sm text-ink-muted max-w-md mx-auto">{description}</p>
       {action && <div className="mt-4 flex justify-center">{action}</div>}

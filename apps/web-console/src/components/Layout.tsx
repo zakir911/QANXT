@@ -167,13 +167,14 @@ export default function Layout() {
       </header>
 
       <div className="relative">
+        {/* A hairline at a clipped edge, not a fade. DESIGN.md bans gradients and says
+            depth comes from borders and the sunken surface; a one-pixel rule says "the row
+            continues this way" without inventing a wash to say it. */}
         {nav.start && (
-          <div aria-hidden className="pointer-events-none absolute inset-y-0 left-0 z-10 w-8
-                                      bg-gradient-to-r from-surface to-transparent" />
+          <div aria-hidden className="pointer-events-none absolute inset-y-0 left-0 z-10 w-px bg-line-strong" />
         )}
         {nav.end && (
-          <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0 z-10 w-8
-                                      bg-gradient-to-l from-surface to-transparent" />
+          <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0 z-10 w-px bg-line-strong" />
         )}
         <nav ref={nav.ref} aria-label="Workflow" className="bg-surface overflow-x-auto">
           <ul className="flex px-3">
@@ -184,7 +185,7 @@ export default function Layout() {
                   end={item.end}
                   title={item.title}
                   className={({ isActive }) =>
-                    `inline-block whitespace-nowrap px-3.5 py-3 text-sm font-medium border-b-2 transition-colors ${
+                    `inline-flex h-9 items-center whitespace-nowrap px-3.5 text-sm font-medium border-b-2 transition-colors ${
                       isActive
                         ? 'border-brand text-brand'
                         : 'border-transparent text-ink-muted hover:text-ink'
@@ -206,7 +207,7 @@ export default function Layout() {
             the row that did not work. */}
         <nav aria-label="Sections"
              className="bg-surface-sunken border-y border-line overflow-x-auto">
-          <ul className="flex items-center gap-1 px-3 py-1.5">
+          <ul className="flex items-center gap-1 px-3 py-1">
             {SECTIONS.map((section, index) => (
               <li key={section.heading} className="flex items-center gap-1">
                 {index > 0 && <span aria-hidden className="mx-2 h-4 w-px bg-line-strong" />}
@@ -220,7 +221,7 @@ export default function Layout() {
                         to={item.to}
                         title={item.title}
                         className={({ isActive }) =>
-                          `inline-block whitespace-nowrap rounded px-2.5 py-1 text-[13px] transition-colors ${
+                          `inline-flex h-8 items-center whitespace-nowrap rounded px-2.5 text-[13px] transition-colors ${
                             isActive
                               ? 'bg-brand-light font-medium text-brand'
                               : 'text-ink-muted hover:bg-surface hover:text-ink'

@@ -5,6 +5,7 @@ import { apiRequest } from '../api/client';
 import { Permissions, useAuth } from '../lib/auth';
 import { Card, ErrorNotice, PageHeader, Spinner, StatusBadge } from '../components/ui';
 import { formatDuration, formatRelative, humanize, plural } from '../lib/format';
+import { Icon } from '../components/Icon';
 
 interface TestCaseDetail {
   id: string; reference: string; name: string; objective: string; preconditions: string;
@@ -142,7 +143,7 @@ export default function TestCaseDetailPage() {
                         <ul className="mt-2 space-y-1">
                           {step.assertions.map(assertion => (
                             <li key={assertion.id} className="text-xs text-ink-muted flex items-start gap-1.5">
-                              <span className="text-good mt-0.5" aria-hidden="true">✓</span>
+                              <span className="text-good mt-0.5"><Icon name="check" /></span>
                               <span>
                                 <span className="font-medium">{humanize(assertion.type)}</span>
                                 {assertion.expectedValue && <> = <span className="font-mono">{assertion.expectedValue}</span></>}

@@ -97,6 +97,22 @@
   .table tbody td { @apply px-4 py-2.5 border-b border-line/70 align-top; }
   .table tbody tr:last-child td { @apply border-b-0; }
   .table tbody tr:hover { @apply bg-surface-sunken/60; }
+  /*
+   * A selected row has to be recognizable from across the desk, not from the 16px checkbox
+   * in its first cell. Before this a ticked row was pixel-identical to an unticked one, so
+   * "Run selected" acted on a set nobody could see — the bulk bar said how many, and the
+   * table said nothing about which.
+   *
+   * A surface step plus a brand rule down the leading edge, which is the same vocabulary the
+   * active metric tile uses, and which DESIGN.md allows: depth from borders and the sunken
+   * surface. It beats hover, because a row you chose outranks the one under the pointer.
+   */
+  .table tbody tr[data-selected='true'],
+  .table tbody tr[data-selected='true']:hover { @apply bg-brand-light; }
+  .table tbody tr[data-selected='true'] td:first-child {
+    @apply relative;
+    box-shadow: inset 2px 0 0 0 theme('colors.brand.DEFAULT');
+  }
 
   .kv { @apply flex flex-col gap-0.5; }
   .kv dt { @apply text-xs font-medium text-ink-subtle; }
