@@ -1,4 +1,5 @@
 using System.Text.Json;
+using QaNxt.Application.Text;
 
 namespace QaNxt.Infrastructure.Ai.Providers;
 
@@ -51,7 +52,7 @@ internal static class LocalFailureAnalyser
             return Result(
                 summary: $"{stepSentence} failed while the application was returning server errors.",
                 likelyCause: $"The application returned {LocalJson.Int(first, "statusCode")} for {LocalJson.String(first, "url")}. The failure is in the application or a service it depends on, not in the test.",
-                evidence: $"{serverErrors.Count} request(s) failed with a 5xx status during this execution. First: {LocalJson.String(first, "method")} {LocalJson.String(first, "url")} -> {LocalJson.Int(first, "statusCode")}.",
+                evidence: $"{Say.Count(serverErrors.Count, "request")} failed with a 5xx status during this execution. First: {LocalJson.String(first, "method")} {LocalJson.String(first, "url")} -> {LocalJson.Int(first, "statusCode")}.",
                 suggestedAction: "Raise this with the application team, attaching the network evidence from this execution. Re-running is unlikely to help until the service is fixed.",
                 category: "applicationDefect", confidence: 90, isDefect: true, isHealable: false);
         }
@@ -72,7 +73,7 @@ internal static class LocalFailureAnalyser
             return Result(
                 summary: $"{stepSentence} failed because the session was not authorised.",
                 likelyCause: "The application rejected the request as unauthenticated or forbidden. The session expired mid-test, or the account lacks the permission this journey needs.",
-                evidence: $"{authFailures.Count} request(s) returned 401 or 403 during this execution.",
+                evidence: $"{Say.Count(authFailures.Count, "request")} returned 401 or 403 during this execution.",
                 suggestedAction: "Confirm the test account's permissions and the session lifetime for this environment. If the session expired, the test may need to re-authenticate mid-journey.",
                 category: "authenticationIssue", confidence: 85, isDefect: false, isHealable: false);
         }
@@ -95,7 +96,7 @@ internal static class LocalFailureAnalyser
                 summary: $"{stepSentence} could not find the element it needed.",
                 likelyCause: "The element is absent from the page. Either the UI changed and the locator is stale, or an earlier step left the application somewhere other than the expected page.",
                 evidence: authFailures.Count > 0
-                    ? $"{message} {authFailures.Count} request(s) also returned 401 or 403, which is ordinary on a signed-out page but would also follow a session that expired mid-test."
+                    ? $"{message} {Say.Count(authFailures.Count, "request")} also returned 401 or 403, which is ordinary on a signed-out page but would also follow a session that expired mid-test."
                     : message,
                 suggestedAction: "Compare the failure screenshot with the expected page. If the page is right but the element moved, update the locator; if the page is wrong, the failure is earlier in the journey.",
                 category: "locatorChange", confidence: 65, isDefect: false, isHealable: true);

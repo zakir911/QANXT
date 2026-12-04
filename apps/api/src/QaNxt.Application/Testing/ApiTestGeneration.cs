@@ -4,6 +4,7 @@ using QaNxt.Domain.Applications;
 using QaNxt.Domain.Common;
 using QaNxt.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
+using QaNxt.Application.Text;
 
 namespace QaNxt.Application.Testing;
 
@@ -136,7 +137,7 @@ public sealed partial class ApiTestService
         var suiteId = created[0].TestSuiteId;
 
         await _audit.LogAsync(AuditAction.TestCaseCreated, "TestSuite", suiteId,
-            $"{created.Count} API test(s) generated from {endpoints.Count} observed endpoint(s) "
+            $"{Say.Count(created.Count, "API test")} generated from {Say.Count(endpoints.Count, "observed endpoint")} "
             + $"for {application.Name}.",
             projectId: application.ProjectId, ct: ct);
 
@@ -192,7 +193,7 @@ public sealed partial class ApiTestService
         return (
             $"{endpoint.Method} {endpoint.UrlTemplate} answers as observed",
             $"The endpoint answers {status} with the fields it carried when discovery saw it "
-            + $"{endpoint.TimesObserved} time(s)."
+            + $"{Say.Count(endpoint.TimesObserved, "time")}."
             + (mode == ApiAuthMode.InheritSession
                 ? " Runs through a signed-in session, so it needs a browser to sign in."
                 : string.Empty),

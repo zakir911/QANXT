@@ -1,4 +1,5 @@
 using QaNxt.Domain.Enums;
+using QaNxt.Application.Text;
 
 namespace QaNxt.Application.Diagnosis;
 
@@ -75,7 +76,7 @@ public static class DeterministicFailureClassifier
                 $"The step failed because the API call it made returned {serverError.StatusCode}.",
                 $"{serverError.Describe()} — the fault is in the application or a service it "
                 + "depends on, not in the test.",
-                $"The failing step made {api.DuringFailingStep.Count} API call(s); "
+                $"The failing step made {Say.Count(api.DuringFailingStep.Count, "API call")}; "
                 + $"{Cite(api.FailedDuringFailingStep)}. Engine message: {message}",
                 "Take this request to the team that owns the endpoint. Re-running will not help "
                 + "until the service is fixed.",
@@ -198,7 +199,7 @@ public static class DeterministicFailureClassifier
                 $"Every API call {whose} made succeeded ({Cite(behind)}), "
                 + "so the data was right and what was rendered from it was not. The defect is in "
                 + "the front end rather than the service.",
-                $"{behind.Count} API call(s) during {whose}, all successful. "
+                $"{Say.Count(behind.Count, "API call")} during {whose}, all successful. "
                 + $"Engine message: {message}",
                 "Compare the response body in the network evidence with what the failure "
                 + "screenshot shows. Start with the rendering, not the endpoint.",
@@ -210,9 +211,9 @@ public static class DeterministicFailureClassifier
             return new DeterministicVerdict(
                 FailureCategory.ApplicationDefect, 90,
                 "The application returned server errors during this execution.",
-                $"{input.ServerErrorCount} request(s) failed with a 5xx status. The fault is in the application or a service it depends on. "
+                $"{Say.Count(input.ServerErrorCount, "request")} failed with a 5xx status. The fault is in the application or a service it depends on. "
                 + "These were not made by the step that failed, so they are a cause rather than the immediate one.",
-                $"{input.ServerErrorCount} server error response(s) recorded in the network evidence"
+                $"{Say.Count(input.ServerErrorCount, "server error response")} recorded in the network evidence"
                 + (api.FailedElsewhere.Count > 0 ? $": {Cite(api.FailedElsewhere)}." : "."),
                 "Take the network evidence to the application team. Re-running will not help until the service is fixed.",
                 IsLikelyApplicationDefect: true, IsHealable: false);
@@ -229,7 +230,7 @@ public static class DeterministicFailureClassifier
                 FailureCategory.NetworkIssue, 85,
                 "The application could not be reached.",
                 "A network-level failure stopped the browser from loading the application.",
-                $"{input.NetworkFailureCount} request(s) failed at the network layer. Engine message: {message}",
+                $"{Say.Count(input.NetworkFailureCount, "request")} failed at the network layer. Engine message: {message}",
                 "Confirm the environment is running and reachable from the worker, then re-run.",
                 IsLikelyApplicationDefect: false, IsHealable: false);
         }
@@ -245,7 +246,7 @@ public static class DeterministicFailureClassifier
                 FailureCategory.AuthenticationIssue, 85,
                 "The session was not authorised.",
                 "The application rejected requests as unauthenticated or forbidden — the session expired, or the account lacks a required permission.",
-                $"{input.AuthErrorCount} request(s) returned 401 or 403.",
+                $"{Say.Count(input.AuthErrorCount, "request")} returned 401 or 403.",
                 "Check the test account's permissions and this environment's session lifetime.",
                 IsLikelyApplicationDefect: false, IsHealable: false);
         }
@@ -306,7 +307,7 @@ public static class DeterministicFailureClassifier
             // chosen for them.
             var refusedDuringThisStep = api.FailedDuringFailingStep.Where(c => c.IsAuthError).ToList();
             var authNote = input.AuthErrorCount > 0
-                ? $" {input.AuthErrorCount} request(s) also returned 401 or 403, which is ordinary on a signed-out page but would also follow a session that expired mid-test."
+                ? $" {Say.Count(input.AuthErrorCount, "request")} also returned 401 or 403, which is ordinary on a signed-out page but would also follow a session that expired mid-test."
                   + (refusedDuringThisStep.Count > 0
                       ? $" The failing step itself made {Cite(refusedDuringThisStep)}."
                       : string.Empty)
@@ -351,7 +352,7 @@ public static class DeterministicFailureClassifier
                 FailureCategory.ApplicationDefect, 70,
                 "The page did not finish rendering, and JavaScript errors were logged.",
                 "The step timed out on a page that logged uncaught JavaScript errors — the front end probably failed to render.",
-                $"{input.ConsoleErrorCount} console error(s) recorded. Engine message: {message}",
+                $"{Say.Count(input.ConsoleErrorCount, "console error")} recorded. Engine message: {message}",
                 "Investigate the JavaScript errors; they are the more likely cause than the timeout itself.",
                 IsLikelyApplicationDefect: true, IsHealable: false);
         }
@@ -384,7 +385,7 @@ public static class DeterministicFailureClassifier
                 FailureCategory.ApplicationDefect, 60,
                 "The step failed on a page logging JavaScript errors.",
                 "Uncaught JavaScript errors were recorded during this execution and are a plausible cause.",
-                $"{input.ConsoleErrorCount} console error(s) recorded.",
+                $"{Say.Count(input.ConsoleErrorCount, "console error")} recorded.",
                 "Investigate the JavaScript errors first.",
                 IsLikelyApplicationDefect: true, IsHealable: false);
         }

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using QaNxt.Application.Text;
 
 namespace QaNxt.Infrastructure.Ai.Providers;
 
@@ -187,9 +188,9 @@ internal static class LocalInsightWriter
         }
         else
         {
-            parts.Add($"{applications} application(s) registered");
+            parts.Add($"{Say.Count(applications, "application")} registered");
             findings.Add(Finding(
-                $"{applications} application(s) exist and {pages} page(s) have been discovered across them.",
+                $"{Say.Count(applications, "application")} {Say.Verb(applications, "exists", "exist")} and {Say.CountHas(pages, "page")} been discovered across them.",
                 new[] { "dashboard:coverage" }, 100));
         }
 
@@ -217,7 +218,7 @@ internal static class LocalInsightWriter
             }
             else if (discoveredPages > 0 && testCases == 0)
             {
-                parts.Add($"and {discoveredPages} page(s) have been explored but no tests generated from them");
+                parts.Add($"and {Say.CountHas(discoveredPages, "page")} been explored but no tests generated from them");
                 next.Add("generate tests on the Tests page");
             }
         }
@@ -229,16 +230,16 @@ internal static class LocalInsightWriter
 
         if (testCases > 0)
         {
-            parts.Add($"{testCases} test case(s) exist ({enabled} enabled) and none has run in this window");
+            parts.Add($"{Say.Count(testCases, "test case")} {Say.Verb(testCases, "exists", "exist")} ({enabled} enabled) and none has run in this window");
             next.Add("run the suite");
             findings.Add(Finding(
-                $"{testCases} test case(s) exist, {enabled} enabled, with no executions in the window.",
+                $"{Say.Count(testCases, "test case")} {Say.Verb(testCases, "exists", "exist")}, {enabled} enabled, with no executions in the window.",
                 new[] { "dashboard:coverage" }, 100));
         }
 
         var securityNote = LocalJson.Int(security, "applications") > 0
                         && LocalJson.Int(security, "applicationsNotAuthorized") > 0
-            ? $" {LocalJson.Int(security, "applicationsNotAuthorized")} application(s) are not authorized for"
+            ? $" {Say.CountIs(LocalJson.Int(security, "applicationsNotAuthorized"), "application")} not authorized for"
               + " security testing, so nothing about their security has been established either."
             : string.Empty;
 
@@ -265,18 +266,18 @@ internal static class LocalInsightWriter
                 ? "Instability can only be seen across repeated runs, and no test in the selected "
                   + "window has run more than once, so there is nothing to judge stability from yet. "
                   + "Run the suite again and ask once a test has a second result to compare."
-                : $"No test in the selected window shows unstable behaviour: all {repeated} test(s) "
+                : $"No test in the selected window shows unstable behaviour: all {Say.Count(repeated, "test")} "
                   + "that ran more than once produced a consistent result.";
         }
 
         findings.AddRange(unstable.Take(10).Select(test => Finding(
-            $"\"{LocalJson.String(test, "name")}\" changed result {LocalJson.Int(test, "resultChanges")} "
-            + $"time(s) across {LocalJson.Int(test, "executionCount")} executions "
+            $"\"{LocalJson.String(test, "name")}\" changed result "
+            + $"{Say.Count(LocalJson.Int(test, "resultChanges"), "time")} across {Say.Count(LocalJson.Int(test, "executionCount"), "execution")} "
             + $"(flakiness {LocalJson.Int(test, "flakinessScore")}/100).",
             new[] { $"testCase:{LocalJson.String(test, "id")}" },
             Math.Min(95, 50 + LocalJson.Int(test, "executionCount") * 5))));
 
-        return $"{unstable.Count} test(s) are behaving inconsistently. The least stable is "
+        return $"{Say.CountIs(unstable.Count, "test")} behaving inconsistently. The least stable is "
              + $"\"{LocalJson.String(unstable[0], "name")}\" with a flakiness score of "
              + $"{LocalJson.Int(unstable[0], "flakinessScore")}/100. Flaky tests cost more than they "
              + "look: a suite nobody trusts gets ignored when it is right.";
@@ -295,7 +296,7 @@ internal static class LocalInsightWriter
             .Where(f => LocalJson.String(f, "category") == "applicationDefect")
             .Take(10)
             .Select(f => Finding(
-                $"\"{LocalJson.String(f, "name")}\" failed {LocalJson.Int(f, "failureCount")} time(s): "
+                $"\"{LocalJson.String(f, "name")}\" failed {Say.Count(LocalJson.Int(f, "failureCount"), "time")}: "
                 + $"{Truncate(LocalJson.String(f, "lastMessage"), 300)}",
                 new[] { $"testCase:{LocalJson.String(f, "id")}" }, 75)));
 
@@ -313,7 +314,7 @@ internal static class LocalInsightWriter
                   + "tests and the environment, not a clean bill of health for the application.";
         }
 
-        return $"{count} failure(s) were classified as likely application defects. These are the ones "
+        return $"{Say.CountWas(count, "failure")} classified as likely application defects. These are the ones "
              + "worth taking to the development team first, because the other categories are fixed by "
              + "changing the test or the environment rather than the product.";
     }
@@ -333,7 +334,7 @@ internal static class LocalInsightWriter
         if (healed.Count == 0)
         {
             return pending > 0
-                ? $"No test was healed in this window, but {pending} healing proposal(s) are waiting for "
+                ? $"No test was healed in this window, but {Say.CountIs(pending, "healing proposal")} waiting for "
                   + "approval. Nothing is applied until somebody approves it, so those tests are still "
                   + "failing in the meantime."
                 : "No test was healed in this window, and no healing proposals are waiting.";
@@ -342,7 +343,7 @@ internal static class LocalInsightWriter
         var applied = LocalJson.Int(stats, "applied");
         var proposed = LocalJson.Int(stats, "proposed");
 
-        return $"{healed.Count} test(s) were healed in this window: {applied} applied, {proposed} still "
+        return $"{Say.CountWas(healed.Count, "test")} healed in this window: {applied} applied, {proposed} still "
              + "proposed. Each healing event records the original locator, the replacement and the "
              + "confidence behind it. A healed locator is a repair, not a verdict: review them before "
              + "the replacements are made permanent.";
@@ -363,10 +364,11 @@ internal static class LocalInsightWriter
         if (critical > 0)
         {
             findings.Add(Finding(
-                $"{critical} critical and {high} high security finding(s) are open.",
+                $"{Say.Count(critical, "critical security finding")} and "
+                + $"{Say.CountIs(high, "high security finding")} open.",
                 new[] { "security:open" }, 95));
-            return $"Start with security: {critical} critical finding(s) are open. Those outrank the "
-                 + $"{failing.Count} failing test(s), because a critical finding is a live exposure "
+            return $"Start with security: {Say.CountIs(critical, "critical finding")} open. Those outrank the "
+                 + $"{Say.Count(failing.Count, "failing test")}, because a critical finding is a live exposure "
                  + "rather than a signal that something might be wrong.";
         }
 
@@ -377,7 +379,7 @@ internal static class LocalInsightWriter
                 + $"{Truncate(LocalJson.String(f, "lastMessage"), 300)}",
                 new[] { $"testCase:{LocalJson.String(f, "id")}" }, 80)));
 
-            return $"Start with the {newFailures.Count} failure(s) that are new in this window. They "
+            return $"Start with the {Say.Count(newFailures.Count, "failure")} that are new in this window. They "
                  + "correlate with the most recent change and are the most likely regressions, which "
                  + "makes them both the most urgent and the cheapest to diagnose while the change is "
                  + "still fresh.";
@@ -386,13 +388,13 @@ internal static class LocalInsightWriter
         if (failing.Count > 0)
         {
             findings.AddRange(failing.Take(5).Select(f => Finding(
-                $"\"{LocalJson.String(f, "name")}\" has failed {LocalJson.Int(f, "failureCount")} time(s): "
+                $"\"{LocalJson.String(f, "name")}\" has failed {Say.Count(LocalJson.Int(f, "failureCount"), "time")}: "
                 + $"{Truncate(LocalJson.String(f, "lastMessage"), 300)}",
                 new[] { $"testCase:{LocalJson.String(f, "id")}" }, 70)));
 
             return "There are no new failures, so nothing here points at a recent change. The most "
                  + $"persistent problem is \"{LocalJson.String(failing[0], "name")}\", which has failed "
-                 + $"{LocalJson.Int(failing[0], "failureCount")} time(s).";
+                 + $"{Say.Count(LocalJson.Int(failing[0], "failureCount"), "time")}.";
         }
 
         var neverRun = LocalJson.Int(Property(context, "coverage"), "testCasesNeverRun");
@@ -401,10 +403,10 @@ internal static class LocalInsightWriter
         if (neverRun > 0)
         {
             findings.Add(Finding(
-                $"{neverRun} test case(s) have never been executed.",
+                $"{Say.CountHas(neverRun, "test case")} never been executed.",
                 new[] { "dashboard:coverage" }, 100));
             return $"Nothing is failing. The most useful next step is coverage rather than "
-                 + $"investigation: {neverRun} test case(s) have never run at all, so they are "
+                 + $"investigation: {Say.CountHas(neverRun, "test case")} never run at all, so they are "
                  + "untested rather than passing."
                  + (rationale is null ? string.Empty : $" Regression risk: {rationale}");
         }
@@ -439,7 +441,7 @@ internal static class LocalInsightWriter
         return $"The slowest test is \"{LocalJson.String(top, "name")}\" at {topMs}ms on average, "
              + $"against a suite average of {average}ms"
              + (multiple >= 2 ? $" — about {multiple:0.#} times the average" : string.Empty)
-             + $". {slowest.Count} test(s) have recorded durations. Durations here are wall-clock per "
+             + $". {Say.CountHas(slowest.Count, "test")} recorded durations. Durations here are wall-clock per "
              + "execution and include waits, so a slow test is often waiting rather than computing.";
     }
 
@@ -460,46 +462,48 @@ internal static class LocalInsightWriter
         {
             insufficient = true;
             findings.Add(Finding(
-                $"{applications} application(s) exist; {notAuthorized} are not authorized for security "
+                $"{Say.Count(applications, "application")} {Say.Verb(applications, "exists", "exist")}; {notAuthorized} are not authorized for security "
                 + "testing and no scan has ever been recorded.",
                 new[] { "security:overview" }, 100));
 
             // Untested is not clean, and this is the single easiest place for a tool to imply
             // otherwise by staying quiet.
             return "No security scan has ever been recorded, so nothing is known about the security of "
-                 + $"these applications. That is untested, not clean. {notAuthorized} of {applications} "
-                 + "application(s) have no enabled scope, and nothing can be scanned without one: write "
+                 + $"these applications. That is untested, not clean. "
+                 + $"{Say.OutOf(notAuthorized, applications, "application")} "
+                 + $"{Say.Verb(notAuthorized, "has", "have")} no enabled scope, and nothing can be scanned without one: write "
                  + "an authorization on the Security page first.";
         }
 
         if (total > 0)
         {
             findings.Add(Finding(
-                $"{total} open finding(s): {critical} critical, {high} high.",
+                $"{Say.Count(total, "open finding")}: {critical} critical, {high} high.",
                 new[] { "security:open" }, 100));
         }
 
         if (regressions > 0)
         {
             findings.Add(Finding(
-                $"{regressions} finding(s) are regressions: previously resolved and seen again.",
+                $"{Say.CountIs(regressions, "finding")} {Say.Word(regressions, "a regression", "regressions")}: "
+                + "previously resolved and seen again.",
                 new[] { "security:regressions" }, 100));
         }
 
         if (unjustified > 0)
         {
             findings.Add(Finding(
-                $"{unjustified} suppression(s) carry no written reason or no named person, and are "
+                $"{Say.Count(unjustified, "suppression")} carry no written reason or no named person, and are "
                 + "counted as open.",
                 new[] { "security:suppressions" }, 100));
         }
 
         var parts = new List<string>();
         if (total == 0) parts.Add("no findings are open");
-        else parts.Add($"{total} finding(s) are open, {critical} critical and {high} high");
-        if (regressions > 0) parts.Add($"{regressions} are regressions");
-        if (neverScanned > 0) parts.Add($"{neverScanned} application(s) have been authorized but never scanned");
-        if (unjustified > 0) parts.Add($"{unjustified} suppression(s) are unjustified and counted as open");
+        else parts.Add($"{Say.CountIs(total, "finding")} open, {critical} critical and {high} high");
+        if (regressions > 0) parts.Add($"{Say.Number(regressions)} {Say.Verb(regressions, "is a regression", "are regressions")}");
+        if (neverScanned > 0) parts.Add($"{Say.CountHas(neverScanned, "application")} been authorized but never scanned");
+        if (unjustified > 0) parts.Add($"{Say.CountIs(unjustified, "suppression")} unjustified and counted as open");
 
         return $"{string.Join("; ", parts)}. This covers only what the configured scopes permitted and "
              + "the checks that actually ran; an application nobody authorized contributes nothing to "
@@ -528,14 +532,14 @@ internal static class LocalInsightWriter
         }
 
         findings.Add(Finding(
-            $"{applications} application(s), {pages} discovered page(s), {endpoints} discovered API "
-            + $"endpoint(s), {tests} test case(s) in {suites} suite(s).",
+            $"{Say.Count(applications, "application")}, {Say.Count(pages, "discovered page")}, "
+            + $"{Say.Count(endpoints, "discovered API endpoint")}, {Say.Count(tests, "test case")} in {Say.Count(suites, "suite")}.",
             new[] { "dashboard:coverage" }, 100));
 
         if (neverRun > 0)
         {
             findings.Add(Finding(
-                $"{neverRun} of {tests} test case(s) have never been executed.",
+                $"{neverRun} of {Say.CountHas(tests, "test case")} never been executed.",
                 new[] { "dashboard:coverage" }, 100));
         }
 
@@ -543,7 +547,7 @@ internal static class LocalInsightWriter
         if (disabled > 0)
         {
             findings.Add(Finding(
-                $"{disabled} test case(s) are disabled and will not run.",
+                $"{Say.CountIs(disabled, "test case")} disabled and will not run.",
                 new[] { "dashboard:coverage" }, 100));
         }
 
@@ -551,14 +555,14 @@ internal static class LocalInsightWriter
         // here: QA NXT knows what it found and what was written, and deliberately does not
         // claim a percentage, because a page is not a unit of coverage.
         var gap = pages > 0 && tests == 0
-            ? $" {pages} page(s) have been discovered and no tests written against any of them."
+            ? $" {Say.CountHas(pages, "page")} been discovered and no tests written against any of them."
             : string.Empty;
 
-        return $"{tests} test case(s) exist across {suites} suite(s), {enabled} enabled, covering "
-             + $"{applications} application(s) with {pages} discovered page(s) and {endpoints} "
-             + $"discovered API endpoint(s)."
+        return $"{Say.Count(tests, "test case")} {Say.Verb(tests, "exists", "exist")} across {Say.Count(suites, "suite")}, {enabled} enabled, covering "
+             + $"{Say.Count(applications, "application")} with {Say.Count(pages, "discovered page")} and "
+             + $"{Say.Count(endpoints, "discovered API endpoint")}."
              + gap
-             + (neverRun > 0 ? $" {neverRun} test case(s) have never run, so they are untested rather "
+             + (neverRun > 0 ? $" {Say.CountHas(neverRun, "test case")} never run, so they are untested rather "
                                + "than passing." : string.Empty)
              + (schedules == 0 ? " No schedule is configured, so nothing runs unless somebody starts it."
                                : string.Empty)
@@ -589,7 +593,7 @@ internal static class LocalInsightWriter
 
         findings.Add(Finding(
             $"Pass rate went from {firstRate}% on {LocalJson.String(first, "date")} to {lastRate}% on "
-            + $"{LocalJson.String(last, "date")}, across {withRuns.Count} day(s) with executions.",
+            + $"{LocalJson.String(last, "date")}, across {Say.Count(withRuns.Count, "day")} with executions.",
             new[] { "dashboard:trend" }, 100));
 
         var direction = delta switch
@@ -600,7 +604,7 @@ internal static class LocalInsightWriter
         };
 
         return $"Quality is {direction}: the pass rate moved from {firstRate}% to {lastRate}% "
-             + $"({delta:+#;-#;0} points) over {withRuns.Count} day(s) with executions in this window. "
+             + $"({delta:+#;-#;0} points) over {Say.Count(withRuns.Count, "day")} with executions in this window. "
              + "Days with no runs are left out rather than counted as zero, because a day nobody tested "
              + "is not a day the suite failed.";
     }
@@ -621,13 +625,13 @@ internal static class LocalInsightWriter
         var unstable = LocalJson.Array(context, "unstableTests").Count();
 
         var blockers = new List<string>();
-        if (failed > 0) blockers.Add($"{failed} execution(s) failed");
-        if (blocked > 0) blockers.Add($"{blocked} execution(s) were blocked and produced no verdict");
-        if (critical > 0) blockers.Add($"{critical} critical security finding(s) are open");
-        if (high > 0) blockers.Add($"{high} high security finding(s) are open");
+        if (failed > 0) blockers.Add($"{Say.Count(failed, "execution")} failed");
+        if (blocked > 0) blockers.Add($"{Say.CountWas(blocked, "execution")} blocked and produced no verdict");
+        if (critical > 0) blockers.Add($"{Say.CountIs(critical, "critical security finding")} open");
+        if (high > 0) blockers.Add($"{Say.CountIs(high, "high security finding")} open");
         if (!LocalJson.Bool(security, "anyScanRecorded")) blockers.Add("no security scan has ever run");
-        if (neverRun > 0) blockers.Add($"{neverRun} test case(s) have never been executed");
-        if (unstable > 0) blockers.Add($"{unstable} test(s) are unstable, so their results are not dependable");
+        if (neverRun > 0) blockers.Add($"{Say.CountHas(neverRun, "test case")} never been executed");
+        if (unstable > 0) blockers.Add($"{Say.CountIs(unstable, "test")} unstable, so their results are not dependable");
 
         foreach (var blocker in blockers)
         {
@@ -638,16 +642,16 @@ internal static class LocalInsightWriter
         {
             // Carefully worded. This is the sentence a tool is most tempted to overstate, and
             // the strongest thing the records support is what ran, not that the product is good.
-            return $"Nothing in the record argues against releasing: {executions} execution(s) ran, "
+            return $"Nothing in the record argues against releasing: {Say.Count(executions, "execution")} ran, "
                  + $"{passRate}% passed, no failures, no blocked executions, no open critical or high "
                  + "security findings, and every test case has run at least once. That is a statement "
                  + "about the tests that exist and ran, not a guarantee about the product. Whether this "
                  + "coverage is enough to release on is a judgement QA NXT cannot make for you.";
         }
 
-        return $"Not clear to release on this evidence. {blockers.Count} thing(s) argue against it: "
+        return $"Not clear to release on this evidence. {Say.Count(blockers.Count, "thing")} {Say.Verb(blockers.Count, "argues", "argue")} against it: "
              + string.Join("; ", blockers) + ". "
-             + $"The window holds {executions} execution(s) at a {passRate}% pass rate. Decide against "
+             + $"The window holds {Say.Count(executions, "execution")} at a {passRate}% pass rate. Decide against "
              + "the Quality Gates for this project rather than against this summary, since a gate is "
              + "the rule somebody agreed to in advance.";
     }
@@ -665,24 +669,24 @@ internal static class LocalInsightWriter
         var neverRun = LocalJson.Int(coverage, "testCasesNeverRun");
 
         findings.Add(Finding(
-            $"Pass rate {passRate}% over {executions} execution(s): {passed} passed, {failed} failed, "
+            $"Pass rate {passRate}% over {Say.Count(executions, "execution")}: {passed} passed, {failed} failed, "
             + $"{healed} healed, {blocked} blocked.",
             new[] { "dashboard:summary" }, 100));
 
         if (neverRun > 0)
         {
             findings.Add(Finding(
-                $"{neverRun} test case(s) have never been executed and are outside this pass rate.",
+                $"{Say.CountHas(neverRun, "test case")} never been executed and are outside this pass rate.",
                 new[] { "dashboard:coverage" }, 100));
         }
 
-        return $"Across {executions} execution(s): {passed} passed, {failed} failed, {healed} healed, "
+        return $"Across {Say.Count(executions, "execution")}: {passed} passed, {failed} failed, {healed} healed, "
              + $"{blocked} blocked — a pass rate of {passRate}%."
              + (failing.Count > 0
                  ? $" The most frequent failure is \"{LocalJson.String(failing[0], "name")}\"."
                  : string.Empty)
              + (neverRun > 0
-                 ? $" {neverRun} test case(s) have never run, and a pass rate says nothing about those."
+                 ? $" {Say.CountHas(neverRun, "test case")} never run, and a pass rate says nothing about those."
                  : string.Empty);
     }
 

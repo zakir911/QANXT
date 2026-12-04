@@ -72,7 +72,7 @@ public class DeterministicFailureClassifierTests
         var verdict = DeterministicFailureClassifier.Classify(Input(
             "No element matched testId=\"download-statement\".", failingAction: "click", authErrors: 3));
 
-        verdict.Evidence.Should().Contain("3 request(s) also returned 401 or 403");
+        verdict.Evidence.Should().Contain("3 requests also returned 401 or 403");
     }
 
     [Fact]

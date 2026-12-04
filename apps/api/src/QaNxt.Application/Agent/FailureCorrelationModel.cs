@@ -1,3 +1,4 @@
+using QaNxt.Application.Text;
 namespace QaNxt.Application.Agent;
 
 /// <summary>One failure, reduced to what matters for grouping.</summary>
@@ -86,7 +87,7 @@ public static class FailureCorrelationModel
             var status = members.First().ApiStatusCode;
             groups.Add(Build(members,
                 $"{group.Key} returned {status}",
-                $"{members.Count} failing test(s) each made this call and each got {status}. "
+                $"{Say.Count(members.Count, "failing test")} each made this call and each got {status}. "
                 + "One endpoint failing is a more likely explanation than "
                 + $"{members.Count} unrelated defects appearing at once.",
                 confidence: 85));
@@ -105,7 +106,7 @@ public static class FailureCorrelationModel
             var members = group.ToList();
             groups.Add(Build(members,
                 $"{group.Key} refused with {members.First().ApiStatusCode}",
-                $"{members.Count} failing test(s) were refused by the same endpoint. That is "
+                $"{Say.CountWas(members.Count, "failing test")} refused by the same endpoint. That is "
                 + "usually one broken session or one changed permission rather than "
                 + $"{members.Count} separate authorization defects — but it can be several "
                 + "tests that are genuinely wrong, so this is a lead rather than a cause.",
@@ -122,7 +123,7 @@ public static class FailureCorrelationModel
         {
             var members = group.ToList();
             groups.Add(Build(members,
-                $"The same check failed in {members.Count} test(s): {Trim(group.Key)}",
+                $"The same check failed in {Say.Count(members.Count, "test")}: {Trim(group.Key)}",
                 "These failed on the same assertion with the same error. That is a shared "
                 + "cause or a shared mistake, and either is worth looking at once rather than "
                 + $"{members.Count} times.",
@@ -140,7 +141,7 @@ public static class FailureCorrelationModel
         {
             var members = group.ToList();
             groups.Add(Build(members,
-                $"{members.Count} test(s) failed on {group.Key}",
+                $"{Say.Count(members.Count, "test")} failed on {group.Key}",
                 "They share a page and nothing stronger. This may be one problem on that page "
                 + "or it may be several; the grouping is a place to start looking, not a "
                 + "conclusion about a cause.",
@@ -170,12 +171,12 @@ public static class FailureCorrelationModel
         int total, IReadOnlyList<CorrelatedGroup> groups, IReadOnlyList<FailureSignal> ungrouped)
     {
         if (groups.Count == 0)
-            return $"{total} failure(s), none of which share enough to be grouped. They are "
+            return $"{Say.Count(total, "failure")}, none of which share enough to be grouped. They are "
                  + "listed individually because that is what they are.";
 
         var grouped = groups.Sum(g => g.Count);
         return
-            $"{total} failure(s): {grouped} fall into {groups.Count} group(s) that appear to "
+            $"{Say.Count(total, "failure")}: {grouped} fall into {Say.Count(groups.Count, "group")} that appear to "
             + $"share a cause, and {ungrouped.Count} do not. Every failure is still listed "
             + "individually — a group is a way of reading them, not a way of reducing them.";
     }

@@ -4,6 +4,7 @@ using QaNxt.Domain.Agent;
 using QaNxt.Domain.Common;
 using QaNxt.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
+using QaNxt.Application.Text;
 
 namespace QaNxt.Application.Agent;
 
@@ -151,8 +152,8 @@ public sealed class ApplicationContextService : IApplicationContextService
         await _audit.LogAsync(AuditAction.ApplicationUpdated, nameof(ApplicationContext),
             context.Id,
             $"Business context set for {application.Name}: "
-            + $"{Split(context.CriticalJourneys).Count} critical journey(s), "
-            + $"{Split(context.ExcludedAreas).Count} exclusion(s).",
+            + $"{Say.Count(Split(context.CriticalJourneys).Count, "critical journey")}, "
+            + $"{Say.Count(Split(context.ExcludedAreas).Count, "exclusion")}.",
             organizationId: application.OrganizationId, projectId: application.ProjectId, ct: ct);
 
         return Result<ApplicationContextView>.Success(Project(context));

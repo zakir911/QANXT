@@ -1,6 +1,7 @@
 using QaNxt.Application.Abstractions;
 using QaNxt.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
+using QaNxt.Application.Text;
 
 namespace QaNxt.Application.Dashboard;
 
@@ -159,25 +160,25 @@ public sealed class DashboardService : IDashboardService
             // that was just made.
             var weight = Math.Min(35, newFailures * 7);
             score += weight;
-            reasons.Add($"{newFailures} failure(s) are new");
+            reasons.Add($"{Say.CountIs(newFailures, "failure")} new");
         }
 
         if (flaky > 0)
         {
             var weight = Math.Min(15, flaky * 3);
             score += weight;
-            reasons.Add($"{flaky} execution(s) were unstable");
+            reasons.Add($"{Say.CountWas(flaky, "execution")} unstable");
         }
 
         if (verdicts < 5)
         {
             score += 10;
-            reasons.Add($"only {verdicts} execution(s) ran, so coverage of this window is thin");
+            reasons.Add($"only {Say.Count(verdicts, "execution")} ran, so coverage of this window is thin");
         }
 
         score = Math.Clamp(score, 0, 100);
         var rationale = reasons.Count == 0
-            ? $"All {verdicts} execution(s) passed and nothing is unstable."
+            ? $"All {Say.Count(verdicts, "execution")} passed and nothing is unstable."
             : $"Scored {score}/100 because {string.Join(", and ", reasons)}.";
 
         return (score, rationale);

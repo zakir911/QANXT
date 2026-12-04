@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using QaNxt.Application.Text;
 
 namespace QaNxt.Infrastructure.Ai.Providers;
 
@@ -70,7 +71,7 @@ internal static class LocalRequirementScope
         {
             return new Result(pages,
                 $"The requirement carried no term specific enough to match a screen, so all "
-                + $"{pages.Count} discovered page(s) were tested rather than a subset.");
+                + $"{Say.CountWas(pages.Count, "discovered page")} tested rather than a subset.");
         }
 
         // Pass one: route and title only. Chrome cannot reach these.
@@ -93,7 +94,7 @@ internal static class LocalRequirementScope
         {
             return new Result(pages,
                 $"Nothing in the requirement matched any discovered screen or control, so this "
-                + $"is a full sweep of all {pages.Count} page(s) and the requirement did not "
+                + $"is a full sweep of all {Say.Count(pages.Count, "page")} and the requirement did not "
                 + $"narrow it. Terms looked for: {string.Join(", ", terms.Take(12))}.");
         }
 
@@ -108,10 +109,10 @@ internal static class LocalRequirementScope
         var routes = string.Join(", ", byIndex.Select(Route).Take(10));
 
         return new Result(byIndex,
-            $"Scoped to {byIndex.Count} of {pages.Count} discovered page(s) whose {matchedOn} "
+            $"Scoped to {byIndex.Count} of {Say.Count(pages.Count, "discovered page")} whose {matchedOn} "
             + $"carries a term from the requirement ({string.Join(", ", hitTerms.Take(10))}): "
             + routes + (byIndex.Count > 10 ? ", …" : string.Empty)
-            + $". The other {pages.Count - byIndex.Count} page(s) were not tested for this "
+            + $". The other {Say.CountWas(pages.Count - byIndex.Count, "page")} not tested for this "
             + $"requirement. Matching is on words, not meaning — this planner has no model — "
             + $"so a requirement phrased in language the application does not use will scope "
             + $"wrongly, and the terms above are there to be checked.");

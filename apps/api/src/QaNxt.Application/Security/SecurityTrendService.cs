@@ -3,6 +3,7 @@ using QaNxt.Application.Abstractions;
 using QaNxt.Domain.Common;
 using QaNxt.Domain.Security;
 using Microsoft.EntityFrameworkCore;
+using QaNxt.Application.Text;
 
 namespace QaNxt.Application.Security;
 
@@ -117,14 +118,14 @@ public sealed class SecurityTrendService : ISecurityTrendService
                 else if (previous.ChecksExecuted > 0 && executed < previous.ChecksExecuted * 0.8)
                 {
                     comparable = false;
-                    because = $"This scan executed {executed} check(s) against the previous scan's "
+                    because = $"This scan executed {Say.Count(executed, "check")} against the previous scan's "
                             + $"{previous.ChecksExecuted}. A drop in findings cannot be read as an "
                             + "improvement.";
                 }
                 else if (previous.RequestsIssued > 0 && scan.RequestsIssued < previous.RequestsIssued * 0.5)
                 {
                     comparable = false;
-                    because = $"This scan issued {scan.RequestsIssued} request(s) against the previous "
+                    because = $"This scan issued {Say.Count(scan.RequestsIssued, "request")} against the previous "
                             + $"scan's {previous.RequestsIssued}. It reached materially less of the "
                             + "application.";
                 }
@@ -193,25 +194,25 @@ public sealed class SecurityTrendService : ISecurityTrendService
         var incomparable = points.Count(p => !p.ComparableToPrevious);
         var comparability = incomparable == 0
             ? string.Empty
-            : $" {incomparable} of {points.Count} scan(s) are not comparable to the one before them, "
+            : $" {incomparable} of {Say.CountIs(points.Count, "scan")} not comparable to the one before them, "
             + "so the line between those points does not mean what a falling line usually means.";
 
         var resolution = median is null
             ? resolvedCount == 0
                 ? " No finding has been resolved yet, so there is no time-to-resolution to report."
-                : $" {resolvedCount} finding(s) have been resolved — too few for a median that would "
+                : $" {Say.CountHas(resolvedCount, "finding")} been resolved — too few for a median that would "
                 + "mean anything."
-            : $" The median time from first sighting to resolution is {median:F1} day(s), over "
-            + $"{resolvedCount} resolved finding(s).";
+            : $" The median time from first sighting to resolution is {median:F1} days, over "
+            + $"{Say.Count(resolvedCount, "resolved finding")}.";
 
         if (open.Count == 0)
         {
-            return $"Across {points.Count} scan(s), no findings are currently open. This describes what "
+            return $"Across {Say.Count(points.Count, "scan")}, no findings are currently open. This describes what "
                  + $"those scans reached; areas they did not reach are untested, not clean.{comparability}"
                  + resolution;
         }
 
-        return $"{open.Count} open finding(s) across {points.Count} scan(s). This describes what those "
+        return $"{Say.Count(open.Count, "open finding")} across {Say.Count(points.Count, "scan")}. This describes what those "
              + $"scans reached; areas they did not reach are untested, not clean.{comparability}{resolution}";
     }
 

@@ -4,6 +4,7 @@ using QaNxt.Domain.Agent;
 using QaNxt.Domain.Common;
 using QaNxt.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
+using QaNxt.Application.Text;
 
 namespace QaNxt.Application.Agent;
 
@@ -168,8 +169,8 @@ public sealed class AgentPlanService : IAgentPlanService
             request.Approve ? AuditAction.AgentPlanApproved : AuditAction.AgentPlanRejected,
             nameof(AgentTestPlan), plan.Id,
             $"Agent test plan {plan.Status.ToString().ToLowerInvariant()}: "
-            + $"{plan.Items.Count(i => i.Included)} of {plan.Items.Count} category(ies), "
-            + $"{plan.Items.Where(i => i.Included).Sum(i => i.TestCount)} test(s).",
+            + $"{plan.Items.Count(i => i.Included)} of {Say.Count(plan.Items.Count, "category", "categories")}, "
+            + $"{Say.Count(plan.Items.Where(i => i.Included).Sum(i => i.TestCount), "test")}.",
             organizationId: plan.OrganizationId, ct: ct);
 
         return Result<PlanView>.Success(Project(plan));

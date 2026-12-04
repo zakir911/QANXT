@@ -1,5 +1,6 @@
 import type { RunReport } from '../types.js';
 import { qualification, verdictOf } from '../verdict.js';
+import { plural } from '../support/plural.js';
 
 /**
  * A run, as a pull request comment.
@@ -36,7 +37,7 @@ export function renderMarkdown(report: RunReport): string {
   // red tests the platform already has a repair for is a different morning from three it
   // does not.
   if (report.pendingHeals.length > 0) {
-    lines.push(`#### ${report.pendingHeals.length} repair(s) waiting for approval`);
+    lines.push(`#### ${plural(report.pendingHeals.length, 'repair')} waiting for approval`);
     lines.push('');
     lines.push('A locator stopped matching and QA NXT worked out what it should be, but its '
       + 'confidence was below this project\'s threshold, so it proposed rather than applied. '
@@ -118,7 +119,7 @@ export function renderMarkdown(report: RunReport): string {
 
   const passed = executions.filter(e => verdictOf(e.status) === 'passed');
   if (passed.length > 0) {
-    lines.push(`<details><summary>${passed.length} passing test(s)</summary>`);
+    lines.push(`<details><summary>${plural(passed.length, 'passing test')}</summary>`);
     lines.push('');
     for (const execution of passed) {
       lines.push(`- ${execution.reference} ${execution.name} ${duration(execution.durationMs)}`);
@@ -143,7 +144,7 @@ export function renderMarkdown(report: RunReport): string {
 }
 
 function headline(outcome: string, failedCount: number): string {
-  if (failedCount > 0) return `❌ ${failedCount} test(s) failed`;
+  if (failedCount > 0) return `❌ ${plural(failedCount, 'test')} failed`;
   if (outcome === 'fail') return '❌ The quality gate blocked this run';
   if (outcome === 'review') return '⚠️ This run needs a person to look at it';
   return '✅ All tests passed';

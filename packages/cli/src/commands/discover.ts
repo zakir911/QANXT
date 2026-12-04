@@ -3,6 +3,7 @@ import { boolFlag, flag, intFlag, rejectUnknownFlags, type ParsedArgs } from '..
 import { resolveContext } from '../config.js';
 import { CliError, ExitCode, usage } from '../exit-codes.js';
 import { bold, dim, note, out, red, yellow } from '../output.js';
+import { plural } from '../support/plural.js';
 
 export const DISCOVER_FLAGS = [
   'application', 'browser', 'max-depth', 'max-pages', 'timeout', 'poll', 'no-wait', 'json'
@@ -83,24 +84,24 @@ export async function discoverCommand(args: ParsedArgs): Promise<number> {
     const detail = await api.get<{ summary: DiscoveryRun }>(`/api/v1/discovery/runs/${run.id}`);
     run = detail.summary;
 
-    const line = `  ${run.status} — ${run.pagesDiscovered} page(s), ${run.elementsDiscovered} element(s)`;
+    const line = `  ${run.status} — ${plural(run.pagesDiscovered, 'page')}, ${plural(run.elementsDiscovered, 'element')}`;
     if (line !== lastLine) { note(dim(line)); lastLine = line; }
   }
 
   if (boolFlag(args, 'json')) out(JSON.stringify(run, null, 2));
 
   note('');
-  note(`  ${run.pagesDiscovered} page(s) · ${run.elementsDiscovered} element(s) `
-    + `· ${run.apiEndpointsDiscovered} API endpoint(s)`);
+  note(`  ${plural(run.pagesDiscovered, 'page')} · ${plural(run.elementsDiscovered, 'element')} `
+    + `· ${plural(run.apiEndpointsDiscovered, 'API endpoint')}`);
 
   // A crawl that was cut short by policy still "completed"; saying so prevents someone
   // concluding the application is smaller than it is.
   if (run.pagesBlockedByPolicy > 0) {
-    note(yellow(`  ${run.pagesBlockedByPolicy} page(s) were not visited because they fall outside `
+    note(yellow(`  ${plural(run.pagesBlockedByPolicy, 'page')} ${run.pagesBlockedByPolicy === 1 ? 'was' : 'were'} not visited because they fall outside `
       + `the application's allowed domains.`));
   }
   if (run.consoleErrorCount > 0) {
-    note(yellow(`  The application logged ${run.consoleErrorCount} console error(s) while being crawled.`));
+    note(yellow(`  The application logged ${plural(run.consoleErrorCount, 'console error')} while being crawled.`));
   }
 
   if (run.status !== 'completed' && run.status !== 'partial') {

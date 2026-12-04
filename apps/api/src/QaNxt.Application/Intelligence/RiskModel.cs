@@ -1,4 +1,5 @@
 using QaNxt.Domain.Enums;
+using QaNxt.Application.Text;
 
 namespace QaNxt.Application.Intelligence;
 
@@ -152,9 +153,9 @@ public static class RiskScorer
         if (points == 0) return;
 
         var detail = s.SensitiveInputCount > 0
-            ? $"{s.InputElementCount} input(s) including {s.SensitiveInputCount} handling credentials, "
+            ? $"{Say.Count(s.InputElementCount, "input")} including {s.SensitiveInputCount} handling credentials, "
               + "payment details or uploads"
-            : $"{s.InputElementCount} input(s) and {s.ActionElementCount} action(s)";
+            : $"{Say.Count(s.InputElementCount, "input")} and {Say.Count(s.ActionElementCount, "action")}";
 
         factors.Add(new RiskFactor("Changes data", points,
             $"This page can change state: {detail}. A defect here writes something wrong rather "
@@ -174,7 +175,7 @@ public static class RiskScorer
         if (s.AssertionCount == 0)
         {
             factors.Add(new RiskFactor("Coverage without assertions", 14,
-                $"{s.CoveringTestCount} test(s) walk this route but assert nothing, so they prove "
+                $"{Say.Count(s.CoveringTestCount, "test")} walk this route but assert nothing, so they prove "
                 + "the steps completed and not that the result was right."));
             return;
         }
@@ -184,7 +185,7 @@ public static class RiskScorer
         if (interactive >= 6 && s.AssertionCount < interactive / 3)
         {
             factors.Add(new RiskFactor("Thin coverage", 7,
-                $"{s.AssertionCount} assertion(s) cover {interactive} interactive element(s), so "
+                $"{Say.Count(s.AssertionCount, "assertion")} cover {Say.Count(interactive, "interactive element")}, so "
                 + "most of what this page does is unchecked."));
         }
     }
@@ -198,7 +199,7 @@ public static class RiskScorer
         if (points == 0) return;
 
         factors.Add(new RiskFactor("Recent failures", points,
-            $"{s.RecentFailureCount} of the last {s.RecentExecutionCount} execution(s) touching "
+            $"{s.RecentFailureCount} of the last {Say.Count(s.RecentExecutionCount, "execution")} touching "
             + $"this route failed ({rate:P0})."));
     }
 
@@ -208,7 +209,7 @@ public static class RiskScorer
 
         var points = Math.Min(InstabilityMax, s.RecentFlakyCount * 3);
         factors.Add(new RiskFactor("Unstable results", points,
-            $"{s.RecentFlakyCount} recent execution(s) here changed verdict without the code "
+            $"{Say.Count(s.RecentFlakyCount, "recent execution")} here changed verdict without the code "
             + "changing, so results from this route are weak evidence either way."));
     }
 
@@ -218,7 +219,7 @@ public static class RiskScorer
 
         var points = Math.Min(DefectMax, s.OpenDefectCount * 6);
         factors.Add(new RiskFactor("Open defects", points,
-            $"{s.OpenDefectCount} failure(s) here were attributed to the application itself and "
+            $"{Say.Count(s.OpenDefectCount, "failure")} here were attributed to the application itself and "
             + "are still open."));
     }
 
@@ -228,7 +229,7 @@ public static class RiskScorer
 
         var points = Math.Min(ErrorsMax, s.ConsoleErrorCount * 2);
         factors.Add(new RiskFactor("Errors in the browser", points,
-            $"The page logged {s.ConsoleErrorCount} console error(s) while being explored, which "
+            $"The page logged {Say.Count(s.ConsoleErrorCount, "console error")} while being explored, which "
             + "is a defect the application is reporting about itself."));
     }
 
@@ -238,7 +239,7 @@ public static class RiskScorer
 
         var points = Math.Min(CentralityMax, s.InboundTransitionCount);
         factors.Add(new RiskFactor("Many journeys pass through", points,
-            $"{s.InboundTransitionCount} other page(s) lead here, so a failure blocks more than "
+            $"{Say.Count(s.InboundTransitionCount, "other page")} lead here, so a failure blocks more than "
             + "one journey."));
     }
 
@@ -248,7 +249,7 @@ public static class RiskScorer
 
         var points = Math.Min(ChurnMax, s.ChangedElementCount);
         factors.Add(new RiskFactor("Recently changed", points,
-            $"{s.ChangedElementCount} element(s) here changed since the previous exploration. "
+            $"{Say.Count(s.ChangedElementCount, "element")} here changed since the previous exploration. "
             + "Areas being worked on are the areas that break."));
     }
 

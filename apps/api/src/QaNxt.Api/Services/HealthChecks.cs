@@ -2,6 +2,7 @@ using QaNxt.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using StackExchange.Redis;
+using QaNxt.Application.Text;
 
 namespace QaNxt.Api.Services;
 
@@ -20,7 +21,7 @@ public sealed class DatabaseHealthCheck : IHealthCheck
 
             var pending = await _db.Database.GetPendingMigrationsAsync(ct);
             return pending.Any()
-                ? HealthCheckResult.Degraded($"{pending.Count()} migration(s) have not been applied.")
+                ? HealthCheckResult.Degraded($"{Say.CountHas(pending.Count(), "migration")} not been applied.")
                 : HealthCheckResult.Healthy();
         }
         catch (Exception ex)

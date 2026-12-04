@@ -400,7 +400,7 @@ describe('the crawler honours robots.txt', () => {
 
   test('records which rules it read', async () => {
     const report = await crawl(true);
-    expect(report.progressLog).toContain('1 disallow and 1 allow rule(s)');
+    expect(report.progressLog).toContain('1 disallow and 1 allow rule');
   }, 120_000);
 
   test('maps the disallowed page when the application opts out', async () => {

@@ -5,6 +5,7 @@ using QaNxt.Application.Security;
 using QaNxt.Domain.Common;
 using QaNxt.Domain.Enums;
 using QaNxt.Domain.Testing;
+using QaNxt.Application.Text;
 
 namespace QaNxt.Application.Testing;
 
@@ -131,7 +132,7 @@ public sealed class TestRepositoryService : ITestRepositoryService
         await _db.SaveChangesAsync(ct);
         var problems = testCaseIds.Except(cases.Select(c => c.Id)).Select(id => $"{id}: not found in this project.").ToList();
         await _audit.LogAsync(AuditAction.TestCaseUpdated, nameof(TestCase), null,
-            $"{cases.Count} test case(s) moved to {lifecycle}.", projectId: projectId, ct: ct);
+            $"{Say.Count(cases.Count, "test case")} moved to {lifecycle}.", projectId: projectId, ct: ct);
         return Result<BulkResult>.Success(new BulkResult(cases.Count, problems));
     }
 

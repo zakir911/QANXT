@@ -17,6 +17,7 @@ import { SECURITY_RISK } from './scope-guard.mjs';
 import { SeverityFactors, confidenceFrom } from './severity.mjs';
 import { authHeaders } from './credentials.mjs';
 import { at } from './target-url.mjs';
+import { plural } from './plural.mjs';
 import { arrivedAt, changedNothing, distinguishedTheTwo, encodeBody, stateChangeAccepted,
   theAlertIsThePagesOwn, thePageChangesOnItsOwn } from './checks-request.mjs';
 
@@ -636,7 +637,7 @@ export function carriesData(response) {
       && Object.keys(body).length <= 3;
     if (looksLikeAComplaint) return { hasData: false, why: 'the body is a JSON error message' };
     return count > 0
-      ? { hasData: true, why: `a JSON body with ${count} field(s) or item(s)` }
+      ? { hasData: true, why: `a JSON body with ${plural(count, 'field')} or items` }
       : { hasData: false, why: 'the JSON body is empty' };
   }
 

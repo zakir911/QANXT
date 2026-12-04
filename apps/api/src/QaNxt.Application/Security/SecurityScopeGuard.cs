@@ -1,4 +1,5 @@
 using QaNxt.Domain.Security;
+using QaNxt.Application.Text;
 
 namespace QaNxt.Application.Security;
 
@@ -279,18 +280,18 @@ public static class SecurityScopeGuard
         if (scope.MaxRequestsPerSecond > 0 && context.RequestsInLastSecond >= scope.MaxRequestsPerSecond)
         {
             return SecurityScopeDecision.Deny(SecurityDenialReason.RateLimitExceeded,
-                $"The scan is at its limit of {scope.MaxRequestsPerSecond} request(s) per second.", passed);
+                $"The scan is at its limit of {Say.Count(scope.MaxRequestsPerSecond, "request")} per second.", passed);
         }
         if (scope.MaxConcurrentRequests > 0 && context.RequestsInFlight >= scope.MaxConcurrentRequests)
         {
             return SecurityScopeDecision.Deny(SecurityDenialReason.ConcurrencyLimitExceeded,
-                $"The scan already has {context.RequestsInFlight} request(s) in flight, at its "
+                $"The scan already has {Say.Count(context.RequestsInFlight, "request")} in flight, at its "
                 + $"limit of {scope.MaxConcurrentRequests}.", passed);
         }
         if (scope.MaxScanDurationMinutes > 0 && context.ScanElapsedMinutes >= scope.MaxScanDurationMinutes)
         {
             return SecurityScopeDecision.Deny(SecurityDenialReason.ScanDurationExceeded,
-                $"The scan has run for {context.ScanElapsedMinutes} minute(s), at its limit of "
+                $"The scan has run for {Say.Count(context.ScanElapsedMinutes, "minute")}, at its limit of "
                 + $"{scope.MaxScanDurationMinutes}.", passed);
         }
         passed.Add("rate");

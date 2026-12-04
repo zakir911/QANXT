@@ -7,6 +7,7 @@ using QaNxt.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using ApplicationEntity = QaNxt.Domain.Applications.Application;
+using QaNxt.Application.Text;
 
 namespace QaNxt.Application.Applications;
 
@@ -267,7 +268,7 @@ public sealed class ApplicationService : IApplicationService
             await _audit.LogAsync(AuditAction.ConfigurationChanged, nameof(ApplicationEntity), application.Id,
                 rules.Length == 0
                     ? $"Business rules cleared for '{application.Name}'."
-                    : $"Business rules set for '{application.Name}': {Forms.BusinessRuleFile.Blocks(rules).Count} rule(s).",
+                    : $"Business rules set for '{application.Name}': {Say.Count(Forms.BusinessRuleFile.Blocks(rules).Count, "rule")}.",
                 projectId: application.ProjectId, ct: ct);
         }
         if (request.RespectRobotsTxt is { } respectRobots && respectRobots != application.RespectRobotsTxt)

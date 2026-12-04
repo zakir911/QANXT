@@ -5,6 +5,7 @@ using QaNxt.Domain.Common;
 using QaNxt.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using QaNxt.Application.Text;
 
 namespace QaNxt.Application.Agent;
 
@@ -105,7 +106,7 @@ public sealed class AgentService : IAgentService
 
         await _audit.LogAsync(AuditAction.AgentRunStarted, nameof(AgentRun), run.Id,
             $"Agent pass '{run.Name}' queued for '{application.Name}' with bounds: "
-            + $"{run.MaxPages} page(s), {run.MaxTargets} target(s), {run.MaxGeneratedTests} test(s), "
+            + $"{Say.Count(run.MaxPages, "page")}, {Say.Count(run.MaxTargets, "target")}, {Say.Count(run.MaxGeneratedTests, "test")}, "
             + $"{run.TimeBudgetSeconds}s, ${run.MaxAiCostUsd:0.00}"
             + $"{(run.ExploreEnabled ? "" : ", exploration disabled")}"
             + $"{(run.ExecuteEnabled ? "" : ", execution disabled")}.",

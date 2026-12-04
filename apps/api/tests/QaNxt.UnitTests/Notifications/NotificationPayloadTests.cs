@@ -25,7 +25,7 @@ public class NotificationPayloadTests
 
     private static NotificationMessage Message(
         NotificationEventKind kind = NotificationEventKind.RunFailed) => new(
-        kind, "3 test(s) failed in Checkout", "The quality gate passed.",
+        kind, "3 tests failed in Checkout", "The quality gate passed.",
         ProjectId, "Checkout", RunId, "Nightly",
         Facts: new Dictionary<string, object?> { ["failed"] = 3, ["passed"] = 17 });
 
@@ -123,7 +123,7 @@ public class NotificationPayloadTests
         // the one place a failed nightly actually needs to arrive.
         var json = Json(SlackNotificationProvider.BuildPayload(Message()));
 
-        json.GetProperty("text").GetString().Should().Contain("3 test(s) failed in Checkout");
+        json.GetProperty("text").GetString().Should().Contain("3 tests failed in Checkout");
         json.GetProperty("blocks").GetArrayLength().Should().BeGreaterThan(0);
     }
 

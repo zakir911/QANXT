@@ -8,6 +8,7 @@ using QaNxt.Domain.Enums;
 using QaNxt.Domain.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using QaNxt.Application.Text;
 
 namespace QaNxt.Application.Testing;
 
@@ -148,7 +149,7 @@ public sealed class TestGenerationService : ITestGenerationService
         }
 
         await _audit.LogAsync(AuditAction.AiGeneration, nameof(TestSuite), suite.Id,
-            $"Generated {persisted.Cases} test case(s) for '{application.Name}' using {result.Provider}/{result.Model}.",
+            $"Generated {Say.Count(persisted.Cases, "test case")} for '{application.Name}' using {result.Provider}/{result.Model}.",
             projectId: project.Id, ct: ct);
 
         return Result<GeneratedTestSummary>.Success(new GeneratedTestSummary(

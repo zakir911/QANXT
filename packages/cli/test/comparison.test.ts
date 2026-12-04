@@ -46,7 +46,7 @@ describe('the headline says what a release decision turns on', () => {
       ...Array.from({ length: 30 }, (_, i) => test_(`TC-old-${i}`, 'stillFailing'))
     ]));
 
-    expect(rendered.split('\n')[0]).toBe('#### ❌ 1 test(s) that used to pass now fail');
+    expect(rendered.split('\n')[0]).toBe('#### ❌ 1 test that used to pass now fails');
   });
 
   test('failures that were already there are not reported as news', () => {
@@ -61,7 +61,7 @@ describe('the headline says what a release decision turns on', () => {
 
   test('a clean run of fixes says so', () => {
     const rendered = renderComparison(comparison([test_('TC-1', 'fixed')]));
-    expect(rendered.split('\n')[0]).toBe('#### ✅ 1 test(s) fixed, nothing newly broken');
+    expect(rendered.split('\n')[0]).toBe('#### ✅ 1 test fixed, nothing newly broken');
   });
 
   test('nothing at all says nothing at all', () => {

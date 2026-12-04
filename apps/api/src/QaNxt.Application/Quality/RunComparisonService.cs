@@ -3,6 +3,7 @@ using QaNxt.Domain.Common;
 using QaNxt.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using QaNxt.Application.Text;
 
 namespace QaNxt.Application.Quality;
 
@@ -376,14 +377,14 @@ public sealed class RunComparisonService : IRunComparisonService
         if (unchanged)
         {
             return counts[TestMovement.StillFailing] > 0
-                ? $"Nothing changed. {counts[TestMovement.StillFailing]} test(s) are still failing, "
+                ? $"Nothing changed. {Say.CountIs(counts[TestMovement.StillFailing], "test")} still failing, "
                   + "as they were before."
                 : "Nothing changed, and nothing is failing.";
         }
 
         var parts = new List<string>();
         if (counts[TestMovement.NewlyFailing] > 0)
-            parts.Add($"{counts[TestMovement.NewlyFailing]} test(s) that used to pass now fail");
+            parts.Add($"{Say.Count(counts[TestMovement.NewlyFailing], "test")} that used to pass now fail");
         if (counts[TestMovement.Fixed] > 0)
             parts.Add($"{counts[TestMovement.Fixed]} that used to fail now pass");
         if (counts[TestMovement.StillFailing] > 0)
@@ -401,18 +402,18 @@ public sealed class RunComparisonService : IRunComparisonService
     {
         var parts = new List<string>
         {
-            $"Build {buildRef} was tested by {runs} run(s)."
+            $"Build {buildRef} was tested by {Say.Count(runs, "run")}."
         };
 
         parts.Add(outstanding == 0
             ? "Nothing is failing in the most recent one."
-            : $"{outstanding} test(s) are failing in the most recent one.");
+            : $"{Say.CountIs(outstanding, "test")} failing in the most recent one.");
 
         if (unstable > 0)
         {
             // Called out because it is the finding people skip: a test that passed once and
             // failed once within the same build is not covered by either headline.
-            parts.Add($"{unstable} test(s) both passed and failed within this build, so the "
+            parts.Add($"{Say.Count(unstable, "test")} both passed and failed within this build, so the "
                 + "result depends on which run you look at.");
         }
 

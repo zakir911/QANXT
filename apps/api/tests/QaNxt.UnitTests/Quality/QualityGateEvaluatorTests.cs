@@ -260,7 +260,7 @@ public class QualityGateEvaluatorTests
             .Evaluate();
 
         result.Outcome.Should().Be(QualityGateOutcome.Pass);
-        result.Summary.Should().Contain("1 rule(s) reported a warning");
+        result.Summary.Should().Contain("1 rule reported a warning");
     }
 
     [Fact]
@@ -288,7 +288,7 @@ public class QualityGateEvaluatorTests
             .Evaluate();
 
         result.Outcome.Should().Be(QualityGateOutcome.Pass);
-        result.Summary.Should().Contain("all 2 rule(s) were satisfied");
+        result.Summary.Should().Contain("all 2 rules were satisfied");
     }
 
     // ---- which rules apply at all ----------------------------------------------------

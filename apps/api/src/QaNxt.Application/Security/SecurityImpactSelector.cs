@@ -1,4 +1,5 @@
 using QaNxt.Domain.Security;
+using QaNxt.Application.Text;
 
 namespace QaNxt.Application.Security;
 
@@ -149,7 +150,7 @@ public static class SecurityImpactSelector
 
         if (live.Count > 0)
         {
-            notes.Add($"{live.Count} open finding(s) kept their own check selected regardless of the "
+            notes.Add($"{Say.Count(live.Count, "open finding")} kept their own check selected regardless of the "
                     + "change. A check that found something and then stopped running is how a "
                     + "regression hides.");
         }
@@ -161,7 +162,7 @@ public static class SecurityImpactSelector
 
         if (narrowed)
         {
-            notes.Add($"{missing.Count} implied check(s) are not in this selection, so the scan will "
+            notes.Add($"{Say.CountIs(missing.Count, "implied check")} not in this selection, so the scan will "
                     + "report as partial coverage and its gate outcome cannot be a pass on that "
                     + "basis alone. Narrowing changes what runs; it does not change what a clean "
                     + "result is allowed to claim.");
@@ -178,7 +179,7 @@ public static class SecurityImpactSelector
     {
         if (selected.Count == 0)
         {
-            return $"No security check was selected. {implied} check(s) are implied by the discovered "
+            return $"No security check was selected. {Say.CountIs(implied, "check")} implied by the discovered "
                  + "surface and none of them matched this change, which says nothing about whether the "
                  + "change is safe.";
         }
@@ -191,13 +192,13 @@ public static class SecurityImpactSelector
             + "open finding"
             : $"all {fromChange} because the change reaches them";
 
-        return $"{selected.Count} of {implied} implied check(s) selected — {basis}."
+        return $"{selected.Count} of {Say.Count(implied, "implied check")} selected — {basis}."
              + (narrowed
-                ? $" {missing} check(s) are not running, so this scan covers part of the surface and "
+                ? $" {Say.CountIs(missing, "check")} not running, so this scan covers part of the surface and "
                 + "its result describes that part."
                 : " Every implied check is running.")
              + (openFindings > 0
-                ? $" {openFindings} finding(s) are currently open."
+                ? $" {Say.CountIs(openFindings, "finding")} currently open."
                 : string.Empty);
     }
 

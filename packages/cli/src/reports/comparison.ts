@@ -1,3 +1,4 @@
+import { plural } from '../support/plural.js';
 /**
  * A run-over-run comparison, as a pull request comment.
  *
@@ -136,10 +137,11 @@ export function renderComparison(comparison: RunComparison): string {
 
 function headline(comparison: RunComparison): string {
   if (comparison.counts.newlyFailing > 0) {
-    return `❌ ${comparison.counts.newlyFailing} test(s) that used to pass now fail`;
+    return `❌ ${plural(comparison.counts.newlyFailing, 'test')} that used to pass now `
+    + `${comparison.counts.newlyFailing === 1 ? 'fails' : 'fail'}`;
   }
   if (comparison.counts.fixed > 0 && comparison.counts.stillFailing === 0) {
-    return `✅ ${comparison.counts.fixed} test(s) fixed, nothing newly broken`;
+    return `✅ ${plural(comparison.counts.fixed, 'test')} fixed, nothing newly broken`;
   }
   if (comparison.counts.stillFailing > 0) {
     return `⚠️ Nothing newly broken — ${comparison.counts.stillFailing} still failing`;

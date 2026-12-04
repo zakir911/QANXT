@@ -4,6 +4,7 @@ import { resolveContext } from '../config.js';
 import { ExitCode, usage } from '../exit-codes.js';
 import { bold, dim, green, note, out, red, yellow } from '../output.js';
 import { environmentFlag } from './run.js';
+import { plural } from '../support/plural.js';
 
 export const SCHEDULE_FLAGS = [
   'project', 'environment', 'name', 'cron', 'timezone', 'suite', 'tags', 'browser',
@@ -128,7 +129,7 @@ async function list(api: ApiClient, args: ParsedArgs, projectId?: string): Promi
       out(yellow(`    ${schedule.disabledReason}`));
     }
     if (schedule.isEnabled && schedule.consecutiveFailureCount > 0) {
-      out(yellow(`    ${schedule.consecutiveFailureCount} failure(s) in a row so far`));
+      out(yellow(`    ${plural(schedule.consecutiveFailureCount, 'failure')} in a row so far`));
     }
   }
 

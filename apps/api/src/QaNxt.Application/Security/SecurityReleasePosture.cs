@@ -1,6 +1,7 @@
 using QaNxt.Application.Abstractions;
 using QaNxt.Domain.Security;
 using Microsoft.EntityFrameworkCore;
+using QaNxt.Application.Text;
 
 namespace QaNxt.Application.Security;
 
@@ -180,7 +181,7 @@ public sealed class SecurityReleaseService : ISecurityReleaseService
     {
         var coverage = configured == 0
             ? "no checks were recorded as configured"
-            : $"{executed} of {configured} configured check(s) ran";
+            : $"{executed} of {Say.Count(configured, "configured check")} ran";
 
         var untestedNote = untested.Count == 0
             ? string.Empty
@@ -190,15 +191,15 @@ public sealed class SecurityReleaseService : ISecurityReleaseService
         {
             // The sentence the brief specifies, in the place a release decision is made.
             return $"Within the configured scope and test coverage, no security findings were detected "
-                 + $"by the executed QA NXT security tests across {scans} scan(s) ({coverage}). This is "
+                 + $"by the executed QA NXT security tests across {Say.Count(scans, "scan")} ({coverage}). This is "
                  + $"not a statement that the release is secure or that no vulnerabilities exist."
                  + untestedNote;
         }
 
         var reasons = new List<string>();
         if (critical > 0) reasons.Add($"{critical} open Critical");
-        if (regressions > 0) reasons.Add($"{regressions} regression(s) — something fixed has come back");
-        if (unjustified > 0) reasons.Add($"{unjustified} suppression(s) with no written reason, counted as open");
+        if (regressions > 0) reasons.Add($"{Say.Count(regressions, "regression")} — something fixed has come back");
+        if (unjustified > 0) reasons.Add($"{Say.Count(unjustified, "suppression")} with no written reason, counted as open");
         if (high > 0) reasons.Add($"{high} open High");
         if (configured > 0 && executed < configured * 0.8)
             reasons.Add($"partial coverage ({coverage})");
@@ -208,7 +209,7 @@ public sealed class SecurityReleaseService : ISecurityReleaseService
         var total = counts.Sum();
 
         return $"{(verdict == SecurityPostureVerdict.Blocked ? "BLOCKED" : "NEEDS REVIEW")}. "
-             + $"{string.Join(", ", reasons)}. {total} finding(s) open across {scans} scan(s), "
+             + $"{string.Join(", ", reasons)}. {Say.Count(total, "finding")} open across {Say.Count(scans, "scan")}, "
              + $"{newHere} first seen in this build. Findings describe what these tests reached; "
              + $"areas they did not reach are untested, not clean.{untestedNote}";
     }

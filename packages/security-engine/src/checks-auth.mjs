@@ -21,6 +21,7 @@ import { SeverityFactors, confidenceFrom } from './severity.mjs';
 import { authHeaders, isSignedIn } from './credentials.mjs';
 import { at } from './target-url.mjs';
 import { dedupe, readSignOut } from './engine.mjs';
+import { plural } from './plural.mjs';
 
 /** A username that cannot exist, used to draw the comparison for enumeration. */
 const ABSENT_USER = 'qanxt-nonexistent-user-6f2a9c';
@@ -329,7 +330,7 @@ export async function checkSessionInvalidation(scanner, {
   if (witness === null) {
     return {
       skipped: false, findings: [], inconclusive: true,
-      reason: `None of the ${candidates.length} address(es) tried answered differently with and `
+      reason: `None of the ${plural(candidates.length, 'address', 'addresses')} tried answered differently with and `
         + 'without a session, so none of them can show whether a token still works. Without such '
         + 'an address a replay after sign-out proves nothing, and this is reported as not '
         + 'testable rather than as a session that was correctly invalidated.'
@@ -455,7 +456,7 @@ export async function checkSessionLifetime(scanner, { baseUrl, credentials, maxS
     skipped: false,
     findings: [{
       category: 'ExcessiveSessionLifetime',
-      title: `The application states a session lifetime of ${Math.round(declared / 86_400)} day(s)`,
+      title: `The application states a session lifetime of ${plural(Math.round(declared / 86_400), 'day')}`,
       endpoint: 'the sign-in', httpMethod: 'POST', observedAsRole: credentials.username,
       description: `The sign-in response states a lifetime of ${declared} seconds, above the `
         + `${maxSeconds}-second threshold this scan was configured with. This is what the application `

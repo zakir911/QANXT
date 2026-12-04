@@ -13,6 +13,7 @@ using QaNxt.Domain.Evidence;
 using QaNxt.Domain.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using QaNxt.Application.Text;
 
 namespace QaNxt.Application.Testing;
 
@@ -554,7 +555,7 @@ public sealed class ExecutionIngestService : IExecutionIngestService
 
         var (kind, title) = run.FailedCount > 0
             ? (NotificationEventKind.RunFailed,
-               $"{run.FailedCount} test(s) failed in {project}")
+               $"{Say.Count(run.FailedCount, "test")} failed in {project}")
             : blocked
                 ? (NotificationEventKind.QualityGateBlocked,
                    outcome == QualityGateOutcome.Review
@@ -584,9 +585,9 @@ public sealed class ExecutionIngestService : IExecutionIngestService
         {
             await _notifications.NotifyAsync(new Notifications.NotificationMessage(
                 NotificationEventKind.BreakingContractChange,
-                $"{run.ContractBreakingChangeCount} breaking API change(s) in {project}",
+                $"{Say.Count(run.ContractBreakingChangeCount, "breaking API change")} in {project}",
                 $"A contract check on this run found {run.ContractBreakingChangeCount} breaking "
-                + $"and {run.ContractPotentiallyBreakingChangeCount} potentially breaking change(s) "
+                + $"and {Say.Count(run.ContractPotentiallyBreakingChangeCount, "potentially breaking change")} "
                 + "against the stored baselines. Callers of those endpoints may already be broken.",
                 run.ProjectId, project, run.Id, run.Name,
                 Facts: new Dictionary<string, object?>

@@ -4,6 +4,7 @@ import { boolFlag, flag, rejectUnknownFlags, type ParsedArgs } from '../args.js'
 import { resolveContext } from '../config.js';
 import { ExitCode, usage } from '../exit-codes.js';
 import { bold, dim, green, note, out, yellow } from '../output.js';
+import { plural } from '../support/plural.js';
 
 export const TEST_DATA_FLAGS = [
   'project', 'environment', 'file', 'out', 'name', 'json'
@@ -188,7 +189,7 @@ async function importSet(api: ApiClient, args: ParsedArgs, projectId?: string): 
   if (boolFlag(args, 'json')) { out(JSON.stringify(created, null, 2)); return ExitCode.Success; }
 
   note(`${green('Created')} ${bold(created.name)} ${dim(created.id)}`);
-  note(dim(`${created.fields.length} field(s). Preview them with "qanxt test-data preview ${created.id}".`));
+  note(dim(`${plural(created.fields.length, 'field')}. Preview them with "qanxt test-data preview ${created.id}".`));
   return ExitCode.Success;
 }
 
@@ -212,7 +213,7 @@ async function exportSet(api: ApiClient, args: ParsedArgs): Promise<number> {
   // Said every time, because the file is about to be committed somewhere.
   const references = set.fields.filter(field => field.kind === 'secretReference').length;
   note(dim(references > 0
-    ? `${references} field(s) reference a secret by name. No secret values are in this file.`
+    ? `${plural(references, 'field')} reference a secret by name. No secret values are in this file.`
     : 'No secrets are in this file.'));
   return ExitCode.Success;
 }

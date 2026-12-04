@@ -3,6 +3,7 @@ import { boolFlag, flag, intFlag, rejectUnknownFlags, type ParsedArgs } from '..
 import { resolveContext } from '../config.js';
 import { ExitCode, usage } from '../exit-codes.js';
 import { bold, dim, humanize, note, out, red } from '../output.js';
+import { plural } from '../support/plural.js';
 
 export const AUDIT_FLAGS = [
   'project', 'action', 'entity-type', 'entity-id', 'correlation', 'user',
@@ -173,7 +174,7 @@ function render(page: AuditPage, args: ParsedArgs): number {
     note(dim(`${page.entries.length} of ${page.total} — `
       + `next page: --offset ${shown}`));
   } else {
-    note(dim(`${page.total} record(s).`));
+    note(dim(`${plural(page.total, 'record')}.`));
   }
   return ExitCode.Success;
 }

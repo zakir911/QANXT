@@ -80,7 +80,7 @@ public class AgentPlanServiceTests
         {
             OrganizationId = OrgId, AgentRunId = run.Id, ApplicationId = run.ApplicationId,
             Objective = "Release validation", Status = AgentPlanStatus.Proposed,
-            Summary = "213 test(s) across 4 category(ies).",
+            Summary = "213 tests across 4 categories.",
             NotCovered = "Anything discovery did not reach."
         };
         plan.Items.Add(Item(AgentPlanCategory.Smoke, 18));

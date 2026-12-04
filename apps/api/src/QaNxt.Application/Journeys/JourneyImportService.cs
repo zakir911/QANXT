@@ -9,6 +9,7 @@ using QaNxt.Domain.Enums;
 using QaNxt.Domain.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using QaNxt.Application.Text;
 
 namespace QaNxt.Application.Journeys;
 
@@ -190,7 +191,7 @@ public sealed class JourneyImportService : IJourneyImportService
         }
 
         await _audit.LogAsync(AuditAction.TestCaseCreated, nameof(Journey), stored.Id,
-            $"Journey '{stored.Name}' imported from the recorder with {journey.Steps.Count} step(s).",
+            $"Journey '{stored.Name}' imported from the recorder with {Say.Count(journey.Steps.Count, "step")}.",
             projectId: application.ProjectId, ct: ct);
 
         _logger.LogInformation("Imported journey {JourneyId} with {Steps} step(s); test case {TestCaseId}",

@@ -2,6 +2,7 @@ import type { BrowserContext } from 'playwright';
 import { SECURITY_RISK, SeverityFactors, confidenceFrom } from '@qa-nxt/security-engine';
 import type { CheckResult, SecurityScanner as Scanner } from '@qa-nxt/security-engine';
 import type { Logger } from '../util/logger.js';
+import { plural } from '../util/plural.js';
 
 /**
  * DOM-based cross-site scripting, decided in a browser.
@@ -205,7 +206,7 @@ export async function checkDomXssInBrowser(options: DomXssOptions): Promise<Chec
     skipped: false,
     findings: [],
     observations,
-    detail: `${PAYLOADS.length} marker(s) were written into the fragment of ${path} and none `
+    detail: `${plural(PAYLOADS.length, 'marker')} were written into the fragment of ${path} and none `
       + 'executed. The sinks these markers reach are not reachable from location.hash here; a '
       + 'sink they do not reach is untested rather than absent.'
   };

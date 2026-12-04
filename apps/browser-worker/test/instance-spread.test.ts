@@ -212,7 +212,7 @@ describe('choosing which records to open', () => {
     test('says which column it spread across and what it took', async () => {
       const report = await crawl();
 
-      expect(report.progressLog).toMatch(/differ in one column, which takes 3 value\(s\)/);
+      expect(report.progressLog).toMatch(/differ in one column, which takes 3 values/);
       expect(report.progressLog).toMatch(/accepted|held|rejected/i);
       expect(report.progressLog).toMatch(/allowance is not spent on one of them/);
     }, 120_000);

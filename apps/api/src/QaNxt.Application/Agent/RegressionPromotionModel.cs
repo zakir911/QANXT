@@ -1,4 +1,5 @@
 using QaNxt.Domain.Enums;
+using QaNxt.Application.Text;
 
 namespace QaNxt.Application.Agent;
 
@@ -97,7 +98,7 @@ public static class RegressionPromotionModel
                 when candidate.TimesObserved < JourneyObservationsRequired:
                 return new PromotionDecision(
                     Promote: false, NeedsApproval: false,
-                    $"Seen {candidate.TimesObserved} time(s); a journey earns a permanent test "
+                    $"Seen {Say.Count(candidate.TimesObserved, "time")}; a journey earns a permanent test "
                     + $"at {JourneyObservationsRequired}. Once is a coincidence and the suite "
                     + "is where coincidences go to be maintained for ever.",
                     RiskLevel.Low);
@@ -112,7 +113,7 @@ public static class RegressionPromotionModel
             case RegressionOrigin.ObservedJourney:
                 return new PromotionDecision(
                     Promote: false, NeedsApproval: true,
-                    $"Seen {candidate.TimesObserved} time(s) at {candidate.Confidence}% "
+                    $"Seen {Say.Count(candidate.TimesObserved, "time")} at {candidate.Confidence}% "
                     + "confidence. Worth proposing; a person decides whether it is worth "
                     + "maintaining, because they are the one who will.",
                     candidate.BusinessCritical ? RiskLevel.High : RiskLevel.Medium);

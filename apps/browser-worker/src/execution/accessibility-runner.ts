@@ -14,6 +14,7 @@ import {
   type AccessibilityResult,
   type AccessibilityViolation
 } from '@qa-nxt/shared-types';
+import { plural } from '../util/plural.js';
 
 /**
  * Runs axe-core against the page in front of us.
@@ -160,7 +161,7 @@ function describeViolation(violation: AccessibilityViolation): string {
   const where = violation.nodes[0]?.target;
   return `${violation.id} (${violation.impact}) ${violation.help}`
     + `${where ? ` at ${where}` : ''}`
-    + `${violation.nodes.length > 1 ? ` and ${violation.nodes.length - 1} other element(s)` : ''}`
+    + `${violation.nodes.length > 1 ? ` and ${plural(violation.nodes.length - 1, 'other element')}` : ''}`
     + ` — ${violation.helpUrl}`;
 }
 

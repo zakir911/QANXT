@@ -17,6 +17,7 @@ import { probeOrder } from './probe-order.js';
 import { identifierFromSample } from './discovered-resource.js';
 import { stateChangingScanner } from './state-changing-floor.js';
 import type { Logger } from '../util/logger.js';
+import { plural } from '../util/plural.js';
 
 /**
  * Running a security scan.
@@ -448,7 +449,7 @@ async function runOne(
       // not reproduce it. Left empty, that comparison never matches and an old finding is never
       // moved to NeedsReview — the mechanism looks present and does nothing.
       findings: (result.findings ?? []).map(finding => ({ ...finding, testId: check })),
-      note: result.detail ?? `${(result.findings ?? []).length} finding(s).`
+      note: result.detail ?? `${plural((result.findings ?? []).length, 'finding')}.`
     };
   } catch (error) {
     context.logger.error(`The ${check} check threw against ${target.identifier}`, error);

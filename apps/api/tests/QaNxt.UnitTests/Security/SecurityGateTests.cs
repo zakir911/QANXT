@@ -69,7 +69,7 @@ public class SecurityGateTests
 
         result.Outcome.Should().Be(SecurityGateOutcome.Fail);
         result.Blocked.Should().BeTrue();
-        result.Reasons.Should().ContainMatch("*1 new finding(s) at or above High*");
+        result.Reasons.Should().ContainMatch("*1 new finding at or above High*");
     }
 
     [Fact]
@@ -146,7 +146,7 @@ public class SecurityGateTests
         result.Outcome.Should().Be(SecurityGateOutcome.Pass);
         // The suppression has to be visible. "No findings were detected" and "one was detected
         // and a person set it aside" are different sentences, and the reader needs the second.
-        result.Summary.Should().Contain("1 finding(s) were detected and then suppressed or resolved");
+        result.Summary.Should().Contain("1 finding was detected and then suppressed or resolved");
     }
 
     [Fact]
@@ -172,7 +172,7 @@ public class SecurityGateTests
         var result = SecurityGateEvaluator.Evaluate(coverage, Array.Empty<SecurityGateFinding>());
 
         result.Outcome.Should().Be(SecurityGateOutcome.Review);
-        result.Reasons.Should().ContainMatch("*Only 1 of 5 configured check(s) executed*");
+        result.Reasons.Should().ContainMatch("*Only 1 of 5 configured checks executed*");
     }
 
     [Fact]
@@ -207,7 +207,7 @@ public class SecurityGateTests
         });
 
         result.Outcome.Should().Be(SecurityGateOutcome.Pass);
-        result.Summary.Should().Contain("1 open finding(s)");
+        result.Summary.Should().Contain("1 open finding");
     }
 
     [Fact]

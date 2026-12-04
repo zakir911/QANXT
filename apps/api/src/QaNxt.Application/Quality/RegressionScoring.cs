@@ -1,4 +1,5 @@
 using QaNxt.Domain.Enums;
+using QaNxt.Application.Text;
 
 namespace QaNxt.Application.Quality;
 
@@ -210,7 +211,7 @@ public static class RegressionScoring
         if (failureRate >= 20)
         {
             points += HistoryWeight / 4;
-            reasons.Add($"it has failed {failureRate}% of its {test.ExecutionCount} run(s)");
+            reasons.Add($"it has failed {failureRate}% of its {Say.Count(test.ExecutionCount, "run")}");
         }
 
         points = Math.Min(points, HistoryWeight);
@@ -218,7 +219,7 @@ public static class RegressionScoring
         return new ScoreComponent("history", points, HistoryWeight,
             reasons.Count > 0
                 ? $"Recent behaviour: {string.Join("; ", reasons)}."
-                : $"Stable: {test.ExecutionCount} run(s), {failureRate}% failed.");
+                : $"Stable: {Say.Count(test.ExecutionCount, "run")}, {failureRate}% failed.");
     }
 
     private static ScoreComponent StalenessOf(RegressionCandidate test, DateTimeOffset now)
@@ -287,10 +288,10 @@ public static class RegressionScoring
         value.ToString()!.ToLowerInvariant();
 
     private static string Describe(TimeSpan age) => age.TotalDays >= 1
-        ? $"{(int)age.TotalDays} day(s)"
+        ? $"{Say.Count((int)age.TotalDays, "day")}"
         : age.TotalHours >= 1
-            ? $"{(int)age.TotalHours} hour(s)"
-            : $"{Math.Max(1, (int)age.TotalMinutes)} minute(s)";
+            ? $"{Say.Count((int)age.TotalHours, "hour")}"
+            : $"{Say.Count(Math.Max(1, (int)age.TotalMinutes), "minute")}";
 }
 
 /// <summary>Matches a repository path against a glob.

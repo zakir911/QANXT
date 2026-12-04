@@ -3,6 +3,7 @@ using QaNxt.Application.Ai;
 using QaNxt.Domain.Common;
 using QaNxt.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
+using QaNxt.Application.Text;
 
 namespace QaNxt.Application.Dashboard;
 
@@ -162,7 +163,7 @@ public sealed class QualityInsightService : IQualityInsightService
         return Result<InsightAnswer>.Success(new InsightAnswer(
             result.Value.Answer, result.Value.Findings, result.Value.InsufficientEvidence,
             result.Provider, result.Model, result.IsLocalProvider, result.AiRequestId,
-            $"the last {window} day(s)"));
+            $"the last {Say.Count(window, "day")}"));
     }
 
     private const string SystemPrompt = """

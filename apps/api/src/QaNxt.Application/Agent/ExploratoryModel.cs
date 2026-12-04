@@ -1,4 +1,5 @@
 using QaNxt.Domain.Enums;
+using QaNxt.Application.Text;
 
 namespace QaNxt.Application.Agent;
 
@@ -120,7 +121,7 @@ public static class ExploratoryModel
 
         if (pagesKnown > pagesExplored)
             notExplored.Add(
-                $"{pagesKnown - pagesExplored} page(s) discovery already knows about were not "
+                $"{Say.Count(pagesKnown - pagesExplored, "page")} discovery already knows about were not "
                 + $"reached in this exploration ({pagesExplored} of {pagesKnown}).");
 
         if (!bounds.MaySubmitForms)
@@ -138,12 +139,13 @@ public static class ExploratoryModel
             + "it does not enumerate.");
 
         var summary =
-            $"Explored {pagesExplored} page(s)"
+            $"Explored {Say.Count(pagesExplored, "page")}"
             + (pagesKnown > 0 ? $" of {pagesKnown} known" : "")
-            + $", {formsExplored} form(s), {apisObserved} API call(s) observed. "
-            + $"{candidateJourneys.Count} candidate journey(s) and {candidateTests.Count} "
-            + $"candidate test(s) were proposed, {potentialDefects.Count} potential defect(s) "
-            + $"and {potentialSecurityIssues.Count} potential security issue(s) noted. "
+            + $", {Say.Count(formsExplored, "form")}, {Say.Count(apisObserved, "API call")} observed. "
+            + $"{Say.Count(candidateJourneys.Count, "candidate journey")} and "
+            + $"{Say.CountWas(candidateTests.Count, "candidate test")} proposed, "
+            + $"{Say.Count(potentialDefects.Count, "potential defect")} "
+            + $"and {Say.Count(potentialSecurityIssues.Count, "potential security issue")} noted. "
             + "Everything here is a proposal: a candidate journey is not a journey, and a "
             + "potential defect is not a defect until somebody has looked."
             + (stoppedBy is null ? "" : $" Exploration stopped because {stoppedBy}.");

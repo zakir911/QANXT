@@ -1,3 +1,4 @@
+import { plural, word } from './plural.mjs';
 /**
  * The security gate, in JavaScript.
  *
@@ -57,7 +58,7 @@ export function evaluateSecurityGate(coverage, findings = [], policy = {}) {
     };
   }
   rules.push({ name: 'A security scan ran', passed: true, measured: true,
-               explanation: `${coverage.requestsIssued} request(s) issued under the ${coverage.profile} profile.` });
+               explanation: `${plural(coverage.requestsIssued, 'request')} issued under the ${coverage.profile} profile.` });
 
   // ---- how much of it ran -------------------------------------------------
   const configured = coverage.checksConfigured?.length ?? 0;
@@ -69,13 +70,13 @@ export function evaluateSecurityGate(coverage, findings = [], policy = {}) {
     name: 'Enough of the configured checks executed', passed: coverageOk, measured: configured > 0,
     explanation: configured === 0
       ? 'No checks were configured, so there was nothing to execute.'
-      : `${executed} of ${configured} configured check(s) executed (${percent(checkCoverage)}; `
+      : `${executed} of ${plural(configured, 'configured check')} executed (${percent(checkCoverage)}; `
         + `the policy requires ${percent(p.minimumCheckCoverage)}).`
   });
   if (!coverageOk) {
     escalate(OUTCOME.REVIEW, configured === 0
       ? 'No security checks were configured, so a clean result means only that nothing was asked.'
-      : `Only ${executed} of ${configured} configured check(s) executed. A result from a partial scan `
+      : `Only ${executed} of ${plural(configured, 'configured check')} executed. A result from a partial scan `
         + 'describes the part that ran and nothing else.');
   }
 
@@ -85,7 +86,7 @@ export function evaluateSecurityGate(coverage, findings = [], policy = {}) {
   const reachedEnough = blockedShare <= 0.25;
   rules.push({
     name: 'The scan reached what it was aiming at', passed: reachedEnough, measured: attempted > 0,
-    explanation: `${coverage.requestsBlocked} of ${attempted} request(s) were refused by the scope `
+    explanation: `${coverage.requestsBlocked} of ${plural(attempted, 'request')} ${attempted === 1 ? 'was' : 'were'} refused by the scope `
       + `(${percent(blockedShare)}).`
   });
   if (!reachedEnough) {
@@ -103,12 +104,12 @@ export function evaluateSecurityGate(coverage, findings = [], policy = {}) {
     passed: unjustified.length === 0, measured: true,
     explanation: unjustified.length === 0
       ? 'No finding is suppressed without a reason.'
-      : `${unjustified.length} finding(s) are marked false positive or accepted with no justification `
+      : `${plural(unjustified.length, 'finding')} ${unjustified.length === 1 ? 'is' : 'are'} marked false positive or accepted with no justification `
         + 'or no named decision-maker.'
   });
   if (unjustified.length > 0) {
     escalate(OUTCOME.FAIL,
-      `${unjustified.length} finding(s) are suppressed with no written justification or no named `
+      `${plural(unjustified.length, 'finding')} ${unjustified.length === 1 ? 'is' : 'are'} suppressed with no written justification or no named `
       + 'decision-maker. They are counted as open, because an unexplained suppression is '
       + 'indistinguishable from switching the check off.');
   }
@@ -123,11 +124,11 @@ export function evaluateSecurityGate(coverage, findings = [], policy = {}) {
     name: 'Every finding carries evidence', passed: evidenceless.length === 0, measured: true,
     explanation: evidenceless.length === 0
       ? 'Every finding carries at least one request/response exchange.'
-      : `${evidenceless.length} finding(s) have no evidence.`
+      : `${plural(evidenceless.length, 'finding')} ${evidenceless.length === 1 ? 'has' : 'have'} no evidence.`
   });
   if (evidenceless.length > 0) {
     escalate(OUTCOME.REVIEW,
-      `${evidenceless.length} finding(s) carry no evidence. They are neither failed nor dismissed: a `
+      `${plural(evidenceless.length, 'finding')} carry no evidence. They are neither failed nor dismissed: a `
       + 'claim nobody can check is not yet a finding, and dropping it silently is worse than saying so.');
   }
 
@@ -140,12 +141,12 @@ export function evaluateSecurityGate(coverage, findings = [], policy = {}) {
     name: 'No previously resolved finding has reappeared',
     passed: regressions.length === 0, measured: true,
     explanation: regressions.length === 0 ? 'No regression.'
-      : `${regressions.length} finding(s) previously resolved have been detected again: `
+      : `${plural(regressions.length, 'finding')} previously resolved have been detected again: `
         + regressions.map(f => `${f.category} (${f.severity})`).join(', ')
   });
   if (regressions.length > 0 && p.failOnRegression) {
     escalate(OUTCOME.FAIL,
-      `${regressions.length} security finding(s) that were fixed have come back. A regression fails at `
+      `${plural(regressions.length, 'security finding')} that were fixed have come back. A regression fails at `
       + 'any severity: something that was repaired has been undone.');
   }
 
@@ -165,12 +166,12 @@ export function evaluateSecurityGate(coverage, findings = [], policy = {}) {
   });
   if (newFailing.length > 0) {
     escalate(OUTCOME.FAIL,
-      `${newFailing.length} new finding(s) at or above ${p.failOnNewAtOrAbove}: `
+      `${plural(newFailing.length, 'new finding')} at or above ${p.failOnNewAtOrAbove}: `
       + `${newFailing.map(f => f.category).join(', ')}.`);
   }
   if (newLowConfidence.length > 0) {
     escalate(OUTCOME.REVIEW,
-      `${newLowConfidence.length} new finding(s) at or above ${p.failOnNewAtOrAbove} rest on a single `
+      `${plural(newLowConfidence.length, 'new finding')} at or above ${p.failOnNewAtOrAbove} rest on a single `
       + 'unreproduced indicator. A person should look rather than the build stopping.');
   }
 
@@ -186,7 +187,7 @@ export function evaluateSecurityGate(coverage, findings = [], policy = {}) {
   });
   if (existingTooSevere.length > 0) {
     escalate(OUTCOME.FAIL,
-      `${existingTooSevere.length} open finding(s) at or above ${p.failOnExistingAtOrAbove} were already `
+      `${plural(existingTooSevere.length, 'open finding')} at or above ${p.failOnExistingAtOrAbove} were already `
       + 'present. A finding does not become acceptable by being old.');
   }
 
@@ -203,14 +204,15 @@ export function evaluateSecurityGate(coverage, findings = [], policy = {}) {
 }
 
 function summarise(outcome, coverage, open, all) {
-  const executed = `${coverage.checksExecuted?.length ?? 0} of ${coverage.checksConfigured?.length ?? 0} `
-    + `configured check(s), ${coverage.requestsIssued} request(s) issued`;
+  const configuredCount = coverage.checksConfigured?.length ?? 0;
+  const executed = `${coverage.checksExecuted?.length ?? 0} of ${configuredCount} `
+    + `configured ${word(configuredCount, 'check')}, ${plural(coverage.requestsIssued, 'request')} issued`;
   const untested = (coverage.untestedAreas ?? []).length === 0
     ? '' : ` Untested: ${coverage.untestedAreas.join('; ')}.`;
 
   const setAside = all.length - open.length;
   const setAsideNote = setAside === 0 ? ''
-    : ` ${setAside} finding(s) were detected and then suppressed or resolved; they are listed with the `
+    : ` ${plural(setAside, 'finding')} ${setAside === 1 ? 'was' : 'were'} detected and then suppressed or resolved; they are listed with the `
       + 'reason and the person who decided.';
 
   if (open.length === 0) {
@@ -225,7 +227,7 @@ function summarise(outcome, coverage, open, all) {
     .map(([severity, count]) => `${count} ${severity}`);
 
   const verb = ['PASSED', 'NEEDS REVIEW', 'BLOCKED'][outcome];
-  return `${verb}. ${open.length} open finding(s) (${bySeverity.join(', ')}) from ${executed}.`
+  return `${verb}. ${plural(open.length, 'open finding')} (${bySeverity.join(', ')}) from ${executed}.`
     + `${setAsideNote} Findings describe what these tests reached; areas they did not reach are `
     + `untested, not clean.${untested}`;
 }

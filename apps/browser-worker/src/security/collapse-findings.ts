@@ -1,4 +1,5 @@
 import type { SecurityFinding } from '@qa-nxt/security-engine';
+import { plural } from '../util/plural.js';
 
 /**
  * One fact, reported once.
@@ -144,9 +145,9 @@ export function alsoSeenAt(finding: CollapsedFinding): string | null {
   const listed = finding.seenAt.slice(1);
   const examples = listed.length === 0 ? '' : ` Also at ${listed.join(', ')}`;
   const rest = finding.moreAddresses || listed.length < others
-    ? `${listed.length === 0 ? ' Also at' : ' and'} ${others - listed.length} other address(es)`
+    ? `${listed.length === 0 ? ' Also at' : ' and'} ${plural(others - listed.length, 'other address', 'other addresses')}`
     : '';
-  return `The same thing is true at ${others} other address(es) this scan reached.${examples}${rest}`
+  return `The same thing is true at ${plural(others, 'other address', 'other addresses')} this scan reached.${examples}${rest}`
     .replace(/\s+/g, ' ')
     .trim();
 }

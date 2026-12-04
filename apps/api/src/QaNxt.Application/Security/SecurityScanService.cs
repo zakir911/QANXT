@@ -8,6 +8,7 @@ using QaNxt.Domain.Enums;
 using QaNxt.Domain.Security;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using QaNxt.Application.Text;
 
 namespace QaNxt.Application.Security;
 
@@ -372,7 +373,7 @@ public sealed class SecurityScanService : ISecurityScanService
         if (evidenceless.Count > 0)
         {
             return Result<SecurityScanSummary>.Failure(Error.Validation(
-                $"{evidenceless.Count} finding(s) arrived with no request/response exchange behind them: "
+                $"{Say.Count(evidenceless.Count, "finding")} arrived with no request/response exchange behind them: "
                 + string.Join(", ", evidenceless.Select(f => f.Category).Distinct())
                 + ". A finding with nothing to show is a claim, not a finding.",
                 new Dictionary<string, string[]>
@@ -697,8 +698,8 @@ public sealed class SecurityScanService : ISecurityScanService
         {
             await _notifications.NotifyAsync(new Notifications.NotificationMessage(
                 NotificationEventKind.SecurityRegression,
-                $"{regressions.Count} security finding(s) that were fixed have come back in {project.Name}",
-                $"Scan {scan.Reference} detected {regressions.Count} finding(s) previously recorded as "
+                $"{Say.Count(regressions.Count, "security finding")} that were fixed have come back in {project.Name}",
+                $"Scan {scan.Reference} detected {Say.Count(regressions.Count, "finding")} previously recorded as "
                 + $"resolved: {string.Join(", ", regressions.Select(f => $"{f.Category} at {f.Endpoint}"))}. "
                 + "A regression fails the security gate at any severity. The evidence is in QA NXT; it is "
                 + "deliberately not in this message.",
@@ -731,8 +732,8 @@ public sealed class SecurityScanService : ISecurityScanService
         {
             await _notifications.NotifyAsync(new Notifications.NotificationMessage(
                 NotificationEventKind.SecurityCriticalFinding,
-                $"{criticals.Count} new Critical security finding(s) in {project.Name}",
-                $"Scan {scan.Reference} found {criticals.Count} Critical finding(s) not seen before: "
+                $"{Say.Count(criticals.Count, "new Critical security finding")} in {project.Name}",
+                $"Scan {scan.Reference} found {Say.Count(criticals.Count, "Critical finding")} not seen before: "
                 + $"{string.Join(", ", criticals.Select(f => $"{f.Category} at {f.Endpoint}"))}. "
                 + "The evidence is in QA NXT; it is deliberately not in this message.",
                 project.Id, project.Name,

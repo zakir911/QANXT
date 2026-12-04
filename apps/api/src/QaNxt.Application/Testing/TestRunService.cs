@@ -8,6 +8,7 @@ using QaNxt.Domain.Enums;
 using QaNxt.Domain.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using QaNxt.Application.Text;
 
 namespace QaNxt.Application.Testing;
 
@@ -309,7 +310,7 @@ public sealed class TestRunService : ITestRunService
         await _db.SaveChangesAsync(dispatchCt);
 
         await _audit.LogAsync(AuditAction.TestRunStarted, nameof(TestRun), run.Id,
-            $"Run '{run.Name}' started with {dispatched} of {cases.Count} execution(s) queued.",
+            $"Run '{run.Name}' started with {dispatched} of {Say.Count(cases.Count, "execution")} queued.",
             projectId: project.Id, ct: ct);
 
         await _events.PublishAsync(run.OrganizationId, new ExecutionEvent(

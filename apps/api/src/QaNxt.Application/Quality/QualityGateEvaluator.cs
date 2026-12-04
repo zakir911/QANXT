@@ -2,6 +2,7 @@ using QaNxt.Application.Abstractions;
 using QaNxt.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using QaNxt.Application.Text;
 
 namespace QaNxt.Application.Quality;
 
@@ -164,14 +165,14 @@ public sealed class QualityGateEvaluator : IQualityGateEvaluator
         var summary = outcome switch
         {
             QualityGateOutcome.Fail when failing.Count > 0 =>
-                $"The quality gate failed on {failing.Count} rule(s): {string.Join("; ", failing.Select(r => r.Name))}.",
+                $"The quality gate failed on {Say.Count(failing.Count, "rule")}: {string.Join("; ", failing.Select(r => r.Name))}.",
             QualityGateOutcome.Fail =>
                 $"The quality gate failed. {healingVerdict.Reason}",
             QualityGateOutcome.Review =>
                 $"The quality gate needs review: {string.Join(" ", reviewReasons)}",
             _ => warning.Count > 0
-                ? $"The quality gate passed. {warning.Count} rule(s) reported a warning."
-                : $"The quality gate passed: all {results.Count} rule(s) were satisfied."
+                ? $"The quality gate passed. {Say.Count(warning.Count, "rule")} reported a warning."
+                : $"The quality gate passed: all {Say.CountWas(results.Count, "rule")} satisfied."
         };
 
         if (outcome != QualityGateOutcome.Pass)

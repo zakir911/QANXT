@@ -23,6 +23,7 @@ import { SeverityFactors, confidenceFrom } from './severity.mjs';
 import { authHeaders } from './credentials.mjs';
 import { at } from './target-url.mjs';
 import { STACK_TRACE_PATTERN } from './checks-passive.mjs';
+import { plural } from './plural.mjs';
 
 /** Field names that a caller must never be able to set on themselves. */
 const PRIVILEGED_FIELDS = ['role', 'isAdmin', 'admin', 'permissions', 'scopes', 'tenantId', 'verified'];
@@ -98,14 +99,14 @@ export async function checkMassAssignment(scanner, { baseUrl, path, actor, field
 
   if (found.length === 0 && refusedForToken === fields.length) {
     return { skipped: false, findings: [], inconclusive: true,
-             detail: `all ${fields.length} attempt(s) were refused for the anti-forgery token`
+             detail: `all ${plural(fields.length, 'attempt')} ${fields.length === 1 ? 'was' : 'were'} refused for the anti-forgery token`
                + `${actor.csrf ? ' this identity carries' : ', and this identity carries none'}`
                + ', so whether the field would be applied was never established' };
   }
 
   if (found.length === 0) {
     return { skipped: false, findings: [], ok: true,
-             detail: `${fields.length} privileged field(s) offered; none was applied` };
+             detail: `${plural(fields.length, 'privileged field')} offered; none was applied` };
   }
 
   return {
@@ -163,7 +164,7 @@ export async function checkInputValidation(scanner, { baseUrl, path, field, acto
   // string or a number. All three together mean the field is not validated at all.
   if (accepted.length < probes.length) {
     return { skipped: false, findings: [], ok: true,
-             detail: `${accepted.length} of ${probes.length} probe(s) accepted; `
+             detail: `${accepted.length} of ${plural(probes.length, 'probe')} accepted; `
                + `rejected: ${probes.filter(p => !accepted.includes(p)).map(p => p.id).join(', ') || 'none'}` };
   }
 
@@ -393,7 +394,7 @@ export async function checkErrorDisclosure(scanner, { baseUrl, path, actor, test
 
   if (failures.length === 0 && leaks.length === 0) {
     return { skipped: false, findings: [], ok: true,
-             detail: `${probes.length} unparseable identifier(s) were refused cleanly: `
+             detail: `${plural(probes.length, 'unparseable identifier')} ${probes.length === 1 ? 'was' : 'were'} refused cleanly: `
                + `${exchanges.map((e, i) => `${probes[i].id} ${e.status}`).join(', ')}` };
   }
 
@@ -405,7 +406,7 @@ export async function checkErrorDisclosure(scanner, { baseUrl, path, actor, test
       title: 'An unparseable identifier returns a stack trace',
       endpoint: path, httpMethod: 'GET', parameter: 'id',
       observedAsRole: actor?.label ?? 'unauthenticated',
-      description: `${leaks.length} of ${probes.length} probe(s) answered with a stack trace in the body: `
+      description: `${leaks.length} of ${plural(probes.length, 'probe')} answered with a stack trace in the body: `
         + `${leaks.map(p => p.describes).join(', ')}. The frames name source files and their paths.`,
       impact: 'Source paths, framework versions and host details are disclosed, which tells an attacker '
         + 'what the application is built from before they try anything against it.',
@@ -427,7 +428,7 @@ export async function checkErrorDisclosure(scanner, { baseUrl, path, actor, test
       title: 'An unparseable identifier makes the endpoint fail rather than refuse',
       endpoint: path, httpMethod: 'GET', parameter: 'id',
       observedAsRole: actor?.label ?? 'unauthenticated',
-      description: `${failures.length} of ${probes.length} probe(s) answered 5xx: `
+      description: `${failures.length} of ${plural(probes.length, 'probe')} answered 5xx: `
         + `${failures.map((p, i) => `${p.describes} (${exchanges[probes.indexOf(p)].status})`).join(', ')}. `
         + 'An identifier the endpoint cannot parse is a client error, not a server error.',
       impact: 'A request a caller can make at will takes the handler down its failure path. Where that '
@@ -524,7 +525,7 @@ export async function checkExcessiveData(scanner, { baseUrl, path, actor, testId
       category: 'SensitiveDataExposure',
       title: `The response carries ${[...offending].join(', ')}`,
       endpoint: path, httpMethod: 'GET', observedAsRole: actor?.label ?? 'unauthenticated',
-      description: `${path} returns field(s) named ${[...offending].join(', ')}. The values are not `
+      description: `${plural(path, 'returns field')} named ${[...offending].join(', ')}. The values are not `
         + 'reproduced here or in the sanitized evidence; the field names alone establish the finding.',
       impact: 'Credentials and secrets are handed to every client that reads the collection, and to '
         + 'every log, cache and proxy on the way.',

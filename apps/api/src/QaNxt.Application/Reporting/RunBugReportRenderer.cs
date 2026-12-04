@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
+using QaNxt.Application.Text;
 
 namespace QaNxt.Application.Reporting;
 
@@ -93,7 +94,7 @@ public static class RunBugReportRenderer
                     .Append($"<td>{(type.Bugs == 0 ? "0" : $"<a href=\"#type-{Anchor(type.TestingType)}\">{type.Bugs}</a>")}</td></tr>");
             html.Append("</tbody></table>");
             if (report.Security is { } scan)
-                html.Append($"<p class=\"muted\">Security scan {E(scan.Reference)} ({E(scan.Profile)} profile, {E(scan.Status)}): {scan.ChecksExecuted} checks run, {scan.ChecksSkipped} skipped, {scan.RequestsBlocked} requests blocked by the authorised scope, {scan.Findings} finding(s).{(scan.Note is null ? string.Empty : " " + E(scan.Note))}</p>");
+                html.Append($"<p class=\"muted\">Security scan {E(scan.Reference)} ({E(scan.Profile)} profile, {E(scan.Status)}): {scan.ChecksExecuted} checks run, {scan.ChecksSkipped} skipped, {scan.RequestsBlocked} requests blocked by the authorised scope, {Say.Count(scan.Findings, "finding")}.{(scan.Note is null ? string.Empty : " " + E(scan.Note))}</p>");
             else
                 html.Append("<p class=\"muted\">No security scan was run with these tests. Start one from Testing → Run, with “Also run a security scan” ticked.</p>");
             html.Append("</section>");
@@ -299,7 +300,7 @@ public static class RunBugReportRenderer
             foreach (var type in mdTypes) md.AppendLine($"| {type.TestingType} | {type.Verdict} | {type.Tests} | {type.Passed} | {type.Failed} | {type.Skipped} | {type.Bugs} |");
             md.AppendLine();
             if (report.Security is { } mdScan)
-                md.AppendLine($"Security scan {mdScan.Reference} ({mdScan.Profile}, {mdScan.Status}): {mdScan.ChecksExecuted} checks run, {mdScan.Findings} finding(s).{(mdScan.Note is null ? string.Empty : " " + mdScan.Note)}").AppendLine();
+                md.AppendLine($"Security scan {mdScan.Reference} ({mdScan.Profile}, {mdScan.Status}): {mdScan.ChecksExecuted} checks run, {Say.Count(mdScan.Findings, "finding")}.{(mdScan.Note is null ? string.Empty : " " + mdScan.Note)}").AppendLine();
         }
         if (report.Bugs.Count > 0)
         {

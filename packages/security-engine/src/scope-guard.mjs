@@ -1,3 +1,4 @@
+import { plural } from './plural.mjs';
 /**
  * The scope guard, in JavaScript.
  *
@@ -171,13 +172,13 @@ export function evaluateScope(scope, request, context = {}) {
   passed.push('environment');
 
   if (scope.maxRequestsPerSecond > 0 && (context.requestsInLastSecond ?? 0) >= scope.maxRequestsPerSecond) {
-    return deny(DENIAL.RATE_LIMIT, `At the limit of ${scope.maxRequestsPerSecond} request(s) per second.`, passed);
+    return deny(DENIAL.RATE_LIMIT, `At the limit of ${plural(scope.maxRequestsPerSecond, 'request')} per second.`, passed);
   }
   if (scope.maxConcurrentRequests > 0 && (context.requestsInFlight ?? 0) >= scope.maxConcurrentRequests) {
-    return deny(DENIAL.CONCURRENCY_LIMIT, `At the limit of ${scope.maxConcurrentRequests} concurrent request(s).`, passed);
+    return deny(DENIAL.CONCURRENCY_LIMIT, `At the limit of ${plural(scope.maxConcurrentRequests, 'concurrent request')}.`, passed);
   }
   if (scope.maxScanDurationMinutes > 0 && (context.scanElapsedMinutes ?? 0) >= scope.maxScanDurationMinutes) {
-    return deny(DENIAL.DURATION_EXCEEDED, `At the limit of ${scope.maxScanDurationMinutes} minute(s).`, passed);
+    return deny(DENIAL.DURATION_EXCEEDED, `At the limit of ${plural(scope.maxScanDurationMinutes, 'minute')}.`, passed);
   }
   passed.push('rate');
 

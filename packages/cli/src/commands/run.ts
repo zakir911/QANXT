@@ -7,6 +7,7 @@ import { bold, dim, duration, green, note, out, red, yellow } from '../output.js
 import { gatherReport, writeReports } from '../report-gather.js';
 import type { RunReport, RunSummary } from '../types.js';
 import { qualification, verdictOf } from '../verdict.js';
+import { plural } from '../support/plural.js';
 
 export const RUN_FLAGS = [
   'project', 'environment', 'suite', 'test', 'browser', 'headed', 'parallelism', 'retries', 'name',
@@ -263,7 +264,7 @@ export function printSummary(run: RunSummary, report: Awaited<ReturnType<typeof 
   // the person best placed to go and approve it, and they may never open a report at all.
   if (report.pendingHeals.length > 0) {
     note('');
-    note(yellow(`  ${report.pendingHeals.length} repair(s) waiting for approval.`)
+    note(yellow(`  ${plural(report.pendingHeals.length, 'repair')} waiting for approval.`)
       + ' QA NXT worked out a new locator but was not confident enough to apply it.');
     for (const heal of report.pendingHeals.slice(0, 5)) {
       note(`    ${heal.testCaseReference} ${heal.originalLocator} → ${heal.healedLocator}`

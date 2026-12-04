@@ -10,6 +10,7 @@ using QaNxt.Application.Security;
 using QaNxt.Domain.Common;
 using QaNxt.Domain.Enums;
 using QaNxt.Domain.Testing;
+using QaNxt.Application.Text;
 
 namespace QaNxt.Application.Testing;
 
@@ -109,7 +110,7 @@ public sealed class ManualTestImportService : IManualTestImportService
             var automatable = lines.Count > 0 && unparsed.Count == 0 && invalid is null && hasCheck && expectations.All(e => e is not null);
             var reason = automatable ? "Every step and expectation maps to an action the engine runs."
                 : lines.Count == 0 ? "The case has no steps."
-                : unparsed.Count > 0 ? $"Not understood: \"{Truncate(unparsed[0], 120)}\"{(unparsed.Count > 1 ? $" and {unparsed.Count - 1} more line(s)" : string.Empty)}."
+                : unparsed.Count > 0 ? $"Not understood: \"{Truncate(unparsed[0], 120)}\"{(unparsed.Count > 1 ? $" and {Say.Count(unparsed.Count - 1, "more line")}" : string.Empty)}."
                 : invalid is not null ? $"A step is not executable: {string.Join("; ", invalid.Errors)}"
                 : !hasCheck ? "Nothing in it is checkable by a machine; the expected result needs a person."
                 : "The expected result could not be turned into a check.";
@@ -180,7 +181,7 @@ public sealed class ManualTestImportService : IManualTestImportService
 
         await _db.SaveChangesAsync(ct);
         await _audit.LogAsync(AuditAction.TestCaseCreated, nameof(TestSuite), suite.Id,
-            $"Imported {outcomes.Count} manual test(s) from {request.FileName}: {outcomes.Count(o => o.Automatable)} automatable, {outcomes.Count(o => !o.Automatable)} for human verification.",
+            $"Imported {Say.Count(outcomes.Count, "manual test")} from {request.FileName}: {outcomes.Count(o => o.Automatable)} automatable, {outcomes.Count(o => !o.Automatable)} for human verification.",
             projectId: application.ProjectId, ct: ct);
 
         return Result<ImportManualTestsResult>.Success(new ImportManualTestsResult(format, cases.Count, outcomes.Count, outcomes.Count(o => o.Automatable),

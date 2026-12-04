@@ -3,6 +3,7 @@ import { boolFlag, flag, rejectUnknownFlags, type ParsedArgs } from '../args.js'
 import { resolveContext } from '../config.js';
 import { ExitCode, usage } from '../exit-codes.js';
 import { bold, dim, green, note, out, red, yellow } from '../output.js';
+import { plural } from '../support/plural.js';
 
 export const SECURITY_FLAGS = [
   'application-id', 'scan-id', 'status', 'take', 'json', 'finding-id', 'reason',
@@ -156,7 +157,7 @@ async function scans(api: ApiClient, args: ParsedArgs, json: boolean): Promise<n
   note(`\n${bold('Security scans')}`);
   for (const scan of result) {
     note(`  ${scan.reference}  ${dim(scan.startedAt)}  ${scan.profile}  `
-       + `${outcomeLabel(scan.gate.outcome)}  ${scan.findings.length} finding(s), `
+       + `${outcomeLabel(scan.gate.outcome)}  ${plural(scan.findings.length, 'finding')}, `
        + `${scan.requestsBlocked} refused`);
   }
   return ExitCode.Success;
@@ -262,9 +263,9 @@ async function startScan(api: ApiClient, args: ParsedArgs, json: boolean): Promi
   note(`\n${bold(scan.reference)} ${outcomeLabel(scan.gate.outcome)}`);
   note(scan.gate.summary);
   note('');
-  note(`  ${scan.requestsIssued} request(s) issued, ${scan.requestsBlocked} refused by the scope`);
-  note(`  ${scan.testsExecuted} check(s) executed, ${scan.testsSkipped} not`);
-  note(`  ${scan.findings.length} finding(s)`);
+  note(`  ${plural(scan.requestsIssued, 'request')} issued, ${scan.requestsBlocked} refused by the scope`);
+  note(`  ${plural(scan.testsExecuted, 'check')} executed, ${scan.testsSkipped} not`);
+  note(`  ${plural(scan.findings.length, 'finding')}`);
   return exitFor(scan.gate.outcome);
 }
 

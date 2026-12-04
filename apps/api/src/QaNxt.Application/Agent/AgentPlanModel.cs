@@ -1,5 +1,6 @@
 using QaNxt.Domain.Agent;
 using QaNxt.Domain.Enums;
+using QaNxt.Application.Text;
 
 namespace QaNxt.Application.Agent;
 
@@ -106,7 +107,7 @@ public static class AgentPlanModel
                 AgentPlanCategory.Smoke, inputs.Pages, Math.Max(0, inputs.Pages - inputs.ExistingTests.GetValueOrDefault(TestDimension.Ui)),
                 $"One reachability check per discovered page ({inputs.Pages}). Cheap, and it "
                 + "separates an application that is down from a suite that is broken.",
-                RiskLevel.Low, $"{inputs.Pages} page(s) reachable and rendering",
+                RiskLevel.Low, $"{Say.Count(inputs.Pages, "page")} reachable and rendering",
                 TestDimension.Ui, inputs.Pages, inputs,
                 "Read-only navigation. Nothing is submitted."));
 
@@ -129,16 +130,16 @@ public static class AgentPlanModel
             {
                 (true, 0) =>
                     $"No journey has been recorded for this application yet, and a person named "
-                    + $"{inputs.CriticalAreas.Count} area(s) as business-critical: "
+                    + $"{Say.Count(inputs.CriticalAreas.Count, "area")} as business-critical: "
                     + $"{string.Join(", ", inputs.CriticalAreas.Take(5))}. These are covered "
                     + "from what discovery walked, which is weaker than a recorded journey and "
                     + "better than ignoring what somebody told us matters.",
                 (true, _) =>
-                    $"{inputs.Journeys} journey(s) known, and a person named "
-                    + $"{inputs.CriticalAreas.Count} area(s) as business-critical: "
+                    $"{Say.Count(inputs.Journeys, "journey")} known, and a person named "
+                    + $"{Say.Count(inputs.CriticalAreas.Count, "area")} as business-critical: "
                     + $"{string.Join(", ", inputs.CriticalAreas.Take(5))}.",
                 _ =>
-                    $"{inputs.Journeys} journey(s) known. Nobody has said which matter most, so "
+                    $"{Say.Count(inputs.Journeys, "journey")} known. Nobody has said which matter most, so "
                     + "the most connected ones are covered and this is a guess rather than a "
                     + "priority."
             };
@@ -148,8 +149,8 @@ public static class AgentPlanModel
                 why,
                 fromAPerson ? RiskLevel.Critical : RiskLevel.High,
                 inputs.Journeys == 0
-                    ? $"{critical} area(s) a person named, happy path and one failure path each"
-                    : $"{critical} journey(s), happy path and one failure path each",
+                    ? $"{Say.Count(critical, "area")} a person named, happy path and one failure path each"
+                    : $"{Say.Count(critical, "journey")}, happy path and one failure path each",
                 TestDimension.Ui, critical * 2, inputs,
                 "Drives real forms. Creates records in the environment under test."));
 
@@ -171,9 +172,9 @@ public static class AgentPlanModel
         if (inputs.Endpoints > 0)
             categories.Add(Category(
                 AgentPlanCategory.Api, inputs.Endpoints, apiGaps,
-                $"{inputs.Endpoints} endpoint(s) discovered, {apiGaps} with no API test. "
+                $"{Say.Count(inputs.Endpoints, "endpoint")} discovered, {apiGaps} with no API test. "
                 + "An endpoint the UI happens to exercise is not an endpoint that is tested.",
-                RiskLevel.High, $"{inputs.Endpoints} endpoint(s): status, shape and contract",
+                RiskLevel.High, $"{Say.Count(inputs.Endpoints, "endpoint")}: status, shape and contract",
                 TestDimension.Api, inputs.Endpoints, inputs,
                 "Issues requests directly. State-changing verbs are exercised where the "
                 + "contract declares them."));
@@ -184,10 +185,10 @@ public static class AgentPlanModel
             var securityTests = EstimateSecurityChecks(inputs);
             categories.Add(Category(
                 AgentPlanCategory.Security, securityTests, 0,
-                $"The application carries an enabled security scope. {inputs.Forms} form(s), "
-                + $"{inputs.UploadWorkflows} upload workflow(s), {inputs.Roles} role(s) and "
-                + $"{inputs.Endpoints} endpoint(s) imply {securityTests} check(s).",
-                RiskLevel.High, $"{securityTests} check(s) within the authorized scope",
+                $"The application carries an enabled security scope. {Say.Count(inputs.Forms, "form")}, "
+                + $"{Say.Count(inputs.UploadWorkflows, "upload workflow")}, {Say.Count(inputs.Roles, "role")} and "
+                + $"{Say.Count(inputs.Endpoints, "endpoint")} imply {Say.Count(securityTests, "check")}.",
+                RiskLevel.High, $"{Say.Count(securityTests, "check")} within the authorized scope",
                 TestDimension.Security, securityTests, inputs,
                 "Sends crafted requests within the scope. Destructive checks are excluded "
                 + "unless separately authorized."));
@@ -195,7 +196,7 @@ public static class AgentPlanModel
             if (inputs.OpenSecurityFindings > 0)
                 categories.Add(Category(
                     AgentPlanCategory.Regression, inputs.OpenSecurityFindings, 0,
-                    $"{inputs.OpenSecurityFindings} security finding(s) are open on this "
+                    $"{Say.CountIs(inputs.OpenSecurityFindings, "security finding")} open on this "
                     + "application. A finding that was fixed and comes back is a regression, "
                     + "and it is the cheapest serious thing to catch.",
                     RiskLevel.Critical, "Re-checks every open finding",
@@ -217,9 +218,9 @@ public static class AgentPlanModel
             var a11yGaps = inputs.Gaps.GetValueOrDefault(TestDimension.Accessibility);
             categories.Add(Category(
                 AgentPlanCategory.Accessibility, Math.Min(inputs.Pages, 20), a11yGaps,
-                $"{a11yGaps} page(s) have no accessibility check. Automated checks find a "
+                $"{Say.CountHas(a11yGaps, "page")} no accessibility check. Automated checks find a "
                 + "minority of real barriers and are worth running for that minority.",
-                RiskLevel.Medium, $"{Math.Min(inputs.Pages, 20)} page(s), axe-core rules",
+                RiskLevel.Medium, $"{Say.Count(Math.Min(inputs.Pages, 20), "page")}, axe-core rules",
                 TestDimension.Accessibility, Math.Min(inputs.Pages, 20), inputs,
                 "Read-only inspection of the rendered page."));
 
@@ -227,7 +228,7 @@ public static class AgentPlanModel
                 AgentPlanCategory.Visual, Math.Min(inputs.Pages, 10), 0,
                 "Baselines for the most connected pages, so an unintended visual change has "
                 + "something to be different from.",
-                RiskLevel.Low, $"{Math.Min(inputs.Pages, 10)} page(s) baselined",
+                RiskLevel.Low, $"{Say.Count(Math.Min(inputs.Pages, 10), "page")} baselined",
                 TestDimension.Visual, Math.Min(inputs.Pages, 10), inputs,
                 "Screenshots only. A first run establishes baselines rather than failing."));
         }
@@ -236,16 +237,16 @@ public static class AgentPlanModel
         if (inputs.RecentFailures > 0)
             categories.Add(Category(
                 AgentPlanCategory.Regression, inputs.RecentFailures, 0,
-                $"{inputs.RecentFailures} test(s) failed in the last run. Re-running them is "
+                $"{Say.Count(inputs.RecentFailures, "test")} failed in the last run. Re-running them is "
                 + "how a fix is confirmed and how a flake is told from a defect.",
-                RiskLevel.High, $"{inputs.RecentFailures} previously failing test(s)",
+                RiskLevel.High, $"{Say.Count(inputs.RecentFailures, "previously failing test")}",
                 TestDimension.Ui, inputs.RecentFailures, inputs,
                 "Repeats what already ran."));
 
         // ---- What this does not cover ---------------------------------------------
         if (inputs.ExcludedAreas.Count > 0)
             notCovered.Add(
-                $"{inputs.ExcludedAreas.Count} area(s) a person excluded: "
+                $"{Say.Count(inputs.ExcludedAreas.Count, "area")} a person excluded: "
                 + $"{string.Join(", ", inputs.ExcludedAreas.Take(10))}. Nothing in this plan "
                 + "touches them.");
 
@@ -255,7 +256,7 @@ public static class AgentPlanModel
 
         if (inputs.Roles > 1)
             notCovered.Add(
-                $"{inputs.Roles} role(s) are known, and cross-role authorization is only covered "
+                $"{Say.CountIs(inputs.Roles, "role")} known, and cross-role authorization is only covered "
                 + "where the security scope permits testing it.");
 
         return new ProposedPlan(categories, Summarise(inputs, categories, notCovered), notCovered);
@@ -301,12 +302,12 @@ public static class AgentPlanModel
         var anyHistory = categories.Any(c => c.EstimateFromHistory);
 
         return
-            $"{total} test(s) across {categories.Count} category(ies) for \"{inputs.Objective}\", "
-            + $"{generate} of which do not exist yet. Roughly {minutes} minute(s) — an estimate "
+            $"{Say.Count(total, "test")} across {Say.Count(categories.Count, "category", "categories")} for \"{inputs.Objective}\", "
+            + $"{generate} of which do not exist yet. Roughly {Say.Count(minutes, "minute")} — an estimate "
             + (anyHistory
                 ? "from how long these tests have taken on this application before."
                 : "from defaults, because this application has no execution history yet.")
-            + $" {notCovered.Count} area(s) are explicitly not covered; they are listed rather "
+            + $" {Say.CountIs(notCovered.Count, "area")} explicitly not covered; they are listed rather "
             + "than left to be inferred from absence.";
     }
 }

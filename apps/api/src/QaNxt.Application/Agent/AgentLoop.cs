@@ -8,6 +8,7 @@ using QaNxt.Domain.Enums;
 using QaNxt.Domain.Security;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using QaNxt.Application.Text;
 
 namespace QaNxt.Application.Agent;
 
@@ -297,7 +298,7 @@ public sealed class AgentLoop : IAgentLoop
 
         await _journal.RecordAsync(run.Id, new AgentDecisionRecord(
             AgentPhase.Planning,
-            $"Proposed {proposed.TotalTests} test(s) across {proposed.Categories.Count} category(ies).",
+            $"Proposed {Say.Count(proposed.TotalTests, "test")} across {Say.Count(proposed.Categories.Count, "category", "categories")}.",
             proposed.Summary,
             new[]
             {
@@ -312,23 +313,23 @@ public sealed class AgentLoop : IAgentLoop
                     inputs.ExcludedAreas.Count == 0 ? "none" : string.Join(", ", inputs.ExcludedAreas))
             },
             Tool: null,
-            Result: $"{proposed.TotalTests} test(s) proposed."), ct);
+            Result: $"{Say.Count(proposed.TotalTests, "test")} proposed."), ct);
 
         if (!run.RequireApprovalForHighRisk)
             return PhaseOutcome.Ok(
-                $"Planned {proposed.TotalTests} test(s) across {proposed.Categories.Count} category(ies).",
+                $"Planned {Say.Count(proposed.TotalTests, "test")} across {Say.Count(proposed.Categories.Count, "category", "categories")}.",
                 "This run does not require plan approval, so the plan proceeds as proposed.");
 
         // Stop rather than wait. Approving the plan queues the run again to resume from
         // generation, so nothing holds a background slot open waiting for a person.
         run.Status = AgentRunStatus.AwaitingApproval;
         run.Phase = AgentPhase.AwaitingApproval;
-        run.StopReason = $"Waiting for somebody to approve the plan: {proposed.TotalTests} "
-                       + $"test(s) across {proposed.Categories.Count} category(ies).";
+        run.StopReason = $"Waiting for somebody to approve the plan: {Say.Count(proposed.TotalTests, "test")} "
+                       + $"across {Say.Count(proposed.Categories.Count, "category", "categories")}.";
         await _db.SaveChangesAsync(ct);
 
         return PhaseOutcome.Stop(
-            $"Proposed {proposed.TotalTests} test(s) and stopped for approval.",
+            $"Proposed {Say.Count(proposed.TotalTests, "test")} and stopped for approval.",
             "Nothing has been tested. A plan is a proposal, and this run requires a person to "
             + "approve one before any of it runs.");
     }
@@ -413,7 +414,7 @@ public sealed class AgentLoop : IAgentLoop
         if (selected.Count == 0)
             return PhaseOutcome.Ok("No endpoints to test.",
                 excluded.Count > 0
-                    ? $"{excluded.Count} endpoint(s) were discovered and every one is in an area "
+                    ? $"{Say.CountWas(excluded.Count, "endpoint")} discovered and every one is in an area "
                       + "a person excluded."
                     : "Discovery found no API endpoints for this application.");
 
@@ -441,8 +442,7 @@ public sealed class AgentLoop : IAgentLoop
 
             return PhaseOutcome.Ok("No API tests were generated.",
                 spent.Allowed
-                    ? $"There was nothing to generate for the {endpoints.Count} discovered "
-                      + "endpoint(s)."
+                    ? $"There was nothing to generate for the {Say.Count(endpoints.Count, "discovered endpoint")}."
                     : spent.Reason);
         }
 
@@ -471,7 +471,7 @@ public sealed class AgentLoop : IAgentLoop
 
         await _journal.RecordAsync(run.Id, new AgentDecisionRecord(
             AgentPhase.Generating,
-            $"Generated {generated.Value.TestsCreated} API test(s) for {selected.Count} endpoint(s).",
+            $"Generated {Say.Count(generated.Value.TestsCreated, "API test")} for {Say.Count(selected.Count, "endpoint")}.",
             "Endpoints discovered by the crawl, minus anything a person excluded. Mutating "
             + (run.AllowDestructiveActions ? "requests are permitted for this run." : "requests were left out."),
             new[]
@@ -485,16 +485,16 @@ public sealed class AgentLoop : IAgentLoop
                 // than tested and found working, and the count alone would not say which.
                 new AgentEvidence("trimmedToBudget",
                     trimmed
-                        ? $"yes — {endpoints.Count} endpoint(s) discovered, {selected.Count} within "
+                        ? $"yes — {Say.Count(endpoints.Count, "endpoint")} discovered, {selected.Count} within "
                           + $"the run's remaining budget of {affordable}"
                         : "no")
             },
             Tool: "test.generate",
-            Result: $"{generated.Value.TestsCreated} API test(s)",
+            Result: $"{Say.Count(generated.Value.TestsCreated, "API test")}",
             Risk: decision.EffectiveRisk), ct);
 
         return PhaseOutcome.Ok(
-            $"Generated {generated.Value.TestsCreated} API test(s) across {selected.Count} endpoint(s).",
+            $"Generated {Say.Count(generated.Value.TestsCreated, "API test")} across {Say.Count(selected.Count, "endpoint")}.",
             "The API testing engine authored them; the agent chose the endpoints and recorded why.");
     }
 
@@ -510,7 +510,7 @@ public sealed class AgentLoop : IAgentLoop
         AgentRun run, int considered, int ordered, string why, CancellationToken ct)
         => await _journal.RecordAsync(run.Id, new AgentDecisionRecord(
             AgentPhase.Prioritizing,
-            $"Selected 0 of {considered} existing test(s) to re-run.",
+            $"Selected 0 of {Say.Count(considered, "existing test")} to re-run.",
             why,
             new[]
             {
@@ -522,10 +522,10 @@ public sealed class AgentLoop : IAgentLoop
                 new AgentEvidence("notSelected",
                     considered == 0
                         ? "none — there were no existing tests to consider"
-                        : $"{ordered} test(s) whose history did not argue for a re-run")
+                        : $"{Say.Count(ordered, "test")} whose history did not argue for a re-run")
             },
             Tool: null,
-            Result: "0 test(s) selected."), ct);
+            Result: "0 tests selected."), ct);
 
     // ---- Security testing -------------------------------------------------------
 
@@ -563,7 +563,7 @@ public sealed class AgentLoop : IAgentLoop
         {
             if (decision.Denial == AgentDenial.ApprovalRequired)
                 await _journal.RequestApprovalAsync(run.Id, "security.scan", decision.Reason,
-                    $"Scan {state.Pages.Count} page(s) of this application within its authorized scope.",
+                    $"Scan {Say.Count(state.Pages.Count, "page")} of this application within its authorized scope.",
                     decision.EffectiveRisk.ToString(),
                     new[]
                     {
@@ -623,7 +623,7 @@ public sealed class AgentLoop : IAgentLoop
             Risk: decision.EffectiveRisk), ct);
 
         return PhaseOutcome.Ok(
-            $"Queued security scan {started.Value.Reference} ({started.Value.ChecksConfigured} check(s)).",
+            $"Queued security scan {started.Value.Reference} ({Say.Count(started.Value.ChecksConfigured, "check")}).",
             "A queued scan is not a result. Its verdict appears when a worker reports.");
     }
 
@@ -713,7 +713,7 @@ public sealed class AgentLoop : IAgentLoop
                 + "not be selection.", ct);
 
             return PhaseOutcome.Ok(
-                $"Nothing to re-run: none of {candidates.Count} existing test(s) has a history "
+                $"Nothing to re-run: none of {Say.Count(candidates.Count, "existing test")} has a history "
                 + "that argues for it.",
                 "No test has failed recently, been unstable, or gone stale. Re-running all of "
                 + "them anyway would not be selection.");
@@ -725,7 +725,7 @@ public sealed class AgentLoop : IAgentLoop
 
         await _journal.RecordAsync(run.Id, new AgentDecisionRecord(
             AgentPhase.Prioritizing,
-            $"Selected {selected.Count} of {candidates.Count} existing test(s) to re-run.",
+            $"Selected {selected.Count} of {Say.Count(candidates.Count, "existing test")} to re-run.",
             "Ordered by explainable rules with fixed weights rather than a learned model: a "
             + "priority nobody can argue with is a priority nobody trusts. Every point below is "
             + "attributed to a named reason.",
@@ -744,14 +744,14 @@ public sealed class AgentLoop : IAgentLoop
                 // judged unimportant, they were judged less urgent than the ones above.
                 new AgentEvidence("notSelected",
                     (ordered.Count - selected.Count).ToString()
-                    + " test(s) whose history did not argue for a re-run, or that fell outside "
+                    + " tests whose history did not argue for a re-run, or that fell outside "
                     + "this pass's selection budget")
             },
             Tool: null,
-            Result: $"{selected.Count} test(s) selected."), ct);
+            Result: $"{Say.Count(selected.Count, "test")} selected."), ct);
 
         return PhaseOutcome.Ok(
-            $"Selected {selected.Count} of {candidates.Count} existing test(s) to re-run.",
+            $"Selected {selected.Count} of {Say.Count(candidates.Count, "existing test")} to re-run.",
             "Prioritised from what has happened to each test before, by rules with fixed weights "
             + "and every point attributed. A pass that ran only its own output would have touched "
             + "none of these.",
@@ -835,7 +835,7 @@ public sealed class AgentLoop : IAgentLoop
         foreach (var approval in pending) approval.Status = AgentApprovalStatus.Expired;
 
         var tools = string.Join(", ", pending.Select(a => a.Tool).Distinct());
-        run.StopReason = $"{run.StopReason} Nobody answered {pending.Count} question(s) "
+        run.StopReason = $"{run.StopReason} Nobody answered {Say.Count(pending.Count, "question")} "
                        + $"({tools}), so those actions were not performed and nothing they "
                        + "would have established is known.";
 
@@ -1164,14 +1164,14 @@ public sealed class AgentLoop : IAgentLoop
         }
 
         var blocked = final.PagesBlockedByPolicy > 0
-            ? $" {final.PagesBlockedByPolicy} page(s) were outside the allowed domains and were not visited."
+            ? $" {Say.CountWas(final.PagesBlockedByPolicy, "page")} outside the allowed domains and were not visited."
             : string.Empty;
 
         await RecordExplorationAsync(run, final, ct);
 
         return PhaseOutcome.Ok(
-            $"Explored {final.PagesDiscovered} page(s) and {final.ElementsDiscovered} element(s).",
-            $"Bounded to {run.MaxPages} page(s) at depth {run.MaxDepth}.{blocked}");
+            $"Explored {Say.Count(final.PagesDiscovered, "page")} and {Say.Count(final.ElementsDiscovered, "element")}.",
+            $"Bounded to {Say.Count(run.MaxPages, "page")} at depth {run.MaxDepth}.{blocked}");
     }
 
     /// <summary>Waits for a crawl, reading the row fresh each time.
@@ -1239,7 +1239,7 @@ public sealed class AgentLoop : IAgentLoop
                 "Run discovery for this application first, or start the pass with exploration enabled.");
         }
 
-        return PhaseOutcome.Ok($"Read {pages.Count} page(s) from the knowledge graph.",
+        return PhaseOutcome.Ok($"Read {Say.Count(pages.Count, "page")} from the knowledge graph.",
             "The graph is the agent's whole picture of the application; it does not browse to form one.");
     }
 
@@ -1297,12 +1297,12 @@ public sealed class AgentLoop : IAgentLoop
             potentialDefects: [],
             potentialSecurityIssues: [],
             stoppedBy: final.PagesDiscovered >= run.MaxPages
-                ? $"it reached its bound of {run.MaxPages} page(s)"
+                ? $"it reached its bound of {Say.Count(run.MaxPages, "page")}"
                 : null);
 
         await _journal.RecordAsync(run.Id, new AgentDecisionRecord(
             AgentPhase.Exploring,
-            $"Explored {report.PagesExplored} page(s) of {Math.Max(pagesKnown, report.PagesExplored)} known.",
+            $"Explored {Say.Count(report.PagesExplored, "page")} of {Math.Max(pagesKnown, report.PagesExplored)} known.",
             report.Summary,
             new[]
             {
@@ -1316,7 +1316,7 @@ public sealed class AgentLoop : IAgentLoop
                 new AgentEvidence("stoppedBy", report.StoppedBy ?? "nothing — it finished")
             },
             Tool: "application.discover",
-            Result: $"{report.PagesExplored} page(s)",
+            Result: $"{Say.Count(report.PagesExplored, "page")}",
             Risk: AgentActionRisk.Interaction), ct);
     }
 
@@ -1418,7 +1418,7 @@ public sealed class AgentLoop : IAgentLoop
         if (excluded.Count > 0 && !alreadySaid)
             await _journal.RecordAsync(run.Id, new AgentDecisionRecord(
                 AgentPhase.Prioritizing,
-                $"Left {excluded.Count} page(s) alone because a person excluded them.",
+                $"Left {Say.Count(excluded.Count, "page")} alone because a person excluded them.",
                 "An exclusion is honoured absolutely rather than weighed against a risk score. "
                 + "Somebody who writes 'never touch this' is not expressing a preference that a "
                 + "high enough number can outvote.",
@@ -1431,7 +1431,7 @@ public sealed class AgentLoop : IAgentLoop
                     new AgentEvidence("pagesRemaining", plannable.Count.ToString())
                 },
                 Tool: null,
-                Result: $"{plannable.Count} page(s) remain in scope for this pass."), ct);
+                Result: $"{Say.Count(plannable.Count, "page")} {Say.Verb(plannable.Count, "remains", "remain")} in scope for this pass."), ct);
 
         foreach (var page in plannable)
         {
@@ -1486,7 +1486,7 @@ public sealed class AgentLoop : IAgentLoop
         var detail = string.Join("; ", top.Select(t => $"{t.Page.Route} ({t.Assessment.Score})"));
 
         return PhaseOutcome.Ok(
-            $"Scored {state.Ranked.Count} area(s) and chose the top {top.Count} to work on.",
+            $"Scored {Say.Count(state.Ranked.Count, "area")} and chose the top {top.Count} to work on.",
             "Risk is scored deterministically from coverage, change, failure history and what a "
             + "failure would cost, so the same application always produces the same ordering.",
             detail);
@@ -1721,7 +1721,7 @@ public sealed class AgentLoop : IAgentLoop
 
         await _journal.RecordAsync(run.Id, new AgentDecisionRecord(
             AgentPhase.AnalysingGaps,
-            $"Assessed {report.Capabilities.Count} capability(ies): {report.NotCovered} "
+            $"Assessed {Say.Count(report.Capabilities.Count, "capability", "capabilities")}: {report.NotCovered} "
             + $"uncovered, {report.Unknown} unknown.",
             report.Summary,
             new[]
@@ -1744,16 +1744,16 @@ public sealed class AgentLoop : IAgentLoop
                 new AgentEvidence("namedAreasMatchingNothingDiscoveryReached",
                     unmatched.Count == 0 ? "none" : string.Join(", ", unmatched)),
                 new AgentEvidence("measuredAgainst",
-                    $"{pages.Count} page(s) and {endpoints.Count} endpoint(s) discovery reached"),
+                    $"{Say.Count(pages.Count, "page")} and {Say.Count(endpoints.Count, "endpoint")} discovery reached"),
                 new AgentEvidence("excludedByAPerson",
                     state.Business.ExcludedAreas.Count == 0
                         ? "none" : string.Join(", ", state.Business.ExcludedAreas))
             },
-            Tool: "coverage.analyse", Result: $"{report.NotCovered} gap(s)",
+            Tool: "coverage.analyse", Result: $"{Say.Count(report.NotCovered, "gap")}",
             Risk: AgentActionRisk.Observation), ct);
 
         return PhaseOutcome.Ok(
-            $"Assessed {report.Capabilities.Count} capability(ies): {report.Covered} covered, "
+            $"Assessed {Say.Count(report.Capabilities.Count, "capability", "capabilities")}: {report.Covered} covered, "
             + $"{report.PartiallyCovered} partial, {report.NotCovered} uncovered, "
             + $"{report.Unknown} unknown.",
             "Coverage is compared against what discovery reached. Anything it did not reach is "
@@ -1845,7 +1845,7 @@ public sealed class AgentLoop : IAgentLoop
         await DetectDuplicatesAsync(run, state, before, state.GeneratedTestCaseIds, ct);
 
         var warnings = summary.Warnings.Count > 0
-            ? $" {summary.Warnings.Count} scenario(s) were dropped: {string.Join("; ", summary.Warnings.Take(3))}"
+            ? $" {Say.CountWas(summary.Warnings.Count, "scenario")} dropped: {string.Join("; ", summary.Warnings.Take(3))}"
             : string.Empty;
 
         // Said out loud, because a UI phase that stops short of the run's stated budget looks
@@ -1856,8 +1856,8 @@ public sealed class AgentLoop : IAgentLoop
               + "for API testing, which this plan includes.";
 
         return PhaseOutcome.Ok(
-            $"Generated {summary.CasesCreated} test(s) across {summary.StepsCreated} step(s) for "
-            + $"{targets.Count} uncovered area(s).",
+            $"Generated {Say.Count(summary.CasesCreated, "test")} across {Say.Count(summary.StepsCreated, "step")} for "
+            + $"{Say.Count(targets.Count, "uncovered area")}.",
             (summary.IsLocalProvider
                 ? "Produced by the built-in deterministic planner; no external model was used."
                 : $"Planned by {summary.Provider} ({summary.Model}); every step was validated before it was stored.")
@@ -1919,7 +1919,7 @@ public sealed class AgentLoop : IAgentLoop
         {
             if (permitted.Denial == AgentDenial.ApprovalRequired)
                 await _journal.RequestApprovalAsync(run.Id, "test.execute", permitted.Reason,
-                    $"Run {toRun.Length} test(s) against this application.",
+                    $"Run {Say.Count(toRun.Length, "test")} against this application.",
                     permitted.EffectiveRisk.ToString(),
                     new[]
                     {
@@ -1933,7 +1933,7 @@ public sealed class AgentLoop : IAgentLoop
 
             return permitted.Denial == AgentDenial.ApprovalRequired
                 ? await ParkForApprovalAsync(run, AgentPhase.Executing,
-                    $"whether to run {toRun.Length} test(s)", ct)
+                    $"whether to run {Say.Count(toRun.Length, "test")}", ct)
                 : PhaseOutcome.Ok("The tests were not run.", permitted.Reason);
         }
 
@@ -1989,7 +1989,7 @@ public sealed class AgentLoop : IAgentLoop
         await _db.SaveChangesAsync(ct);
 
         return PhaseOutcome.Ok(
-            $"Ran {final.TotalCount} test(s) ({state.GeneratedTestCaseIds.Count} generated, "
+            $"Ran {Say.Count(final.TotalCount, "test")} ({state.GeneratedTestCaseIds.Count} generated, "
             + $"{state.ApiTestCaseIds.Count} API, {state.RegressionTestCaseIds.Count} re-run): "
             + $"{final.PassedCount} passed, {final.FailedCount} failed, "
             + $"{final.BlockedCount} blocked.",
@@ -2082,7 +2082,7 @@ public sealed class AgentLoop : IAgentLoop
         return failures.Count == 0
             ? PhaseOutcome.Ok("No failures to investigate.",
                 "Every generated test passed, so there was nothing to diagnose.")
-            : PhaseOutcome.Ok($"Investigated {failures.Count} failure(s).",
+            : PhaseOutcome.Ok($"Investigated {Say.Count(failures.Count, "failure")}.",
                 "Each one is recorded as a proposal with its evidence. The agent raises no defects "
                 + "and changes no tests.");
     }
@@ -2169,10 +2169,10 @@ public sealed class AgentLoop : IAgentLoop
                 ? "Security — no scan was run by this pass."
                 : "Security — the scan this pass queued has not reported yet.");
         if (state.Coverage is { Unknown: > 0 } coverage)
-            untested.Add($"{coverage.Unknown} capability/dimension pair(s) the coverage analysis "
+            untested.Add($"{Say.Count(coverage.Unknown, "capability/dimension pair")} the coverage analysis "
                        + "could not decide either way.");
         if (state.Business.ExcludedAreas.Count > 0)
-            untested.Add($"{state.Business.ExcludedAreas.Count} area(s) a person excluded: "
+            untested.Add($"{Say.Count(state.Business.ExcludedAreas.Count, "area")} a person excluded: "
                        + string.Join(", ", state.Business.ExcludedAreas));
 
         var assessment = AutonomousAssessmentModel.Assess(new AssessmentInputs(
@@ -2272,7 +2272,7 @@ public sealed class AgentLoop : IAgentLoop
             // skipped: otherwise a reader cannot tell this from the check not happening.
             await _journal.RecordAsync(run.Id, new AgentDecisionRecord(
                 AgentPhase.Generating,
-                $"No duplication check was possible for {created.Count} new test(s).",
+                $"No duplication check was possible for {Say.Count(created.Count, "new test")}.",
                 "This application had no tests before this pass, so there is nothing the new "
                 + "ones could duplicate. That is an absence of anything to compare against, "
                 + "not a finding that they are all distinct.",
@@ -2342,7 +2342,7 @@ public sealed class AgentLoop : IAgentLoop
                 Recommendation = decision.Verdict == DuplicationVerdict.Reuse
                     ? $"Consider deleting {reference} and keeping {decision.ExistingReference}. "
                     + "The agent has not deleted anything and cannot."
-                    : $"Consider adding the missing check(s) to {decision.ExistingReference} and "
+                    : $"Consider adding the missing checks to {decision.ExistingReference} and "
                     + $"deleting {reference}: {string.Join(", ", decision.MissingAssertions.Take(5))}. "
                     + "The agent has not changed either test and cannot.",
                 Confidence = decision.Similarity,
@@ -2355,7 +2355,7 @@ public sealed class AgentLoop : IAgentLoop
 
         await _journal.RecordAsync(run.Id, new AgentDecisionRecord(
             AgentPhase.Generating,
-            $"Checked {decisions.Count} new test(s) against {existing.Count} existing one(s): "
+            $"Checked {Say.Count(decisions.Count, "new test")} against {Say.Count(existing.Count, "existing one")}: "
             + $"{reuse.Count} duplicate, {extend.Count} overlapping.",
             "Running the same check twice is not more coverage; it is the same coverage and "
             + "twice the maintenance. Comparison is structural and deterministic rather than a "
@@ -2377,7 +2377,7 @@ public sealed class AgentLoop : IAgentLoop
                     + "duplicate above is still in the suite and is a proposal")
             },
             Tool: "test.generate",
-            Result: $"{reuse.Count + extend.Count} proposal(s)",
+            Result: $"{Say.Count(reuse.Count + extend.Count, "proposal")}",
             Risk: AgentActionRisk.Observation), ct);
     }
 
@@ -2530,7 +2530,7 @@ public sealed class AgentLoop : IAgentLoop
 
         await _journal.RecordAsync(run.Id, new AgentDecisionRecord(
             AgentPhase.Proposing,
-            $"Assessed {decisions.Count} candidate(s) for the permanent suite: "
+            $"Assessed {Say.Count(decisions.Count, "candidate")} for the permanent suite: "
             + $"{worthKeeping.Count} worth proposing.",
             "A regression suite is a promise that everything in it runs on every release for "
             + "ever. The bar is high and differs by where a candidate came from: a confirmed "
@@ -2561,7 +2561,7 @@ public sealed class AgentLoop : IAgentLoop
                     + "state, and the agent asks before it changes state")
             },
             Tool: null,
-            Result: $"{worthKeeping.Count} proposal(s)"), ct);
+            Result: $"{Say.Count(worthKeeping.Count, "proposal")}"), ct);
     }
 
     /// <summary>
@@ -2695,7 +2695,7 @@ public sealed class AgentLoop : IAgentLoop
 
         await _journal.RecordAsync(run.Id, new AgentDecisionRecord(
             AgentPhase.Investigating,
-            $"Observed {observations.Count} distinct error response(s); {selections.Count} "
+            $"Observed {Say.Count(observations.Count, "distinct error response")}; {selections.Count} "
             + "argue for something else to be looked at.",
             "A fixed phase order makes a pass reproducible and also makes it blind. Evidence the "
             + "run produced can argue for more work — and only for more. Nothing here widens what "
@@ -2714,7 +2714,7 @@ public sealed class AgentLoop : IAgentLoop
                     + "is a proposal for a person or for the next pass")
             },
             Tool: null,
-            Result: $"{selections.Count} proposal(s)"), ct);
+            Result: $"{Say.Count(selections.Count, "proposal")}"), ct);
     }
 
     // ---- Correlate -------------------------------------------------------------
@@ -2758,7 +2758,7 @@ public sealed class AgentLoop : IAgentLoop
             // nothing to group" is a different statement from "the pass did not look".
             await _journal.RecordAsync(run.Id, new AgentDecisionRecord(
                 AgentPhase.Correlating,
-                $"Nothing to correlate: {failures.Count} failure(s).",
+                $"Nothing to correlate: {Say.Count(failures.Count, "failure")}.",
                 "Correlation groups failures that share a cause. With fewer than two there is "
                 + "nothing to group, which is not the same as having found no common cause.",
                 new[]
@@ -2854,12 +2854,12 @@ public sealed class AgentLoop : IAgentLoop
                     Severity = group.Count >= 5 ? RiskLevel.High : RiskLevel.Medium,
                     Title = $"One cause: {Truncate(group.PrimaryFailure, 120)}",
                     Detail = _masker.MaskText(
-                        $"{group.Why} Affects {group.Count} failure(s) across "
-                        + $"{group.AffectedTests.Count} test(s)"
+                        $"{group.Why} Affects {Say.Count(group.Count, "failure")} across "
+                        + $"{Say.Count(group.AffectedTests.Count, "test")}"
                         + (group.AffectedRoutes.Count > 0
                             ? $", {string.Join(", ", group.AffectedRoutes.Take(5))}" : string.Empty)
                         + (group.AffectedApiCalls.Count > 0
-                            ? $". Failing call(s): {string.Join(", ", group.AffectedApiCalls.Take(5))}"
+                            ? $". {Say.Word(group.AffectedApiCalls.Count, "Failing call", "Failing calls")}: {string.Join(", ", group.AffectedApiCalls.Take(5))}"
                             : string.Empty)),
                     Recommendation = "Look at this one thing before the failures underneath it. "
                                    + "The agent has grouped them; it has not decided they are the same bug.",
@@ -2874,7 +2874,7 @@ public sealed class AgentLoop : IAgentLoop
 
         await _journal.RecordAsync(run.Id, new AgentDecisionRecord(
             AgentPhase.Correlating,
-            $"Grouped {failures.Count} failure(s) into {result.Groups.Count} cause(s), "
+            $"Grouped {Say.Count(failures.Count, "failure")} into {Say.Count(result.Groups.Count, "cause")}, "
             + $"{result.Ungrouped.Count} ungrouped.",
             result.Summary,
             new[]
@@ -2892,11 +2892,11 @@ public sealed class AgentLoop : IAgentLoop
                         ? "none" : string.Join(", ", result.Groups.Select(g => $"{g.Confidence}%")))
             },
             Tool: "failure.correlate",
-            Result: $"{result.Groups.Count} group(s)",
+            Result: $"{Say.Count(result.Groups.Count, "group")}",
             Risk: AgentActionRisk.Observation), ct);
 
         return PhaseOutcome.Ok(
-            $"Grouped {failures.Count} failure(s) into {result.Groups.Count} likely cause(s); "
+            $"Grouped {Say.Count(failures.Count, "failure")} into {Say.Count(result.Groups.Count, "likely cause")}; "
             + $"{result.Ungrouped.Count} matched nothing.",
             "Every failure appears somewhere — inside a group or in the ungrouped list. A group "
             + "is the agent's reading of what they share, not a decision that they are one bug.",
@@ -2932,11 +2932,11 @@ public sealed class AgentLoop : IAgentLoop
 
         var lines = new List<string>
         {
-            $"Considered {run.PagesConsidered} page(s) and scored {run.AreasAssessed} area(s)."
+            $"Considered {Say.Count(run.PagesConsidered, "page")} and scored {Say.Count(run.AreasAssessed, "area")}."
         };
 
         if (run.TestsGenerated > 0)
-            lines.Add($"Generated {run.TestsGenerated} test(s) for areas that had none.");
+            lines.Add($"Generated {Say.Count(run.TestsGenerated, "test")} for areas that had none.");
         else
             lines.Add("Generated no tests: the prioritised areas already had coverage.");
 
@@ -2944,11 +2944,11 @@ public sealed class AgentLoop : IAgentLoop
             lines.Add($"Ran {run.TestsExecuted} of them to check they hold on the application as it is now.");
 
         if (run.FailuresInvestigated > 0)
-            lines.Add($"Investigated {run.FailuresInvestigated} failure(s).");
+            lines.Add($"Investigated {Say.Count(run.FailuresInvestigated, "failure")}.");
 
         lines.Add(findings.Count == 0
             ? "Nothing needs attention."
-            : $"{findings.Count} proposal(s) for review: {string.Join(", ", bySeverity)}.");
+            : $"{Say.Count(findings.Count, "proposal")} for review: {string.Join(", ", bySeverity)}.");
 
         // ---- What this pass is allowed to say about the release -------------------
         //
@@ -2970,7 +2970,7 @@ public sealed class AgentLoop : IAgentLoop
         run.Summary = _masker.MaskText(string.Join(" ", lines));
         await _db.SaveChangesAsync(ct);
 
-        return PhaseOutcome.Ok($"Wrote up {findings.Count} proposal(s).",
+        return PhaseOutcome.Ok($"Wrote up {Say.Count(findings.Count, "proposal")}.",
             "The pass ends with a write-up rather than an action, because acting on these is a "
             + "person's decision.");
     }

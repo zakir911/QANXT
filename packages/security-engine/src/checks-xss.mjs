@@ -25,6 +25,7 @@ import { SECURITY_RISK } from './scope-guard.mjs';
 import { SeverityFactors, confidenceFrom } from './severity.mjs';
 import { authHeaders } from './credentials.mjs';
 import { at } from './target-url.mjs';
+import { plural, word } from './plural.mjs';
 
 /** A marker that is unmistakably ours and does nothing. */
 const MARKER = 'qanxt7x2';
@@ -220,7 +221,8 @@ export async function checkDomXss(scanner, { baseUrl, path, testId = 'SECA-XSS-D
       + 'than as no finding.',
     observed: { sinks, sources, status: result.status },
     detail: sinks.length > 0 && sources.length > 0
-      ? `The page contains client-side sink(s) ${sinks.join(', ')} and source(s) ${sources.join(', ')}, `
+      ? `The page contains client-side ${word(sinks.length, 'sink')} ${sinks.join(', ')} `
+        + `and ${word(sources.length, 'source')} ${sources.join(', ')}, `
         + 'which is grounds for a browser-driven scan of this page, not a finding.'
       : 'No client-side sink and source pair was visible in the response.'
   };

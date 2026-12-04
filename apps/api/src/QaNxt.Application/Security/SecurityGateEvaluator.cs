@@ -1,4 +1,5 @@
 using QaNxt.Domain.Security;
+using QaNxt.Application.Text;
 
 namespace QaNxt.Application.Security;
 
@@ -123,7 +124,7 @@ public static class SecurityGateEvaluator
                 + "its security posture from QA NXT.", rules, reasons);
         }
         rules.Add(new SecurityGateRuleResult("A security scan ran", true, true,
-            $"{coverage.RequestsIssued} request(s) issued under the {coverage.Profile} profile."));
+            $"{Say.Count(coverage.RequestsIssued, "request")} issued under the {coverage.Profile} profile."));
 
         // ---- How much of it ran? ---------------------------------------------
         var configured = coverage.ChecksConfigured.Count;
@@ -135,14 +136,14 @@ public static class SecurityGateEvaluator
             "Enough of the configured checks executed", coverageOk, configured > 0,
             configured == 0
                 ? "No checks were configured, so there was nothing to execute."
-                : $"{executed} of {configured} configured check(s) executed "
+                : $"{executed} of {Say.Count(configured, "configured check")} executed "
                   + $"({Percent(checkCoverage)}; the policy requires {Percent(policy.MinimumCheckCoverage)})."));
 
         if (!coverageOk)
         {
             Escalate(SecurityGateOutcome.Review, configured == 0
                 ? "No security checks were configured, so a clean result means only that nothing was asked."
-                : $"Only {executed} of {configured} configured check(s) executed. A result from a partial "
+                : $"Only {executed} of {Say.Count(configured, "configured check")} executed. A result from a partial "
                   + "scan describes the part that ran and nothing else.");
         }
 
@@ -152,7 +153,7 @@ public static class SecurityGateEvaluator
         var reachedEnough = blockedShare <= 0.25m;
         rules.Add(new SecurityGateRuleResult(
             "The scan reached what it was aiming at", reachedEnough, attempted > 0,
-            $"{coverage.RequestsBlocked} of {attempted} request(s) were refused by the scope "
+            $"{coverage.RequestsBlocked} of {Say.CountWas(attempted, "request")} refused by the scope "
             + $"({Percent(blockedShare)})."));
         if (!reachedEnough)
         {
@@ -172,7 +173,7 @@ public static class SecurityGateEvaluator
             unjustified.Count == 0, true,
             unjustified.Count == 0
                 ? "No finding is suppressed without a reason."
-                : $"{unjustified.Count} finding(s) are marked false positive or accepted with no "
+                : $"{Say.CountIs(unjustified.Count, "finding")} marked false positive or accepted with no "
                   + "justification or no named decision-maker."));
 
         if (unjustified.Count > 0)
@@ -180,7 +181,7 @@ public static class SecurityGateEvaluator
             // These are treated as though they were never suppressed. A silent suppression is
             // how a security gate becomes decoration.
             Escalate(SecurityGateOutcome.Fail,
-                $"{unjustified.Count} finding(s) are suppressed with no written justification or no named "
+                $"{Say.CountIs(unjustified.Count, "finding")} suppressed with no written justification or no named "
                 + "decision-maker. They are counted as open, because an unexplained suppression is "
                 + "indistinguishable from switching the check off.");
         }
@@ -196,11 +197,11 @@ public static class SecurityGateEvaluator
             "Every finding carries evidence", evidenceless.Count == 0, true,
             evidenceless.Count == 0
                 ? "Every finding carries at least one request/response exchange."
-                : $"{evidenceless.Count} finding(s) have no evidence."));
+                : $"{Say.CountHas(evidenceless.Count, "finding")} no evidence."));
         if (evidenceless.Count > 0)
         {
             Escalate(SecurityGateOutcome.Review,
-                $"{evidenceless.Count} finding(s) carry no evidence. They are neither failed nor dismissed: "
+                $"{Say.Count(evidenceless.Count, "finding")} carry no evidence. They are neither failed nor dismissed: "
                 + "a claim nobody can check is not yet a finding, and dropping it silently is worse than "
                 + "saying so.");
         }
@@ -217,12 +218,12 @@ public static class SecurityGateEvaluator
             "No previously resolved finding has reappeared", regressions.Count == 0, true,
             regressions.Count == 0
                 ? "No regression."
-                : $"{regressions.Count} finding(s) previously resolved have been detected again: "
+                : $"{Say.Count(regressions.Count, "finding")} previously resolved have been detected again: "
                   + string.Join(", ", regressions.Select(f => $"{f.Category} ({f.Severity})"))));
         if (regressions.Count > 0 && policy.FailOnRegression)
         {
             Escalate(SecurityGateOutcome.Fail,
-                $"{regressions.Count} security finding(s) that were fixed have come back. A regression "
+                $"{Say.Count(regressions.Count, "security finding")} that were fixed have come back. A regression "
                 + "fails at any severity: something that was repaired has been undone.");
         }
 
@@ -244,13 +245,13 @@ public static class SecurityGateEvaluator
         if (newFailing.Count > 0)
         {
             Escalate(SecurityGateOutcome.Fail,
-                $"{newFailing.Count} new finding(s) at or above {policy.FailOnNewAtOrAbove}: "
+                $"{Say.Count(newFailing.Count, "new finding")} at or above {policy.FailOnNewAtOrAbove}: "
                 + string.Join(", ", newFailing.Select(f => f.Category)) + ".");
         }
         if (newLowConfidence.Count > 0)
         {
             Escalate(SecurityGateOutcome.Review,
-                $"{newLowConfidence.Count} new finding(s) at or above {policy.FailOnNewAtOrAbove} rest on a "
+                $"{Say.Count(newLowConfidence.Count, "new finding")} at or above {policy.FailOnNewAtOrAbove} rest on a "
                 + "single unreproduced indicator. A person should look rather than the build stopping.");
         }
 
@@ -266,7 +267,7 @@ public static class SecurityGateEvaluator
         if (existingTooSevere.Count > 0)
         {
             Escalate(SecurityGateOutcome.Fail,
-                $"{existingTooSevere.Count} open finding(s) at or above {policy.FailOnExistingAtOrAbove} "
+                $"{Say.Count(existingTooSevere.Count, "open finding")} at or above {policy.FailOnExistingAtOrAbove} "
                 + "were already present. A finding does not become acceptable by being old.");
         }
 
@@ -293,8 +294,8 @@ public static class SecurityGateEvaluator
         IReadOnlyCollection<SecurityGateFinding> open,
         IReadOnlyCollection<SecurityGateFinding> all)
     {
-        var executed = $"{coverage.ChecksExecuted.Count} of {coverage.ChecksConfigured.Count} configured "
-                       + $"check(s), {coverage.RequestsIssued} request(s) issued";
+        var executed = $"{Say.OutOf(coverage.ChecksExecuted.Count, coverage.ChecksConfigured.Count, "configured check")}"
+                       + $", {Say.Count(coverage.RequestsIssued, "request")} issued";
         var untested = coverage.UntestedAreas.Count == 0
             ? string.Empty
             : $" Untested: {string.Join("; ", coverage.UntestedAreas)}.";
@@ -306,7 +307,7 @@ public static class SecurityGateEvaluator
         var setAside = all.Count - open.Count;
         var setAsideNote = setAside == 0
             ? string.Empty
-            : $" {setAside} finding(s) were detected and then suppressed or resolved; they are listed "
+            : $" {Say.CountWas(setAside, "finding")} detected and then suppressed or resolved; they are listed "
               + "with the reason and the person who decided.";
 
         if (open.Count == 0)
@@ -329,7 +330,7 @@ public static class SecurityGateEvaluator
             _ => "PASSED"
         };
 
-        return $"{verb}. {open.Count} open finding(s) ({string.Join(", ", bySeverity)}) from {executed}."
+        return $"{verb}. {Say.Count(open.Count, "open finding")} ({string.Join(", ", bySeverity)}) from {executed}."
                + $"{setAsideNote} Findings describe what these tests reached; areas they did not reach "
                + $"are untested, not clean.{untested}";
     }

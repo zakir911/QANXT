@@ -10,6 +10,7 @@ import type { RunSummary } from '../types.js';
 import {
   ciContext, printSummary, reportTargets, verdictExitCode, waitForRun
 } from './run.js';
+import { plural } from '../support/plural.js';
 
 export const API_TEST_FLAGS = [
   'project', 'file', 'suite', 'name', 'timeout', 'poll', 'parallelism', 'retries',
@@ -189,7 +190,7 @@ async function addTests(api: ApiClient, projectId: string, args: ParsedArgs): Pr
       // There is no validate-only endpoint, and inventing one that re-implemented the
       // checks would be worse than useless: it could pass what the real path rejects.
       // What a dry run can honestly do is name what it would send.
-      note(`  ${dim('would create')} ${test.name} ${dim(`(${test.steps.length} request(s))`)}`);
+      note(`  ${dim('would create')} ${test.name} ${dim(`(${plural(test.steps.length, 'request')})`)}`);
       created++;
       continue;
     }
@@ -197,7 +198,7 @@ async function addTests(api: ApiClient, projectId: string, args: ParsedArgs): Pr
     try {
       const result = await api.post<ApiTestCreated>('/api/v1/testcases/api-tests', body);
       note(`  ${green('✓')} ${bold(result.reference)} ${result.name} `
-        + dim(`${result.stepCount} request(s), ${result.assertionCount} assertion(s) → ${result.testSuiteName}`));
+        + dim(`${plural(result.stepCount, 'request')}, ${plural(result.assertionCount, 'assertion')} → ${result.testSuiteName}`));
       for (const advisory of result.notes ?? []) note(`      ${yellow('note')} ${advisory}`);
       created++;
     } catch (error) {
@@ -254,13 +255,13 @@ async function generateTests(api: ApiClient, args: ParsedArgs): Promise<number> 
 
   for (const test of result.tests) {
     note(`  ${green('✓')} ${bold(test.reference)} ${test.name} `
-      + dim(`${test.assertionCount} assertion(s)`));
+      + dim(`${plural(test.assertionCount, 'assertion')}`));
   }
   for (const advisory of result.notes) note(`      ${dim(advisory)}`);
 
   note('');
-  note(`  ${result.testsCreated} test(s) written from ${result.endpointsConsidered} observed endpoint(s)`
-    + (result.endpointsSkipped > 0 ? `, ${result.endpointsSkipped} endpoint(s) skipped` : '')
+  note(`  ${plural(result.testsCreated, 'test')} written from ${plural(result.endpointsConsidered, 'observed endpoint')}`
+    + (result.endpointsSkipped > 0 ? `, ${plural(result.endpointsSkipped, 'endpoint')} skipped` : '')
     + ` → ${result.testSuiteName}`);
   note(dim('  Read them before you trust them: they assert what the application was observed to do.'));
 
@@ -281,7 +282,7 @@ async function listTests(api: ApiClient, projectId: string, args: ParsedArgs): P
     note(`  ${row.isEnabled ? ' ' : dim('·')} ${bold(row.reference)} ${row.name}`);
   }
   note('');
-  note(`  ${rows.length} API test(s).`);
+  note(`  ${plural(rows.length, 'API test')}.`);
   return ExitCode.Success;
 }
 
@@ -304,7 +305,7 @@ async function runTests(
     return ExitCode.ConfigurationError;
   }
 
-  note(`${bold('Running')} ${testCaseIds.length} API test(s)`);
+  note(`${bold('Running')} ${plural(testCaseIds.length, 'API test')}`);
 
   const started = await api.post<RunSummary>('/api/v1/testruns', {
     projectId: context.projectId,

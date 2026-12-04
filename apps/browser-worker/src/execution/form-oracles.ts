@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import type { Locator, Page } from 'playwright';
 import type { ConsoleEventReport, LocatorDescriptor, NetworkEventReport } from '@qa-nxt/shared-types';
 import { buildLocator } from '../browser/locator-resolver.js';
+import { plural, word } from '../util/plural.js';
 
 /**
  * The form oracles: how a test decides what an application did with a submission, without
@@ -504,7 +505,7 @@ export async function assertNoServerError(page: Page, obs: Observations): Promis
   await obs.settle();
   const problems: string[] = [];
   const crashed = serverErrorsSince(obs.network());
-  if (crashed.length > 0) problems.push(`${crashed.length} request(s) failed on the server, first ${crashed[0]!.method} ${crashed[0]!.url} → HTTP ${crashed[0]!.statusCode}`);
+  if (crashed.length > 0) problems.push(`${plural(crashed.length, 'request')} failed on the server, first ${crashed[0]!.method} ${crashed[0]!.url} → HTTP ${crashed[0]!.statusCode}`);
   const uncaught = obs.console().filter(e => e.level === 'pageerror');
   if (uncaught.length > 0) problems.push(`uncaught script error: ${uncaught[0]!.message.slice(0, 160)}`);
   const body = await page.evaluate(() => document.body?.innerText ?? '').catch(() => '');
@@ -584,7 +585,18 @@ export async function assertRequests(page: Page, value: string | undefined, obs:
     && (!expectation.urlContains || urlMatches(e.url, expectation.urlContains))
     && ['document', 'xhr', 'fetch', undefined].includes(e.resourceType)
     && (!expectation.countUnrefusedOnly || e.statusCode === undefined || e.statusCode < 400));
-  const what = `${expectation.method ?? 'any'}${expectation.countUnrefusedOnly ? ' submission' : ' request'}(s)${expectation.urlContains ? ` to "${expectation.urlContains}"` : ''}${expectation.countUnrefusedOnly ? ' the server did not refuse' : ''}`;
+  /**
+   * The phrase naming what was counted, agreeing with the number in front of it.
+   *
+   * This is the one that reached the dashboard as "expected at least 1 GET request(s)".
+   * Each message puts its own number in front of the phrase, so the agreement is worked out
+   * per message rather than fixed once here.
+   */
+  const whatFor = (count: number) =>
+    `${expectation.method ?? 'any'} `
+    + `${word(count, expectation.countUnrefusedOnly ? 'submission' : 'request')}`
+    + `${expectation.urlContains ? ` to "${expectation.urlContains}"` : ''}`
+    + `${expectation.countUnrefusedOnly ? ' the server did not refuse' : ''}`;
 
   // Did the test manage to do the thing it is judging? Asked before anything is judged,
   // because a verdict on an attempt that did not happen is not a verdict.
@@ -596,7 +608,7 @@ export async function assertRequests(page: Page, value: string | undefined, obs:
 
     if (attempted.length < expectation.premiseMinCount) {
       throw new InconclusiveError(
-        `Not evaluated: this test needed ${expectation.premiseMinCount} request(s) to reach the `
+        `Not evaluated: this test needed ${plural(expectation.premiseMinCount, 'request')} to reach the `
         + `server to judge what the server does with them, and ${attempted.length} did. The page `
         + 'prevented the rest in the browser, which is worth having and is not the same thing: '
         + 'anything that is not this browser can still send them. Ask the endpoint directly to '
@@ -610,9 +622,9 @@ export async function assertRequests(page: Page, value: string | undefined, obs:
     // somewhere else" without opening the trace.
     const sent = events.filter(e => ['document', 'xhr', 'fetch'].includes(e.resourceType ?? '') && e.method !== 'GET').slice(0, 3)
       .map(e => `${e.method} ${e.url}${e.statusCode === undefined ? '' : ` → ${e.statusCode}`}`);
-    problems.push(`expected at least ${expectation.minCount} ${what} but saw ${matching.length}${sent.length ? ` (sent instead: ${sent.join('; ')})` : ' (no submission was sent at all)'}`);
+    problems.push(`expected at least ${expectation.minCount} ${whatFor(expectation.minCount)} but saw ${matching.length}${sent.length ? ` (sent instead: ${sent.join('; ')})` : ' (no submission was sent at all)'}`);
   }
-  if (expectation.maxCount !== undefined && matching.length > expectation.maxCount) problems.push(`expected at most ${expectation.maxCount} ${what} but saw ${matching.length}`);
+  if (expectation.maxCount !== undefined && matching.length > expectation.maxCount) problems.push(`expected at most ${expectation.maxCount} ${whatFor(expectation.maxCount)} but saw ${matching.length}`);
   const answered = matching.filter(e => e.statusCode !== undefined);
   if (expectation.statusIn && answered.some(e => !statusMatches(e.statusCode, expectation.statusIn!))) {
     const wrong = answered.find(e => !statusMatches(e.statusCode, expectation.statusIn!))!;
@@ -623,7 +635,7 @@ export async function assertRequests(page: Page, value: string | undefined, obs:
     if (slow.length > 0) problems.push(`expected a response within ${expectation.maxDurationMs} ms but ${slow[0]!.method} ${slow[0]!.url} took ${slow[0]!.durationMs} ms`);
   }
   if (expectation.bodyContains !== undefined && !matching.some(e => decodeBody(e.requestBodyExcerpt).includes(expectation.bodyContains!))) {
-    problems.push(`expected a ${what} carrying "${expectation.bodyContains}" but none did`);
+    problems.push(`expected a ${whatFor(1)} carrying "${expectation.bodyContains}" but none did`);
   }
   if (problems.length > 0) throw new OracleError(problems.join('; ') + '.');
 }
@@ -659,7 +671,9 @@ export async function assertNoMarkupInjection(page: Page, marker: string | undef
   if (!/^[a-z][a-z0-9-]*-[a-z0-9-]+$/.test(tag)) throw new OracleError('assertNoMarkupInjection needs a custom-element tag name as its marker.');
   await settlePage(page);
   const count = await page.evaluate((name: string) => document.getElementsByTagName(name).length, tag);
-  if (count > 0) throw new OracleError(`Input was written back into the page as live markup: ${count} <${tag}> element(s) exist. The application does not encode what it reflects.`);
+  if (count > 0) throw new OracleError(`Input was written back into the page as live markup: `
+    + `${count} <${tag}> ${word(count, 'element')} ${count === 1 ? 'exists' : 'exist'}. `
+    + 'The application does not encode what it reflects.');
 }
 
 export async function assertValueLength(field: Locator, value: string | undefined): Promise<void> {

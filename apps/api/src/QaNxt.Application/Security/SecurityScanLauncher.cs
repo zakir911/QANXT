@@ -5,6 +5,7 @@ using QaNxt.Domain.Enums;
 using QaNxt.Domain.Security;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using QaNxt.Application.Text;
 
 namespace QaNxt.Application.Security;
 
@@ -335,13 +336,13 @@ public sealed class SecurityScanLauncher : ISecurityScanLauncher
         return Result<StartedSecurityScan>.Success(new StartedSecurityScan(
             scan.Id, scan.Reference, QueueNames.Security, jobId,
             surface.Value.Items.Count, requested.Count, implied.Count,
-            $"Queued {scan.Reference}: {requested.Count} of {implied.Count} implied check(s) across "
-            + $"{surface.Value.Items.Count} discovered target(s)."
+            $"Queued {scan.Reference}: {requested.Count} of {Say.Count(implied.Count, "implied check")} across "
+            + $"{Say.Count(surface.Value.Items.Count, "discovered target")}."
             + (narrowed
                 ? " This is a narrowed run, so it will report as partial coverage and cannot pass the "
                   + "gate on that basis."
                 : " Every check the discovered surface implies is running.")
-            + $" {surface.Value.Caveats.Count} caveat(s) apply to that surface, the first being that it "
+            + $" {Say.Count(surface.Value.Caveats.Count, "caveat")} apply to that surface, the first being that it "
             + "describes what discovery walked rather than the application."));
     }
 

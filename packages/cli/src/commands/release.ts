@@ -6,6 +6,7 @@ import { resolveContext } from '../config.js';
 import { ExitCode, usage } from '../exit-codes.js';
 import { bold, dim, green, note, out, red, yellow } from '../output.js';
 import { renderComparison, type RunComparison, type ReleaseQualityReport } from '../reports/comparison.js';
+import { plural } from '../support/plural.js';
 
 export const RELEASE_FLAGS = [
   'project', 'run', 'previous', 'build', 'out', 'markdown', 'json', 'fail-on-new-failures'
@@ -83,7 +84,8 @@ async function compare(api: ApiClient, args: ParsedArgs): Promise<number> {
   // The one reason to put this in a pipeline: stop on a regression, not on a failure
   // somebody already knows about.
   if (boolFlag(args, 'fail-on-new-failures') && comparison.counts.newlyFailing > 0) {
-    note(red(`\n${comparison.counts.newlyFailing} test(s) that used to pass now fail.`));
+    note(red(`\n${plural(comparison.counts.newlyFailing, 'test')} that used to pass now `
+      + `${comparison.counts.newlyFailing === 1 ? 'fails' : 'fail'}.`));
     return ExitCode.TestFailure;
   }
   return ExitCode.Success;
@@ -109,7 +111,7 @@ async function quality(api: ApiClient, args: ParsedArgs, projectId?: string): Pr
   out('');
   out(report.summary);
   out('');
-  out(`${report.runCount} run(s) · ${report.testsCovered} test(s) covered · `
+  out(`${plural(report.runCount, 'run')} · ${plural(report.testsCovered, 'test')} covered · `
     + `${report.passRatePercent}% pass rate in the most recent run`);
 
   if (report.outstandingFailures.length > 0) {
@@ -165,8 +167,8 @@ function renderRelease(report: ReleaseQualityReport): string {
     '',
     report.summary,
     '',
-    `**${report.passRatePercent}% pass rate** · ${report.runCount} run(s) · `
-      + `${report.testsCovered} test(s) covered`,
+    `**${report.passRatePercent}% pass rate** · ${plural(report.runCount, 'run')} · `
+      + `${plural(report.testsCovered, 'test')} covered`,
     ''
   ];
 
@@ -188,7 +190,7 @@ function renderRelease(report: ReleaseQualityReport): string {
   if (report.breakingContractChanges > 0) {
     lines.push(`#### API contract`, '',
       `${report.breakingContractChanges} breaking and `
-      + `${report.potentiallyBreakingContractChanges} potentially breaking change(s). `
+      + `${plural(report.potentiallyBreakingContractChanges, 'potentially breaking change')}. `
       + 'Callers of those endpoints may already be broken.', '');
   }
 

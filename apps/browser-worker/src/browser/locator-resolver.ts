@@ -1,5 +1,6 @@
 import type { Frame, Locator, Page } from 'playwright';
 import type { LocatorDescriptor } from '@qa-nxt/shared-types';
+import { plural } from '../util/plural.js';
 
 /**
  * Turns the platform's locator grammar into a Playwright locator.
@@ -120,7 +121,7 @@ export async function resolveLocator(
   }
 
   throw new LocatorResolutionError(
-    `No element matched ${describeAttempt(descriptor)}${attempts.length > 1 ? ` (or ${attempts.length - 1} declared fallback(s))` : ''}.`,
+    `No element matched ${describeAttempt(descriptor)}${attempts.length > 1 ? ` (or ${plural(attempts.length - 1, 'declared fallback')})` : ''}.`,
     descriptor, attempts, 0
   );
 }

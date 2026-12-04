@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using QaNxt.Application.Abstractions;
 using QaNxt.Domain.Common;
 using QaNxt.Domain.Enums;
+using QaNxt.Application.Text;
 
 namespace QaNxt.Application.Testing;
 
@@ -96,7 +97,7 @@ public sealed class SelectionRunService : ISelectionRunService
                 ids = candidates.Where(c => c.LastExecutedAt is null
                         || c.ApplicationFormId is { } formId && changed.Any(f => f.Id == formId && f.ChangedAt > c.LastExecutedAt))
                     .Select(c => c.Id).ToList();
-                explanation = $"{changed.Count(f => candidates.Any(c => c.ApplicationFormId == f.Id))} form(s) changed since their tests last ran; their tests, and every test that has never run.";
+                explanation = $"{Say.Count(changed.Count(f => candidates.Any(c => c.ApplicationFormId == f.Id)), "form")} changed since their tests last ran; their tests, and every test that has never run.";
                 break;
             }
             case "regression":
@@ -115,7 +116,7 @@ public sealed class SelectionRunService : ISelectionRunService
                 if (request.FormIds is { Length: > 0 }) query = query.Where(tc => tc.ApplicationFormId != null && request.FormIds.Contains(tc.ApplicationFormId.Value));
                 ids = await query.Select(tc => tc.Id).ToListAsync(ct);
                 explanation = $"Active tests in {(request.Categories is { Length: > 0 } ? string.Join(", ", request.Categories) : "every category")}"
-                    + (request.FormIds is { Length: > 0 } ? $" for {request.FormIds.Length} form(s)." : ".");
+                    + (request.FormIds is { Length: > 0 } ? $" for {Say.Count(request.FormIds.Length, "form")}." : ".");
                 break;
             }
             default:

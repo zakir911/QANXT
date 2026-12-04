@@ -104,7 +104,7 @@ test('an application that handles the input cleanly reads as clean, with the num
   assert.equal(result.ok, true);
   assert.equal(result.findings.length, 0);
   assert.match(result.detail, /no database error signature/);
-  assert.match(result.detail, /2 row\(s\) against a baseline of 2/);
+  assert.match(result.detail, /2 rows against a baseline of 2/);
 });
 
 test('a result set that shrinks is not a finding, because that is not the shape of the flaw', async () => {
@@ -128,7 +128,7 @@ test('a response that is not countable reads as clean rather than as a finding',
   const result = await checkSqlInjection(scanner, { baseUrl: at, path: '/s', parameter: 'q' });
 
   assert.equal(result.ok, true);
-  assert.match(result.detail, /\? row\(s\) against a baseline of \?/);
+  assert.match(result.detail, /\? rows against a baseline of \?/);
 });
 
 test('every probe it sends is declared active, and it sends exactly three', async () => {

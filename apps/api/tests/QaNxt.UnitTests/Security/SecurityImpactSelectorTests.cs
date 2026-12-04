@@ -232,7 +232,7 @@ public class SecurityImpactSelectorTests
             Array.Empty<SecurityGateFinding>());
 
         gate.Outcome.Should().Be(SecurityGateOutcome.Review);
-        gate.Reasons.Should().ContainMatch("*configured check(s) executed*");
+        gate.Reasons.Should().ContainMatch("*configured checks executed*");
     }
 
     [Fact]

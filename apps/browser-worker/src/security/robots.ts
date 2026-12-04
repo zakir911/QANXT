@@ -1,3 +1,4 @@
+import { plural } from '../util/plural.js';
 /**
  * robots.txt, enforced.
  *
@@ -337,7 +338,7 @@ function describe(state: OriginState): string {
     return 'robots.txt permits everything here.';
   }
 
-  const parts = [`${disallow.length} disallow and ${allow.length} allow rule(s)`];
+  const parts = [`${disallow.length} disallow and ${plural(allow.length, 'allow rule')}`];
   if (matchedUserAgent !== '*') parts.push(`matched on '${matchedUserAgent}'`);
   if (crawlDelaySeconds > 0) {
     const honoured = Math.min(crawlDelaySeconds, MAX_CRAWL_DELAY_SECONDS);

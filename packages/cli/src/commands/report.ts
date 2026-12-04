@@ -4,6 +4,7 @@ import { resolveContext } from '../config.js';
 import { ExitCode, usage } from '../exit-codes.js';
 import { bold, note } from '../output.js';
 import { gatherReport, writeReports } from '../report-gather.js';
+import { plural } from '../support/plural.js';
 
 export const REPORT_FLAGS = ['junit', 'json', 'html', 'report-dir'] as const;
 
@@ -46,7 +47,7 @@ export async function reportCommand(args: ParsedArgs): Promise<number> {
   }
 
   const written = await writeReports(report, targets);
-  note(`Wrote ${written.length} report(s) for ${report.run.name}.`);
+  note(`Wrote ${plural(written.length, 'report')} for ${report.run.name}.`);
 
   return report.qualityGate.passed ? ExitCode.Success : ExitCode.QualityGateFailure;
 }

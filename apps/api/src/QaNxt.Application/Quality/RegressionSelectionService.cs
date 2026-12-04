@@ -4,6 +4,7 @@ using QaNxt.Domain.Common;
 using QaNxt.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using QaNxt.Application.Text;
 
 namespace QaNxt.Application.Quality;
 
@@ -184,7 +185,7 @@ public sealed class RegressionSelectionService : IRegressionSelectionService
         var unmatched = paths.Where(path => !matched.Contains(path)).ToList();
         if (unmatched.Count > 0)
         {
-            notes.Add($"{unmatched.Count} changed path(s) matched no rule and could not be "
+            notes.Add($"{Say.Count(unmatched.Count, "changed path")} matched no rule and could not be "
                 + "mapped to anything the application does. They are listed so the gap is "
                 + "visible; add a rule for them, or accept that a narrowed run does not cover them.");
         }
@@ -192,7 +193,7 @@ public sealed class RegressionSelectionService : IRegressionSelectionService
         var inferredCount = impacts.Count(i => !i.IsDeclared);
         if (inferredCount > 0)
         {
-            notes.Add($"{inferredCount} mapping(s) were inferred from file and directory names "
+            notes.Add($"{Say.CountWas(inferredCount, "mapping")} inferred from file and directory names "
                 + "rather than declared by a rule. They are marked as such; a rule is the "
                 + "difference between what the team says these files touch and what looked similar.");
         }
@@ -343,14 +344,14 @@ public sealed class RegressionSelectionService : IRegressionSelectionService
             var dropped = selected.Skip(max).ToList();
             selected = selected.Take(max).ToList();
             excluded = excluded.Concat(dropped).ToList();
-            notes.Add($"Capped at {max} test(s); {dropped.Count} that scored above the bar were "
+            notes.Add($"Capped at {Say.Count(max, "test")}; {dropped.Count} that scored above the bar were "
                 + "left out. The lowest score included was "
                 + $"{selected.LastOrDefault()?.Score ?? 0}, the highest excluded "
                 + $"{dropped.FirstOrDefault()?.Score ?? 0}.");
         }
 
         var impactedCount = selected.Count(test => test.IsImpacted);
-        notes.Add($"{selected.Count} of {scored.Count} test(s) selected; {impactedCount} because "
+        notes.Add($"{selected.Count} of {Say.Count(scored.Count, "test")} selected; {impactedCount} because "
             + "the change reaches them.");
 
         _logger.LogInformation(

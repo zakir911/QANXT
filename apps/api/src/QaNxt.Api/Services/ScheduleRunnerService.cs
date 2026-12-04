@@ -5,6 +5,7 @@ using QaNxt.Application.Testing;
 using QaNxt.Domain.Enums;
 using QaNxt.Domain.Projects;
 using Microsoft.EntityFrameworkCore;
+using QaNxt.Application.Text;
 
 namespace QaNxt.Api.Services;
 
@@ -206,7 +207,7 @@ public sealed class ScheduleRunnerService : BackgroundService
 
             await audit.LogAsync(AuditAction.ScheduleFired, nameof(Domain.Projects.Schedule), schedule.Id,
                 $"Schedule '{schedule.Name}' started run {started.Value.Id} with "
-                + $"{testCaseIds.Length} test(s). Next run {row.NextRunAt:u}.",
+                + $"{Say.Count(testCaseIds.Length, "test")}. Next run {row.NextRunAt:u}.",
                 organizationId: schedule.OrganizationId, projectId: schedule.ProjectId, ct: ct);
 
             _logger.LogInformation(

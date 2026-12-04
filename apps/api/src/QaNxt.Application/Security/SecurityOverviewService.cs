@@ -1,6 +1,7 @@
 using QaNxt.Application.Abstractions;
 using QaNxt.Domain.Security;
 using Microsoft.EntityFrameworkCore;
+using QaNxt.Application.Text;
 
 namespace QaNxt.Application.Security;
 
@@ -120,26 +121,26 @@ public sealed class SecurityOverviewService : ISecurityOverviewService
         }
         if (!anyScan)
         {
-            return $"No security scan has been recorded for any of the {applications} application(s) "
+            return $"No security scan has been recorded for any of the {Say.Count(applications, "application")} "
                  + "here. Nothing is known about their security posture from QA NXT, which is not the "
                  + "same as their being clean.";
         }
 
         var gaps = new List<string>();
         if (notAuthorized > 0)
-            gaps.Add($"{notAuthorized} application(s) nobody has authorized for security testing");
+            gaps.Add($"{Say.Count(notAuthorized, "application")} nobody has authorized for security testing");
         if (neverScanned > 0)
-            gaps.Add($"{neverScanned} authorized application(s) never scanned");
+            gaps.Add($"{Say.Count(neverScanned, "authorized application")} never scanned");
 
         var problems = new List<string>();
         if (critical > 0) problems.Add($"{critical} open Critical");
-        if (regressions > 0) problems.Add($"{regressions} regression(s)");
+        if (regressions > 0) problems.Add($"{Say.Count(regressions, "regression")}");
         if (unjustified > 0)
-            problems.Add($"{unjustified} suppression(s) with no written reason, counted as open");
+            problems.Add($"{Say.Count(unjustified, "suppression")} with no written reason, counted as open");
 
         var head = open == 0
             ? "Within the scope and coverage of the scans recorded here, no security findings are open."
-            : $"{open} open finding(s)" + (problems.Count > 0 ? $": {string.Join(", ", problems)}." : ".");
+            : $"{Say.Count(open, "open finding")}" + (problems.Count > 0 ? $": {string.Join(", ", problems)}." : ".");
 
         var tail = gaps.Count > 0
             ? $" {string.Join(" and ", gaps)} — untested, not clean."

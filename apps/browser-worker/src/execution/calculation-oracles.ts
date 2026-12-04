@@ -1,5 +1,6 @@
 import type { Page } from 'playwright';
 import { OracleError } from './form-oracles.js';
+import { plural } from '../util/plural.js';
 
 /**
  * The calculation oracles: whether the arithmetic a page prints about itself is true.
@@ -317,7 +318,7 @@ export function findCountMismatches(snapshot: NumbersSnapshot): CountMismatch[] 
         claim: statement.trim().slice(0, 120),
         stated: expected,
         shown,
-        reason: `the page says it is showing rows ${first} to ${last}, which is ${expected} row(s)`
+        reason: `the page says it is showing rows ${first} to ${last}, which is ${plural(expected, 'row')}`
       });
       continue;
     }
@@ -561,7 +562,7 @@ export async function assertDisplayedCountMatches(page: Page): Promise<void> {
   if (mismatches.length === 0) return;
 
   const described = mismatches.slice(0, 3).map(m =>
-    `"${m.claim}" — ${m.reason}, but ${m.shown} row(s) are shown`).join('; ');
+    `"${m.claim}" — ${m.reason}, but ${plural(m.shown, 'row')} ${m.shown === 1 ? 'is' : 'are'} shown`).join('; ');
 
   throw new OracleError(
     `The page states a count it does not show: ${described}. A count and a list that `

@@ -6,6 +6,7 @@ using QaNxt.Domain.Enums;
 using QaNxt.Domain.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using QaNxt.Application.Text;
 
 namespace QaNxt.Application.Testing;
 
@@ -228,7 +229,7 @@ public sealed partial class ApiTestService : IApiTestService
             // Every problem, not the first one: an author fixing an API test one message
             // per round trip is how tests end up written to whatever the tool accepted.
             return Error.Validation(
-                $"This API test cannot be saved as written ({errors.Count} problem(s)).",
+                $"This API test cannot be saved as written ({Say.Count(errors.Count, "problem")}).",
                 new Dictionary<string, string[]> { ["requests"] = errors.ToArray() });
         }
 
@@ -295,8 +296,8 @@ public sealed partial class ApiTestService : IApiTestService
         await _db.SaveChangesAsync(ct);
 
         await _audit.LogAsync(AuditAction.TestCaseCreated, "TestCase", testCase.Id,
-            $"API test {testCase.Reference} created with {request.Steps.Count} request(s) "
-            + $"and {storedAssertions} assertion(s).",
+            $"API test {testCase.Reference} created with {Say.Count(request.Steps.Count, "request")} "
+            + $"and {Say.Count(storedAssertions, "assertion")}.",
             projectId: project.Id, ct: ct);
 
         _logger.LogInformation("API test {Reference} created for project {ProjectId}.", testCase.Reference, project.Id);

@@ -345,7 +345,7 @@ public class RegressionSelectionServiceTests
 
         result.Value!.SelectedCount.Should().Be(2);
         result.Value.Excluded.Should().HaveCount(3);
-        result.Value.Notes.Should().Contain(n => n.Contains("Capped at 2 test(s)")
+        result.Value.Notes.Should().Contain(n => n.Contains("Capped at 2 tests")
                                              && n.Contains("3 that scored above the bar were left out"));
         result.Value.Notes.Should().Contain(n => n.Contains("lowest score included"));
     }

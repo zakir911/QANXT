@@ -1,4 +1,5 @@
 using System.Text.Json;
+using QaNxt.Application.Text;
 
 namespace QaNxt.Infrastructure.Ai.Providers;
 
@@ -64,8 +65,8 @@ internal static class LocalRiskAssessor
             if (kind == "dashboard") { score += 8; reasons.Add("it is a landing page customers see first"); }
             if (depth == 0) { score += 6; reasons.Add("it is an entry point"); }
             if (elementCount >= 15) { score += 5; reasons.Add($"it is interaction-heavy ({elementCount} controls)"); }
-            if (consoleErrors > 0) { score += 10; reasons.Add($"it already logs {consoleErrors} console error(s)"); }
-            if (failureCount > 0) { score += Math.Min(20, failureCount * 5); reasons.Add($"it has failed {failureCount} time(s) recently"); }
+            if (consoleErrors > 0) { score += 10; reasons.Add($"it already logs {Say.Count(consoleErrors, "console error")}"); }
+            if (failureCount > 0) { score += Math.Min(20, failureCount * 5); reasons.Add($"it has failed {Say.Count(failureCount, "time")} recently"); }
 
             score = Math.Clamp(score, 0, 100);
             var level = score >= 75 ? "critical" : score >= 55 ? "high" : score >= 35 ? "medium" : "low";

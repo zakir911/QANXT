@@ -3,6 +3,7 @@ import { boolFlag, flag, flagAll, intFlag, rejectUnknownFlags, type ParsedArgs }
 import { resolveContext } from '../config.js';
 import { ExitCode, usage } from '../exit-codes.js';
 import { bold, dim, green, note, out, red, yellow } from '../output.js';
+import { plural } from '../support/plural.js';
 
 export const CONTRACT_FLAGS = [
   'project', 'app', 'run', 'discovery', 'endpoint', 'replace', 'note', 'json',
@@ -159,13 +160,13 @@ async function inventory(api: ApiClient, args: ParsedArgs, asJson: boolean): Pro
   }
 
   note('');
-  note(`  ${result.endpointCount} endpoint(s) · ${result.coveredEndpointCount} called by an API test `
+  note(`  ${plural(result.endpointCount, 'endpoint')} · ${result.coveredEndpointCount} called by an API test `
     + `· ${result.baselinedEndpointCount} with a contract baseline`);
 
   const uncovered = result.endpointCount - result.coveredEndpointCount;
   if (uncovered > 0) {
     // The gap is the point of the report. Naming it is more useful than a green tick.
-    note(yellow(`  ${uncovered} endpoint(s) have no API test. `)
+    note(yellow(`  ${plural(uncovered, 'endpoint')} ${uncovered === 1 ? 'has' : 'have'} no API test. `)
       + dim('Generate some with "qanxt api-test generate --app <id>".'));
   }
   return ExitCode.Success;
@@ -194,12 +195,12 @@ async function baseline(api: ApiClient, args: ParsedArgs, asJson: boolean): Prom
 
   for (const captured of result.baselines) {
     note(`  ${green('✓')} ${captured.method} ${captured.urlTemplate} `
-      + dim(`v${captured.version}, ${captured.fieldCount} field(s)`));
+      + dim(`v${captured.version}, ${plural(captured.fieldCount, 'field')}`));
   }
   for (const advisory of result.notes) note(`  ${dim('·')} ${dim(advisory)}`);
 
   note('');
-  note(`  ${result.captured} baseline(s) stored`
+  note(`  ${plural(result.captured, 'baseline')} stored`
     + (result.replaced > 0 ? `, ${result.replaced} replacing an earlier version` : '')
     + (result.skipped > 0 ? `, ${result.skipped} skipped` : '')
     + '.');
@@ -261,7 +262,7 @@ function report(result: ContractCheckResult, args: ParsedArgs, asJson: boolean):
   for (const advisory of result.notes) note(`  ${dim('·')} ${dim(advisory)}`);
 
   note('');
-  note(`  ${result.endpointsWithBaseline} endpoint(s) compared`
+  note(`  ${plural(result.endpointsWithBaseline, 'endpoint')} compared`
     + (result.endpointsWithoutBaseline > 0
       ? `, ${result.endpointsWithoutBaseline} observed with no baseline`
       : '')

@@ -242,7 +242,7 @@ public class SecurityOverviewServiceTests
         var overview = await harness.Service.ForProjectAsync(harness.ProjectId);
 
         overview.Regressions.Should().Be(1);
-        overview.Summary.Should().Contain("regression(s)");
+        overview.Summary.Should().Contain("regression");
     }
 
     [Fact]

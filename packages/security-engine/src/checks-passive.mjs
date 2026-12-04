@@ -20,6 +20,7 @@ import { SECURITY_RISK } from './scope-guard.mjs';
 import { SeverityFactors, confidenceFrom } from './severity.mjs';
 import { at } from './target-url.mjs';
 import { findPersonalData } from './personal-data.mjs';
+import { plural } from './plural.mjs';
 
 /** Headers a browser-facing HTML response should carry, and what each one is for. */
 const EXPECTED_HEADERS = [
@@ -452,7 +453,7 @@ export async function checkSensitiveData(scanner, url, testId = 'SECP-SENSITIVE'
         : `A ${personal.kind} appears in the response`,
       endpoint: new URL(url).pathname,
       description: `The response body carries ${personal.distinct} distinct ${personal.kind}(s) `
-        + `(${personal.count} occurrence(s)), recognised by its own check digits or issuing rules `
+        + `(${plural(personal.count, 'occurrence')}), recognised by its own check digits or issuing rules `
         + `rather than by shape alone. A sample is shown masked as ${personal.sample}; the values `
         + 'are not reproduced here or in the evidence.',
       impact: personal.distinct > 1

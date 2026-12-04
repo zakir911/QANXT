@@ -1,4 +1,5 @@
 using QaNxt.Domain.Enums;
+using QaNxt.Application.Text;
 
 namespace QaNxt.Application.Agent;
 
@@ -184,13 +185,13 @@ public static class AgentPolicyGuard
 
         if (state.ActionsTaken >= policy.MaxActions)
             return Deny(AgentDenial.ActionBudgetSpent,
-                $"The run has taken {state.ActionsTaken} action(s) of {policy.MaxActions}. "
+                $"The run has taken {Say.Count(state.ActionsTaken, "action")} of {policy.MaxActions}. "
                 + "Stopping here is a bound being reached, not a conclusion about the application.",
                 passed, tool.Risk);
 
         if (state.MinutesElapsed >= policy.MaxRuntimeMinutes)
             return Deny(AgentDenial.RuntimeSpent,
-                $"The run has been going {state.MinutesElapsed} minute(s) of "
+                $"The run has been going {Say.Count(state.MinutesElapsed, "minute")} of "
                 + $"{policy.MaxRuntimeMinutes}. Stopping here is a bound being reached, not a "
                 + "conclusion about the application.", passed, tool.Risk);
         passed.Add("budget");
@@ -248,13 +249,13 @@ public static class AgentPolicyGuard
 
         if (request.NewTests > 0 && state.TestsCreated + request.NewTests > policy.MaxNewTests)
             return Deny(AgentDenial.TestBudgetSpent,
-                $"This would take the run past {policy.MaxNewTests} new test(s). Tests nobody "
+                $"This would take the run past {Say.Count(policy.MaxNewTests, "new test")}. Tests nobody "
                 + "asked for are a cost, and an agent that writes them without limit is one.",
                 passed, risk);
 
         if (request.NewJourneys > 0 && state.JourneysCreated + request.NewJourneys > policy.MaxNewJourneys)
             return Deny(AgentDenial.JourneyBudgetSpent,
-                $"This would take the run past {policy.MaxNewJourneys} new journey(s).",
+                $"This would take the run past {Say.Count(policy.MaxNewJourneys, "new journey")}.",
                 passed, risk);
         passed.Add("creation-budget");
 

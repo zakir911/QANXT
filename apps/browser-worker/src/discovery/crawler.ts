@@ -30,6 +30,7 @@ import { extractForms, type RawForm } from './form-extractor.js';
 import { findOpener, formIsVisible, probeForm, type FormOpener } from './form-probe.js';
 import { performLogin, type LoginResult } from '../browser/authenticator.js';
 import { CONCURRENT_SESSION, checkSessionSurvivesLoad, navigateInApp, performLogout, sessionGate, sessionKey } from '../browser/session.js';
+import { plural, word } from '../util/plural.js';
 
 /**
  * Bounded breadth-first exploration of an application.
@@ -470,7 +471,7 @@ export class Crawler {
     // search the progress log to learn that it was deliberate.
     if (this.mutatingLinksSkipped > 0) {
       this.note(
-        `${this.mutatingLinksSkipped} link(s) were not followed because their own words say `
+        `${plural(this.mutatingLinksSkipped, 'link')} ${this.mutatingLinksSkipped === 1 ? 'was' : 'were'} not followed because their own words say `
         + 'they change something — approve, delete, cancel and the like. Mapping an '
         + 'application must not alter it. Each one is named above. To map them anyway, turn '
         + 'on state-changing interaction for this application.');
@@ -528,7 +529,7 @@ export class Crawler {
       const htmlPages = this.pages.size;
       const endpoints = this.apiEndpoints.size;
       this.note(
-        `${htmlPages} page(s) were mapped and ${endpoints} API endpoint(s) found. A crawl `
+        `${plural(htmlPages, 'page')} ${htmlPages === 1 ? 'was' : 'were'} mapped and ${plural(endpoints, 'API endpoint')} found. A crawl `
         + 'follows what the pages link to, and an application rendered on the server does not '
         + 'link to its own API — so this is the API surface its pages happened to fetch, not '
         + 'the one it serves. Seeding the API\'s collection addresses is what maps the rest: '
@@ -554,8 +555,8 @@ export class Crawler {
         .sort((a, b) => b[1].size - a[1].size).slice(0, 5)
         .map(([shape, urls]) => `${shape} (${urls.size})`);
       this.note(
-        `${total} page(s) were not opened because their route had already been mapped `
-        + `${this.options.budget.maxInstancesPerRouteShape} time(s): ${shapes.join(', ')}. `
+        `${plural(total, 'page')} ${total === 1 ? 'was' : 'were'} not opened because their route had already been mapped `
+        + `${plural(this.options.budget.maxInstancesPerRouteShape, 'time')}: ${shapes.join(', ')}. `
         + 'Instances are taken in crawl order, so a defect that only shows on a record in a '
         + 'state none of those instances is in will not be reached.');
     }
@@ -567,13 +568,14 @@ export class Crawler {
     if (this.pages.size <= 1 && status === 'completed') {
       if (this.navigationNotFollowed > 0) {
         this.note(
-          `Only ${this.pages.size} page(s) were explored, and ${this.navigationNotFollowed} `
-          + 'navigation control(s) were left unclicked because this application is set to '
+          `Only ${plural(this.pages.size, 'page')} ${this.pages.size === 1 ? 'was' : 'were'} explored, and ${this.navigationNotFollowed} `
+          + `${word(this.navigationNotFollowed, 'navigation control')} `
+        + `${this.navigationNotFollowed === 1 ? 'was' : 'were'} left unclicked because this application is set to `
           + 'follow links only. Set "How discovery explores" to "Also click navigation '
           + 'controls" on the application, or list its routes, to reach the rest.');
       } else if ((this.options.budget.seedUrls ?? []).length === 0) {
         this.note(
-          `Only ${this.pages.size} page(s) were explored and no link was found to follow. `
+          `Only ${plural(this.pages.size, 'page')} ${this.pages.size === 1 ? 'was' : 'were'} explored and no link was found to follow. `
           + 'If this application routes without links, list its routes on the application '
           + 'so discovery can open them directly.');
       }
@@ -680,7 +682,7 @@ export class Crawler {
     if (!authenticated || others.length === 0 || this.pages.size === 0) return;
 
     if (this.inApp) {
-      this.note(`${others.length} further account(s) were configured, and the application was `
+      this.note(`${plural(others.length, 'further account')} ${others.length === 1 ? 'was' : 'were'} configured, and the application was `
         + 'not mapped as any of them: this application keeps its session in the page, where a '
         + 'document load signs it out, so a second sign-in cannot be driven the same way. A '
         + 'screen only another role can see is not mapped here.');
@@ -774,7 +776,7 @@ export class Crawler {
         this.note(mapped.length === 0
           ? `Mapped the application as ${identity.label} as well and found no screen the `
             + 'primary account had not already reached.'
-          : `${mapped.length} screen(s) were reached as ${identity.label} and by no other `
+          : `${plural(mapped.length, 'screen')} ${mapped.length === 1 ? 'was' : 'were'} reached as ${identity.label} and by no other `
             + `account in this run: ${mapped.join(', ')}. Each is recorded with that account `
             + 'against it, because which role can open a screen is part of what the screen is.');
 
@@ -912,7 +914,7 @@ export class Crawler {
     }
 
     if (open.length > 0) {
-      this.note(`${open.length} page(s) answered a caller with no session and are recorded as `
+      this.note(`${plural(open.length, 'page')} answered a caller with no session and are recorded as `
         + `public rather than protected: ${open.slice(0, 12).join(', ')}`
         + `${open.length > 12 ? ', and others' : ''}. A check that reads an unauthenticated `
         + '200 as a leak would otherwise report each of them.');
@@ -1168,7 +1170,7 @@ export class Crawler {
       }
     }
 
-    const formSummary = forms.length === 0 ? '' : `, ${forms.length} form(s) with ${forms.reduce((n, f) => n + f.fields.length, 0)} field(s)`;
+    const formSummary = forms.length === 0 ? '' : `, ${plural(forms.length, 'form')} with ${plural(forms.reduce((n, f) => n + f.fields.length, 0), 'field')}`;
     this.note(`Mapped ${discovered.route || '/'} — ${discovered.elements.length} elements, ${capture.links.length} links${formSummary}, kind=${discovered.kind}`);
     return discovered;
   }
@@ -1446,8 +1448,8 @@ export class Crawler {
     }
 
     if (found.length > 0 || skipped > 0) {
-      this.note(`Clicked through ${discovered.route || '/'}: found ${found.length} page(s) `
-        + `no link pointed at, skipped ${skipped} control(s).`);
+      this.note(`Clicked through ${discovered.route || '/'}: found ${plural(found.length, 'page')} `
+        + `no link pointed at, skipped ${plural(skipped, 'control')}.`);
     }
 
     return found;
@@ -1588,8 +1590,8 @@ export class Crawler {
       const ordered = oneOfEachFirst(group, values);
       const distinct = new Set(values.filter(Boolean));
       this.note(
-        `${group.length} link(s) matching ${shape} differ in one column, which takes `
-        + `${distinct.size} value(s): ${[...distinct].slice(0, 6).map(value => this.masker.maskText(value)).join(', ')}. `
+        `${plural(group.length, 'link')} matching ${shape} differ in one column, which takes `
+        + `${plural(distinct.size, 'value')}: ${[...distinct].slice(0, 6).map(value => this.masker.maskText(value)).join(', ')}. `
         + `Taking one of each first, so the ${this.options.budget.maxInstancesPerRouteShape}-instance `
         + 'allowance is not spent on one of them.');
       out.push(...ordered);
@@ -1894,7 +1896,7 @@ export class Crawler {
     if (candidates.length === 0) return;
 
     for (const candidate of candidates) this.observedInstanceCandidates.set(candidate.url, candidate);
-    this.note(`${safeRoute(url)} was fetched by the application and named ${ids.length} record(s); `
+    this.note(`${safeRoute(url)} was fetched by the application and named ${plural(ids.length, 'record')}; `
       + `trying ${candidates.length} of them as addresses under it, which the application may `
       + 'or may not serve.');
   }
@@ -1964,7 +1966,7 @@ export class Crawler {
 
     const candidates = instanceUrlsFor(url, ids);
     if (candidates.length > 0) {
-      this.note(`${safeRoute(url)} named ${ids.length} record(s); trying ${candidates.length} of them `
+      this.note(`${safeRoute(url)} named ${plural(ids.length, 'record')}; trying ${candidates.length} of them `
         + 'as addresses under it, which the application may or may not serve.');
     }
     return candidates;

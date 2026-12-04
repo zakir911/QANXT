@@ -264,7 +264,7 @@ describe('form oracles', () => {
       run({ action: 'assertRequests', value: JSON.stringify({
         method: 'POST', urlContains: '/checkout', maxCount: 1, premiseMinCount: 2
       }) }),
-      /needed 2 request\(s\) to reach the server/);
+      /needed 2 requests to reach the server/);
   }, 30_000);
 
   test('the premise holds where the page does not interfere, and the verdict stands', async () => {

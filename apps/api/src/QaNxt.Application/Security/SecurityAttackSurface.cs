@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using QaNxt.Application.Forms;
 using QaNxt.Domain.Enums;
+using QaNxt.Application.Text;
 
 namespace QaNxt.Application.Security;
 
@@ -419,7 +420,7 @@ public static class SecurityAttackSurfaceBuilder
         {
             checks.Add(SecurityChecks.ReflectedXss);
             checks.Add(SecurityChecks.StoredXss);
-            reasons.Add($"{inputs.Count} input element(s)");
+            reasons.Add($"{Say.Count(inputs.Count, "input element")}");
         }
         if (queryParameters.Count > 0)
         {
@@ -427,7 +428,7 @@ public static class SecurityAttackSurfaceBuilder
             // page, with no form involved at all.
             checks.Add(SecurityChecks.ReflectedXss);
             checks.Add(SecurityChecks.SqlInjection);
-            reasons.Add($"the query parameter(s) {string.Join(", ", queryParameters)}");
+            reasons.Add($"the {Say.Word(queryParameters.Count, "query parameter", "query parameters")} {string.Join(", ", queryParameters)}");
         }
         if (files)
         {
@@ -628,7 +629,7 @@ public static class SecurityAttackSurfaceBuilder
             checks.Add(SecurityChecks.CommandInjection);
             checks.Add(SecurityChecks.TemplateInjection);
             checks.Add(SecurityChecks.RateLimit);
-            reasons.Add($"{query.Count} query parameter(s)");
+            reasons.Add($"{Say.Count(query.Count, "query parameter")}");
         }
         if (redirectish)
         {
@@ -838,9 +839,9 @@ public static class SecurityAttackSurfaceBuilder
         var mutating = items.Count(i => i.ChangesState);
         var withInput = items.Count(i => i.AcceptsInput);
 
-        return $"{items.Count} item(s) from {pages} page(s) and {endpoints} endpoint(s): "
+        return $"{Say.Count(items.Count, "item")} from {Say.Count(pages, "page")} and {Say.Count(endpoints, "endpoint")}: "
              + $"{authenticated} behind a session, {mutating} that change state, {withInput} that take "
-             + $"input. Together they imply {checks} security check(s). {caveats} caveat(s) apply, and "
+             + $"input. Together they imply {Say.Count(checks, "security check")}. {Say.Count(caveats, "caveat")} apply, and "
              + "the first of them is that this describes what discovery walked rather than the "
              + "application.";
     }

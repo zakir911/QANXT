@@ -1,3 +1,4 @@
+using QaNxt.Application.Text;
 namespace QaNxt.Application.Intelligence;
 
 /// <summary>How a test's verdict has moved. Named from the point of view of someone
@@ -74,7 +75,7 @@ public static class RegressionClassifier
         if (history.Count < MinimumHistory)
         {
             return new RegressionVerdict(RegressionKind.Unknown, 60,
-                $"Only {history.Count} run(s) of history: too few to tell a regression from noise.")
+                $"Only {Say.Count(history.Count, "run")} of history: too few to tell a regression from noise.")
             {
                 Streak = streak,
                 InstabilityPercent = churn
@@ -105,7 +106,7 @@ public static class RegressionClassifier
             {
                 return new RegressionVerdict(RegressionKind.Recovered,
                     ConfidenceFrom(history.Count, previouslyFailing),
-                    $"Passing again after {previouslyFailing} failing run(s).")
+                    $"Passing again after {Say.Count(previouslyFailing, "failing run")}.")
                 {
                     Streak = streak,
                     InstabilityPercent = churn
@@ -114,7 +115,7 @@ public static class RegressionClassifier
 
             return new RegressionVerdict(RegressionKind.Stable,
                 ConfidenceFrom(history.Count, streak),
-                $"Passing, and has passed for the last {streak} run(s).")
+                $"Passing, and has passed for the last {Say.Count(streak, "run")}.")
             {
                 Streak = streak,
                 InstabilityPercent = churn
@@ -137,7 +138,7 @@ public static class RegressionClassifier
         {
             return new RegressionVerdict(RegressionKind.Regressed,
                 ConfidenceFrom(history.Count, priorPasses),
-                $"Failing for the last {streak} run(s) after {priorPasses} consecutive passes. "
+                $"Failing for the last {Say.Count(streak, "run")} after {priorPasses} consecutive passes. "
                 + "Something changed.")
             {
                 Streak = streak,

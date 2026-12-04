@@ -21,6 +21,7 @@ import {
   assertHiddenMeansForbidden, assertStateForbidsAction
 } from './authorization-oracles.js';
 import { assertBusinessRule } from './business-rules-page.js';
+import { plural } from '../util/plural.js';
 
 /**
  * Executes one validated action against a page.
@@ -793,7 +794,7 @@ async function explainSelectFailure(
   // whoever caused it.
   return new InconclusiveError(
     `Not evaluated: cannot select "${wanted}" because that option is not offered. The select `
-    + `has ${selectable.length} option(s): ${shown}${more}. An option that was there when the `
+    + `has ${plural(selectable.length, 'option')}: ${shown}${more}. An option that was there when the `
     + `test was designed and is not there now is usually a record another test in this run `
     + `acted on; nothing here establishes anything about the application. ${message}`
   );

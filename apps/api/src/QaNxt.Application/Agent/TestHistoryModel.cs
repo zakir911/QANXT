@@ -1,3 +1,4 @@
+using QaNxt.Application.Text;
 namespace QaNxt.Application.Agent;
 
 /// <summary>What is known about one test's past.</summary>
@@ -75,7 +76,7 @@ public static class TestHistoryModel
             var rate = history.FailCount * 100 / history.ExecutionCount;
             if (rate >= 20)
                 reasons.Add(new PriorityReason("fails often", FailingPoints / 2,
-                    $"It has failed {history.FailCount} of {history.ExecutionCount} run(s) "
+                    $"It has failed {history.FailCount} of {Say.Count(history.ExecutionCount, "run")} "
                     + $"({rate}%), which is often enough to expect it again."));
         }
 
@@ -94,7 +95,7 @@ public static class TestHistoryModel
                 + "has never executed is not coverage."));
         else if (history.LastExecutedAt is { } last && (now - last).TotalDays >= StaleAfterDays)
             reasons.Add(new PriorityReason("stale", StalePoints,
-                $"It has not run for {(int)(now - last).TotalDays} day(s). What it last "
+                $"It has not run for {Say.Count((int)(now - last).TotalDays, "day")}. What it last "
                 + "established may no longer be true."));
 
         var score = Math.Clamp(reasons.Sum(r => r.Points), 0, 100);

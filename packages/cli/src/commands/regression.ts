@@ -11,6 +11,7 @@ import { bold, dim, green, note, out, red, yellow } from '../output.js';
 import { gatherReport, writeReports } from '../report-gather.js';
 import type { RunSummary } from '../types.js';
 import { ciContext, environmentFlag, printSummary, reportTargets, verdictExitCode, waitForRun } from './run.js';
+import { plural, word } from '../support/plural.js';
 
 const run = promisify(execFile);
 
@@ -239,7 +240,7 @@ async function showImpact(
 
   if (boolFlag(args, 'json')) { out(JSON.stringify(impact, null, 2)); return ExitCode.Success; }
 
-  note(`${bold(String(impact.changedPathCount))} changed path(s), `
+  note(`${bold(String(impact.changedPathCount))} ${word(impact.changedPathCount, 'changed path', 'changed paths')}, `
     + `${impact.matchedPathCount} mapped to something the application does.`);
   note('');
 
@@ -259,13 +260,13 @@ async function showImpact(
   const inferred = impact.impacts.filter(entry => !entry.isDeclared);
   if (inferred.length > 0) {
     note('');
-    note(yellow(`  ${inferred.length} mapping(s) were inferred rather than declared:`));
+    note(yellow(`  ${plural(inferred.length, 'mapping')} ${inferred.length === 1 ? 'was' : 'were'} inferred rather than declared:`));
     for (const entry of inferred.slice(0, 10)) note(`    ${dim(entry.reason)}`);
   }
 
   if (impact.unmatchedPaths.length > 0) {
     note('');
-    note(yellow(`  ${impact.unmatchedPaths.length} path(s) matched nothing:`));
+    note(yellow(`  ${plural(impact.unmatchedPaths.length, 'path')} matched nothing:`));
     for (const path of impact.unmatchedPaths.slice(0, 20)) note(`    ${dim(path)}`);
   }
 
@@ -305,7 +306,7 @@ function printSelection(selection: RegressionSelection, args: ParsedArgs): void 
   }
 
   note('');
-  note(`  ${bold(String(selection.selectedCount))} of ${selection.totalCandidates} test(s) selected `
+  note(`  ${bold(String(selection.selectedCount))} of ${plural(selection.totalCandidates, 'test')} selected `
     + `(mode ${selection.mode}${selection.mode === selection.requestedMode ? '' : `, requested ${selection.requestedMode}`}).`);
   for (const advisory of selection.notes) note(`  ${dim(advisory)}`);
 }

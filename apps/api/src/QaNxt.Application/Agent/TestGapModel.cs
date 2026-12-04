@@ -1,3 +1,4 @@
+using QaNxt.Application.Text;
 namespace QaNxt.Application.Agent;
 
 /// <summary>The dimensions a capability can be tested along.</summary>
@@ -154,15 +155,15 @@ public static class TestGapModel
         // Reporting them as coverage is how a suite nobody executes becomes a green square.
         if (signal.TestsEverExecuted == 0)
             return (CoverageState.Unknown,
-                $"{signal.TestsDefined} test(s) exist but none has ever run, so what they "
+                $"{Say.Count(signal.TestsDefined, "test")} {Say.Verb(signal.TestsDefined, "exists", "exist")} but none has ever run, so what they "
                 + "establish about this capability is unknown.");
 
         if (signal.TestsEverExecuted < signal.TestsDefined)
             return (CoverageState.PartiallyCovered,
-                $"{signal.TestsEverExecuted} of {signal.TestsDefined} test(s) have run.");
+                $"{signal.TestsEverExecuted} of {Say.CountHas(signal.TestsDefined, "test")} run.");
 
         return (CoverageState.Covered,
-            $"{signal.TestsDefined} test(s) cover this and all of them have run.");
+            $"{Say.Count(signal.TestsDefined, "test")} cover this and all of them have run.");
     }
 
     private static string Summarise(
@@ -176,8 +177,8 @@ public static class TestGapModel
         var criticalGaps = withGaps.Count(c => c.Capability.BusinessCritical);
 
         var summary =
-            $"{capabilities.Count} capability(ies) assessed across {all.Count} applicable "
-            + $"dimension(s): {all.Count(d => d.State == CoverageState.Covered)} covered, "
+            $"{Say.Count(capabilities.Count, "capability", "capabilities")} assessed across "
+            + $"{Say.Count(all.Count, "applicable dimension")}: {all.Count(d => d.State == CoverageState.Covered)} covered, "
             + $"{all.Count(d => d.State == CoverageState.PartiallyCovered)} partial, "
             + $"{all.Count(d => d.State == CoverageState.NotCovered)} not covered, "
             + $"{all.Count(d => d.State == CoverageState.Unknown)} unknown.";

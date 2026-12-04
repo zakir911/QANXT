@@ -1,6 +1,7 @@
 using System.Text.Json;
 using QaNxt.Application.Contracts;
 using QaNxt.Domain.Enums;
+using QaNxt.Application.Text;
 
 namespace QaNxt.Infrastructure.Ai.Providers;
 
@@ -137,7 +138,7 @@ internal static class LocalTestPlanner
         if (fellBackTo.Count > 0)
         {
             var routes = string.Join(", ", fellBackTo.Take(10));
-            summary += $" {fellBackTo.Count} page(s) only got a load check because no testable"
+            summary += $" {Say.Count(fellBackTo.Count, "page")} only got a load check because no testable"
                      + $" control was recognised on them: {routes}"
                      + (fellBackTo.Count > 10 ? ", …" : string.Empty)
                      + ". Those pages are not covered beyond loading.";

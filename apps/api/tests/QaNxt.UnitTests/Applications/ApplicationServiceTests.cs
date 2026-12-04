@@ -667,7 +667,7 @@ public class ApplicationServiceTests
             BusinessRules: "rule R\n on /a\n expect a == b"));
 
         harness.Audit.Entries.Should().Contain(e => e.Summary.Contains("Business rules set")
-                                                 && e.Summary.Contains("1 rule(s)"));
+                                                 && e.Summary.Contains("1 rule"));
     }
 
     [Fact]

@@ -150,7 +150,7 @@ describe('a map that stopped early', () => {
     const report = await crawl();
 
     // Six records, a cap of three: three were skipped, and the reason is not the budget.
-    expect(report.progressLog).toMatch(/3 page\(s\) were not opened because their route/);
+    expect(report.progressLog).toMatch(/3 pages were not opened because their route/);
     expect(report.progressLog).toMatch(/\/records\/\{id\} \(3\)/);
     expect(report.progressLog).toMatch(/Instances are taken in crawl order/);
   }, 120_000);

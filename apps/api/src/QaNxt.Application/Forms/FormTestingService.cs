@@ -9,6 +9,7 @@ using QaNxt.Domain.Common;
 using QaNxt.Domain.Enums;
 using QaNxt.Domain.Testing;
 using QaNxt.Application.Testing;
+using QaNxt.Application.Text;
 
 namespace QaNxt.Application.Forms;
 
@@ -386,12 +387,12 @@ public sealed class FormTestingService : IFormTestingService
         await _db.SaveChangesAsync(ct);
 
         if (leftAsEdited > 0)
-            warnings.Add($"{leftAsEdited} test(s) were edited by a person and the form has changed since. They were left as edited; review them against the form.");
+            warnings.Add($"{Say.CountWas(leftAsEdited, "test")} edited by a person and the form has changed since. They were left as edited; review them against the form.");
         if (deprecated > 0)
-            warnings.Add($"{deprecated} generated test(s) were deprecated because what they tested is no longer on the form.");
+            warnings.Add($"{Say.CountWas(deprecated, "generated test")} deprecated because what they tested is no longer on the form.");
 
         await _audit.LogAsync(AuditAction.TestCaseCreated, nameof(TestSuite), suite.Id,
-            $"Test generation for '{application.Name}': {forms.Count} form(s), {perPage.Count} page(s), {created} created, {updated} updated, {deprecated} deprecated, {gapCount} gap(s). Deterministic engine; no AI.",
+            $"Test generation for '{application.Name}': {Say.Count(forms.Count, "form")}, {Say.Count(perPage.Count, "page")}, {created} created, {updated} updated, {deprecated} deprecated, {Say.Count(gapCount, "gap")}. Deterministic engine; no AI.",
             projectId: project.Id, ct: ct);
 
         _logger.LogInformation("Generated form tests for {Application}: {Forms} forms, {Created} created, {Updated} updated, {Gaps} gaps",

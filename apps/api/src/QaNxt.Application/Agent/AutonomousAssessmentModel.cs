@@ -1,3 +1,4 @@
+using QaNxt.Application.Text;
 namespace QaNxt.Application.Agent;
 
 /// <summary>What one dimension of a release looked like.</summary>
@@ -87,40 +88,40 @@ public static class AutonomousAssessmentModel
                 inputs.SecurityScanned
                     ? $"{inputs.SecurityCritical} critical, {inputs.SecurityHigh} high, "
                       + $"{inputs.SecurityMedium} medium open; "
-                      + $"{inputs.SecurityRegressions} regression(s)."
+                      + $"{Say.Count(inputs.SecurityRegressions, "regression")}."
                     : "NOT SECURITY TESTED. No scan covers this pass, so nothing is known "
                       + "about its security posture from QA NXT. This is not the same as having "
                       + "been tested and found clean."),
 
             new("Accessibility", inputs.AccessibilityRun, 0, 0, inputs.AccessibilityViolations,
                 inputs.AccessibilityRun
-                    ? $"{inputs.AccessibilityViolations} automated violation(s). Automated "
+                    ? $"{Say.Count(inputs.AccessibilityViolations, "automated violation")}. Automated "
                       + "checks find a minority of real barriers."
                     : "No accessibility check ran."),
 
             new("Visual", inputs.VisualRun, 0, 0, inputs.VisualDifferences,
                 inputs.VisualRun
-                    ? $"{inputs.VisualDifferences} difference(s) against the baselines."
+                    ? $"{Say.Count(inputs.VisualDifferences, "difference")} against the baselines."
                     : "No visual comparison ran.")
         };
 
         var blocking = new List<string>();
 
         if (inputs.SecurityCritical > 0)
-            blocking.Add($"{inputs.SecurityCritical} open critical security finding(s).");
+            blocking.Add($"{Say.Count(inputs.SecurityCritical, "open critical security finding")}.");
         if (inputs.SecurityRegressions > 0)
-            blocking.Add($"{inputs.SecurityRegressions} security finding(s) that were fixed "
+            blocking.Add($"{Say.Count(inputs.SecurityRegressions, "security finding")} that were fixed "
                        + "and have come back.");
         if (inputs.CriticalJourneysFailed > 0)
-            blocking.Add($"{inputs.CriticalJourneysFailed} critical journey(s) failed.");
+            blocking.Add($"{Say.Count(inputs.CriticalJourneysFailed, "critical journey")} failed.");
         if (inputs.GateConfigured && !inputs.GatePassed)
             blocking.Add("The configured quality gate did not pass.");
 
         var review = new List<string>();
         if (inputs.SecurityHigh > 0)
-            review.Add($"{inputs.SecurityHigh} open high-severity security finding(s).");
+            review.Add($"{Say.Count(inputs.SecurityHigh, "open high-severity security finding")}.");
         if (inputs.FunctionalFailed > 0 || inputs.ApiFailed > 0)
-            review.Add($"{inputs.FunctionalFailed + inputs.ApiFailed} test(s) failed.");
+            review.Add($"{Say.Count(inputs.FunctionalFailed + inputs.ApiFailed, "test")} failed.");
         if (!inputs.SecurityScanned)
             review.Add("No security scan covers this pass.");
 
@@ -149,18 +150,18 @@ public static class AutonomousAssessmentModel
                 + "about the application, and it is not a clean result.",
 
             ReleaseVerdict.Blocked =>
-                $"BLOCKED. {totalExecuted} test(s) executed. "
+                $"BLOCKED. {Say.Count(totalExecuted, "test")} executed. "
                 + string.Join(" ", blocking)
                 + " The blocking factors are named above rather than folded into a score, "
                 + "because a number cannot be argued with and these can.",
 
             ReleaseVerdict.NeedsReview =>
-                $"NEEDS REVIEW. {totalExecuted} test(s) executed. "
+                $"NEEDS REVIEW. {Say.Count(totalExecuted, "test")} executed. "
                 + string.Join(" ", review)
                 + " Nothing here blocks on its own; a person decides.",
 
             _ =>
-                $"Within the scope and coverage of this pass, {totalExecuted} test(s) executed "
+                $"Within the scope and coverage of this pass, {Say.Count(totalExecuted, "test")} executed "
                 + "and nothing was detected above the configured thresholds"
                 + (inputs.SecurityScanned
                     ? ", and the security scan that covers it found nothing open above them either"

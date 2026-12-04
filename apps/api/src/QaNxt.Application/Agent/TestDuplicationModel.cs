@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using QaNxt.Application.Text;
 
 namespace QaNxt.Application.Agent;
 
@@ -103,7 +104,7 @@ public static class TestDuplicationModel
 
         if (best.Score < SameIntentThreshold)
             return new DuplicationDecision(DuplicationVerdict.Generate, null, null,
-                $"{comparable.Count} test(s) target {candidate.Target}, but none of them is "
+                $"{Say.Count(comparable.Count, "test")} target {candidate.Target}, but none of them is "
                 + $"about the same thing (closest: {best.Test.Reference} at {best.Score}%).",
                 best.Score, Array.Empty<string>());
 
@@ -123,7 +124,7 @@ public static class TestDuplicationModel
         return new DuplicationDecision(DuplicationVerdict.Extend,
             best.Test.Id, best.Test.Reference,
             $"{best.Test.Reference} covers this target with the same intent ({best.Score}%) but "
-            + $"does not check {missing.Count} thing(s) the candidate would. Adding them to it "
+            + $"does not check {Say.Count(missing.Count, "thing")} the candidate would. Adding them to it "
             + "is coverage; writing a second test beside it is duplication.",
             best.Score, missing);
     }

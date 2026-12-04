@@ -26,6 +26,7 @@ import { SECURITY_RISK } from './scope-guard.mjs';
 import { SeverityFactors, confidenceFrom } from './severity.mjs';
 import { authHeaders, isSignedIn } from './credentials.mjs';
 import { at } from './target-url.mjs';
+import { plural, word } from './plural.mjs';
 
 /** A host that exists to be recognised in a Location header and is never visited. */
 const EXTERNAL_MARKER_HOST = 'qanxt-redirect-probe.invalid';
@@ -405,7 +406,7 @@ function describeShape(fields, contentType, tokenField) {
     ? 'a urlencoded form body' : 'a JSON body';
   const carried = names.length === 0
     ? 'no fields, because none were discovered for this address'
-    : `the field(s) ${names.join(', ')}`;
+    : `the ${word(names.length, 'field')} ${names.join(', ')}`;
   const where = tokenField
     ? `, with the token in the ${tokenField} field and in a header`
     : ', with the token in a header only, because no form declared a token field here';
@@ -896,7 +897,7 @@ export async function checkSsrf(scanner, { baseUrl, path, parameter = 'url', all
 
   if (accepted.length === 0) {
     return { skipped: false, findings: [], ok: true,
-             detail: `${probes.length} internal destination(s), all refused` };
+             detail: `${plural(probes.length, 'internal destination')}, all refused` };
   }
 
   return {
@@ -905,7 +906,7 @@ export async function checkSsrf(scanner, { baseUrl, path, parameter = 'url', all
       category: 'ServerSideRequestForgery',
       title: `'${parameter}' is fetched without validating the destination`,
       endpoint: path, httpMethod: 'GET', parameter, observedAsRole: 'unauthenticated',
-      description: `The application accepted ${accepted.length} internal destination(s) it should have `
+      description: `The application accepted ${plural(accepted.length, 'internal destination')} it should have `
         + `refused: ${accepted.map(a => `${a.probe.value} (${a.status})`).join(', ')}. Each names an `
         + 'address that routes nowhere from here; nothing was reached and nothing was read back.'
         + (allowMetadataPayloads

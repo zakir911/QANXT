@@ -175,7 +175,7 @@ public class BuiltInInsightTests
         answer.Should().Contain("Nothing has run");
         // The old engine stopped here. The point of the fix is what follows.
         answer.Should().Contain("1 application");
-        answer.Should().Contain("12 page(s)");
+        answer.Should().Contain("12 pages");
         answer.Should().Contain("Next:", "a dead end is not an answer");
         answer.Should().Contain("generate tests");
         Insufficient(result).Should().BeTrue("nothing here is a conclusion about quality");
@@ -219,7 +219,7 @@ public class BuiltInInsightTests
         var answer = Answer(result);
         answer.Should().Contain("No security scan has ever been recorded");
         answer.Should().Contain("untested, not clean");
-        answer.Should().Contain("3 application(s) have no enabled scope")
+        answer.Should().Contain("3 of 3 applications have no enabled scope")
             .And.NotBeNull();
         Insufficient(result).Should().BeTrue();
     }
@@ -231,7 +231,7 @@ public class BuiltInInsightTests
             "What is our test coverage?"));
 
         var answer = Answer(result);
-        answer.Should().Contain("30 discovered page(s)");
+        answer.Should().Contain("30 discovered pages");
         answer.Should().Contain("no tests written");
         // A page is not a unit of coverage, and a percentage here would be inventing a
         // denominator.
@@ -260,9 +260,9 @@ public class BuiltInInsightTests
 
         var answer = Answer(result);
         answer.Should().Contain("Not clear to release");
-        answer.Should().Contain("15 execution(s) failed");
+        answer.Should().Contain("15 executions failed");
         answer.Should().Contain("1 critical security finding");
-        answer.Should().Contain("5 execution(s) were blocked");
+        answer.Should().Contain("5 executions were blocked");
         answer.Should().Contain("Quality Gates", "a gate is the rule somebody agreed to in advance");
         FindingCount(result).Should().BeGreaterThan(3);
     }
@@ -296,7 +296,7 @@ public class BuiltInInsightTests
         answer.Should().Contain("66%").And.Contain("95%");
         answer.Should().Contain("improving");
         // The middle day has no runs. Counting it as a zero pass rate would invent a dip.
-        answer.Should().Contain("2 day(s)");
+        answer.Should().Contain("2 days");
         answer.Should().Contain("not a day the suite failed");
     }
 
@@ -400,7 +400,7 @@ public class BuiltInInsightTests
             "Which tests were self-healed, and how confident were the repairs?"));
 
         var answer = Answer(result);
-        answer.Should().Contain("1 test(s) were healed");
+        answer.Should().Contain("1 test was healed");
         answer.Should().Contain("a repair, not a verdict");
         answer.Should().Contain("2 still proposed");
     }
@@ -411,11 +411,11 @@ public class BuiltInInsightTests
         var result = Ask("x", With(WithHistory, "what do you make of all this then"));
 
         var answer = Answer(result);
-        answer.Should().Contain("120 execution(s)");
+        answer.Should().Contain("120 executions");
         answer.Should().Contain("83%");
         // The pass rate excludes tests that never ran, and saying so is the difference between
         // a number and a misleading number.
-        answer.Should().Contain("6 test case(s) have never run");
+        answer.Should().Contain("6 test cases have never run");
     }
 
     [Fact]
@@ -463,6 +463,6 @@ public class BuiltInInsightTests
     {
         var result = Ask("x", With(WithHistory, "What is our security posture?"));
 
-        Answer(result).Should().Contain("2 suppression(s) are unjustified and counted as open");
+        Answer(result).Should().Contain("2 suppressions are unjustified and counted as open");
     }
 }

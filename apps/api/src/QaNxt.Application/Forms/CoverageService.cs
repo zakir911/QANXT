@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using QaNxt.Application.Abstractions;
 using QaNxt.Domain.Common;
 using QaNxt.Domain.Enums;
+using QaNxt.Application.Text;
 
 namespace QaNxt.Application.Forms;
 
@@ -231,7 +232,7 @@ public sealed class CoverageService : ICoverageService
             new("Validation rules", rules.Tested + gaps.Count(g => g.Category is TestCategory.Validation or TestCategory.Negative or TestCategory.CrossField && Uncovered(g.Status)), rules.Tested, rules.Executed,
                 "Rules observable from the page (required, format, pattern, step, cross-field), plus rules that could not be tested."),
             new("Boundaries", boundaries.Tested + unknownBoundaries, boundaries.Tested, boundaries.Executed,
-                $"Declared boundaries tested; {unknownBoundaries} boundary(ies) unknown because no limit is declared, and none was invented."),
+                $"Declared boundaries tested; {Say.Count(unknownBoundaries, "boundary", "boundaries")} unknown because no limit is declared, and none was invented."),
             new("APIs", endpoints.Count + api.Tested, api.Tested, api.Executed, "Endpoints observed in discovery or as form targets; correlated with a form; exercised by a run."),
             new("Testing types", selected.Count, appCategories.Count(c => c.Generated > 0), appCategories.Count(c => c.Executed > 0), "Categories selected; with generated tests; with executed tests."),
             new("Browsers", profile.Browsers.Count, profile.Browsers.Count, browsers.Count(b => profile.Browsers.Contains(b)),
@@ -253,10 +254,10 @@ public sealed class CoverageService : ICoverageService
         var statement = forms.Count == 0
             ? "No forms have been discovered, so there is nothing to measure."
             : tests.Count(Executed) == 0
-                ? $"{tests.Count} test(s) exist for {forms.Count} form(s) and none has run yet, so coverage is 0%."
-                : $"{tests.Count(Executed)} of {tests.Count} active test(s) have run across {formsExecuted} of {forms.Count} form(s). "
-                  + $"{surface.PartiallyCovered + surface.NotCovered + unknownBoundaries} gap(s) are counted against coverage; "
-                  + $"{surface.HumanRequired} item(s) need a person and {surface.Unsupported} cannot be automated here. "
+                ? $"{Say.Count(tests.Count, "test")} {Say.Verb(tests.Count, "exists", "exist")} for {Say.Count(forms.Count, "form")} and none has run yet, so coverage is 0%."
+                : $"{tests.Count(Executed)} of {Say.CountHas(tests.Count, "active test")} run across {formsExecuted} of {Say.Count(forms.Count, "form")}. "
+                  + $"{Say.CountIs(surface.PartiallyCovered + surface.NotCovered + unknownBoundaries, "gap")} counted against coverage; "
+                  + $"{Say.Count(surface.HumanRequired, "item")} {Say.Verb(surface.HumanRequired, "needs", "need")} a person and {surface.Unsupported} cannot be automated here. "
                   + "Coverage is measured, not claimed: it is not 100% unless every applicable test ran and nothing is open.";
 
         var formNames = forms.ToDictionary(f => f.Id, f => f.Name);

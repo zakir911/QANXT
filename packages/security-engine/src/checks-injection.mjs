@@ -22,6 +22,18 @@
 import { SECURITY_RISK } from './scope-guard.mjs';
 import { SeverityFactors, confidenceFrom } from './severity.mjs';
 import { at } from './target-url.mjs';
+import { plural } from './plural.mjs';
+
+/**
+ * A row count, or "? rows" when the response gave no countable rows.
+ *
+ * Passing the "?" straight to plural() sent it through Number() and printed "NaN rows" —
+ * a finding that reads as broken rather than as a measurement nobody could take.
+ */
+function rows(count) {
+  return typeof count === 'number' && Number.isFinite(count) ? plural(count, 'row') : '? rows';
+}
+
 
 /** Error signatures that indicate a query reached a database engine and broke. */
 const SQL_ERRORS = [
@@ -75,12 +87,12 @@ export async function checkSqlInjection(scanner, { baseUrl, path, parameter, ben
   if (!errorSignature && !widened) {
     return { skipped: false, findings: [], ok: true,
              detail: `unbalanced quote answered ${quote.status} with no database error signature; `
-               + `tautology returned ${tautRows ?? '?'} row(s) against a baseline of ${baseRows ?? '?'}` };
+               + `tautology returned ${rows(tautRows)} against a baseline of ${baseRows ?? '?'}` };
   }
 
   const indicators = [
     errorSignature ? `a database error matching ${errorSignature}` : null,
-    widened ? `the result set widening from ${baseRows} to ${tautRows} row(s)` : null
+    widened ? `the result set widening from ${baseRows} to ${plural(tautRows, 'row')}` : null
   ].filter(Boolean);
 
   return {
@@ -245,7 +257,7 @@ export async function checkTemplateInjection(scanner, { baseUrl, path, parameter
 
   if (evaluated.length === 0) {
     return { skipped: false, findings: [], ok: true,
-             detail: `${attempts.length} arithmetic marker(s) returned unevaluated` };
+             detail: `${plural(attempts.length, 'arithmetic marker')} returned unevaluated` };
   }
 
   return {

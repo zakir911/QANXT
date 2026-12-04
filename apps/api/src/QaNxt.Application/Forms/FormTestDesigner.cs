@@ -5,6 +5,7 @@ using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using QaNxt.Application.Contracts;
 using QaNxt.Domain.Enums;
+using QaNxt.Application.Text;
 
 namespace QaNxt.Application.Forms;
 
@@ -640,7 +641,7 @@ public static class FormTestDesigner
             if (value.StartsWith("${secret:", StringComparison.Ordinal)) return "the configured credential";
             if (value.Length > 40) return $"a {value.Length}-character value";
             if (value.Length == 0) return "nothing";
-            if (value.Trim().Length == 0) return $"{value.Length} space(s)";
+            if (value.Trim().Length == 0) return $"{Say.Count(value.Length, "space")}";
             return $"\"{value}\"";
         }
 

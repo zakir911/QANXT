@@ -162,7 +162,7 @@ describe('alsoSeenAt', () => {
 
     // A collapsed report that quietly discarded 134 addresses would be a different kind of
     // dishonesty from the one this fixes.
-    expect(sentence).toContain('134 other address(es)');
+    expect(sentence).toContain('134 other addresses');
     expect(sentence).toContain('/page-1');
   });
 
@@ -173,6 +173,6 @@ describe('alsoSeenAt', () => {
     ])[0]!)!;
 
     expect(sentence).toContain('/b');
-    expect(sentence).toContain('1 other address(es)');
+    expect(sentence).toContain('1 other address');
   });
 });

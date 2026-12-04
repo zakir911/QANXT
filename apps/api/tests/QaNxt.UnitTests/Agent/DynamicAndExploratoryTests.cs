@@ -176,8 +176,8 @@ public class ExploratoryModelTests
 
         // "Explored 25 pages" reads as thorough. "25 of 60" reads accurately, and the
         // difference decides whether somebody runs it again.
-        report.Summary.Should().Contain("25 page(s) of 60 known");
-        report.NotExplored.Should().Contain(n => n.Contains("35 page(s)"));
+        report.Summary.Should().Contain("25 pages of 60 known");
+        report.NotExplored.Should().Contain(n => n.Contains("35 pages"));
     }
 
     [Fact]

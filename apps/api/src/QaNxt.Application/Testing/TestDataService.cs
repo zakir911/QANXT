@@ -5,6 +5,7 @@ using QaNxt.Domain.Enums;
 using QaNxt.Domain.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using QaNxt.Application.Text;
 
 namespace QaNxt.Application.Testing;
 
@@ -203,7 +204,7 @@ public sealed class TestDataService : ITestDataService
         if (users > 0)
         {
             return Result.Failure(Error.Conflict("in_use",
-                $"{users} test case(s) use this data set. Point them elsewhere first — deleting it "
+                $"{Say.Count(users, "test case")} use this data set. Point them elsewhere first — deleting it "
                 + "would leave them running with no data, which reads as an application defect."));
         }
 

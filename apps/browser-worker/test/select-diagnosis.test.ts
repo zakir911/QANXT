@@ -60,7 +60,7 @@ describe('a select step that cannot be satisfied says why', () => {
       </select>`);
 
     await expect(select('wh-fxt')).rejects.toThrow(
-      /cannot select "wh-fxt" because that option is not offered\. The select has 2 option\(s\)/
+      /cannot select "wh-fxt" because that option is not offered\. The select has 2 options/
     );
     await expect(select('wh-fxt')).rejects.toThrow(/"wh-ams" \(Amsterdam\)/);
     await expect(select('wh-fxt')).rejects.toThrow(/"wh-rtm" \(Rotterdam\)/);
