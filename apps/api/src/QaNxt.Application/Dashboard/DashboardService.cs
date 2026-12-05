@@ -6,6 +6,12 @@ using QaNxt.Application.Text;
 namespace QaNxt.Application.Dashboard;
 
 public sealed record DashboardSummary(
+    /// <summary>
+    /// How many projects and applications this view covers. With a project selected both
+    /// describe that project; with none, the whole tenant. The console showed neither, so a
+    /// reader could not tell an empty dashboard from an empty deployment.
+    /// </summary>
+    int TotalProjects, int TotalApplications,
     int TotalTests, int EnabledTests, int ExecutionsInWindow,
     int Passed, int Failed, int Skipped, int Blocked, int Healed, int Flaky,
     decimal PassRatePercent, decimal FailureRatePercent, int AverageDurationMs,
@@ -117,10 +123,20 @@ public sealed class DashboardService : IDashboardService
             d.Status == DefectStatus.Open || d.Status == DefectStatus.Triaged || d.Status == DefectStatus.InProgress, ct);
         var pendingHealing = await healing.CountAsync(h => h.Outcome == HealingOutcome.Proposed, ct);
 
+        // What this view covers. Scoped the same way everything else here is: one project
+        // when one is selected, the whole tenant when none is. Without these a reader could
+        // not tell "this project has nothing yet" from "this deployment has nothing yet",
+        // and the console had no figure for either.
+        var totalProjects = projectId is null ? await _db.Projects.CountAsync(ct) : 1;
+        var totalApplications = projectId is null
+            ? await _db.Applications.CountAsync(ct)
+            : await _db.Applications.CountAsync(a => a.ProjectId == projectId, ct);
+
         var (riskScore, rationale) = ComputeRegressionRisk(passRate, failed, newFailures, flaky, verdicts);
 
         return new DashboardView(
             new DashboardSummary(
+                totalProjects, totalApplications,
                 totalTests, enabledTests, statuses.Count, passed, failed, skipped, blocked, healed, flaky,
                 passRate, failureRate,
                 statuses.Count == 0 ? 0 : (int)statuses.Average(s => s.DurationMs),

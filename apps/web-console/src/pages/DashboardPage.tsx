@@ -6,12 +6,15 @@ import {
 } from 'recharts';
 import { apiRequest } from '../api/client';
 import { useProject } from '../lib/project';
-import { Card, EmptyState, ErrorNotice, Metric, PageHeader, Spinner, StatusBadge } from '../components/ui';
+import { Card, EmptyState, ErrorNotice, Metric, PageHeader, StatusBadge } from '../components/ui';
 import { formatCount, formatDuration, formatPercent, humanize, plural } from '../lib/format';
 import { PALETTE } from '../lib/palette';
+import { SkeletonMetrics, SkeletonTable } from '../components/feedback';
+import { WorkflowStepper, type Stage } from '../components/WorkflowStepper';
 
 interface DashboardView {
   summary: {
+    totalProjects: number; totalApplications: number;
     totalTests: number; enabledTests: number; executionsInWindow: number;
     passed: number; failed: number; skipped: number; blocked: number; healed: number; flaky: number;
     passRatePercent: number; failureRatePercent: number; averageDurationMs: number;
@@ -35,7 +38,7 @@ interface DashboardView {
   security: {
     anyScanRecorded: boolean; lastScanAt?: string | null;
     applications: number; applicationsNotAuthorized: number; applicationsNeverScanned: number;
-    openCritical: number; openHigh: number; openTotal: number;
+    openCritical: number; openHigh: number; openMedium: number; openLow: number; openTotal: number;
     regressions: number; unjustifiedSuppressions: number;
     summary: string;
   };
@@ -99,7 +102,13 @@ export default function DashboardPage() {
     );
   }
 
-  if (isLoading) return <Spinner label="Loading quality metrics" />;
+  if (isLoading) return (
+    <>
+      <PageHeader title="Quality dashboard" description={project?.name ?? 'All projects'} />
+      <SkeletonMetrics count={4} label="Loading quality metrics" />
+      <div className="mt-6"><SkeletonTable rows={5} columns={4} label="" /></div>
+    </>
+  );
   if (error) return <ErrorNotice error={error} onRetry={() => void refetch()} />;
 
   // A project that exists but has no run yet. Also silence before this.
@@ -130,6 +139,58 @@ export default function DashboardPage() {
       ? new Set(data.topFailingTests.map(t => t.failureCount)).size > 1
       : false;
 
+  /**
+   * The workflow, with each stage's state read off the records rather than assumed.
+   *
+   * "Done" here means the records show it happened, never that the screen exists. A stage
+   * with nothing behind it reads as not started, which is the honest answer and the one a
+   * first-time user needs.
+   */
+  const stages: Stage[] = [
+    { label: 'Projects', to: '/projects',
+      state: summary.totalProjects > 0 ? 'done' : 'current',
+      detail: plural(summary.totalProjects, 'project') },
+    { label: 'Applications', to: '/applications',
+      state: summary.totalApplications > 0 ? 'done' : summary.totalProjects > 0 ? 'current' : 'todo',
+      detail: plural(summary.totalApplications, 'application') },
+    { label: 'Discovery', to: '/discovery',
+      state: summary.totalTests > 0 ? 'done' : summary.totalApplications > 0 ? 'current' : 'todo',
+      detail: summary.totalTests > 0 ? 'mapped' : 'not run yet' },
+    { label: 'Tests', to: '/testing',
+      state: summary.totalTests > 0 ? 'done' : 'todo',
+      detail: plural(summary.totalTests, 'test') },
+    { label: 'Runs', to: '/runs',
+      state: summary.executionsInWindow > 0 ? 'done' : summary.totalTests > 0 ? 'current' : 'todo',
+      detail: plural(summary.executionsInWindow, 'execution') },
+    { label: 'Defects', to: '/defects',
+      state: summary.openDefects > 0 ? 'attention' : summary.executionsInWindow > 0 ? 'done' : 'todo',
+      detail: summary.openDefects > 0 ? `${plural(summary.openDefects, 'open defect')}` : 'none open' },
+    { label: 'Security', to: '/security',
+      state: !data.security.anyScanRecorded ? 'todo'
+        : data.security.openCritical > 0 ? 'attention' : 'done',
+      detail: data.security.anyScanRecorded
+        ? plural(data.security.openTotal, 'open finding')
+        : 'never scanned' },
+    { label: 'Coverage', to: '/coverage',
+      state: summary.executionsInWindow > 0 ? 'done' : 'todo',
+      detail: summary.executionsInWindow > 0 ? `${formatPercent(summary.passRatePercent)} pass rate` : 'nothing measured' }
+  ];
+
+  /** The first stage that is not finished, so the screen names one thing to do. */
+  const firstOpen = stages.find(stage => stage.state === 'current')
+    ?? stages.find(stage => stage.state === 'attention')
+    ?? stages.find(stage => stage.state === 'todo');
+  const nextAction = firstOpen && {
+    label: `Go to ${firstOpen.label}`,
+    to: firstOpen.to,
+    // The detail is already a phrase about the stage ("never scanned", "3 open defects"),
+    // so it reads as the reason on its own. Wrapping it produced "this project is at never
+    // scanned".
+    why: firstOpen.state === 'attention'
+      ? `${firstOpen.detail}, waiting on a decision`
+      : firstOpen.detail
+  };
+
   const riskTone = summary.regressionRiskScore >= 60 ? 'bad'
     : summary.regressionRiskScore >= 30 ? 'warn' : 'good';
 
@@ -150,6 +211,30 @@ export default function DashboardPage() {
         </Card>
       ) : (
         <>
+          {/* Where this project has got to, above the numbers. A reader who has never used
+              the product needs the shape of the job before they need its figures. */}
+          <div className="mb-6">
+            <WorkflowStepper stages={stages} nextAction={nextAction || undefined} />
+          </div>
+
+          {/* What is in view, and the two counts that decide whether somebody acts today.
+              Every figure here comes from the payload; none is computed in the browser. */}
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 mb-4">
+            <Metric label="Projects" value={formatCount(summary.totalProjects)}
+                    onClick={() => navigate('/projects')} hint="in view" />
+            <Metric label="Applications" value={formatCount(summary.totalApplications)}
+                    onClick={() => navigate('/applications')} hint="under test" />
+            <Metric label="Critical findings" value={data.security.openCritical}
+                    tone={data.security.openCritical > 0 ? 'bad' : 'neutral'}
+                    onClick={() => navigate('/security')}
+                    hint={data.security.anyScanRecorded
+                      ? `${data.security.openHigh} high, ${data.security.openMedium} medium, ${data.security.openLow} low`
+                      : 'no scan recorded'} />
+            <Metric label="Open defects" value={summary.openDefects}
+                    tone={summary.openDefects > 0 ? 'warn' : 'neutral'}
+                    onClick={() => navigate('/defects')} hint="confirmed and waiting" />
+          </div>
+
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 mb-4">
             <Metric label="Pass rate" onClick={() => navigate('/runs')} value={formatPercent(summary.passRatePercent)}
                     tone={summary.passRatePercent >= 95 ? 'good' : summary.passRatePercent >= 80 ? 'warn' : 'bad'}

@@ -266,4 +266,46 @@ public class SecurityOverviewServiceTests
 
         overview.LastScanAt.Should().Be(Noon);
     }
+    /// <summary>
+    /// The severity breakdown goes all the way down.
+    ///
+    /// It stopped at Critical and High, so the console could show "50 open" and name two of
+    /// them. Fifty mediums is a posture somebody has to decide about; a total with no shape
+    /// is a number somebody ignores.
+    /// </summary>
+    [Fact]
+    public async Task Every_severity_is_counted_not_only_critical_and_high()
+    {
+        var harness = Create();
+        await harness.ApplicationAsync(authorized: true, scanned: true,
+            Finding(SecuritySeverity.Critical),
+            Finding(SecuritySeverity.High), Finding(SecuritySeverity.High),
+            Finding(SecuritySeverity.Medium), Finding(SecuritySeverity.Medium), Finding(SecuritySeverity.Medium),
+            Finding(SecuritySeverity.Low));
+
+        var overview = await harness.Service.ForProjectAsync(harness.ProjectId);
+
+        overview.OpenCritical.Should().Be(1);
+        overview.OpenHigh.Should().Be(2);
+        overview.OpenMedium.Should().Be(3);
+        overview.OpenLow.Should().Be(1);
+        // The breakdown has to add up to the total, or the screen shows two sets of numbers
+        // that disagree and a reader trusts neither.
+        (overview.OpenCritical + overview.OpenHigh + overview.OpenMedium + overview.OpenLow)
+            .Should().Be(overview.OpenTotal);
+    }
+
+    [Fact]
+    public async Task A_severity_with_nothing_in_it_counts_zero_rather_than_being_absent()
+    {
+        var harness = Create();
+        await harness.ApplicationAsync(authorized: true, scanned: true, Finding(SecuritySeverity.Low));
+
+        var overview = await harness.Service.ForProjectAsync(harness.ProjectId);
+
+        overview.OpenCritical.Should().Be(0);
+        overview.OpenMedium.Should().Be(0);
+        overview.OpenLow.Should().Be(1);
+    }
+
 }

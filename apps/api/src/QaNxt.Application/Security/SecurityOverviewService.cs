@@ -23,6 +23,12 @@ public sealed record SecurityOverview(
     int ApplicationsNeverScanned,
     int OpenCritical,
     int OpenHigh,
+    /// <summary>
+    /// Medium and Low, counted because a severity breakdown that stops at High tells a
+    /// reader the rest is nothing. Fifty mediums is a posture; "50 open" is a number.
+    /// </summary>
+    int OpenMedium,
+    int OpenLow,
     int OpenTotal,
     int Regressions,
     /// <summary>Suppressed with no written reason or no named person. Counted as open.</summary>
@@ -102,6 +108,8 @@ public sealed class SecurityOverviewService : ISecurityOverviewService
             ApplicationsNeverScanned: neverScanned,
             OpenCritical: open.Count(f => f.Severity == SecuritySeverity.Critical),
             OpenHigh: open.Count(f => f.Severity == SecuritySeverity.High),
+            OpenMedium: open.Count(f => f.Severity == SecuritySeverity.Medium),
+            OpenLow: open.Count(f => f.Severity == SecuritySeverity.Low),
             OpenTotal: open.Count,
             Regressions: open.Count(f => f.Status == SecurityFindingStatus.Regressed),
             UnjustifiedSuppressions: unjustified,
