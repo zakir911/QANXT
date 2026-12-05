@@ -6,6 +6,7 @@ import { Permissions, useAuth } from '../lib/auth';
 import { useProject } from '../lib/project';
 import { Card, EmptyState, ErrorNotice, FilterNote, Metric, PageHeader, Spinner, StatusBadge, useMetricFilter } from '../components/ui';
 import { categoryLabel } from '../lib/quality';
+import { FailureReport } from '../components/FailureReport';
 
 interface DefectSummary {
   id: string; reference: string; title: string; severity: string; status: string; category?: string | null;
@@ -32,6 +33,8 @@ const GROUP_OF: Record<string, DefectGroup | undefined> = {
 };
 
 export default function DefectsPage() {
+  /** Which affected test's full failure report is open, if any. */
+  const [openReport, setOpenReport] = useState<string | null>(null);
   const { can } = useAuth();
   const { projectId } = useProject();
   const queryClient = useQueryClient();
@@ -148,9 +151,25 @@ export default function DefectsPage() {
               <li key={t.failureId}>
                 <Link className="text-brand underline" to={`/tests/${t.testCaseId}`}>{t.reference}</Link> {t.name}
                 {' — '}<Link className="text-brand underline" to={`/executions/${t.executionId}`}>evidence</Link>
+                {' · '}
+                {/* The full failure report. The endpoint behind it has always returned
+                    expected against actual, the error, the steps that reproduce it and the
+                    logs, and no screen reached it — so a developer handed "TC-0970 failed"
+                    had to open the execution and read a trace to learn what the product
+                    already knew. */}
+                <button type="button" className="text-brand underline"
+                        aria-expanded={openReport === t.failureId}
+                        onClick={() => setOpenReport(openReport === t.failureId ? null : t.failureId)}>
+                  {openReport === t.failureId ? 'hide the report' : 'full report'}
+                </button>
               </li>
             ))}
           </ul>
+          {openReport && (
+            <div className="mt-4">
+              <FailureReport failureId={openReport} />
+            </div>
+          )}
         </Card>
       ) : null}
     </div>

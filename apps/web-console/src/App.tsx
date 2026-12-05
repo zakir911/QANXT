@@ -21,6 +21,7 @@ import SchedulesPage from './pages/SchedulesPage';
 import AuditPage from './pages/AuditPage';
 import SecurityPage from './pages/SecurityPage';
 import VerificationPage from './pages/VerificationPage';
+import ReportsPage from './pages/ReportsPage';
 import SettingsPage from './pages/SettingsPage';
 import TestingPage from './pages/TestingPage';
 import CoveragePage from './pages/CoveragePage';
@@ -76,6 +77,7 @@ export default function App() {
         <Route path="security" element={<SecurityPage />} />
         <Route path="audit" element={<AuditPage />} />
         <Route path="verification" element={<VerificationPage />} />
+        <Route path="reports" element={<ReportsPage />} />
         <Route path="settings" element={<SettingsPage />} />
         {/* Inside the authenticated layout so an unknown address keeps the navigation and
             the person can carry on. RequireAuth still sends a signed-out visitor to the

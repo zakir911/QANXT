@@ -72,7 +72,7 @@ export default function InsightsPage() {
   return (
     <>
       <PageHeader
-        title="AI insights"
+        title="Insights"
         description={`Ask about quality in ${project?.name ?? 'all projects'}. Answers are derived only from stored executions.`}
       />
 

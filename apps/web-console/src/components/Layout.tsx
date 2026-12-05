@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   Activity, BadgeCheck, Bot, CalendarClock, ChevronLeft, FileSearch, FlaskConical,
-  Folder, Gauge, Layers, LifeBuoy, ListChecks, Lightbulb, Menu, Play, PanelLeft,
+  FileDown, Folder, Gauge, Layers, LifeBuoy, ListChecks, Lightbulb, Menu, Play, PanelLeft,
   ScrollText, Settings as SettingsIcon, ShieldCheck, Sparkles, UserCheck, Wrench, X,
   type LucideIcon
 } from 'lucide-react';
@@ -53,7 +53,8 @@ const SECTIONS: { heading: string; items: Item[] }[] = [
       { to: '/repository', label: 'Repository', icon: ScrollText, title: 'The application model discovery built' },
       { to: '/security', label: 'Security', icon: ShieldCheck, title: 'Security scans and their findings' },
       { to: '/audit', label: 'Audit', icon: FileSearch, title: 'Who did what, and when' },
-      { to: '/verification', label: 'Verification', icon: BadgeCheck, title: "The product's own verification record" }
+      { to: '/verification', label: 'Verification', icon: BadgeCheck, title: "The product's own verification record" },
+      { to: '/reports', label: 'Reports', icon: FileDown, title: 'Everything this project will hand you as a file' }
     ]
   },
   {
@@ -141,6 +142,21 @@ function Shell() {
   const [collapsed, setCollapsed] = useCollapsed();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [filter, setFilter] = useState('');
+  const navRef = useRef<HTMLElement | null>(null);
+  const [navMore, setNavMore] = useState(false);
+  const measureNav = useCallback(() => {
+    const el = navRef.current;
+    if (!el) return;
+    setNavMore(el.scrollHeight - el.clientHeight - el.scrollTop > 1);
+  }, []);
+  useEffect(() => {
+    measureNav();
+    const el = navRef.current;
+    if (!el) return;
+    const observer = new ResizeObserver(measureNav);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [measureNav, collapsed, filter]);
   const matches = (item: Item) =>
     filter.trim() === '' || item.label.toLowerCase().includes(filter.trim().toLowerCase());
   const shownWorkflow = WORKFLOW.filter(matches);
@@ -205,20 +221,8 @@ function Shell() {
         </button>
       </div>
 
-      <nav aria-label="Main" className="flex-1 overflow-y-auto px-2 py-3">
-        {!collapsed && (
-          <div className="px-0 pb-2">
-            <input
-              type="search"
-              value={filter}
-              onChange={e => setFilter(e.target.value)}
-              placeholder="Filter"
-              aria-label="Filter the navigation"
-              className="h-8 w-full rounded border border-line bg-surface px-2 text-[13px]
-                         placeholder:text-ink-subtle focus:border-brand"
-            />
-          </div>
-        )}
+      <nav aria-label="Main" ref={navRef} onScroll={measureNav}
+           className={`flex-1 overflow-y-auto px-2 py-3 ${navMore ? 'border-b border-line' : ''}`}>
         {nothingMatches && (
           <p role="status" className="px-2 py-3 text-xs text-ink-muted">
             Nothing matches “{filter.trim()}”
@@ -317,6 +321,16 @@ function Shell() {
           <div className="min-w-0 flex-1">
             <Breadcrumbs trail={trail} className="" />
           </div>
+
+          <input
+            type="search"
+            value={filter}
+            onChange={e => setFilter(e.target.value)}
+            placeholder="Find a screen"
+            aria-label="Find a screen"
+            className="hidden h-7 w-40 shrink-0 rounded border border-line bg-surface px-2 text-xs
+                       placeholder:text-ink-subtle focus:border-brand sm:block"
+          />
 
           <label className="flex shrink-0 items-center gap-2 text-xs text-ink-muted">
             <span className="hidden sm:inline">Project</span>
