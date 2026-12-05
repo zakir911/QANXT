@@ -5,6 +5,7 @@ import { apiRequest } from '../api/client';
 import { ArtifactImage, ArtifactLink } from '../components/AuthenticatedMedia';
 import { Card, ConfidenceBar, ErrorNotice, PageHeader, Spinner, StatusBadge } from '../components/ui';
 import { formatBytes, formatDateTime, formatDuration, humanize } from '../lib/format';
+import { useSetBreadcrumbName } from '../lib/breadcrumb';
 
 interface ExecutionDetail {
   id: string; testRunId: string; testCaseId: string; reference: string; name: string;
@@ -52,6 +53,10 @@ export default function ExecutionDetailPage() {
     queryFn: () => apiRequest<ExecutionDetail>(`/api/v1/executions/${executionId}`),
     enabled: Boolean(executionId)
   });
+
+  // Above every early return: a hook that runs on some renders and not others is
+  // the one mistake React will not forgive, and this page returns early three times.
+  useSetBreadcrumbName(data && `${data.reference} · ${data.name}`);
 
   if (isLoading) return <Spinner label="Loading execution" />;
   // A record that does not exist will not start existing on a retry, so the way back to

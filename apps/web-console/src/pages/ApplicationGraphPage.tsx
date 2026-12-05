@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { apiRequest } from '../api/client';
 import { Card, ErrorNotice, PageHeader, Spinner, StatusBadge } from '../components/ui';
 import { humanize, plural } from '../lib/format';
+import { useSetBreadcrumbName } from '../lib/breadcrumb';
 
 interface GraphPage {
   id: string; route: string; title: string; normalizedUrl: string; kind: string;
@@ -55,6 +56,10 @@ export default function ApplicationGraphPage() {
       `/api/v1/applications/${applicationId}/pages/${selectedPageId}/elements`),
     enabled: Boolean(selectedPageId)
   });
+
+  // Above every early return: a hook that runs on some renders and not others is
+  // the one mistake React will not forgive, and this page returns early three times.
+  useSetBreadcrumbName('Application map');
 
   if (isLoading) return <Spinner label="Loading the application map" />;
   if (error) return <ErrorNotice error={error} onRetry={() => void refetch()} />;

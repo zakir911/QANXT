@@ -6,6 +6,7 @@ import { Permissions, useAuth } from '../lib/auth';
 import { Card, ErrorNotice, PageHeader, Spinner, StatusBadge } from '../components/ui';
 import { formatDuration, formatRelative, humanize, plural } from '../lib/format';
 import { Icon } from '../components/Icon';
+import { useSetBreadcrumbName } from '../lib/breadcrumb';
 
 interface TestCaseDetail {
   id: string; reference: string; name: string; objective: string; preconditions: string;
@@ -53,6 +54,10 @@ export default function TestCaseDetailPage() {
       apiRequest(`/api/v1/testcases/${testCaseId}`, { method: 'PATCH', body: { isEnabled } }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['testcase', testCaseId] })
   });
+
+  // Above every early return: a hook that runs on some renders and not others is
+  // the one mistake React will not forgive, and this page returns early three times.
+  useSetBreadcrumbName(data && `${data.reference} · ${data.name}`);
 
   if (isLoading) return <Spinner label="Loading test case" />;
   // A record that does not exist will not start existing on a retry, so the way back to

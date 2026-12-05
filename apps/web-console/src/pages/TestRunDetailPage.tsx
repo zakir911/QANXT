@@ -7,6 +7,7 @@ import { Card, ErrorNotice, FilterNote, Metric, PageHeader, Spinner, StatusBadge
 import { BugReportDownloads } from '../components/BugReportDownloads';
 import { formatDuration, formatPercent, formatRelative, humanize } from '../lib/format';
 import { Icon } from '../components/Icon';
+import { useSetBreadcrumbName } from '../lib/breadcrumb';
 
 interface TestRunSummary {
   id: string; name: string; status: string; browser: string; trigger: string;
@@ -95,6 +96,10 @@ export default function TestRunDetailPage() {
   useEffect(() => {
     if (!isActive) setLiveStep({});
   }, [isActive]);
+
+  // Above every early return: a hook that runs on some renders and not others is
+  // the one mistake React will not forgive, and this page returns early three times.
+  useSetBreadcrumbName(run?.name);
 
   if (isLoading) return <Spinner label="Loading run" />;
   // A record that does not exist will not start existing on a retry, so the way back to
