@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { apiRequest } from '../api/client';
-import { Card, ErrorNotice, PageHeader, Spinner, StatusBadge } from '../components/ui';
+import { Card, ErrorNotice, PageHeader, StatusBadge} from '../components/ui';
 import { humanize, plural } from '../lib/format';
 import { useSetBreadcrumbName } from '../lib/breadcrumb';
+import { SkeletonTable } from '../components/feedback';
 
 interface GraphPage {
   id: string; route: string; title: string; normalizedUrl: string; kind: string;
@@ -61,7 +62,12 @@ export default function ApplicationGraphPage() {
   // the one mistake React will not forgive, and this page returns early three times.
   useSetBreadcrumbName('Application map');
 
-  if (isLoading) return <Spinner label="Loading the application map" />;
+  if (isLoading) return (
+    <>
+      <PageHeader title="Application map" />
+      <SkeletonTable rows={5} columns={4} label="Loading the application map" />
+    </>
+  );
   if (error) return <ErrorNotice error={error} onRetry={() => void refetch()} />;
   if (!data) return null;
 

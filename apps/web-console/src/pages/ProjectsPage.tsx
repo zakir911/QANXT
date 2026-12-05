@@ -6,6 +6,7 @@ import { Permissions, useAuth } from '../lib/auth';
 import { useProject, type ProjectSummary } from '../lib/project';
 import { Card, EmptyState, ErrorNotice, PageHeader, Spinner, useDisclosedPanel } from '../components/ui';
 import { formatDateTime, humanize } from '../lib/format';
+import { SkeletonTable } from '../components/feedback';
 
 interface ProjectDetail {
   id: string; name: string; key: string; description: string;
@@ -46,7 +47,12 @@ export default function ProjectsPage() {
     });
   };
 
-  if (isLoading) return <Spinner label="Loading projects" />;
+  if (isLoading) return (
+    <>
+      <PageHeader title="Projects" description="Each project groups its applications, tests and quality rules" />
+      <SkeletonTable rows={4} columns={4} label="Loading projects" />
+    </>
+  );
 
   return (
     <>

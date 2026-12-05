@@ -3,8 +3,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '../api/client';
 import { Permissions, useAuth } from '../lib/auth';
 import { useProject } from '../lib/project';
-import { Card, ConfidenceBar, EmptyState, ErrorNotice, Metric, PageHeader, Spinner, StatusBadge } from '../components/ui';
+import { Card, ConfidenceBar, EmptyState, ErrorNotice, Metric, PageHeader, StatusBadge} from '../components/ui';
 import { formatRelative, humanize } from '../lib/format';
+import { SkeletonTable } from '../components/feedback';
 
 interface HealingProposal {
   id: string; projectId: string; testCaseId: string; testCaseName: string;
@@ -49,7 +50,12 @@ export default function HealingPage() {
     onError: setError
   });
 
-  if (isLoading) return <Spinner label="Loading healing proposals" />;
+  if (isLoading) return (
+    <>
+      <PageHeader title="Self-healing" description="Locator repairs and their review state" />
+      <SkeletonTable rows={5} columns={4} label="Loading healing proposals" />
+    </>
+  );
 
   return (
     <>

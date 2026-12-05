@@ -4,6 +4,7 @@ import { apiRequest } from '../api/client';
 import { Permissions, useAuth } from '../lib/auth';
 import { Card, ErrorNotice, Spinner } from '../components/ui';
 import { formatRelative, humanize } from '../lib/format';
+import { ConfirmDialog } from './feedback';
 
 /**
  * The people in an organization.
@@ -41,6 +42,7 @@ export default function UserManagement() {
   const canEdit = can(Permissions.userWrite);
   const [isInviting, setIsInviting] = useState(false);
   const [handover, setHandover] = useState<InvitedUser | null>(null);
+  const [pendingReset, setPendingReset] = useState<{ id: string; email: string } | null>(null);
 
   const { data: users = [], isLoading, error, refetch } = useQuery({
     queryKey: ['users'],
@@ -133,11 +135,7 @@ export default function UserManagement() {
                         <button
                           className="btn-secondary text-xs"
                           disabled={reset.isPending}
-                          onClick={() => {
-                            if (confirm(`Reset the password for ${person.email}? Every session it holds ends immediately.`)) {
-                              reset.mutate(person.id);
-                            }
-                          }}
+                          onClick={() => setPendingReset({ id: person.id, email: person.email })}
                         >
                           Reset password
                         </button>
@@ -159,6 +157,17 @@ export default function UserManagement() {
           )}
         </>
       )}
+      <ConfirmDialog
+        open={pendingReset !== null}
+        title="Reset this password?"
+        body={<>Every session <span className="font-medium text-ink">{pendingReset?.email}</span> holds ends
+              immediately, including any run they started from a signed-in session. They will need the new
+              password to sign back in.</>}
+        confirmLabel="Reset the password"
+        busy={reset.isPending}
+        onCancel={() => setPendingReset(null)}
+        onConfirm={() => { if (pendingReset) reset.mutate(pendingReset.id); setPendingReset(null); }}
+      />
     </Card>
   );
 }

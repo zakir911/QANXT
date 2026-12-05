@@ -3,11 +3,12 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { apiRequest } from '../api/client';
 import { useExecutionStream, type ExecutionEvent } from '../lib/live';
-import { Card, ErrorNotice, FilterNote, Metric, PageHeader, Spinner, StatusBadge, useMetricFilter } from '../components/ui';
+import { Card, ErrorNotice, FilterNote, Metric, PageHeader, StatusBadge, useMetricFilter} from '../components/ui';
 import { BugReportDownloads } from '../components/BugReportDownloads';
 import { formatDuration, formatPercent, formatRelative, humanize } from '../lib/format';
 import { Icon } from '../components/Icon';
 import { useSetBreadcrumbName } from '../lib/breadcrumb';
+import { SkeletonTable } from '../components/feedback';
 
 interface TestRunSummary {
   id: string; name: string; status: string; browser: string; trigger: string;
@@ -101,7 +102,12 @@ export default function TestRunDetailPage() {
   // the one mistake React will not forgive, and this page returns early three times.
   useSetBreadcrumbName(run?.name);
 
-  if (isLoading) return <Spinner label="Loading run" />;
+  if (isLoading) return (
+    <>
+      <PageHeader title="Test run" />
+      <SkeletonTable rows={6} columns={6} label="Loading run" />
+    </>
+  );
   // A record that does not exist will not start existing on a retry, so the way back to
   // the list is offered alongside it rather than leaving a dead end.
   if (error) return (

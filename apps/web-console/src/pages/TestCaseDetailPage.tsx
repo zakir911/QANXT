@@ -3,10 +3,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { apiRequest } from '../api/client';
 import { Permissions, useAuth } from '../lib/auth';
-import { Card, ErrorNotice, PageHeader, Spinner, StatusBadge } from '../components/ui';
+import { Card, ErrorNotice, PageHeader, StatusBadge} from '../components/ui';
 import { formatDuration, formatRelative, humanize, plural } from '../lib/format';
 import { Icon } from '../components/Icon';
 import { useSetBreadcrumbName } from '../lib/breadcrumb';
+import { SkeletonTable } from '../components/feedback';
 
 interface TestCaseDetail {
   id: string; reference: string; name: string; objective: string; preconditions: string;
@@ -59,7 +60,12 @@ export default function TestCaseDetailPage() {
   // the one mistake React will not forgive, and this page returns early three times.
   useSetBreadcrumbName(data && `${data.reference} · ${data.name}`);
 
-  if (isLoading) return <Spinner label="Loading test case" />;
+  if (isLoading) return (
+    <>
+      <PageHeader title="Test case" />
+      <SkeletonTable rows={4} columns={3} label="Loading test case" />
+    </>
+  );
   // A record that does not exist will not start existing on a retry, so the way back to
   // the list is offered alongside it rather than leaving a dead end.
   if (error) return (

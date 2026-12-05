@@ -4,6 +4,7 @@ import { apiRequest } from '../api/client';
 import { useAuth } from '../lib/auth';
 import { Card, ErrorNotice, Spinner } from '../components/ui';
 import { humanize } from '../lib/format';
+import { ConfirmDialog } from './feedback';
 
 /**
  * Configuring what blocks a pipeline.
@@ -51,6 +52,7 @@ export default function QualityGates({ projectId }: { projectId: string | null }
   const queryClient = useQueryClient();
   const canEdit = user?.permissions.includes('qualitygate:write') ?? false;
   const [isAdding, setIsAdding] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState<{ id: string; name: string } | null>(null);
 
   const { data: rules = [], isLoading, error, refetch } = useQuery({
     queryKey: ['quality-gates', projectId],
@@ -128,13 +130,12 @@ export default function QualityGates({ projectId }: { projectId: string | null }
                       <button
                         className="btn-secondary text-xs"
                         disabled={remove.isPending}
-                        onClick={() => {
-                          // Deleting a gate is a release decision, so it is confirmed rather
-                          // than being one stray click away.
-                          if (confirm(`Delete the rule "${rule.name}"? Runs will no longer be blocked by it.`)) {
-                            remove.mutate(rule.id);
-                          }
-                        }}
+                        // Deleting a gate is a release decision, so it is confirmed rather
+                        // than being one stray click away. window.confirm was doing that
+                        // job, but it is unstyled, blocks the thread, cannot be reached
+                        // consistently by a screen reader and can be suppressed outright by
+                        // the browser — at which point the confirmation silently is not one.
+                        onClick={() => setPendingDelete(rule)}
                       >
                         Delete
                       </button>
@@ -155,6 +156,16 @@ export default function QualityGates({ projectId }: { projectId: string | null }
           )}
         </>
       )}
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        title="Delete this quality gate?"
+        body={<>Runs will no longer be blocked by <span className="font-medium text-ink">{pendingDelete?.name}</span>. Past
+              runs keep the verdict they were given; this changes what blocks from now on.</>}
+        confirmLabel="Delete the rule"
+        busy={remove.isPending}
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={() => { if (pendingDelete) remove.mutate(pendingDelete.id); setPendingDelete(null); }}
+      />
     </Card>
   );
 }

@@ -46,7 +46,13 @@ export function CustodyTag({ label, value, hint, tone = '', onOpen, active = fal
               className="absolute left-0 top-1/2 -ml-[3px] -mt-[4px] h-2 w-2 rounded-full
                          border border-tag-edge bg-surface-sunken" />
       )}
-      <span className="block text-xs font-medium text-ink-subtle">{label}</span>
+      {/*
+        * ink-muted, not ink-subtle. The tag introduced a third surface — the tag ground at
+        * #edf2f9 — and ink-subtle was picked against white and sunken. Measured on the tag
+        * it is 4.3:1, under the 4.5 that WCAG 2.2 AA needs for 12px text; ink-muted is
+        * 4.82:1 on the same ground. A label nobody can read is not a label.
+        */}
+      <span className="block text-xs font-medium text-ink-muted">{label}</span>
       <span className={`mt-1 block text-display font-semibold tabular-nums
                         ${backed ? 'font-count' : 'text-unbacked'} ${tone}`}>{value}</span>
       {hint && <span className="mt-1 block text-xs text-ink-muted">{hint}</span>}

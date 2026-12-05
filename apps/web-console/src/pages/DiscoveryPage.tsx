@@ -2,8 +2,9 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { apiRequest } from '../api/client';
 import { useProject } from '../lib/project';
-import { Card, EmptyState, ErrorNotice, FilterNote, Metric, PageHeader, Spinner, StatusBadge, useMetricFilter } from '../components/ui';
+import { Card, EmptyState, ErrorNotice, FilterNote, Metric, PageHeader, StatusBadge, useMetricFilter} from '../components/ui';
 import { formatDateTime, formatRelative } from '../lib/format';
+import { SkeletonTable } from '../components/feedback';
 
 interface DiscoveryRunSummary {
   id: string; applicationId: string; applicationName: string; status: string;
@@ -44,7 +45,12 @@ export default function DiscoveryPage() {
       </>
     );
   }
-  if (isLoading) return <Spinner label="Loading discovery runs" />;
+  if (isLoading) return (
+    <>
+      <PageHeader title="Discovery" description="Bounded exploration of an application" />
+      <SkeletonTable rows={5} columns={5} label="Loading discovery runs" />
+    </>
+  );
   if (error) return <ErrorNotice error={error} onRetry={() => void refetch()} />;
 
   return (

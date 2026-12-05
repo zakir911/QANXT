@@ -2,8 +2,9 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { apiRequest } from '../api/client';
 import { useProject } from '../lib/project';
-import { Card, EmptyState, ErrorNotice, FilterNote, Metric, PageHeader, Spinner, StatusBadge, useMetricFilter } from '../components/ui';
+import { Card, EmptyState, ErrorNotice, FilterNote, Metric, PageHeader, StatusBadge, useMetricFilter} from '../components/ui';
 import { formatDuration, formatRelative, formatPercent } from '../lib/format';
+import { SkeletonTable } from '../components/feedback';
 
 interface TestRunSummary {
   id: string; projectId: string; name: string; status: string; trigger: string; browser: string;
@@ -39,7 +40,12 @@ export default function TestRunsPage() {
     }
   });
 
-  if (isLoading) return <Spinner label="Loading test runs" />;
+  if (isLoading) return (
+    <>
+      <PageHeader title="Test runs" description="Every execution, its evidence and its quality gate" />
+      <SkeletonTable rows={5} columns={7} label="Loading test runs" />
+    </>
+  );
   if (error) return <ErrorNotice error={error} onRetry={() => void refetch()} />;
 
   return (

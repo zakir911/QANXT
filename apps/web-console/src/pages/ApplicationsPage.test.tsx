@@ -1,5 +1,5 @@
 import { describe, expect, test, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -295,24 +295,31 @@ describe('the robots.txt setting on an application card', () => {
   });
 
   test('turning it off asks first, then saves', async () => {
-    const confirmed = vi.spyOn(window, 'confirm').mockReturnValue(true);
     listed(true);
 
     await userEvent.click(await screen.findByLabelText('Respect robots.txt'));
 
-    expect(confirmed).toHaveBeenCalledOnce();
-    expect(confirmed.mock.calls[0]?.[0]).toContain('Public Site');
+    // A real dialog, not window.confirm: that one is unstyled, blocks the thread and can be
+    // suppressed by the browser, at which point the confirmation silently is not one.
+    const dialog = await screen.findByRole('dialog', { name: /Ignore robots.txt/i });
+    expect(dialog).toHaveTextContent('Public Site');
     // Somebody needs to know it is recorded before they do it, not afterwards.
-    expect(confirmed.mock.calls[0]?.[0]).toContain('audit log');
+    expect(dialog).toHaveTextContent('audit log');
+    // Nothing is saved while the question is still on screen.
+    expect(patchBody()).toBeUndefined();
+
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Ignore robots.txt' }));
     await waitFor(() => expect(patchBody()).toEqual({ respectRobotsTxt: false }));
   });
 
   test('declining the confirmation changes nothing', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(false);
     listed(true);
 
     const checkbox = await screen.findByLabelText('Respect robots.txt') as HTMLInputElement;
     await userEvent.click(checkbox);
+
+    const dialog = await screen.findByRole('dialog', { name: /Ignore robots.txt/i });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
 
     expect(patchBody()).toBeUndefined();
     // A controlled checkbox whose handler returns early can be left visually unchecked
@@ -321,13 +328,12 @@ describe('the robots.txt setting on an application card', () => {
   });
 
   test('turning it back on needs no confirmation', async () => {
-    const confirmed = vi.spyOn(window, 'confirm').mockReturnValue(true);
     listed(false);
 
     await userEvent.click(await screen.findByLabelText('Respect robots.txt'));
 
     // Restoring the default is not a decision anybody needs talking out of.
-    expect(confirmed).not.toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).toBeNull();
     await waitFor(() => expect(patchBody()).toEqual({ respectRobotsTxt: true }));
   });
 

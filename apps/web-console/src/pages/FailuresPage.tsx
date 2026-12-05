@@ -2,8 +2,9 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { apiRequest } from '../api/client';
 import { useProject } from '../lib/project';
-import { Card, EmptyState, ErrorNotice, FilterNote, PageHeader, Spinner, StatusBadge, useMetricFilter } from '../components/ui';
+import { Card, EmptyState, ErrorNotice, FilterNote, PageHeader, StatusBadge, useMetricFilter} from '../components/ui';
 import { formatPercent, formatRelative } from '../lib/format';
+import { SkeletonTable } from '../components/feedback';
 
 interface DashboardView {
   summary: { failed: number; newFailures: number; failureRatePercent: number };
@@ -32,7 +33,12 @@ export default function FailuresPage() {
       `/api/v1/dashboard?windowDays=30&projectId=${projectId}`)
   });
 
-  if (isLoading) return <Spinner label="Loading failures" />;
+  if (isLoading) return (
+    <>
+      <PageHeader title="Failures" description="What kind of problem each failure actually is" />
+      <SkeletonTable rows={6} columns={5} label="Loading failures" />
+    </>
+  );
   if (error) return <ErrorNotice error={error} onRetry={() => void refetch()} />;
   if (!data) return null;
 

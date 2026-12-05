@@ -6,6 +6,7 @@ import { Permissions, useAuth } from '../lib/auth';
 import { useProject } from '../lib/project';
 import { Card, EmptyState, ErrorNotice, Metric, PageHeader, Spinner, StatusBadge, useDisclosedPanel, useMetricFilter } from '../components/ui';
 import { formatRelative, humanize } from '../lib/format';
+import { ConfirmDialog, SkeletonTable } from '../components/feedback';
 
 interface ApplicationSummary {
   id: string; projectId: string; name: string; baseUrl: string; description: string;
@@ -58,6 +59,8 @@ export default function ApplicationsPage() {
   // console offered one toggle. Somebody who registered an application before knowing its
   // login had to delete it and start again.
   const [editingId, setEditingId] = useState<string | null>(null);
+  /** The application whose robots.txt respect is about to be switched off. */
+  const [pendingRobots, setPendingRobots] = useState<{ id: string; name: string } | null>(null);
   const queryClient = useQueryClient();
   const [adding, setAdding] = useState(false);
   // Told about both states: the panel is the same element whether it is adding or editing,
@@ -207,7 +210,12 @@ export default function ApplicationsPage() {
     );
   }
 
-  if (isLoading) return <Spinner label="Loading applications" />;
+  if (isLoading) return (
+    <>
+      <PageHeader title="Applications" description="The applications under test in this project" />
+      <SkeletonTable rows={5} columns={4} label="Loading applications" />
+    </>
+  );
 
   return (
     <>
@@ -541,10 +549,10 @@ export default function ApplicationsPage() {
                         // Only the off direction is confirmed. Turning it back on restores
                         // the default and needs no ceremony; turning it off from a list card
                         // is a decision about somebody else's site and is too easy to click.
-                        if (!respectRobotsTxt && !confirm(
-                          `Ignore robots.txt when exploring ${application.name}? `
-                          + 'Discovery will open paths the site asked crawlers to leave alone. '
-                          + 'This is recorded in the audit log.')) return;
+                        if (!respectRobotsTxt) {
+                          setPendingRobots({ id: application.id, name: application.name });
+                          return;
+                        }
                         setRobots.mutate({ applicationId: application.id, respectRobotsTxt });
                       }}
                     />
@@ -557,6 +565,20 @@ export default function ApplicationsPage() {
         </div>
         </>
       )}
+      <ConfirmDialog
+        open={pendingRobots !== null}
+        title="Ignore robots.txt on this application?"
+        body={<>Discovery will open paths <span className="font-medium text-ink">{pendingRobots?.name}</span> asked
+              crawlers to leave alone. This is a decision about somebody else's site, it is recorded in the audit
+              log, and it stays off until you turn it back on.</>}
+        confirmLabel="Ignore robots.txt"
+        busy={setRobots.isPending}
+        onCancel={() => setPendingRobots(null)}
+        onConfirm={() => {
+          if (pendingRobots) setRobots.mutate({ applicationId: pendingRobots.id, respectRobotsTxt: false });
+          setPendingRobots(null);
+        }}
+      />
     </>
   );
 }
