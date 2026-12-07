@@ -68,7 +68,24 @@ export function createLabApp({ name, faults, staticDir, spaFallback = false, ver
   }));
 
   async function handle(req, res) {
-    const url = new URL(req.url, `http://${req.headers.host ?? 'localhost'}`);
+    // A request line a URL cannot be built from answers 400 rather than killing the process.
+    //
+    // `GET //` is enough: `new URL('//', 'http://host')` reads the `//` as a protocol-relative
+    // address with an empty host and throws ERR_INVALID_URL, outside any try/catch, taking the
+    // server with it. Found by a run against the banking target — a crawler probed `//`, the
+    // application died, and the 652 executions that followed reported 591 blocked and 47
+    // ERR_CONNECTION_REFUSED. The product read that correctly (0 passed, every failure
+    // classified as unreachable rather than as a defect) and the run was still worthless.
+    //
+    // Every lab shares this file, so every lab had it.
+    let url;
+    try {
+      url = new URL(req.url, `http://${req.headers.host ?? 'localhost'}`);
+    } catch {
+      res.writeHead(400, { 'content-type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ error: 'bad_request_target', target: String(req.url) }));
+      return;
+    }
     const ctx = buildContext(req, res, url);
 
     try {
