@@ -4635,3 +4635,99 @@ Registry detection 9 of 11 → **10 of 11**, all ten security defects found. 9 t
 mutations, all caught. One of the nine failures along the way was my own fixture rather than
 the check: `/api/grades/override` also ends with `/grades/override`, so the write was matching
 the screen's branch and the check looked wrong while behaving correctly.
+
+## 113. The sign-out check had nowhere to look, and refused to establish a sign-out that declares itself
+
+`SECD-008`, `SECM-008` and `SECR-001` failed together on the run of 2026-12-07, and all three
+were one cause. The detection check reported:
+
+> inconclusive: None of the 1 address tried answered differently with and without a session,
+> so none of them can show whether a token still works.
+
+Measured directly against the authentication lab. `/` answers **200 and 560 bytes signed in or
+out** — a static page carrying the sign-in form — so it cannot witness anything. `/api/session`
+answers 200 with a session and 401 without; `/api/profile` the same. The check was handed
+neither: its caller in the worker passes `probeCandidates: context.authenticatedAddresses`,
+and the measurement passed none, so the candidate list was `['/']` and nothing else.
+
+That is the third time a check has been measured on a path the product never takes — the
+lockout probe's missing password (defect 101), the sign-out witness read from a 302's empty
+body — and this time it hid two separate gaps behind each other.
+
+**The first gap: the witness.** The address a session-sensitivity comparison can be drawn
+against came only from what discovery handed over. An application whose mapped pages all
+render the same to anyone, or a scan that mapped none, had nowhere to look and reported "not
+testable" where one request settles it. Conventional addresses are now *tried* — and only
+tried. Each is still fetched twice and kept solely because it answered differently, so a
+convention the application does not serve is discarded rather than believed. The comment this
+replaces was right that `GET /api/session` returning 200 must not be *assumed* to mean a
+working session; with the comparison in place, convention picks what to look at and the
+observation decides what it means.
+
+**The second gap, behind it: the sign-out.** Once a witness was found the check still stood
+down, because the lab's own sign-out is `DELETE /api/session` and nothing draws it on any page.
+`findSignOut` correctly returned null, and the check refused to guess — for a sound reason,
+stated in its own comment: a request to an address that is not the sign-out leaves the token
+working, and *"the token still works"* then means *"nothing tried to end it"*, which reported
+as the flaw is a false positive against an application that invalidates correctly.
+
+What makes it answerable is that **a sign-out, unlike a read, declares itself**. An application
+that ends a cookie session clears that cookie in its response. A response clearing the very
+cookie the identity authenticates with is the application saying the session is over, and a
+candidate is accepted on that evidence and on nothing else. On a bearer identity there is no
+such declaration, so the candidates are not sent at all rather than sent and guessed at.
+
+**And the two needs wanted different pages.** The crispest witness is a JSON endpoint answering
+200 against 401; the sign-out control is only ever drawn on HTML. Reading the control off the
+witness alone — which is what defect-fix 06c3a919 correctly introduced for an application whose
+root redirects — loses it the moment an endpoint wins the comparison. The first HTML a
+signed-in request returns is now kept regardless of which address becomes the witness.
+
+**Measured.** Vulnerable: one `SessionNotInvalidatedOnLogout` finding, three exchanges, against
+`DELETE /api/session`, CWE-613, OWASP A07:2021, severity High reproducible from its stored
+factors at 15 — every field the ground truth names. Corrected: no finding, and the reason is a
+comparison rather than a threshold — *"the token stopped working: /api/session answered 200||1
+with the session and 401||0 after sign-out"*. Lab detection **33 of 34 → 34 of 34**, 0 false
+positives.
+
+Six tests, six mutations, all caught. The two that matter are the negative ones: a candidate
+answering 200 without clearing the cookie is **not** accepted as the sign-out, and clearing
+*some other* cookie is not clearing the session. Without those two the fix would be the false
+positive its predecessor refused to risk.
+
+## 114. Six golden checks found decisions by matching prose, and a wording change read as six product failures
+
+`AQI-043`, `AQI-060`, `AQI-061`, `AQI-062`, `AQI-069` and `AQI-070` failed on the same run,
+reporting things like *"no selection decision"*, *"reasons: none"* and *"the run observed no
+error responses at all"* about a pass that had recorded every one of them.
+
+Each located a decision by matching its summary sentence, and those sentences carried a literal
+`(s)`:
+
+```js
+const selection = find(/Selected \d+ of \d+ existing test\(s\) to re-run|Nothing to re-run/);
+const dynamic   = find(/Observed \d+ distinct error response\(s\)/);
+```
+
+Defect 69 replaced the product's `(s)` strings with counts that agree with their nouns, so the
+pass now records `Selected 0 of 7 existing tests to re-run`. Nothing matched again. The checks
+found `null`, and three of them are `critical`, so a change to how the product spells a plural
+was published as six failures of the agent.
+
+This is the measurement failing, not the product, and it is the fourth time on this file's
+record that a `verify-product` failure has been one — which is why it is numbered with the
+product's own defects rather than written off.
+
+**An evidence name is an identifier; a summary is prose for a person.** The product emits
+`notSelected`, `actedOn`, `existingCompared`, `accountedFor` and
+`journeyPromotionLimitation` as *keys*. A check that locates a decision by the evidence it
+carries is asking about the decision; one that matches its sentence is asking about its
+phrasing. All six now locate by key, and so do four more that were latent: the duplication,
+correlation and journey-promotion locators were matching only their "nothing happened"
+alternative, so their positive branch had been silently unmatchable since defect 69 and would
+have failed the first time the lab gave them something to find.
+
+Where a sentence *is* the claim it is still asserted as one. `AQI-043` says the coverage
+denominator must be named, so it reads `measuredAgainst` and requires a count of pages and a
+count of endpoints — but `\d+ pages?` rather than `page(s)`, because either number may be 1 and
+the assertion is on the count being there, not on how the noun is spelled.

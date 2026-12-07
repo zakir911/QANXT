@@ -186,3 +186,169 @@ test('the sign-out control is read from the markup, in either shape', () => {
   // Not a sign-out: the word has to be there.
   assert.equal(readSignOut('<a href="/sign-in">Sign in</a>', page), null);
 });
+
+/**
+ * Four more, for the half of this check that had nowhere to look.
+ *
+ * Measured on the authentication lab, whose sign-out is `DELETE /api/session` and whose only
+ * HTML page is the sign-in form. The witness walk was handed one address, `/`, which that lab
+ * serves identically to anyone — 200 and 560 bytes signed in or out — so the check reported
+ * "none of the 1 address tried answered differently" and stood down. Then, once a witness was
+ * found, there was still no sign-out: nothing draws that application's own, and guessing one
+ * was refused on the grounds that a request to the wrong address leaves the token working,
+ * which would be reported as the flaw.
+ *
+ * Both halves are now answered by observation rather than by convention or by giving up. A
+ * witness is kept only if it answers differently; a sign-out candidate is kept only if the
+ * application answers it by clearing the cookie the identity authenticates with. The tests
+ * below hold each of those, in both directions.
+ */
+
+/** An API: sign-out is DELETE on the session, and nothing draws it anywhere. */
+function api({ clearsOnSignOut, invalidates }) {
+  let ended = false;
+  return options => {
+    const path = new URL(options.url).pathname;
+
+    if (path === '/api/session' && options.method === 'DELETE') {
+      ended = true;
+      return clearsOnSignOut
+        ? { status: 204, responseHeaders: { 'set-cookie': 'sid=; Path=/; Max-Age=0' }, responseText: '' }
+        : { status: 200, responseText: '{"ok":true}' };
+    }
+    if (path === '/api/session') {
+      const live = signedIn(options) && !(invalidates && ended);
+      return live
+        ? { status: 200, responseText: '{"user":{"id":"u"}}' }
+        : { status: 401, responseText: '{"error":"unauthenticated"}' };
+    }
+    if (path === '/') return { status: 200, responseText: '<h1>API</h1><form action="/api/session"></form>' };
+    return { status: 404, responseText: '' };
+  };
+}
+
+test('a sign-out nothing draws is established by the cookie it clears', async () => {
+  const { scanner, sent } = scannerThat(api({ clearsOnSignOut: true, invalidates: false }));
+  const result = await checkSessionInvalidation(scanner, {
+    baseUrl: 'http://host', credentials: { username: 'u', password: 'p' }
+  });
+
+  assert.equal(result.findings.length, 1, 'the surviving token is reported');
+  assert.equal(result.findings[0].cwe, 'CWE-613');
+  assert.match(result.findings[0].endpoint, /\/api\/session$/);
+  assert.equal(result.findings[0].httpMethod, 'DELETE');
+
+  const probe = sent.find(o => o.method === 'DELETE' && o.url.endsWith('/api/session'));
+  assert.ok(probe, 'the candidate was asked');
+});
+
+test('a candidate that does not clear the cookie is not accepted as the sign-out', async () => {
+  // The danger the old comment named, and the reason a guess was refused outright: a request
+  // to an address that is not the sign-out leaves the token working, and "the token still
+  // works" then means "nothing tried to end it". Reported as the flaw, that is a false
+  // positive against an application that invalidates correctly. So an answer that does not
+  // clear the cookie is not a sign-out, and the check says it had none.
+  const { scanner } = scannerThat(api({ clearsOnSignOut: false, invalidates: false }));
+  const result = await checkSessionInvalidation(scanner, {
+    baseUrl: 'http://host', credentials: { username: 'u', password: 'p' }
+  });
+
+  assert.equal(result.findings.length, 0, 'nothing is reported on an unestablished sign-out');
+  assert.equal(result.inconclusive, true);
+  assert.match(result.reason, /none of the conventional addresses answered by clearing the sid cookie/);
+});
+
+test('an API that does invalidate its session passes', async () => {
+  const { scanner } = scannerThat(api({ clearsOnSignOut: true, invalidates: true }));
+  const result = await checkSessionInvalidation(scanner, {
+    baseUrl: 'http://host', credentials: { username: 'u', password: 'p' }
+  });
+
+  assert.equal(result.findings.length, 0);
+  assert.equal(result.ok, true);
+  assert.match(result.detail, /stopped working/);
+});
+
+test('a bearer identity is not probed, because nothing could establish a sign-out', async () => {
+  // A token carries no cookie, so no response can declare the session over. There is nothing
+  // to establish, so the candidates are not sent at all rather than sent and guessed at.
+  const { scanner, sent } = scannerThat(options => {
+    const path = new URL(options.url).pathname;
+    if (path === '/api/session') {
+      return String(options.headers?.authorization ?? '') !== ''
+        ? { status: 200, responseText: '{"user":{"id":"u"}}' }
+        : { status: 401, responseText: '{}' };
+    }
+    return { status: 404, responseText: '' };
+  });
+  scanner.signIn = async () => ({ cookie: null, headers: { authorization: 'Bearer abc' } });
+
+  const result = await checkSessionInvalidation(scanner, {
+    baseUrl: 'http://host', credentials: { username: 'u', password: 'p' }
+  });
+
+  assert.equal(result.inconclusive, true);
+  assert.match(result.reason, /authenticates with a token rather than a cookie/);
+  assert.equal(sent.some(o => o.method === 'DELETE' || o.method === 'POST'), false,
+    'no state-changing request was sent on a guess');
+});
+
+test('the sign-out control is read from HTML even when a JSON endpoint is the witness', async () => {
+  // Two needs, two pages. The crispest witness is the endpoint answering 200 against 401; the
+  // sign-out control is only ever drawn on HTML. Reading the control off the witness alone
+  // loses it the moment the endpoint wins the comparison.
+  const { scanner, sent } = scannerThat(options => {
+    const path = new URL(options.url).pathname;
+    if (path === '/sign-out') return { status: 302, responseHeaders: { location: '/' } };
+    if (path === '/home') {
+      return signedIn(options)
+        ? { status: 200, responseText: '<nav><a href="/sign-out">Sign out</a></nav>' + 'q'.repeat(400) }
+        : { status: 200, responseText: '<nav><a href="/sign-out">Sign out</a></nav>' + 'q'.repeat(400) };
+    }
+    if (path === '/api/session') {
+      return signedIn(options)
+        ? { status: 200, responseText: '{"user":{"id":"u"}}' }
+        : { status: 401, responseText: '{}' };
+    }
+    return { status: 404, responseText: '' };
+  });
+
+  const result = await checkSessionInvalidation(scanner, {
+    baseUrl: 'http://host', probeCandidates: ['/home'],
+    credentials: { username: 'u', password: 'p' }
+  });
+
+  // /home is HTML and answers the same either way, so it is not the witness; /api/session is.
+  // The control still comes from /home, and it is the one used.
+  assert.equal(result.findings.length, 1, 'the surviving session is reported');
+  assert.match(result.findings[0].endpoint, /\/sign-out$/);
+  const signOut = sent.find(o => o.url.endsWith('/sign-out'));
+  assert.ok(signOut, 'the control drawn on the HTML page was used');
+  assert.equal(sent.some(o => o.method === 'DELETE'), false,
+    'a drawn control is used in preference to asking the candidates');
+});
+
+test('clearing some other cookie is not clearing the session', async () => {
+  // The evidence is specifically that *this* identity's cookie was ended. An endpoint that
+  // drops a banner-dismissal cookie has declared nothing about the session.
+  const { scanner } = scannerThat(options => {
+    const path = new URL(options.url).pathname;
+    if (path === '/api/session' && options.method === 'DELETE') {
+      return { status: 200, responseHeaders: { 'set-cookie': 'banner=; Max-Age=0' }, responseText: '' };
+    }
+    if (path === '/api/session') {
+      return signedIn(options)
+        ? { status: 200, responseText: '{"user":{"id":"u"}}' }
+        : { status: 401, responseText: '{}' };
+    }
+    return { status: 404, responseText: '' };
+  });
+
+  const result = await checkSessionInvalidation(scanner, {
+    baseUrl: 'http://host', credentials: { username: 'u', password: 'p' }
+  });
+
+  assert.equal(result.findings.length, 0);
+  assert.equal(result.inconclusive, true);
+  assert.match(result.reason, /clearing the sid cookie/);
+});

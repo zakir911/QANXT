@@ -23,6 +23,7 @@
  * identities are synthetic, and the scope guard refuses anything else — which SECG proves
  * rather than asserts.
  */
+import { readFile } from 'node:fs/promises';
 import { ROOT, golden, suite, notVerified } from '../harness.mjs';
 import { SecurityScanner } from '../../../packages/security-engine/src/engine.mjs';
 import {
@@ -670,13 +671,119 @@ export default async function run() {
    + 'check lives in the worker, and its detection and precision against this same lab are '
    + 'SECW-013 and SECW-014.');
 
-  notVerified({
+  // SECN-003 abstained for two reasons and only one of them has held up. The lab's flaws were
+  // each written alongside the check that finds them, so a rate measured here describes the lab
+  // — that is still exactly true, and SECR-001 says so. What stopped being true is that the
+  // question had no answer anywhere: `test-lab/registry-records` was specified the other way
+  // round, its eleven defects chosen from the OWASP Top 10 and written into `target.json`
+  // before a line of the application, and the pipeline has been run against it.
+  //
+  // So this reads that measurement rather than abstaining — and audits it rather than quoting
+  // it. Two things earned that distinction. The join that scores detections was wrong in three
+  // separate ways, two of them inflating the rate (defects 104 and 105); and a run once
+  // reported a credit for a finding that did not exist. The headline is therefore recomputed
+  // here from the per-defect verdicts, every claimed detection is required to carry the
+  // evidence behind it, and the verdict list is required to cover exactly the defects the
+  // target declares — a record scoring ten of its own choosing is not a rate.
+  //
+  // What this check does NOT establish, and says so in its own detail: it did not re-measure.
+  // The record is a past run against a target on a port this suite does not start. And the
+  // target is not blind — `test-lab/registry-records/METHOD.md` states what reading these
+  // checks beforehand does and does not leave intact.
+  await golden({
     id: 'SECN-003',
-    objective: 'Detection rate against an application QA NXT has not seen',
-    expected: 'A measured rate that generalises',
-    severity: 'critical'
-  }, 'Not measured, and not measurable here. Every flaw in the lab was written alongside the check that '
-   + 'finds it. The rate in SECR-001 describes this lab and nothing else.');
+    objective: 'Detection rate against an application whose defects were specified before it was built',
+    preconditions: [
+      'test-lab/registry-records declares its planted defects in target.json',
+      'the pipeline has been run against it and recorded a verdict per defect'
+    ],
+    input: 'The recorded run result, audited against the target\'s own declared defect list',
+    expected: 'A verdict for every declared defect, every claimed detection carrying the evidence '
+      + 'behind it, and a rate recomputed from those verdicts rather than read from a headline',
+    evidence: ['registry-detection.json'],
+    severity: 'critical',
+    run: async () => {
+      const read = async (name) => {
+        try {
+          const text = await readFile(new URL(`../../../test-lab/registry-records/${name}`, import.meta.url), 'utf8');
+          return JSON.parse(text);
+        } catch {
+          return null;
+        }
+      };
+      const target = await read('target.json');
+      const result = await read('run-result.json');
+
+      if (target === null || result === null) {
+        return {
+          pass: false,
+          detail: 'no recorded measurement against test-lab/registry-records '
+            + `(target.json ${target === null ? 'missing' : 'present'}, `
+            + `run-result.json ${result === null ? 'missing' : 'present'})`,
+          evidence: { 'registry-detection.json': { target: target !== null, result: result !== null } }
+        };
+      }
+
+      const declared = (target.defects ?? []).map(d => d.id);
+      const verdicts = result.detection?.verdicts ?? [];
+      const scored = verdicts.map(v => v.id);
+
+      // Exactly the declared set, in neither direction. A verdict for a defect the target does
+      // not declare is a rate over a list the run chose; a declared defect with no verdict is
+      // one the rate silently left out.
+      const unscored = declared.filter(id => !scored.includes(id));
+      const invented = scored.filter(id => !declared.includes(id));
+
+      // Every credit re-checked against the finding behind it. This is the rule the join's
+      // three faults earned: a detection with no route and no message is not a detection.
+      const credited = verdicts.filter(v => v.detected === true);
+      const unevidenced = credited.filter(v => {
+        const e = v.evidence;
+        return !e || typeof e.route !== 'string' || e.route === ''
+          || typeof e.message !== 'string' || e.message === '';
+      }).map(v => v.id);
+
+      const rate = credited.length - unevidenced.length;
+      const missed = verdicts.filter(v => v.detected !== true).map(v => v.id);
+
+      const sound = unscored.length === 0 && invented.length === 0 && unevidenced.length === 0;
+
+      return {
+        pass: sound,
+        detail: sound
+          ? `${rate}/${declared.length} detected on evidence, recorded ${result.ranAt ?? 'at an unstated time'}; `
+            + `missed ${missed.join(', ') || 'none'}. This run audited that record, it did not re-measure, `
+            + 'and the target is not blind: its defects were chosen from a taxonomy by someone who '
+            + 'had read these checks'
+          : `the record cannot be read as a rate: ${unscored.length} declared defect(s) unscored `
+            + `[${unscored.join(', ')}], ${invented.length} verdict(s) not declared `
+            + `[${invented.join(', ')}], ${unevidenced.length} detection(s) credited with no evidence `
+            + `[${unevidenced.join(', ')}]`,
+        metrics: {
+          declared: declared.length, scored: verdicts.length,
+          detectedOnEvidence: rate, creditedWithoutEvidence: unevidenced.length
+        },
+        evidence: {
+          'registry-detection.json': {
+            note: 'Audited from test-lab/registry-records/run-result.json on this run, not re-measured. '
+              + 'The target\'s defects were written into target.json before the application, which is '
+              + 'what distinguishes this from SECR-001 — but it is not a blind test, and METHOD.md in '
+              + 'that directory states why.',
+            target: result.name ?? target.name ?? 'registry-records',
+            ranAt: result.ranAt ?? null,
+            declared: declared.length,
+            detectedOnEvidence: rate,
+            missed,
+            creditedWithoutEvidence: unevidenced,
+            verdicts: verdicts.map(v => ({
+              id: v.id, class: v.class, detected: v.detected === true,
+              route: v.evidence?.route ?? null, message: v.evidence?.message ?? null
+            }))
+          }
+        }
+      };
+    }
+  }, context);
 
   for (const lab of Object.values(LABS)) {
     await restoreFaults(lab);

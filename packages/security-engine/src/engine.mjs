@@ -48,6 +48,56 @@ const SIGN_IN_JSON_ENDPOINTS = [
   '/api/login', '/api/token', '/auth/token', '/oauth/token'
 ];
 
+/**
+ * Addresses worth *asking* whether they tell a signed-in reader from an anonymous one.
+ *
+ * Not addresses that are assumed to. Every caller fetches each one twice, with the session
+ * and without, and keeps only an address that answers differently — so a 404, a redirect to
+ * the same place either way, or a page that renders for anyone is discarded instead of
+ * believed. That is what makes a convention safe to try here: the convention picks what to
+ * look at, the observation decides what it means.
+ *
+ * The distinction matters because the opposite of this list was a real defect. The sign-out
+ * check used to *assume* `GET /api/session` returning 200 meant a working session; on an
+ * application without that address it reported "The session did not authenticate even before
+ * sign-out (404)", which reads as a broken application and meant a guessed address. The fix
+ * was to establish the witness, not to stop looking — and with the witness established,
+ * having nowhere to look is its own failure: a scan whose mapped pages are all public-looking
+ * reported "not testable" where one request settles it.
+ *
+ * Read-only addresses only. A sign-out path here would end the session before the check that
+ * needs it could measure anything.
+ */
+/**
+ * Addresses and methods worth *asking* whether they are an application's sign-out.
+ *
+ * Only ever asked. The caller accepts one solely because the response cleared the cookie the
+ * identity authenticates with, which is the application declaring the session over; a
+ * candidate that answers anything else is discarded. That is what separates this from the
+ * guess it replaced: `DELETE /api/session` used to be sent unconditionally, so on an
+ * application whose sign-out is `GET /sign-out` nothing had tried to end the session and the
+ * token still working was reported as the flaw.
+ *
+ * The method matters as much as the path. A sign-out is a state change, and an application
+ * that offers one as a link offers it as a GET, which is itself poor practice and still has
+ * to be followed to answer this question.
+ */
+export const SIGN_OUT_PATHS = [
+  { path: '/api/session', method: 'DELETE' },
+  { path: '/api/auth/logout', method: 'POST' },
+  { path: '/api/logout', method: 'POST' },
+  { path: '/logout', method: 'POST' },
+  { path: '/sign-out', method: 'POST' },
+  { path: '/logout', method: 'GET' },
+  { path: '/sign-out', method: 'GET' },
+  { path: '/auth/logout', method: 'GET' }
+];
+
+export const SESSION_WITNESS_PATHS = [
+  '/api/session', '/api/me', '/api/profile', '/api/user', '/api/account',
+  '/account', '/profile', '/dashboard', '/home'
+];
+
 export class SecurityScanner {
   /**
    * @param {object} options

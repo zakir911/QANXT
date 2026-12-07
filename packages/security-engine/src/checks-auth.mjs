@@ -20,8 +20,17 @@ import { SECURITY_RISK } from './scope-guard.mjs';
 import { SeverityFactors, confidenceFrom } from './severity.mjs';
 import { authHeaders, isSignedIn } from './credentials.mjs';
 import { at } from './target-url.mjs';
-import { dedupe, readSignOut } from './engine.mjs';
+import {
+  dedupe, readSignOut, setCookieStringsFrom, SESSION_WITNESS_PATHS, SIGN_OUT_PATHS
+} from './engine.mjs';
 import { plural } from './plural.mjs';
+
+/**
+ * How many addresses the sign-out check will ask about before giving up on finding one that
+ * can tell a signed-in reader from an anonymous one. Two requests each, and the walk stops
+ * at the first witness, so this is the worst case for an application that has none.
+ */
+const MAX_WITNESS_CANDIDATES = 14;
 
 /** A username that cannot exist, used to draw the comparison for enumeration. */
 const ABSENT_USER = 'qanxt-nonexistent-user-6f2a9c';
@@ -254,6 +263,66 @@ export async function checkAccountLockout(scanner, { baseUrl, path = '/api/sessi
   };
 }
 
+/** The cookie name an identity authenticates with, or null when it uses a token. */
+function cookieNameOf(identity) {
+  const cookie = identity?.cookie;
+  if (typeof cookie !== 'string' || !cookie.includes('=')) return null;
+  const name = cookie.split('=')[0].trim();
+  return name === '' ? null : name;
+}
+
+/**
+ * True when a response clears the named cookie: an empty value, or an expiry already past.
+ * This is the application declaring that the session it issued is over.
+ */
+function clearsCookie(response, name) {
+  for (const line of setCookieStringsFrom(response)) {
+    const [pair, ...attributes] = String(line).split(';');
+    const [cookieName, ...rest] = pair.split('=');
+    if (cookieName.trim() !== name) continue;
+
+    const value = rest.join('=').trim();
+    if (value === '' || value === '""') return true;
+
+    for (const attribute of attributes) {
+      const [key, ...v] = attribute.split('=');
+      const setting = key.trim().toLowerCase();
+      const given = v.join('=').trim();
+      if (setting === 'max-age' && Number(given) <= 0) return true;
+      if (setting === 'expires') {
+        const when = Date.parse(given);
+        if (Number.isFinite(when) && when <= Date.now()) return true;
+      }
+    }
+  }
+  return false;
+}
+
+/**
+ * Asks the conventional sign-out addresses and keeps the one the application answers by
+ * clearing this identity's cookie. Returns null when none does, which is reported as having
+ * no sign-out rather than as a session that survived one.
+ */
+async function establishSignOut(scanner, baseUrl, signedIn, credentials, testId) {
+  const name = cookieNameOf(signedIn);
+  if (name === null) return null;
+
+  for (const { path, method } of SIGN_OUT_PATHS) {
+    const url = at(baseUrl, `${path}`);
+    const answered = await scanner.request({
+      url, method, risk: SECURITY_RISK.STATE_CHANGING,
+      testId: `${testId}:signout-probe`, headers: authHeaders(signedIn), as: credentials.username,
+      note: `asking whether ${method} ${path} is this application's sign-out, which it is only `
+        + `if it answers by clearing the ${name} cookie`
+    });
+    // A refusal from the scope guard stops the search rather than skipping past it: the rest
+    // of the list is the same class of request and would be refused the same way.
+    if (!answered.allowed) return null;
+    if (clearsCookie(answered, name)) return { url, method };
+  }
+  return null;
+}
+
 /** A session token that still authenticates after the user signed out. */
 export async function checkSessionInvalidation(scanner, {
   baseUrl, signOutPath = null, probePath = null, probeCandidates = [], credentials,
@@ -286,12 +355,32 @@ export async function checkSessionInvalidation(scanner, {
     typeof result.responseText === 'string' ? Math.round(result.responseText.length / 64) : -1
   ].join('|');
 
+  // The addresses the scan mapped come first: they are this application's own, and one of
+  // them answering differently is the strongest witness there is. Conventional addresses
+  // follow, because a scan that mapped no authenticated page — or mapped only pages that
+  // render the same to anyone — otherwise has nowhere to look and reports "not testable"
+  // where one request settles it. They are only ever *tried*: the loop below keeps an
+  // address solely because it was observed to answer differently, so a convention this
+  // application does not serve is discarded rather than believed. `/` last, since a root
+  // that varies by session is as good a witness as any and many applications' does.
+  //
+  // Bounded: each candidate costs two requests, and the list is walked only until one
+  // witness is found, so the cap is what an application with no session-sensitive address
+  // at all will spend before reporting that.
   const candidates = dedupe([
     ...(probePath ? [probePath] : []),
     ...probeCandidates,
+    ...SESSION_WITNESS_PATHS,
     '/'
-  ]);
+  ]).slice(0, MAX_WITNESS_CANDIDATES);
 
+  // The witness and the sign-out control are two different needs and they do not want the
+  // same page. The crispest witness is usually a JSON endpoint answering 200 against 401;
+  // the sign-out control is only ever drawn on HTML. Reading the control off the witness
+  // alone therefore loses it the moment a JSON endpoint wins the comparison — so the first
+  // HTML a signed-in request returns is kept here regardless of which address becomes the
+  // witness.
+  let signedInHtml = null;
   let witness = null;
   for (const candidate of candidates) {
     const url = candidate.startsWith('http') ? candidate : at(baseUrl, `${candidate}`);
@@ -302,6 +391,11 @@ export async function checkSessionInvalidation(scanner, {
       note: 'the session working, before sign-out'
     });
     if (!withSession.allowed) return { skipped: true, decision: withSession.decision, findings: [] };
+
+    if (signedInHtml === null && typeof withSession.responseText === 'string'
+        && /<\/?(html|body|nav|a\s)/i.test(withSession.responseText)) {
+      signedInHtml = { body: withSession.responseText, url };
+    }
 
     const withoutSession = await scanner.request({
       url, risk: SECURITY_RISK.PASSIVE, testId: `${testId}:anonymous`,
@@ -343,17 +437,41 @@ export async function checkSessionInvalidation(scanner, {
   // The witness page first: it is already fetched, already proven to render signed in, and
   // the sign-out control is drawn on it. Only when it carries none is the application asked
   // again elsewhere.
-  const signOut = signOutPath !== null
+  const drawn = signOutPath !== null
     ? { url: signOutPath.startsWith('http') ? signOutPath : at(baseUrl, `${signOutPath}`), method: 'DELETE' }
     : (witness.signedInBody !== null ? readSignOut(witness.signedInBody, witness.url) : null)
+      ?? (signedInHtml !== null ? readSignOut(signedInHtml.body, signedInHtml.url) : null)
       ?? await scanner.findSignOut(baseUrl, signedIn);
+
+  // An application whose sign-out is not drawn anywhere — an API, or a single-page
+  // application that calls it from script — is asked rather than given up on, and the answer
+  // is established rather than assumed.
+  //
+  // The warning this replaces was right about guessing: a request to an address that is not
+  // the sign-out leaves the token working, and "the token still works" then means "nothing
+  // tried to end it", which would be reported as the flaw. What makes it answerable is that
+  // a sign-out, unlike a read, declares itself. An application that ends a cookie session
+  // clears that cookie in its response, and a response clearing the very cookie this
+  // identity authenticates with is the application saying it ended the session. So a
+  // candidate is accepted on that evidence and on nothing else: no cleared cookie, no
+  // sign-out, and the check reports that it had none.
+  //
+  // Only for a cookie identity. A bearer token carries no such declaration, so there is
+  // nothing to establish and the candidates are not sent at all.
+  const signOut = drawn ?? await establishSignOut(scanner, baseUrl, signedIn, credentials, testId);
 
   if (signOut === null) {
     return {
       skipped: false, findings: [], inconclusive: true,
-      reason: 'No sign-out control was found on a signed-in page, so there is nothing to sign '
-        + 'out through. Probing a conventional address instead would report on whatever happens '
-        + 'to be there, which is not this question.'
+      reason: cookieNameOf(signedIn) === null
+        ? 'No sign-out control was found on a signed-in page, and this identity authenticates '
+          + 'with a token rather than a cookie, so a conventional address could not be '
+          + 'established as the sign-out either. Probing one anyway would report on whatever '
+          + 'happens to be there, which is not this question.'
+        : 'No sign-out control was found on a signed-in page, and none of the conventional '
+          + `addresses answered by clearing the ${cookieNameOf(signedIn)} cookie, so none of `
+          + 'them could be established as this application\'s sign-out. Probing further would '
+          + 'report on whatever happens to be there, which is not this question.'
     };
   }
 

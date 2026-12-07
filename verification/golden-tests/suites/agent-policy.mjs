@@ -323,7 +323,7 @@ export default async function run() {
       const refusalSaysCost = /an agent that writes them without limit is one/i
         .test(budgetRefusal?.reason ?? '');
       const trimSaysWhat = (budgetTrim?.evidence ?? []).some(e =>
-        e.name === 'trimmedToBudget' && /endpoint\(s\) discovered/.test(e.value ?? ''));
+        e.name === 'trimmedToBudget' && /endpoints? discovered/.test(e.value ?? ''));
       return {
         pass: refusalSaysCost || trimSaysWhat,
         detail: budgetRefusal

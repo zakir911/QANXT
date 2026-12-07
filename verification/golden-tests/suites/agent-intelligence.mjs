@@ -598,8 +598,14 @@ async function coverageClaims(world, firstPass, secondPass) {
   await claim('AQI-043', 'The coverage decision says what it was measured against',
     'The denominator is named as what discovery reached',
     () => {
+      // The claim is that the denominator is *named*: a count of pages and a count of
+      // endpoints, not a bare percentage. Either number may be 1, so the noun may be
+      // singular, and the assertion is on the count being there rather than on its spelling.
       const against = value('measuredAgainst') ?? '';
-      return { pass: /page\(s\)/.test(against) && /endpoint\(s\)/.test(against), detail: against };
+      return {
+        pass: /\d+ pages?\b/.test(against) && /\d+ endpoints?\b/.test(against),
+        detail: against
+      };
     });
 
   await claim('AQI-044', 'Coverage never claims the application is fully covered',
@@ -741,6 +747,23 @@ async function coverageClaims(world, firstPass, secondPass) {
 async function wiredModelClaims(world, firstPass) {
   const decisions = firstPass.decisions ?? [];
   const find = (pattern) => decisions.find(d => pattern.test(d.summary ?? '')) ?? null;
+
+  // Found by the evidence it carries rather than by what its summary says.
+  //
+  // Six checks in this suite failed at once and every one of them was this. They located a
+  // decision by matching its sentence, and those sentences carried a literal "(s)" —
+  // `Selected 3 of 7 existing test(s) to re-run`. When the product was changed to agree its
+  // counts with its nouns, the sentences became `existing tests` and nothing matched any
+  // more, so the checks reported "no selection decision" and "the run observed no error
+  // responses at all" about a pass that had recorded both. A wording change read as six
+  // product failures.
+  //
+  // An evidence name is an identifier: the product emits `notSelected` and `actedOn` as keys,
+  // not as prose, and a check that asks for one is asking about the decision rather than
+  // about its phrasing. What a sentence says is still asserted where that is the claim — the
+  // coverage denominator below is read from the sentence, because naming it is the point —
+  // but nothing is *located* that way again.
+  const carrying = (name) => decisions.find(d => evidenceValue(d, name) !== null) ?? null;
   const evidence = {
     'decisions.json': JSON.stringify(decisions, null, 2),
     'findings.json': JSON.stringify(firstPass.findings ?? [], null, 2)
@@ -762,7 +785,8 @@ async function wiredModelClaims(world, firstPass) {
   // All three duplication summaries, because the two empty cases are statements too: nothing
   // was generated, or nothing existed to compare against. An earlier version of this matched
   // only the first and reported the check as missing when it had in fact run and said so.
-  const dedupe = find(/Checked \d+ new test\(s\) against|No duplication check was/);
+  // `existingCompared` is on both paths: the one that compared and the one that could not.
+  const dedupe = carrying('existingCompared');
 
   await claim('AQI-058', 'A pass checks whether the tests it wrote already existed',
     'A decision records the comparison of new tests against existing ones',
@@ -783,7 +807,9 @@ async function wiredModelClaims(world, firstPass) {
 
   // ---- History-based selection (§19) --------------------------------------------------
 
-  const selection = find(/Selected \d+ of \d+ existing test\(s\) to re-run|Nothing to re-run/);
+  // Both ways a pass can choose nothing — no test existed, or no history argued for one —
+  // record `notSelected`, so this one locator covers all three outcomes.
+  const selection = carrying('notSelected');
 
   await claim('AQI-060', 'What to re-run is chosen from each test\'s own history',
     'A decision records the selection, or says why nothing was selected',
@@ -830,7 +856,8 @@ async function wiredModelClaims(world, firstPass) {
 
   // ---- Correlation (§21) ---------------------------------------------------------------
 
-  const correlation = find(/Grouped \d+ failure\(s\)|Nothing to correlate/);
+  // `accountedFor` is on the grouping path and on the nothing-to-group path alike.
+  const correlation = carrying('accountedFor');
 
   await claim('AQI-063', 'A pass groups failures that share a cause',
     'A decision records the grouping, or says why there was nothing to group',
@@ -856,7 +883,9 @@ async function wiredModelClaims(world, firstPass) {
   // with no candidates these four claims fell through to their own "nothing to assess" branch
   // and passed without ever reading a decision — which is the failure mode this whole suite
   // exists to catch, committed by the tests themselves.
-  const promotion = find(/Assessed \d+ candidate\(s\) for the permanent suite|No candidate for the permanent suite/);
+  // `journeyPromotionLimitation` is recorded whether or not there was a candidate, which is
+  // what lets AQI-068 assert the limitation itself rather than this pass's luck.
+  const promotion = carrying('journeyPromotionLimitation');
 
   await claim('AQI-065', 'A pass says what might deserve a permanent place in the suite',
     'A decision records the candidates it weighed, or that there were none',
@@ -903,7 +932,7 @@ async function wiredModelClaims(world, firstPass) {
 
   // ---- Dynamic selection (§14) ---------------------------------------------------------
 
-  const dynamic = find(/Observed \d+ distinct error response\(s\)/);
+  const dynamic = carrying('actedOn');
 
   await claim('AQI-069', 'What the run saw can argue for looking somewhere else',
     'A reaction is recorded when the run produced error responses',

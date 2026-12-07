@@ -205,12 +205,21 @@ Two of them have since changed meaning, and the distinction is worth keeping str
 deliberately independent of one, so that is no longer a gap: the suite above it measures the
 rules engine, which *is* the product rather than a fallback.
 
-`SECN-003` abstained because the security lab cannot answer it — every flaw in that lab was
-written alongside the check that finds it, so a rate measured there describes the lab and
-nothing else. That remains exactly true of the lab. What changed is that the question is no
-longer unanswerable: `test-lab/registry-records` was built the other way round and gives
-**10 of 11**. So the check's "not measurable" is right about where it looks and stale about the
-product, and it should be reading the registry measurement rather than abstaining.
+`SECN-003` **no longer abstains**, and it is the ninth abstention rather than the tenth. It
+used to say the question was not measurable, which was right about the security lab — every
+flaw there was written alongside the check that finds it, so a rate measured there describes
+the lab, and `SECR-001` still says exactly that. It was stale about the product:
+`test-lab/registry-records` was specified the other way round and gives **10 of 11**.
+
+The check now reads that measurement and **audits it rather than quoting it**, because the
+join that scores detections was wrong in three ways once before (defects 104 and 105, two of
+them inflating the rate). It recomputes the headline from the per-defect verdicts, requires
+every claimed detection to carry a route and a message, and requires the verdict list to cover
+exactly the defects `target.json` declares — a record scoring ten of its own choosing is not a
+rate. Four mutations of the record, all caught; the one that matters credits the real miss with
+no evidence, and the audit holds the count at 10 and marks the record unsound. What the check
+states in its own detail is what it did **not** do: it did not re-measure, and the target is
+not blind.
 
 The rest are the environment or a deliberate default. Firefox and WebKit cannot be installed
 here because the Playwright CDN is blocked. Production security scanning and the schedule and
