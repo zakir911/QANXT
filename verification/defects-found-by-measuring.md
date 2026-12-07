@@ -4852,8 +4852,30 @@ exactly:
 Both halves of the production rule were added to both guards, and the four new cases to the C#
 tests, so this did not make it worse. What is **not** fixed is the underlying fault: nothing
 asserts the two agree, so a future change to one is invisible in the other, and a reader
-auditing the C# file is auditing a file with no effect. The honest fix is one of two things —
-delete it, or drive both over the same scenario matrix and require identical verdicts, which is
-the parity pattern this codebase already uses for the severity vocabulary (`SECW-010`). That is
-a decision about a safety control and is left to be taken deliberately rather than folded into
-this change.
+auditing the C# file is auditing a file with no effect. **Parity was the obvious fix and measurement ruled it out.** Driving both over one scenario
+matrix would demand an equivalence neither claims. The vocabularies differ — 15 denial reasons
+in the engine against 17 in the control plane — and the extra two are the tell:
+`UrlRefusedByTargetPolicy` exists only in C#, because its target-policy rung takes the SSRF
+verdict as an *input*:
+
+> The existing target policy is the SSRF control and is not duplicated here; the security
+> engine is subject to it exactly as the crawler is, and a second implementation would be a
+> second place for it to be wrong.
+
+The engine's version instead carries its own forbidden-host list (`169.254.`,
+`metadata.google.internal`, …) because the worker has no access to that control. So the same
+rung is satisfied two different ways on purpose, and the same refusal is reported under two
+different reasons. These are two guards for two places, not a copy and a drift — which means a
+parity test would be machinery asserting something false.
+
+What is left is a choice with no safe default, and it is recorded rather than taken:
+
+- **Delete it.** Loses a reviewable statement of the rules, and ~40 tests that pin nothing in
+  force.
+- **Wire it into the launcher** as a pre-queue check over each target, which is what this
+  file's own target-policy comment anticipates and what would give defence in depth. It changes
+  which scans are refused, so it is a behaviour change rather than a tidy-up.
+- **Leave it, marked.** Done in the meantime: the class now opens by saying nothing calls it,
+  that the control in force is the engine's, why the two differ by design, and that its tests
+  pin this file rather than the control. A reader auditing the platform's security scope would
+  otherwise have audited this file, satisfied themselves, and learned nothing about what runs.

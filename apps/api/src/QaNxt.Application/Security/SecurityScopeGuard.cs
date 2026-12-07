@@ -102,9 +102,33 @@ public sealed record SecurityScopeDecision(
 }
 
 /// <summary>
-/// The control every security request passes before it is issued.
+/// The control every security request passes before it is issued — in the worker, not here.
 /// </summary>
 /// <remarks>
+/// <para>
+/// <strong>Nothing in this process calls <c>Evaluate</c>.</strong> Measured on 2026-12-07: the
+/// only reference to this class anywhere in <c>apps/api/src</c> is a comment in
+/// <c>AgentPolicy.cs</c> citing it as an example of a pure function. The control that actually
+/// refuses requests is <c>packages/security-engine/src/scope-guard.mjs</c>, which the worker
+/// runs, and every refusal a scan records comes from there.
+/// </para>
+/// <para>
+/// This is said here because the alternative is worse than the duplication: a reader auditing
+/// the platform's security scope would otherwise audit this file, satisfy themselves, and have
+/// learned nothing about what runs. The two are close but not identical by design — the
+/// target-policy rung below takes the SSRF verdict as an input, delegating to the platform's
+/// own control, where the engine's version carries a forbidden-host list because the worker has
+/// no access to that control. So they are two guards for two places rather than a copy, and a
+/// test demanding they agree exactly would be demanding an equivalence neither claims.
+/// </para>
+/// <para>
+/// What to do about it is open, and recorded as defect 117. Deleting it loses a reviewable
+/// statement of the rules; wiring it into the launcher as a pre-queue check, which this file's
+/// target-policy comment anticipates, would give defence in depth and change which scans are
+/// refused. Until one of those happens, the tests in <c>SecurityScopeGuardTests</c> pin this
+/// file's own behaviour and should not be read as covering the control in force.
+/// </para>
+///
 /// Deny by default, in the strong sense: there is no path through this function that returns
 /// <c>Allow</c> without every check having run and passed. A missing scope, a disabled scope,
 /// an empty allowlist and an unrecognised risk all refuse.
