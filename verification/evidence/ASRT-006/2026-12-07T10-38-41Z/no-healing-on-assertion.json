@@ -1,0 +1,22 @@
+{
+  "healingEvents": [],
+  "assertion": {
+    "id": "f96bd497-896d-4992-a527-43ef40046591",
+    "order": 5,
+    "action": "assertText",
+    "description": "page-title reads \"Something Else Entirely\"",
+    "status": "failed",
+    "startedAt": "2026-12-07T10:50:20.064+00:00",
+    "durationMs": 15101,
+    "url": "http://localhost:4300/dashboard",
+    "wasHealed": false,
+    "errorMessage": "Expected the element to contain \"Something Else Entirely\" but it read \"Dashboard\" (waited 15061ms).",
+    "locatorUsed": {
+      "strategy": "testId",
+      "value": "page-title",
+      "exact": false,
+      "fallbacks": []
+    },
+    "locatorDescription": "testId=\"page-title\""
+  }
+}

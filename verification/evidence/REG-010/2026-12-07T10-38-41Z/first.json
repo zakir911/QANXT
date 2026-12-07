@@ -1,0 +1,268 @@
+{
+  "mode": "impacted",
+  "requestedMode": "impacted",
+  "totalCandidates": 5,
+  "selectedCount": 2,
+  "minScore": 40,
+  "impact": {
+    "changedPathCount": 1,
+    "matchedPathCount": 1,
+    "unmatchedPaths": [],
+    "affectedRoutes": [
+      "/accounts"
+    ],
+    "affectedApiPaths": [],
+    "affectedTags": [],
+    "affectedTestReferences": [],
+    "affectsEverything": false,
+    "impacts": [
+      {
+        "path": "src/pages/accounts/List.tsx",
+        "kind": "route",
+        "value": "/accounts",
+        "isDeclared": true,
+        "reason": "src/pages/accounts/List.tsx matches the rule \"src/pages/accounts/**\": The accounts screens."
+      }
+    ],
+    "notes": []
+  },
+  "selected": [
+    {
+      "testCaseId": "2cdfa85c-ae00-435c-8933-449790142160",
+      "reference": "TC-0001",
+      "name": "Accounts list opens",
+      "kind": "ui",
+      "priority": "medium",
+      "risk": "medium",
+      "score": 50,
+      "components": [
+        {
+          "name": "impact",
+          "points": 40,
+          "maximum": 40,
+          "reason": "This test exercises /accounts, which the change affects."
+        },
+        {
+          "name": "risk",
+          "points": 10,
+          "maximum": 20,
+          "reason": "Priority medium, risk medium."
+        },
+        {
+          "name": "history",
+          "points": 0,
+          "maximum": 20,
+          "reason": "Stable: 1 run, 0% failed."
+        },
+        {
+          "name": "staleness",
+          "points": 0,
+          "maximum": 10,
+          "reason": "Last run 1 minute ago."
+        },
+        {
+          "name": "always",
+          "points": 0,
+          "maximum": 10,
+          "reason": "Not part of the always-run set."
+        }
+      ],
+      "reasons": [
+        "This test exercises /accounts, which the change affects.",
+        "Priority medium, risk medium."
+      ],
+      "isImpacted": true
+    },
+    {
+      "testCaseId": "9f7f4373-b218-48ae-83f3-d7c3eb1af099",
+      "reference": "TC-0005",
+      "name": "The application is up",
+      "kind": "api",
+      "priority": "medium",
+      "risk": "medium",
+      "score": 20,
+      "components": [
+        {
+          "name": "impact",
+          "points": 0,
+          "maximum": 40,
+          "reason": "The change does not reach anything this test exercises."
+        },
+        {
+          "name": "risk",
+          "points": 10,
+          "maximum": 20,
+          "reason": "Priority medium, risk medium."
+        },
+        {
+          "name": "history",
+          "points": 0,
+          "maximum": 20,
+          "reason": "Stable: 1 run, 0% failed."
+        },
+        {
+          "name": "staleness",
+          "points": 0,
+          "maximum": 10,
+          "reason": "Last run 1 minute ago."
+        },
+        {
+          "name": "always",
+          "points": 10,
+          "maximum": 10,
+          "reason": "Tagged smoke, which this project always runs."
+        }
+      ],
+      "reasons": [
+        "Priority medium, risk medium.",
+        "Tagged smoke, which this project always runs."
+      ],
+      "isImpacted": false
+    }
+  ],
+  "excluded": [
+    {
+      "testCaseId": "b5c0579c-f603-4e56-a52c-277eeb9b3dbe",
+      "reference": "TC-0002",
+      "name": "Payments page opens",
+      "kind": "ui",
+      "priority": "medium",
+      "risk": "medium",
+      "score": 30,
+      "components": [
+        {
+          "name": "impact",
+          "points": 0,
+          "maximum": 40,
+          "reason": "The change does not reach anything this test exercises."
+        },
+        {
+          "name": "risk",
+          "points": 10,
+          "maximum": 20,
+          "reason": "Priority medium, risk medium."
+        },
+        {
+          "name": "history",
+          "points": 10,
+          "maximum": 20,
+          "reason": "This test has never run, so nothing is known about it."
+        },
+        {
+          "name": "staleness",
+          "points": 10,
+          "maximum": 10,
+          "reason": "It has never been run."
+        },
+        {
+          "name": "always",
+          "points": 0,
+          "maximum": 10,
+          "reason": "Not part of the always-run set."
+        }
+      ],
+      "reasons": [
+        "Priority medium, risk medium.",
+        "This test has never run, so nothing is known about it.",
+        "It has never been run."
+      ],
+      "isImpacted": false
+    },
+    {
+      "testCaseId": "eef30dd9-a884-4f47-82ed-f3fdb4d2081b",
+      "reference": "TC-0003",
+      "name": "Profile page opens",
+      "kind": "ui",
+      "priority": "medium",
+      "risk": "medium",
+      "score": 30,
+      "components": [
+        {
+          "name": "impact",
+          "points": 0,
+          "maximum": 40,
+          "reason": "The change does not reach anything this test exercises."
+        },
+        {
+          "name": "risk",
+          "points": 10,
+          "maximum": 20,
+          "reason": "Priority medium, risk medium."
+        },
+        {
+          "name": "history",
+          "points": 10,
+          "maximum": 20,
+          "reason": "This test has never run, so nothing is known about it."
+        },
+        {
+          "name": "staleness",
+          "points": 10,
+          "maximum": 10,
+          "reason": "It has never been run."
+        },
+        {
+          "name": "always",
+          "points": 0,
+          "maximum": 10,
+          "reason": "Not part of the always-run set."
+        }
+      ],
+      "reasons": [
+        "Priority medium, risk medium.",
+        "This test has never run, so nothing is known about it.",
+        "It has never been run."
+      ],
+      "isImpacted": false
+    },
+    {
+      "testCaseId": "45930c24-e0da-44d6-b43c-a8bc01bf55df",
+      "reference": "TC-0004",
+      "name": "The accounts endpoint answers",
+      "kind": "api",
+      "priority": "medium",
+      "risk": "medium",
+      "score": 10,
+      "components": [
+        {
+          "name": "impact",
+          "points": 0,
+          "maximum": 40,
+          "reason": "The change does not reach anything this test exercises."
+        },
+        {
+          "name": "risk",
+          "points": 10,
+          "maximum": 20,
+          "reason": "Priority medium, risk medium."
+        },
+        {
+          "name": "history",
+          "points": 0,
+          "maximum": 20,
+          "reason": "Stable: 1 run, 0% failed."
+        },
+        {
+          "name": "staleness",
+          "points": 0,
+          "maximum": 10,
+          "reason": "Last run 1 minute ago."
+        },
+        {
+          "name": "always",
+          "points": 0,
+          "maximum": 10,
+          "reason": "Not part of the always-run set."
+        }
+      ],
+      "reasons": [
+        "Priority medium, risk medium."
+      ],
+      "isImpacted": false
+    }
+  ],
+  "fellBackToFull": false,
+  "notes": [
+    "2 of 5 tests selected; 1 because the change reaches them."
+  ]
+}

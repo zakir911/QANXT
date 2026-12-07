@@ -1,0 +1,32 @@
+{
+  "testId": "AQF-029",
+  "suite": "Autonomous fault handling",
+  "runId": "2026-12-07T10-38-41Z",
+  "objective": "No pass claimed coverage of an area it never reached",
+  "preconditions": [
+    "passes have run against deliberately broken applications"
+  ],
+  "input": "the recorded passes",
+  "expected": "Every plan names what it does not cover",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "0 plans with no uncovered list",
+  "metrics": null,
+  "startedAt": "2026-12-07T11:28:51.376Z",
+  "durationMs": 1,
+  "build": {
+    "commit": "02d62c0c",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "decisions.json",
+      "path": "evidence/AQF-029/2026-12-07T10-38-41Z/decisions.json",
+      "bytes": 16451,
+      "sha256": "1f0aa0768ae5e329dff05e75441becf50224e76817db0816fb20a84c9d640154"
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "testId": "AQI-026",
+  "suite": "Autonomous intelligence",
+  "runId": "2026-12-07T10-38-41Z",
+  "objective": "A release assessment covers the run the pass started",
+  "preconditions": [
+    "a pass has run and its tests have executed"
+  ],
+  "input": "agent run 4946856e-80d3-47ca-aaa2-6db93132cd8f",
+  "expected": "The release report for the build the pass named includes the pass's own run",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "build golden-mxd6trpu, 1 run(s), 10 test(s)",
+  "metrics": null,
+  "startedAt": "2026-12-07T11:31:13.187Z",
+  "durationMs": 37,
+  "build": {
+    "commit": "02d62c0c",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "release.json",
+      "path": "evidence/AQI-026/2026-12-07T10-38-41Z/release.json",
+      "bytes": 47731,
+      "sha256": "09e0de6bd820a8ab0ca679a5c1bd693eec8fd6464797198382a4d543a9c83898"
+    }
+  ]
+}

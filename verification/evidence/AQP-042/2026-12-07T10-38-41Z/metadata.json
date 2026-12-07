@@ -1,0 +1,32 @@
+{
+  "testId": "AQP-042",
+  "suite": "Autonomous policy",
+  "runId": "2026-12-07T10-38-41Z",
+  "objective": "An identifier survives in the record rather than being masked away",
+  "preconditions": [
+    "passes have run against the lab"
+  ],
+  "input": "every decision recorded by the passes in this suite",
+  "expected": "The approver's id is readable even though the narrative masks their address",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "actor 75e4d3c8-e1b9-4784-93cc-33dcc723d145, summary \"The plan was approved by ag***@example.test.\"",
+  "metrics": null,
+  "startedAt": "2026-12-07T11:22:52.965Z",
+  "durationMs": 1,
+  "build": {
+    "commit": "02d62c0c",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "decisions.json",
+      "path": "evidence/AQP-042/2026-12-07T10-38-41Z/decisions.json",
+      "bytes": 7473,
+      "sha256": "00cdcc7fe39bb57fb12d5e8d285474aa6bd7f8a118fb6f2ec64ef08a85a98d72"
+    }
+  ]
+}

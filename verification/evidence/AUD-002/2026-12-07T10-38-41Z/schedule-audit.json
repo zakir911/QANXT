@@ -1,0 +1,20 @@
+{
+  "scheduleId": "6ba789fd-de2e-4320-85fc-647dd0aeab2b",
+  "entries": [
+    {
+      "action": "scheduleDeleted",
+      "summary": "Schedule 'Audited schedule' deleted.",
+      "occurredAt": "2026-12-07T11:14:23.375182+00:00"
+    },
+    {
+      "action": "scheduleUpdated",
+      "summary": "Schedule 'Audited schedule' updated: 0 4 * * * (UTC), enabled, next run 2026-12-08 04:00:00Z.",
+      "occurredAt": "2026-12-07T11:14:23.369277+00:00"
+    },
+    {
+      "action": "scheduleCreated",
+      "summary": "Schedule 'Audited schedule' created: 0 3 * * * (UTC), first run 2026-12-08 03:00:00Z.",
+      "occurredAt": "2026-12-07T11:14:23.36033+00:00"
+    }
+  ]
+}

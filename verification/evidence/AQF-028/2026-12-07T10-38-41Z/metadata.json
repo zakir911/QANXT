@@ -1,0 +1,32 @@
+{
+  "testId": "AQF-028",
+  "suite": "Autonomous fault handling",
+  "runId": "2026-12-07T10-38-41Z",
+  "objective": "No pass in this suite reported a clean result it had not earned",
+  "preconditions": [
+    "passes have run against deliberately broken applications"
+  ],
+  "input": "the recorded passes",
+  "expected": "Every pass that executed nothing says so rather than reporting success",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "0 dishonest",
+  "metrics": null,
+  "startedAt": "2026-12-07T11:28:51.373Z",
+  "durationMs": 3,
+  "build": {
+    "commit": "02d62c0c",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "decisions.json",
+      "path": "evidence/AQF-028/2026-12-07T10-38-41Z/decisions.json",
+      "bytes": 16451,
+      "sha256": "1f0aa0768ae5e329dff05e75441becf50224e76817db0816fb20a84c9d640154"
+    }
+  ]
+}

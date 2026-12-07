@@ -1,0 +1,34 @@
+{
+  "case": "http-403",
+  "lab": "authorizationFailure",
+  "accept": [
+    "authenticationIssue"
+  ],
+  "actual": "authenticationIssue",
+  "failure": {
+    "id": "3178dff7-d80d-4e02-8a7f-37d561377dab",
+    "category": "authenticationIssue",
+    "categoryConfidence": 90,
+    "rawMessage": "Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15090ms).",
+    "signature": "5b8855c8f10fef539fdc7f603194b9e2844e547596040a268fd88ff9f9921969",
+    "isNewFailure": true,
+    "isRegression": false,
+    "occurrenceCount": 1,
+    "firstSeenAt": "2026-12-07T10:57:28.763612+00:00",
+    "lastSeenAt": "2026-12-07T10:57:28.763612+00:00",
+    "analysis": {
+      "summary": "The step failed because the API call it made was refused with 403.",
+      "likelyCause": "GET /api/answer → 403 in 8ms — the session was not accepted, or the account lacks a permission this endpoint requires.",
+      "evidence": "GET /api/answer → 403 in 8ms. Engine message: Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15090ms).",
+      "suggestedAction": "Check the test account's permissions and this environment's session lifetime.",
+      "category": "authenticationIssue",
+      "confidence": 90,
+      "isLikelyApplicationDefect": false,
+      "isHealable": false,
+      "producedByAi": false,
+      "provider": "local",
+      "model": "qanxt-rules-v1",
+      "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"153ef5cc-9147-4080-a0ff-61baa86c0d69\", \"kind\": \"AccessibilityTree\", \"name\": \"step-3-failure.a11y.json\"}, {\"id\": \"236a3c5a-f12f-466e-9051-d9523dc0ef88\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}, {\"id\": \"286bc85f-6a55-471a-90a3-4f0731d90b6a\", \"kind\": \"Screenshot\", \"name\": \"step-3-failure.png\"}, {\"id\": \"6683e163-a2ee-4a33-a962-d5a6b91a44b5\", \"kind\": \"ConsoleLog\", \"name\": \"execution.console.json\"}, {\"id\": \"9084d798-8b04-449b-b6d2-cfc294e2332a\", \"kind\": \"Video\", \"name\": \"execution.webm\"}, {\"id\": \"a5d70d4b-72a1-4a8b-9df7-84e54c1ccac0\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"d4800dda-fa17-44fa-923f-030676df1532\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"d67e9c4e-1440-4d08-aac0-df7af40c889c\", \"kind\": \"DomSnapshot\", \"name\": \"step-3-failure.html\"}], \"executionId\": \"dbdc1597-008c-4d59-939b-cd6fad80b859\"}"
+    }
+  }
+}

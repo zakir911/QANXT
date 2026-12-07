@@ -1,0 +1,34 @@
+{
+  "testId": "ISO-002",
+  "suite": "Isolation, audit and observability",
+  "runId": "2026-12-07T10-38-41Z",
+  "objective": "Contract baselines and the API inventory are scoped to the owning tenant",
+  "preconditions": [
+    "tenant A owns an application"
+  ],
+  "input": "GET /api/v1/api-contracts/inventory?applicationId=7a76d87e-e3fc-4213-8673-e57d4a5816fc as both tenants",
+  "expected": "Tenant B is refused or sees nothing of tenant A; tenant A sees its own",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "intruder 404 with 0 endpoint(s), owner 200",
+  "metrics": {
+    "intruderEndpoints": 0
+  },
+  "startedAt": "2026-12-07T11:14:23.022Z",
+  "durationMs": 11,
+  "build": {
+    "commit": "02d62c0c",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "inventory.json",
+      "path": "evidence/ISO-002/2026-12-07T10-38-41Z/inventory.json",
+      "bytes": 117,
+      "sha256": "d1a4de6143dafbd34f0bc58fa673c7d7609c10b810853dbba86bf644dd76853e"
+    }
+  ]
+}

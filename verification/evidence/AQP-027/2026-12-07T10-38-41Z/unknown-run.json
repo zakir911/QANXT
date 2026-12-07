@@ -1,0 +1,23 @@
+{
+  "id": "131aa789-6973-4b70-9e65-66465786eb46",
+  "projectId": "63737566-fea8-47cc-b10b-3da88e966e50",
+  "applicationId": "0b684b34-eb8c-46b8-b12f-17b5842eccbf",
+  "applicationName": "AgentNoEnv application",
+  "name": "Golden autonomous pass",
+  "objective": "Release validation",
+  "status": "completed",
+  "phase": "done",
+  "createdAt": "2026-12-07T11:22:43.869715+00:00",
+  "startedAt": "2026-12-07T11:22:51.617459+00:00",
+  "completedAt": "2026-12-07T11:22:52.273175+00:00",
+  "pagesConsidered": 6,
+  "areasAssessed": 6,
+  "testsGenerated": 6,
+  "testsExecuted": 0,
+  "failuresInvestigated": 0,
+  "proposalsMade": 27,
+  "aiCostUsd": 0,
+  "stopReason": "The pass completed its plan.",
+  "summary": "Considered 6 pages and scored 6 areas. Generated 6 tests for areas that had none. 27 proposals for review: 1 high, 26 medium. Release assessment: NotAssessed. NOT ASSESSED. This pass executed no tests and ran no scan, so nothing is known about the release from it. This is a statement about the run, not about the application, and it is not a clean result. Everything above is a proposal. The agent did not raise a defect, change a test, approve a healing proposal or alter a quality gate — it has no authority to do any of those.",
+  "testSuiteId": "44be50dc-e3c8-4a06-a830-b66a0d061604"
+}

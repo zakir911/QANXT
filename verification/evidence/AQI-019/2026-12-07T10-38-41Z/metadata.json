@@ -1,0 +1,50 @@
+{
+  "testId": "AQI-019",
+  "suite": "Autonomous intelligence",
+  "runId": "2026-12-07T10-38-41Z",
+  "objective": "The first pass left an executable run behind",
+  "preconditions": [
+    "two autonomous passes have run over the same application"
+  ],
+  "input": "agent runs 4946856e-80d3-47ca-aaa2-6db93132cd8f and ace9f12b-d264-4f01-88a1-2f306acd5cbd",
+  "expected": "Its test run is readable and reached a verdict",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "200",
+  "metrics": null,
+  "startedAt": "2026-12-07T11:31:13.169Z",
+  "durationMs": 5,
+  "build": {
+    "commit": "02d62c0c",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "first.json",
+      "path": "evidence/AQI-019/2026-12-07T10-38-41Z/first.json",
+      "bytes": 1380,
+      "sha256": "a1c68d47743c86a27f1aa9dcf065e8412cf6927450298222ef079fcb42a923b2"
+    },
+    {
+      "file": "second.json",
+      "path": "evidence/AQI-019/2026-12-07T10-38-41Z/second.json",
+      "bytes": 752,
+      "sha256": "f57c0734b4feca5aab3bf33c4a5862fa4888154745af450957fa4880924b5a1e"
+    },
+    {
+      "file": "first-plan.json",
+      "path": "evidence/AQI-019/2026-12-07T10-38-41Z/first-plan.json",
+      "bytes": 4691,
+      "sha256": "658f1fa6471ca5225670d8941000ea379df976b8bab72dab2ebf93bfdaaea5d9"
+    },
+    {
+      "file": "second-plan.json",
+      "path": "evidence/AQI-019/2026-12-07T10-38-41Z/second-plan.json",
+      "bytes": 4538,
+      "sha256": "fe905f4088ea99bccf7acb6001d0a5258cf37632e3d33d1c55fe8d59273793e5"
+    }
+  ]
+}

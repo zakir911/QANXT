@@ -1,0 +1,28 @@
+{
+  "id": "11857f17-17af-4b8e-990d-bab874d62cc1",
+  "sequence": 13,
+  "phase": "executing",
+  "tool": "test.execute",
+  "summary": "Started a verification run against build golden-mxd6trpu.",
+  "reason": "The build reference travels with the run, so the release assessment for this build includes what this pass executed.",
+  "evidence": [
+    {
+      "name": "testRunId",
+      "value": "aa7daf02-1752-4731-af6b-3ce26b397bc6"
+    },
+    {
+      "name": "buildRef",
+      "value": "golden-mxd6trpu"
+    },
+    {
+      "name": "testsQueued",
+      "value": "10"
+    }
+  ],
+  "result": "started",
+  "allowed": true,
+  "risk": "Interaction",
+  "modelContributed": false,
+  "aiCostUsd": 0,
+  "occurredAt": "2026-12-07T11:29:31.908664+00:00"
+}

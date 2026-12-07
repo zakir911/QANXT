@@ -1,0 +1,37 @@
+{
+  "testId": "REL-003",
+  "suite": "Reliability",
+  "runId": "2026-12-07T10-38-41Z",
+  "objective": "The platform records instability against the test rather than leaving it to a reader",
+  "preconditions": [
+    "REL-002 ran the same test twenty times with mixed results"
+  ],
+  "input": "The test case's own execution history",
+  "expected": "Pass and fail counts reflect what happened, and a flakiness score is maintained",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "the platform records 20 execution(s): 12 passed, 8 failed, flakiness score 44; this suite observed 12/20 passing",
+  "metrics": {
+    "executionCount": 20,
+    "passCount": 12,
+    "failCount": 8,
+    "flakinessScore": 44
+  },
+  "startedAt": "2026-12-07T11:17:59.799Z",
+  "durationMs": 10,
+  "build": {
+    "commit": "02d62c0c",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "flakiness-score.json",
+      "path": "evidence/REL-003/2026-12-07T10-38-41Z/flakiness-score.json",
+      "bytes": 863,
+      "sha256": "c267865d07dc2b0fd10d98b55d86085eecb4d6aa5c7f1ded993a98d7d9b6e42b"
+    }
+  ]
+}

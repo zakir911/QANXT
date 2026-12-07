@@ -1,0 +1,40 @@
+{
+  "testId": "DISC-006",
+  "suite": "Discovery",
+  "runId": "2026-12-07T10-38-41Z",
+  "objective": "Discovery finds the application's form fields",
+  "preconditions": [
+    "discovery has completed"
+  ],
+  "input": "Ground-truth form fields on the discovered pages",
+  "expected": "Every declared form field appears in the model",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "5/5 found; classified as passwordInput/textInput; 8 element(s) of that kind",
+  "metrics": {
+    "expected": 5,
+    "found": 5,
+    "kinds": [
+      "passwordInput",
+      "textInput"
+    ],
+    "ofKind": 8
+  },
+  "startedAt": "2026-12-07T10:45:55.880Z",
+  "durationMs": 1,
+  "build": {
+    "commit": "02d62c0c",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "DISC-006-elements.json",
+      "path": "evidence/DISC-006/2026-12-07T10-38-41Z/DISC-006-elements.json",
+      "bytes": 9221,
+      "sha256": "1a9a476962c3ae7e95bd7e5d373c95603cc87cfb417136caa766976a62aa2824"
+    }
+  ]
+}

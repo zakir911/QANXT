@@ -1,0 +1,38 @@
+{
+  "testId": "GEN-001",
+  "suite": "AI test generation",
+  "runId": "2026-12-07T10-38-41Z",
+  "objective": "A requirement in plain English produces runnable test cases: \"Customer can login and view account balance.\"",
+  "preconditions": [
+    "the bank has been discovered",
+    "no faults are enabled"
+  ],
+  "input": "Customer can login and view account balance.",
+  "expected": "At least one test case, with steps and at least one assertion, related to the requirement",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "5 case(s), 4 with an assertion, 15 step(s) total; provider local/qanxt-rules-v1; requirement keywords present: balance",
+  "metrics": {
+    "cases": 5,
+    "withAssertions": 4,
+    "steps": 15,
+    "keywordsMatched": 1
+  },
+  "startedAt": "2026-12-07T10:46:50.061Z",
+  "durationMs": 6,
+  "build": {
+    "commit": "02d62c0c",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "GEN-001-generated.json",
+      "path": "evidence/GEN-001/2026-12-07T10-38-41Z/GEN-001-generated.json",
+      "bytes": 7972,
+      "sha256": "324f6b0c568a8d8f865f519407fcbbbfa3be875cc40d4fef345a4336fddf4c85"
+    }
+  ]
+}

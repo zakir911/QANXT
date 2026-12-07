@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { answersWithoutASession, inferRequiresAuthentication, PAGES_PROBED_FOR_PUBLIC_ACCESS,
+import { ADDRESS_NO_APPLICATION_SERVES, answersWithoutASession, inferRequiresAuthentication,
+  PAGES_PROBED_FOR_PUBLIC_ACCESS, provesNothingAboutAccess,
   chooseIdentitiesToMapAs, IDENTITIES_MAPPED } from '../src/discovery/classify.js';
 
 /**
@@ -148,5 +149,43 @@ describe('choosing which accounts to map as', () => {
 
   it('maps as three accounts by default, enough for admin, standard and read-only', () => {
     expect(IDENTITIES_MAPPED).toBe(3);
+  });
+});
+
+describe('a credential-free answer that proves nothing', () => {
+  /**
+   * The regression this exists to stop. A client-rendered application serves one shell for
+   * every address and draws the screen in the browser, so GET /dashboard with no cookie
+   * comes back 200, at the address asked for, with no password field in the markup — all
+   * three of the things that otherwise mean the page is public.
+   *
+   * Measured on the lab bank: eight private routes, eight identical 598-byte answers, and
+   * the probe cleared every one. The product then reported that a banking application
+   * needs no session for anything, and the sign-out replay check lost every address it had.
+   */
+  const shell = '<!doctype html><div id="root"></div><script src="/app.js"></script>';
+
+  it('is recognised when an address the application cannot route answers the same way', () => {
+    expect(provesNothingAboutAccess(shell, shell)).toBe(true);
+  });
+
+  it('ignores surrounding whitespace, which a server may add or trim', () => {
+    expect(provesNothingAboutAccess(`\n${shell}\n`, `  ${shell}  `)).toBe(true);
+  });
+
+  it('does not fire when the page answered with content of its own', () => {
+    expect(provesNothingAboutAccess('<h1>Reset your password</h1>', shell)).toBe(false);
+  });
+
+  it('does not fire when the application refused the impossible address properly', () => {
+    // null is "the probe got a non-2xx or an empty body", so the application routes and a
+    // real page's 200 means what it says. This is the case defect 108 was about: a
+    // password-reset page that is public by design must still be separated out.
+    expect(provesNothingAboutAccess('<h1>Reset your password</h1>', null)).toBe(false);
+    expect(provesNothingAboutAccess(shell, null)).toBe(false);
+  });
+
+  it('names an address no application could plausibly be serving', () => {
+    expect(ADDRESS_NO_APPLICATION_SERVES.startsWith('/__qanxt-probe-')).toBe(true);
   });
 });

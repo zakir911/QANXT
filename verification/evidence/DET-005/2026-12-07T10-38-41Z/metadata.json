@@ -1,0 +1,36 @@
+{
+  "testId": "DET-005",
+  "suite": "Failure detection",
+  "runId": "2026-12-07T10-38-41Z",
+  "objective": "A http 404 failure is detected and reported as a failure",
+  "preconditions": [
+    "the failure lab is running",
+    "the test targets /case/http-404"
+  ],
+  "input": "The same four-step test: open /case/http-404, press the button, expect \"OK 42\"",
+  "expected": "The run FAILS, with the failing step, an error message and a screenshot",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "failed, 3/4 steps; failed at step 4 (assertText): Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15069ms).; 2 screenshot(s); classified applicationDefect",
+  "metrics": {
+    "screenshots": 2,
+    "consoleErrors": 1
+  },
+  "startedAt": "2026-12-07T10:54:05.729Z",
+  "durationMs": 20118,
+  "build": {
+    "commit": "02d62c0c",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "DET-005-execution.json",
+      "path": "evidence/DET-005/2026-12-07T10-38-41Z/DET-005-execution.json",
+      "bytes": 2675,
+      "sha256": "7038b36cadc4c3d61dbe881e93fe05d8739aaa6c1a5a34d0cba979d0cfd0e936"
+    }
+  ]
+}

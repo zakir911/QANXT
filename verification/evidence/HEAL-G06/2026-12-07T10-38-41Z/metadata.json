@@ -1,0 +1,32 @@
+{
+  "testId": "HEAL-G06",
+  "suite": "Self-healing",
+  "runId": "2026-12-07T10-38-41Z",
+  "objective": "A control whose test id changed but whose label did not is healed",
+  "preconditions": [
+    "only the test id of the submit control changed"
+  ],
+  "input": "The same unedited test under Auto policy",
+  "expected": "The run heals and reaches /welcome",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "passed; 1 heal(s) at 93%; best candidate 93%",
+  "metrics": null,
+  "startedAt": "2026-12-07T11:01:46.120Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "02d62c0c",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "testid-only.json",
+      "path": "evidence/HEAL-G06/2026-12-07T10-38-41Z/testid-only.json",
+      "bytes": 4328,
+      "sha256": "d285420d50fc6de6a50c1a7d45f8f60b42ccb566d4ab6eb437ad6308eb978b7f"
+    }
+  ]
+}

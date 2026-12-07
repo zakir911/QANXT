@@ -1,0 +1,34 @@
+{
+  "testId": "EXEC-005",
+  "suite": "Browser execution",
+  "runId": "2026-12-07T10-38-41Z",
+  "objective": "A control is pressed (click)",
+  "preconditions": [
+    "EXEC-001 executed"
+  ],
+  "input": "Step 5 of the vocabulary journey",
+  "expected": "The action is recorded as passed, with the locator it used and the page it ran on",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "click passed in 36ms on http://localhost:4300/login via testId=\"login-submit\"",
+  "metrics": {
+    "count": 5
+  },
+  "startedAt": "2026-12-07T10:48:54.314Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "02d62c0c",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "EXEC-005-action.json",
+      "path": "evidence/EXEC-005/2026-12-07T10-38-41Z/EXEC-005-action.json",
+      "bytes": 3186,
+      "sha256": "4891a5d37850cd3df52244fdec1f83381e64adee4f45acb4c43c04c31ee704c9"
+    }
+  ]
+}

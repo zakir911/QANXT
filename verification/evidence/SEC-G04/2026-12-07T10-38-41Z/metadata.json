@@ -1,0 +1,32 @@
+{
+  "testId": "SEC-G04",
+  "suite": "Security and multi-tenancy",
+  "runId": "2026-12-07T10-38-41Z",
+  "objective": "One tenant cannot start work inside another's project",
+  "preconditions": [
+    "tenant B knows tenant A's project and test case ids"
+  ],
+  "input": "Tenant B starts a test run naming tenant A's project and test case",
+  "expected": "The request is refused and no run is created in tenant A's project",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "the write answered 404; 0 intruder run(s) visible in the owner's project",
+  "metrics": null,
+  "startedAt": "2026-12-07T11:15:48.967Z",
+  "durationMs": 8,
+  "build": {
+    "commit": "02d62c0c",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "cross-tenant-write.json",
+      "path": "evidence/SEC-G04/2026-12-07T10-38-41Z/cross-tenant-write.json",
+      "bytes": 190,
+      "sha256": "a60841817bbe84539329c24df46fbd528208cafea13825f6630477bf10a66ed2"
+    }
+  ]
+}

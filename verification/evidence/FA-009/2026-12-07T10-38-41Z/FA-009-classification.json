@@ -1,0 +1,34 @@
+{
+  "case": "js-error",
+  "lab": "javascriptError",
+  "accept": [
+    "applicationDefect"
+  ],
+  "actual": "applicationDefect",
+  "failure": {
+    "id": "39c3597e-6601-4c5a-804a-8158e3d38847",
+    "category": "applicationDefect",
+    "categoryConfidence": 70,
+    "rawMessage": "Expected the element to contain \"OK 42\" but it read \"calculating…\" (waited 15049ms).",
+    "signature": "deef6fa74b836fa97d01e72080314050b48314bc04509730e3be37575f9d5c11",
+    "isNewFailure": true,
+    "isRegression": false,
+    "occurrenceCount": 1,
+    "firstSeenAt": "2026-12-07T10:59:07.563294+00:00",
+    "lastSeenAt": "2026-12-07T10:59:07.563294+00:00",
+    "analysis": {
+      "summary": "An assertion failed on outcome reads \"OK 42\".",
+      "likelyCause": "The application produced a different value from the one the test expects. Either the application's behaviour changed, or the expectation is out of date.",
+      "evidence": "Expected the element to contain \"OK 42\" but it read \"calculating…\" (waited 15049ms).",
+      "suggestedAction": "Compare the expected and actual values in the failure message. If the application's new value is correct, update the expectation deliberately — never silently.",
+      "category": "applicationDefect",
+      "confidence": 70,
+      "isLikelyApplicationDefect": true,
+      "isHealable": false,
+      "producedByAi": false,
+      "provider": "local",
+      "model": "qanxt-rules-v1",
+      "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"478eb3cd-7a8a-454c-a63e-ef9aa2d02846\", \"kind\": \"Screenshot\", \"name\": \"step-3-failure.png\"}, {\"id\": \"74656b78-7cb4-4112-99ff-21267b01c9e1\", \"kind\": \"Video\", \"name\": \"execution.webm\"}, {\"id\": \"781e0f92-99cd-4896-842e-9e6e897fde76\", \"kind\": \"DomSnapshot\", \"name\": \"step-3-failure.html\"}, {\"id\": \"91eab268-19d1-436a-bbbd-fed65c3fad57\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"9bbe5c6d-3f99-4988-8f0d-eaadf4384914\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}, {\"id\": \"c768c212-ac74-4f43-93ed-e5def3cb52dc\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"d724659e-f54a-40db-9084-0bb1034b95ce\", \"kind\": \"ConsoleLog\", \"name\": \"execution.console.json\"}, {\"id\": \"dacdc3f5-7121-41c1-b4dd-aa2c865c4051\", \"kind\": \"AccessibilityTree\", \"name\": \"step-3-failure.a11y.json\"}], \"executionId\": \"a2ea403d-6213-4c24-9207-6cd7db3435f4\"}"
+    }
+  }
+}

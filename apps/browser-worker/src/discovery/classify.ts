@@ -115,6 +115,39 @@ const PASSWORD_FIELD = /<input[^>]+type\s*=\s*["']?password/i;
  * frameworks refuse an anonymous caller), and a body carrying a password field (which is how
  * the rest refuse one, by rendering the sign-in form at 200 under the original address).
  */
+/**
+ * An address no application would route, used to find out what its catch-all returns.
+ *
+ * Deliberately ugly and deliberately stable: it has to be something the application cannot
+ * plausibly serve on purpose, and it has to be the same every run so two crawls of the same
+ * application compare alike.
+ */
+export const ADDRESS_NO_APPLICATION_SERVES = '/__qanxt-probe-9f3c-not-a-real-page';
+
+/**
+ * Whether a credential-free response can say anything about whether its page needs a session.
+ *
+ * It cannot, when the application answers every address with the same bytes. A
+ * client-rendered application serves one shell for every route and draws the screen — or the
+ * sign-in — in the browser afterwards, so `GET /dashboard` with no cookie returns 200, the
+ * address asked for, and no password field: all three of the things that otherwise mean "this
+ * page is public".
+ *
+ * That is not a corner case. Measured on the lab bank, every one of its eight private routes
+ * answered 200 with an identical 598-byte shell, and the probe cleared the flag on all eight —
+ * so the product reported that a banking application needs no session for anything, and the
+ * sign-out replay check lost every address it had to work with.
+ *
+ * So the shell is identified rather than guessed at: ask for an address the application cannot
+ * be routing, and if a real page's answer is the same as that one, the answer is the shell and
+ * proves nothing. Compared on the body alone, because the status and the address are exactly
+ * what a catch-all makes identical.
+ */
+export function provesNothingAboutAccess(body: string, catchAllBody: string | null): boolean {
+  if (catchAllBody === null) return false;
+  return body.trim() === catchAllBody.trim();
+}
+
 export function answersWithoutASession(
   answered: { status: number; url: string; body: string }, requested: string
 ): boolean {

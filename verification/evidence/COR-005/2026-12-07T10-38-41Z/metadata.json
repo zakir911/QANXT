@@ -1,0 +1,41 @@
+{
+  "testId": "COR-005",
+  "suite": "UI/API correlation",
+  "runId": "2026-12-07T10-38-41Z",
+  "objective": "A failure where the API answered correctly is attributed to the front end",
+  "preconditions": [
+    "FAULT_WRONG_BALANCE is enabled: the accounts are right and the total is not"
+  ],
+  "input": "A UI assertion on the dashboard total while every API call succeeds",
+  "expected": "A diagnosis saying the API answered correctly and the page showed something else, rather than a generic assertion failure",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "2 API call(s), 0 failed; applicationDefect at 80%: \"The API answered correctly and the page showed something else.\"",
+  "metrics": {
+    "calls": 2,
+    "failedCalls": 0
+  },
+  "startedAt": "2026-12-07T11:07:22.652Z",
+  "durationMs": 22139,
+  "build": {
+    "commit": "02d62c0c",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "analysis.json",
+      "path": "evidence/COR-005/2026-12-07T10-38-41Z/analysis.json",
+      "bytes": 1858,
+      "sha256": "a6f4cd727d856146e366962daae61961867a522f6007c901a7c23bb027e277df"
+    },
+    {
+      "file": "api-calls.json",
+      "path": "evidence/COR-005/2026-12-07T10-38-41Z/api-calls.json",
+      "bytes": 614,
+      "sha256": "df445529faf38c43cfb42573a2f85231c30989d1ea64e1ad4a6b1fd792f99f76"
+    }
+  ]
+}

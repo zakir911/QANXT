@@ -1,0 +1,39 @@
+{
+  "testId": "AUD-008",
+  "suite": "Isolation, audit and observability",
+  "runId": "2026-12-07T10-38-41Z",
+  "objective": "A burst of credential attempts is refused, and the refusals are recorded as a security event rather than as ordinary traffic",
+  "preconditions": [
+    "the API writes to /tmp/qanxt-api.log",
+    "the sign-in rate limit is configured",
+    "this test exhausts the credential rate-limit budget for its address; newTenant retries on 429 so a later suite is not stranded by it"
+  ],
+  "input": "Twenty sign-in attempts in a row, then the API log",
+  "expected": "The budget is exhausted and the refusals appear at warning level, named as the rate limiter and as a credential endpoint",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "10 of 20 attempt(s) refused with 429; 10 limiter line(s) written — 10 at warning level, 10 named as a credential endpoint, 10 attributed to the limiter",
+  "metrics": {
+    "refused": 10,
+    "refusalLines": 10,
+    "atWarning": 10,
+    "attributed": 10
+  },
+  "startedAt": "2026-12-07T11:14:27.056Z",
+  "durationMs": 887,
+  "build": {
+    "commit": "02d62c0c",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "rate-limit.json",
+      "path": "evidence/AUD-008/2026-12-07T10-38-41Z/rate-limit.json",
+      "bytes": 2144,
+      "sha256": "9d8681fde4eebf55c2024c46e9712eacea3e1423e7b25c9060c3cbb4863f31b2"
+    }
+  ]
+}

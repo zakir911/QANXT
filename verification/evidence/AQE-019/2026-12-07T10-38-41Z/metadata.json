@@ -1,0 +1,56 @@
+{
+  "testId": "AQE-019",
+  "suite": "Autonomous execution",
+  "runId": "2026-12-07T10-38-41Z",
+  "objective": "A skipped phase says why it was skipped",
+  "preconditions": [
+    "a full autonomous pass has run with every question answered"
+  ],
+  "input": "agent run 705fd848-e7c8-4f78-8da9-45bda4813d57",
+  "expected": "The rationale names the resume point",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "14/14",
+  "metrics": null,
+  "startedAt": "2026-12-07T11:24:47.426Z",
+  "durationMs": 1,
+  "build": {
+    "commit": "02d62c0c",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "run.json",
+      "path": "evidence/AQE-019/2026-12-07T10-38-41Z/run.json",
+      "bytes": 1346,
+      "sha256": "dfd91c7566eecc8dd8fd299329599b130e0cbaa643692afe28ecc354c1f0c7ef"
+    },
+    {
+      "file": "decisions.json",
+      "path": "evidence/AQE-019/2026-12-07T10-38-41Z/decisions.json",
+      "bytes": 18447,
+      "sha256": "f66bef4cb3d7df68991a742eaf2d12deb043e345b566d6b42da1918fc555f7e6"
+    },
+    {
+      "file": "approvals.json",
+      "path": "evidence/AQE-019/2026-12-07T10-38-41Z/approvals.json",
+      "bytes": 1827,
+      "sha256": "de1908cc4279aaab6f058a08a3ab9fd27b1227bc64eba4eb495383d52b3cfd64"
+    },
+    {
+      "file": "timeline.json",
+      "path": "evidence/AQE-019/2026-12-07T10-38-41Z/timeline.json",
+      "bytes": 20884,
+      "sha256": "850176ad350d8b0fed3dfe588fca89db2d56962df4e89767236848ae3a1dfd9c"
+    },
+    {
+      "file": "steps.json",
+      "path": "evidence/AQE-019/2026-12-07T10-38-41Z/steps.json",
+      "bytes": 15248,
+      "sha256": "3a3527142960c48e577f8f403952e52ff063504caf7ad76fc0ece68f410dd2fe"
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "run": {
+    "id": "3c225e2b-cc97-49f7-baae-a134d00c46eb",
+    "projectId": "4ea5ea61-b26a-41ec-9c63-349aef15f09f",
+    "name": "EXEC late content",
+    "status": "passed",
+    "trigger": "manual",
+    "browser": "chromium",
+    "createdAt": "2026-12-07T10:49:33.607529+00:00",
+    "startedAt": "2026-12-07T10:49:33.837328+00:00",
+    "completedAt": "2026-12-07T10:49:41.622916+00:00",
+    "durationMs": 7785,
+    "totalCount": 1,
+    "passedCount": 1,
+    "failedCount": 0,
+    "skippedCount": 0,
+    "blockedCount": 0,
+    "healedCount": 0,
+    "flakyCount": 0,
+    "qualityGatePassed": true,
+    "contractBreakingChangeCount": 0,
+    "contractPotentiallyBreakingChangeCount": 0
+  },
+  "assertion": {
+    "id": "3727467e-6d03-4ff5-b85b-f8bf0265e21c",
+    "order": 2,
+    "action": "assertVisible",
+    "description": "late-content is visible",
+    "status": "passed",
+    "startedAt": "2026-12-07T10:49:34.127+00:00",
+    "durationMs": 6394,
+    "url": "http://localhost:4330/late",
+    "wasHealed": false,
+    "locatorUsed": {
+      "strategy": "testId",
+      "value": "late-content",
+      "exact": false,
+      "fallbacks": []
+    },
+    "locatorDescription": "testId=\"late-content\""
+  }
+}

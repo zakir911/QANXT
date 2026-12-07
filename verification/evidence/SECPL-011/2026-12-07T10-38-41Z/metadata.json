@@ -1,0 +1,38 @@
+{
+  "testId": "SECPL-011",
+  "suite": "Security scopes, scans and findings",
+  "runId": "2026-12-07T10-38-41Z",
+  "objective": "A properly justified decision is accepted and recorded against the person who made it",
+  "preconditions": [
+    "a stored finding"
+  ],
+  "input": "Triage to Resolved with a justification of substance",
+  "expected": "Stored, carrying dispositionNote and dispositionByUserId, and written to the audit log",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "resolved, decided by 98e18292-5061-450e-8558-55c2d820c493; audit entry written",
+  "metrics": null,
+  "startedAt": "2026-12-07T11:16:05.523Z",
+  "durationMs": 22,
+  "build": {
+    "commit": "02d62c0c",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "finding.json",
+      "path": "evidence/SECPL-011/2026-12-07T10-38-41Z/finding.json",
+      "bytes": 912,
+      "sha256": "889df622cb02d85420517eb8d528063fb4ac29c12f9b0e6bab77d471cb1b7556"
+    },
+    {
+      "file": "audit.json",
+      "path": "evidence/SECPL-011/2026-12-07T10-38-41Z/audit.json",
+      "bytes": 760,
+      "sha256": "a12f467aafd2c2337a93da4528c898ab805d23426dcf79996f8ac8ec6472a15d"
+    }
+  ]
+}

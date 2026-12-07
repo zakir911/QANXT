@@ -1,0 +1,122 @@
+[
+  {
+    "reference": "TC-0001",
+    "objective": "Password behaves predictably at its boundary rather than truncating, overflowing or erroring.",
+    "preconditions": "The customer is signed in.",
+    "expectedResults": "Password either accepts the value cleanly or refuses it with a message. An unhandled error is a failure."
+  },
+  {
+    "reference": "TC-0002",
+    "objective": "Username behaves predictably at its boundary rather than truncating, overflowing or erroring.",
+    "preconditions": "The customer is signed in.",
+    "expectedResults": "Username either accepts the value cleanly or refuses it with a message. An unhandled error is a failure."
+  },
+  {
+    "reference": "TC-0003",
+    "objective": "Remember me on this device responds to being toggled and holds its state.",
+    "preconditions": "The customer is signed in.",
+    "expectedResults": "Remember me on this device reflects the new state."
+  },
+  {
+    "reference": "TC-0004",
+    "objective": "QA NXT Demo Bank /login passes the automated accessibility rules that can be checked without a human.",
+    "preconditions": "The customer is signed in.",
+    "expectedResults": "No critical or serious violation is reported. Automated rules cover a part of accessibility, not all of it."
+  },
+  {
+    "reference": "TC-0005",
+    "objective": "Opening QA NXT Demo Bank /login lands on /login rather than redirecting to an error page or a sign-in the test did not expect.",
+    "preconditions": "The customer is signed in.",
+    "expectedResults": "The browser ends up on /login."
+  },
+  {
+    "reference": "TC-0006",
+    "objective": "QA NXT Demo Bank /accounts/acc-1002 loads and displays its records.",
+    "preconditions": "The customer is signed in and has data to display.",
+    "expectedResults": "The page loads and the records are visible."
+  },
+  {
+    "reference": "TC-0007",
+    "objective": "QA NXT Demo Bank /accounts/acc-1002 passes the automated accessibility rules that can be checked without a human.",
+    "preconditions": "The customer is signed in.",
+    "expectedResults": "No critical or serious violation is reported. Automated rules cover a part of accessibility, not all of it."
+  },
+  {
+    "reference": "TC-0008",
+    "objective": "Opening QA NXT Demo Bank /accounts/acc-1002 lands on /accounts/acc-1002 rather than redirecting to an error page or a sign-in the test did not expect.",
+    "preconditions": "The customer is signed in.",
+    "expectedResults": "The browser ends up on /accounts/acc-1002."
+  },
+  {
+    "reference": "TC-0009",
+    "objective": "QA NXT Demo Bank /accounts/acc-1001 loads and displays its records.",
+    "preconditions": "The customer is signed in and has data to display.",
+    "expectedResults": "The page loads and the records are visible."
+  },
+  {
+    "reference": "TC-0010",
+    "objective": "QA NXT Demo Bank /accounts/acc-1001 passes the automated accessibility rules that can be checked without a human.",
+    "preconditions": "The customer is signed in.",
+    "expectedResults": "No critical or serious violation is reported. Automated rules cover a part of accessibility, not all of it."
+  },
+  {
+    "reference": "TC-0011",
+    "objective": "The QA NXT Demo Bank form accepts a valid submission.",
+    "preconditions": "The customer is signed in.",
+    "expectedResults": "The form is accepted: a confirmation is shown, the form gives way, the route changes, or the page redraws in answer to a request the application answered."
+  },
+  {
+    "reference": "TC-0012",
+    "objective": "Amount refuses a value that is not a valid amount.",
+    "preconditions": "The customer is signed in.",
+    "expectedResults": "Amount is refused and the user stays on QA NXT Demo Bank."
+  },
+  {
+    "reference": "TC-0013",
+    "objective": "Amount refuses a value that is not a valid amount.",
+    "preconditions": "The customer is signed in.",
+    "expectedResults": "Amount is refused and the user stays on QA NXT Demo Bank."
+  },
+  {
+    "reference": "TC-0014",
+    "objective": "Amount refuses a value that is not a valid amount.",
+    "preconditions": "The customer is signed in.",
+    "expectedResults": "Amount is refused and the user stays on QA NXT Demo Bank."
+  },
+  {
+    "reference": "TC-0015",
+    "objective": "Amount behaves predictably at its boundary rather than truncating, overflowing or erroring.",
+    "preconditions": "The customer is signed in.",
+    "expectedResults": "Amount either accepts the value cleanly or refuses it with a message. An unhandled error is a failure."
+  },
+  {
+    "reference": "TC-0016",
+    "objective": "The QA NXT Demo Bank form accepts a valid submission.",
+    "preconditions": "The customer is signed in.",
+    "expectedResults": "The form is accepted: a confirmation is shown, the form gives way, the route changes, or the page redraws in answer to a request the application answered."
+  },
+  {
+    "reference": "TC-0017",
+    "objective": "Amount refuses a value that is not a valid amount.",
+    "preconditions": "The customer is signed in.",
+    "expectedResults": "Amount is refused and the user stays on QA NXT Demo Bank."
+  },
+  {
+    "reference": "TC-0018",
+    "objective": "Amount refuses a value that is not a valid amount.",
+    "preconditions": "The customer is signed in.",
+    "expectedResults": "Amount is refused and the user stays on QA NXT Demo Bank."
+  },
+  {
+    "reference": "TC-0019",
+    "objective": "Amount refuses a value that is not a valid amount.",
+    "preconditions": "The customer is signed in.",
+    "expectedResults": "Amount is refused and the user stays on QA NXT Demo Bank."
+  },
+  {
+    "reference": "TC-0020",
+    "objective": "Amount behaves predictably at its boundary rather than truncating, overflowing or erroring.",
+    "preconditions": "The customer is signed in.",
+    "expectedResults": "Amount either accepts the value cleanly or refuses it with a message. An unhandled error is a failure."
+  }
+]

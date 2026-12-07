@@ -1,0 +1,38 @@
+{
+  "testId": "AQP-029",
+  "suite": "Autonomous policy",
+  "runId": "2026-12-07T10-38-41Z",
+  "objective": "An unknown environment is not reported as production",
+  "preconditions": [
+    "a pass has run against an application whose environment nothing identifies"
+  ],
+  "input": "agent run 131aa789-6973-4b70-9e65-66465786eb46",
+  "expected": "The denial is EnvironmentUnknown rather than ProductionNotPermitted",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "0 production refusals",
+  "metrics": null,
+  "startedAt": "2026-12-07T11:22:52.948Z",
+  "durationMs": 1,
+  "build": {
+    "commit": "02d62c0c",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "unknown-decisions.json",
+      "path": "evidence/AQP-029/2026-12-07T10-38-41Z/unknown-decisions.json",
+      "bytes": 10435,
+      "sha256": "ce068bec7adb958351b498ee28d9e2ce1843556650fb881d9b3b8558c364141f"
+    },
+    {
+      "file": "unknown-run.json",
+      "path": "evidence/AQP-029/2026-12-07T10-38-41Z/unknown-run.json",
+      "bytes": 1298,
+      "sha256": "aedaadd0f5c18dad62a879412b9a2216719de792461f0e4c68c47328254de5c4"
+    }
+  ]
+}

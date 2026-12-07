@@ -1,0 +1,20 @@
+[
+  {
+    "id": "d35cdb34-4632-466e-9100-4500686ea262",
+    "method": "POST",
+    "url": "http://localhost:4300/api/session",
+    "resourceType": "apiTest",
+    "statusCode": 500,
+    "durationMs": 2,
+    "requestSizeBytes": 57,
+    "responseSizeBytes": 81,
+    "isFailed": true,
+    "occurredAt": "2026-12-07T11:05:41.077+00:00",
+    "requestHeadersJson": "{\"accept\": \"application/json, text/plain, */*\", \"content-type\": \"application/json\"}",
+    "responseHeadersJson": "{\"date\": \"Mon, 07 Dec 2026 11:05:41 GMT\", \"connection\": \"keep-alive\", \"keep-alive\": \"timeout=5\", \"content-type\": \"application/json; charset=utf-8\", \"content-length\": \"81\"}",
+    "requestBodyExcerpt": "{\"username\":\"***REDACTED***\",\"password\":\"***REDACTED***\"}",
+    "responseBodyExcerpt": "{\"error\":\"internal_error\",\"message\":\"The authentication service is unavailable.\"}",
+    "testActionId": "07f61ac2-037e-4b88-b020-b6472d136801",
+    "actionOrder": 1
+  }
+]

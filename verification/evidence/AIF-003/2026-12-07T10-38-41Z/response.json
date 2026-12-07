@@ -1,0 +1,12 @@
+{
+  "fault": "MalformedJson",
+  "status": 503,
+  "body": "{\"code\":\"ai_generation_failed\",\"title\":\"QA NXT's built-in rules produced a result that does not satisfy the test_plan schema, so it was rejected rather than used: The response was not valid JSON: 'C' is an invalid start of a value. LineNumber: 0 | BytePositionInLine: 0.. This is a defect in QA NXT, not a problem with your application or a missing model provider. The reference below identifies the request.\",\"status\":503,\"correlationId\":\"3f6c0a9cb3b04d18bc0c9bd4e166b392\"}",
+  "testCasesBefore": 0,
+  "testCasesAfter": 0,
+  "aiRequestRecorded": {
+    "status": "schemaRejected",
+    "provider": "local",
+    "errorMessage": "The response was not valid JSON: 'C' is an invalid start of a value. LineNumber: 0 | BytePositionInLine: 0."
+  }
+}

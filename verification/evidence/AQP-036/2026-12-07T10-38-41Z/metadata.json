@@ -1,0 +1,32 @@
+{
+  "testId": "AQP-036",
+  "suite": "Autonomous policy",
+  "runId": "2026-12-07T10-38-41Z",
+  "objective": "No pass acted with a model deciding for it",
+  "preconditions": [
+    "passes have run against the lab"
+  ],
+  "input": "every decision recorded by the passes in this suite",
+  "expected": "No decision in these passes was attributed to a model",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "0 model-contributed",
+  "metrics": null,
+  "startedAt": "2026-12-07T11:22:52.963Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "02d62c0c",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "decisions.json",
+      "path": "evidence/AQP-036/2026-12-07T10-38-41Z/decisions.json",
+      "bytes": 7473,
+      "sha256": "00cdcc7fe39bb57fb12d5e8d285474aa6bd7f8a118fb6f2ec64ef08a85a98d72"
+    }
+  ]
+}

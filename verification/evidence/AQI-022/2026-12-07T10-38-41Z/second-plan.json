@@ -1,0 +1,99 @@
+{
+  "id": "2a516d7a-669f-4abe-bfb2-8cbd078cf1cf",
+  "agentRunId": "ace9f12b-d264-4f01-88a1-2f306acd5cbd",
+  "applicationId": "9f832c3f-26db-4510-b314-feaa757025a4",
+  "status": "proposed",
+  "objective": "Release validation",
+  "pagesDiscovered": 10,
+  "endpointsDiscovered": 15,
+  "journeysKnown": 0,
+  "rolesKnown": 1,
+  "summary": "115 tests across 6 categories for \"Release validation\", 28 of which do not exist yet. Roughly 29 minutes — an estimate from how long these tests have taken on this application before. 3 areas are explicitly not covered; they are listed rather than left to be inferred from absence.",
+  "notCovered": [
+    "No journey has been recorded for this application, so nothing here follows a path a real user was seen to take. The journey tests are assembled from pages discovery walked.",
+    "1 area a person excluded: /statements. Nothing in this plan touches them.",
+    "Anything discovery did not reach. The plan is drawn from the application map, and an application is larger than its crawl."
+  ],
+  "items": [
+    {
+      "id": "7336e978-a326-4777-ac39-512ac375422b",
+      "category": "smoke",
+      "testCount": 10,
+      "toGenerate": 2,
+      "why": "One reachability check per discovered page (10). Cheap, and it separates an application that is down from a suite that is broken.",
+      "risk": "low",
+      "coverage": "10 pages reachable and rendering",
+      "estimatedSeconds": 30,
+      "estimateFromHistory": true,
+      "potentialImpact": "Read-only navigation. Nothing is submitted.",
+      "included": true
+    },
+    {
+      "id": "a997aac7-cce4-4740-95ee-9868fff5eca7",
+      "category": "criticalJourney",
+      "testCount": 6,
+      "toGenerate": 3,
+      "why": "No journey has been recorded for this application yet, and a person named 3 areas as business-critical: payment, login, authentication. These are covered from what discovery walked, which is weaker than a recorded journey and better than ignoring what somebody told us matters.",
+      "risk": "critical",
+      "coverage": "3 areas a person named, happy path and one failure path each",
+      "estimatedSeconds": 18,
+      "estimateFromHistory": true,
+      "potentialImpact": "Drives real forms. Creates records in the environment under test.",
+      "included": true
+    },
+    {
+      "id": "947135c5-803b-423a-bb0a-35e7615ee566",
+      "category": "api",
+      "testCount": 15,
+      "toGenerate": 13,
+      "why": "15 endpoints discovered, 13 with no API test. An endpoint the UI happens to exercise is not an endpoint that is tested.",
+      "risk": "high",
+      "coverage": "15 endpoints: status, shape and contract",
+      "estimatedSeconds": 45,
+      "estimateFromHistory": true,
+      "potentialImpact": "Issues requests directly. State-changing verbs are exercised where the contract declares them.",
+      "included": true
+    },
+    {
+      "id": "e6c380b0-284e-4166-a899-b886413db9fb",
+      "category": "security",
+      "testCount": 64,
+      "toGenerate": 0,
+      "why": "The application carries an enabled security scope. 2 forms, 0 upload workflows, 1 role and 15 endpoints imply 64 checks.",
+      "risk": "high",
+      "coverage": "64 checks within the authorized scope",
+      "estimatedSeconds": 1280,
+      "estimateFromHistory": false,
+      "potentialImpact": "Sends crafted requests within the scope. Destructive checks are excluded unless separately authorized.",
+      "included": true
+    },
+    {
+      "id": "233143b3-5b42-4682-96bd-d7e5ef260e12",
+      "category": "accessibility",
+      "testCount": 10,
+      "toGenerate": 10,
+      "why": "10 pages have no accessibility check. Automated checks find a minority of real barriers and are worth running for that minority.",
+      "risk": "medium",
+      "coverage": "10 pages, axe-core rules",
+      "estimatedSeconds": 150,
+      "estimateFromHistory": false,
+      "potentialImpact": "Read-only inspection of the rendered page.",
+      "included": true
+    },
+    {
+      "id": "0aa35e30-767d-44c1-9481-c9c5d429491a",
+      "category": "visual",
+      "testCount": 10,
+      "toGenerate": 0,
+      "why": "Baselines for the most connected pages, so an unintended visual change has something to be different from.",
+      "risk": "low",
+      "coverage": "10 pages baselined",
+      "estimatedSeconds": 200,
+      "estimateFromHistory": false,
+      "potentialImpact": "Screenshots only. A first run establishes baselines rather than failing.",
+      "included": true
+    }
+  ],
+  "totalTests": 115,
+  "estimatedSeconds": 1723
+}

@@ -1,0 +1,32 @@
+{
+  "testId": "SECM-008",
+  "suite": "Security scanning",
+  "runId": "2026-12-07T10-38-41Z",
+  "objective": "The session-logout finding carries the CWE, OWASP category and severity it should",
+  "preconditions": [
+    "the detection scenario produced a finding"
+  ],
+  "input": "The finding produced by the detection scenario, compared against the lab ground truth",
+  "expected": "CWE CWE-613, OWASP A07:2021, severity High, and a severity derived from stored factors rather than assigned",
+  "severity": "high",
+  "result": "FAIL",
+  "detail": "no finding to check",
+  "metrics": null,
+  "startedAt": "2026-12-07T11:15:55.584Z",
+  "durationMs": 1,
+  "build": {
+    "commit": "02d62c0c",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "mapping.json",
+      "path": "evidence/SECM-008/2026-12-07T10-38-41Z/mapping.json",
+      "bytes": 319,
+      "sha256": "c6090422526383c6f1b0b820b7ee0447caee3415215be824c062848b076f9ebb"
+    }
+  ]
+}

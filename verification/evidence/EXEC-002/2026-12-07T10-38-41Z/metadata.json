@@ -1,0 +1,34 @@
+{
+  "testId": "EXEC-002",
+  "suite": "Browser execution",
+  "runId": "2026-12-07T10-38-41Z",
+  "objective": "The browser navigates to the start URL (navigate)",
+  "preconditions": [
+    "EXEC-001 executed"
+  ],
+  "input": "Step 1 of the vocabulary journey",
+  "expected": "The action is recorded as passed, with the locator it used and the page it ran on",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "navigate passed in 54ms on about:blank",
+  "metrics": {
+    "count": 1
+  },
+  "startedAt": "2026-12-07T10:48:54.313Z",
+  "durationMs": 1,
+  "build": {
+    "commit": "02d62c0c",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "EXEC-002-action.json",
+      "path": "evidence/EXEC-002/2026-12-07T10-38-41Z/EXEC-002-action.json",
+      "bytes": 663,
+      "sha256": "aaa9d86684ef4ab0c0e2db53c2fc5310c0bb08f5729740f1706ff66fa102ad6c"
+    }
+  ]
+}

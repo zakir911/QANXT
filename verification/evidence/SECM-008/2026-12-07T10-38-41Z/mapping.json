@@ -1,0 +1,12 @@
+{
+  "expected": {
+    "id": "VULN_SESSION_SURVIVES_LOGOUT",
+    "type": "SessionNotInvalidatedOnLogout",
+    "endpoint": "DELETE /api/session",
+    "severity": "high",
+    "cwe": "CWE-613",
+    "owaspWeb": "A07:2021",
+    "detectBy": "A token captured before sign-out still authenticates after it."
+  },
+  "got": null
+}

@@ -1,0 +1,32 @@
+{
+  "testId": "GEN-008",
+  "suite": "AI test generation",
+  "runId": "2026-12-07T10-38-41Z",
+  "objective": "Every generated test carries the context a reviewer needs",
+  "preconditions": [
+    "the five suites above were generated"
+  ],
+  "input": "Each generated test case",
+  "expected": "Objective, preconditions and expected results are all present and non-empty",
+  "severity": "medium",
+  "result": "PASS",
+  "detail": "25/25 case(s) carry an objective, preconditions and expected results",
+  "metrics": null,
+  "startedAt": "2026-12-07T10:46:50.077Z",
+  "durationMs": 2,
+  "build": {
+    "commit": "02d62c0c",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "reviewable.json",
+      "path": "evidence/GEN-008/2026-12-07T10-38-41Z/reviewable.json",
+      "bytes": 5925,
+      "sha256": "bf616bcf699ae87c28f3a75ea25a1b4aa22f1f0565c8c062dead293b171749de"
+    }
+  ]
+}

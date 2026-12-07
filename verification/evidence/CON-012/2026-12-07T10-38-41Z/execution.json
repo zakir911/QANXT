@@ -1,0 +1,107 @@
+{
+  "id": "e3eb4cfd-458d-4f29-b579-b369438e9a27",
+  "testRunId": "54e7602b-bef1-4c1f-939f-a84b6c7201fe",
+  "testCaseId": "bbd030af-6188-4ff4-b8ce-b5e342ee5780",
+  "reference": "TC-0034",
+  "name": "A public endpoint is required to refuse, and does not",
+  "objective": "",
+  "expectedResults": "",
+  "status": "failed",
+  "startedAt": "2026-12-07T11:06:45.550966+00:00",
+  "completedAt": "2026-12-07T11:06:45.58+00:00",
+  "durationMs": 26,
+  "attempt": 1,
+  "testCaseVersion": 1,
+  "browser": "chromium",
+  "browserVersion": "153.0.8010.12",
+  "workerId": "worker-local-1",
+  "correlationId": "a45dabb9bb214118a6868f5642b97ef9",
+  "stepsTotal": 1,
+  "stepsPassed": 0,
+  "stepsFailed": 1,
+  "stepsHealed": 0,
+  "consoleErrorCount": 0,
+  "networkErrorCount": 0,
+  "errorMessage": "The endpoint refuses a caller with no credentials: Expected a status in \"401,403\" but the response was 200 OK.",
+  "actions": [
+    {
+      "id": "0711c809-3710-428d-a3ad-666cc9709894",
+      "order": 1,
+      "action": "apiRequest",
+      "description": "Call an endpoint that needs no credentials, requiring a refusal",
+      "status": "failed",
+      "startedAt": "2026-12-07T11:06:45.559+00:00",
+      "durationMs": 5,
+      "url": "http://localhost:4300/health",
+      "wasHealed": false,
+      "errorMessage": "The endpoint refuses a caller with no credentials: Expected a status in \"401,403\" but the response was 200 OK."
+    }
+  ],
+  "artifacts": [
+    {
+      "id": "2071eae5-9e7c-4f86-9cd7-f86b4ffd8e39",
+      "kind": "other",
+      "name": "step-1-request.http.json",
+      "contentType": "application/json",
+      "sizeBytes": 1262,
+      "isMasked": true,
+      "testActionId": "0711c809-3710-428d-a3ad-666cc9709894"
+    },
+    {
+      "id": "cc5839e2-f00a-4a83-8d35-0aeff0d0af52",
+      "kind": "trace",
+      "name": "trace.zip",
+      "contentType": "application/zip",
+      "sizeBytes": 1002,
+      "isMasked": false
+    },
+    {
+      "id": "cd54ab28-d8d4-411c-8920-a2bedda6d287",
+      "kind": "networkLog",
+      "name": "execution.network.json",
+      "contentType": "application/json",
+      "sizeBytes": 1415,
+      "isMasked": true
+    }
+  ],
+  "apiCalls": [
+    {
+      "id": "fee619ec-b254-449f-8d04-191e99ea3e86",
+      "method": "GET",
+      "url": "http://localhost:4300/health",
+      "statusCode": 200,
+      "durationMs": 1,
+      "isFailed": false,
+      "resourceType": "apiTest",
+      "testActionId": "0711c809-3710-428d-a3ad-666cc9709894",
+      "actionOrder": 1
+    }
+  ],
+  "failure": {
+    "id": "d40cde8a-387c-49b8-9776-3c33284abe7e",
+    "category": "unknown",
+    "categoryConfidence": 30,
+    "rawMessage": "The endpoint refuses a caller with no credentials: Expected a status in \"401,403\" but the response was 200 OK.",
+    "signature": "926e93c47c7f7e7d2c759a05454debf2d795f572a94a4e1a247b647b7139c6c1",
+    "isNewFailure": true,
+    "isRegression": false,
+    "occurrenceCount": 1,
+    "firstSeenAt": "2026-12-07T11:06:45.609827+00:00",
+    "lastSeenAt": "2026-12-07T11:06:45.609828+00:00",
+    "analysis": {
+      "summary": "Call an endpoint that needs no credentials, requiring a refusal failed.",
+      "likelyCause": "The available evidence does not identify a cause. The engine error is reproduced verbatim below.",
+      "evidence": "The endpoint refuses a caller with no credentials: Expected a status in \"401,403\" but the response was 200 OK.",
+      "suggestedAction": "Review the failure screenshot, DOM snapshot and trace for this execution. Configure a model provider for a deeper analysis of failures like this one.",
+      "category": "unknown",
+      "confidence": 30,
+      "isLikelyApplicationDefect": false,
+      "isHealable": false,
+      "producedByAi": false,
+      "provider": "local",
+      "model": "qanxt-rules-v1",
+      "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"2071eae5-9e7c-4f86-9cd7-f86b4ffd8e39\", \"kind\": \"Other\", \"name\": \"step-1-request.http.json\"}, {\"id\": \"cc5839e2-f00a-4a83-8d35-0aeff0d0af52\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"cd54ab28-d8d4-411c-8920-a2bedda6d287\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}], \"executionId\": \"e3eb4cfd-458d-4f29-b579-b369438e9a27\"}"
+    }
+  },
+  "healingEvents": []
+}

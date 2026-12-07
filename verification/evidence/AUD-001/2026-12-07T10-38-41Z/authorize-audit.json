@@ -1,0 +1,18 @@
+{
+  "environmentId": "2bd5f0d9-33e4-453d-9136-5cbdb6521cac",
+  "authorizationStatus": 200,
+  "entries": [
+    {
+      "action": "projectUpdated",
+      "summary": "Production testing AUTHORIZED on 'Production A': Change 4821 approved by the release board on 2026-09-23.",
+      "succeeded": true,
+      "correlationId": "c5a736c090814c5a88a30b8718bdb6e5"
+    },
+    {
+      "action": "projectUpdated",
+      "summary": "Environment 'Production A' (prod-a, Production) created for http://localhost:4300. Production: testing is refused until it is authorized.",
+      "succeeded": true,
+      "correlationId": "0fe39b0b78b64fa99b96082659b26eed"
+    }
+  ]
+}

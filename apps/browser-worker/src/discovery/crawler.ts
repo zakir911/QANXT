@@ -12,7 +12,7 @@ import { SecretMasker } from '../security/masker.js';
 import { isUrlAllowed, normalizeUrl, visitKey } from '../security/url-guard.js';
 import { RobotsPolicy, requestContextFetcher } from '../security/robots.js';
 import type { Logger } from '../util/logger.js';
-import { classifyPage, inferRequiresAuthentication, answersWithoutASession,
+import { ADDRESS_NO_APPLICATION_SERVES, classifyPage, inferRequiresAuthentication, answersWithoutASession,
   PAGES_PROBED_FOR_PUBLIC_ACCESS, chooseIdentitiesToMapAs, PAGES_REREAD_PER_IDENTITY,
   PAGES_MAPPED_PER_IDENTITY } from './classify.js';
 import { decide, linkLooksMutating, looksMutating } from './clickable.js';
@@ -871,6 +871,46 @@ export class Crawler {
    * the page protected, which is the reading that costs a false positive rather than a miss.
    * So this change can remove a wrong finding and cannot introduce one.
    */
+
+  /**
+   * The body this application returns for an address no application would route, or null
+   * when it refuses one properly.
+   *
+   * A client-rendered application serves one shell for every address and draws the screen in
+   * the browser, so a credential-free `GET /dashboard` comes back 200, at the address asked
+   * for, with no password field in the markup — indistinguishable from a page that really is
+   * public. Measured on the lab bank: eight private routes, eight identical 598-byte
+   * answers, and every one of them cleared.
+   *
+   * Asking for an address the application cannot be routing settles it. If that comes back
+   * 2xx with a body, the application has a catch-all and no credential-free fetch can
+   * establish access for any page on it.
+   */
+  private async whatThisApplicationServesForAnything(
+    anonymous: BrowserContext,
+    candidates: { url: string }[],
+    timeout: number
+  ): Promise<string | null> {
+    const first = candidates[0];
+    if (!first) return null;
+    let probe: URL;
+    try {
+      probe = new URL(ADDRESS_NO_APPLICATION_SERVES, first.url);
+    } catch {
+      return null;
+    }
+    try {
+      const response = await anonymous.request.get(probe.toString(), { timeout });
+      if (response.status() < 200 || response.status() >= 300) return null;
+      const body = await response.text();
+      return body.trim() === '' ? null : body;
+    } catch {
+      // A probe that could not be sent proves nothing either way; the per-page requests
+      // below are left to speak for themselves.
+      return null;
+    }
+  }
+
   private async establishWhichPagesNeedASession(authenticated: boolean): Promise<void> {
     if (!authenticated || this.pages.size === 0) return;
 
@@ -891,6 +931,18 @@ export class Crawler {
       const candidates = [...this.pages.values()]
         .filter(candidate => candidate.requiresAuthentication)
         .slice(0, PAGES_PROBED_FOR_PUBLIC_ACCESS);
+
+      // What this application answers to an address it cannot be routing. When a real
+      // page's answer matches it, the answer is a catch-all and says nothing about who may
+      // see the page. One request per origin, before any of the real ones.
+      const catchAllBody = await this.whatThisApplicationServesForAnything(anonymous, candidates, timeout);
+      if (catchAllBody !== null) {
+        this.note('This application answers an address it cannot be routing with the same body '
+          + 'it answers real addresses with, so a request carrying no credentials cannot show '
+          + 'whether a page needs a session. Pages stay recorded as needing one, which is the '
+          + 'cautious reading, and the pages that genuinely are public are not separated out.');
+        return;
+      }
 
       for (const candidate of candidates) {
         let answered: { status: number; url: string; body: string } | null = null;

@@ -1,0 +1,9 @@
+{
+  "status": 400,
+  "body": {
+    "code": "validation_failed",
+    "title": "This application has no discovered pages yet. Run discovery before generating tests.",
+    "status": 400,
+    "correlationId": "0a9454d0ecd54ea4a5f3c29b6f76511f"
+  }
+}

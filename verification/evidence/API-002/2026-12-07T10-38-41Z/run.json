@@ -1,0 +1,22 @@
+{
+  "id": "8e843740-cf4e-4eb0-9212-6e48910d45fc",
+  "projectId": "2b7d9e9e-2553-438f-aa94-9e591ea00cbf",
+  "name": "API-002",
+  "status": "passed",
+  "trigger": "manual",
+  "browser": "chromium",
+  "createdAt": "2026-12-07T11:05:34.545832+00:00",
+  "startedAt": "2026-12-07T11:05:34.561717+00:00",
+  "completedAt": "2026-12-07T11:05:34.953773+00:00",
+  "durationMs": 392,
+  "totalCount": 1,
+  "passedCount": 1,
+  "failedCount": 0,
+  "skippedCount": 0,
+  "blockedCount": 0,
+  "healedCount": 0,
+  "flakyCount": 0,
+  "qualityGatePassed": true,
+  "contractBreakingChangeCount": 0,
+  "contractPotentiallyBreakingChangeCount": 0
+}

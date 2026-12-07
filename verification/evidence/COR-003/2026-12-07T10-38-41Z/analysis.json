@@ -1,0 +1,14 @@
+{
+  "summary": "The step failed because the API call it made returned 500.",
+  "likelyCause": "POST /api/session → 500 in 4ms — the fault is in the application or a service it depends on, not in the test.",
+  "evidence": "The failing step made 1 API call; POST /api/session → 500 in 4ms. Engine message: POST http://localhost:4300/api/session returned 500 Internal Server Error.",
+  "suggestedAction": "Take this request to the team that owns the endpoint. Re-running will not help until the service is fixed.",
+  "category": "applicationDefect",
+  "confidence": 95,
+  "isLikelyApplicationDefect": true,
+  "isHealable": false,
+  "producedByAi": false,
+  "provider": "local",
+  "model": "qanxt-rules-v1",
+  "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"1f46fa49-89f6-414a-8aa9-c13419813f62\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"8dbe097f-2242-414d-bacd-c6f7307ffd4d\", \"kind\": \"Other\", \"name\": \"step-1-request.http.json\"}, {\"id\": \"f5251461-66a4-408e-acbc-6e8a9f3457ee\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}], \"executionId\": \"36fa1113-1491-4f65-8b32-a92170231576\"}"
+}

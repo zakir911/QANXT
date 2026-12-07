@@ -1,0 +1,36 @@
+{
+  "testId": "SECD-008",
+  "suite": "Security scanning",
+  "runId": "2026-12-07T10-38-41Z",
+  "objective": "A token that still authenticates after sign-out is reported",
+  "preconditions": [
+    "VULN_SESSION_SURVIVES_LOGOUT switched on and every other fault in the lab switched off",
+    "the lab audit agrees with the ground truth"
+  ],
+  "input": "Session: the session-logout check against the lab",
+  "expected": "Exactly one SessionNotInvalidatedOnLogout finding, carrying the exchanges that establish it",
+  "severity": "critical",
+  "result": "FAIL",
+  "detail": "inconclusive: None of the 1 address tried answered differently with and without a session, so none of them can show whether a token still works. Without such an address a replay after sign-out proves nothing, and this is reported as not testable rather than as a session that was correctly invalidated.",
+  "metrics": {
+    "detected": 0,
+    "exchanges": 0
+  },
+  "startedAt": "2026-12-07T11:15:55.583Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "02d62c0c",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "vulnerable.json",
+      "path": "evidence/SECD-008/2026-12-07T10-38-41Z/vulnerable.json",
+      "bytes": 404,
+      "sha256": "9f3e46482edc2611c0b081429e1fd214ea00c89b6d7c957577ba18d2e6ba4a00"
+    }
+  ]
+}

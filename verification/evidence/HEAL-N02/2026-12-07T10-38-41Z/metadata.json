@@ -1,0 +1,37 @@
+{
+  "testId": "HEAL-N02",
+  "suite": "Self-healing",
+  "runId": "2026-12-07T10-38-41Z",
+  "objective": "Healing is refused: two equally plausible controls lead to different outcomes",
+  "preconditions": [
+    "FAULT_AMBIGUOUS_CONTROLS is enabled",
+    "the project is on healingPolicy=auto — the permissive setting"
+  ],
+  "input": "The same unedited sign-in test",
+  "expected": "The run FAILS, no heal is applied, and the browser never reaches /welcome",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "failed; heals applied: 0; reached /welcome: false; classified as locatorChange; 1 candidate(s) considered, best 51%",
+  "metrics": {
+    "applied": 0,
+    "candidates": 1,
+    "reachedWelcome": false
+  },
+  "startedAt": "2026-12-07T11:02:22.387Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "02d62c0c",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "HEAL-N02.json",
+      "path": "evidence/HEAL-N02/2026-12-07T10-38-41Z/HEAL-N02.json",
+      "bytes": 5769,
+      "sha256": "898a560f52e84a355fb52c4346a3f6ff50a8e2801f22a60789e599ac69dcea4a"
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "testId": "DISC-005",
+  "suite": "Discovery",
+  "runId": "2026-12-07T10-38-41Z",
+  "objective": "Pages behind the sign-in are marked as requiring authentication",
+  "preconditions": [
+    "discovery has completed"
+  ],
+  "input": "Every page the ground truth marks requiresAuth",
+  "expected": "Each is marked requiresAuthentication by the platform",
+  "severity": "medium",
+  "result": "FAIL",
+  "detail": "0/8 marked private; wrong: /dashboard, /accounts, /accounts/:id, /transactions, /statements, /payments, /beneficiaries, /profile",
+  "metrics": null,
+  "startedAt": "2026-12-07T10:45:55.879Z",
+  "durationMs": 1,
+  "build": {
+    "commit": "02d62c0c",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "auth-flags.json",
+      "path": "evidence/DISC-005/2026-12-07T10-38-41Z/auth-flags.json",
+      "bytes": 777,
+      "sha256": "cf00fb00234b766fd6b42200003c487c88f0d3d6124151f1905b47a83041e631"
+    }
+  ]
+}

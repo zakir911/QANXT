@@ -1,0 +1,34 @@
+{
+  "case": "http-500",
+  "lab": "applicationError",
+  "accept": [
+    "applicationDefect"
+  ],
+  "actual": "applicationDefect",
+  "failure": {
+    "id": "5e9fbe67-a384-45b8-b212-4b9673601bf3",
+    "category": "applicationDefect",
+    "categoryConfidence": 90,
+    "rawMessage": "Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15032ms).",
+    "signature": "3de5cc3c5ba7e18682429a397c43228c6655e4ac90cae3176a51db4f3120664b",
+    "isNewFailure": true,
+    "isRegression": false,
+    "occurrenceCount": 1,
+    "firstSeenAt": "2026-12-07T10:58:08.650866+00:00",
+    "lastSeenAt": "2026-12-07T10:58:08.650866+00:00",
+    "analysis": {
+      "summary": "The step before this one made an API call that returned 500.",
+      "likelyCause": "GET /api/answer → 500 in 9ms — the page had nothing to render, so the step that followed found nothing. The fault is in the application or a service it depends on, not in the test.",
+      "evidence": "GET /api/answer → 500 in 9ms, made by step 2. Engine message: Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15032ms).",
+      "suggestedAction": "Take this request to the team that owns the endpoint. The failing assertion is the symptom; this call is the cause.",
+      "category": "applicationDefect",
+      "confidence": 90,
+      "isLikelyApplicationDefect": true,
+      "isHealable": false,
+      "producedByAi": false,
+      "provider": "local",
+      "model": "qanxt-rules-v1",
+      "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"0f161425-4f89-4459-9eba-06c5a10384eb\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"2a5a54ac-ad2e-4b55-b98e-f559224a0f01\", \"kind\": \"Screenshot\", \"name\": \"step-3-failure.png\"}, {\"id\": \"458ead8b-df69-4306-ae5f-3e66af1a0063\", \"kind\": \"DomSnapshot\", \"name\": \"step-3-failure.html\"}, {\"id\": \"5c2932fd-9513-4630-ba4d-b038577030e8\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"5efb88cd-eb5e-41b8-84e5-c893aa4166b9\", \"kind\": \"AccessibilityTree\", \"name\": \"step-3-failure.a11y.json\"}, {\"id\": \"6f64ed6b-c349-4232-afec-f6fe9fbfef35\", \"kind\": \"ConsoleLog\", \"name\": \"execution.console.json\"}, {\"id\": \"719d2ca3-4f93-40cd-a1cc-b1327b7ceb54\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}, {\"id\": \"a75d577d-ba90-44bc-89ad-5ac6ade20f1a\", \"kind\": \"Video\", \"name\": \"execution.webm\"}], \"executionId\": \"3e488172-f5db-453f-a07c-9b4cec999c5c\"}"
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "skipped": false,
+  "denial": null,
+  "inconclusive": true,
+  "reason": "None of the 1 address tried answered differently with and without a session, so none of them can show whether a token still works. Without such an address a replay after sign-out proves nothing, and this is reported as not testable rather than as a session that was correctly invalidated.",
+  "detail": null,
+  "findings": []
+}

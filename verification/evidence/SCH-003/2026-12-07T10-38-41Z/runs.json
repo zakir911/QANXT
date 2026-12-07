@@ -1,0 +1,27 @@
+[
+  {
+    "id": "f3815867-b07b-4da1-bf7f-c29ec5e5cbff",
+    "projectId": "7d636826-9445-4705-9043-299e0cceb4c7",
+    "name": "Advances (SCH-003) — 2026-12-07 11:12 UTC",
+    "status": "passed",
+    "trigger": "scheduled",
+    "browser": "chromium",
+    "createdAt": "2026-12-07T11:12:22.753545+00:00",
+    "startedAt": "2026-12-07T11:12:22.76856+00:00",
+    "completedAt": "2026-12-07T11:12:22.824666+00:00",
+    "durationMs": 56,
+    "totalCount": 1,
+    "passedCount": 1,
+    "failedCount": 0,
+    "skippedCount": 0,
+    "blockedCount": 0,
+    "healedCount": 0,
+    "flakyCount": 0,
+    "qualityGatePassed": true,
+    "environmentId": "b0deb42e-425a-4888-82ac-5f8ae06544dc",
+    "environmentKey": "qa",
+    "environmentName": "Lab QA",
+    "contractBreakingChangeCount": 0,
+    "contractPotentiallyBreakingChangeCount": 0
+  }
+]

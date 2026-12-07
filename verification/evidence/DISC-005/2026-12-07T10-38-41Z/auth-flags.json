@@ -1,0 +1,42 @@
+[
+  {
+    "route": "/dashboard",
+    "discovered": true,
+    "requiresAuthentication": false
+  },
+  {
+    "route": "/accounts",
+    "discovered": true,
+    "requiresAuthentication": false
+  },
+  {
+    "route": "/accounts/:id",
+    "discovered": true,
+    "requiresAuthentication": false
+  },
+  {
+    "route": "/transactions",
+    "discovered": true,
+    "requiresAuthentication": false
+  },
+  {
+    "route": "/statements",
+    "discovered": true,
+    "requiresAuthentication": false
+  },
+  {
+    "route": "/payments",
+    "discovered": true,
+    "requiresAuthentication": false
+  },
+  {
+    "route": "/beneficiaries",
+    "discovered": true,
+    "requiresAuthentication": false
+  },
+  {
+    "route": "/profile",
+    "discovered": true,
+    "requiresAuthentication": false
+  }
+]

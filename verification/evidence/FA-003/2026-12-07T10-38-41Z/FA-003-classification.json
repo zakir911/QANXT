@@ -1,0 +1,34 @@
+{
+  "case": "http-401",
+  "lab": "authenticationFailure",
+  "accept": [
+    "authenticationIssue"
+  ],
+  "actual": "authenticationIssue",
+  "failure": {
+    "id": "6693b7cf-69ec-4b59-a8fd-de3408de856e",
+    "category": "authenticationIssue",
+    "categoryConfidence": 90,
+    "rawMessage": "Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15088ms).",
+    "signature": "62a65f554f931d7699db279cd3aa9ca3382c9d4b466ff7b58fcf32d125ec716c",
+    "isNewFailure": true,
+    "isRegression": false,
+    "occurrenceCount": 1,
+    "firstSeenAt": "2026-12-07T10:57:08.770292+00:00",
+    "lastSeenAt": "2026-12-07T10:57:08.770293+00:00",
+    "analysis": {
+      "summary": "The step failed because the API call it made was refused with 401.",
+      "likelyCause": "GET /api/answer → 401 in 6ms — the session was not accepted, or the account lacks a permission this endpoint requires.",
+      "evidence": "GET /api/answer → 401 in 6ms. Engine message: Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15088ms).",
+      "suggestedAction": "Check the test account's permissions and this environment's session lifetime.",
+      "category": "authenticationIssue",
+      "confidence": 90,
+      "isLikelyApplicationDefect": false,
+      "isHealable": false,
+      "producedByAi": false,
+      "provider": "local",
+      "model": "qanxt-rules-v1",
+      "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"3e0a616e-93f8-42b5-befb-f6957c4c7e1c\", \"kind\": \"DomSnapshot\", \"name\": \"step-3-failure.html\"}, {\"id\": \"6cbfe2bc-2d77-40e7-a7b5-1a41cd5b7f4c\", \"kind\": \"Video\", \"name\": \"execution.webm\"}, {\"id\": \"6d1a920f-7e38-4003-ae63-1b511c7d1cb5\", \"kind\": \"ConsoleLog\", \"name\": \"execution.console.json\"}, {\"id\": \"a52dcdb1-f3ef-456f-b861-62acffac3074\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"acd8e8ce-57a9-4fba-a1c5-55fc20b0e557\", \"kind\": \"Screenshot\", \"name\": \"step-3-failure.png\"}, {\"id\": \"ce344a2a-d446-4d5c-b6bd-e7b0538622d7\", \"kind\": \"AccessibilityTree\", \"name\": \"step-3-failure.a11y.json\"}, {\"id\": \"d67e71d0-a867-491d-a916-2dffba1b96dc\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"f7e0ce37-fe65-4409-a37b-8cc55b5aebb4\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}], \"executionId\": \"1e062f1e-e1a1-45c2-9bda-8cdfaa7d8001\"}"
+    }
+  }
+}
