@@ -5,6 +5,7 @@
   "domain": "retail banking: current and savings accounts, payments, standing orders, cards, loans, FX, disputes, back office",
   "baseUrl": "http://127.0.0.1:4900/",
   "healthUrl": "http://127.0.0.1:4900/health",
+  "resetUrl": "http://127.0.0.1:4900/__reset",
   "start": "node test-lab/northwind-bank/server.js",
   "methodNote": "The 34 defects below were written into this file BEFORE a line of the application, and were chosen by asking what goes wrong in retail banking rather than by reading QA NXT's checks. Nine of them are money-correctness defects that no generic oracle can see without a stated rule, and three are integrity defects (idempotency, a concurrency race, a false success screen) that this product was not expected to find at all. That imbalance is deliberate: a defect list drawn from what a tool already checks measures nothing a buyer cares about. Predictions per class were recorded in METHOD.md before the first run. This is still not a blind test - the same person wrote the application and has read the checks - and METHOD.md states exactly what that does and does not leave intact.",
   "auth": {
