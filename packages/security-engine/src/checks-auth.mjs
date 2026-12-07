@@ -306,6 +306,7 @@ function clearsCookie(response, name) {
 async function establishSignOut(scanner, baseUrl, signedIn, credentials, testId) {
   const name = cookieNameOf(signedIn);
   if (name === null) return null;
+  const refused = [];
 
   for (const { path, method } of SIGN_OUT_PATHS) {
     const url = at(baseUrl, `${path}`);
@@ -315,12 +316,23 @@ async function establishSignOut(scanner, baseUrl, signedIn, credentials, testId)
       note: `asking whether ${method} ${path} is this application's sign-out, which it is only `
         + `if it answers by clearing the ${name} cookie`
     });
-    // A refusal from the scope guard stops the search rather than skipping past it: the rest
-    // of the list is the same class of request and would be refused the same way.
-    if (!answered.allowed) return null;
+    // A refused candidate is skipped, not fatal.
+    //
+    // This used to abort the whole search, on the reasoning that "the rest of the list is the
+    // same class of request and would be refused the same way". That reasoning was wrong, and
+    // a run against a banking target showed it: the list deliberately mixes DELETE, POST and
+    // GET, the guard escalates any DELETE to DESTRUCTIVE whatever risk the caller declares,
+    // and an ordinary scope does not permit destructive testing. So `DELETE /api/session` —
+    // first on the list — was refused, the search stopped there, and `GET /sign-out`, which
+    // that application serves and which clears the cookie, was never tried. The check
+    // abstained and a session that genuinely survived sign-out went unexamined.
+    if (!answered.allowed) { refused.push(`${method} ${path} (${answered.decision?.reason})`); continue; }
     if (clearsCookie(answered, name)) return { url, method };
   }
-  return null;
+  // Nothing established. The caller distinguishes "every candidate was refused by the scope"
+  // from "none of them cleared the cookie", because those are different problems: the first is
+  // the scan's own configuration and the second is the application's shape.
+  return refused.length === SIGN_OUT_PATHS.length ? { allRefused: refused } : null;
 }
 
 /** A session token that still authenticates after the user signed out. */
@@ -458,7 +470,18 @@ export async function checkSessionInvalidation(scanner, {
   //
   // Only for a cookie identity. A bearer token carries no such declaration, so there is
   // nothing to establish and the candidates are not sent at all.
-  const signOut = drawn ?? await establishSignOut(scanner, baseUrl, signedIn, credentials, testId);
+  const established = drawn ?? await establishSignOut(scanner, baseUrl, signedIn, credentials, testId);
+  if (established?.allRefused) {
+    return {
+      skipped: false, findings: [], inconclusive: true,
+      reason: 'Nothing on a signed-in page draws this application\'s sign-out, and every '
+        + `conventional address was refused by the scope rather than answered: `
+        + `${established.allRefused.join('; ')}. A sign-out probe is a state change, and one of `
+        + 'these is a DELETE, which an ordinary scope does not permit — so this is a limit of '
+        + 'what this scan was authorized to do rather than anything about the application.'
+    };
+  }
+  const signOut = established;
 
   if (signOut === null) {
     return {

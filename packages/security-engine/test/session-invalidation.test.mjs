@@ -352,3 +352,105 @@ test('clearing some other cookie is not clearing the session', async () => {
   assert.equal(result.inconclusive, true);
   assert.match(result.reason, /clearing the sid cookie/);
 });
+
+test('a sign-out candidate the scope refuses is skipped, not the end of the search', async () => {
+  // Found by a run against a banking target. The candidate list mixes DELETE, POST and GET;
+  // the guard escalates any DELETE to DESTRUCTIVE whatever risk the caller declares, and an
+  // ordinary scope does not permit destructive testing. `DELETE /api/session` is first on the
+  // list, so it was refused — and the search stopped there, never trying `GET /sign-out`,
+  // which that application serves and which clears the cookie. The check abstained and a
+  // session that genuinely survived sign-out went unexamined.
+  const scanner = new SecurityScanner({
+    profile: 'standard',
+    scope: {
+      enabled: true, allowedDomains: ['host'], allowedApiDomains: ['host'],
+      allowActiveTesting: true,
+      // The point of the test: destructive is NOT permitted, as on an ordinary scope.
+      allowDestructiveTesting: false,
+      authorizationNote: 'A stub, for a unit test. No request leaves this process.'
+    }
+  });
+  const sent = [];
+  scanner.request = async (options) => {
+    const { allowed, decision } = await scanner.authorize(options);
+    // `method` defaults to GET inside the real `request`, which this stub replaces — so the
+    // default has to be applied here. Without it every witness probe fell through to the 404
+    // branch, both probes looked identical, and the check abstained for want of a witness
+    // before it ever reached the candidate list this test is about.
+    const method = options.method ?? 'GET';
+    sent.push({ method, url: options.url, allowed });
+    if (!allowed) return { allowed: false, decision };
+    const path = new URL(options.url).pathname;
+    // The application's sign-out is GET /sign-out, and it clears the cookie.
+    if (path === '/sign-out' && method === 'GET') {
+      return { allowed: true, status: 302,
+               responseHeaders: { 'set-cookie': 'sid=; Path=/; Max-Age=0', location: '/sign-in' } };
+    }
+    if (path === '/api/session' && method === 'GET') {
+      return { allowed: true, responseHeaders: {},
+               status: signedIn(options) ? 200 : 401,
+               responseText: signedIn(options) ? '{"user":{"id":"u"}}' : '{}' };
+    }
+    return { allowed: true, responseHeaders: {}, status: 404, responseText: '' };
+  };
+  scanner.signIn = async () => ({ cookie: 'sid=abc', headers: { cookie: 'sid=abc' } });
+
+  const result = await checkSessionInvalidation(scanner, {
+    baseUrl: 'http://host', credentials: { username: 'u', password: 'p' }
+  });
+
+  // The DELETE was refused and the GET was still tried.
+  const del = sent.find(o => o.method === 'DELETE' && o.url.endsWith('/api/session'));
+  assert.ok(del, 'the DELETE candidate was attempted');
+  assert.equal(del.allowed, false, 'and refused, which is the precondition this test needs');
+  const signOut = sent.find(o => o.method === 'GET' && o.url.endsWith('/sign-out'));
+  assert.ok(signOut, 'the search continued past the refusal to GET /sign-out');
+
+  // And it reached a verdict rather than abstaining. This application's token keeps working.
+  assert.equal(result.inconclusive ?? false, false, result.reason ?? '');
+  assert.equal(result.findings.length, 1, 'the surviving session is reported');
+  assert.match(result.findings[0].endpoint, /\/sign-out$/);
+});
+
+test('every candidate refused is reported as the scan\'s own limit, not the application\'s', async () => {
+  // The other half: where the scope refuses all of them, the reason must say so. Reporting
+  // "this application has no sign-out" would blame the application for the scan's configuration.
+  // Production is the configuration that genuinely allows reads and refuses every state
+  // change, which is exactly the shape this needs. A passive profile would refuse the witness
+  // probes too, and the check would stand down before it ever reached the candidate list —
+  // which is how the first version of this test failed, for the wrong reason.
+  const scanner = new SecurityScanner({
+    profile: 'standard',
+    scope: {
+      enabled: true, allowedDomains: ['host'], allowedApiDomains: ['host'],
+      allowActiveTesting: true, allowDestructiveTesting: false, allowProduction: true,
+      authorizationNote: 'A stub, for a unit test. No request leaves this process.'
+    },
+    context: {
+      isProductionEnvironment: true, productionTestingAuthorized: true,
+      productionSignInAuthorized: false
+    }
+  });
+  scanner.request = async (options) => {
+    const { allowed, decision } = await scanner.authorize(options);
+    if (!allowed) return { allowed: false, decision };
+    const path = new URL(options.url).pathname;
+    const method = options.method ?? 'GET';
+    if (path === '/api/session' && method === 'GET') {
+      return { allowed: true, responseHeaders: {},
+               status: signedIn(options) ? 200 : 401,
+               responseText: signedIn(options) ? '{"user":{"id":"u"}}' : '{}' };
+    }
+    return { allowed: true, responseHeaders: {}, status: 404, responseText: '' };
+  };
+  scanner.signIn = async () => ({ cookie: 'sid=abc', headers: { cookie: 'sid=abc' } });
+
+  const result = await checkSessionInvalidation(scanner, {
+    baseUrl: 'http://host', credentials: { username: 'u', password: 'p' }
+  });
+
+  assert.equal(result.inconclusive, true);
+  assert.match(result.reason, /refused by the scope rather than answered/);
+  assert.match(result.reason, /limit of what this scan was authorized to do/);
+  assert.equal(result.findings.length, 0);
+});
