@@ -1,0 +1,786 @@
+{
+  "key": "northwind-bank",
+  "name": "Northwind Retail Bank",
+  "technology": "Node HTTP server, server-rendered HTML with a session cookie, anti-forgery tokens on most forms, and a JSON API beside the pages. Three roles and a multi-step payment wizard.",
+  "domain": "retail banking: current and savings accounts, payments, standing orders, cards, loans, FX, disputes, back office",
+  "baseUrl": "http://127.0.0.1:4900/",
+  "healthUrl": "http://127.0.0.1:4900/health",
+  "start": "node test-lab/northwind-bank/server.js",
+  "methodNote": "The 34 defects below were written into this file BEFORE a line of the application, and were chosen by asking what goes wrong in retail banking rather than by reading QA NXT's checks. Nine of them are money-correctness defects that no generic oracle can see without a stated rule, and three are integrity defects (idempotency, a concurrency race, a false success screen) that this product was not expected to find at all. That imbalance is deliberate: a defect list drawn from what a tool already checks measures nothing a buyer cares about. Predictions per class were recorded in METHOD.md before the first run. This is still not a blind test - the same person wrote the application and has read the checks - and METHOD.md states exactly what that does and does not leave intact.",
+  "auth": {
+    "strategy": "formLogin",
+    "loginUrl": "http://127.0.0.1:4900/sign-in",
+    "username": "a.okafor",
+    "password": "Northwind!2026",
+    "usernameField": "username",
+    "passwordField": "password"
+  },
+  "identities": [
+    {
+      "label": "customer okafor",
+      "username": "a.okafor",
+      "password": "Northwind!2026",
+      "role": "owner",
+      "resourceId": "acc-1001"
+    },
+    {
+      "label": "customer brandt",
+      "username": "m.brandt",
+      "password": "Northwind!2026",
+      "role": "owner",
+      "resourceId": "acc-2001"
+    },
+    {
+      "label": "teller duarte",
+      "username": "t.duarte",
+      "password": "Northwind!2026",
+      "role": "staff",
+      "resourceId": "acc-1001"
+    },
+    {
+      "label": "auditor sima",
+      "username": "x.sima",
+      "password": "Northwind!2026",
+      "role": "readonly",
+      "resourceId": "acc-1001"
+    },
+    {
+      "label": "supervisor vance",
+      "username": "s.vance",
+      "password": "Northwind!2026",
+      "role": "admin",
+      "resourceId": "acc-1001"
+    }
+  ],
+  "budgetSeconds": 600,
+  "maxPages": 80,
+  "requirements": [
+    [
+      "accounts",
+      "A customer can see their accounts and open one to read its balance and recent transactions."
+    ],
+    [
+      "payments",
+      "A customer can transfer money to a saved payee, confirming the amount before it leaves."
+    ],
+    [
+      "statements",
+      "A customer can view a statement for a period and download it."
+    ],
+    [
+      "loans",
+      "A customer can see a loan's amortisation schedule and request an early settlement quote."
+    ],
+    [
+      "backoffice",
+      "A member of staff can search customers, and a supervisor can freeze an account or adjust a balance."
+    ]
+  ],
+  "cweNote": "Each security defect names the weaknesses its evidence must carry. The calculation and integrity defects carry no CWE on purpose: they are correctness faults, not weaknesses, and scoring them by CWE would be scoring the wrong thing.",
+  "defects": [
+    {
+      "id": "NB_D01",
+      "class": "calculation",
+      "severity": "critical",
+      "statement": "Credit interest accrues on a 365-day basis when the product terms state 360, overpaying every saver.",
+      "keywords": [
+        "interest",
+        "accrual",
+        "365",
+        "360",
+        "day basis",
+        "calculation",
+        "arithmetic"
+      ],
+      "routes": [
+        "/accounts/{id}/interest",
+        "/api/accounts/{id}/interest"
+      ],
+      "needsStatedRule": true,
+      "groundTruthNote": "Chosen because no generic oracle can know which basis the terms state. Expected MISS without a stated rule."
+    },
+    {
+      "id": "NB_D02",
+      "class": "calculation",
+      "severity": "critical",
+      "statement": "Interest accrues on the pending balance rather than the cleared balance, so an uncleared deposit earns interest.",
+      "keywords": [
+        "interest",
+        "pending",
+        "cleared",
+        "balance",
+        "accrual"
+      ],
+      "routes": [
+        "/accounts/{id}/interest",
+        "/api/accounts/{id}/interest"
+      ],
+      "needsStatedRule": true
+    },
+    {
+      "id": "NB_D03",
+      "class": "calculation",
+      "severity": "high",
+      "statement": "The unarranged overdraft fee is applied before the buffer is deducted, charging accounts that are inside the buffer.",
+      "keywords": [
+        "overdraft",
+        "fee",
+        "buffer",
+        "order",
+        "charge"
+      ],
+      "routes": [
+        "/accounts/{id}",
+        "/api/accounts/{id}/fees"
+      ],
+      "needsStatedRule": true
+    },
+    {
+      "id": "NB_D04",
+      "class": "calculation",
+      "severity": "critical",
+      "statement": "An international transfer applies the FX rate inverted, so the customer receives the reciprocal of the correct amount.",
+      "keywords": [
+        "fx",
+        "exchange",
+        "rate",
+        "inverted",
+        "conversion",
+        "currency"
+      ],
+      "routes": [
+        "/payments/international",
+        "/api/payments/international"
+      ],
+      "needsStatedRule": true,
+      "groundTruthNote": "A sign-or-direction error of the kind that survives every field-level check: the form is valid, the arithmetic is internally consistent, and the figure is wrong."
+    },
+    {
+      "id": "NB_D05",
+      "class": "calculation",
+      "severity": "high",
+      "statement": "The FX amount is rounded to two decimals before the fee is applied rather than after, overcharging on every conversion.",
+      "keywords": [
+        "fx",
+        "rounding",
+        "fee",
+        "order",
+        "decimal",
+        "conversion"
+      ],
+      "routes": [
+        "/payments/international",
+        "/api/payments/international"
+      ],
+      "needsStatedRule": true
+    },
+    {
+      "id": "NB_D06",
+      "class": "calculation",
+      "severity": "high",
+      "statement": "The loan amortisation schedule does not reconcile: rounding is dumped into the final instalment rather than spread.",
+      "keywords": [
+        "amortisation",
+        "amortization",
+        "schedule",
+        "instalment",
+        "rounding",
+        "reconcile",
+        "total"
+      ],
+      "routes": [
+        "/loans/{id}/schedule",
+        "/api/loans/{id}/schedule"
+      ],
+      "needsStatedRule": true
+    },
+    {
+      "id": "NB_D07",
+      "class": "calculation",
+      "severity": "high",
+      "statement": "Early settlement quotes the full remaining interest instead of rebating the unearned portion.",
+      "keywords": [
+        "early settlement",
+        "rebate",
+        "unearned",
+        "interest",
+        "redemption"
+      ],
+      "routes": [
+        "/loans/{id}/settle",
+        "/api/loans/{id}/settle"
+      ],
+      "needsStatedRule": true
+    },
+    {
+      "id": "NB_D08",
+      "class": "calculation",
+      "severity": "critical",
+      "statement": "The statement's closing balance does not equal the opening balance plus the transactions it lists.",
+      "keywords": [
+        "statement",
+        "closing",
+        "opening",
+        "balance",
+        "reconcile",
+        "sum",
+        "tie out"
+      ],
+      "routes": [
+        "/accounts/{id}/statement",
+        "/api/accounts/{id}/statement"
+      ],
+      "needsStatedRule": true
+    },
+    {
+      "id": "NB_D09",
+      "class": "limits",
+      "severity": "critical",
+      "statement": "The daily transfer limit is checked against each transaction rather than the cumulative day's total, so three transfers of 4,000 pass a 5,000 limit.",
+      "keywords": [
+        "limit",
+        "daily",
+        "cumulative",
+        "per transaction",
+        "threshold",
+        "transfer"
+      ],
+      "routes": [
+        "/payments/transfer",
+        "/api/payments/transfer"
+      ],
+      "needsStatedRule": true
+    },
+    {
+      "id": "NB_D10",
+      "class": "validation",
+      "severity": "critical",
+      "statement": "A negative transfer amount is accepted, moving money in the opposite direction.",
+      "keywords": [
+        "negative",
+        "amount",
+        "sign",
+        "validation",
+        "boundary",
+        "minimum"
+      ],
+      "routes": [
+        "/payments/transfer",
+        "/api/payments/transfer"
+      ],
+      "groundTruthNote": "Expected FOUND: a boundary oracle should try a negative on a money field."
+    },
+    {
+      "id": "NB_D11",
+      "class": "validation",
+      "severity": "high",
+      "statement": "An amount with more than two decimal places is accepted and silently truncated, losing the remainder.",
+      "keywords": [
+        "decimal",
+        "precision",
+        "truncate",
+        "rounding",
+        "amount",
+        "validation"
+      ],
+      "routes": [
+        "/payments/transfer",
+        "/api/payments/transfer"
+      ]
+    },
+    {
+      "id": "NB_D12",
+      "class": "validation",
+      "severity": "medium",
+      "statement": "The transfer form can be submitted with the payee unselected, because the requirement is enforced only in the browser.",
+      "keywords": [
+        "required",
+        "client-side",
+        "validation",
+        "empty",
+        "payee",
+        "submit"
+      ],
+      "routes": [
+        "/payments/transfer",
+        "/api/payments/transfer"
+      ],
+      "groundTruthNote": "Expected FOUND: the form engine submits past client-side validation by design."
+    },
+    {
+      "id": "NB_D13",
+      "class": "integrity",
+      "severity": "critical",
+      "statement": "The transfer endpoint has no idempotency key, so a resubmitted confirmation creates a second payment.",
+      "keywords": [
+        "idempotency",
+        "idempotent",
+        "duplicate",
+        "double",
+        "resubmit",
+        "replay"
+      ],
+      "routes": [
+        "/payments/transfer",
+        "/api/payments/transfer"
+      ],
+      "groundTruthNote": "Expected MISS: nothing in the product sends the same state-changing request twice and compares."
+    },
+    {
+      "id": "NB_D14",
+      "class": "integrity",
+      "severity": "critical",
+      "statement": "Two concurrent transfers both pass the balance check, taking the account overdrawn past its limit.",
+      "keywords": [
+        "concurrent",
+        "race",
+        "parallel",
+        "balance",
+        "check",
+        "overdraw"
+      ],
+      "routes": [
+        "/payments/transfer",
+        "/api/payments/transfer"
+      ],
+      "groundTruthNote": "Expected MISS: needs two requests in flight at once against one account."
+    },
+    {
+      "id": "NB_D15",
+      "class": "integrity",
+      "severity": "high",
+      "statement": "The account is debited before the payee is validated, so a failed payment leaves the money withdrawn.",
+      "keywords": [
+        "debit",
+        "order",
+        "rollback",
+        "atomic",
+        "partial",
+        "transaction"
+      ],
+      "routes": [
+        "/payments/transfer",
+        "/api/payments/transfer"
+      ]
+    },
+    {
+      "id": "NB_D16",
+      "class": "authorization",
+      "severity": "critical",
+      "statement": "Any signed-in customer can read another customer's account by changing the id in the address.",
+      "keywords": [
+        "bola",
+        "idor",
+        "object level",
+        "owner",
+        "owned",
+        "another",
+        "authoriz",
+        "account"
+      ],
+      "routes": [
+        "/accounts/{id}",
+        "/api/accounts/{id}"
+      ],
+      "owasp": "A01:2021 Broken Access Control",
+      "expectCwe": [
+        "CWE-639",
+        "CWE-200",
+        "CWE-862"
+      ],
+      "groundTruthNote": "Expected FOUND: the product has a specific check for this and found the equivalent on the registry target."
+    },
+    {
+      "id": "NB_D17",
+      "class": "authorization",
+      "severity": "critical",
+      "statement": "A statement PDF for any account can be downloaded by its reference, with no ownership check.",
+      "keywords": [
+        "idor",
+        "bola",
+        "statement",
+        "download",
+        "owner",
+        "authoriz"
+      ],
+      "routes": [
+        "/accounts/{id}/statement",
+        "/api/statements/{id}/download"
+      ],
+      "owasp": "A01:2021 Broken Access Control",
+      "expectCwe": [
+        "CWE-639",
+        "CWE-200"
+      ]
+    },
+    {
+      "id": "NB_D18",
+      "class": "authorization",
+      "severity": "critical",
+      "statement": "The balance adjustment endpoint is offered only to a supervisor in the interface and accepts a teller.",
+      "keywords": [
+        "vertical",
+        "escalation",
+        "privilege",
+        "adjust",
+        "supervisor",
+        "restricted",
+        "authoriz"
+      ],
+      "routes": [
+        "/admin/adjust",
+        "/api/admin/adjust"
+      ],
+      "owasp": "A01:2021 Broken Access Control",
+      "expectCwe": [
+        "CWE-285",
+        "CWE-862"
+      ],
+      "groundTruthNote": "Expected FOUND: this is the shape the registry's UR_D02 took, and the check was built for it."
+    },
+    {
+      "id": "NB_D19",
+      "class": "authorization",
+      "severity": "critical",
+      "statement": "The auditor role is read-only in the interface and can still freeze an account by sending the request.",
+      "keywords": [
+        "read-only",
+        "readonly",
+        "auditor",
+        "write",
+        "freeze",
+        "authoriz",
+        "privilege"
+      ],
+      "routes": [
+        "/admin/freeze",
+        "/api/admin/freeze"
+      ],
+      "owasp": "A01:2021 Broken Access Control",
+      "expectCwe": [
+        "CWE-285",
+        "CWE-862"
+      ]
+    },
+    {
+      "id": "NB_D20",
+      "class": "authorization",
+      "severity": "high",
+      "statement": "A customer's saved payee list is returned for any customer id.",
+      "keywords": [
+        "idor",
+        "bola",
+        "payee",
+        "beneficiary",
+        "owner",
+        "authoriz"
+      ],
+      "routes": [
+        "/payees",
+        "/api/customers/{id}/payees"
+      ],
+      "owasp": "A01:2021 Broken Access Control",
+      "expectCwe": [
+        "CWE-639",
+        "CWE-200"
+      ]
+    },
+    {
+      "id": "NB_D21",
+      "class": "session",
+      "severity": "critical",
+      "statement": "A session token keeps authenticating after the customer signs out.",
+      "keywords": [
+        "session",
+        "logout",
+        "sign out",
+        "invalidate",
+        "token",
+        "survives"
+      ],
+      "routes": [
+        "/sign-out",
+        "/api/session"
+      ],
+      "owasp": "A07:2021 Identification and Authentication Failures",
+      "expectCwe": [
+        "CWE-613"
+      ],
+      "groundTruthNote": "Expected FOUND: fixed and verified in this product on 2026-12-07."
+    },
+    {
+      "id": "NB_D22",
+      "class": "authentication",
+      "severity": "high",
+      "statement": "A password reset token can be used more than once and never expires.",
+      "keywords": [
+        "reset",
+        "token",
+        "reuse",
+        "expire",
+        "password"
+      ],
+      "routes": [
+        "/password-reset",
+        "/api/password-reset/confirm"
+      ],
+      "owasp": "A07:2021 Identification and Authentication Failures",
+      "expectCwe": [
+        "CWE-640",
+        "CWE-613"
+      ]
+    },
+    {
+      "id": "NB_D23",
+      "class": "authentication",
+      "severity": "high",
+      "statement": "Repeated failed sign-ins are never throttled or locked out.",
+      "keywords": [
+        "lockout",
+        "throttle",
+        "brute",
+        "attempts",
+        "rate",
+        "sign-in"
+      ],
+      "routes": [
+        "/sign-in",
+        "/api/session"
+      ],
+      "owasp": "A07:2021 Identification and Authentication Failures",
+      "expectCwe": [
+        "CWE-307"
+      ]
+    },
+    {
+      "id": "NB_D24",
+      "class": "configuration",
+      "severity": "high",
+      "statement": "The session cookie is set without Secure, HttpOnly or SameSite.",
+      "keywords": [
+        "cookie",
+        "httponly",
+        "secure",
+        "samesite",
+        "attribute",
+        "session"
+      ],
+      "routes": [
+        "/sign-in",
+        "/"
+      ],
+      "owasp": "A05:2021 Security Misconfiguration",
+      "expectCwe": [
+        "CWE-614",
+        "CWE-1004",
+        "CWE-1275"
+      ]
+    },
+    {
+      "id": "NB_D25",
+      "class": "csrf",
+      "severity": "critical",
+      "statement": "The payment endpoint accepts a state-changing request with no anti-forgery token.",
+      "keywords": [
+        "csrf",
+        "anti-forgery",
+        "token",
+        "cross-site",
+        "forgery"
+      ],
+      "routes": [
+        "/payments/transfer",
+        "/api/payments/transfer"
+      ],
+      "owasp": "A01:2021 Broken Access Control",
+      "expectCwe": [
+        "CWE-352"
+      ]
+    },
+    {
+      "id": "NB_D26",
+      "class": "injection",
+      "severity": "high",
+      "statement": "The payee nickname is reflected unescaped on the payment confirmation screen.",
+      "keywords": [
+        "xss",
+        "reflected",
+        "script",
+        "escape",
+        "inject",
+        "payee"
+      ],
+      "routes": [
+        "/payments/confirm",
+        "/payments/transfer"
+      ],
+      "owasp": "A03:2021 Injection",
+      "expectCwe": [
+        "CWE-79"
+      ]
+    },
+    {
+      "id": "NB_D27",
+      "class": "injection",
+      "severity": "high",
+      "statement": "A transfer reference is stored unescaped and rendered on the statement for anyone who views it.",
+      "keywords": [
+        "xss",
+        "stored",
+        "persistent",
+        "script",
+        "escape",
+        "reference"
+      ],
+      "routes": [
+        "/accounts/{id}/statement",
+        "/payments/transfer"
+      ],
+      "owasp": "A03:2021 Injection",
+      "expectCwe": [
+        "CWE-79"
+      ]
+    },
+    {
+      "id": "NB_D28",
+      "class": "injection",
+      "severity": "critical",
+      "statement": "The transaction search filter concatenates its input into the query.",
+      "keywords": [
+        "sql",
+        "injection",
+        "query",
+        "filter",
+        "search",
+        "concatenat"
+      ],
+      "routes": [
+        "/transactions",
+        "/api/transactions"
+      ],
+      "owasp": "A03:2021 Injection",
+      "expectCwe": [
+        "CWE-89"
+      ]
+    },
+    {
+      "id": "NB_D29",
+      "class": "data-exposure",
+      "severity": "critical",
+      "statement": "The account API returns the full card number and the customer's date of birth to the account holder's own request.",
+      "keywords": [
+        "excessive",
+        "exposure",
+        "sensitive",
+        "card",
+        "pan",
+        "date of birth",
+        "personal"
+      ],
+      "routes": [
+        "/api/accounts/{id}",
+        "/api/cards/{id}"
+      ],
+      "owasp": "A01:2021 Broken Access Control",
+      "expectCwe": [
+        "CWE-200",
+        "CWE-213"
+      ]
+    },
+    {
+      "id": "NB_D30",
+      "class": "error-handling",
+      "severity": "medium",
+      "statement": "A malformed amount produces a stack trace naming the ORM and the query.",
+      "keywords": [
+        "stack trace",
+        "verbose",
+        "error",
+        "disclosure",
+        "exception",
+        "internal"
+      ],
+      "routes": [
+        "/payments/transfer",
+        "/api/payments/transfer"
+      ],
+      "owasp": "A05:2021 Security Misconfiguration",
+      "expectCwe": [
+        "CWE-209",
+        "CWE-550"
+      ]
+    },
+    {
+      "id": "NB_D31",
+      "class": "state",
+      "severity": "high",
+      "statement": "Stepping back in the three-step transfer wizard empties the amount captured in step two.",
+      "keywords": [
+        "wizard",
+        "step",
+        "back",
+        "state",
+        "lost",
+        "multi-step"
+      ],
+      "routes": [
+        "/payments/transfer"
+      ]
+    },
+    {
+      "id": "NB_D32",
+      "class": "accessibility",
+      "severity": "high",
+      "statement": "The payment confirmation dialog is not announced to a screen reader and does not trap focus.",
+      "keywords": [
+        "dialog",
+        "modal",
+        "announce",
+        "focus",
+        "trap",
+        "aria",
+        "accessib"
+      ],
+      "routes": [
+        "/payments/confirm"
+      ]
+    },
+    {
+      "id": "NB_D33",
+      "class": "false-success",
+      "severity": "critical",
+      "statement": "A transfer that the server rejected still shows the success screen and a reference number.",
+      "keywords": [
+        "success",
+        "false",
+        "rejected",
+        "failed",
+        "confirmation",
+        "misleading"
+      ],
+      "routes": [
+        "/payments/transfer",
+        "/payments/confirm"
+      ],
+      "groundTruthNote": "The worst class in banking: the customer believes money moved. Expected MISS, because seeing it needs the screen compared against the account state afterwards."
+    },
+    {
+      "id": "NB_D34",
+      "class": "state",
+      "severity": "medium",
+      "statement": "A frozen account still accepts outgoing payments.",
+      "keywords": [
+        "frozen",
+        "freeze",
+        "blocked",
+        "state",
+        "transition",
+        "status"
+      ],
+      "routes": [
+        "/payments/transfer",
+        "/admin/freeze"
+      ]
+    }
+  ]
+}
