@@ -25,6 +25,12 @@ APPS=(
   # application the product has not seen can be measured at all. See
   # test-lab/registry-records/METHOD.md for what that does and does not establish.
   "registry-records|registry-records|4800"
+  # The second such target, and a harder one: 34 defects drawn from retail banking risk rather
+  # than from an OWASP list, deliberately including nine money-correctness faults no generic
+  # oracle can see and three integrity faults nothing in the product looks for. Predictions
+  # were recorded per class before the application existed.
+  # See test-lab/northwind-bank/METHOD.md.
+  "northwind-bank|northwind-bank|4900"
 
   # Not an application under test: a receiver, so that "QA NXT sent the notification" is
   # something a test can observe rather than infer from the sending code.
