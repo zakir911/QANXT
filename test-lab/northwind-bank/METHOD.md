@@ -64,3 +64,35 @@ others I cannot audit from the inside:
 **The last point bounds everything here.** This target uses form login because that is what the
 product supports. A real retail bank would stop it at the front door, and no number measured
 here speaks to that.
+
+## What writing the rules revealed, before the first run
+
+The prediction above said eight of the nine money defects would fall to a stated rule. Writing
+the rules against the screens as built showed that **four of the nine cannot be expressed at
+all**, and the reason is one property of the rules engine: *a rule compares figures that appear
+together on one screen.*
+
+| Defect | Expressible? | Why |
+| --- | --- | --- |
+| D01 interest on a 365-day basis | **Yes** | The screen shows the rate, the balance used and the days, so the accrual can be recomputed from the page. |
+| D02 interest on pending, not cleared | **No** | The interest screen shows the balance it *used*. It does not show the cleared balance, so there is nothing on the page to compare it against. A rule cannot ask "was the right input chosen". |
+| D03 fee charged before the buffer | **No** | Only visible when the account is overdrawn by less than the buffer. In the state a run starts from, the account is in credit and the rule would pass. |
+| D04 FX rate applied inverted | **Yes** | The amount, the rate and the converted figure are all on the quote. |
+| D05 rounding before the fee, not after | **No** | The order is invisible in the final figures: fee = converted × percent holds either way. Only the intermediate value differs, and no screen shows it. |
+| D06 schedule does not reconcile | **Yes** | Instalment, count and total are on one screen. |
+| D07 no early-settlement rebate | **Yes** | Outstanding, interest not yet charged, rebate and quote are all on the screen. |
+| D08 statement does not balance | **Yes** | Opening, movement and closing are all on the statement. |
+| D09 daily limit checked per payment | **No** | A cumulative limit needs several submissions and a rule makes one. |
+
+**So the honest revised prediction is 5 of 9 money defects with rules written, not 8.** That is
+a limit worth stating plainly to anyone evaluating this: the rules engine checks *arithmetic a
+screen displays*. It does not check which input was chosen, what order operations ran in, or
+anything that needs more than one submission. Those are three large classes of real banking
+defect, and the answer to all three is currently a human.
+
+Nothing was changed in the application to make a rule expressible. Adding the cleared balance to
+the interest screen would have made D02 checkable, and that is exactly the contamination this
+method exists to avoid: the application is what it is, and the measurement reports what the
+product can see of it.
+
+**Revised headline prediction: 17 of 34 with no configuration, 22 of 34 with the rules.**

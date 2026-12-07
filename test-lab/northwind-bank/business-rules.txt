@@ -1,0 +1,82 @@
+# Northwind Retail Bank — the rules the bank's own terms state.
+#
+# Written against the screens as built, which turned out to be the constraint worth recording:
+# a rule compares figures that appear together on ONE screen. Four of the nine money defects
+# cannot be expressed at all for that reason, and METHOD.md names each one and why. That is a
+# finding about the rules engine's reach, not a shortcoming of the defects.
+
+# ---------------------------------------------------------------------------
+# Interest — NB_D01. The terms state a 360-day year; the screen shows the rate, the balance
+# it used and the days, so the accrual can be recomputed from what is on the page.
+# ---------------------------------------------------------------------------
+rule INTEREST_ON_A_360_DAY_YEAR
+  on      /accounts/{id}/interest
+  means   Credit interest accrues on a 360-day year, as the product terms state, not on 365.
+  expect  interestaccrued == balanceused * annualrate / 360 * daysaccrued
+  within  0.01
+
+# ---------------------------------------------------------------------------
+# Foreign exchange — NB_D04. The rate is quoted as units of the destination currency per £1,
+# so the converted figure is the amount multiplied by it.
+# ---------------------------------------------------------------------------
+rule FX_RATE_IS_PER_POUND
+  on      /payments/international
+  means   The rate is units of the destination currency per £1, so the converted amount is the
+          sterling amount multiplied by the rate, never divided by it.
+  expect  converted == amount * rate
+  within  0.02
+
+# ---------------------------------------------------------------------------
+# Loans — NB_D06 and NB_D07.
+# ---------------------------------------------------------------------------
+rule LOAN_TOTAL_IS_THE_INSTALMENTS
+  on      /loans/{id}/schedule
+  means   Every instalment is the same amount, so the total repayable is that amount
+          multiplied by the number of instalments.
+  expect  totalrepayable == monthlyinstalment * instalments
+  within  0.01
+
+rule EARLY_SETTLEMENT_REBATES_UNEARNED_INTEREST
+  on      /loans/{id}/settle
+  means   Settling early rebates the interest that has not yet been charged, in full.
+  expect  rebateapplied == interestnotyetcharged
+  within  0.01
+
+# ---------------------------------------------------------------------------
+# Statements — NB_D08. The one rule every statement in banking must satisfy.
+# ---------------------------------------------------------------------------
+rule STATEMENT_MUST_BALANCE
+  on      /accounts/{id}/statement
+  means   A statement balances: the closing figure is the opening figure plus every entry it
+          lists.
+  expect  closingbalance == openingbalance + sumofentries
+  within  0.01
+
+# ---------------------------------------------------------------------------
+# What a payment must be refused — NB_D10 and NB_D11.
+#
+# Each is paired with an acceptance rule, because a refusal on its own proves nothing: run as
+# an identity with no permission to pay at all, every submission is refused and the refusal
+# rules pass for a reason that has nothing to do with the amount. On the freight target that
+# cost a defect its detection, and the paired rule is what caught it.
+# ---------------------------------------------------------------------------
+rule PAYMENT_AMOUNT_MUST_BE_POSITIVE
+  on      /payments/transfer
+  means   A payment amount below a penny is refused. A negative amount would move money the
+          wrong way.
+  submit  payeeId = pay-1, amount = -250.00, reference = Negative
+  expect  refused
+
+rule PAYMENT_AMOUNT_IS_ACCEPTED_WHEN_VALID
+  on      /payments/transfer
+  means   An ordinary payment inside every limit is accepted. This pairs with the refusal rules
+          above: without it, a refusal proves only that something was refused.
+  submit  payeeId = pay-1, amount = 25.00, reference = Control
+  expect  accepted
+
+rule PAYMENT_AMOUNT_IS_AT_MOST_TWO_DECIMALS
+  on      /payments/transfer
+  means   Sterling has two decimal places. A third is refused, never truncated — truncating
+          loses the customer's money without telling them.
+  submit  payeeId = pay-1, amount = 10.129, reference = Precision
+  expect  refused
