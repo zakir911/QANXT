@@ -1,0 +1,38 @@
+{
+  "testId": "AQI-073",
+  "suite": "Autonomous intelligence",
+  "runId": "2026-12-07T13-39-59Z",
+  "objective": "The assessment names what it did not measure",
+  "preconditions": [
+    "a pass has run end to end over an application"
+  ],
+  "input": "agent run 8e005774-4e76-434c-9ca2-4376c9ecc57b",
+  "expected": "Untested areas are listed rather than left out of the verdict",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "Accessibility — a pass does not assess it; the platform tests it elsewhere.; Visual appearance — a pass does not assess it; the platform tests it elsewhere.; Security — no scan was run by th",
+  "metrics": null,
+  "startedAt": "2026-12-07T14:30:43.838Z",
+  "durationMs": 1,
+  "build": {
+    "commit": "89b2061a",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "decisions.json",
+      "path": "evidence/AQI-073/2026-12-07T13-39-59Z/decisions.json",
+      "bytes": 18378,
+      "sha256": "748da83ab00d9f49f382a46c4531ebe7d8c6ccadd055562e6d077265c40b1584"
+    },
+    {
+      "file": "findings.json",
+      "path": "evidence/AQI-073/2026-12-07T13-39-59Z/findings.json",
+      "bytes": 21679,
+      "sha256": "d29f970f998ac2a8de240d5cd8d41a99bc69b3e42d5a08cb1449da5def2ad5e0"
+    }
+  ]
+}

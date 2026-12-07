@@ -1,0 +1,78 @@
+{
+  "normalised": {
+    "discovered": [
+      "/dashboard",
+      "/login",
+      "/accounts",
+      "/accounts/:id",
+      "/beneficiaries",
+      "/payments",
+      "/profile",
+      "/statements",
+      "/transactions"
+    ],
+    "targeted": [
+      "/dashboard",
+      "/login",
+      "/transactions",
+      "/accounts/:id",
+      "/payments",
+      "/accounts",
+      "/beneficiaries",
+      "/statements",
+      "/profile"
+    ],
+    "covered": [
+      "/dashboard",
+      "/login",
+      "/accounts",
+      "/accounts/:id",
+      "/beneficiaries",
+      "/payments",
+      "/profile",
+      "/statements",
+      "/transactions"
+    ]
+  },
+  "raw": {
+    "discovered": [
+      "/dashboard",
+      "/login",
+      "/accounts",
+      "/accounts/acc-1001",
+      "/accounts/acc-1002",
+      "/accounts/acc-1003",
+      "/beneficiaries",
+      "/payments",
+      "/profile",
+      "/statements",
+      "/transactions"
+    ],
+    "targeted": [
+      "/dashboard",
+      "/login",
+      "/transactions",
+      "/accounts/acc-1001",
+      "/accounts/acc-1003",
+      "/accounts/acc-1002",
+      "/payments",
+      "/accounts",
+      "/beneficiaries",
+      "/statements",
+      "/profile"
+    ],
+    "covered": [
+      "/dashboard",
+      "/login",
+      "/accounts",
+      "/accounts/acc-1001",
+      "/accounts/acc-1002",
+      "/accounts/acc-1003",
+      "/beneficiaries",
+      "/payments",
+      "/profile",
+      "/statements",
+      "/transactions"
+    ]
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "fault": "FAULT_MAINTENANCE_PAGE",
+  "policy": "auto",
+  "threshold": 85,
+  "bestConfidence": null,
+  "status": "failed",
+  "stepsPassed": 1,
+  "stepsTotal": 5,
+  "healingEvents": [],
+  "healed": [],
+  "reachedWelcome": false,
+  "executionId": "58fbba8a-d0c2-46a1-840a-d3871582eb32",
+  "failure": {
+    "id": "967aaa87-043e-4779-8295-0d3320703c6b",
+    "category": "locatorChange",
+    "categoryConfidence": 65,
+    "rawMessage": "testId=\"username\" could not be used: No element matched testId=\"username\".",
+    "signature": "c5e447a1ad391444e4029c92356c7b19e3b7ee72b0a886c289778ea1fcc08b03",
+    "isNewFailure": true,
+    "isRegression": true,
+    "occurrenceCount": 1,
+    "firstSeenAt": "2026-12-07T14:05:07.047737+00:00",
+    "lastSeenAt": "2026-12-07T14:05:07.047737+00:00",
+    "analysis": {
+      "summary": "Enter a value in username could not find the element it needed.",
+      "likelyCause": "The element is absent from the page. Either the UI changed and the locator is stale, or an earlier step left the application somewhere other than the expected page.",
+      "evidence": "testId=\"username\" could not be used: No element matched testId=\"username\".",
+      "suggestedAction": "Compare the failure screenshot with the expected page. If the page is right but the element moved, update the locator; if the page is wrong, the failure is earlier in the journey.",
+      "category": "locatorChange",
+      "confidence": 65,
+      "isLikelyApplicationDefect": false,
+      "isHealable": true,
+      "producedByAi": false,
+      "provider": "local",
+      "model": "qanxt-rules-v1",
+      "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"1be5efbf-a786-40a3-ae88-7cfb98d119bf\", \"kind\": \"Video\", \"name\": \"execution.webm\"}, {\"id\": \"30d39984-482b-4f49-939f-60e745e2fd2a\", \"kind\": \"Screenshot\", \"name\": \"step-2-failure.png\"}, {\"id\": \"3b83f6b2-60d6-4a08-8ef5-4ce5244239b3\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"67d977b3-94a4-4913-a61d-47d58d5500ba\", \"kind\": \"DomSnapshot\", \"name\": \"step-2-failure.html\"}, {\"id\": \"c3ecf87f-17b1-483d-b7fa-d4e44b7fcd7b\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"d28e85d6-3d65-4540-8c50-43700725a51f\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}, {\"id\": \"f324ee8a-ba16-47bd-a479-a662786e5b04\", \"kind\": \"AccessibilityTree\", \"name\": \"step-2-failure.a11y.json\"}], \"executionId\": \"58fbba8a-d0c2-46a1-840a-d3871582eb32\"}"
+    }
+  }
+}

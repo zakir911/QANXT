@@ -1,0 +1,32 @@
+{
+  "testId": "AQI-032",
+  "suite": "Autonomous intelligence",
+  "runId": "2026-12-07T13-39-59Z",
+  "objective": "Every decision in both passes carries evidence",
+  "preconditions": [
+    "two passes have run over the same application"
+  ],
+  "input": "the recorded passes",
+  "expected": "The evidence rule holds across a repeated pass",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "0 of 20",
+  "metrics": null,
+  "startedAt": "2026-12-07T14:30:43.810Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "89b2061a",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "passes.json",
+      "path": "evidence/AQI-032/2026-12-07T13-39-59Z/passes.json",
+      "bytes": 2249,
+      "sha256": "666c07f49e5d996020bcf1b5c46eb9ae13f71239240e5ac5c3c1370550f6c2d1"
+    }
+  ]
+}

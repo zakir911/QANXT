@@ -1,0 +1,34 @@
+{
+  "testId": "EXEC-006",
+  "suite": "Browser execution",
+  "runId": "2026-12-07T13-39-59Z",
+  "objective": "An option is chosen from a select (select)",
+  "preconditions": [
+    "EXEC-001 executed"
+  ],
+  "input": "Step 9 of the vocabulary journey",
+  "expected": "The action is recorded as passed, with the locator it used and the page it ran on",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "select passed in 47ms on http://localhost:4300/transactions via testId=\"filter-category\"",
+  "metrics": {
+    "count": 2
+  },
+  "startedAt": "2026-12-07T13:49:12.324Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "89b2061a",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "EXEC-006-action.json",
+      "path": "evidence/EXEC-006/2026-12-07T13-39-59Z/EXEC-006-action.json",
+      "bytes": 1757,
+      "sha256": "4015ace2c675b2a9e746467f0d2d5ec9e3ba97c21260009386e07801813370eb"
+    }
+  ]
+}

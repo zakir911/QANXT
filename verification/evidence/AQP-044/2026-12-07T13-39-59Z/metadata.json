@@ -1,0 +1,32 @@
+{
+  "testId": "AQP-044",
+  "suite": "Autonomous policy",
+  "runId": "2026-12-07T13-39-59Z",
+  "objective": "A pass reports which bounds it ran under, not which are configured now",
+  "preconditions": [
+    "passes have run against the lab"
+  ],
+  "input": "every decision recorded by the passes in this suite",
+  "expected": "The bounds are frozen on the run",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "{\"explore\":false,\"execute\":true,\"maxPages\":10,\"maxDepth\":3,\"maxTargets\":3,\"maxGeneratedTests\":6,\"timeBudgetSeconds\":900,\"maxAiCostUsd\":1,\"maxActions\":500,\"maxNewJourneys\":25,\"allowProduction\":false,\"allowDestructiveActions\":false,\"allowSecurityTesting\":true,\"requireApprovalForHighRisk\":true,\"maxParallelWorkers\":5,\"actionsTaken\":3}",
+  "metrics": null,
+  "startedAt": "2026-12-07T14:22:32.967Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "89b2061a",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "decisions.json",
+      "path": "evidence/AQP-044/2026-12-07T13-39-59Z/decisions.json",
+      "bytes": 7474,
+      "sha256": "a3fa507f49db34c75ccc8d23789c08e76e9a5d0e197d94e775ed20a5d6ce6256"
+    }
+  ]
+}

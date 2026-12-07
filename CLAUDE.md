@@ -193,12 +193,21 @@ failed (404)" — its own assumption, read as the application's fault. Zero test
 the sign-out check read its witness from a page that answers 302 empty — each a check doing its
 own sign-in by convention instead of asking the engine, which establishes it. Defect 109.
 
-**`./scripts/verify-product` is at 761 passed, 0 failed, 10 not verified of 771, overall PASS,
-and the certification reads CERTIFIED on 10 of 10 questions** (2026-12-01, 2550s, 1281
-artifacts). It read 740 passed / 21 failed / FAILED four days before. All eight gates pass:
-Functional, Discovery, AI, Self-healing, Security, Reliability, Failure detection, Evidence.
+**`./scripts/verify-product` is at 762 passed, 0 failed, 9 not verified of 771, overall PASS,
+and the certification reads CERTIFIED on 10 of 10 questions** (2026-12-07, 2674s, 1282
+artifacts). All eight gates pass: Functional, Discovery, AI, Self-healing, Security,
+Reliability, Failure detection, Evidence.
 
-The ten not verified are abstentions with a reason each and must not be read as passes.
+It read 752 passed / 9 failed / 10 not verified / FAILED earlier the same day, and **all nine
+failures were the measurement rather than the product** — which is why the rule on this file
+holds: a failing check is a question, not a verdict. Three were the sign-out check having no
+address it could draw a session comparison against and refusing to establish a sign-out that
+declares itself (defect 113, and the lab rate went 33 of 34 to **34 of 34**). Six were golden
+checks that located a decision by matching its summary prose, where agreeing the product's
+counts with its nouns had left nothing to match (defect 114). The count is 762 rather than 761
+because `SECN-003` now answers instead of abstaining.
+
+The nine not verified are abstentions with a reason each and must not be read as passes.
 
 Two of them have since changed meaning, and the distinction is worth keeping straight.
 `GEN-016` abstained because no hosted model provider is configured. The product is
@@ -226,7 +235,7 @@ here because the Playwright CDN is blocked. Production security scanning and the
 sweep paths are off by default; the refusal paths are covered and the permitted ones are not
 exercised anywhere, which is a real gap rather than a container limit.
 
-**The eleven remaining `verify-product` failures were worked to a cause each, and four of the
+**An earlier eleven `verify-product` failures were worked to a cause each, and four of the
 eleven were the product.** The agent generated no API tests at all, on any application, because
 the UI phase asked for the whole test budget and the API phase works out what it can afford by
 subtraction: once the page and form designers grew able to fill a budget, that subtraction
@@ -249,7 +258,7 @@ before (BUG-0040) and was held by nothing but a comment; it is now four asserted
 each confirmed by a mutation. Defect 97 has the three-way trade and the flaky fixture that
 nearly shipped with it.
 
-Control plane: **2161 tests**, from 1839. Worker: **898 passed and 26 skipped**, from 861; the last coverage
+Control plane: **2176 tests**, from 1839. Worker: **912 passed and 26 skipped**, from 861; the last coverage
 measurement, at 861, read **66.5% of lines and 85.6% of functions**, from 63.6% of lines, and
 coverage was re-measured at 878 tests and read **65.28% of lines and 83.74% of functions**, slightly below the earlier figure rather than above it. Two things the percentages do not say. The
 *decisions* already lived in pure classes that were well covered (the failure classifier at 72%, regression scoring

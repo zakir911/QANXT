@@ -1,0 +1,44 @@
+{
+  "testId": "AQN-021",
+  "suite": "Autonomous planning",
+  "runId": "2026-12-07T13-39-59Z",
+  "objective": "The plan names what it does not cover",
+  "preconditions": [
+    "a real autonomous pass has run against the lab bank and produced a plan"
+  ],
+  "input": "agent run cc57f06d-b470-4f2f-987d-29705b5ff6a2",
+  "expected": "notCovered is non-empty",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "4 entries",
+  "metrics": null,
+  "startedAt": "2026-12-07T14:20:34.424Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "89b2061a",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "plan.json",
+      "path": "evidence/AQN-021/2026-12-07T13-39-59Z/plan.json",
+      "bytes": 4666,
+      "sha256": "c61bab54d14fc8626c15014e73d91cb92908fcd9fd241c0f0e6546cc4b894266"
+    },
+    {
+      "file": "run.json",
+      "path": "evidence/AQN-021/2026-12-07T13-39-59Z/run.json",
+      "bytes": 755,
+      "sha256": "75a1faee7fa9822981ae69fe7267856ffc5dc1663dc2b99c4c8cf0c37ffd1029"
+    },
+    {
+      "file": "decisions.json",
+      "path": "evidence/AQN-021/2026-12-07T13-39-59Z/decisions.json",
+      "bytes": 3544,
+      "sha256": "2a6e6f0d3a44508fe454216eba7d18e8ef17128cfc46c2aa9f125a56200ad21f"
+    }
+  ]
+}

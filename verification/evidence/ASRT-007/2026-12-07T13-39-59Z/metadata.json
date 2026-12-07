@@ -1,0 +1,32 @@
+{
+  "testId": "ASRT-007",
+  "suite": "Assertions",
+  "runId": "2026-12-07T13-39-59Z",
+  "objective": "A failed assertion reports what it expected and what it found",
+  "preconditions": [
+    "the five breaking assertions above ran"
+  ],
+  "input": "Each failing assertion's error message",
+  "expected": "Every message names both sides of the comparison",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "7/7 failing assertion(s) name expected and actual",
+  "metrics": null,
+  "startedAt": "2026-12-07T13:52:31.817Z",
+  "durationMs": 1,
+  "build": {
+    "commit": "89b2061a",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "assertion-messages.json",
+      "path": "evidence/ASRT-007/2026-12-07T13-39-59Z/assertion-messages.json",
+      "bytes": 1098,
+      "sha256": "587e105f325fff8e6f3b5ea56aeca6789e89b1096fc8882f5c8ab267d3eb520c"
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "testId": "DISC-011",
+  "suite": "Discovery",
+  "runId": "2026-12-07T13-39-59Z",
+  "objective": "The application's own API calls are observed while the UI is driven",
+  "preconditions": [
+    "discovery has completed"
+  ],
+  "input": "Ground-truth expectedApiCalls against the discovered endpoint list",
+  "expected": "Recall over the endpoints reachable by browsing is at least 0.6, including the sign-in POST",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "recall 83% of 12 browsable endpoint(s); sign-in POST observed: true; missing DELETE /api/session, GET /api/statements/:id/download",
+  "metrics": {
+    "apiRecall": 0.8333,
+    "observed": 15
+  },
+  "startedAt": "2026-12-07T13:46:48.866Z",
+  "durationMs": 1,
+  "build": {
+    "commit": "89b2061a",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "api-score.json",
+      "path": "evidence/DISC-011/2026-12-07T13-39-59Z/api-score.json",
+      "bytes": 1073,
+      "sha256": "a30c3f856c491aa0d309611f2e8c55f3722910e0066609f95bcceffe93a921f3"
+    }
+  ]
+}

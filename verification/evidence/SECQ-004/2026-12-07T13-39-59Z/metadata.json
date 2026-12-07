@@ -1,0 +1,32 @@
+{
+  "testId": "SECQ-004",
+  "suite": "Security gate, regression and triage",
+  "runId": "2026-12-07T13-39-59Z",
+  "objective": "A partial scan does not pass, however clean it was",
+  "preconditions": [
+    "a scan that ran one of five configured checks and found nothing"
+  ],
+  "input": "Clean coverage with one of five checks executed",
+  "expected": "REVIEW. \"Nothing found\" from a fifth of a scan describes a fifth of an application",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "REVIEW: Only 1 of 5 configured checks executed. A result from a partial scan describes the part that ran and nothing else.",
+  "metrics": null,
+  "startedAt": "2026-12-07T14:15:02.245Z",
+  "durationMs": 1,
+  "build": {
+    "commit": "89b2061a",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "gate.json",
+      "path": "evidence/SECQ-004/2026-12-07T13-39-59Z/gate.json",
+      "bytes": 2220,
+      "sha256": "6770310435e7ee758e3e5d9d9d1288cab5f4dae09a95972cfb80a6adb9815c77"
+    }
+  ]
+}

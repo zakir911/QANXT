@@ -1,0 +1,340 @@
+[
+  {
+    "id": "e712b5c0-e347-44a2-b40b-f4758b466c2c",
+    "sequence": 1,
+    "phase": "analysingGaps",
+    "tool": "coverage.analyse",
+    "summary": "Assessed 21 capabilities: 21 uncovered, 33 unknown.",
+    "reason": "21 capabilities assessed across 54 applicable dimensions: 0 covered, 0 partial, 21 not covered, 33 unknown. Coverage is measured against what discovery reached; anything it did not reach is absent from this report rather than covered by it.",
+    "evidence": [
+      {
+        "name": "capabilities",
+        "value": "21"
+      },
+      {
+        "name": "covered",
+        "value": "0"
+      },
+      {
+        "name": "partiallyCovered",
+        "value": "0"
+      },
+      {
+        "name": "notCovered",
+        "value": "21"
+      },
+      {
+        "name": "unknown",
+        "value": "33"
+      },
+      {
+        "name": "businessCriticalWithGaps",
+        "value": "0"
+      },
+      {
+        "name": "namedAreasMatchingNothingDiscoveryReached",
+        "value": "none"
+      },
+      {
+        "name": "measuredAgainst",
+        "value": "6 pages and 15 endpoints discovery reached"
+      },
+      {
+        "name": "excludedByAPerson",
+        "value": "none"
+      }
+    ],
+    "result": "21 gaps",
+    "allowed": true,
+    "risk": "Observation",
+    "modelContributed": false,
+    "aiCostUsd": 0,
+    "occurredAt": "2026-12-07T14:22:00.007051+00:00"
+  },
+  {
+    "id": "3691481f-c34f-4508-b569-ec72a31e4fe6",
+    "sequence": 2,
+    "phase": "planning",
+    "summary": "Proposed 33 tests across 4 categories.",
+    "reason": "33 tests across 4 categories for \"Release validation\", 27 of which do not exist yet. Roughly 8 minutes — an estimate from defaults, because this application has no execution history yet. 4 areas are explicitly not covered; they are listed rather than left to be inferred from absence.",
+    "evidence": [
+      {
+        "name": "pagesPlannable",
+        "value": "6"
+      },
+      {
+        "name": "endpointsDiscovered",
+        "value": "15"
+      },
+      {
+        "name": "journeysKnown",
+        "value": "0"
+      },
+      {
+        "name": "securityAuthorized",
+        "value": "False"
+      },
+      {
+        "name": "openSecurityFindings",
+        "value": "0"
+      },
+      {
+        "name": "criticalAreasNamedByAPerson",
+        "value": "none"
+      },
+      {
+        "name": "excludedByAPerson",
+        "value": "none"
+      }
+    ],
+    "result": "33 tests proposed.",
+    "allowed": true,
+    "modelContributed": false,
+    "aiCostUsd": 0,
+    "occurredAt": "2026-12-07T14:22:00.034927+00:00"
+  },
+  {
+    "id": "8d4454ab-b817-44bb-b171-9f6572919333",
+    "sequence": 3,
+    "phase": "planning",
+    "summary": "The plan was approved by ag***@example.test.",
+    "reason": "Approved to exercise the unknown-environment rung.",
+    "evidence": [
+      {
+        "name": "decidedBy",
+        "value": "ag***@example.test"
+      },
+      {
+        "name": "categoriesIncluded",
+        "value": "Smoke, Accessibility, Visual, Api"
+      },
+      {
+        "name": "categoriesExcluded",
+        "value": "none"
+      },
+      {
+        "name": "testsPlanned",
+        "value": "33"
+      }
+    ],
+    "result": "Approved",
+    "allowed": true,
+    "actorUserId": "5d9f0f62-758a-4eb8-833d-92ef7c85d019",
+    "modelContributed": false,
+    "aiCostUsd": 0,
+    "occurredAt": "2026-12-07T14:22:01.627393+00:00"
+  },
+  {
+    "id": "a640558e-cbb2-4f17-92b6-eb00e0673b94",
+    "sequence": 4,
+    "phase": "generating",
+    "tool": "test.generate",
+    "summary": "No duplication check was possible for 5 new tests.",
+    "reason": "This application had no tests before this pass, so there is nothing the new ones could duplicate. That is an absence of anything to compare against, not a finding that they are all distinct.",
+    "evidence": [
+      {
+        "name": "newTests",
+        "value": "5"
+      },
+      {
+        "name": "existingCompared",
+        "value": "0"
+      },
+      {
+        "name": "testsDeletedOrChanged",
+        "value": "none — the agent has no authority to delete or change a test"
+      }
+    ],
+    "result": "nothing to compare against",
+    "allowed": true,
+    "risk": "Observation",
+    "modelContributed": false,
+    "aiCostUsd": 0,
+    "occurredAt": "2026-12-07T14:22:05.360171+00:00"
+  },
+  {
+    "id": "a5997351-4461-4d39-895b-68115036bd89",
+    "sequence": 5,
+    "phase": "generating",
+    "tool": "test.generate",
+    "summary": "Generated 1 API test for 1 endpoint.",
+    "reason": "Endpoints discovered by the crawl, minus anything a person excluded. Mutating requests were left out.",
+    "evidence": [
+      {
+        "name": "endpointsConsidered",
+        "value": "15"
+      },
+      {
+        "name": "endpointsSelected",
+        "value": "1"
+      },
+      {
+        "name": "endpointsExcludedByAPerson",
+        "value": "none"
+      },
+      {
+        "name": "mutatingIncluded",
+        "value": "False"
+      },
+      {
+        "name": "trimmedToBudget",
+        "value": "yes — 15 endpoints discovered, 1 within the run's remaining budget of 1"
+      }
+    ],
+    "result": "1 API test",
+    "allowed": true,
+    "risk": "Observation",
+    "modelContributed": false,
+    "aiCostUsd": 0,
+    "occurredAt": "2026-12-07T14:22:05.412771+00:00"
+  },
+  {
+    "id": "e335fde1-ff6d-49f3-9207-bbe5a4cd79d6",
+    "sequence": 6,
+    "phase": "prioritizing",
+    "summary": "Selected 0 of 0 existing tests to re-run.",
+    "reason": "The plan does not include regression, either because it was not proposed or because a person switched it off. Nothing that already existed was selected for re-running, and that was somebody's decision rather than the agent's.",
+    "evidence": [
+      {
+        "name": "considered",
+        "value": "0"
+      },
+      {
+        "name": "selected",
+        "value": "0"
+      },
+      {
+        "name": "why",
+        "value": "The plan does not include regression, either because it was not proposed or because a person switched it off. Nothing that already existed was selected for re-running, and that was somebody's decision rather than the agent's."
+      },
+      {
+        "name": "reasonsUsed",
+        "value": "none — no test's history contributed a point"
+      },
+      {
+        "name": "notSelected",
+        "value": "none — there were no existing tests to consider"
+      }
+    ],
+    "result": "0 tests selected.",
+    "allowed": true,
+    "modelContributed": false,
+    "aiCostUsd": 0,
+    "occurredAt": "2026-12-07T14:22:05.430492+00:00"
+  },
+  {
+    "id": "2c26d57b-78a0-48dc-b992-c17d54eecd59",
+    "sequence": 7,
+    "phase": "executing",
+    "tool": "test.execute",
+    "summary": "Wanted to use test.execute.",
+    "reason": "'test.execute' would change something and nothing says what kind of environment this application lives in. Register an environment for it, or name one on its security scope, and this will run. Until then only observation is permitted: an unattended pass must not write to a system nobody has identified.",
+    "evidence": [
+      {
+        "name": "policyRungsPassed",
+        "value": "tool → cancellation → budget → permission"
+      },
+      {
+        "name": "deniedAt",
+        "value": "EnvironmentUnknown"
+      }
+    ],
+    "result": "Not performed.",
+    "allowed": false,
+    "denial": "EnvironmentUnknown",
+    "risk": "StateChanging",
+    "modelContributed": false,
+    "aiCostUsd": 0,
+    "occurredAt": "2026-12-07T14:22:05.457296+00:00"
+  },
+  {
+    "id": "a74a452d-def3-4408-baaf-5f77e0e56ebc",
+    "sequence": 8,
+    "phase": "proposing",
+    "summary": "No candidate for the permanent suite.",
+    "reason": "Nothing this pass could see qualifies as a candidate: there is no confirmed security finding for this application and no journey the platform has observed end to end. An empty candidate list is not a finding that the suite is complete.",
+    "evidence": [
+      {
+        "name": "securityFindingsConsidered",
+        "value": "0"
+      },
+      {
+        "name": "observedJourneysConsidered",
+        "value": "0"
+      },
+      {
+        "name": "journeyPromotionLimitation",
+        "value": "A journey needs 3 observations to be proposed, and the platform records only that a journey was observed, not how many times. No journey can reach the bar on this path until it does."
+      },
+      {
+        "name": "proposed",
+        "value": "0"
+      },
+      {
+        "name": "belowTheBar",
+        "value": "none — there were no candidates at all"
+      },
+      {
+        "name": "testsCreated",
+        "value": "none — creating a permanent test changes state, and the agent asks before it changes state"
+      }
+    ],
+    "result": "no candidates",
+    "allowed": true,
+    "modelContributed": false,
+    "aiCostUsd": 0,
+    "occurredAt": "2026-12-07T14:22:05.582434+00:00"
+  },
+  {
+    "id": "53740aba-82d6-4da4-bb46-fbf63f167e3b",
+    "sequence": 9,
+    "phase": "proposing",
+    "tool": "report.generate",
+    "summary": "Release assessment: NotAssessed.",
+    "reason": "NOT ASSESSED. This pass executed no tests and ran no scan, so nothing is known about the release from it. This is a statement about the run, not about the application, and it is not a clean result.",
+    "evidence": [
+      {
+        "name": "verdict",
+        "value": "NotAssessed"
+      },
+      {
+        "name": "functional",
+        "value": "0/0 passed"
+      },
+      {
+        "name": "api",
+        "value": "0/0 passed"
+      },
+      {
+        "name": "securityScanned",
+        "value": "False"
+      },
+      {
+        "name": "criticalJourneysFailed",
+        "value": "0"
+      },
+      {
+        "name": "gate",
+        "value": "none configured"
+      },
+      {
+        "name": "blockingFactors",
+        "value": "none"
+      },
+      {
+        "name": "untestedAreas",
+        "value": "Accessibility — a pass does not assess it; the platform tests it elsewhere.; Visual appearance — a pass does not assess it; the platform tests it elsewhere.; Security — no scan was run by this pass."
+      },
+      {
+        "name": "overallScore",
+        "value": "none — deliberately. A single number is the thing everybody reads and nobody can act on, and it cannot be checked."
+      }
+    ],
+    "result": "NotAssessed",
+    "allowed": true,
+    "risk": "Observation",
+    "modelContributed": false,
+    "aiCostUsd": 0,
+    "occurredAt": "2026-12-07T14:22:05.618476+00:00"
+  }
+]

@@ -1,0 +1,35 @@
+{
+  "testId": "REG-003",
+  "suite": "Regression selection",
+  "runId": "2026-12-07T13-39-59Z",
+  "objective": "A change to one area selects the tests that reach it and leaves the others out",
+  "preconditions": [
+    "tests covering accounts, payments and profile exist"
+  ],
+  "input": "A change to src/pages/accounts/List.tsx and src/api/accounts/service.ts",
+  "expected": "The accounts tests and the smoke test selected; the payments and profile tests left out with their scores shown",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "3/5 selected: TC-0001(70) TC-0004(70) TC-0005(40) | excluded: TC-0002(30) TC-0003(30)",
+  "metrics": {
+    "selected": 3,
+    "total": 5
+  },
+  "startedAt": "2026-12-07T14:08:42.842Z",
+  "durationMs": 17,
+  "build": {
+    "commit": "89b2061a",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "selection.json",
+      "path": "evidence/REG-003/2026-12-07T13-39-59Z/selection.json",
+      "bytes": 7616,
+      "sha256": "d6b24d1a7f2b5526c1f94625023fa4d53ed764bf99d658f34bacad36227ae674"
+    }
+  ]
+}

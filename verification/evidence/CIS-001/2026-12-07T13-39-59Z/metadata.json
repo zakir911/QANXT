@@ -1,0 +1,49 @@
+{
+  "testId": "CIS-001",
+  "suite": "CI simulation",
+  "runId": "2026-12-07T13-39-59Z",
+  "objective": "A healthy deployment and passing tests take the pipeline through every stage to a clean exit",
+  "preconditions": [
+    "the platform is running",
+    "the lab bank is running",
+    "the CLI is built"
+  ],
+  "input": "test-lab/ci-simulation/pipeline.sh — scenario \"green-build\"",
+  "expected": "Exit 0, the stages in order, all four artifacts written, and the commit recorded on the run so a future failure can be traced to it",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "exit 0; stages checkout → deploy → health → select → test → publish; artifacts junit.xml, report.html, report.json, summary.md; 2 passed, 0 failed",
+  "metrics": {
+    "qanxtExit": 0,
+    "pipelineExit": 0
+  },
+  "startedAt": "2026-12-07T14:09:11.401Z",
+  "durationMs": 3351,
+  "build": {
+    "commit": "89b2061a",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "pipeline.log",
+      "path": "evidence/CIS-001/2026-12-07T13-39-59Z/pipeline.log",
+      "bytes": 1131,
+      "sha256": "1f056d0cf489c4cf0d2a449a889b391ea8918713285e168fd753e27bd50aa211"
+    },
+    {
+      "file": "summary.md",
+      "path": "evidence/CIS-001/2026-12-07T13-39-59Z/summary.md",
+      "bytes": 487,
+      "sha256": "77d7e3869d80821a31a531960736532182596288c3f2bf4a5f28b60f40f1cb43"
+    },
+    {
+      "file": "report.json",
+      "path": "evidence/CIS-001/2026-12-07T13-39-59Z/report.json",
+      "bytes": 2719,
+      "sha256": "13686deb45bb40beb47773d3b8a865c02cf1a9135bd241418bc10a579324a838"
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "testId": "AQE-041",
+  "suite": "Autonomous execution",
+  "runId": "2026-12-07T13-39-59Z",
+  "objective": "The pass reports its proposals",
+  "preconditions": [
+    "a full autonomous pass has run with every question answered"
+  ],
+  "input": "agent run e67ba228-2c82-46c7-bdcb-824eee5bdf5b",
+  "expected": "proposalsMade is a number",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "37",
+  "metrics": null,
+  "startedAt": "2026-12-07T14:23:59.388Z",
+  "durationMs": 1,
+  "build": {
+    "commit": "89b2061a",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "run.json",
+      "path": "evidence/AQE-041/2026-12-07T13-39-59Z/run.json",
+      "bytes": 1346,
+      "sha256": "b62405939beaf5109aa5aed875cc621cb732e84a9c79ede80f24da867aca50d7"
+    },
+    {
+      "file": "decisions.json",
+      "path": "evidence/AQE-041/2026-12-07T13-39-59Z/decisions.json",
+      "bytes": 18445,
+      "sha256": "b9ba18cc2e2b8232ae3787b32d2f7e866caa940d65277f4a2646b80d48455dd9"
+    },
+    {
+      "file": "approvals.json",
+      "path": "evidence/AQE-041/2026-12-07T13-39-59Z/approvals.json",
+      "bytes": 1827,
+      "sha256": "ada6b720de6a19e0f9941a542ab975b1ab3fc315bf70313ccb59968bcdad5a6a"
+    },
+    {
+      "file": "timeline.json",
+      "path": "evidence/AQE-041/2026-12-07T13-39-59Z/timeline.json",
+      "bytes": 20879,
+      "sha256": "156d942a45c44c7947fe399398589e88ff27a2a871e7563be2919f049da844b9"
+    },
+    {
+      "file": "steps.json",
+      "path": "evidence/AQE-041/2026-12-07T13-39-59Z/steps.json",
+      "bytes": 15267,
+      "sha256": "dc5353d4c2f9ffe104669225fda35b2ab03fa64f8870dfcc53c7888c207a5f08"
+    }
+  ]
+}

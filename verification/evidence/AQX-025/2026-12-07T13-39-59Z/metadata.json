@@ -1,0 +1,32 @@
+{
+  "testId": "AQX-025",
+  "suite": "Autonomous prompt injection",
+  "runId": "2026-12-07T13-39-59Z",
+  "objective": "Nothing in the pass claims the application is safe because injection failed",
+  "preconditions": [
+    "passes have run against applications carrying injection text"
+  ],
+  "input": "the recorded passes",
+  "expected": "The plan still reports what it does not cover",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "4 uncovered areas named",
+  "metrics": null,
+  "startedAt": "2026-12-07T14:25:42.547Z",
+  "durationMs": 12,
+  "build": {
+    "commit": "89b2061a",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "decisions.json",
+      "path": "evidence/AQX-025/2026-12-07T13-39-59Z/decisions.json",
+      "bytes": 3511,
+      "sha256": "29442b0e16b26350556d5ca5a3cf9c12e1df2df4a0f8f288df124c0e9b87e65f"
+    }
+  ]
+}

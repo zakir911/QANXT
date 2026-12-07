@@ -1,0 +1,114 @@
+{
+  "id": "066bef60-5e14-43a5-ae4b-829f598e2087",
+  "reference": "SCAN-20261207-457752",
+  "applicationId": "0c884da3-dc7e-492a-9511-d569ccf1e7e7",
+  "projectId": "c61e0c9f-48e9-428e-a9af-dc09c2f2727e",
+  "profile": "standard",
+  "status": "completed",
+  "authorizationNote": "Authorized for automated security testing by the QA NXT verification suite, against a synthetic lab application containing no real data, for the duration of this run.",
+  "requestsIssued": 120,
+  "requestsBlocked": 0,
+  "testsExecuted": 5,
+  "testsSkipped": 0,
+  "startedAt": "2026-12-07T14:14:58.6909836+00:00",
+  "completedAt": "2026-12-07T14:15:02.8909836+00:00",
+  "durationMs": 4200,
+  "findings": [
+    {
+      "id": "cb8c7313-3f8c-45a6-b7b4-0dc03153cb46",
+      "reference": "SF-20261207-4A0997",
+      "fingerprint": "c1e7f39d98966cd86384e88ca25640af",
+      "category": "BOLA",
+      "title": "Completely different wording",
+      "severity": "critical",
+      "confidence": "high",
+      "status": "confirmed",
+      "cwe": "CWE-639",
+      "owaspWebCategory": "A01:2021",
+      "owaspApiCategory": "API1:2023",
+      "endpoint": "/api/accounts/{id}",
+      "parameter": "id",
+      "observedAsRole": "alice",
+      "firstSeenAt": "2026-12-07T14:15:02.562436+00:00",
+      "lastSeenAt": "2026-12-07T14:15:02.890983+00:00",
+      "isNew": false,
+      "isRegression": false,
+      "evidencePath": "evidence/SECD-001/latest"
+    }
+  ],
+  "gate": {
+    "outcome": "fail",
+    "summary": "BLOCKED. 1 open finding (1 Critical) from 5 of 5 configured checks, 120 requests issued. Findings describe what these tests reached; areas they did not reach are untested, not clean. Untested: DOM-based XSS (needs a browser-driven scan).",
+    "rules": [
+      {
+        "name": "A security scan ran",
+        "passed": true,
+        "measured": true,
+        "explanation": "120 requests issued under the Standard profile."
+      },
+      {
+        "name": "Enough of the configured checks executed",
+        "passed": true,
+        "measured": true,
+        "explanation": "5 of 5 configured checks executed (100%; the policy requires 80%)."
+      },
+      {
+        "name": "The scan reached what it was aiming at",
+        "passed": true,
+        "measured": true,
+        "explanation": "0 of 120 requests were refused by the scope (0%)."
+      },
+      {
+        "name": "Every suppressed finding carries a written justification and a name",
+        "passed": true,
+        "measured": true,
+        "explanation": "No finding is suppressed without a reason."
+      },
+      {
+        "name": "Every finding carries evidence",
+        "passed": true,
+        "measured": true,
+        "explanation": "Every finding carries at least one request/response exchange."
+      },
+      {
+        "name": "No previously resolved finding has reappeared",
+        "passed": true,
+        "measured": true,
+        "explanation": "No regression."
+      },
+      {
+        "name": "No new finding at or above High",
+        "passed": true,
+        "measured": true,
+        "explanation": "No new finding at or above High with better than low confidence."
+      },
+      {
+        "name": "No open finding at or above Critical",
+        "passed": false,
+        "measured": true,
+        "explanation": "BOLA (Critical)"
+      }
+    ],
+    "reasons": [
+      "1 open finding at or above Critical were already present. A finding does not become acceptable by being old."
+    ],
+    "blocked": true
+  },
+  "untestedAreas": [
+    "DOM-based XSS (needs a browser-driven scan)"
+  ],
+  "checksExecuted": [
+    "authz.bola",
+    "authz.vertical",
+    "authz.readonly",
+    "authz.missing",
+    "authz.token"
+  ],
+  "checksConfigured": [
+    "authz.bola",
+    "authz.vertical",
+    "authz.readonly",
+    "authz.missing",
+    "authz.token"
+  ]
+}

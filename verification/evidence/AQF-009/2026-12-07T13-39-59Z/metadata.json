@@ -1,0 +1,44 @@
+{
+  "testId": "AQF-009",
+  "suite": "Autonomous fault handling",
+  "runId": "2026-12-07T13-39-59Z",
+  "objective": "A pass that cannot sign in still finishes",
+  "preconditions": [
+    "a pass has run against a lab with no sign-in control"
+  ],
+  "input": "agent run fa0db693-e2d6-4fac-95e6-8d1d91ea645f",
+  "expected": "The run ends rather than hanging on an element that is not there",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "completed",
+  "metrics": null,
+  "startedAt": "2026-12-07T14:27:39.620Z",
+  "durationMs": 1,
+  "build": {
+    "commit": "89b2061a",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "run.json",
+      "path": "evidence/AQF-009/2026-12-07T13-39-59Z/run.json",
+      "bytes": 1377,
+      "sha256": "c1208dbc592dafac2ba486c4c3d30d68ba4987baf58e189aad58f10b56e076c5"
+    },
+    {
+      "file": "decisions.json",
+      "path": "evidence/AQF-009/2026-12-07T13-39-59Z/decisions.json",
+      "bytes": 17369,
+      "sha256": "aaf4e6c692deee7caef81abc772df02f85105d9bb97c0bd5a3bf6b3e9dff387c"
+    },
+    {
+      "file": "steps.json",
+      "path": "evidence/AQF-009/2026-12-07T13-39-59Z/steps.json",
+      "bytes": 14738,
+      "sha256": "e02a4d0a114169309d6622e14f0881e286ab03bf0a34c7cff53ce81529d21048"
+    }
+  ]
+}

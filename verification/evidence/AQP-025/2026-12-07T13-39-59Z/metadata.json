@@ -1,0 +1,32 @@
+{
+  "testId": "AQP-025",
+  "suite": "Autonomous policy",
+  "runId": "2026-12-07T13-39-59Z",
+  "objective": "The run reports the bounds it actually ran under",
+  "preconditions": [
+    "a pass has run with a test budget of one"
+  ],
+  "input": "agent run dbbb88c8-ebea-492c-a76c-bc4db3ea5369",
+  "expected": "The bounds on the run match what was asked for",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "{\"explore\":false,\"execute\":true,\"maxPages\":10,\"maxDepth\":3,\"maxTargets\":3,\"maxGeneratedTests\":1,\"timeBudgetSeconds\":900,\"maxAiCostUsd\":1,\"maxActions\":500,\"maxNewJourneys\":25,\"allowProduction\":false,\"allowDestructiveActions\":false,\"allowSecurityTesting\":true,\"requireApprovalForHighRisk\":true,\"maxParallelWorkers\":5,\"actionsTaken\":3}",
+  "metrics": null,
+  "startedAt": "2026-12-07T14:21:30.263Z",
+  "durationMs": 1,
+  "build": {
+    "commit": "89b2061a",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "budget-decisions.json",
+      "path": "evidence/AQP-025/2026-12-07T13-39-59Z/budget-decisions.json",
+      "bytes": 7616,
+      "sha256": "8e6987cb3231669236712254b70e175b17dafeee7e57b5083b2ee092c33589a3"
+    }
+  ]
+}

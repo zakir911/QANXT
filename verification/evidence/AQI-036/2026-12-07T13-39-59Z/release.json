@@ -1,0 +1,28 @@
+{
+  "id": "05737f8f-f313-48b6-8a12-88a938cf9f92",
+  "sequence": 13,
+  "phase": "executing",
+  "tool": "test.execute",
+  "summary": "Started a verification run against build golden-mxdd8i2g.",
+  "reason": "The build reference travels with the run, so the release assessment for this build includes what this pass executed.",
+  "evidence": [
+    {
+      "name": "testRunId",
+      "value": "631299f4-10c0-47a9-b73a-163fe43ca0fa"
+    },
+    {
+      "name": "buildRef",
+      "value": "golden-mxdd8i2g"
+    },
+    {
+      "name": "testsQueued",
+      "value": "10"
+    }
+  ],
+  "result": "started",
+  "allowed": true,
+  "risk": "Interaction",
+  "modelContributed": false,
+  "aiCostUsd": 0,
+  "occurredAt": "2026-12-07T14:28:59.012916+00:00"
+}

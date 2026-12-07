@@ -1,0 +1,34 @@
+{
+  "testId": "COR-003",
+  "suite": "UI/API correlation",
+  "runId": "2026-12-07T13-39-59Z",
+  "objective": "An API test's failure is diagnosed from the call the failing step made",
+  "preconditions": [
+    "FAULT_API_500 is enabled"
+  ],
+  "input": "An API test whose sign-in request is answered 500",
+  "expected": "A diagnosis at high confidence naming the method, the path and the status",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "applicationDefect at 95%: \"The step failed because the API call it made returned 500.\" / \"POST /api/session → 500 in 5ms — the fault is in the application or a service it depends on, not in the test.\"",
+  "metrics": {
+    "confidence": 95
+  },
+  "startedAt": "2026-12-07T14:07:28.689Z",
+  "durationMs": 2071,
+  "build": {
+    "commit": "89b2061a",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "analysis.json",
+      "path": "evidence/COR-003/2026-12-07T13-39-59Z/analysis.json",
+      "bytes": 1139,
+      "sha256": "615b1845addadfb3e7077239bdf368b78581ae10e9a1a798af76815b16012edf"
+    }
+  ]
+}

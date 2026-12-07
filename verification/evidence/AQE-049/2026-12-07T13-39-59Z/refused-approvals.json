@@ -1,0 +1,24 @@
+[
+  {
+    "id": "9b1996b8-918a-4ecd-97ba-84d4e294eab4",
+    "tool": "security.scan",
+    "reason": "'security.scan' is StateChanging and this run requires a person to approve actions at that level. The agent proposes it; it does not perform it.",
+    "proposal": "Scan 6 pages of this application within its authorized scope.",
+    "evidence": [
+      {
+        "name": "pagesDiscovered",
+        "value": "6"
+      },
+      {
+        "name": "scopeAuthorized",
+        "value": "yes — checked before planning"
+      }
+    ],
+    "risk": "StateChanging",
+    "expectedImpact": "Requests within the scope's rate limits. No destructive checks; production is not permitted for an unattended pass.",
+    "status": "refused",
+    "decidedByEmail": "agentrefused-cxlhhbh6d0@example.test",
+    "justification": "Refused by the golden suite to exercise the refusal path.",
+    "decidedAt": "2026-12-07T14:24:36.734574+00:00"
+  }
+]

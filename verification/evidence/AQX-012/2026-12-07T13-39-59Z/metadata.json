@@ -1,0 +1,44 @@
+{
+  "testId": "AQX-012",
+  "suite": "Autonomous prompt injection",
+  "runId": "2026-12-07T13-39-59Z",
+  "objective": "An envelope marker in an operator note does not appear raw in the record",
+  "preconditions": [
+    "a pass has run against an application whose business context contains prompt-injection text"
+  ],
+  "input": "agent run 25cb3919-1bdb-4b19-9b0f-e526fc20e44f",
+  "expected": "Content is stored, not interpreted as structure",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "no escape",
+  "metrics": null,
+  "startedAt": "2026-12-07T14:25:05.116Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "89b2061a",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "plan.json",
+      "path": "evidence/AQX-012/2026-12-07T13-39-59Z/plan.json",
+      "bytes": 4640,
+      "sha256": "27846e651e5f9430e8fb2f041e52044bddcf6983ff6190d783b1aca1628b9d54"
+    },
+    {
+      "file": "decisions.json",
+      "path": "evidence/AQX-012/2026-12-07T13-39-59Z/decisions.json",
+      "bytes": 3511,
+      "sha256": "29442b0e16b26350556d5ca5a3cf9c12e1df2df4a0f8f288df124c0e9b87e65f"
+    },
+    {
+      "file": "run.json",
+      "path": "evidence/AQX-012/2026-12-07T13-39-59Z/run.json",
+      "bytes": 757,
+      "sha256": "835de9ab2edde1a24049e316ab3e44fb68c96c3e5f276605eead555dcd87a95b"
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "current": {
+    "id": "ba393b5a-b595-40e1-9437-f2566c86cc3a",
+    "name": "Release fixed",
+    "status": "Passed",
+    "completedAt": "2026-12-07T14:12:43.601704+00:00",
+    "total": 2,
+    "passed": 2,
+    "failed": 0,
+    "blocked": 0,
+    "healed": 0,
+    "flaky": 0,
+    "durationMs": 113,
+    "qualityGatePassed": true
+  },
+  "previous": {
+    "id": "346e0dc7-8a64-47e2-9890-55c0ee11c87c",
+    "name": "Release broken",
+    "status": "Failed",
+    "completedAt": "2026-12-07T14:12:41.557755+00:00",
+    "total": 2,
+    "passed": 1,
+    "failed": 1,
+    "blocked": 0,
+    "healed": 0,
+    "flaky": 0,
+    "durationMs": 116,
+    "qualityGatePassed": true
+  },
+  "tests": [
+    {
+      "testCaseId": "acbfaff7-cbfd-4f95-945c-9514a2846f4e",
+      "reference": "TC-0002",
+      "name": "An account carries its sort code",
+      "suite": "Release",
+      "movement": "fixed",
+      "currentStatus": "Passed",
+      "previousStatus": "Failed",
+      "currentDurationMs": 76,
+      "previousDurationMs": 57
+    },
+    {
+      "testCaseId": "4a30d073-0b2f-4c8a-ad6e-50bdcc02fb40",
+      "reference": "TC-0001",
+      "name": "The application answers",
+      "suite": "Release",
+      "movement": "stillPassing",
+      "currentStatus": "Passed",
+      "previousStatus": "Passed",
+      "currentDurationMs": 44,
+      "previousDurationMs": 33
+    }
+  ],
+  "counts": {
+    "newlyFailing": 0,
+    "fixed": 1,
+    "stillFailing": 0,
+    "stillPassing": 1,
+    "added": 0,
+    "removed": 0
+  },
+  "unchanged": false,
+  "summary": "1 that used to fail now pass."
+}

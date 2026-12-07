@@ -1,0 +1,35 @@
+{
+  "case": "missing-element",
+  "lab": "elementNotFound",
+  "accept": [
+    "locatorChange",
+    "applicationDefect"
+  ],
+  "actual": "locatorChange",
+  "failure": {
+    "id": "76c0f3f6-38fa-4bb6-b6ae-4e55854a7c2c",
+    "category": "locatorChange",
+    "categoryConfidence": 90,
+    "rawMessage": "testId=\"outcome\" could not be used: No element matched testId=\"outcome\".",
+    "signature": "d289996d62f6588943a6764f8f0a060745ed4f49e81f4cb65030c719a3673942",
+    "isNewFailure": true,
+    "isRegression": false,
+    "occurrenceCount": 1,
+    "firstSeenAt": "2026-12-07T13:59:52.777413+00:00",
+    "lastSeenAt": "2026-12-07T13:59:52.777413+00:00",
+    "analysis": {
+      "summary": "The element this step targets has changed.",
+      "likelyCause": "The stored locator no longer matches, but a closely resembling element was found (95% similarity). The markup changed, not the behaviour.",
+      "evidence": "A healing candidate scored 95% against the element's recorded signals.",
+      "suggestedAction": "Review and approve the healing proposal to update the locator.",
+      "category": "locatorChange",
+      "confidence": 90,
+      "isLikelyApplicationDefect": false,
+      "isHealable": true,
+      "producedByAi": false,
+      "provider": "local",
+      "model": "qanxt-rules-v1",
+      "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"0e7e592b-2113-487e-bd93-8ec2b0729ccb\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"3a777e0f-fc67-41d4-beeb-81e56a9908e6\", \"kind\": \"Screenshot\", \"name\": \"step-3-failure.png\"}, {\"id\": \"4a41e6e4-15c4-4e95-ad8a-9c4294ace009\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"69913114-6093-4ba8-884f-82a227dc9cfc\", \"kind\": \"AccessibilityTree\", \"name\": \"step-3-failure.a11y.json\"}, {\"id\": \"6cfe3f5c-bca7-4fc6-9a96-108787781b8e\", \"kind\": \"Video\", \"name\": \"execution.webm\"}, {\"id\": \"741418a6-30da-47de-842a-ef2eda490f85\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}, {\"id\": \"980b1739-3036-4d06-b9f8-42a2fbbd94e3\", \"kind\": \"DomSnapshot\", \"name\": \"step-3-failure.html\"}], \"executionId\": \"37ef5dc9-2ee6-4906-8159-db1aaa339219\"}"
+    }
+  }
+}

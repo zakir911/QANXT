@@ -1,0 +1,32 @@
+{
+  "testId": "ASRT-006",
+  "suite": "Assertions",
+  "runId": "2026-12-07T13-39-59Z",
+  "objective": "A failed assertion on an element that exists does not trigger healing",
+  "preconditions": [
+    "ASRT-002 ran an assertText against the right element with the wrong text"
+  ],
+  "input": "The healing events recorded for that run",
+  "expected": "No healing was attempted: the locator was fine, the value was not",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "0 healing event(s) on a failed text assertion",
+  "metrics": null,
+  "startedAt": "2026-12-07T13:52:31.817Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "89b2061a",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "no-healing-on-assertion.json",
+      "path": "evidence/ASRT-006/2026-12-07T13-39-59Z/no-healing-on-assertion.json",
+      "bytes": 683,
+      "sha256": "e91f746741e287d798e0012765f0fd29f0812157fcc7de0b4eb8644ab6bf783f"
+    }
+  ]
+}

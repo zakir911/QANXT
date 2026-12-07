@@ -1,0 +1,11 @@
+{
+  "resource": "api-test",
+  "id": "37590baf-da15-459a-bd53-2113d7c53d11",
+  "intruder": {
+    "status": 404,
+    "body": "{\"code\":\"not_found\",\"title\":\"The test case was not found.\",\"status\":404,\"correlationId\":\"dc5c01cc862e48c4b21308670add04db\"}"
+  },
+  "owner": {
+    "status": 200
+  }
+}

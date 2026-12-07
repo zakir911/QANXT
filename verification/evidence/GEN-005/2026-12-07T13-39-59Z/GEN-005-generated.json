@@ -1,0 +1,226 @@
+{
+  "requirement": "Customer cannot login with invalid credentials.",
+  "plan": {
+    "testSuiteId": "26b2eb95-564f-416c-8034-ef0a164011e3",
+    "testSuiteName": "Suite for GEN-005",
+    "casesCreated": 5,
+    "stepsCreated": 15,
+    "planSummary": "Generated 5 scenarios covering \"Customer cannot login with invalid credentials.\" using QA NXT's built-in rules (no model provider configured). Scoped to 1 of 11 discovered pages whose route or title carries a term from the requirement (login): /login. The other 10 pages were not tested for this requirement. Matching is on words, not meaning — this planner has no model — so a requirement phrased in language the application does not use will scope wrongly, and the terms above are there to be checked.",
+    "provider": "local",
+    "model": "qanxt-rules-v1",
+    "isLocalProvider": true,
+    "aiRequestId": "c3910b15-7f82-4806-b623-308980763fd5",
+    "promptTokens": 0,
+    "completionTokens": 0,
+    "estimatedCostUsd": 0,
+    "warnings": []
+  },
+  "cases": [
+    {
+      "reference": "TC-0021",
+      "name": "Password handles a single character, which a password policy should refuse on QA NXT Demo Bank",
+      "objective": "Password behaves predictably at its boundary rather than truncating, overflowing or erroring.",
+      "preconditions": "The customer is signed in.",
+      "expectedResults": "Password either accepts the value cleanly or refuses it with a message. An unhandled error is a failure.",
+      "steps": [
+        {
+          "order": 1,
+          "action": "navigate",
+          "description": "Open QA NXT Demo Bank",
+          "value": "",
+          "assertions": []
+        },
+        {
+          "order": 2,
+          "action": "fill",
+          "description": "Enter a single character, which a password policy should refuse into Password",
+          "target": {
+            "strategy": "testId",
+            "value": "password",
+            "exact": false,
+            "fallbacks": []
+          },
+          "value": "a",
+          "assertions": []
+        },
+        {
+          "order": 3,
+          "action": "click",
+          "description": "Submit",
+          "target": {
+            "strategy": "testId",
+            "value": "login-submit",
+            "exact": false,
+            "fallbacks": []
+          },
+          "value": "",
+          "assertions": []
+        },
+        {
+          "order": 4,
+          "action": "assertNoServerError",
+          "description": "Confirm the application handled the value without erroring",
+          "value": "",
+          "assertions": [
+            {
+              "type": "stepVerdict",
+              "expected": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "reference": "TC-0022",
+      "name": "Username handles 256 characters, past the length most columns allow on QA NXT Demo Bank",
+      "objective": "Username behaves predictably at its boundary rather than truncating, overflowing or erroring.",
+      "preconditions": "The customer is signed in.",
+      "expectedResults": "Username either accepts the value cleanly or refuses it with a message. An unhandled error is a failure.",
+      "steps": [
+        {
+          "order": 1,
+          "action": "navigate",
+          "description": "Open QA NXT Demo Bank",
+          "value": "",
+          "assertions": []
+        },
+        {
+          "order": 2,
+          "action": "fill",
+          "description": "Enter 256 characters, past the length most columns allow into Username",
+          "target": {
+            "strategy": "testId",
+            "value": "username",
+            "exact": false,
+            "fallbacks": []
+          },
+          "value": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "assertions": []
+        },
+        {
+          "order": 3,
+          "action": "click",
+          "description": "Submit",
+          "target": {
+            "strategy": "testId",
+            "value": "login-submit",
+            "exact": false,
+            "fallbacks": []
+          },
+          "value": "",
+          "assertions": []
+        },
+        {
+          "order": 4,
+          "action": "assertNoServerError",
+          "description": "Confirm the application handled the value without erroring",
+          "value": "",
+          "assertions": [
+            {
+              "type": "stepVerdict",
+              "expected": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "reference": "TC-0023",
+      "name": "Remember me on this device can be toggled on QA NXT Demo Bank",
+      "objective": "Remember me on this device responds to being toggled and holds its state.",
+      "preconditions": "The customer is signed in.",
+      "expectedResults": "Remember me on this device reflects the new state.",
+      "steps": [
+        {
+          "order": 1,
+          "action": "navigate",
+          "description": "Open QA NXT Demo Bank",
+          "value": "",
+          "assertions": []
+        },
+        {
+          "order": 2,
+          "action": "click",
+          "description": "Toggle Remember me on this device",
+          "target": {
+            "strategy": "testId",
+            "value": "remember-me",
+            "exact": false,
+            "fallbacks": []
+          },
+          "value": "",
+          "assertions": []
+        },
+        {
+          "order": 3,
+          "action": "assertVisible",
+          "description": "Confirm Remember me on this device changed state",
+          "target": {
+            "strategy": "testId",
+            "value": "remember-me",
+            "exact": false,
+            "fallbacks": []
+          },
+          "value": "",
+          "assertions": [
+            {
+              "type": "visible",
+              "expected": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "reference": "TC-0024",
+      "name": "QA NXT Demo Bank has no critical accessibility violations",
+      "objective": "QA NXT Demo Bank passes the automated accessibility rules that can be checked without a human.",
+      "preconditions": "The customer is signed in.",
+      "expectedResults": "No critical or serious violation is reported. Automated rules cover a part of accessibility, not all of it.",
+      "steps": [
+        {
+          "order": 1,
+          "action": "navigate",
+          "description": "Open QA NXT Demo Bank",
+          "value": "",
+          "assertions": []
+        },
+        {
+          "order": 2,
+          "action": "checkAccessibility",
+          "description": "Run the accessibility rules",
+          "value": "",
+          "assertions": []
+        }
+      ]
+    },
+    {
+      "reference": "TC-0025",
+      "name": "QA NXT Demo Bank is reachable and stays on its own route",
+      "objective": "Opening QA NXT Demo Bank lands on /login rather than redirecting to an error page or a sign-in the test did not expect.",
+      "preconditions": "The customer is signed in.",
+      "expectedResults": "The browser ends up on /login.",
+      "steps": [
+        {
+          "order": 1,
+          "action": "navigate",
+          "description": "Open QA NXT Demo Bank",
+          "value": "",
+          "assertions": []
+        },
+        {
+          "order": 2,
+          "action": "assertUrl",
+          "description": "Confirm the route",
+          "value": "",
+          "assertions": [
+            {
+              "type": "urlContains",
+              "expected": "/login"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

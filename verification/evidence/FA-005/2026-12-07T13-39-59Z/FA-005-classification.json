@@ -1,0 +1,34 @@
+{
+  "case": "http-404",
+  "lab": "applicationError",
+  "accept": [
+    "applicationDefect"
+  ],
+  "actual": "applicationDefect",
+  "failure": {
+    "id": "37eefe8e-50bb-4d6d-92db-9eccf72e655b",
+    "category": "applicationDefect",
+    "categoryConfidence": 85,
+    "rawMessage": "Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15058ms).",
+    "signature": "33293e27aee9483c7e34f45edccdf2868de75b6929ffaf376e34989d94814d7b",
+    "isNewFailure": true,
+    "isRegression": false,
+    "occurrenceCount": 1,
+    "firstSeenAt": "2026-12-07T13:57:52.295349+00:00",
+    "lastSeenAt": "2026-12-07T13:57:52.29535+00:00",
+    "analysis": {
+      "summary": "The step failed because the API call it made was rejected with 404.",
+      "likelyCause": "GET /api/answer → 404 in 8ms — either the request the application sent was wrong, or the data the test used is not acceptable to this endpoint.",
+      "evidence": "GET /api/answer → 404 in 8ms. Engine message: Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15058ms).",
+      "suggestedAction": "Read the request in the network evidence. A 4xx here is usually the application sending something the service will not accept.",
+      "category": "applicationDefect",
+      "confidence": 85,
+      "isLikelyApplicationDefect": true,
+      "isHealable": false,
+      "producedByAi": false,
+      "provider": "local",
+      "model": "qanxt-rules-v1",
+      "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"155142d3-931a-4833-ad9b-5d889fa346cd\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"518c11db-5f33-4b01-9e08-d76dc346d1f6\", \"kind\": \"Screenshot\", \"name\": \"step-3-failure.png\"}, {\"id\": \"6dd64049-55a9-47a4-9414-b7db161414ef\", \"kind\": \"Video\", \"name\": \"execution.webm\"}, {\"id\": \"b0e42820-0582-4d54-896b-04e308045088\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"b640a331-2a28-4a95-b76c-9cc1d282c1eb\", \"kind\": \"DomSnapshot\", \"name\": \"step-3-failure.html\"}, {\"id\": \"e7542f49-bfc2-4501-aba4-3caeac8e9e3c\", \"kind\": \"ConsoleLog\", \"name\": \"execution.console.json\"}, {\"id\": \"f1b1dc34-17b9-4e1e-9214-b5dfce7e47ac\", \"kind\": \"AccessibilityTree\", \"name\": \"step-3-failure.a11y.json\"}, {\"id\": \"f514649e-4550-4fe9-973e-fb979c6d1d7d\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}], \"executionId\": \"a3c95f19-c037-4619-b0fd-8586b7ac6392\"}"
+    }
+  }
+}

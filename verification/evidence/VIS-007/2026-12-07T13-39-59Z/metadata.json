@@ -1,0 +1,38 @@
+{
+  "testId": "VIS-007",
+  "suite": "Visual regression",
+  "runId": "2026-12-07T13-39-59Z",
+  "objective": "A baseline taken at one viewport is not compared against another",
+  "preconditions": [
+    "a baseline taken at 1280 wide"
+  ],
+  "input": "The same check run again at 800 wide",
+  "expected": "A new baseline rather than a difference — a baseline at 1280 says nothing about how the page looks at 800, and comparing across them would report a difference on every run until somebody switched the check off",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "1280: newBaseline then match; 800 with the same baseline name: newBaseline",
+  "metrics": null,
+  "startedAt": "2026-12-07T14:14:03.084Z",
+  "durationMs": 6192,
+  "build": {
+    "commit": "89b2061a",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "wide.json",
+      "path": "evidence/VIS-007/2026-12-07T13-39-59Z/wide.json",
+      "bytes": 358,
+      "sha256": "acf9d60e089ab9d51078b653a750773cb2942d6eca19e111445158922dd614af"
+    },
+    {
+      "file": "narrow.json",
+      "path": "evidence/VIS-007/2026-12-07T13-39-59Z/narrow.json",
+      "bytes": 467,
+      "sha256": "f7ae0a381f26ca6b00614879b4fafab1a6be59388d86699d88216941afd1e201"
+    }
+  ]
+}

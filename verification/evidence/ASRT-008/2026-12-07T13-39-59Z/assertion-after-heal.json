@@ -1,0 +1,61 @@
+{
+  "status": "passed",
+  "click": {
+    "id": "6a5a4372-ef90-47e4-a9e9-ba5825f6021a",
+    "order": 4,
+    "action": "click",
+    "description": "Press login-submit",
+    "status": "healed",
+    "startedAt": "2026-12-07T13:52:47.686+00:00",
+    "durationMs": 15090,
+    "url": "http://localhost:4350/login",
+    "wasHealed": true,
+    "healingConfidence": 93,
+    "locatorUsed": {
+      "strategy": "testId",
+      "value": "auth-submit-v2",
+      "exact": false,
+      "fallbacks": [
+        {
+          "strategy": "role",
+          "value": "button",
+          "name": "Log in",
+          "exact": false,
+          "fallbacks": []
+        },
+        {
+          "strategy": "text",
+          "value": "Log in",
+          "exact": true,
+          "fallbacks": []
+        },
+        {
+          "strategy": "css",
+          "value": "html > body > main > form > button",
+          "exact": false,
+          "fallbacks": []
+        }
+      ]
+    },
+    "locatorDescription": "testId=\"auth-submit-v2\"",
+    "locatorAlternativesJson": "[{\"rank\": 1, \"score\": 93, \"breakdown\": {\"role\": 16, \"text\": 7, \"testId\": 8, \"tagName\": 4, \"ancestry\": 6, \"geometry\": 2, \"neighbours\": 4, \"uniqueness\": 12, \"accessibleName\": 20}, \"stability\": 95, \"descriptor\": {\"exact\": false, \"value\": \"auth-submit-v2\", \"strategy\": \"testId\", \"fallbacks\": [{\"name\": \"Log in\", \"exact\": false, \"value\": \"button\", \"strategy\": \"role\", \"fallbacks\": []}, {\"exact\": true, \"value\": \"Log in\", \"strategy\": \"text\", \"fallbacks\": []}, {\"exact\": false, \"value\": \"html > body > main > form > button\", \"strategy\": \"css\", \"fallbacks\": []}]}}]"
+  },
+  "assertion": {
+    "id": "dfb91608-3569-4ab1-9e67-b9cbd5a599e4",
+    "order": 5,
+    "action": "assertText",
+    "description": "welcome-heading reads \"You are signed in\"",
+    "status": "passed",
+    "startedAt": "2026-12-07T13:53:02.795+00:00",
+    "durationMs": 50,
+    "url": "http://localhost:4350/welcome",
+    "wasHealed": false,
+    "locatorUsed": {
+      "strategy": "testId",
+      "value": "welcome-heading",
+      "exact": false,
+      "fallbacks": []
+    },
+    "locatorDescription": "testId=\"welcome-heading\""
+  }
+}

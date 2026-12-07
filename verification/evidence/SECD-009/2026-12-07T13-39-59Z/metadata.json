@@ -1,0 +1,36 @@
+{
+  "testId": "SECD-009",
+  "suite": "Security scanning",
+  "runId": "2026-12-07T13-39-59Z",
+  "objective": "A session lifetime far above the threshold is reported, as declared rather than witnessed",
+  "preconditions": [
+    "VULN_LONG_SESSION switched on and every other fault in the lab switched off",
+    "the lab audit agrees with the ground truth"
+  ],
+  "input": "Session: the session-lifetime check against the lab",
+  "expected": "Exactly one ExcessiveSessionLifetime finding, carrying the exchanges that establish it",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "ExcessiveSessionLifetime: The application states a session lifetime of 30 days (1 exchange(s))",
+  "metrics": {
+    "detected": 1,
+    "exchanges": 1
+  },
+  "startedAt": "2026-12-07T14:14:55.295Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "89b2061a",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "vulnerable.json",
+      "path": "evidence/SECD-009/2026-12-07T13-39-59Z/vulnerable.json",
+      "bytes": 427,
+      "sha256": "df5499cd0234569cb237663429f610e327dc507ae1c47eeace3371571ff9fee5"
+    }
+  ]
+}

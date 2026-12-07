@@ -1,0 +1,35 @@
+{
+  "testId": "EXEC-017",
+  "suite": "Browser execution",
+  "runId": "2026-12-07T13-39-59Z",
+  "objective": "Execution waits for an element that arrives late instead of failing immediately",
+  "preconditions": [
+    "the dynamic lab application is running",
+    "its late content takes ~2.5s"
+  ],
+  "input": "A journey that asserts on /late content with no explicit wait step",
+  "expected": "The assertion passes, and the step took longer than the delay",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "passed; the assertion waited 6413ms for content the page renders after about 2.5 seconds",
+  "metrics": {
+    "waitMs": 6413
+  },
+  "startedAt": "2026-12-07T13:49:38.649Z",
+  "durationMs": 8096,
+  "build": {
+    "commit": "89b2061a",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "EXEC-017-run.json",
+      "path": "evidence/EXEC-017/2026-12-07T13-39-59Z/EXEC-017-run.json",
+      "bytes": 1201,
+      "sha256": "c10c9cbedd4854f27b2c133c45bccd27bba5ce3eebe4b167fe7dc4dc958f04a6"
+    }
+  ]
+}

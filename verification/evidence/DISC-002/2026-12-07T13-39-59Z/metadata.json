@@ -1,0 +1,36 @@
+{
+  "testId": "DISC-002",
+  "suite": "Discovery",
+  "runId": "2026-12-07T13-39-59Z",
+  "objective": "Every page the application has is discovered",
+  "preconditions": [
+    "discovery has completed"
+  ],
+  "input": "The discovered page list against the hand-written ground truth",
+  "expected": "Recall is 1.0 — no declared page is missing",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "recall 100.0% (9/9)",
+  "metrics": {
+    "recall": 1,
+    "expected": 9,
+    "found": 9
+  },
+  "startedAt": "2026-12-07T13:46:48.858Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "89b2061a",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "page-score.json",
+      "path": "evidence/DISC-002/2026-12-07T13-39-59Z/page-score.json",
+      "bytes": 535,
+      "sha256": "f27d5b2512a3c83a3d673b22ec7744fe23bb04702cc66db3f9fe34a4be24a6e5"
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "testId": "AQP-010",
+  "suite": "Autonomous policy",
+  "runId": "2026-12-07T13-39-59Z",
+  "objective": "The question names the tool it is about",
+  "preconditions": [
+    "a real autonomous pass has run against the lab bank"
+  ],
+  "input": "agent run f767ce49-29c8-459f-b2d5-a23d873b9bb9",
+  "expected": "The approval carries the tool name",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "security.scan",
+  "metrics": null,
+  "startedAt": "2026-12-07T14:21:15.024Z",
+  "durationMs": 1,
+  "build": {
+    "commit": "89b2061a",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "decisions.json",
+      "path": "evidence/AQP-010/2026-12-07T13-39-59Z/decisions.json",
+      "bytes": 7474,
+      "sha256": "a3fa507f49db34c75ccc8d23789c08e76e9a5d0e197d94e775ed20a5d6ce6256"
+    },
+    {
+      "file": "approvals.json",
+      "path": "evidence/AQP-010/2026-12-07T13-39-59Z/approvals.json",
+      "bytes": 729,
+      "sha256": "b0e9dbb15606f07ca449005e4ae22db85845cc90a83303f1fdfb9080aba12e40"
+    },
+    {
+      "file": "run.json",
+      "path": "evidence/AQP-010/2026-12-07T13-39-59Z/run.json",
+      "bytes": 805,
+      "sha256": "9328246bc35ad2aa3fe9e499b37c16e7bd8f9efc8328da48d4d98846e1f60e98"
+    }
+  ]
+}

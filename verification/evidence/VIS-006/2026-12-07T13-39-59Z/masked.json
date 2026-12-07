@@ -1,0 +1,19 @@
+{
+  "name": "form",
+  "verdict": "match",
+  "differingPixels": 0,
+  "totalPixels": 2176000,
+  "differencePercent": 0,
+  "maxDifferencePercent": 0.1,
+  "width": 1280,
+  "height": 1700,
+  "masked": [
+    "[data-testid=\"generated-at\"]"
+  ],
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "browser": "chromium",
+  "capturedAt": "2026-12-07T14:13:59.649+00:00"
+}

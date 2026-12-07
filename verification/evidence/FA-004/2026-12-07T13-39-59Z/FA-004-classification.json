@@ -1,0 +1,34 @@
+{
+  "case": "http-403",
+  "lab": "authorizationFailure",
+  "accept": [
+    "authenticationIssue"
+  ],
+  "actual": "authenticationIssue",
+  "failure": {
+    "id": "5e4a372c-aa20-4d54-b265-3b89590bb0a1",
+    "category": "authenticationIssue",
+    "categoryConfidence": 85,
+    "rawMessage": "Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15075ms).",
+    "signature": "568cd8dc108576d358967cbe14f29d5728ba1a864201b237869aad5e85743199",
+    "isNewFailure": true,
+    "isRegression": false,
+    "occurrenceCount": 1,
+    "firstSeenAt": "2026-12-07T13:57:31.870094+00:00",
+    "lastSeenAt": "2026-12-07T13:57:31.870095+00:00",
+    "analysis": {
+      "summary": "The step before this one made an API call that was refused with 403.",
+      "likelyCause": "GET /api/answer → 403 in 6ms — the session was not accepted, so the page had nothing to render.",
+      "evidence": "GET /api/answer → 403 in 6ms, made by step 2. Engine message: Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15075ms).",
+      "suggestedAction": "Check the test account's permissions and this environment's session lifetime.",
+      "category": "authenticationIssue",
+      "confidence": 85,
+      "isLikelyApplicationDefect": false,
+      "isHealable": false,
+      "producedByAi": false,
+      "provider": "local",
+      "model": "qanxt-rules-v1",
+      "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"613ce0e5-6887-406a-957c-2955260a49b6\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"9137f3d7-f333-4bc7-91ce-50513b201959\", \"kind\": \"AccessibilityTree\", \"name\": \"step-3-failure.a11y.json\"}, {\"id\": \"9ec58885-9de3-469e-a099-0f137831e1e2\", \"kind\": \"DomSnapshot\", \"name\": \"step-3-failure.html\"}, {\"id\": \"d355ca5f-1163-4f7d-be09-64141ac39ad5\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"d378c51e-a0ae-4e43-a88a-f4f534f8a6bf\", \"kind\": \"Screenshot\", \"name\": \"step-3-failure.png\"}, {\"id\": \"e67ca56d-b724-45db-b310-a3702e4fcf23\", \"kind\": \"Video\", \"name\": \"execution.webm\"}, {\"id\": \"eb1f2e5b-5cf3-46f4-9e27-1eb5b24a425a\", \"kind\": \"ConsoleLog\", \"name\": \"execution.console.json\"}, {\"id\": \"f7fed236-e930-4024-bf52-fef0c74235e3\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}], \"executionId\": \"e8b4bbec-8976-4cfe-939c-7bdb2df4d43c\"}"
+    }
+  }
+}

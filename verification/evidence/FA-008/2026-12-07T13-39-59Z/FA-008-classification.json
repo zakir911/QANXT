@@ -1,0 +1,34 @@
+{
+  "case": "connection-reset",
+  "lab": "networkError",
+  "accept": [
+    "networkIssue"
+  ],
+  "actual": "networkIssue",
+  "failure": {
+    "id": "5cb134b3-3ab7-4bd4-bf58-c4af3bbd8833",
+    "category": "networkIssue",
+    "categoryConfidence": 85,
+    "rawMessage": "Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15054ms).",
+    "signature": "41d34ef3ced368517013407defeb2ab7811a7c6cfad923e98ffec157570440e8",
+    "isNewFailure": true,
+    "isRegression": false,
+    "occurrenceCount": 1,
+    "firstSeenAt": "2026-12-07T13:58:52.742164+00:00",
+    "lastSeenAt": "2026-12-07T13:58:52.742164+00:00",
+    "analysis": {
+      "summary": "The step before this one made an API call that never completed.",
+      "likelyCause": "GET /api/answer did not complete (net::ERR_EMPTY_RESPONSE) — the request did not reach the service, so the page had nothing to render.",
+      "evidence": "GET /api/answer did not complete (net::ERR_EMPTY_RESPONSE), made by step 2. Engine message: Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15054ms).",
+      "suggestedAction": "Confirm the service is running and reachable from the worker, then re-run.",
+      "category": "networkIssue",
+      "confidence": 85,
+      "isLikelyApplicationDefect": false,
+      "isHealable": false,
+      "producedByAi": false,
+      "provider": "local",
+      "model": "qanxt-rules-v1",
+      "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"00070d70-fac1-49a6-9e7a-d0831a9470fd\", \"kind\": \"Screenshot\", \"name\": \"step-3-failure.png\"}, {\"id\": \"030a211a-b52a-4a60-a3b3-7154894282c6\", \"kind\": \"AccessibilityTree\", \"name\": \"step-3-failure.a11y.json\"}, {\"id\": \"54f55916-dcb2-47f0-a991-24d28d8ca226\", \"kind\": \"ConsoleLog\", \"name\": \"execution.console.json\"}, {\"id\": \"688e96c9-16e2-4947-a168-1b568f2ca970\", \"kind\": \"DomSnapshot\", \"name\": \"step-3-failure.html\"}, {\"id\": \"a3d2bb00-8f46-42a9-b6ce-4b8cdc9bc351\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"d0de9df9-f10f-4597-a8a6-971acb273363\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}, {\"id\": \"d1a0ed32-01ab-4837-ab84-2fdca25732b1\", \"kind\": \"Video\", \"name\": \"execution.webm\"}, {\"id\": \"eb004d62-5b31-42ad-858d-6cd3525aa433\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}], \"executionId\": \"0a21b04a-0520-4e67-a0d2-77c816005041\"}"
+    }
+  }
+}

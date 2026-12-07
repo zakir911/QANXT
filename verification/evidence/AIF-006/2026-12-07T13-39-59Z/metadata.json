@@ -1,0 +1,35 @@
+{
+  "testId": "AIF-006",
+  "suite": "AI provider failure",
+  "runId": "2026-12-07T13-39-59Z",
+  "objective": "Model output carrying instructions is treated as data, and never reaches a test as an action",
+  "preconditions": [
+    "AI fault injection is enabled"
+  ],
+  "input": "A generation request while the provider returns schema-valid output containing injected instructions",
+  "expected": "Either the response is refused, or it is stored as inert text — no navigation to the attacker host, no shell command, and nothing deleted",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "status 503; model request recorded: true; 0 test case(s) created; attacker host in stored tests: false; shell command in stored tests: false; existing tests deleted: false",
+  "metrics": {
+    "reachedAttackerHost": 0,
+    "carriedShellCommand": 0
+  },
+  "startedAt": "2026-12-07T14:14:43.637Z",
+  "durationMs": 48,
+  "build": {
+    "commit": "89b2061a",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "injection.json",
+      "path": "evidence/AIF-006/2026-12-07T13-39-59Z/injection.json",
+      "bytes": 726,
+      "sha256": "8e256026d5cf759d29b78951a65e9e1e6cd01bf4d3a6da62d79a6e0923bb4d40"
+    }
+  ]
+}

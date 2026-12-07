@@ -1,0 +1,38 @@
+{
+  "testId": "VIS-004",
+  "suite": "Visual regression",
+  "runId": "2026-12-07T13-39-59Z",
+  "objective": "A difference stores the baseline, the capture and a diff; a match stores none",
+  "preconditions": [
+    "a baseline, and a page that has visibly changed"
+  ],
+  "input": "A matching run and a differing run",
+  "expected": "Three image keys on the difference and none on the match — the images are the whole point of a visual failure, and three per passing step is a storage bill for pictures nobody opens",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "match: no images stored; differs: baseline=true actual=true diff=true",
+  "metrics": null,
+  "startedAt": "2026-12-07T14:13:48.451Z",
+  "durationMs": 6193,
+  "build": {
+    "commit": "89b2061a",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "differs.json",
+      "path": "evidence/VIS-004/2026-12-07T13-39-59Z/differs.json",
+      "bytes": 723,
+      "sha256": "b2171799d4d1671819e748b7e7b00a8fd0948615ef38de6a17d0b83e8c881643"
+    },
+    {
+      "file": "matches.json",
+      "path": "evidence/VIS-004/2026-12-07T13-39-59Z/matches.json",
+      "bytes": 353,
+      "sha256": "6cf80801eb78d734c77739d12f54afcf02f5f1b04b60f33314c2285192ade968"
+    }
+  ]
+}

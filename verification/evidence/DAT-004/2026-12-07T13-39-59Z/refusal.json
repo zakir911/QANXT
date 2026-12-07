@@ -1,0 +1,14 @@
+{
+  "status": 400,
+  "body": {
+    "code": "validation_failed",
+    "title": "\"password\" is a secret reference, so its value must name a secret, as \"${secret:the_name}\". It must not contain the secret itself.",
+    "status": 400,
+    "correlationId": "9672cac972634f10ba0daec1a34b2cc0",
+    "errors": {
+      "fields": [
+        "\"password\" is a secret reference, so its value must name a secret, as \"${secret:the_name}\". It must not contain the secret itself."
+      ]
+    }
+  }
+}
