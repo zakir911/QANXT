@@ -236,6 +236,11 @@ export async function handleSecurityScanJob(
       environmentId: job.environmentId ?? undefined,
       isProductionEnvironment: job.isProductionEnvironment,
       productionTestingAuthorized: job.productionTestingAuthorized,
+      // Whether this environment's owner has said a scan may sign in to it. Without it a
+      // production scan holds no identity at all — a sign-in is a POST, and production refuses
+      // every state change — so it examines the unauthenticated surface and every check needing
+      // an identity reports inconclusive. Defaults to false when the control plane says nothing.
+      productionSignInAuthorized: job.productionSignInAuthorized === true,
       callerMayRunActiveScans: true,
       callerMayRunDestructiveScans: job.callerMayRunDestructiveScans,
       // What the owner said about this application's sign-in. The authentication checks

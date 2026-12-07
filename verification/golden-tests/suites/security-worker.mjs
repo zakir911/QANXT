@@ -24,6 +24,7 @@ import { CONFIDENCE_ORDER, SEVERITY_ORDER } from '../../../packages/security-eng
 import { LABS, isolateFaults, restoreFaults } from '../security/scenarios.mjs';
 
 const HEADERS_LAB = 'http://127.0.0.1:4406';
+const ACCESS_CONTROL_LAB = 'http://127.0.0.1:4401';
 
 const AUTHORIZATION = 'Authorized for automated security testing by the QA NXT verification suite, '
   + 'against a synthetic lab application containing no real data, for the duration of this run.';
@@ -779,43 +780,528 @@ export default async function run() {
     }
   }, context);
 
-  // What this path does not cover, stated rather than left to be inferred.
-  notVerified({
-    id: 'SECW-N003',
-    objective: 'A schedule firing a security scan on its cron, end to end',
-    expected: 'The scan is queued with the schedule named, the worker runs it, and the scope in '
-      + 'force at that moment decides — not the one in force when the schedule was written',
-    severity: 'high'
-  }, 'Not executed here. SECW-016 covers what a security schedule stores and refuses, and the '
-   + 'firing itself was driven against a running stack with a one-minute cron: the scan was '
-   + 'queued, ran, completed with findings, and both scheduleFired and securityScanStarted were '
-   + 'written to the trail naming the schedule. What no automated test covers is the wait, which '
-   + 'is at least a minute of real time and would make this suite one nobody runs.\n\n'
-   + 'Also NOT VERIFIED: that scheduling cannot be used to reach destructive or production '
-   + 'scanning. Those are refused by the launcher reading permissions a background sweep does '
-   + 'not hold, and no stock role holds project:write without security:scan, so the escalation '
-   + 'has no path through the default role matrix to exercise. The refusals are unit tested '
-   + '(SecurityScheduleTests).');
+  // -----------------------------------------------------------------------
+  // The paths that were NOT VERIFIED because of a wait, not because of a doubt
+  //
+  // Three checks here used to abstain, each saying the same thing in different words: the
+  // behaviour is covered by unit tests and was driven by hand, and what no automated test
+  // covers is the round trip, because it needs a timer to elapse and a suite that waits out an
+  // hour is a suite nobody runs. That was true and it was not a good enough reason. The grace
+  // periods were already configurable; the sweeps that act on them were not, so shortening a
+  // grace bought nothing. Both are now, `./scripts/verify-product` sets them short, and these
+  // run for real.
+  //
+  // Each reads the timing it depends on and abstains with the number when a deployment is set
+  // differently, rather than hanging or failing. Abstaining because this deployment sweeps
+  // hourly is honest; abstaining because nobody wired it up was not.
+  // -----------------------------------------------------------------------
 
-  notVerified({
-    id: 'SECW-N001',
-    objective: 'A worker-run scan against an authorized production environment',
-    expected: 'Only passive checks run, and only where somebody holds security:production',
-    severity: 'critical'
-  }, 'Not executed. Production security testing is off by default and no production environment '
-   + 'exists here. The launcher refuses production without the permission and the guard refuses '
-   + 'each request as well, but the permitted path is not exercised anywhere and is NOT VERIFIED.');
+  const securityGrace = Number(process.env.QANXT_SECURITY_STRANDED_AFTER_MINUTES ?? '0');
 
-  notVerified({
-    id: 'SECW-N002',
-    objective: 'The sweep that abandons a scan no worker reported, end to end',
-    expected: 'A scan nobody reports is ended with its reason stated, its gate still reads NOT '
-      + 'SCANNED, and a late report supersedes it',
-    severity: 'high'
-  }, 'Not executed here. The sweep and both of its consequences are covered by nine unit tests '
-   + '(SecurityScanReaperTests, AbandonedSecurityScanTests) and were driven end to end against a '
-   + 'running stack by stopping the worker and restarting it. What no automated test covers is '
-   + 'that round trip itself: it needs a grace period to elapse, and a golden suite that waited '
-   + 'out a timer would be one nobody runs. The wait, not the behaviour, is what is NOT VERIFIED '
-   + 'here.');
+  if (securityGrace < 1 || securityGrace > 3) {
+    notVerified({
+      id: 'SECW-N002',
+      objective: 'The sweep that abandons a scan no worker reported, end to end',
+      expected: 'A scan nobody reports is ended with its reason stated, its gate still reads NOT '
+        + 'SCANNED, and a late report supersedes it',
+      severity: 'high'
+    }, securityGrace === 0
+      ? 'Not executed here: this deployment does not say how long it waits before abandoning a '
+      + 'scan nobody reported, so this suite does not know how long to wait for it. Set '
+      + 'Security:StrandedAfterMinutes and QANXT_SECURITY_STRANDED_AFTER_MINUTES to 1, as '
+      + './scripts/verify-product does, to include it. The sweep itself is covered by nine unit '
+      + 'tests (SecurityScanReaperTests, AbandonedSecurityScanTests).'
+      : `Not executed here: this deployment abandons an unreported scan after ${securityGrace} `
+      + 'minutes, which is longer than this suite is willing to wait. The sweep itself is '
+      + 'covered by nine unit tests (SecurityScanReaperTests, AbandonedSecurityScanTests).');
+  } else {
+    await golden({
+      id: 'SECW-N002',
+      objective: 'A scan no worker reports is abandoned, and says so rather than reading clean',
+      preconditions: [
+        `this deployment abandons an unreported scan after ${securityGrace} minute(s)`,
+        'the worker stopped, so nothing can pick the scan up'
+      ],
+      input: 'A scan queued with no worker running, left until the sweep reaches it',
+      expected: 'The scan ends as abandoned carrying a reason that points at the platform rather '
+        + 'than at the application, the audit trail records it, and the gate still reads NOT '
+        + 'SCANNED — an authorized scan that never ran must never read as a clean one',
+      evidence: ['abandoned.json'],
+      severity: 'high',
+      run: async () => {
+        const { execSync } = await import('node:child_process');
+
+        execSync('bash scripts/worker-ctl.sh stop', { cwd: ROOT });
+        let queued = null;
+        let abandoned = null;
+        try {
+          const started = await api('/api/v1/security/scans/start', {
+            method: 'POST', body: { applicationId: application.id }
+          });
+          queued = started.json;
+
+          // The grace, the sweep interval, and a margin. Polling rather than sleeping the whole
+          // way so a sweep that comes early ends the wait early.
+          const deadline = Date.now() + (securityGrace * 60_000) + 90_000;
+          while (Date.now() < deadline) {
+            const now = await api(`/api/v1/security/scans/${queued.securityScanId}`);
+            if (now.json?.status && now.json.status !== 'queued') { abandoned = now.json; break; }
+            await sleep(5000);
+          }
+          if (abandoned === null) {
+            abandoned = (await api(`/api/v1/security/scans/${queued.securityScanId}`)).json;
+          }
+        } finally {
+          // Restored however this ends: every suite after this one needs a worker.
+          execSync('bash scripts/worker-ctl.sh start', { cwd: ROOT });
+        }
+
+        const audit = await api('/api/v1/audit?take=100');
+        const entry = (audit.json?.entries ?? [])
+          .find(e => e.action === 'securityScanAbandoned' && e.entityId === queued?.securityScanId);
+
+        const reason = String(abandoned?.errorMessage ?? '');
+        const gate = abandoned?.gate;
+
+        return {
+          pass: abandoned?.status === 'abandoned'
+            // The reason has to send the reader to the right half of the system.
+            && /no worker reported/i.test(reason)
+            && /not a result, and it is not a clean one/i.test(reason)
+            && Boolean(entry)
+            && /NOT SCANNED/.test(String(gate?.summary ?? '')),
+          detail: `${abandoned?.status ?? 'no status'}; gate `
+            + `${String(gate?.summary ?? 'none').slice(0, 60)}; `
+            + `audit ${entry ? 'recorded' : 'MISSING'}`,
+          metrics: { graceMinutes: securityGrace },
+          evidence: {
+            'abandoned.json': {
+              queued: { id: queued?.securityScanId, reference: queued?.reference },
+              abandoned: {
+                status: abandoned?.status, errorMessage: abandoned?.errorMessage,
+                completedAt: abandoned?.completedAt, testsExecuted: abandoned?.testsExecuted
+              },
+              gate: { outcome: gate?.outcome, summary: gate?.summary },
+              audit: entry
+                ? { action: entry.action, summary: entry.summary, changes: entry.changesJson }
+                : null
+            }
+          }
+        };
+      }
+    }, context);
+  }
+
+  const schedulingSweep = Number(process.env.QANXT_SCHEDULING_SWEEP_SECONDS ?? '0');
+
+  if (schedulingSweep < 1 || schedulingSweep > 60) {
+    notVerified({
+      id: 'SECW-N003',
+      objective: 'A schedule firing a security scan on its cron, end to end',
+      expected: 'The scan is queued with the schedule named, the worker runs it, and the scope in '
+        + 'force at that moment decides — not the one in force when the schedule was written',
+      severity: 'high'
+    }, schedulingSweep === 0
+      ? 'Not executed here: this deployment does not say how often it looks for schedules due to '
+      + 'fire, so this suite does not know how long to wait. Set Scheduling:SweepIntervalSeconds '
+      + 'and QANXT_SCHEDULING_SWEEP_SECONDS to 10, as ./scripts/verify-product does, to include '
+      + 'it. SECW-016 covers what a security schedule stores and refuses.'
+      : `Not executed here: this deployment looks for due schedules every ${schedulingSweep} `
+      + 'seconds, which with a one-minute cron is longer than this suite is willing to wait.');
+  } else {
+    await golden({
+      id: 'SECW-N003',
+      objective: 'A schedule fires a security scan by itself, and the trail says which schedule did',
+      preconditions: [
+        'the authorized, discovered application',
+        `this deployment looks for due schedules every ${schedulingSweep} second(s)`
+      ],
+      input: 'An enabled security schedule on a one-minute cron, left to fire on its own',
+      expected: 'A scan appears that nobody started by hand, the schedule is named in the audit '
+        + 'trail as having fired it, and the scan carries the trigger. A schedule that fires for '
+        + 'ever and starts nothing reads in a list exactly like one that is working',
+      evidence: ['fired.json'],
+      severity: 'high',
+      run: async () => {
+        const before = await api(`/api/v1/security/scans?applicationId=${application.id}`);
+        const known = new Set((before.json?.items ?? before.json ?? []).map(s => s.id));
+
+        const schedule = await api('/api/v1/schedules', {
+          method: 'POST',
+          body: {
+            projectId: project.id, name: 'Security scan every minute (verification)',
+            cronExpression: '* * * * *', timeZone: 'UTC',
+            kind: 'securityScan', applicationId: application.id
+          }
+        });
+
+        let appeared = null;
+        try {
+          // One cron minute plus the sweep plus a margin.
+          const deadline = Date.now() + 60_000 + (schedulingSweep * 1000) + 90_000;
+          while (Date.now() < deadline) {
+            const now = await api(`/api/v1/security/scans?applicationId=${application.id}`);
+            const fresh = (now.json?.items ?? now.json ?? []).filter(s => !known.has(s.id));
+            if (fresh.length > 0) { appeared = fresh[0]; break; }
+            await sleep(5000);
+          }
+        } finally {
+          // Disabled however this ends. A one-minute cron left armed would scan the lab for the
+          // rest of the run and every run after it.
+          if (schedule.ok) {
+            await api(`/api/v1/schedules/${schedule.json.id}`, {
+              method: 'PATCH', body: { isEnabled: false }
+            });
+          }
+        }
+
+        // Followed through to a result, because the claim is the whole round trip. A scan that
+        // appears and stays queued proves the schedule fired and nothing about whether a
+        // scheduled scan is one a worker will actually run.
+        const ran = appeared ? await waitForScan(api, appeared.id) : null;
+
+        const audit = await api('/api/v1/audit?take=200');
+        const fired = (audit.json?.entries ?? []).find(e =>
+          e.action === 'scheduleFired' && e.entityId === schedule.json?.id);
+        const scanStarted = (audit.json?.entries ?? []).find(e =>
+          e.action === 'securityScanStarted' && e.entityId === appeared?.id);
+
+        return {
+          pass: Boolean(appeared) && ran?.status === 'completed' && (ran?.testsExecuted ?? 0) > 0
+            && Boolean(fired) && Boolean(scanStarted),
+          detail: appeared
+            ? `scan ${appeared.reference} appeared and reached ${ran?.status} with `
+              + `${ran?.testsExecuted ?? 0} check(s) executed; `
+              + `scheduleFired ${fired ? 'recorded' : 'MISSING'}; `
+              + `securityScanStarted ${scanStarted ? 'recorded' : 'MISSING'}`
+            : 'no scan appeared within the wait, so the schedule started nothing',
+          metrics: { sweepSeconds: schedulingSweep },
+          evidence: {
+            'fired.json': {
+              schedule: {
+                id: schedule.json?.id, cron: schedule.json?.cronExpression,
+                nextRunAt: schedule.json?.nextRunAt
+              },
+              scan: appeared
+                ? {
+                    id: appeared.id, reference: appeared.reference,
+                    statusWhenSeen: appeared.status,
+                    finalStatus: ran?.status ?? null,
+                    testsExecuted: ran?.testsExecuted ?? null
+                  }
+                : null,
+              audit: {
+                scheduleFired: fired ? { summary: fired.summary, userId: fired.userId } : null,
+                securityScanStarted: scanStarted ? { summary: scanStarted.summary } : null
+              }
+            }
+          }
+        };
+      }
+    }, context);
+  }
+
+  // The production path, end to end, in both of its configurations.
+  //
+  // Against the access-control lab rather than the headers lab, because this is the one check
+  // here that needs a sign-in to exist: the headers lab is public by design, so a scan of it
+  // attempts no authentication and an A/B over whether authentication is permitted would
+  // measure nothing either way.
+  const accessControl = await registerApplication(tenant, project.id, {
+    name: 'Access control lab (as production)', baseUrl: ACCESS_CONTROL_LAB,
+    loginUrl: `${ACCESS_CONTROL_LAB}/`, username: 'alice', password: 'lab-password',
+    strategy: 'formLogin', maxPages: 8
+  });
+  await runDiscovery(tenant, accessControl.id, { maxPages: 8, maxDepth: 2 });
+
+  const productionEnvironment = await api('/api/v1/environments', {
+    method: 'POST',
+    body: {
+      projectId: project.id, name: 'Production (synthetic lab)', key: 'prod-lab',
+      kind: 'production', baseUrl: ACCESS_CONTROL_LAB, allowedDomains: '127.0.0.1'
+    }
+  });
+
+  /** Authorizes production on that environment, with or without permission to sign in. */
+  const authorizeProduction = (signInAuthorized) => api(
+    `/api/v1/environments/${productionEnvironment.json?.id}/authorize-production`, {
+      method: 'POST',
+      body: {
+        authorized: true, signInAuthorized,
+        note: 'Synthetic lab declared production for the verification suite. No real data and '
+          + 'no real deployment is reachable from this environment.'
+      }
+    });
+
+  /** Runs one production scan of that application and returns what the record says. */
+  const scanAsProduction = async () => {
+    await api(`/api/v1/security/applications/${accessControl.id}/scope`, {
+      method: 'PUT',
+      body: scopeBody({ environmentId: productionEnvironment.json?.id, allowProduction: true })
+    });
+    // The identity has to be supplied, or there is no sign-in for the production rule to
+    // permit or refuse and the A/B below measures nothing.
+    //
+    // Found by measuring: the first version of this check posted `{ applicationId }` alone and
+    // reported 24 requests issued, 9 refused, 5 checks executed and 17 skipped — identical in
+    // both halves, with every untested area reading "a known username is needed". That is not
+    // the production rule being ignored, it is a scan that was never given anybody to be. A
+    // test whose two halves cannot differ proves nothing about the thing between them.
+    const start = await api('/api/v1/security/scans/start', {
+      method: 'POST',
+      body: {
+        applicationId: accessControl.id,
+        identities: [{
+          label: 'Synthetic customer', username: 'alice', password: 'lab-password',
+          role: 'customer', resourceId: 'acc-1001'
+        }]
+      }
+    });
+    return {
+      start,
+      scan: start.ok ? await waitForScan(api, start.json.securityScanId) : null
+    };
+  };
+
+  await golden({
+    id: 'SECW-018',
+    objective: 'A properly authorized production scan runs, and signing in to production is its own authorization',
+    preconditions: [
+      'an environment marked production and authorized for testing, with a written reason',
+      'a scope naming that environment and permitting production',
+      'the account holding security:production, which an organization admin does',
+      'an application whose sign-in the scan would otherwise use'
+    ],
+    input: 'The same production scan twice: once with signing in unauthorized, once with it authorized',
+    expected: 'Both run. With signing in unauthorized the sign-in is refused, so the scan holds '
+      + 'no identity and says which areas it could not reach. With it authorized the sign-in '
+      + 'goes through, more checks execute and fewer areas are left untested. Production '
+      + 'scanning that can only ever be refused is a feature nobody has; production scanning '
+      + 'that writes is one nobody should have; and before this, only the refusal had ever been '
+      + 'exercised',
+    evidence: ['production.json'],
+    severity: 'critical',
+    run: async () => {
+      if (!productionEnvironment.ok) {
+        return {
+          pass: false,
+          detail: `the production environment could not be created: ${productionEnvironment.status} `
+            + `${JSON.stringify(productionEnvironment.json ?? {}).slice(0, 200)}`,
+          evidence: { 'production.json': { create: productionEnvironment.json } }
+        };
+      }
+
+      let readsOnly = null;
+      let withSignIn = null;
+      let grantedWithout = null;
+      let grantedWith = null;
+      try {
+        grantedWithout = await authorizeProduction(false);
+        readsOnly = await scanAsProduction();
+
+        grantedWith = await authorizeProduction(true);
+        withSignIn = await scanAsProduction();
+      } finally {
+        // Withdrawn and narrowed again however this ends. An authorization left standing is the
+        // thing this whole feature is careful about, and a verification suite should be no less
+        // careful than the product it is verifying.
+        await api(`/api/v1/environments/${productionEnvironment.json.id}/authorize-production`, {
+          method: 'POST', body: { authorized: false, note: '' }
+        });
+        await api(`/api/v1/security/applications/${accessControl.id}/scope`, {
+          method: 'PUT', body: scopeBody()
+        });
+      }
+
+      const bothRan = readsOnly?.scan?.status === 'completed'
+        && withSignIn?.scan?.status === 'completed';
+      const without = readsOnly?.scan ?? {};
+      const with_ = withSignIn?.scan ?? {};
+
+      // What the authorization buys, measured rather than predicted.
+      //
+      // The first version of this asserted *fewer* refusals once signing in was permitted,
+      // which was a guess and a wrong one: 16 refusals became 51. Holding an identity is what
+      // lets the access-control checks run at all, so the scan does four and a half times as
+      // much work and production correctly refuses every state-changing attempt within it. The
+      // refusal count going up is the feature working.
+      //
+      // The consequence worth asserting is the one a reader of the report cares about: more
+      // checks executed, fewer skipped, fewer areas left untested. Measured 5 → 7 executed,
+      // 17 → 15 skipped, 46 → 41 untested.
+      const moreExecuted = (with_.testsExecuted ?? 0) > (without.testsExecuted ?? 0);
+      const fewerSkipped = (with_.testsSkipped ?? 0) < (without.testsSkipped ?? 0);
+      const fewerUntested = (with_.untestedAreas ?? []).length < (without.untestedAreas ?? []).length;
+      // And the sign-in really was refused in the first half, which is what made it reads-only.
+      const refusedWithout = without.requestsBlocked ?? 0;
+      // The flag is stored and reported, which is also the one link nothing else exercises:
+      // launcher → job → worker context. It failed here first, twice.
+      const flagStored = grantedWithout?.json?.productionSignInAuthorized === false
+        && grantedWith?.json?.productionSignInAuthorized === true;
+
+      return {
+        pass: Boolean(bothRan) && flagStored && refusedWithout > 0
+          && moreExecuted && fewerSkipped && fewerUntested,
+        detail: bothRan
+          ? `both completed; reads only: ${without.testsExecuted} executed, `
+            + `${without.testsSkipped} skipped, ${(without.untestedAreas ?? []).length} untested, `
+            + `${refusedWithout} refused. With signing in authorized: ${with_.testsExecuted} `
+            + `executed, ${with_.testsSkipped} skipped, ${(with_.untestedAreas ?? []).length} `
+            + `untested, ${with_.requestsBlocked} refused of ${with_.requestsIssued} issued. `
+            + `Flag stored ${flagStored ? 'correctly' : 'WRONGLY'}`
+          : `reads-only scan ${readsOnly?.scan?.status ?? readsOnly?.start?.status ?? 'did not start'}; `
+            + `signed-in scan ${withSignIn?.scan?.status ?? withSignIn?.start?.status ?? 'did not start'}`,
+        metrics: {
+          executedWithout: without.testsExecuted ?? 0, executedWith: with_.testsExecuted ?? 0,
+          skippedWithout: without.testsSkipped ?? 0, skippedWith: with_.testsSkipped ?? 0,
+          refusedWithout, refusedWith: with_.requestsBlocked ?? 0
+        },
+        evidence: {
+          'production.json': {
+            note: 'The synthetic lab, declared a production environment. Nothing here reaches a '
+              + 'real deployment; the classification is what the launcher and the guard read.',
+            environment: {
+              id: productionEnvironment.json?.id, kind: productionEnvironment.json?.kind,
+              isProduction: productionEnvironment.json?.isProduction
+            },
+            authorizations: {
+              withoutSignIn: {
+                productionTestingAuthorized: grantedWithout?.json?.productionTestingAuthorized,
+                productionSignInAuthorized: grantedWithout?.json?.productionSignInAuthorized
+              },
+              withSignIn: {
+                productionTestingAuthorized: grantedWith?.json?.productionTestingAuthorized,
+                productionSignInAuthorized: grantedWith?.json?.productionSignInAuthorized
+              }
+            },
+            scans: {
+              readsOnly: readsOnly?.scan ? {
+                status: readsOnly.scan.status, testsExecuted: readsOnly.scan.testsExecuted,
+                testsSkipped: readsOnly.scan.testsSkipped,
+                requestsIssued: readsOnly.scan.requestsIssued,
+                requestsBlocked: readsOnly.scan.requestsBlocked,
+                untestedAreas: readsOnly.scan.untestedAreas ?? null
+              } : { start: readsOnly?.start?.status, body: readsOnly?.start?.json },
+              withSignIn: withSignIn?.scan ? {
+                status: withSignIn.scan.status, testsExecuted: withSignIn.scan.testsExecuted,
+                testsSkipped: withSignIn.scan.testsSkipped,
+                requestsIssued: withSignIn.scan.requestsIssued,
+                requestsBlocked: withSignIn.scan.requestsBlocked,
+                untestedAreas: withSignIn.scan.untestedAreas ?? null
+              } : { start: withSignIn?.start?.status, body: withSignIn?.start?.json }
+            }
+          }
+        }
+      };
+    }
+  }, context);
+
+  await golden({
+    id: 'SECW-017',
+    objective: 'A schedule cannot be used to reach destructive security testing, and stops itself trying',
+    preconditions: [
+      'the authorized application, its scope widened to permit destructive testing',
+      `this deployment looks for due schedules every ${Math.max(schedulingSweep, 30)} second(s)`
+    ],
+    input: 'An enabled security schedule against a scope that permits destructive requests',
+    expected: 'Every scan it tries to start is refused for want of security:scan:destructive, and '
+      + 'after three refusals the schedule disables itself with the reason attached. A schedule '
+      + 'is a standing instruction and destructive testing may not rest on one: the sweep holds '
+      + 'nobody\'s permissions, so the launcher\'s own check refuses it every time',
+    evidence: ['escalation.json'],
+    severity: 'critical',
+    run: async () => {
+      // The claim this suite could not make before. The abstention argued the escalation had no
+      // path through the default role matrix, which is true of a *user* and beside the point for
+      // a schedule: the sweep runs with no permissions at all, so the refusal is reachable and
+      // worth asserting. A scope permitting destructive testing is the one a schedule must not
+      // be able to spend.
+      //
+      // Asserted at the disabling rather than at the first refusal, because that is where the
+      // behaviour is observable: a single refusal bumps a counter and writes its reason to the
+      // log, and only the third attaches the reason to something an operator can read. It is
+      // also the stronger promise — withdrawing authorization is meant to *stop* testing, and
+      // this is where that actually happens.
+      const before = await api(`/api/v1/security/scans?applicationId=${application.id}&take=100`);
+      const known = new Set((before.json?.items ?? before.json ?? []).map(scan => scan.id));
+
+      const widened = await api(`/api/v1/security/applications/${application.id}/scope`, {
+        method: 'PUT', body: scopeBody({ allowDestructiveTesting: true })
+      });
+
+      let final = null;
+      let schedule = null;
+      try {
+        schedule = await api('/api/v1/schedules', {
+          method: 'POST',
+          body: {
+            projectId: project.id, name: 'Destructive scan every minute (must be refused)',
+            cronExpression: '* * * * *', timeZone: 'UTC',
+            kind: 'securityScan', applicationId: application.id
+          }
+        });
+
+        // Three cron minutes, the sweep, and a margin.
+        const deadline = Date.now() + (3 * 60_000) + (Math.max(schedulingSweep, 30) * 1000) + 120_000;
+        while (Date.now() < deadline) {
+          const now = await api(`/api/v1/schedules/${schedule.json.id}`);
+          if (now.json?.isEnabled === false && now.json?.disabledReason) { final = now.json; break; }
+          await sleep(5000);
+        }
+        if (final === null) final = (await api(`/api/v1/schedules/${schedule.json.id}`)).json;
+      } finally {
+        if (schedule?.ok && final?.isEnabled !== false) {
+          await api(`/api/v1/schedules/${schedule.json.id}`, {
+            method: 'PATCH', body: { isEnabled: false }
+          });
+        }
+        // Narrowed again, so nothing after this runs under a destructive scope.
+        await api(`/api/v1/security/applications/${application.id}/scope`, {
+          method: 'PUT', body: scopeBody()
+        });
+      }
+
+      // Nothing may have been queued. The refusal has to happen before a job exists: once one
+      // carrying a destructive target is on a queue, the decision has already been made. A scan
+      // summary carries no trigger, so this counts scans rather than attributing them — which
+      // is the stronger test anyway, since no scan at all appeared for this application while
+      // a destructive schedule fired three times.
+      const after = await api(`/api/v1/security/scans?applicationId=${application.id}&take=100`);
+      const started = (after.json?.items ?? after.json ?? []).filter(scan => !known.has(scan.id));
+
+      const audit = await api('/api/v1/audit?take=200');
+      const disabled = (audit.json?.entries ?? []).find(e =>
+        e.action === 'scheduleDisabledAutomatically' && e.entityId === schedule.json?.id);
+
+      const reason = String(final?.disabledReason ?? '');
+      return {
+        pass: final?.isEnabled === false
+          && /destructive/i.test(reason)
+          && /security:scan:destructive/i.test(reason)
+          && started.length === 0
+          && Boolean(disabled),
+        detail: final?.isEnabled === false
+          ? `disabled after ${final.consecutiveFailureCount} refusals, ${started.length} scan(s) `
+            + `queued, audit ${disabled ? 'recorded' : 'MISSING'}: ${reason.slice(0, 140)}`
+          : `still enabled after the wait (${final?.consecutiveFailureCount ?? 0} failures); the `
+            + `scope was widened to ${widened.status === 200 ? 'permit' : 'FAIL TO PERMIT'} `
+            + 'destructive testing',
+        metrics: { failures: final?.consecutiveFailureCount ?? 0, scansQueued: started.length },
+        evidence: {
+          'escalation.json': {
+            scopeWidened: widened.status,
+            schedule: {
+              id: final?.id, isEnabled: final?.isEnabled,
+              consecutiveFailureCount: final?.consecutiveFailureCount,
+              disabledReason: final?.disabledReason
+            },
+            scansTheScheduleStarted: started.map(scan => ({
+              id: scan.id, reference: scan.reference, status: scan.status
+            })),
+            audit: disabled ? { action: disabled.action, summary: disabled.summary } : null
+          }
+        }
+      };
+    }
+  }, context);
 }

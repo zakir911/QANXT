@@ -45,11 +45,15 @@ public class SecurityScopeGuardTests
         SecurityRisk risk = SecurityRisk.Passive,
         SecurityProfile profile = SecurityProfile.Standard,
         Guid? environmentId = null,
-        bool api = false) => new(url, method, risk, profile, environmentId, api);
+        bool api = false,
+        bool authentication = false) =>
+        new(url, method, risk, profile, environmentId, api, TestId: null,
+            IsAuthentication: authentication);
 
     private static SecurityRequestContext Context(
         bool production = false,
         bool productionAuthorized = false,
+        bool signInAuthorized = false,
         bool mayActive = true,
         bool mayDestructive = true,
         int rps = 0,
@@ -57,8 +61,70 @@ public class SecurityScopeGuardTests
         int elapsed = 0,
         bool targetPolicy = true,
         string targetReason = "") => new(
-        production, productionAuthorized, mayActive, mayDestructive,
+        production, productionAuthorized, signInAuthorized, mayActive, mayDestructive,
         rps, inFlight, elapsed, targetPolicy, targetReason);
+
+    // ---- Signing in to production ----------------------------------------
+    //
+    // Production refuses every state-changing request, and a sign-in is a POST — so without a
+    // third authorization a production scan holds no identity and every check needing one
+    // reports inconclusive. Broken access control is the largest category there is and none of
+    // it can be examined anonymously, which is why an environment's owner may authorize
+    // authentication, and only authentication.
+
+    [Fact]
+    public void A_sign_in_against_production_is_refused_unless_the_environment_authorized_it()
+    {
+        var decision = SecurityScopeGuard.Evaluate(
+            Scope(production: true),
+            Request(method: "POST", risk: SecurityRisk.StateChanging, authentication: true),
+            Context(production: true, productionAuthorized: true, signInAuthorized: false));
+
+        decision.Allowed.Should().BeFalse();
+        decision.Reason.Should().Be(SecurityDenialReason.ProductionNotAuthorized);
+        // It says which authorization is missing, and what the consequence is.
+        decision.Explanation.Should().Contain("Signing in to this production environment has not been authorized");
+        decision.Explanation.Should().Contain("only what an anonymous caller can reach");
+    }
+
+    [Fact]
+    public void A_sign_in_against_production_is_allowed_once_the_environment_authorizes_it()
+    {
+        var decision = SecurityScopeGuard.Evaluate(
+            Scope(production: true),
+            Request(method: "POST", risk: SecurityRisk.StateChanging, authentication: true),
+            Context(production: true, productionAuthorized: true, signInAuthorized: true));
+
+        decision.Allowed.Should().BeTrue(decision.Explanation);
+    }
+
+    [Fact]
+    public void Authorizing_the_sign_in_authorizes_no_other_state_change()
+    {
+        // The flag is about authentication, not about writes. A scan that could post anything
+        // to production once sign-in was permitted would have turned one decision into another.
+        var decision = SecurityScopeGuard.Evaluate(
+            Scope(production: true),
+            Request(method: "POST", risk: SecurityRisk.StateChanging, authentication: false),
+            Context(production: true, productionAuthorized: true, signInAuthorized: true));
+
+        decision.Allowed.Should().BeFalse();
+        decision.Explanation.Should().Contain("never run against production");
+    }
+
+    [Fact]
+    public void A_destructive_request_against_production_is_refused_even_if_it_claims_to_be_a_sign_in()
+    {
+        var decision = SecurityScopeGuard.Evaluate(
+            Scope(production: true, destructive: true),
+            Request(method: "DELETE", risk: SecurityRisk.Destructive,
+                    profile: SecurityProfile.Deep, authentication: true),
+            Context(production: true, productionAuthorized: true, signInAuthorized: true));
+
+        decision.Allowed.Should().BeFalse();
+        decision.Reason.Should().Be(SecurityDenialReason.ProductionNotAuthorized);
+        decision.Explanation.Should().Contain("Destructive security tests are never run against production");
+    }
 
     // ---- Authorization ---------------------------------------------------
 

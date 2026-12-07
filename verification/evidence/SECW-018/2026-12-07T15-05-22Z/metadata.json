@@ -1,0 +1,38 @@
+{
+  "testId": "SECW-018",
+  "suite": "Security scans QA NXT runs itself",
+  "runId": "2026-12-07T15-05-22Z",
+  "objective": "A scan against an authorized production environment runs, and is narrowed to reads",
+  "preconditions": [
+    "an environment marked production and authorized for testing, with a written reason",
+    "a scope naming that environment and permitting production",
+    "the account holding security:production, which an organization admin does"
+  ],
+  "input": "POST /api/v1/security/scans/start against a production environment, through the launcher and the worker",
+  "expected": "The launcher permits it, the worker runs it, findings arrive from reads, and every state-changing request is refused. Production security testing that can only ever be refused is a feature nobody has, and SECW-N001 abstained on exactly that half",
+  "severity": "critical",
+  "result": "FAIL",
+  "detail": "unknown; 0 check(s) executed, 0 finding(s), 0 request(s) refused",
+  "metrics": {
+    "executed": 0,
+    "findings": 0,
+    "requestsBlocked": 0
+  },
+  "startedAt": "2026-12-07T15:09:04.802Z",
+  "durationMs": 180898,
+  "build": {
+    "commit": "65fcd717",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": true
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "production.json",
+      "path": "evidence/SECW-018/2026-12-07T15-05-22Z/production.json",
+      "bytes": 595,
+      "sha256": "c888316b0dc008e109df61111e601bfcbc03d17a4cede97a35bf143c45b2d1ab"
+    }
+  ]
+}

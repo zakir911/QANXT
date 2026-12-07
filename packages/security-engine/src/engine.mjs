@@ -151,7 +151,7 @@ export class SecurityScanner {
    * and recorded here, so a caller that simply stops on `allowed: false` still leaves the
    * right trail.
    */
-  async authorize({ url, method = 'GET', risk = SECURITY_RISK.PASSIVE, testId }) {
+  async authorize({ url, method = 'GET', risk = SECURITY_RISK.PASSIVE, testId, isAuthentication = false }) {
     // Pace to the configured rate BEFORE asking the guard.
     //
     // This used to happen after, which made it useless: the guard's rate rung saw the
@@ -171,6 +171,11 @@ export class SecurityScanner {
     const decision = evaluateScope(this.scope, {
       url, method, risk, profile: this.profile,
       environmentId: this.context.environmentId,
+      // Carried, not inferred. Whether a request is this application's own sign-in is
+      // something only the caller knows, and the production rung needs it: an environment's
+      // owner may authorize authentication without authorizing writes. Defaults to false, so
+      // a caller that says nothing gets the stricter answer.
+      isAuthentication,
       isApiRequest: /\/api\//.test(url)
     }, {
       ...this.context,
@@ -216,8 +221,9 @@ export class SecurityScanner {
    * Every request the engine itself makes goes through here, and here goes through
    * `authorize`, which is what makes the scope guard mandatory rather than advisory.
    */
-  async request({ url, method = 'GET', risk = SECURITY_RISK.PASSIVE, headers = {}, body, testId, as, note }) {
-    const { allowed, decision } = await this.authorize({ url, method, risk, testId });
+  async request({ url, method = 'GET', risk = SECURITY_RISK.PASSIVE, headers = {}, body, testId, as, note,
+                  isAuthentication = false }) {
+    const { allowed, decision } = await this.authorize({ url, method, risk, testId, isAuthentication });
     if (!allowed) return { allowed: false, decision };
 
     this._inFlight++;
@@ -614,7 +620,13 @@ export class SecurityScanner {
         risk: SECURITY_RISK.STATE_CHANGING,
         headers: { 'content-type': 'application/x-www-form-urlencoded' },
         body: new URLSearchParams(form.fields).toString(),
-        as: username, testId: 'sign-in'
+        as: username, testId: 'sign-in',
+        // Authentication with the credentials the caller configured, which is the one state
+        // change a production environment's owner may authorize. Marked here and in the JSON
+        // path below, and deliberately nowhere else. `submitSignIn` and `signInExchanges`
+        // carry whatever a check hands them, and the lockout probe hands them wrong passwords
+        // on purpose: a scan must never risk locking a real person out of a real system.
+        isAuthentication: true
       });
       if (!submitted.allowed) continue;
 
@@ -643,7 +655,8 @@ export class SecurityScanner {
       const result = await this.request({
         url: at(baseUrl, `${endpoint}`), method: 'POST', risk: SECURITY_RISK.STATE_CHANGING,
         headers: { 'content-type': 'application/json' },
-        body: { username, password, email: username }, as: username, testId: 'sign-in'
+        body: { username, password, email: username }, as: username, testId: 'sign-in',
+        isAuthentication: true
       });
       if (!result.allowed || result.status >= 400) continue;
 

@@ -277,6 +277,20 @@ export interface SecurityScanJob {
   callerMayRunDestructiveScans: boolean;
   isProductionEnvironment: boolean;
   productionTestingAuthorized: boolean;
+  /**
+   * Whether a scan of this production environment may sign in with the credentials the
+   * application declares.
+   *
+   * Optional, and false when absent, so a control plane that says nothing gets the stricter
+   * answer. Production refuses every state-changing request and a sign-in is a POST, so
+   * without this a production scan holds no identity: measured on the lab, seven requests
+   * refused including the sign-in, and every check needing an identity reporting inconclusive.
+   * Broken access control is the largest category there is and none of it can be examined
+   * anonymously, which is why the environment's owner can authorize authentication — and only
+   * authentication. Every other state change stays refused, and a probe submitting a password
+   * the application did not declare is never marked as authentication.
+   */
+  productionSignInAuthorized?: boolean;
   callbackToken: string;
   callbackBaseUrl: string;
   correlationId: string;

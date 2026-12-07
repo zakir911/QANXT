@@ -1,0 +1,35 @@
+{
+  "testId": "SECW-N002",
+  "suite": "Security scans QA NXT runs itself",
+  "runId": "2026-12-07T15-39-22Z",
+  "objective": "A scan no worker reports is abandoned, and says so rather than reading clean",
+  "preconditions": [
+    "this deployment abandons an unreported scan after 1 minute(s)",
+    "the worker stopped, so nothing can pick the scan up"
+  ],
+  "input": "A scan queued with no worker running, left until the sweep reaches it",
+  "expected": "The scan ends as abandoned carrying a reason that points at the platform rather than at the application, the audit trail records it, and the gate still reads NOT SCANNED — an authorized scan that never ran must never read as a clean one",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "abandoned; gate NOT SCANNED. No security tests were executed for this build,; audit recorded",
+  "metrics": {
+    "graceMinutes": 1
+  },
+  "startedAt": "2026-12-07T15:39:51.892Z",
+  "durationMs": 77553,
+  "build": {
+    "commit": "65fcd717",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": true
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "abandoned.json",
+      "path": "evidence/SECW-N002/2026-12-07T15-39-22Z/abandoned.json",
+      "bytes": 1051,
+      "sha256": "03fc31f4de98aa365dd0de10ea75967a9c4ebf2c5b9d52a8f7379d4d2166e8a1"
+    }
+  ]
+}

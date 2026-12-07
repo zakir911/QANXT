@@ -303,9 +303,13 @@ export default async function run() {
       expected: 'The stranded-execution reaper moves it to a terminal status',
       severity: 'high'
     }, `this deployment reconciles stranded executions after ${strandedMinutes} minutes, which is `
-      + 'longer than this suite is willing to wait. Set Execution:StrandedAfterMinutes to 1 and '
-      + 'QANXT_STRANDED_AFTER_MINUTES=1 to include it. The mechanism itself is covered by the '
-      + 'product\'s own tests (BUG-0005).');
+      + 'longer than this suite is willing to wait. Set Execution:StrandedAfterMinutes and '
+      + 'QANXT_STRANDED_AFTER_MINUTES to 2, as ./scripts/verify-product does, to include it. Two '
+      + 'rather than one: the reaper clamps its grace to a floor of two minutes, because a '
+      + 'shorter one could reap an execution that is merely slow, and that floor is a safety '
+      + 'property rather than a schedule — it is not lowered to suit a test. This text said 1 '
+      + 'for a while, which was a value the product silently raised. The mechanism itself is '
+      + 'covered by the product\'s own tests (BUG-0005).');
   } else {
     await golden({
       id: 'REL-007',

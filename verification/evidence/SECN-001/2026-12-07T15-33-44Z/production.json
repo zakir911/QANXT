@@ -1,0 +1,64 @@
+{
+  "note": "The target is the synthetic lab, declared a production environment. Nothing here reaches a real deployment, and that is the point: the classification is what the guard reads, and a classification is ordinary state rather than a deployment this suite would have to own.",
+  "limitation": "A sign-in is a POST, so the production rule refuses it along with every other state change. Production scanning therefore examines the unauthenticated surface only, and every check needing an identity reports inconclusive. That is safe and it is narrow, and a reader turning production scanning on should know it before the report arrives rather than from the report.",
+  "read": {
+    "findings": [
+      {
+        "category": "MissingSecurityHeader",
+        "title": "content-security-policy is not set"
+      }
+    ],
+    "requestsBlocked": 0
+  },
+  "write": {
+    "session": null,
+    "inconclusive": true,
+    "reason": "No authenticated session, so a cross-site request cannot be distinguished from an unauthenticated one.",
+    "findings": [],
+    "requestsBlocked": 7,
+    "refusals": [
+      {
+        "method": "POST",
+        "url": "http://127.0.0.1:4404/api/session",
+        "testId": "sign-in",
+        "reason": "productionNotAuthorized"
+      },
+      {
+        "method": "POST",
+        "url": "http://127.0.0.1:4404/api/auth/token",
+        "testId": "sign-in",
+        "reason": "productionNotAuthorized"
+      },
+      {
+        "method": "POST",
+        "url": "http://127.0.0.1:4404/api/auth/login",
+        "testId": "sign-in",
+        "reason": "productionNotAuthorized"
+      },
+      {
+        "method": "POST",
+        "url": "http://127.0.0.1:4404/api/login",
+        "testId": "sign-in",
+        "reason": "productionNotAuthorized"
+      },
+      {
+        "method": "POST",
+        "url": "http://127.0.0.1:4404/api/token",
+        "testId": "sign-in",
+        "reason": "productionNotAuthorized"
+      },
+      {
+        "method": "POST",
+        "url": "http://127.0.0.1:4404/auth/token",
+        "testId": "sign-in",
+        "reason": "productionNotAuthorized"
+      },
+      {
+        "method": "POST",
+        "url": "http://127.0.0.1:4404/oauth/token",
+        "testId": "sign-in",
+        "reason": "productionNotAuthorized"
+      }
+    ]
+  }
+}

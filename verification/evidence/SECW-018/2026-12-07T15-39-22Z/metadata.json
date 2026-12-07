@@ -1,0 +1,38 @@
+{
+  "testId": "SECW-018",
+  "suite": "Security scans QA NXT runs itself",
+  "runId": "2026-12-07T15-39-22Z",
+  "objective": "A properly authorized production scan runs, and signing in to production is its own authorization",
+  "preconditions": [
+    "an environment marked production and authorized for testing, with a written reason",
+    "a scope naming that environment and permitting production",
+    "the account holding security:production, which an organization admin does",
+    "an application whose sign-in the scan would otherwise use"
+  ],
+  "input": "The same production scan twice: once with signing in unauthorized, once with it authorized",
+  "expected": "Both run. With signing in unauthorized the sign-in is refused, so the scan holds no identity and says which areas it could not reach. With it authorized the sign-in goes through and fewer requests are refused. Production scanning that can only ever be refused is a feature nobody has; production scanning that writes is one nobody should have; and before this, only the refusal had ever been exercised",
+  "severity": "critical",
+  "result": "FAIL",
+  "detail": "both scans completed; 16 request(s) refused with signing in unauthorized and 51 with it authorized; the flag stored correctly",
+  "metrics": {
+    "refusedWithout": 16,
+    "refusedWith": 51
+  },
+  "startedAt": "2026-12-07T15:42:09.784Z",
+  "durationMs": 14182,
+  "build": {
+    "commit": "65fcd717",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": true
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "production.json",
+      "path": "evidence/SECW-018/2026-12-07T15-39-22Z/production.json",
+      "bytes": 14790,
+      "sha256": "3e223832487d86a823ffa7849ec69ce53ca4b34e9fa4846f8c955461f72db054"
+    }
+  ]
+}

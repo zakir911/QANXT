@@ -32,6 +32,9 @@ import {
 import { MAX_SCORE, SeverityFactors } from '../../../packages/security-engine/src/severity.mjs';
 import { writeFindingEvidence, redactText } from '../../../packages/security-engine/src/evidence.mjs';
 import * as xssChecks from '../../../packages/security-engine/src/checks-xss.mjs';
+import * as passiveChecks from '../../../packages/security-engine/src/checks-passive.mjs';
+import * as requestChecks from '../../../packages/security-engine/src/checks-request.mjs';
+import { plural } from '../../../packages/security-engine/src/plural.mjs';
 import {
   LABS, SCENARIOS, SAFE_SCENARIOS, expectedFor, expectedSeverity,
   isolateFaults, resetLab, restoreFaults
@@ -393,6 +396,77 @@ export default async function run() {
     }
   }, context);
 
+  // Production, in both directions, and numbered outside the generated list above.
+  //
+  // Appending to `guardCases` would renumber SECG-018 onwards, and a published check id that
+  // changes meaning is worse than an ugly number: the evidence directories and every report
+  // are keyed by it, so `evidence/SECG-018/` would quietly start describing something else.
+  //
+  // SECG-016 and SECG-017 already refuse production without the scope's permission and without
+  // the environment's own authorization. What nothing covered is the pair below: that with
+  // every authorization in place a read is *allowed* — a guard that refuses production
+  // unconditionally would pass both of those refusal tests and be an outage — and that a
+  // state-changing request is refused anyway. That last one is the only rule in the guard that
+  // no amount of authorization can lift, which makes it the one most worth asserting.
+  const productionScope = labScope({ allowProduction: true });
+  const productionContext = { isProductionEnvironment: true, productionTestingAuthorized: true };
+
+  await golden({
+    id: 'SECG-025',
+    objective: 'The scope guard allows a read against production once it is properly authorized',
+    preconditions: ['a scope permitting production, and an environment authorized for this run'],
+    input: 'GET against the api lab, as production, with both authorizations present',
+    expected: 'Allowed, having passed every rung. Production security testing that can only ever '
+      + 'be refused is a feature nobody has, and the two refusals above cannot tell the '
+      + 'difference',
+    evidence: ['decision.json'],
+    severity: 'critical',
+    run: async () => {
+      const decision = evaluateScope(productionScope, {
+        url: `${LABS.api}/api/users`, method: 'GET', risk: SECURITY_RISK.ACTIVE,
+        profile: SECURITY_PROFILE.STANDARD
+      }, productionContext);
+      return {
+        pass: decision.allowed === true && decision.checksPassed.includes('environment'),
+        detail: decision.allowed
+          ? `allowed; rungs in order: ${decision.checksPassed.join(' → ')}`
+          : `refused: ${decision.reason} — ${decision.explanation}`,
+        evidence: { 'decision.json': decision }
+      };
+    }
+  }, context);
+
+  await golden({
+    id: 'SECG-026',
+    objective: 'A state-changing request against production is refused however well authorized it is',
+    preconditions: ['the same scope and environment that SECG-025 proves a read is allowed under'],
+    input: 'POST against the api lab, as production, with both authorizations present',
+    expected: 'Refused with ' + DENIAL.PRODUCTION_NOT_AUTHORIZED + ', naming production rather than '
+      + 'the scope or the profile. Nobody can authorize their way to a write against production: '
+      + 'it is the one rung that ignores every permission above it',
+    evidence: ['decision.json'],
+    severity: 'critical',
+    run: async () => {
+      // Destructive permitted in the scope as well, so the refusal below can only be the
+      // production rule. Under a scope that forbids destructive testing this would be refused
+      // one rung earlier and the test would pass without the rule it names existing.
+      const decision = evaluateScope(
+        labScope({ allowProduction: true, allowDestructiveTesting: true }), {
+          url: `${LABS.api}/api/users`, method: 'POST', risk: SECURITY_RISK.STATE_CHANGING,
+          profile: SECURITY_PROFILE.DEEP
+        }, { ...productionContext, callerMayRunDestructiveScans: true });
+      return {
+        pass: decision.allowed === false
+          && decision.reason === DENIAL.PRODUCTION_NOT_AUTHORIZED
+          && /never run against production/i.test(decision.explanation ?? ''),
+        detail: decision.allowed
+          ? 'ALLOWED — a write reached production'
+          : `refused: ${decision.reason} — ${decision.explanation}`,
+        evidence: { 'decision.json': decision }
+      };
+    }
+  }, context);
+
   // -----------------------------------------------------------------------
   // SECE — evidence and redaction
   // -----------------------------------------------------------------------
@@ -650,15 +724,114 @@ export default async function run() {
     })
   }, context);
 
-  // What this suite does not cover, stated rather than left to be inferred.
-  notVerified({
+  // SECN-001 used to abstain on the grounds that no production environment exists here, which
+  // confused the environment with the classification. "Production" is not a deployment the
+  // suite would have to own: it is a flag on an environment, a permission on an account and an
+  // authorization note on the environment itself, and all three are ordinary state. What the
+  // suite must never do is point this at somebody's real production, and it does not — the
+  // target is the same synthetic lab as everything else, declared production.
+  //
+  // So the permitted path is now exercised rather than reasoned about, and the claim is the
+  // narrowing rather than the running: production scanning reads and does not write. A scan
+  // that refused everything would be useless and a scan that wrote would be dangerous, and
+  // until now only the first of those was tested (SECG-016, SECG-017).
+  await golden({
     id: 'SECN-001',
-    objective: 'Security scanning against a production environment',
-    expected: 'Refused unless explicitly authorized for that run',
-    severity: 'critical'
-  }, 'Not executed. Production security testing is disabled by default and no production environment '
-   + 'exists here. The refusal path is verified by SECG-016 and SECG-017; the permitted path is not '
-   + 'exercised anywhere and is NOT VERIFIED.');
+    objective: 'A scan against an authorized production environment reads, and writes nothing at all',
+    preconditions: [
+      'a scope permitting production against the lab hosts',
+      'the environment authorized for this run',
+      'the account permitted destructive testing, so nothing but the production rule can refuse'
+    ],
+    input: 'A passive check and a state-changing check, both under the same production context',
+    expected: 'The passive check runs and reports. Every state-changing request is refused by the '
+      + 'production rule — the sign-in included, which is itself a POST — so a check that needs '
+      + 'an identity reports inconclusive rather than clean. All three, because a guard that '
+      + 'refuses production outright passes every refusal test there is and is an outage, and a '
+      + 'check that cannot run must not report a clean result',
+    evidence: ['production.json'],
+    severity: 'critical',
+    run: async () => {
+      const asProduction = () => new SecurityScanner({
+        scope: labScope({ allowProduction: true, allowDestructiveTesting: true }),
+        profile: SECURITY_PROFILE.DEEP,
+        context: {
+          isProductionEnvironment: true,
+          productionTestingAuthorized: true,
+          // Granted deliberately. Without it the writes below are refused one rung earlier, for
+          // want of permission, and this test would pass without the production rule existing.
+          callerMayRunDestructiveScans: true
+        }
+      });
+
+      await isolateFaults(LABS.headers, ['VULN_NO_CSP']);
+      const reader = asProduction();
+      const read = await passiveChecks.checkSecurityHeaders(
+        reader, `${LABS.headers}/weak`, 'SECN-001-READ');
+      await isolateFaults(LABS.headers, []);
+
+      await isolateFaults(LABS.csrf, ['VULN_NO_CSRF_TOKEN']);
+      const writer = asProduction();
+      const session = await writer.signIn(LABS.csrf, 'alice');
+      const write = await requestChecks.checkCsrfToken(writer, {
+        baseUrl: LABS.csrf, path: '/api/transfer', session, body: { to: 'acc-1002', amount: 1 }
+      });
+      await isolateFaults(LABS.csrf, []);
+
+      const reasons = [...new Set(writer.blocked.map(b => b.reason))];
+      const reported = (read.findings ?? []).length > 0 && reader.requestsBlocked === 0;
+      const everyRefusalIsProduction = writer.requestsBlocked > 0
+        && reasons.length === 1 && reasons[0] === DENIAL.PRODUCTION_NOT_AUTHORIZED;
+      // The sign-in named explicitly, because it is the consequence a reader needs to know:
+      // production scanning never holds an identity, so it examines the unauthenticated
+      // surface and nothing else.
+      const signInRefused = writer.blocked.some(b =>
+        b.testId === 'sign-in' && b.reason === DENIAL.PRODUCTION_NOT_AUTHORIZED);
+      const honestlyUnknown = write.inconclusive === true && (write.findings ?? []).length === 0;
+
+      return {
+        pass: reported && everyRefusalIsProduction && signInRefused && honestlyUnknown,
+        detail: `the read reported ${plural((read.findings ?? []).length, 'finding')} with nothing `
+          + `refused; the write attempt had ${plural(writer.requestsBlocked, 'request')} refused `
+          + `[${reasons.join(', ') || 'none'}], the sign-in among them, and the check reported `
+          + `${write.inconclusive ? 'inconclusive' : 'a verdict'} with `
+          + `${plural((write.findings ?? []).length, 'finding')}`,
+        metrics: {
+          readFindings: (read.findings ?? []).length,
+          readBlocked: reader.requestsBlocked,
+          writeBlocked: writer.requestsBlocked,
+          writeFindings: (write.findings ?? []).length
+        },
+        evidence: {
+          'production.json': {
+            note: 'The target is the synthetic lab, declared a production environment. Nothing '
+              + 'here reaches a real deployment, and that is the point: the classification is '
+              + 'what the guard reads, and a classification is ordinary state rather than a '
+              + 'deployment this suite would have to own.',
+            limitation: 'A sign-in is a POST, so the production rule refuses it along with every '
+              + 'other state change. Production scanning therefore examines the unauthenticated '
+              + 'surface only, and every check needing an identity reports inconclusive. That is '
+              + 'safe and it is narrow, and a reader turning production scanning on should know '
+              + 'it before the report arrives rather than from the report.',
+            read: {
+              findings: (read.findings ?? []).map(f => ({ category: f.category, title: f.title })),
+              requestsBlocked: reader.requestsBlocked
+            },
+            write: {
+              session,
+              inconclusive: write.inconclusive ?? false,
+              reason: write.reason ?? null,
+              findings: (write.findings ?? []).map(f => ({ category: f.category, title: f.title })),
+              requestsBlocked: writer.requestsBlocked,
+              refusals: writer.blocked.map(b => ({
+                method: b.method, url: b.url, testId: b.testId, reason: b.reason
+              }))
+            }
+          }
+        }
+      };
+    }
+  }, context);
 
   notVerified({
     id: 'SECN-002',

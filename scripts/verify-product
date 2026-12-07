@@ -18,8 +18,34 @@ export GOLDEN_RUN_ID="${GOLDEN_RUN_ID:-$(date -u +%Y-%m-%dT%H-%M-%SZ)}"
 section "Infrastructure"
 bash scripts/services-ctl.sh --with-database || fail "PostgreSQL and Redis did not start."
 
+# Timings this run needs, and the reason they are set here rather than left to a default.
+#
+# Four end-to-end paths were unverified for one reason: the behaviour was reachable and the
+# *wait* was not. A scan nobody reports is abandoned after an hour, a stranded execution after
+# ten minutes, a cron fires on the minute — so a suite that proved any of them would be a suite
+# nobody runs, and each was recorded as NOT VERIFIED with the wait named as the obstacle.
+#
+# The grace periods were already configurable; the sweeps that act on them were not, so
+# shortening a grace bought nothing. Both are now, and this run sets them short. The defaults
+# are unchanged for every other deployment, and the one value that is a safety property rather
+# than a schedule — how long an execution may be silent before it is presumed dead — is left at
+# its floor of two minutes rather than lowered to suit a test.
+#
+# Each is exported twice on purpose: once as configuration the API reads, once as a value the
+# suite reads so a check can say what it waited for and abstain rather than hang when a
+# deployment is set differently.
+export Security__StrandedAfterMinutes=1          QANXT_SECURITY_STRANDED_AFTER_MINUTES=1
+export Security__SweepIntervalSeconds=10
+export Execution__StrandedAfterMinutes=2         QANXT_STRANDED_AFTER_MINUTES=2
+export Execution__SweepIntervalSeconds=10
+export Scheduling__SweepIntervalSeconds=10       QANXT_SCHEDULING_SWEEP_SECONDS=10
+
 section "QA NXT"
-bash scripts/api-ctl.sh start && bash scripts/api-ctl.sh wait || fail "The API did not start."
+# Restarted rather than started. `start` is a no-op against an API that is already up, so an
+# API left running from an earlier session would keep its own timings, the checks above would
+# wait for sweeps that come an hour later, and four of them would time out and read as product
+# failures. A verification run owns its own configuration.
+bash scripts/api-ctl.sh restart && bash scripts/api-ctl.sh wait || fail "The API did not start."
 bash scripts/worker-ctl.sh start || fail "The worker did not start."
 
 section "Test lab"

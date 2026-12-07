@@ -368,6 +368,23 @@ export default function SecurityScopeEditor({
 
           {production && (
             <div className="rounded-lg border border-bad/30 bg-bad-light p-3">
+              {/*
+                What this switch does not do, said here because the gap between the two is
+                where somebody loses an afternoon. Turning production on in the scope is one
+                of three things a production scan needs, and on its own it changes nothing:
+                the environment has to be authorized too, and signing in to it is a third,
+                separate authorization. Without that third one a production scan holds no
+                identity at all — a sign-in is a POST and production refuses every state
+                change — so it reads the unauthenticated surface and every check needing an
+                identity reports inconclusive.
+              */}
+              <p className="mb-3 text-xs text-ink-muted">
+                This is one of three. The environment itself must be authorized for testing
+                (<span className="font-mono">POST /api/v1/environments/{'{id}'}/authorize-production</span>),
+                and signing in to it is a separate authorization on that same call. Without
+                the third, a production scan examines only what an anonymous caller can
+                reach: a sign-in is a state change, and those are refused against production.
+              </p>
               <label className="label" htmlFor="scope-confirm-production">
                 Type {CONFIRM_PRODUCTION} to confirm
               </label>

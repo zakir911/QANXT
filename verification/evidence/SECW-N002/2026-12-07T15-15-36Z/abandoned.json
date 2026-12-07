@@ -1,0 +1,21 @@
+{
+  "queued": {
+    "id": "66a6990c-e4d9-47f2-a13c-9a6b0722b225",
+    "reference": "SCAN-20261207-FDC233"
+  },
+  "abandoned": {
+    "status": "abandoned",
+    "errorMessage": "No worker reported on this scan for over 1 minute, so the platform stopped waiting for it. Nothing was established about this application: this is not a result, and it is not a clean one. Queue another scan once a worker is available. This is a platform or infrastructure problem, not a finding about the application under test.",
+    "completedAt": "2026-12-07T15:17:13.093959+00:00",
+    "testsExecuted": 0
+  },
+  "gate": {
+    "outcome": "review",
+    "summary": "NOT SCANNED. No security tests were executed for this build, so nothing is known about its security posture from QA NXT."
+  },
+  "audit": {
+    "action": "securityScanAbandoned",
+    "summary": "Security scan SCAN-20261207-FDC233 was abandoned: no worker reported it.",
+    "changes": "{\"reference\": \"SCAN-20261207-FDC233\", \"startedAt\": \"2026-12-07T15:16:09.214516+00:00\", \"graceMinutes\": 1}"
+  }
+}

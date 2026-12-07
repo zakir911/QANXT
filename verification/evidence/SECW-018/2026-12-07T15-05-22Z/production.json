@@ -1,0 +1,22 @@
+{
+  "note": "The synthetic lab, declared a production environment. Nothing here reaches a real deployment; the classification is what the launcher and the guard read.",
+  "environment": {
+    "id": "3a0b01a6-362a-48ee-bd6e-da69710802cb",
+    "kind": "production",
+    "isProduction": true,
+    "authorized": true,
+    "authorizedAt": "2026-12-07T15:09:04.967065+00:00"
+  },
+  "scope": {
+    "status": 200,
+    "environmentId": "3a0b01a6-362a-48ee-bd6e-da69710802cb"
+  },
+  "start": {
+    "status": 202
+  },
+  "scan": {
+    "status": "unknown",
+    "findings": [],
+    "untestedAreas": null
+  }
+}

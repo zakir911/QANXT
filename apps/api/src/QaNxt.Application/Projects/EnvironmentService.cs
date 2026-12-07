@@ -17,11 +17,22 @@ public sealed record UpdateEnvironmentRequest(
 
 /// <summary>Deliberately separate from an ordinary update: authorizing production testing is
 /// a decision, and it is recorded as one — who, when, and on what grounds.</summary>
-public sealed record AuthorizeProductionRequest(bool Authorized, string Note);
+public sealed record AuthorizeProductionRequest(bool Authorized, string Note,
+    /// <summary>Whether a security scan of this environment may also sign in with the
+    /// credentials its application declares. Off unless asked for, and meaningless without
+    /// <paramref name="Authorized"/>.
+    ///
+    /// <para>Without it a production scan reads the unauthenticated surface and nothing else,
+    /// because a sign-in is a POST and production refuses every state change. Broken access
+    /// control — the largest category there is — can only be examined by an identity, so the
+    /// scan finds missing headers and little else. With it, authentication is permitted and
+    /// nothing else is.</para></summary>
+    bool SignInAuthorized = false);
 
 public sealed record EnvironmentSummary(
     Guid Id, Guid ProjectId, string Name, string Key, EnvironmentKind Kind, string BaseUrl,
     string? ApiBaseUrl, bool IsProduction, bool ProductionTestingAuthorized,
+    bool ProductionSignInAuthorized,
     string? ProductionAuthorizationNote, DateTimeOffset? ProductionAuthorizedAt,
     string? AllowedDomains, int RateLimitPerMinute, bool AllowDestructiveTests, bool IsEnabled,
     DateTimeOffset CreatedAt);
@@ -219,6 +230,9 @@ public sealed class EnvironmentService : IEnvironmentService
             return Result<EnvironmentSummary>.Failure(Error.Validation("Authorizing production testing requires a note of at least 10 characters saying why."));
 
         environment.ProductionTestingAuthorized = request.Authorized;
+        // Cleared with the authorization it depends on, never left standing on its own: an
+        // environment nobody may test is not one a scan may sign in to.
+        environment.ProductionSignInAuthorized = request.Authorized && request.SignInAuthorized;
         environment.ProductionAuthorizationNote = request.Authorized ? note : null;
         environment.ProductionAuthorizedByUserId = request.Authorized ? _user.UserId : null;
         environment.ProductionAuthorizedAt = request.Authorized ? _clock.UtcNow : null;
@@ -227,7 +241,11 @@ public sealed class EnvironmentService : IEnvironmentService
 
         await _audit.LogAsync(AuditAction.ProjectUpdated, nameof(Domain.Projects.Environment), environment.Id,
             request.Authorized
-                ? $"Production testing AUTHORIZED on '{environment.Name}': {note}"
+                ? $"Production testing AUTHORIZED on '{environment.Name}'"
+                  + (environment.ProductionSignInAuthorized
+                      ? ", including signing in with the application's declared credentials"
+                      : ", reads only — signing in was not authorized")
+                  + $": {note}"
                 : $"Production testing authorization WITHDRAWN on '{environment.Name}'.",
             projectId: environment.ProjectId, ct: ct);
 
@@ -273,7 +291,8 @@ public sealed class EnvironmentService : IEnvironmentService
     private static System.Linq.Expressions.Expression<Func<Domain.Projects.Environment, EnvironmentSummary>> Project() =>
         e => new EnvironmentSummary(
             e.Id, e.ProjectId, e.Name, e.Key, e.Kind, e.BaseUrl, e.ApiBaseUrl,
-            e.IsProduction, e.ProductionTestingAuthorized, e.ProductionAuthorizationNote,
+            e.IsProduction, e.ProductionTestingAuthorized, e.ProductionSignInAuthorized,
+            e.ProductionAuthorizationNote,
             e.ProductionAuthorizedAt, e.AllowedDomains, e.RateLimitPerMinute,
             e.AllowDestructiveTests, e.IsEnabled, e.CreatedAt);
 }

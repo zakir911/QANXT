@@ -165,8 +165,37 @@ export function evaluateScope(scope, request, context = {}) {
     if (!context.productionTestingAuthorized) {
       return deny(DENIAL.PRODUCTION_NOT_AUTHORIZED, 'Production, and the environment itself has not been authorized.', passed);
     }
-    if (risk >= SECURITY_RISK.STATE_CHANGING) {
-      return deny(DENIAL.PRODUCTION_NOT_AUTHORIZED, 'State-changing security tests are never run against production.', passed);
+    // Observation only, with one exception: signing in with credentials the application
+    // itself declares, where this environment's owner has authorized it.
+    //
+    // Without that exception a production scan holds no identity, because a sign-in is a POST
+    // and this rung refuses every one. Measured on the lab: seven requests refused, the
+    // sign-in among them, and every check needing an identity reporting inconclusive. So the
+    // scan read the unauthenticated surface and broken access control — the largest category
+    // there is, and the main reason anyone scans at all — could not be examined.
+    //
+    // It authorizes authentication and nothing else. Every other state change is still
+    // refused below, and `isAuthentication` must never be set for a probe submitting a
+    // password the application did not declare: the lockout check deliberately submits wrong
+    // ones, and a scan that locked a real person out of a real system would be the worst
+    // thing this engine could do.
+    const authorizedSignIn = request.isAuthentication === true
+      && context.productionSignInAuthorized === true;
+
+    if (risk >= SECURITY_RISK.STATE_CHANGING && !authorizedSignIn) {
+      return deny(DENIAL.PRODUCTION_NOT_AUTHORIZED, request.isAuthentication === true
+        ? 'Signing in to this production environment has not been authorized on the environment '
+          + 'itself, so a scan of it holds no identity and examines only what an anonymous caller '
+          + 'can reach.'
+        : 'State-changing security tests are never run against production.', passed);
+    }
+    if (risk >= SECURITY_RISK.DESTRUCTIVE) {
+      // Not reachable through the exception above — a destructive request is never
+      // authentication — and asserted rather than assumed, because that is the one thing no
+      // authorization anywhere may reach.
+      return deny(DENIAL.PRODUCTION_NOT_AUTHORIZED,
+        'Destructive security tests are never run against production, and nothing authorizes '
+        + 'them there.', passed);
     }
   }
   passed.push('environment');

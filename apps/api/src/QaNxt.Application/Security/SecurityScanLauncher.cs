@@ -301,6 +301,15 @@ public sealed class SecurityScanLauncher : ISecurityScanLauncher
             callerMayRunDestructiveScans = _user.HasPermission(Permissions.SecurityScanDestructive),
             isProductionEnvironment = isProduction,
             productionTestingAuthorized = isProduction && _user.HasPermission(Permissions.SecurityProduction),
+            // The environment's own answer, and only where the two above already say yes. Three
+            // switches rather than two: a scan may sign in to production only where whoever owns
+            // that deployment has said in writing that it may. It authorizes authentication and
+            // nothing else — every other state change against production stays refused in the
+            // guard, and a probe submitting a password the application did not declare is not
+            // authentication and is never marked as one.
+            productionSignInAuthorized = isProduction
+                && _user.HasPermission(Permissions.SecurityProduction)
+                && environment?.ProductionSignInAuthorized == true,
             callbackToken = token,
             callbackBaseUrl = _callbackBaseUrl,
             correlationId = _user.CorrelationId ?? scan.Id.ToString()

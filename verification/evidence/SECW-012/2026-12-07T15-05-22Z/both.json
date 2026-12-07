@@ -1,0 +1,319 @@
+{
+  "listed": [
+    {
+      "id": "e3f1c068-ea7d-4053-94b2-b217b3fad2a8",
+      "reference": "SCAN-20261207-306ED8",
+      "applicationId": "417bbb2c-47d0-4f05-8013-944df699f2af",
+      "projectId": "308ec688-8705-4778-b028-41925e3f9588",
+      "profile": "standard",
+      "status": "completed",
+      "authorizationNote": "Authorized for automated security testing by the QA NXT verification suite, against a synthetic lab application containing no real data, for the duration of this run.",
+      "requestsIssued": 2,
+      "requestsBlocked": 0,
+      "testsExecuted": 1,
+      "testsSkipped": 9,
+      "startedAt": "2026-12-07T15:05:37.664845+00:00",
+      "completedAt": "2026-12-07T15:05:37.680425+00:00",
+      "durationMs": 4,
+      "findings": [],
+      "gate": {
+        "outcome": "review",
+        "summary": "Within the configured scope and test coverage, no security findings were detected by the executed QA NXT security tests (1 of 10 configured checks, 2 requests issued). This is not a statement that the application is secure or that no vulnerabilities exist. Untested: authz.missing: nothing in the discovered surface implied it, so it was not attempted.; authz.token: nothing in the discovered surface implied it, so it was not attempted.; authz.vertical: nothing in the discovered surface implied it, so it was not attempted.; passive.cookies: nothing in the discovered surface implied it, so it was not attempted.; passive.cors: nothing in the discovered surface implied it, so it was not attempted.; passive.headers: nothing in the discovered surface implied it, so it was not attempted.; passive.pii-in-url: nothing in the discovered surface implied it, so it was not attempted.; passive.sensitive-data: nothing in the discovered surface implied it, so it was not attempted.; xss.dom: nothing in the discovered surface implied it, so it was not attempted..",
+        "rules": [
+          {
+            "name": "A security scan ran",
+            "passed": true,
+            "measured": true,
+            "explanation": "2 requests issued under the Standard profile."
+          },
+          {
+            "name": "Enough of the configured checks executed",
+            "passed": false,
+            "measured": true,
+            "explanation": "1 of 10 configured checks executed (10%; the policy requires 80%)."
+          },
+          {
+            "name": "The scan reached what it was aiming at",
+            "passed": true,
+            "measured": true,
+            "explanation": "0 of 2 requests were refused by the scope (0%)."
+          },
+          {
+            "name": "Every suppressed finding carries a written justification and a name",
+            "passed": true,
+            "measured": true,
+            "explanation": "No finding is suppressed without a reason."
+          },
+          {
+            "name": "Every finding carries evidence",
+            "passed": true,
+            "measured": true,
+            "explanation": "Every finding carries at least one request/response exchange."
+          },
+          {
+            "name": "No previously resolved finding has reappeared",
+            "passed": true,
+            "measured": true,
+            "explanation": "No regression."
+          },
+          {
+            "name": "No new finding at or above High",
+            "passed": true,
+            "measured": true,
+            "explanation": "No new finding at or above High with better than low confidence."
+          },
+          {
+            "name": "No open finding at or above Critical",
+            "passed": true,
+            "measured": true,
+            "explanation": "No pre-existing finding at or above Critical."
+          }
+        ],
+        "reasons": [
+          "Only 1 of 10 configured checks executed. A result from a partial scan describes the part that ran and nothing else."
+        ],
+        "blocked": false
+      },
+      "untestedAreas": [
+        "authz.missing: nothing in the discovered surface implied it, so it was not attempted.",
+        "authz.token: nothing in the discovered surface implied it, so it was not attempted.",
+        "authz.vertical: nothing in the discovered surface implied it, so it was not attempted.",
+        "passive.cookies: nothing in the discovered surface implied it, so it was not attempted.",
+        "passive.cors: nothing in the discovered surface implied it, so it was not attempted.",
+        "passive.headers: nothing in the discovered surface implied it, so it was not attempted.",
+        "passive.pii-in-url: nothing in the discovered surface implied it, so it was not attempted.",
+        "passive.sensitive-data: nothing in the discovered surface implied it, so it was not attempted.",
+        "xss.dom: nothing in the discovered surface implied it, so it was not attempted."
+      ],
+      "checksExecuted": [
+        "api.excessive-data"
+      ],
+      "checksConfigured": [
+        "api.excessive-data",
+        "authz.missing",
+        "authz.token",
+        "authz.vertical",
+        "passive.cookies",
+        "passive.cors",
+        "passive.headers",
+        "passive.pii-in-url",
+        "passive.sensitive-data",
+        "xss.dom"
+      ]
+    },
+    {
+      "id": "70bfb23f-5607-4bc3-aaa3-560309d6ff57",
+      "reference": "SCAN-20261207-A19D35",
+      "applicationId": "417bbb2c-47d0-4f05-8013-944df699f2af",
+      "projectId": "308ec688-8705-4778-b028-41925e3f9588",
+      "profile": "standard",
+      "status": "completed",
+      "authorizationNote": "Authorized for automated security testing by the QA NXT verification suite, against a synthetic lab application containing no real data, for the duration of this run.",
+      "requestsIssued": 31,
+      "requestsBlocked": 0,
+      "testsExecuted": 6,
+      "testsSkipped": 4,
+      "startedAt": "2026-12-07T15:05:33.602646+00:00",
+      "completedAt": "2026-12-07T15:05:36.620125+00:00",
+      "durationMs": 2948,
+      "findings": [],
+      "gate": {
+        "outcome": "review",
+        "summary": "Within the configured scope and test coverage, no security findings were detected by the executed QA NXT security tests (6 of 10 configured checks, 31 requests issued). This is not a statement that the application is secure or that no vulnerabilities exist. Untested: passive.cookies on /: Inconclusive: Not evaluated: no credentials were supplied, so only the page under test could be read, and it set no session cookie. A session cookie is issued by signing in, which this check was not given the means to do.; passive.pii-in-url on /: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.; passive.pii-in-url on /weak: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.; passive.pii-in-url on /strict: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.; authz.missing on http://127.0.0.1:4406/api/data: Inconclusive: An owning identity is needed to establish the control.; authz.token on http://127.0.0.1:4406/api/data: Inconclusive: The endpoint answers 200 with no credentials at all, so accepting a forged token says nothing about token verification. It is a missing-authorization finding instead, which is reported separately.; authz.vertical on http://127.0.0.1:4406/api/data: Inconclusive: A privileged and a lesser identity are needed; both were not available.; authz.missing on http://127.0.0.1:4406/api/public: Inconclusive: An owning identity is needed to establish the control.; authz.token on http://127.0.0.1:4406/api/public: Inconclusive: The endpoint answers 200 with no credentials at all, so accepting a forged token says nothing about token verification. It is a missing-authorization finding instead, which is reported separately.; authz.vertical on http://127.0.0.1:4406/api/public: Inconclusive: A privileged and a lesser identity are needed; both were not available..",
+        "rules": [
+          {
+            "name": "A security scan ran",
+            "passed": true,
+            "measured": true,
+            "explanation": "31 requests issued under the Standard profile."
+          },
+          {
+            "name": "Enough of the configured checks executed",
+            "passed": false,
+            "measured": true,
+            "explanation": "6 of 10 configured checks executed (60%; the policy requires 80%)."
+          },
+          {
+            "name": "The scan reached what it was aiming at",
+            "passed": true,
+            "measured": true,
+            "explanation": "0 of 31 requests were refused by the scope (0%)."
+          },
+          {
+            "name": "Every suppressed finding carries a written justification and a name",
+            "passed": true,
+            "measured": true,
+            "explanation": "No finding is suppressed without a reason."
+          },
+          {
+            "name": "Every finding carries evidence",
+            "passed": true,
+            "measured": true,
+            "explanation": "Every finding carries at least one request/response exchange."
+          },
+          {
+            "name": "No previously resolved finding has reappeared",
+            "passed": true,
+            "measured": true,
+            "explanation": "No regression."
+          },
+          {
+            "name": "No new finding at or above High",
+            "passed": true,
+            "measured": true,
+            "explanation": "No new finding at or above High with better than low confidence."
+          },
+          {
+            "name": "No open finding at or above Critical",
+            "passed": true,
+            "measured": true,
+            "explanation": "No pre-existing finding at or above Critical."
+          }
+        ],
+        "reasons": [
+          "Only 6 of 10 configured checks executed. A result from a partial scan describes the part that ran and nothing else."
+        ],
+        "blocked": false
+      },
+      "untestedAreas": [
+        "passive.cookies on /: Inconclusive: Not evaluated: no credentials were supplied, so only the page under test could be read, and it set no session cookie. A session cookie is issued by signing in, which this check was not given the means to do.",
+        "passive.pii-in-url on /: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
+        "passive.pii-in-url on /weak: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
+        "passive.pii-in-url on /strict: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
+        "authz.missing on http://127.0.0.1:4406/api/data: Inconclusive: An owning identity is needed to establish the control.",
+        "authz.token on http://127.0.0.1:4406/api/data: Inconclusive: The endpoint answers 200 with no credentials at all, so accepting a forged token says nothing about token verification. It is a missing-authorization finding instead, which is reported separately.",
+        "authz.vertical on http://127.0.0.1:4406/api/data: Inconclusive: A privileged and a lesser identity are needed; both were not available.",
+        "authz.missing on http://127.0.0.1:4406/api/public: Inconclusive: An owning identity is needed to establish the control.",
+        "authz.token on http://127.0.0.1:4406/api/public: Inconclusive: The endpoint answers 200 with no credentials at all, so accepting a forged token says nothing about token verification. It is a missing-authorization finding instead, which is reported separately.",
+        "authz.vertical on http://127.0.0.1:4406/api/public: Inconclusive: A privileged and a lesser identity are needed; both were not available."
+      ],
+      "checksExecuted": [
+        "passive.headers",
+        "passive.sensitive-data",
+        "xss.dom",
+        "passive.cookies",
+        "api.excessive-data",
+        "passive.cors"
+      ],
+      "checksConfigured": [
+        "api.excessive-data",
+        "authz.missing",
+        "authz.token",
+        "authz.vertical",
+        "passive.cookies",
+        "passive.cors",
+        "passive.headers",
+        "passive.pii-in-url",
+        "passive.sensitive-data",
+        "xss.dom"
+      ]
+    },
+    {
+      "id": "bafcd3bc-54ca-4bbc-b1f3-1887a45bec43",
+      "reference": "SCAN-20261207-DFB0D6",
+      "applicationId": "417bbb2c-47d0-4f05-8013-944df699f2af",
+      "projectId": "308ec688-8705-4778-b028-41925e3f9588",
+      "profile": "standard",
+      "status": "completed",
+      "authorizationNote": "Authorized for automated security testing by the QA NXT verification suite, against a synthetic lab application containing no real data, for the duration of this run.",
+      "requestsIssued": 31,
+      "requestsBlocked": 0,
+      "testsExecuted": 6,
+      "testsSkipped": 4,
+      "startedAt": "2026-12-07T15:05:33.330617+00:00",
+      "completedAt": "2026-12-07T15:05:36.52934+00:00",
+      "durationMs": 3049,
+      "findings": [],
+      "gate": {
+        "outcome": "review",
+        "summary": "Within the configured scope and test coverage, no security findings were detected by the executed QA NXT security tests (6 of 10 configured checks, 31 requests issued). This is not a statement that the application is secure or that no vulnerabilities exist. Untested: passive.cookies on /: Inconclusive: Not evaluated: no credentials were supplied, so only the page under test could be read, and it set no session cookie. A session cookie is issued by signing in, which this check was not given the means to do.; passive.pii-in-url on /: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.; passive.pii-in-url on /weak: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.; passive.pii-in-url on /strict: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.; authz.missing on http://127.0.0.1:4406/api/data: Inconclusive: An owning identity is needed to establish the control.; authz.token on http://127.0.0.1:4406/api/data: Inconclusive: The endpoint answers 200 with no credentials at all, so accepting a forged token says nothing about token verification. It is a missing-authorization finding instead, which is reported separately.; authz.vertical on http://127.0.0.1:4406/api/data: Inconclusive: A privileged and a lesser identity are needed; both were not available.; authz.missing on http://127.0.0.1:4406/api/public: Inconclusive: An owning identity is needed to establish the control.; authz.token on http://127.0.0.1:4406/api/public: Inconclusive: The endpoint answers 200 with no credentials at all, so accepting a forged token says nothing about token verification. It is a missing-authorization finding instead, which is reported separately.; authz.vertical on http://127.0.0.1:4406/api/public: Inconclusive: A privileged and a lesser identity are needed; both were not available..",
+        "rules": [
+          {
+            "name": "A security scan ran",
+            "passed": true,
+            "measured": true,
+            "explanation": "31 requests issued under the Standard profile."
+          },
+          {
+            "name": "Enough of the configured checks executed",
+            "passed": false,
+            "measured": true,
+            "explanation": "6 of 10 configured checks executed (60%; the policy requires 80%)."
+          },
+          {
+            "name": "The scan reached what it was aiming at",
+            "passed": true,
+            "measured": true,
+            "explanation": "0 of 31 requests were refused by the scope (0%)."
+          },
+          {
+            "name": "Every suppressed finding carries a written justification and a name",
+            "passed": true,
+            "measured": true,
+            "explanation": "No finding is suppressed without a reason."
+          },
+          {
+            "name": "Every finding carries evidence",
+            "passed": true,
+            "measured": true,
+            "explanation": "Every finding carries at least one request/response exchange."
+          },
+          {
+            "name": "No previously resolved finding has reappeared",
+            "passed": true,
+            "measured": true,
+            "explanation": "No regression."
+          },
+          {
+            "name": "No new finding at or above High",
+            "passed": true,
+            "measured": true,
+            "explanation": "No new finding at or above High with better than low confidence."
+          },
+          {
+            "name": "No open finding at or above Critical",
+            "passed": true,
+            "measured": true,
+            "explanation": "No pre-existing finding at or above Critical."
+          }
+        ],
+        "reasons": [
+          "Only 6 of 10 configured checks executed. A result from a partial scan describes the part that ran and nothing else."
+        ],
+        "blocked": false
+      },
+      "untestedAreas": [
+        "passive.cookies on /: Inconclusive: Not evaluated: no credentials were supplied, so only the page under test could be read, and it set no session cookie. A session cookie is issued by signing in, which this check was not given the means to do.",
+        "passive.pii-in-url on /: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
+        "passive.pii-in-url on /weak: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
+        "passive.pii-in-url on /strict: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
+        "authz.missing on http://127.0.0.1:4406/api/data: Inconclusive: An owning identity is needed to establish the control.",
+        "authz.token on http://127.0.0.1:4406/api/data: Inconclusive: The endpoint answers 200 with no credentials at all, so accepting a forged token says nothing about token verification. It is a missing-authorization finding instead, which is reported separately.",
+        "authz.vertical on http://127.0.0.1:4406/api/data: Inconclusive: A privileged and a lesser identity are needed; both were not available.",
+        "authz.missing on http://127.0.0.1:4406/api/public: Inconclusive: An owning identity is needed to establish the control.",
+        "authz.token on http://127.0.0.1:4406/api/public: Inconclusive: The endpoint answers 200 with no credentials at all, so accepting a forged token says nothing about token verification. It is a missing-authorization finding instead, which is reported separately.",
+        "authz.vertical on http://127.0.0.1:4406/api/public: Inconclusive: A privileged and a lesser identity are needed; both were not available."
+      ],
+      "checksExecuted": [
+        "passive.headers",
+        "passive.sensitive-data",
+        "xss.dom",
+        "passive.cookies",
+        "api.excessive-data",
+        "passive.cors"
+      ],
+      "checksConfigured": [
+        "api.excessive-data",
+        "authz.missing",
+        "authz.token",
+        "authz.vertical",
+        "passive.cookies",
+        "passive.cors",
+        "passive.headers",
+        "passive.pii-in-url",
+        "passive.sensitive-data",
+        "xss.dom"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "vocabulary": {
+    "severities": [
+      "informational",
+      "low",
+      "medium",
+      "high",
+      "critical"
+    ],
+    "confidences": [
+      "low",
+      "medium",
+      "high"
+    ]
+  },
+  "findings": [],
+  "malformed": []
+}

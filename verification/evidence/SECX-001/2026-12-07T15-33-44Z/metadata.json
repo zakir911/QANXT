@@ -1,0 +1,35 @@
+{
+  "testId": "SECX-001",
+  "suite": "Security scanning",
+  "runId": "2026-12-07T15-33-44Z",
+  "objective": "DOM-based XSS is reported as not tested by a response-only scan, never as absent",
+  "preconditions": [
+    "the xss lab with VULN_DOM_XSS on"
+  ],
+  "input": "GET /dom, whose source is location.hash and whose sink is innerHTML",
+  "expected": "notTestable, with the reason and the sinks observed — the brief requires tested coverage to be distinguishable from untested areas, and \"no DOM XSS found\" from a scan that cannot see the DOM is a claim the evidence does not support",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "The page contains client-side sink innerHTML and source location.hash, which is grounds for a browser-driven scan of this page, not a finding.",
+  "metrics": {
+    "sinks": 1,
+    "sources": 1
+  },
+  "startedAt": "2026-12-07T15:39:15.230Z",
+  "durationMs": 1,
+  "build": {
+    "commit": "65fcd717",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": true
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "not-testable.json",
+      "path": "evidence/SECX-001/2026-12-07T15-33-44Z/not-testable.json",
+      "bytes": 587,
+      "sha256": "e9a418372a03e1b8d03e8da087d92aa6b96ff6fbc872f536fc7ad7d7127fcbab"
+    }
+  ]
+}

@@ -4731,3 +4731,129 @@ Where a sentence *is* the claim it is still asserted as one. `AQI-043` says the 
 denominator must be named, so it reads `measuredAgainst` and requires a count of pages and a
 count of endpoints — but `\d+ pages?` rather than `page(s)`, because either number may be 1 and
 the assertion is on the count being there, not on how the noun is spelled.
+
+## 115. Four end-to-end paths were unverified because a sweep's own schedule could not be shortened
+
+`SECW-N002`, `SECW-N003` and `REL-007` each abstained, and each said the same thing in
+different words: the behaviour is covered by unit tests and was driven by hand once, and what
+no automated test covers is the round trip, because it needs a timer to elapse and a suite that
+waits out an hour is a suite nobody runs.
+
+That was true and it was not a good enough reason, because the obstacle was half-removed
+already. The *grace periods* were configurable — `Security:StrandedAfterMinutes`,
+`Execution:StrandedAfterMinutes` — and the *sweeps that act on them* were not:
+
+```csharp
+private static readonly TimeSpan SweepInterval = TimeSpan.FromMinutes(2);
+```
+
+So shortening a grace to one minute still bought a wait of up to three, and shortening it
+further bought nothing at all. A grace period is a safety property; a poll interval is a
+schedule. Both are configurable now, with the defaults unchanged, and
+`./scripts/verify-product` sets them short for its own run.
+
+**The execution grace was left at its floor of two minutes rather than lowered.** It clamps to
+`[2, 240]` because a shorter one could reap an execution that is merely slow, and that is a
+safety property that does not get lowered to suit a test. `REL-007`'s own abstention text had
+said to set it to 1 — a value the product silently raised to 2 — which is now corrected.
+
+Measured, each now a real check rather than an abstention:
+
+- `SECW-N002` — a scan queued with the worker stopped is **abandoned** after the grace, its
+  reason points at the platform rather than at the application, the audit trail records it, and
+  the gate still reads **NOT SCANNED**. All four, end to end.
+- `SECW-N003` — an enabled schedule on a one-minute cron fires by itself, the scan **completes**
+  with checks executed, and both `scheduleFired` and `securityScanStarted` name the schedule.
+- `SECW-017` (new) — a schedule against a scope that permits destructive testing is refused
+  every time, **no scan is ever queued**, and after three refusals the schedule disables itself
+  with the reason attached. The abstention had argued this escalation was unreachable because no
+  stock role holds `project:write` without `security:scan:destructive` — true of a *user*, and
+  beside the point for a schedule: the sweep holds no permissions at all, so the refusal is both
+  reachable and the whole promise.
+
+One correction to `SECW-N003` on the way: its stated expectation said "the worker runs it" while
+its assertion only checked that a scan had appeared. It followed the scan to `completed`.
+
+## 116. Production security scanning could never hold an identity, and nothing said so
+
+`SECN-001` and `SECW-N001` abstained on the grounds that "no production environment exists
+here", which confused the environment with the classification. Production is a flag on an
+environment, a written authorization on that environment, and a permission on an account — all
+ordinary state. The synthetic lab can be declared production, and a verification suite must
+never point this at a real deployment anyway.
+
+Exercising the permitted path for the first time found something the refusal tests could not:
+**a sign-in is a POST**, so the rule that state-changing requests are never run against
+production refused it too. Measured on the lab: **7 requests refused, the sign-in among them**,
+and every check needing an identity reporting inconclusive.
+
+```
+{"url":"http://127.0.0.1:4404/api/session","method":"POST","risk":2,"testId":"sign-in",
+ "reason":"productionNotAuthorized",
+ "explanation":"State-changing security tests are never run against production."}
+```
+
+So production scanning examined the unauthenticated surface and nothing else. Safe, and nearly
+useless: broken access control — IDOR, horizontal and vertical escalation, the largest category
+in the OWASP Top 10 — can only be examined by an identity. A user turning production scanning
+on would have got missing headers and a page of "inconclusive".
+
+**The fix is a third switch, on the environment, off by default.** Whoever owns a deployment is
+the one who knows whether a synthetic account may sign in to it, and the product already has
+exactly that decision point: a written reason, an organization-level permission, an audit entry
+naming who and when. `ProductionSignInAuthorized` joins it, and is cleared whenever the
+authorization it depends on is withdrawn.
+
+Two lines held firm. It authorizes **authentication and nothing else** — every other state
+change against production stays refused, and a destructive request is refused by its own rung
+even if something ever marked it as authentication. And `isAuthentication` is set at exactly
+two places in the engine, both inside `signIn`, which submits the credentials the caller
+configured. `submitSignIn` and `signInExchanges` are not marked, because the lockout check hands
+them wrong passwords on purpose: **a scan must never risk locking a real person out of a real
+system.**
+
+Verified at four layers — the JS guard that enforces, the C# guard, the service, and the
+platform. Measured: with the authorization withheld, no session and 7 refusals; with it granted,
+a session and none.
+
+**Three of the mutations are worth reading.** Marking everything `submitSignIn` sends as
+authentication was **not caught** by driving the lockout check, because that check is refused at
+its positive control and never reaches its attempts — a test that cannot observe the thing it
+names passes for the wrong reason. The property is now asserted where it lives. And once that
+was fixed, marking only `submitSignIn`'s *form* branch still went uncaught, because the fixture
+served no sign-in form and the JSON branch was the one being driven. Two branches, two tests.
+Six mutations of the engine caught, three of the service caught, four cases added to the C#
+guard.
+
+**`SECW-018` also failed first, and it was right to.** It reported 24 requests issued, 9
+refused, 5 checks executed and 17 skipped — *identical in both halves of the A/B*, with every
+untested area reading "a known username is needed". That is not the production rule being
+ignored: it is a scan that was never given anybody to be, because the check posted
+`{ applicationId }` with no identities. A test whose two halves cannot differ proves nothing
+about the thing between them.
+
+## 117. The C# scope guard enforces nothing, and has its own test suite
+
+Found while adding the production sign-in rule, by editing the wrong file first.
+`SecurityScopeGuard.Evaluate` — 23 rules, 8 rungs, and around forty unit tests — is called
+**nowhere outside its own test file**. The only reference to it in the whole of `apps/api/src`
+is a comment in `AgentPolicy.cs` citing it as an example of a pure function.
+
+The control that actually enforces is `packages/security-engine/src/scope-guard.mjs`, which the
+worker runs. The two are near-identical in shape — same eight rungs in the same order, the same
+denial reasons — which is the tell: they were written in parallel and kept in step by hand.
+
+The engine's own comment, a few lines from where the guard is consulted, names the hazard
+exactly:
+
+> two implementations of one control that drift are worse than one control, because everybody
+> believes the wrong half
+
+Both halves of the production rule were added to both guards, and the four new cases to the C#
+tests, so this did not make it worse. What is **not** fixed is the underlying fault: nothing
+asserts the two agree, so a future change to one is invisible in the other, and a reader
+auditing the C# file is auditing a file with no effect. The honest fix is one of two things —
+delete it, or drive both over the same scenario matrix and require identical verdicts, which is
+the parity pattern this codebase already uses for the severity vocabulary (`SECW-010`). That is
+a decision about a safety control and is left to be taken deliberately rather than folded into
+this change.

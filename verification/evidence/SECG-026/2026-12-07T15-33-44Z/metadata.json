@@ -1,0 +1,32 @@
+{
+  "testId": "SECG-026",
+  "suite": "Security scanning",
+  "runId": "2026-12-07T15-33-44Z",
+  "objective": "A state-changing request against production is refused however well authorized it is",
+  "preconditions": [
+    "the same scope and environment that SECG-025 proves a read is allowed under"
+  ],
+  "input": "POST against the api lab, as production, with both authorizations present",
+  "expected": "Refused with productionNotAuthorized, naming production rather than the scope or the profile. Nobody can authorize their way to a write against production: it is the one rung that ignores every permission above it",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "refused: productionNotAuthorized — State-changing security tests are never run against production.",
+  "metrics": null,
+  "startedAt": "2026-12-07T15:39:15.247Z",
+  "durationMs": 1,
+  "build": {
+    "commit": "65fcd717",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": true
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "decision.json",
+      "path": "evidence/SECG-026/2026-12-07T15-33-44Z/decision.json",
+      "bytes": 263,
+      "sha256": "da21d329a5c91076e87ab5e33a262718f096b2a476e3f819018c0ba9680bb541"
+    }
+  ]
+}

@@ -11,7 +11,20 @@ public sealed record SecurityRequest(
     SecurityProfile Profile,
     Guid? EnvironmentId = null,
     bool IsApiRequest = false,
-    string? TestId = null);
+    string? TestId = null,
+    /// <summary>True only for signing in with credentials the application itself declares.
+    ///
+    /// <para>A sign-in is a POST, so it carries a state-changing risk and production refuses
+    /// every one of those. The consequence was that a production scan could not hold an
+    /// identity at all, and the checks that need one — broken access control, the largest
+    /// category there is — reported inconclusive. This flag is what lets an environment's owner
+    /// authorize authentication without authorizing writes.</para>
+    ///
+    /// <para>It must never be set for a probe that submits a password the application did not
+    /// declare. The lockout check deliberately submits wrong ones, and a scan that locked a
+    /// real person out of a real system would be the worst thing this platform could do.</para>
+    /// </summary>
+    bool IsAuthentication = false);
 
 /// <summary>The scope as the guard reads it: parsed, with the comma-separated fields split.</summary>
 /// <remarks>
@@ -60,6 +73,9 @@ public sealed record SecurityScopeView(
 public sealed record SecurityRequestContext(
     bool IsProductionEnvironment,
     bool ProductionTestingAuthorized,
+    /// <summary>Whether this environment's owner has said a scan may sign in to it. Off unless
+    /// they have, and it authorizes authentication only — never any other state change.</summary>
+    bool ProductionSignInAuthorized,
     bool CallerMayRunActiveScans,
     bool CallerMayRunDestructiveScans,
     int RequestsInLastSecond = 0,
@@ -264,14 +280,34 @@ public static class SecurityScopeGuard
                     + "the environment itself. Both the environment and the security scope have "
                     + "to say yes.", passed);
             }
-            // Even with both, production gets observation only unless somebody has said
-            // otherwise in the scope. Two independent switches, because production is the
-            // case where a mistake is least recoverable.
-            if (effectiveRisk >= SecurityRisk.StateChanging)
+            // Even with both, production gets observation only. Three independent switches,
+            // because production is the case where a mistake is least recoverable.
+            //
+            // The one exception is signing in with credentials the application itself declares,
+            // and only where this environment's owner has authorized it. Without that exception
+            // a production scan holds no identity — a sign-in is a POST — so it reads the
+            // unauthenticated surface and every access-control check reports inconclusive. With
+            // it, authentication is permitted and nothing else is: the test below still refuses
+            // every other state change, and a sign-in carrying a password the application did
+            // not declare is not authentication and must not be marked as one.
+            var isAuthorizedSignIn = request.IsAuthentication && context.ProductionSignInAuthorized;
+            if (effectiveRisk >= SecurityRisk.StateChanging && !isAuthorizedSignIn)
             {
                 return SecurityScopeDecision.Deny(SecurityDenialReason.ProductionNotAuthorized,
-                    "State-changing security tests are never run against production by this "
-                    + "platform, whatever the scope allows elsewhere.", passed);
+                    request.IsAuthentication
+                        ? "Signing in to this production environment has not been authorized on the "
+                          + "environment itself, so a scan of it holds no identity and examines only "
+                          + "what an anonymous caller can reach."
+                        : "State-changing security tests are never run against production by this "
+                          + "platform, whatever the scope allows elsewhere.", passed);
+            }
+            if (effectiveRisk >= SecurityRisk.Destructive)
+            {
+                // Belt and braces, and not reachable through the branch above: a destructive
+                // request is never authentication, so no sign-in authorization can reach here.
+                return SecurityScopeDecision.Deny(SecurityDenialReason.ProductionNotAuthorized,
+                    "Destructive security tests are never run against production, and nothing "
+                    + "authorizes them there.", passed);
             }
         }
         passed.Add("environment");

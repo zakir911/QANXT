@@ -3752,6 +3752,10 @@ namespace QaNxt.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("production_authorized_by_user_id");
 
+                    b.Property<bool>("ProductionSignInAuthorized")
+                        .HasColumnType("boolean")
+                        .HasColumnName("production_sign_in_authorized");
+
                     b.Property<bool>("ProductionTestingAuthorized")
                         .HasColumnType("boolean")
                         .HasColumnName("production_testing_authorized");

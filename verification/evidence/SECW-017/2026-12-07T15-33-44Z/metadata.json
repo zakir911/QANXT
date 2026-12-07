@@ -1,0 +1,36 @@
+{
+  "testId": "SECW-017",
+  "suite": "Security scans QA NXT runs itself",
+  "runId": "2026-12-07T15-33-44Z",
+  "objective": "A schedule cannot be used to reach destructive security testing, and stops itself trying",
+  "preconditions": [
+    "the authorized application, its scope widened to permit destructive testing",
+    "this deployment looks for due schedules every 30 second(s)"
+  ],
+  "input": "An enabled security schedule against a scope that permits destructive requests",
+  "expected": "Every scan it tries to start is refused for want of security:scan:destructive, and after three refusals the schedule disables itself with the reason attached. A schedule is a standing instruction and destructive testing may not rest on one: the sweep holds nobody's permissions, so the launcher's own check refuses it every time",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "disabled after 3 refusals, 0 scan(s) queued, audit recorded: Disabled after 3 consecutive failures. Last reason: This scope permits destructive testing and you do not hold security:scan:destructive. Bo",
+  "metrics": {
+    "failures": 3,
+    "scansQueued": 0
+  },
+  "startedAt": "2026-12-07T15:36:18.589Z",
+  "durationMs": 165388,
+  "build": {
+    "commit": "65fcd717",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": true
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "escalation.json",
+      "path": "evidence/SECW-017/2026-12-07T15-33-44Z/escalation.json",
+      "bytes": 667,
+      "sha256": "f8716072afa1f7d50c45467d7dcffb2dcf898c7d46fbfb5e446fc518dbeff684"
+    }
+  ]
+}

@@ -45,7 +45,11 @@ public sealed class ScheduleRunnerService : BackgroundService
     /// "shortly after two", which is fine until somebody is correlating a run against a
     /// deployment window.
     /// </remarks>
-    private static readonly TimeSpan SweepInterval = TimeSpan.FromSeconds(30);
+    /// Configurable so that the firing itself can be verified end to end rather than argued
+    /// about: a cron with minute granularity plus a thirty-second sweep is ninety seconds of
+    /// real waiting, and the path that queues a scheduled security scan had no automated test
+    /// for exactly that reason. The default is unchanged.
+    private const int DefaultSweepIntervalSeconds = 30;
 
     private readonly IServiceScopeFactory _scopes;
     private readonly IConfiguration _configuration;
@@ -69,6 +73,10 @@ public sealed class ScheduleRunnerService : BackgroundService
             return;
         }
 
+        var sweepSeconds = _configuration.GetValue(
+            "Scheduling:SweepIntervalSeconds", DefaultSweepIntervalSeconds);
+        var sweepInterval = TimeSpan.FromSeconds(Math.Clamp(sweepSeconds, 5, 3600));
+
         while (!stoppingToken.IsCancellationRequested)
         {
             try
@@ -85,7 +93,7 @@ public sealed class ScheduleRunnerService : BackgroundService
                 _logger.LogError(exception, "The schedule sweep failed");
             }
 
-            await Task.Delay(SweepInterval, stoppingToken);
+            await Task.Delay(sweepInterval, stoppingToken);
         }
     }
 

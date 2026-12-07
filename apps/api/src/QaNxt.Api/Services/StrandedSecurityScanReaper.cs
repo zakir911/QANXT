@@ -10,7 +10,15 @@ namespace QaNxt.Api.Services;
 /// period and the promise that one bad sweep does not take the loop down.</summary>
 public sealed class StrandedSecurityScanReaper : BackgroundService
 {
-    private static readonly TimeSpan SweepInterval = TimeSpan.FromMinutes(2);
+    /// <remarks>
+    /// Configurable for one reason: a grace period that can be shortened is worth nothing if
+    /// the sweep that acts on it cannot. Three end-to-end paths went unverified because the
+    /// wait was grace plus this interval, and a suite that waits out a timer is a suite nobody
+    /// runs. The default is unchanged, the clamp keeps a careless value from making the sweep
+    /// either useless or a load generator, and a grace period is a safety property that is not
+    /// lowered for the same reason.
+    /// </remarks>
+    private const int DefaultSweepIntervalSeconds = 120;
 
     private readonly IServiceScopeFactory _scopes;
     private readonly IConfiguration _configuration;
@@ -31,6 +39,10 @@ public sealed class StrandedSecurityScanReaper : BackgroundService
         // it is still working would throw away real findings.
         var graceMinutes = _configuration.GetValue("Security:StrandedAfterMinutes", 60);
         var grace = TimeSpan.FromMinutes(Math.Clamp(graceMinutes, 1, 720));
+
+        var sweepSeconds = _configuration.GetValue(
+            "Security:SweepIntervalSeconds", DefaultSweepIntervalSeconds);
+        var sweepInterval = TimeSpan.FromSeconds(Math.Clamp(sweepSeconds, 5, 3600));
 
         while (!stoppingToken.IsCancellationRequested)
         {
@@ -59,7 +71,7 @@ public sealed class StrandedSecurityScanReaper : BackgroundService
                 _logger.LogError(exception, "The stranded-security-scan sweep failed");
             }
 
-            await Task.Delay(SweepInterval, stoppingToken);
+            await Task.Delay(sweepInterval, stoppingToken);
         }
     }
 }

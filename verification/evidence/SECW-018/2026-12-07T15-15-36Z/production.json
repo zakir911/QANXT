@@ -1,0 +1,51 @@
+{
+  "note": "The synthetic lab, declared a production environment. Nothing here reaches a real deployment; the classification is what the launcher and the guard read.",
+  "environment": {
+    "id": "573718de-246f-4377-9ad5-0f30efe7c2df",
+    "kind": "production",
+    "isProduction": true,
+    "authorized": true,
+    "authorizedAt": "2026-12-07T15:18:08.500641+00:00"
+  },
+  "scope": {
+    "status": 200,
+    "environmentId": "573718de-246f-4377-9ad5-0f30efe7c2df"
+  },
+  "start": {
+    "status": 202,
+    "scanId": "de42eda7-6f52-4091-9086-bf40f858d4ec"
+  },
+  "scan": {
+    "status": "completed",
+    "testsExecuted": 6,
+    "testsSkipped": 4,
+    "requestsIssued": 31,
+    "requestsBlocked": 0,
+    "findings": [
+      {
+        "category": "DangerousCorsPolicy",
+        "severity": "high"
+      },
+      {
+        "category": "MissingSecurityHeader",
+        "severity": "medium"
+      },
+      {
+        "category": "InsecureCookieAttributes",
+        "severity": "medium"
+      }
+    ],
+    "untestedAreas": [
+      "passive.cookies on /: Inconclusive: Not evaluated: no credentials were supplied, so only the page under test could be read, and it set no session cookie. A session cookie is issued by signing in, which this check was not given the means to do.",
+      "passive.pii-in-url on /: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
+      "passive.pii-in-url on /weak: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
+      "passive.pii-in-url on /strict: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
+      "authz.missing on http://127.0.0.1:4406/api/data: Inconclusive: An owning identity is needed to establish the control.",
+      "authz.token on http://127.0.0.1:4406/api/data: Inconclusive: The endpoint answers 200 with no credentials at all, so accepting a forged token says nothing about token verification. It is a missing-authorization finding instead, which is reported separately.",
+      "authz.vertical on http://127.0.0.1:4406/api/data: Inconclusive: A privileged and a lesser identity are needed; both were not available.",
+      "authz.missing on http://127.0.0.1:4406/api/public: Inconclusive: An owning identity is needed to establish the control.",
+      "authz.token on http://127.0.0.1:4406/api/public: Inconclusive: The endpoint answers 200 with no credentials at all, so accepting a forged token says nothing about token verification. It is a missing-authorization finding instead, which is reported separately.",
+      "authz.vertical on http://127.0.0.1:4406/api/public: Inconclusive: A privileged and a lesser identity are needed; both were not available."
+    ]
+  }
+}

@@ -30,6 +30,24 @@ public class Environment : BaseEntity, ITenantOwned
     public Guid? ProductionAuthorizedByUserId { get; set; }
     public DateTimeOffset? ProductionAuthorizedAt { get; set; }
 
+    /// <summary>Whether a security scan of this environment may sign in with the credentials
+    /// its application declares. A third switch, off even when the two above are on.
+    ///
+    /// <para>Without it a production scan reads the unauthenticated surface and nothing else,
+    /// because a sign-in is a POST and the guard refuses every state change against
+    /// production. That is safe and it is narrow: broken access control — IDOR, horizontal and
+    /// vertical privilege escalation, the largest category there is — can only be examined by
+    /// an identity, so a scan that cannot hold one finds missing headers and little else.</para>
+    ///
+    /// <para>It authorizes <em>authentication</em> and nothing more. Every other state change
+    /// against production stays refused, and so does a sign-in attempt carrying a password the
+    /// application did not declare: the lockout probe deliberately submits wrong ones, and a
+    /// scan must never risk locking a real person out of a real system.</para>
+    ///
+    /// <para>Per environment rather than per organization because whoever owns a deployment is
+    /// the one who knows whether a synthetic account may sign in to it.</para></summary>
+    public bool ProductionSignInAuthorized { get; set; }
+
     /// <summary>Comma-separated hosts this environment may reach, on top of the
     /// application's own allowlist. Narrowing, never widening.</summary>
     public string? AllowedDomains { get; set; }

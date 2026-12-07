@@ -1,0 +1,39 @@
+{
+  "testId": "SECN-001",
+  "suite": "Security scanning",
+  "runId": "2026-12-07T15-05-22Z",
+  "objective": "A scan against an authorized production environment reads, and writes nothing at all",
+  "preconditions": [
+    "a scope permitting production against the lab hosts",
+    "the environment authorized for this run",
+    "the account permitted destructive testing, so nothing but the production rule can refuse"
+  ],
+  "input": "A passive check and a state-changing check, both under the same production context",
+  "expected": "The passive check runs and reports. Every state-changing request is refused by the production rule — the sign-in included, which is itself a POST — so a check that needs an identity reports inconclusive rather than clean. All three, because a guard that refuses production outright passes every refusal test there is and is an outage, and a check that cannot run must not report a clean result",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "the read reported 1 finding with nothing refused; the write attempt had 7 requests refused [productionNotAuthorized], the sign-in among them, and the check reported inconclusive with 0 findings",
+  "metrics": {
+    "readFindings": 1,
+    "readBlocked": 0,
+    "writeBlocked": 7,
+    "writeFindings": 0
+  },
+  "startedAt": "2026-12-07T15:15:17.836Z",
+  "durationMs": 54,
+  "build": {
+    "commit": "65fcd717",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": true
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "production.json",
+      "path": "evidence/SECN-001/2026-12-07T15-05-22Z/production.json",
+      "bytes": 2284,
+      "sha256": "f3213235324283f3d865d4a9d4a175a6b89c84663a81ba7c3f2bf51bf319804e"
+    }
+  ]
+}
