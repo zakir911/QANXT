@@ -46,13 +46,65 @@ stop() {
   fi
 }
 
+# Waits on the API, not on a stopwatch.
+#
+# This used to be sixty one-second iterations, and `dotnet run` builds before it serves: on a
+# cold tree the build alone takes longer than that, so the wait expired mid-compile and
+# printed the last twenty log lines — which were compiler warnings. `./scripts/verify-product`
+# then stopped with "The API did not start", and a reader's first conclusion is that the
+# product is broken rather than that a timer was shorter than a build. That is the same shape
+# as every measurement fault on this project's record: an assumption of the harness, reported
+# as the product's fault.
+#
+# So the ceiling is generous and it is not the signal. While the process is alive and its log
+# is still growing, nothing has failed and there is nothing to report; a process that has
+# exited is a failure now rather than in ten minutes; and the diagnosis says which of the
+# three it was.
 wait_ready() {
   local url="${API_URL:-http://localhost:5080}/health"
-  for _ in $(seq 1 60); do
-    if curl -fsS "$url" >/dev/null 2>&1; then echo "API ready"; return 0; fi
+  local ceiling="${API_READY_TIMEOUT:-600}"
+  local pid=""; [[ -f "$PIDFILE" ]] && pid="$(cat "$PIDFILE")"
+  local size=0 last_size=-1 quiet=0 waited=0
+
+  while (( waited < ceiling )); do
+    if curl -fsS "$url" >/dev/null 2>&1; then
+      echo "API ready after ${waited}s"; return 0
+    fi
+
+    # A process that is gone will not become ready. Stop now and say so, rather than spend the
+    # rest of the ceiling waiting for something that cannot arrive.
+    if [[ -n "$pid" ]] && ! kill -0 "$pid" 2>/dev/null; then
+      echo "The API process (pid ${pid}) exited after ${waited}s without serving ${url}." >&2
+      echo "Full log: ${LOGFILE}. Last lines:" >&2
+      tail -20 "$LOGFILE" >&2
+      return 1
+    fi
+
+    # Progress is the log growing: the build writing, then the host starting. Silence for a
+    # long stretch while the process is still alive is the one case worth cutting short.
+    size=$(wc -c < "$LOGFILE" 2>/dev/null || echo 0)
+    if (( size == last_size )); then quiet=$(( quiet + 1 )); else quiet=0; fi
+    last_size=$size
+
+    if (( quiet >= 120 )); then
+      echo "The API process (pid ${pid:-unknown}) is alive but has written nothing for 120s and has" >&2
+      echo "not served ${url} in ${waited}s. Full log: ${LOGFILE}. Last lines:" >&2
+      tail -20 "$LOGFILE" >&2
+      return 1
+    fi
+
     sleep 1
+    waited=$(( waited + 1 ))
   done
-  echo "API did not become ready in 60s; last log lines:" >&2
+
+  echo "The API did not serve ${url} within ${ceiling}s. The process is" >&2
+  if [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null; then
+    echo "still alive and was still writing to its log, so it was most likely still building or" >&2
+    echo "migrating. Raise API_READY_TIMEOUT if this machine is slow." >&2
+  else
+    echo "gone." >&2
+  fi
+  echo "Full log: ${LOGFILE}. Last lines:" >&2
   tail -20 "$LOGFILE" >&2
   return 1
 }
