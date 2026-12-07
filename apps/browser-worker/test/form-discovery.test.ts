@@ -9,6 +9,7 @@ import type { DiscoveredForm, DiscoveredPage } from '@qa-nxt/shared-types';
 import { BrowserPool } from '../src/browser/browser-pool.js';
 import { Crawler } from '../src/discovery/crawler.js';
 import { Logger } from '../src/util/logger.js';
+import { startLab } from './support/lab-server.js';
 
 /**
  * Form discovery, measured against the golden form lab's ground truth.
@@ -48,14 +49,9 @@ describe('discovering forms', () => {
     pages.find(p => new URL(p.url).pathname === route)?.forms?.[0];
 
   beforeAll(async () => {
-    const port = 4900 + Math.floor(Math.random() * 90);
-    baseUrl = `http://127.0.0.1:${port}`;
-    lab = spawn(process.execPath, [join(LAB, 'server.js')], { env: { ...process.env, FORM_LAB_PORT: String(port) }, stdio: 'ignore' });
-    for (let i = 0; i < 50; i++) {
-      const ok = await fetch(`${baseUrl}/health`).then(r => r.ok).catch(() => false);
-      if (ok) break;
-      await new Promise(r => setTimeout(r, 100));
-    }
+    const started = await startLab(join(LAB, 'server.js'), port => ({ FORM_LAB_PORT: String(port) }));
+    lab = started.process;
+    baseUrl = started.baseUrl;
     truth = await (await fetch(`${baseUrl}/__ground-truth`)).json();
 
     artifactDir = await mkdtemp(join(tmpdir(), 'qanxt-forms-'));

@@ -15,6 +15,7 @@ import { extractForms, type RawForm } from '../src/discovery/form-extractor.js';
 import { findOpener, formIsVisible } from '../src/discovery/form-probe.js';
 import { explainTimeout } from '../src/execution/executor.js';
 import { InconclusiveError, textDigest } from '../src/execution/form-oracles.js';
+import { startLab } from './support/lab-server.js';
 
 /**
  * The form oracles against the golden form lab.
@@ -88,13 +89,9 @@ describe('form oracles', () => {
   };
 
   beforeAll(async () => {
-    const port = 4800 + Math.floor(Math.random() * 90);
-    base = `http://127.0.0.1:${port}`;
-    lab = spawn(process.execPath, [join(LAB, 'server.js')], { env: { ...process.env, FORM_LAB_PORT: String(port) }, stdio: 'ignore' });
-    for (let i = 0; i < 50; i++) {
-      if (await fetch(`${base}/health`).then(r => r.ok).catch(() => false)) break;
-      await new Promise(r => setTimeout(r, 100));
-    }
+    const started = await startLab(join(LAB, 'server.js'), port => ({ FORM_LAB_PORT: String(port) }));
+    lab = started.process;
+    base = started.baseUrl;
     workDir = await mkdtemp(join(tmpdir(), 'qanxt-oracles-'));
     pool = new BrowserPool(true, logger);
   }, 60_000);

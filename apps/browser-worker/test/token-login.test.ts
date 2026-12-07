@@ -7,6 +7,7 @@ import type { AuthConfig } from '@qa-nxt/shared-types';
 import { BrowserPool } from '../src/browser/browser-pool.js';
 import { contextAuthOptions, performLogin } from '../src/browser/authenticator.js';
 import { Logger } from '../src/util/logger.js';
+import { startLab } from './support/lab-server.js';
 
 /**
  * Credentials exchanged for a token, against the real token-authenticated lab.
@@ -38,14 +39,10 @@ describe('token sign-in', () => {
   } as AuthConfig);
 
   beforeAll(async () => {
-    const port = 4950 + Math.floor(Math.random() * 40);
-    base = `http://127.0.0.1:${port}`;
-    lab = spawn(process.execPath, [join(LAB, 'server.js')],
-      { env: { ...process.env, TOKEN_API_PORT: String(port), PORT: String(port) }, stdio: 'ignore' });
-    for (let i = 0; i < 60; i++) {
-      if (await fetch(`${base}/`).then(r => r.ok).catch(() => false)) break;
-      await new Promise(r => setTimeout(r, 100));
-    }
+    const started = await startLab(join(LAB, 'server.js'),
+      port => ({ TOKEN_API_PORT: String(port), PORT: String(port) }), { readyPath: '/' });
+    lab = started.process;
+    base = started.baseUrl;
     pool = new BrowserPool(true, logger);
   }, 60_000);
 
