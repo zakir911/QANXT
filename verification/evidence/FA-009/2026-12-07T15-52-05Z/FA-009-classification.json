@@ -1,0 +1,34 @@
+{
+  "case": "js-error",
+  "lab": "javascriptError",
+  "accept": [
+    "applicationDefect"
+  ],
+  "actual": "applicationDefect",
+  "failure": {
+    "id": "30b51e12-78bf-4704-8545-c4d0891d2212",
+    "category": "applicationDefect",
+    "categoryConfidence": 70,
+    "rawMessage": "Expected the element to contain \"OK 42\" but it read \"calculating…\" (waited 15045ms).",
+    "signature": "fd8021851fb315d4d677fdc1d830f29e3fe40de1a5c00bef3a5e0e6b53c01382",
+    "isNewFailure": true,
+    "isRegression": false,
+    "occurrenceCount": 1,
+    "firstSeenAt": "2026-12-07T16:12:37.829809+00:00",
+    "lastSeenAt": "2026-12-07T16:12:37.82981+00:00",
+    "analysis": {
+      "summary": "An assertion failed on outcome reads \"OK 42\".",
+      "likelyCause": "The application produced a different value from the one the test expects. Either the application's behaviour changed, or the expectation is out of date.",
+      "evidence": "Expected the element to contain \"OK 42\" but it read \"calculating…\" (waited 15045ms).",
+      "suggestedAction": "Compare the expected and actual values in the failure message. If the application's new value is correct, update the expectation deliberately — never silently.",
+      "category": "applicationDefect",
+      "confidence": 70,
+      "isLikelyApplicationDefect": true,
+      "isHealable": false,
+      "producedByAi": false,
+      "provider": "local",
+      "model": "qanxt-rules-v1",
+      "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"065b0a62-37b7-42d9-bb0d-45b355937768\", \"kind\": \"AccessibilityTree\", \"name\": \"step-3-failure.a11y.json\"}, {\"id\": \"28157a29-0869-436e-bfc9-85425980cc9a\", \"kind\": \"ConsoleLog\", \"name\": \"execution.console.json\"}, {\"id\": \"341438a6-bf44-4e38-b484-9f12f659bcaf\", \"kind\": \"Screenshot\", \"name\": \"step-3-failure.png\"}, {\"id\": \"37d756df-0bf2-420e-84d6-2ccdb42ac300\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"67654e42-b60c-4b29-949d-f369a086f85b\", \"kind\": \"DomSnapshot\", \"name\": \"step-3-failure.html\"}, {\"id\": \"ba3d3169-7540-48a5-8ddd-d07a46d6a386\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"dd35f0b2-4d9f-4741-bc00-9b437a05762f\", \"kind\": \"Video\", \"name\": \"execution.webm\"}, {\"id\": \"fbb02eec-3c10-4c6a-84d2-21c6736f689f\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}], \"executionId\": \"a154909e-64dd-4b7a-bc08-05f93d6d9628\"}"
+    }
+  }
+}

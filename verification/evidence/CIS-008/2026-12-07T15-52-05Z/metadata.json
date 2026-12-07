@@ -1,0 +1,37 @@
+{
+  "testId": "CIS-008",
+  "suite": "CI simulation",
+  "runId": "2026-12-07T15-52-05Z",
+  "objective": "A run against an unauthorized production environment is refused under the security exit code",
+  "preconditions": [
+    "the platform is running",
+    "the lab bank is running",
+    "the CLI is built"
+  ],
+  "input": "test-lab/ci-simulation/pipeline.sh — scenario \"production-refused\"",
+  "expected": "Exit 6, the reason quoted, and no suggestion that a wider role would help",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "exit 6; a security policy refused this run",
+  "metrics": {
+    "qanxtExit": 6,
+    "pipelineExit": 6
+  },
+  "startedAt": "2026-12-07T16:22:45.895Z",
+  "durationMs": 212,
+  "build": {
+    "commit": "d15524f8",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "pipeline.log",
+      "path": "evidence/CIS-008/2026-12-07T15-52-05Z/pipeline.log",
+      "bytes": 1114,
+      "sha256": "983b7185ad0bd6f4c2bda48f451b0b931a6b450c80f7695e671858c78c96c585"
+    }
+  ]
+}

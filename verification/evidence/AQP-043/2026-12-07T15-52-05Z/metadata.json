@@ -1,0 +1,32 @@
+{
+  "testId": "AQP-043",
+  "suite": "Autonomous policy",
+  "runId": "2026-12-07T15-52-05Z",
+  "objective": "One tenant cannot read another tenant's pass",
+  "preconditions": [
+    "passes have run against the lab"
+  ],
+  "input": "every decision recorded by the passes in this suite",
+  "expected": "A second organization asking for this run is refused",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "404",
+  "metrics": null,
+  "startedAt": "2026-12-07T16:39:27.667Z",
+  "durationMs": 22681,
+  "build": {
+    "commit": "d15524f8",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "decisions.json",
+      "path": "evidence/AQP-043/2026-12-07T15-52-05Z/decisions.json",
+      "bytes": 7472,
+      "sha256": "547693fc61cd4ffba1a693dceca8846dd6fb5675235a966688c14e8aa6430bf2"
+    }
+  ]
+}

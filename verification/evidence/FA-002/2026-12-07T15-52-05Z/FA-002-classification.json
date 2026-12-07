@@ -1,0 +1,34 @@
+{
+  "case": "http-400",
+  "lab": "applicationError",
+  "accept": [
+    "applicationDefect"
+  ],
+  "actual": "applicationDefect",
+  "failure": {
+    "id": "b8fe2ef6-b5df-4d7d-8e3a-b1adc61405e5",
+    "category": "applicationDefect",
+    "categoryConfidence": 80,
+    "rawMessage": "Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15094ms).",
+    "signature": "ba7167c45be62430da4c447a38b73ffa486dda1ae23b3c71756e27c844e8fc25",
+    "isNewFailure": true,
+    "isRegression": false,
+    "occurrenceCount": 1,
+    "firstSeenAt": "2026-12-07T16:10:17.916181+00:00",
+    "lastSeenAt": "2026-12-07T16:10:17.916181+00:00",
+    "analysis": {
+      "summary": "The step before this one made an API call that was rejected with 400.",
+      "likelyCause": "GET /api/answer → 400 in 10ms — either the request the application sent was wrong, or the data the test used is not acceptable to this endpoint.",
+      "evidence": "GET /api/answer → 400 in 10ms, made by step 2. Engine message: Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15094ms).",
+      "suggestedAction": "Read the request in the network evidence before looking at the failing step.",
+      "category": "applicationDefect",
+      "confidence": 80,
+      "isLikelyApplicationDefect": true,
+      "isHealable": false,
+      "producedByAi": false,
+      "provider": "local",
+      "model": "qanxt-rules-v1",
+      "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"36a35462-15b3-4978-bebb-8233eba9de53\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"66058366-e23a-4769-939c-b2697f67d577\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}, {\"id\": \"6dcdfd05-bb33-4d82-950c-9299b18d38b7\", \"kind\": \"ConsoleLog\", \"name\": \"execution.console.json\"}, {\"id\": \"70a9639a-54af-42c0-8e19-8c82e759c41b\", \"kind\": \"Video\", \"name\": \"execution.webm\"}, {\"id\": \"77e41c57-0d09-46f8-a5ed-e90a71faefed\", \"kind\": \"DomSnapshot\", \"name\": \"step-3-failure.html\"}, {\"id\": \"84bb9364-5fba-4f61-8739-7d8eb7676db1\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"8c2dac68-2bfd-4930-8b7c-bff0648eafd4\", \"kind\": \"Screenshot\", \"name\": \"step-3-failure.png\"}, {\"id\": \"939dab86-cff1-4284-9483-7c4ba100e7c6\", \"kind\": \"AccessibilityTree\", \"name\": \"step-3-failure.a11y.json\"}], \"executionId\": \"1d266aa0-632e-440e-b22a-2368defbb05a\"}"
+    }
+  }
+}

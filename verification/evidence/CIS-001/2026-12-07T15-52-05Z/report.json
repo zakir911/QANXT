@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-07T16:22:34.568Z",
+  "project": {
+    "id": "aac9afed-3c8d-4dfa-bdbb-d1774eef72aa",
+    "name": "CI simulation",
+    "key": "GJQY1RC",
+    "description": "Golden verification",
+    "applicationCount": 1,
+    "testCaseCount": 2,
+    "openDefectCount": 0,
+    "createdAt": "2026-12-07T16:22:31.059602+00:00"
+  },
+  "run": {
+    "id": "d0b7a844-e3c4-41b1-b3ad-94425e41d88f",
+    "name": "GJQY1RC run 2026-12-07 16:22",
+    "status": "passed",
+    "trigger": "cicd",
+    "browser": "chromium",
+    "startedAt": "2026-12-07T16:22:31.490154+00:00",
+    "completedAt": "2026-12-07T16:22:31.561273+00:00",
+    "durationMs": 71,
+    "ci": {
+      "provider": "simulation",
+      "buildId": "4471",
+      "branch": "feature/accounts",
+      "commitSha": "deadbeefcafe0000111122223333444455556666",
+      "applicationBuildRef": null
+    },
+    "environment": {
+      "id": "d4d997fe-7189-4891-a464-9e9655ba904c",
+      "key": "qa",
+      "name": "Lab QA"
+    },
+    "contracts": null,
+    "url": null
+  },
+  "totals": {
+    "total": 2,
+    "passed": 2,
+    "failed": 0,
+    "skipped": 0,
+    "blocked": 0,
+    "healed": 0,
+    "flaky": 0,
+    "healsAwaitingApproval": 0
+  },
+  "healsAwaitingApproval": [],
+  "qualityGate": {
+    "passed": true,
+    "summary": "No quality gates are configured for this project, so the run does not block.",
+    "rules": []
+  },
+  "tests": [
+    {
+      "id": "4a1c9c05-73c3-4146-96e1-1e67af994c58",
+      "reference": "TC-0001",
+      "name": "The application answers",
+      "suite": "Smoke",
+      "priority": "medium",
+      "status": "passed",
+      "verdict": "passed",
+      "qualification": null,
+      "durationMs": 36,
+      "attempt": 1,
+      "steps": {
+        "total": 1,
+        "passed": 1,
+        "failed": 0,
+        "healed": 0
+      },
+      "consoleErrors": 0,
+      "networkErrors": 0,
+      "message": null,
+      "browser": "chromium",
+      "browserVersion": "153.0.8010.12",
+      "correlationId": "916fcce6158443cea25372f0d323b5ad",
+      "url": null
+    },
+    {
+      "id": "ae7683ce-d3f1-491d-bf74-ebbc42c3bf97",
+      "reference": "TC-0002",
+      "name": "An account carries its sort code",
+      "suite": "Regression",
+      "priority": "medium",
+      "status": "passed",
+      "verdict": "passed",
+      "qualification": null,
+      "durationMs": 46,
+      "attempt": 1,
+      "steps": {
+        "total": 2,
+        "passed": 2,
+        "failed": 0,
+        "healed": 0
+      },
+      "consoleErrors": 0,
+      "networkErrors": 0,
+      "message": null,
+      "browser": "chromium",
+      "browserVersion": "153.0.8010.12",
+      "correlationId": "916fcce6158443cea25372f0d323b5ad",
+      "url": null
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "testId": "HEAL-G01",
+  "suite": "Self-healing",
+  "runId": "2026-12-07T15-52-05Z",
+  "objective": "The test passes against the unmodified application",
+  "preconditions": [
+    "the locator lab is running with no faults"
+  ],
+  "input": "The sign-in journey, unedited",
+  "expected": "The run passes and the browser reaches the welcome page",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "passed, 5/5 steps, reached /welcome: true",
+  "metrics": null,
+  "startedAt": "2026-12-07T16:14:27.346Z",
+  "durationMs": 1,
+  "build": {
+    "commit": "d15524f8",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "baseline.json",
+      "path": "evidence/HEAL-G01/2026-12-07T15-52-05Z/baseline.json",
+      "bytes": 766,
+      "sha256": "c5ece68e66b43bc39daf3b2b37af7f57f79f9b6fa9af32cd41f7faac2ae4b7a5"
+    }
+  ]
+}

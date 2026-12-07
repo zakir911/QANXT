@@ -1,0 +1,164 @@
+{
+  "requirement": "Customer can download account statement.",
+  "plan": {
+    "testSuiteId": "7977445d-358b-462a-914e-a7d662c7e884",
+    "testSuiteName": "Suite for GEN-002",
+    "casesCreated": 5,
+    "stepsCreated": 10,
+    "planSummary": "Generated 19 scenarios covering \"Customer can download account statement.\" using QA NXT's built-in rules (no model provider configured). Scoped to 5 of 11 discovered pages whose route or title carries a term from the requirement (account, statement): /accounts/acc-1002, /accounts/acc-1003, /accounts/acc-1001, /accounts, /statements. The other 6 pages were not tested for this requirement. Matching is on words, not meaning — this planner has no model — so a requirement phrased in language the application does not use will scope wrongly, and the terms above are there to be checked.",
+    "provider": "local",
+    "model": "qanxt-rules-v1",
+    "isLocalProvider": true,
+    "aiRequestId": "c1552fff-d12b-4ff0-be42-f05a051050d8",
+    "promptTokens": 0,
+    "completionTokens": 0,
+    "estimatedCostUsd": 0,
+    "warnings": [
+      "The plan proposed 19 scenarios; 14 were dropped to stay within the requested limit of 5. Raise or clear the limit to keep them."
+    ]
+  },
+  "cases": [
+    {
+      "reference": "TC-0006",
+      "name": "View QA NXT Demo Bank /accounts/acc-1002",
+      "objective": "QA NXT Demo Bank /accounts/acc-1002 loads and displays its records.",
+      "preconditions": "The customer is signed in and has data to display.",
+      "expectedResults": "The page loads and the records are visible.",
+      "steps": [
+        {
+          "order": 1,
+          "action": "navigate",
+          "description": "Open QA NXT Demo Bank /accounts/acc-1002",
+          "value": "",
+          "assertions": []
+        },
+        {
+          "order": 2,
+          "action": "assertVisible",
+          "description": "Confirm the records are listed",
+          "target": {
+            "strategy": "testId",
+            "value": "transactions-table",
+            "exact": false,
+            "fallbacks": []
+          },
+          "value": "",
+          "assertions": [
+            {
+              "type": "visible",
+              "expected": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "reference": "TC-0007",
+      "name": "QA NXT Demo Bank /accounts/acc-1002 has no critical accessibility violations",
+      "objective": "QA NXT Demo Bank /accounts/acc-1002 passes the automated accessibility rules that can be checked without a human.",
+      "preconditions": "The customer is signed in.",
+      "expectedResults": "No critical or serious violation is reported. Automated rules cover a part of accessibility, not all of it.",
+      "steps": [
+        {
+          "order": 1,
+          "action": "navigate",
+          "description": "Open QA NXT Demo Bank /accounts/acc-1002",
+          "value": "",
+          "assertions": []
+        },
+        {
+          "order": 2,
+          "action": "checkAccessibility",
+          "description": "Run the accessibility rules",
+          "value": "",
+          "assertions": []
+        }
+      ]
+    },
+    {
+      "reference": "TC-0008",
+      "name": "QA NXT Demo Bank /accounts/acc-1002 is reachable and stays on its own route",
+      "objective": "Opening QA NXT Demo Bank /accounts/acc-1002 lands on /accounts/acc-1002 rather than redirecting to an error page or a sign-in the test did not expect.",
+      "preconditions": "The customer is signed in.",
+      "expectedResults": "The browser ends up on /accounts/acc-1002.",
+      "steps": [
+        {
+          "order": 1,
+          "action": "navigate",
+          "description": "Open QA NXT Demo Bank /accounts/acc-1002",
+          "value": "",
+          "assertions": []
+        },
+        {
+          "order": 2,
+          "action": "assertUrl",
+          "description": "Confirm the route",
+          "value": "",
+          "assertions": [
+            {
+              "type": "urlContains",
+              "expected": "/accounts/acc-1002"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "reference": "TC-0009",
+      "name": "View QA NXT Demo Bank /accounts/acc-1003",
+      "objective": "QA NXT Demo Bank /accounts/acc-1003 loads and displays its records.",
+      "preconditions": "The customer is signed in and has data to display.",
+      "expectedResults": "The page loads and the records are visible.",
+      "steps": [
+        {
+          "order": 1,
+          "action": "navigate",
+          "description": "Open QA NXT Demo Bank /accounts/acc-1003",
+          "value": "",
+          "assertions": []
+        },
+        {
+          "order": 2,
+          "action": "assertVisible",
+          "description": "Confirm the records are listed",
+          "target": {
+            "strategy": "testId",
+            "value": "transactions-table",
+            "exact": false,
+            "fallbacks": []
+          },
+          "value": "",
+          "assertions": [
+            {
+              "type": "visible",
+              "expected": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "reference": "TC-0010",
+      "name": "QA NXT Demo Bank /accounts/acc-1003 has no critical accessibility violations",
+      "objective": "QA NXT Demo Bank /accounts/acc-1003 passes the automated accessibility rules that can be checked without a human.",
+      "preconditions": "The customer is signed in.",
+      "expectedResults": "No critical or serious violation is reported. Automated rules cover a part of accessibility, not all of it.",
+      "steps": [
+        {
+          "order": 1,
+          "action": "navigate",
+          "description": "Open QA NXT Demo Bank /accounts/acc-1003",
+          "value": "",
+          "assertions": []
+        },
+        {
+          "order": 2,
+          "action": "checkAccessibility",
+          "description": "Run the accessibility rules",
+          "value": "",
+          "assertions": []
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "testId": "API-004",
+  "suite": "API testing",
+  "runId": "2026-12-07T15-52-05Z",
+  "objective": "A test that expects an unauthenticated call to be refused passes on the refusal",
+  "preconditions": [
+    "the lab bank refuses /api/accounts without a session"
+  ],
+  "input": "An API test asserting 401 and the error body, with error statuses tolerated",
+  "expected": "A passed execution: the 401 is the expected result, not the failure",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "run passed; the call returned 401",
+  "metrics": null,
+  "startedAt": "2026-12-07T16:19:14.152Z",
+  "durationMs": 2090,
+  "build": {
+    "commit": "d15524f8",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "execution.json",
+      "path": "evidence/API-004/2026-12-07T15-52-05Z/execution.json",
+      "bytes": 2049,
+      "sha256": "9ccc318920406c5bba5207b40ab3ef5e4480c171cb126a77859b746ef96565de"
+    },
+    {
+      "file": "network.json",
+      "path": "evidence/API-004/2026-12-07T15-52-05Z/network.json",
+      "bytes": 818,
+      "sha256": "bca9f29899ba5e5ac1fd5e9ae9de9faa4112028e97f7a087916212b0a946a148"
+    }
+  ]
+}

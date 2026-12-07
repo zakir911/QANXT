@@ -1,0 +1,74 @@
+{
+  "id": "9cd7266f-f80a-4779-a8b6-4c610b0eef04",
+  "agentRunId": "4372d261-bb9c-4db3-8b1e-4b7b51410748",
+  "applicationId": "47cd6613-e1ad-44db-9e53-0fb8cfd7b6a4",
+  "status": "proposed",
+  "objective": "Release validation",
+  "pagesDiscovered": 5,
+  "endpointsDiscovered": 15,
+  "journeysKnown": 0,
+  "rolesKnown": 2,
+  "summary": "30 tests across 4 categories for \"Release validation\", 25 of which do not exist yet. Roughly 7 minutes — an estimate from defaults, because this application has no execution history yet. 4 areas are explicitly not covered; they are listed rather than left to be inferred from absence.",
+  "notCovered": [
+    "Business journeys. None are recorded and nobody has named any, so this plan covers pages and endpoints rather than the things people use the application to do.",
+    "Security testing. This application has no enabled security scope, so nothing may be scanned. That is an absence of authorization, not an absence of risk.",
+    "Anything discovery did not reach. The plan is drawn from the application map, and an application is larger than its crawl.",
+    "2 roles are known, and cross-role authorization is only covered where the security scope permits testing it."
+  ],
+  "items": [
+    {
+      "id": "1d091bf0-1154-457d-9c51-56a52fb56d52",
+      "category": "smoke",
+      "testCount": 5,
+      "toGenerate": 5,
+      "why": "One reachability check per discovered page (5). Cheap, and it separates an application that is down from a suite that is broken.",
+      "risk": "low",
+      "coverage": "5 pages reachable and rendering",
+      "estimatedSeconds": 150,
+      "estimateFromHistory": false,
+      "potentialImpact": "Read-only navigation. Nothing is submitted.",
+      "included": true
+    },
+    {
+      "id": "d1867757-c02c-4c16-b725-2ebdb3b4428c",
+      "category": "api",
+      "testCount": 15,
+      "toGenerate": 15,
+      "why": "15 endpoints discovered, 15 with no API test. An endpoint the UI happens to exercise is not an endpoint that is tested.",
+      "risk": "high",
+      "coverage": "15 endpoints: status, shape and contract",
+      "estimatedSeconds": 75,
+      "estimateFromHistory": false,
+      "potentialImpact": "Issues requests directly. State-changing verbs are exercised where the contract declares them.",
+      "included": true
+    },
+    {
+      "id": "64027ced-13c4-4e0e-98b9-9c81a5021455",
+      "category": "accessibility",
+      "testCount": 5,
+      "toGenerate": 5,
+      "why": "5 pages have no accessibility check. Automated checks find a minority of real barriers and are worth running for that minority.",
+      "risk": "medium",
+      "coverage": "5 pages, axe-core rules",
+      "estimatedSeconds": 75,
+      "estimateFromHistory": false,
+      "potentialImpact": "Read-only inspection of the rendered page.",
+      "included": true
+    },
+    {
+      "id": "2138a8ec-0578-42c7-b005-3eb56bb40cda",
+      "category": "visual",
+      "testCount": 5,
+      "toGenerate": 0,
+      "why": "Baselines for the most connected pages, so an unintended visual change has something to be different from.",
+      "risk": "low",
+      "coverage": "5 pages baselined",
+      "estimatedSeconds": 100,
+      "estimateFromHistory": false,
+      "potentialImpact": "Screenshots only. A first run establishes baselines rather than failing.",
+      "included": true
+    }
+  ],
+  "totalTests": 30,
+  "estimatedSeconds": 400
+}

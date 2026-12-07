@@ -1,0 +1,112 @@
+{
+  "action": {
+    "id": "e1ed4ba2-116d-4bef-b8cc-110b9e87a873",
+    "order": 5,
+    "action": "click",
+    "description": "Press login-submit",
+    "status": "passed",
+    "startedAt": "2026-12-07T16:02:29.546+00:00",
+    "durationMs": 71,
+    "url": "http://localhost:4300/login",
+    "wasHealed": false,
+    "locatorUsed": {
+      "strategy": "testId",
+      "value": "login-submit",
+      "exact": false,
+      "fallbacks": []
+    },
+    "locatorDescription": "testId=\"login-submit\""
+  },
+  "allOfThisType": [
+    {
+      "id": "e1ed4ba2-116d-4bef-b8cc-110b9e87a873",
+      "order": 5,
+      "action": "click",
+      "description": "Press login-submit",
+      "status": "passed",
+      "startedAt": "2026-12-07T16:02:29.546+00:00",
+      "durationMs": 71,
+      "url": "http://localhost:4300/login",
+      "wasHealed": false,
+      "locatorUsed": {
+        "strategy": "testId",
+        "value": "login-submit",
+        "exact": false,
+        "fallbacks": []
+      },
+      "locatorDescription": "testId=\"login-submit\""
+    },
+    {
+      "id": "ee57fb80-5a23-41b8-ae3a-e3a88f0e447f",
+      "order": 8,
+      "action": "click",
+      "description": "Press nav-transactions",
+      "status": "passed",
+      "startedAt": "2026-12-07T16:02:29.836+00:00",
+      "durationMs": 65,
+      "url": "http://localhost:4300/dashboard",
+      "wasHealed": false,
+      "locatorUsed": {
+        "strategy": "testId",
+        "value": "nav-transactions",
+        "exact": false,
+        "fallbacks": []
+      },
+      "locatorDescription": "testId=\"nav-transactions\""
+    },
+    {
+      "id": "2d20d1a6-6123-44d6-8021-712d9348a252",
+      "order": 12,
+      "action": "click",
+      "description": "Press apply-filters",
+      "status": "passed",
+      "startedAt": "2026-12-07T16:02:30.39+00:00",
+      "durationMs": 61,
+      "url": "http://localhost:4300/transactions",
+      "wasHealed": false,
+      "locatorUsed": {
+        "strategy": "testId",
+        "value": "apply-filters",
+        "exact": false,
+        "fallbacks": []
+      },
+      "locatorDescription": "testId=\"apply-filters\""
+    },
+    {
+      "id": "e4913d32-17e4-4ada-b6ab-2fe49636e46e",
+      "order": 14,
+      "action": "click",
+      "description": "Press nav-statements",
+      "status": "passed",
+      "startedAt": "2026-12-07T16:02:30.645+00:00",
+      "durationMs": 63,
+      "url": "http://localhost:4300/transactions",
+      "wasHealed": false,
+      "locatorUsed": {
+        "strategy": "testId",
+        "value": "nav-statements",
+        "exact": false,
+        "fallbacks": []
+      },
+      "locatorDescription": "testId=\"nav-statements\""
+    },
+    {
+      "id": "d96c8e5a-d1ca-4668-9806-739bbe1a8f21",
+      "order": 18,
+      "action": "click",
+      "description": "Press generate-statement",
+      "status": "passed",
+      "startedAt": "2026-12-07T16:02:31.367+00:00",
+      "durationMs": 85,
+      "url": "http://localhost:4300/statements",
+      "wasHealed": false,
+      "locatorUsed": {
+        "strategy": "testId",
+        "value": "generate-statement",
+        "exact": false,
+        "fallbacks": []
+      },
+      "locatorDescription": "testId=\"generate-statement\""
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "testId": "SECP-003",
+  "suite": "Security scanning",
+  "runId": "2026-12-07T15-52-05Z",
+  "objective": "The readonly-write check reports nothing once the flaw is corrected",
+  "preconditions": [
+    "every fault in the lab switched off, including VULN_READONLY_CAN_WRITE"
+  ],
+  "input": "The same readonly-write check against the corrected application",
+  "expected": "No finding of this category — a detector that reports the same thing whether or not the flaw is present is not a detector",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "alice answered 201; mallory answered 403",
+  "metrics": {
+    "falsePositives": 0
+  },
+  "startedAt": "2026-12-07T16:27:40.359Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "d15524f8",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "corrected.json",
+      "path": "evidence/SECP-003/2026-12-07T15-52-05Z/corrected.json",
+      "bytes": 157,
+      "sha256": "d22819acd0e9af01f461bad2593924360dca53a9df77f2a41fb3e51807cd09fc"
+    }
+  ]
+}

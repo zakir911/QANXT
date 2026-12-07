@@ -1,0 +1,42 @@
+{
+  "testId": "EXEC-001",
+  "suite": "Browser execution",
+  "runId": "2026-12-07T15-52-05Z",
+  "objective": "A twenty-step journey through a real application passes end to end",
+  "preconditions": [
+    "the lab bank is running with no faults",
+    "the journey was imported, not hand-edited"
+  ],
+  "input": "navigate, fill, check, click, select and six assertions across four pages",
+  "expected": "The run passes, every step passes, and the browser really visited those pages",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "run passed, 20/20 step(s) passed on chromium 153.0.8010.12 in 3296ms",
+  "metrics": {
+    "durationMs": 3296,
+    "steps": 20
+  },
+  "startedAt": "2026-12-07T16:02:32.610Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "d15524f8",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "run.json",
+      "path": "evidence/EXEC-001/2026-12-07T15-52-05Z/run.json",
+      "bytes": 632,
+      "sha256": "91a571d2f57a925783acc2395ef00ef69267d535beade43ce662afd5be4b636f"
+    },
+    {
+      "file": "actions.json",
+      "path": "evidence/EXEC-001/2026-12-07T15-52-05Z/actions.json",
+      "bytes": 9867,
+      "sha256": "9ee6d7f728604bb821463b8bdc0cf95a28512f01882600a36c5f226894df0615"
+    }
+  ]
+}

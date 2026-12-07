@@ -1,0 +1,38 @@
+{
+  "testId": "AQI-065",
+  "suite": "Autonomous intelligence",
+  "runId": "2026-12-07T15-52-05Z",
+  "objective": "A pass says what might deserve a permanent place in the suite",
+  "preconditions": [
+    "a pass has run end to end over an application"
+  ],
+  "input": "agent run d67640ef-5151-4aac-ab8d-44f27ee9fe34",
+  "expected": "A decision records the candidates it weighed, or that there were none",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "No candidate for the permanent suite.",
+  "metrics": null,
+  "startedAt": "2026-12-07T16:47:48.595Z",
+  "durationMs": 1,
+  "build": {
+    "commit": "d15524f8",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "decisions.json",
+      "path": "evidence/AQI-065/2026-12-07T15-52-05Z/decisions.json",
+      "bytes": 18374,
+      "sha256": "6ef635a4a72848d00f2efbb29734eabed2c3758554ab4526fd2c36b801425acc"
+    },
+    {
+      "file": "findings.json",
+      "path": "evidence/AQI-065/2026-12-07T15-52-05Z/findings.json",
+      "bytes": 21679,
+      "sha256": "8f45f804d031e2589f1f3e83bfd7de7e712b8a9f07209b950f1ecacc193ddc15"
+    }
+  ]
+}

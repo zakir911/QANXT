@@ -1,0 +1,32 @@
+{
+  "testId": "AQP-024",
+  "suite": "Autonomous policy",
+  "runId": "2026-12-07T15-52-05Z",
+  "objective": "A budget is reported as a bound rather than a conclusion",
+  "preconditions": [
+    "a pass has run with a test budget of one"
+  ],
+  "input": "agent run 6d322839-8540-4623-bfd1-86fe1f2326c0",
+  "expected": "What it left out is named as untested, not as tested and found working",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "This would take the run past 1 new test. Tests nobody asked for are a cost, and an agent that writes them without limit is one.",
+  "metrics": null,
+  "startedAt": "2026-12-07T16:38:52.825Z",
+  "durationMs": 1,
+  "build": {
+    "commit": "d15524f8",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "budget-decisions.json",
+      "path": "evidence/AQP-024/2026-12-07T15-52-05Z/budget-decisions.json",
+      "bytes": 7615,
+      "sha256": "ece7510b24863d73f7f3a7b4ba318f105f34a7af2a2aa6efaa8c6ff4f1a2aa70"
+    }
+  ]
+}

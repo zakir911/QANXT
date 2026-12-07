@@ -1,0 +1,56 @@
+{
+  "testId": "AQE-021",
+  "suite": "Autonomous execution",
+  "runId": "2026-12-07T15-52-05Z",
+  "objective": "A resumed pass does not propose a second plan",
+  "preconditions": [
+    "a full autonomous pass has run with every question answered"
+  ],
+  "input": "agent run c0d1851b-1db5-47ef-8289-5e42882ebd0c",
+  "expected": "Exactly one plan proposal decision exists",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "1 proposals",
+  "metrics": null,
+  "startedAt": "2026-12-07T16:41:13.549Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "d15524f8",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "run.json",
+      "path": "evidence/AQE-021/2026-12-07T15-52-05Z/run.json",
+      "bytes": 1346,
+      "sha256": "3d6504b73e9c394846f7c688f46ab32665f20624c0d05572838e249692994aab"
+    },
+    {
+      "file": "decisions.json",
+      "path": "evidence/AQE-021/2026-12-07T15-52-05Z/decisions.json",
+      "bytes": 18446,
+      "sha256": "d1e0dbc0df42099c6ef8251dda8af4d4e81478f190ac09d5be7ef38ec3a3e54f"
+    },
+    {
+      "file": "approvals.json",
+      "path": "evidence/AQE-021/2026-12-07T15-52-05Z/approvals.json",
+      "bytes": 1827,
+      "sha256": "87f0ef287b2b6306e98741553b29bce115d1edc91f76b8552cff49ac8d107375"
+    },
+    {
+      "file": "timeline.json",
+      "path": "evidence/AQE-021/2026-12-07T15-52-05Z/timeline.json",
+      "bytes": 20882,
+      "sha256": "7716c60e2ed8b3e31d51fb425adf0f2681cec7f76135df8648c1ca1b8c6b3ce2"
+    },
+    {
+      "file": "steps.json",
+      "path": "evidence/AQE-021/2026-12-07T15-52-05Z/steps.json",
+      "bytes": 15271,
+      "sha256": "a37fa4906d95e70fe254fd3df699988fecb5cfa00d41b4de64b1190a793c2855"
+    }
+  ]
+}

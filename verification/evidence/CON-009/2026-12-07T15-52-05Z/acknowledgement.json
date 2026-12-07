@@ -1,0 +1,14 @@
+{
+  "refusedWithoutReason": {
+    "status": 400,
+    "body": {
+      "code": "validation_failed",
+      "title": "Acknowledging a contract change needs a note of at least 10 characters saying why it is acceptable.",
+      "status": 400,
+      "correlationId": "ab2b135309c7489fb18a4f1a9b78f32d"
+    }
+  },
+  "accepted": {
+    "status": 204
+  }
+}

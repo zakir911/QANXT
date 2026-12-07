@@ -1,0 +1,32 @@
+{
+  "testId": "HEAL-G04",
+  "suite": "Self-healing",
+  "runId": "2026-12-07T15-52-05Z",
+  "objective": "A healed run is reported as healed, not as a clean pass",
+  "preconditions": [
+    "HEAL-G03 executed"
+  ],
+  "input": "The run status and the execution's healed-step count",
+  "expected": "The verdict distinguishes a healed run from an ordinary pass",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "run status \"passed\"; the click records wasHealed=true at 79% confidence",
+  "metrics": null,
+  "startedAt": "2026-12-07T16:15:03.598Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "d15524f8",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "healed-verdict.json",
+      "path": "evidence/HEAL-G04/2026-12-07T15-52-05Z/healed-verdict.json",
+      "bytes": 1681,
+      "sha256": "a68a56f3bb03020ead9f13cdba53ba7e6f5e0efaf28e7354f6da8d95563b0c75"
+    }
+  ]
+}

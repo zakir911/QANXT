@@ -1,0 +1,71 @@
+{
+  "holds": {
+    "status": "passed",
+    "assertion": {
+      "id": "f2577049-07d8-4f1d-8c75-2a328cf5a8c3",
+      "order": 6,
+      "action": "assertCount",
+      "description": "[data-testid^=\"account-row-\"] matches 3 element(s)",
+      "status": "passed",
+      "startedAt": "2026-12-07T16:04:48.1+00:00",
+      "durationMs": 17,
+      "url": "http://localhost:4300/accounts",
+      "wasHealed": false,
+      "locatorUsed": {
+        "strategy": "css",
+        "value": "[data-testid^=\"account-row-\"]",
+        "exact": false,
+        "fallbacks": []
+      },
+      "locatorDescription": "css=[data-testid^=\"account-row-\"]"
+    }
+  },
+  "breaks": {
+    "status": "failed",
+    "assertion": {
+      "id": "2db36bf7-1eab-44dd-9d41-81f7c5fae15c",
+      "order": 6,
+      "action": "assertCount",
+      "description": "[data-testid^=\"account-row-\"] matches 10 element(s)",
+      "status": "failed",
+      "startedAt": "2026-12-07T16:04:50.183+00:00",
+      "durationMs": 15017,
+      "url": "http://localhost:4300/accounts",
+      "wasHealed": false,
+      "errorMessage": "Expected 10 matching elements but found 3.",
+      "locatorUsed": {
+        "strategy": "css",
+        "value": "[data-testid^=\"account-row-\"]",
+        "exact": false,
+        "fallbacks": []
+      },
+      "locatorDescription": "css=[data-testid^=\"account-row-\"]"
+    },
+    "failure": {
+      "id": "184897d4-879c-4acd-92a3-1871c5cb6ead",
+      "category": "applicationDefect",
+      "categoryConfidence": 80,
+      "rawMessage": "Expected 10 matching elements but found 3.",
+      "signature": "fd56af04da223f2f5db0d0d414de00b9167a240dd1fdd46c48a33cdd0e17624c",
+      "isNewFailure": true,
+      "isRegression": false,
+      "occurrenceCount": 1,
+      "firstSeenAt": "2026-12-07T16:05:08.879422+00:00",
+      "lastSeenAt": "2026-12-07T16:05:08.879422+00:00",
+      "analysis": {
+        "summary": "The API answered correctly and the page showed something else.",
+        "likelyCause": "Every API call the step before it made succeeded (GET /api/accounts → 200 in 2ms), so the data was right and what was rendered from it was not. The defect is in the front end rather than the service.",
+        "evidence": "1 API call during the step before it, all successful. Engine message: Expected 10 matching elements but found 3.",
+        "suggestedAction": "Compare the response body in the network evidence with what the failure screenshot shows. Start with the rendering, not the endpoint.",
+        "category": "applicationDefect",
+        "confidence": 80,
+        "isLikelyApplicationDefect": true,
+        "isHealable": false,
+        "producedByAi": false,
+        "provider": "local",
+        "model": "qanxt-rules-v1",
+        "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"4b4d00da-35a0-434b-af46-8f24dab53275\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}, {\"id\": \"93d8fe4c-e0c2-4dcc-8b2d-b0001d7a3ef5\", \"kind\": \"Screenshot\", \"name\": \"step-6-failure.png\"}, {\"id\": \"c1af68b2-846d-434b-bef5-15ba85d5a09c\", \"kind\": \"Video\", \"name\": \"execution.webm\"}, {\"id\": \"c2267827-5885-496a-b0e6-981308e1a75d\", \"kind\": \"DomSnapshot\", \"name\": \"step-6-failure.html\"}, {\"id\": \"cbbfc9ce-3bde-4d31-b68d-922165574f15\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"d31a8540-c79c-4902-9179-7a1901fb874e\", \"kind\": \"AccessibilityTree\", \"name\": \"step-6-failure.a11y.json\"}, {\"id\": \"d549ee1a-c423-436d-865f-0e7573c03094\", \"kind\": \"ConsoleLog\", \"name\": \"execution.console.json\"}, {\"id\": \"e6d09a78-1853-406b-9f7e-30251e5bbf5c\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}], \"executionId\": \"18ca04b0-a5b4-4d0b-965f-eea4cd66e45d\"}"
+      }
+    }
+  }
+}

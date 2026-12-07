@@ -1,0 +1,42 @@
+{
+  "id": "DET-011",
+  "case": "missing-element",
+  "expectation": "fails",
+  "status": "failed",
+  "stepsPassed": 3,
+  "stepsTotal": 4,
+  "failure": {
+    "id": "c722af6c-49cd-4a7e-8480-a41210a80e3f",
+    "category": "locatorChange",
+    "categoryConfidence": 90,
+    "rawMessage": "testId=\"outcome\" could not be used: No element matched testId=\"outcome\".",
+    "signature": "c5d231e9ac187e2d9169d963afc4afbf8244cf03fc5c409f0b3916803c4d484c",
+    "isNewFailure": true,
+    "isRegression": false,
+    "occurrenceCount": 1,
+    "firstSeenAt": "2026-12-07T16:09:51.64845+00:00",
+    "lastSeenAt": "2026-12-07T16:09:51.64845+00:00",
+    "analysis": {
+      "summary": "The element this step targets has changed.",
+      "likelyCause": "The stored locator no longer matches, but a closely resembling element was found (95% similarity). The markup changed, not the behaviour.",
+      "evidence": "A healing candidate scored 95% against the element's recorded signals.",
+      "suggestedAction": "Review and approve the healing proposal to update the locator.",
+      "category": "locatorChange",
+      "confidence": 90,
+      "isLikelyApplicationDefect": false,
+      "isHealable": true,
+      "producedByAi": false,
+      "provider": "local",
+      "model": "qanxt-rules-v1",
+      "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"0597f9af-5df0-4947-8ea2-d65ee9a86d1f\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"13c6a254-2a95-4f7d-80b6-e185b1ecf8bb\", \"kind\": \"AccessibilityTree\", \"name\": \"step-4-failure.a11y.json\"}, {\"id\": \"15cdc99d-f769-4280-8596-5fb555c48726\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}, {\"id\": \"324f15b2-f25a-4c9c-8af7-729e1463b1e3\", \"kind\": \"Video\", \"name\": \"execution.webm\"}, {\"id\": \"3ed4f36f-15e4-40ff-80c4-c4f312d98bad\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"48ff63bf-4f48-4ce4-bc7e-ceed351879fb\", \"kind\": \"DomSnapshot\", \"name\": \"step-4-failure.html\"}, {\"id\": \"ba10cf20-1a0f-4796-babe-18b4cffa1061\", \"kind\": \"Screenshot\", \"name\": \"step-4-failure.png\"}], \"executionId\": \"5ef8bb4e-f2be-4f22-b108-39a6efa5c9fa\"}"
+    }
+  },
+  "failingStep": {
+    "order": 4,
+    "action": "assertText",
+    "error": "testId=\"outcome\" could not be used: No element matched testId=\"outcome\"."
+  },
+  "consoleErrors": 0,
+  "networkErrors": 0,
+  "screenshots": 2
+}

@@ -1,0 +1,31 @@
+{
+  "fault": null,
+  "policy": "auto",
+  "bestConfidence": null,
+  "status": "passed",
+  "stepsPassed": 5,
+  "stepsTotal": 5,
+  "healingEvents": [],
+  "healed": [],
+  "clickAction": {
+    "id": "47cd67b1-4e3b-422f-8916-230de30168cd",
+    "order": 4,
+    "action": "click",
+    "description": "Press login-submit",
+    "status": "passed",
+    "startedAt": "2026-12-07T16:14:26.049+00:00",
+    "durationMs": 63,
+    "url": "http://localhost:4350/login",
+    "wasHealed": false,
+    "locatorUsed": {
+      "strategy": "testId",
+      "value": "login-submit",
+      "exact": false,
+      "fallbacks": []
+    },
+    "locatorDescription": "testId=\"login-submit\""
+  },
+  "reachedWelcome": true,
+  "executionId": "243a0900-a6d5-46b5-bf2f-a70bb4f33930",
+  "failure": null
+}

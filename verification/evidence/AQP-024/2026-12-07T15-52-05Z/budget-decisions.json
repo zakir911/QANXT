@@ -1,0 +1,247 @@
+[
+  {
+    "id": "af61e1da-e75e-41b1-a054-7a775566fe18",
+    "sequence": 1,
+    "phase": "analysingGaps",
+    "tool": "coverage.analyse",
+    "summary": "Assessed 25 capabilities: 23 uncovered, 47 unknown.",
+    "reason": "25 capabilities assessed across 70 applicable dimensions: 0 covered, 0 partial, 23 not covered, 47 unknown. 2 of the capabilities with gaps were called business-critical by a person. Coverage is measured against what discovery reached; anything it did not reach is absent from this report rather than covered by it.",
+    "evidence": [
+      {
+        "name": "capabilities",
+        "value": "25"
+      },
+      {
+        "name": "covered",
+        "value": "0"
+      },
+      {
+        "name": "partiallyCovered",
+        "value": "0"
+      },
+      {
+        "name": "notCovered",
+        "value": "23"
+      },
+      {
+        "name": "unknown",
+        "value": "47"
+      },
+      {
+        "name": "businessCriticalWithGaps",
+        "value": "2"
+      },
+      {
+        "name": "namedAreasMatchingNothingDiscoveryReached",
+        "value": "none"
+      },
+      {
+        "name": "measuredAgainst",
+        "value": "10 pages and 15 endpoints discovery reached"
+      },
+      {
+        "name": "excludedByAPerson",
+        "value": "none"
+      }
+    ],
+    "result": "23 gaps",
+    "allowed": true,
+    "risk": "Observation",
+    "modelContributed": false,
+    "aiCostUsd": 0,
+    "occurredAt": "2026-12-07T16:38:45.145895+00:00"
+  },
+  {
+    "id": "22ccb721-c588-4d6d-825d-d68b4614346b",
+    "sequence": 2,
+    "phase": "planning",
+    "summary": "Proposed 113 tests across 6 categories.",
+    "reason": "113 tests across 6 categories for \"Release validation\", 30 of which do not exist yet. Roughly 35 minutes — an estimate from defaults, because this application has no execution history yet. 3 areas are explicitly not covered; they are listed rather than left to be inferred from absence.",
+    "evidence": [
+      {
+        "name": "pagesPlannable",
+        "value": "10"
+      },
+      {
+        "name": "endpointsDiscovered",
+        "value": "15"
+      },
+      {
+        "name": "journeysKnown",
+        "value": "0"
+      },
+      {
+        "name": "securityAuthorized",
+        "value": "True"
+      },
+      {
+        "name": "openSecurityFindings",
+        "value": "0"
+      },
+      {
+        "name": "criticalAreasNamedByAPerson",
+        "value": "payment"
+      },
+      {
+        "name": "excludedByAPerson",
+        "value": "none"
+      }
+    ],
+    "result": "113 tests proposed.",
+    "allowed": true,
+    "modelContributed": false,
+    "aiCostUsd": 0,
+    "occurredAt": "2026-12-07T16:38:45.165229+00:00"
+  },
+  {
+    "id": "ff9b3555-2b12-4de7-bf2d-eb046c0b7e30",
+    "sequence": 3,
+    "phase": "planning",
+    "summary": "The plan was approved by ag***@example.test.",
+    "reason": "Approved to spend the budget.",
+    "evidence": [
+      {
+        "name": "decidedBy",
+        "value": "ag***@example.test"
+      },
+      {
+        "name": "categoriesIncluded",
+        "value": "Accessibility, Smoke, Security, Api, Visual, CriticalJourney"
+      },
+      {
+        "name": "categoriesExcluded",
+        "value": "none"
+      },
+      {
+        "name": "testsPlanned",
+        "value": "113"
+      }
+    ],
+    "result": "Approved",
+    "allowed": true,
+    "actorUserId": "052b9f77-160b-49ff-b51e-958a5077160a",
+    "modelContributed": false,
+    "aiCostUsd": 0,
+    "occurredAt": "2026-12-07T16:38:46.782799+00:00"
+  },
+  {
+    "id": "15bbd5c4-9979-4b36-830f-6e9754b07ea3",
+    "sequence": 4,
+    "phase": "generating",
+    "tool": "test.generate",
+    "summary": "Checked 1 new test against 6 existing ones: 0 duplicate, 0 overlapping.",
+    "reason": "Running the same check twice is not more coverage; it is the same coverage and twice the maintenance. Comparison is structural and deterministic rather than a model's judgement, because a test silently not written because something thought it a duplicate is a coverage gap with no record.",
+    "evidence": [
+      {
+        "name": "newTests",
+        "value": "1"
+      },
+      {
+        "name": "existingCompared",
+        "value": "6"
+      },
+      {
+        "name": "duplicates",
+        "value": "none"
+      },
+      {
+        "name": "overlapping",
+        "value": "none"
+      },
+      {
+        "name": "testsDeletedOrChanged",
+        "value": "none — the agent has no authority to delete or change a test, so every duplicate above is still in the suite and is a proposal"
+      }
+    ],
+    "result": "0 proposals",
+    "allowed": true,
+    "risk": "Observation",
+    "modelContributed": false,
+    "aiCostUsd": 0,
+    "occurredAt": "2026-12-07T16:38:50.314142+00:00"
+  },
+  {
+    "id": "7c1e77a7-c2a6-4aa1-bdf6-8a76d37991b5",
+    "sequence": 5,
+    "phase": "generating",
+    "tool": "test.generate",
+    "summary": "Wanted to use test.generate.",
+    "reason": "This would take the run past 1 new test. Tests nobody asked for are a cost, and an agent that writes them without limit is one.",
+    "evidence": [
+      {
+        "name": "policyRungsPassed",
+        "value": "tool → cancellation → budget → permission → environment → risk → security"
+      },
+      {
+        "name": "deniedAt",
+        "value": "TestBudgetSpent"
+      }
+    ],
+    "result": "Not performed.",
+    "allowed": false,
+    "denial": "TestBudgetSpent",
+    "risk": "Observation",
+    "modelContributed": false,
+    "aiCostUsd": 0,
+    "occurredAt": "2026-12-07T16:38:50.324991+00:00"
+  },
+  {
+    "id": "251660e3-3312-489e-bcde-437e47d6f71f",
+    "sequence": 6,
+    "phase": "prioritizing",
+    "summary": "Selected 0 of 0 existing tests to re-run.",
+    "reason": "The plan does not include regression, either because it was not proposed or because a person switched it off. Nothing that already existed was selected for re-running, and that was somebody's decision rather than the agent's.",
+    "evidence": [
+      {
+        "name": "considered",
+        "value": "0"
+      },
+      {
+        "name": "selected",
+        "value": "0"
+      },
+      {
+        "name": "why",
+        "value": "The plan does not include regression, either because it was not proposed or because a person switched it off. Nothing that already existed was selected for re-running, and that was somebody's decision rather than the agent's."
+      },
+      {
+        "name": "reasonsUsed",
+        "value": "none — no test's history contributed a point"
+      },
+      {
+        "name": "notSelected",
+        "value": "none — there were no existing tests to consider"
+      }
+    ],
+    "result": "0 tests selected.",
+    "allowed": true,
+    "modelContributed": false,
+    "aiCostUsd": 0,
+    "occurredAt": "2026-12-07T16:38:50.33249+00:00"
+  },
+  {
+    "id": "44b8e9ae-923e-4ebc-9fe8-3eb13d54a488",
+    "sequence": 7,
+    "phase": "securityTesting",
+    "tool": "security.scan",
+    "summary": "Wanted to use security.scan.",
+    "reason": "'security.scan' is StateChanging and this run requires a person to approve actions at that level. The agent proposes it; it does not perform it.",
+    "evidence": [
+      {
+        "name": "policyRungsPassed",
+        "value": "tool → cancellation → budget → permission → environment → risk → security → creation-budget"
+      },
+      {
+        "name": "deniedAt",
+        "value": "ApprovalRequired"
+      }
+    ],
+    "result": "Not performed.",
+    "allowed": false,
+    "denial": "ApprovalRequired",
+    "risk": "StateChanging",
+    "modelContributed": false,
+    "aiCostUsd": 0,
+    "occurredAt": "2026-12-07T16:38:50.341916+00:00"
+  }
+]

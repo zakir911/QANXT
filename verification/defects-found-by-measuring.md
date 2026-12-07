@@ -4879,3 +4879,67 @@ What is left is a choice with no safe default, and it is recorded rather than ta
   that the control in force is the engine's, why the two differ by design, and that its tests
   pin this file rather than the control. A reader auditing the platform's security scope would
   otherwise have audited this file, satisfied themselves, and learned nothing about what runs.
+
+## 118. A browser was retired out from under an execution still creating on it
+
+Found by the product's own verification run of 2026-12-07, which read **769 passed, 1 failed**.
+The one failure was `RLS-003`, which compares two runs against the same broken deployment and
+requires nothing to have moved:
+
+> TC-0002: stillFailing; unchanged=false; "1 that used to fail now pass, 1 were already failing."
+
+The test that moved was the smoke test, `GET /health` with no auth. The planted fault only
+removes `sortCode` from the accounts API, so it cannot touch `/health` — and the database said
+why:
+
+```
+status 18 (Error)   duration 11ms   steps 1, passed 0, failed 0
+browser.newContext: Protocol error (Browser.setDownloadBehavior):
+Failed to find browser context for id 10891FC7E490C95E331AC6E955A9FC71
+    at async BrowserPool.createContext (browser/browser-pool.js:143)
+```
+
+Not a test failure and not an assertion: an infrastructure error that the run comparison then
+read as a real movement, which is the exact class of false signal this product exists to avoid.
+The shape of the message is the clue. The browser is alive and answering, and does not own a
+context Playwright had just made on it — which is what a browser closing underneath a creation
+looks like, rather than one that has already gone.
+
+**The race.** `acquire` decided a browser still had allowance; `createContext` spent that
+allowance afterwards. Between those two there is an `await`, and in that window a second
+execution could read the same allowance as unspent, take the same browser, tip the count over,
+and retire it. Retirement then polls `browser.contexts().length === 0` to decide the browser is
+finished — and a caller that has not reached `newContext` yet holds no context — so it closed.
+
+The author had seen half of this. The code says, where it declines to close a retired browser
+immediately:
+
+> It cannot be closed here — with more than one job in flight another context may still be
+> mid-test on it, and closing a browser closes its contexts underneath them.
+
+True, and the guard it chose cannot see a context that does not exist yet.
+
+**Two parts.** The allowance is now spent where it is decided, in the same tick, before any
+`await`. And retirement waits for `contexts().length === 0` **and** no creation in flight, with
+the in-flight marker released in a `finally` so a creation that throws cannot pin a browser out
+of retirement for ever. The public `acquire` stays free of the accounting, because a caller may
+want a browser without making a context on it — `version()` does exactly that — and a marker
+set there would never be released.
+
+**Three faults of my own on the way, each caught by something rather than noticed.**
+
+The first fix set a fresh browser's `served` to zero, as the original did, which left the
+allowance a request short on every browser and the first creation on a fresh browser unmarked —
+the very hole being closed. The pre-existing allowance test deadlocked and showed it.
+
+The first version of the new test awaited the first context before starting the second, so by
+then the browser held one and retirement waited for that reason alone. **Removing the in-flight
+guard — the whole fix — left it passing.** A test that names a race and never interleaves is a
+test of nothing. It now suspends the first `newContext` and asserts the browser is still open
+while the second execution retires it.
+
+And marking the in-flight creation inside the public `acquire` leaked, because `acquire` is
+called by callers that never create a context; the existing test that waits for a retired
+browser to close caught that too.
+
+Four mutations, all caught, including the original fault. Worker tests 912 → **915**.

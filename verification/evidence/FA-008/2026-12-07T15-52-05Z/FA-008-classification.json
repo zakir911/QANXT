@@ -1,0 +1,34 @@
+{
+  "case": "connection-reset",
+  "lab": "networkError",
+  "accept": [
+    "networkIssue"
+  ],
+  "actual": "networkIssue",
+  "failure": {
+    "id": "dfb37cfd-bb64-419a-a5a4-9b0a4080e437",
+    "category": "networkIssue",
+    "categoryConfidence": 85,
+    "rawMessage": "Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15015ms).",
+    "signature": "fbf4e6df40947e076d7b5d816737db6134aea4e2b18b47f9bb0098f6d074564f",
+    "isNewFailure": true,
+    "isRegression": false,
+    "occurrenceCount": 1,
+    "firstSeenAt": "2026-12-07T16:12:17.38449+00:00",
+    "lastSeenAt": "2026-12-07T16:12:17.38449+00:00",
+    "analysis": {
+      "summary": "The step before this one made an API call that never completed.",
+      "likelyCause": "GET /api/answer did not complete (net::ERR_EMPTY_RESPONSE) — the request did not reach the service, so the page had nothing to render.",
+      "evidence": "GET /api/answer did not complete (net::ERR_EMPTY_RESPONSE), made by step 2. Engine message: Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15015ms).",
+      "suggestedAction": "Confirm the service is running and reachable from the worker, then re-run.",
+      "category": "networkIssue",
+      "confidence": 85,
+      "isLikelyApplicationDefect": false,
+      "isHealable": false,
+      "producedByAi": false,
+      "provider": "local",
+      "model": "qanxt-rules-v1",
+      "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"318cdb87-a859-4225-a81d-863beeaeb9e3\", \"kind\": \"DomSnapshot\", \"name\": \"step-3-failure.html\"}, {\"id\": \"48b501d9-1219-4bd8-afe3-8ebcdb5349cd\", \"kind\": \"Video\", \"name\": \"execution.webm\"}, {\"id\": \"492aa5b9-3f66-46b7-aba2-534fc5545f5c\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"5aed259d-4443-48f9-8285-0ebddc5f9654\", \"kind\": \"ConsoleLog\", \"name\": \"execution.console.json\"}, {\"id\": \"782083bf-b06d-4d90-a02a-9856f5c06c9d\", \"kind\": \"AccessibilityTree\", \"name\": \"step-3-failure.a11y.json\"}, {\"id\": \"7c29d294-5b67-4b93-807a-cbdf554e1e8c\", \"kind\": \"Screenshot\", \"name\": \"step-3-failure.png\"}, {\"id\": \"c673942a-2e15-4e9d-9830-21d9134d94a6\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}, {\"id\": \"f2e0e5a0-77fc-4bd9-b608-39884a0d518a\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}], \"executionId\": \"e25bef83-432a-4bc5-8a28-d506b1ba3f1c\"}"
+    }
+  }
+}

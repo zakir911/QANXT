@@ -1,0 +1,38 @@
+{
+  "testId": "AQP-030",
+  "suite": "Autonomous policy",
+  "runId": "2026-12-07T15-52-05Z",
+  "objective": "An unknown environment still permits observation",
+  "preconditions": [
+    "a pass has run against an application whose environment nothing identifies"
+  ],
+  "input": "agent run 7bf18485-51b9-4733-a804-ce10f40397b3",
+  "expected": "The pass reached a plan, which needs reading but not writing",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "planned 33 test(s)",
+  "metrics": null,
+  "startedAt": "2026-12-07T16:39:27.646Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "d15524f8",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "unknown-decisions.json",
+      "path": "evidence/AQP-030/2026-12-07T15-52-05Z/unknown-decisions.json",
+      "bytes": 10435,
+      "sha256": "83b2d12c9ac2dac539a74acfe384fb3f61bb0400395fe535b8d372285e7449cb"
+    },
+    {
+      "file": "unknown-run.json",
+      "path": "evidence/AQP-030/2026-12-07T15-52-05Z/unknown-run.json",
+      "bytes": 1298,
+      "sha256": "e8072e0e5f246f6e26dca2972cb6f8cc271c7a40f7bc19aeac75de628111871a"
+    }
+  ]
+}

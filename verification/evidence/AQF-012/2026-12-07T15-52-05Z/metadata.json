@@ -1,0 +1,44 @@
+{
+  "testId": "AQF-012",
+  "suite": "Autonomous fault handling",
+  "runId": "2026-12-07T15-52-05Z",
+  "objective": "A pass with little to work with still records its reasoning",
+  "preconditions": [
+    "a pass has run against a lab with no sign-in control"
+  ],
+  "input": "agent run 54c8885c-5839-45c2-b92a-57cde70c119a",
+  "expected": "Steps carry rationales",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "37/37",
+  "metrics": null,
+  "startedAt": "2026-12-07T16:44:48.681Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "d15524f8",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "run.json",
+      "path": "evidence/AQF-012/2026-12-07T15-52-05Z/run.json",
+      "bytes": 1376,
+      "sha256": "df759f31f692925c7f0809b99b03e6ed22efafa31f6f87e93661507091f134e3"
+    },
+    {
+      "file": "decisions.json",
+      "path": "evidence/AQF-012/2026-12-07T15-52-05Z/decisions.json",
+      "bytes": 17371,
+      "sha256": "c96e938644788d0e02cf68fbf13e203ee278f0bb42e5aaa07449cc7d90e9061d"
+    },
+    {
+      "file": "steps.json",
+      "path": "evidence/AQF-012/2026-12-07T15-52-05Z/steps.json",
+      "bytes": 14736,
+      "sha256": "d2f7f62a0ed5366d2f5bbb79ba8749387724bfad9aa034e05af189cdfb56f2cd"
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "case": "timeout",
+  "lab": "timeout",
+  "accept": [
+    "timingIssue",
+    "applicationDefect"
+  ],
+  "actual": "applicationDefect",
+  "failure": {
+    "id": "7cb388b0-4b37-430d-841f-c60f76f4f321",
+    "category": "applicationDefect",
+    "categoryConfidence": 70,
+    "rawMessage": "Expected the element to contain \"OK 42\" but it read \"calculating…\" (waited 15095ms).",
+    "signature": "76a212b71c72b5661b59f6719c2cae3980ce8b0b17709a4f4f36ec1342703fb8",
+    "isNewFailure": true,
+    "isRegression": false,
+    "occurrenceCount": 1,
+    "firstSeenAt": "2026-12-07T16:11:57.693797+00:00",
+    "lastSeenAt": "2026-12-07T16:11:57.693797+00:00",
+    "analysis": {
+      "summary": "An assertion failed on outcome reads \"OK 42\".",
+      "likelyCause": "The application produced a different value from the one the test expects. Either the application's behaviour changed, or the expectation is out of date.",
+      "evidence": "Expected the element to contain \"OK 42\" but it read \"calculating…\" (waited 15095ms).",
+      "suggestedAction": "Compare the expected and actual values in the failure message. If the application's new value is correct, update the expectation deliberately — never silently.",
+      "category": "applicationDefect",
+      "confidence": 70,
+      "isLikelyApplicationDefect": true,
+      "isHealable": false,
+      "producedByAi": false,
+      "provider": "local",
+      "model": "qanxt-rules-v1",
+      "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"4995ea33-a395-4ef5-b194-24c0fa01bec4\", \"kind\": \"DomSnapshot\", \"name\": \"step-3-failure.html\"}, {\"id\": \"4b3ca84b-61c2-41d2-a005-9edf8b6856a7\", \"kind\": \"Video\", \"name\": \"execution.webm\"}, {\"id\": \"5f820b1c-b51e-4ef3-ae44-18f7ec0d36e7\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}, {\"id\": \"82ca645e-edae-4b46-9eb8-0748d4f10c6f\", \"kind\": \"Screenshot\", \"name\": \"step-3-failure.png\"}, {\"id\": \"8e968c4b-4df7-484f-89eb-8e1d17ea5b3f\", \"kind\": \"AccessibilityTree\", \"name\": \"step-3-failure.a11y.json\"}, {\"id\": \"a58a1550-bcd7-47ea-a720-6170796db837\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"ea6f02c9-8604-4f2d-b197-a4bde2dd321f\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}], \"executionId\": \"70d07ced-d99d-4be1-860b-d661b83e56d4\"}"
+    }
+  }
+}

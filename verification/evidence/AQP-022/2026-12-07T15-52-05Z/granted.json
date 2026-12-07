@@ -1,0 +1,22 @@
+{
+  "id": "36d201d0-d1d4-4143-85cb-521ab6ede05e",
+  "tool": "security.scan",
+  "reason": "'security.scan' is StateChanging and this run requires a person to approve actions at that level. The agent proposes it; it does not perform it.",
+  "proposal": "Scan 10 pages of this application within its authorized scope.",
+  "evidence": [
+    {
+      "name": "pagesDiscovered",
+      "value": "10"
+    },
+    {
+      "name": "scopeAuthorized",
+      "value": "yes — checked before planning"
+    }
+  ],
+  "risk": "StateChanging",
+  "expectedImpact": "Requests within the scope's rate limits. No destructive checks; production is not permitted for an unattended pass.",
+  "status": "granted",
+  "decidedByEmail": "agentpolicy-f87mfm10vr@example.test",
+  "justification": "Authorized for the golden lab, which exists to be tested.",
+  "decidedAt": "2026-12-07T16:38:37.662883+00:00"
+}

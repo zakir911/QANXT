@@ -1,0 +1,43 @@
+{
+  "testId": "CIS-003",
+  "suite": "CI simulation",
+  "runId": "2026-12-07T15-52-05Z",
+  "objective": "A quality gate blocks a run in which no test failed, under its own exit code",
+  "preconditions": [
+    "the platform is running",
+    "the lab bank is running",
+    "the CLI is built"
+  ],
+  "input": "test-lab/ci-simulation/pipeline.sh — scenario \"gate-blocks-a-green-run\"",
+  "expected": "Exit 2 with zero failed tests, and the rule's own explanation in the summary",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "exit 2; 0 test(s) failed and the gate blocked anyway; the quality gate blocked this run",
+  "metrics": {
+    "qanxtExit": 2,
+    "pipelineExit": 2
+  },
+  "startedAt": "2026-12-07T16:22:37.875Z",
+  "durationMs": 3336,
+  "build": {
+    "commit": "d15524f8",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "pipeline.log",
+      "path": "evidence/CIS-003/2026-12-07T15-52-05Z/pipeline.log",
+      "bytes": 1332,
+      "sha256": "f50704e9532857c49cd13d772fefb6f0a23ca5a2bb905dbcc93ac00d510a0145"
+    },
+    {
+      "file": "summary.md",
+      "path": "evidence/CIS-003/2026-12-07T15-52-05Z/summary.md",
+      "bytes": 710,
+      "sha256": "fd2f37fdca37a7716ba9c82c4e12dfd750c0e3ac8b79be80fd5573d3283ba1de"
+    }
+  ]
+}

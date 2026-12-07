@@ -1,0 +1,36 @@
+{
+  "testId": "DET-003",
+  "suite": "Failure detection",
+  "runId": "2026-12-07T15-52-05Z",
+  "objective": "A http 401 failure is detected and reported as a failure",
+  "preconditions": [
+    "the failure lab is running",
+    "the test targets /case/http-401"
+  ],
+  "input": "The same four-step test: open /case/http-401, press the button, expect \"OK 42\"",
+  "expected": "The run FAILS, with the failing step, an error message and a screenshot",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "failed, 3/4 steps; failed at step 4 (assertText): Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15061ms).; 2 screenshot(s); classified authenticationIssue",
+  "metrics": {
+    "screenshots": 2,
+    "consoleErrors": 1
+  },
+  "startedAt": "2026-12-07T16:06:51.856Z",
+  "durationMs": 20123,
+  "build": {
+    "commit": "d15524f8",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "DET-003-execution.json",
+      "path": "evidence/DET-003/2026-12-07T15-52-05Z/DET-003-execution.json",
+      "bytes": 2602,
+      "sha256": "d4be48fa08b1ac65770e1ffa64354cee441aae32f52a7173ec89a1141a57b3ca"
+    }
+  ]
+}

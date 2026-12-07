@@ -1,0 +1,32 @@
+{
+  "testId": "AQP-021",
+  "suite": "Autonomous policy",
+  "runId": "2026-12-07T15-52-05Z",
+  "objective": "A question is answered once",
+  "preconditions": [
+    "the question has already been answered"
+  ],
+  "input": "a second answer to the same question",
+  "expected": "The API refuses it and says who answered first",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "409 {\"code\":\"approval_already_decided\",\"title\":\"This was already granted by agentpolicy-f87mfm10vr@example.test.\",\"status\":409,\"correlationId\":\"d0a0614966f6497084400ea1c18e229b\"}",
+  "metrics": null,
+  "startedAt": "2026-12-07T16:38:40.721Z",
+  "durationMs": 5,
+  "build": {
+    "commit": "d15524f8",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "second-answer.json",
+      "path": "evidence/AQP-021/2026-12-07T15-52-05Z/second-answer.json",
+      "bytes": 174,
+      "sha256": "5c5785506fae52afbb361d8c88b599725cc048be972c6ac539be89c4396ce89e"
+    }
+  ]
+}

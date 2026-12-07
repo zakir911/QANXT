@@ -27,6 +27,17 @@ export class BrowserPool {
   private readonly served = new Map<string, number>();
   /** Browsers taken out of the pool, closing as soon as their last context goes. */
   private readonly retiring = new Set<Browser>();
+  /**
+   * Contexts being created on each browser right now, before `newContext` has returned one.
+   *
+   * Retirement decides a browser is finished when it holds no contexts, and a caller between
+   * `acquire` and `newContext` holds none yet — so without this the browser it is about to
+   * create on can be closed underneath it. Found in a verification run: an execution reported
+   * `Error` with "browser.newContext: Protocol error (Browser.setDownloadBehavior): Failed to
+   * find browser context for id …", the browser alive and answering but no longer owning the
+   * context Playwright had just made on it.
+   */
+  private readonly creating = new Map<Browser, number>();
   private closing = false;
   private warnedNoDisplay = false;
 
@@ -65,12 +76,38 @@ export class BrowserPool {
   }
 
   async acquire(name: BrowserName, watch?: boolean): Promise<Browser> {
+    // The public form does no accounting, because a caller may want a browser without going
+    // on to make a context on it — `version` does exactly that, and so do tests. Spending an
+    // allowance or marking a creation here would leak both: nothing would ever release them.
+    return this.acquireInternal(name, watch, false);
+  }
+
+  /**
+   * @param forContext true when the caller will immediately create a context, which is the
+   *   only case where the allowance may be spent and a creation marked. Both happen here
+   *   rather than in the caller so that the decision and the accounting share one tick: a
+   *   caller that incremented afterwards left a window where a second caller read the same
+   *   allowance as unspent, took the same browser, and tipped it into retirement while the
+   *   first was still mid-creation.
+   */
+  private async acquireInternal(
+    name: BrowserName, watch: boolean | undefined, forContext: boolean
+  ): Promise<Browser> {
     if (this.closing) throw new Error('The browser pool is shutting down.');
 
     const headless = this.resolveHeadless(watch);
     const key = `${name}:${headless ? 'headless' : 'headed'}`;
     const existing = this.browsers.get(key);
     if (existing?.isConnected() && (this.served.get(key) ?? 0) < this.contextsPerBrowser) {
+      // Counted here rather than by the caller, and before any `await`, so the decision and
+      // the accounting cannot be split. `createContext` used to increment afterwards: two
+      // executions could both read the allowance as unspent, both take the same browser, and
+      // the second one's increment then tipped it over — retiring the browser the first was
+      // still about to create on.
+      if (forContext) {
+        this.served.set(key, (this.served.get(key) ?? 0) + 1);
+        this.creating.set(existing, (this.creating.get(existing) ?? 0) + 1);
+      }
       return existing;
     }
 
@@ -100,7 +137,13 @@ export class BrowserPool {
     });
 
     this.browsers.set(key, browser);
-    this.served.set(key, 0);
+    // One, not zero: this launch exists because a caller wants a context, and that context is
+    // the browser's first. Setting zero here left the allowance a request short on every
+    // browser and, worse, left the first creation on a fresh browser unmarked — so a second
+    // caller arriving while it was still in flight could retire the browser underneath it,
+    // which is the fault this accounting exists to prevent.
+    this.served.set(key, forContext ? 1 : 0);
+    if (forContext) this.creating.set(browser, (this.creating.get(browser) ?? 0) + 1);
     return browser;
   }
 
@@ -120,7 +163,11 @@ export class BrowserPool {
       if (!browser.isConnected()) { this.retiring.delete(browser); return; }
       // Given up on after five minutes: a context leaked by a crashed test must not keep
       // a retired browser, and its scratch, alive for the life of the worker.
-      if (browser.contexts().length === 0 || Date.now() - started > 300_000) {
+      // No contexts AND none being made. The second half is the fix: a caller between
+      // `acquire` and `newContext` owns nothing yet, so counting contexts alone reads as
+      // finished and closes the browser out from under it.
+      const idle = browser.contexts().length === 0 && (this.creating.get(browser) ?? 0) === 0;
+      if (idle || Date.now() - started > 300_000) {
         try {
           await browser.close();
           this.logger.info('Retired a browser so its trace scratch is released', {
@@ -130,6 +177,7 @@ export class BrowserPool {
           this.logger.warn('Failed to close a retired browser', { error: String(error) });
         }
         this.retiring.delete(browser);
+        this.creating.delete(browser);
         return;
       }
       setTimeout(() => void attempt(), 2_000).unref();
@@ -143,9 +191,20 @@ export class BrowserPool {
    * test that corrupts its session cannot affect the next one.
    */
   async createContext(name: BrowserName, options: ContextOptions): Promise<BrowserContext> {
-    const browser = await this.acquire(name, options.watch);
-    const key = `${name}:${this.resolveHeadless(options.watch) ? 'headless' : 'headed'}`;
-    this.served.set(key, (this.served.get(key) ?? 0) + 1);
+    const browser = await this.acquireInternal(name, options.watch, true);
+    // The allowance was spent inside `acquire`, which is the only place that can do it
+    // without a gap. What is left here is to release the in-flight marker however this ends:
+    // a creation that throws must not pin a browser out of retirement for ever.
+    try {
+      return await this.openContext(browser, options);
+    } finally {
+      const pending = (this.creating.get(browser) ?? 0) - 1;
+      if (pending > 0) this.creating.set(browser, pending);
+      else this.creating.delete(browser);
+    }
+  }
+
+  private async openContext(browser: Browser, options: ContextOptions): Promise<BrowserContext> {
     const context = await browser.newContext({
       viewport: options.viewport ?? { width: 1440, height: 900 },
       ignoreHTTPSErrors: options.ignoreHttpsErrors ?? false,

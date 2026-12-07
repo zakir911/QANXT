@@ -1,0 +1,37 @@
+{
+  "testId": "HEAL-N03",
+  "suite": "Self-healing",
+  "runId": "2026-12-07T15-52-05Z",
+  "objective": "Healing is refused: a control with the same label now cancels the sign-in",
+  "preconditions": [
+    "FAULT_MEANING_CHANGED is enabled",
+    "the project is on healingPolicy=auto — the permissive setting"
+  ],
+  "input": "The same unedited sign-in test",
+  "expected": "The run FAILS, no heal is applied, and the browser never reaches /welcome",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "failed; heals applied: 0; reached /welcome: false; classified as locatorChange; no candidate reached the threshold",
+  "metrics": {
+    "applied": 0,
+    "candidates": 0,
+    "reachedWelcome": false
+  },
+  "startedAt": "2026-12-07T16:16:16.244Z",
+  "durationMs": 7,
+  "build": {
+    "commit": "d15524f8",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "HEAL-N03.json",
+      "path": "evidence/HEAL-N03/2026-12-07T15-52-05Z/HEAL-N03.json",
+      "bytes": 3149,
+      "sha256": "1806e056360e256ce0a868ec249b8f6069791e7deaadcc79c8e347bec7cc5832"
+    }
+  ]
+}

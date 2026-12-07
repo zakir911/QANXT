@@ -1,0 +1,37 @@
+{
+  "testId": "HEAL-N09",
+  "suite": "Self-healing",
+  "runId": "2026-12-07T15-52-05Z",
+  "objective": "Healing is refused: the page has been replaced by a maintenance notice",
+  "preconditions": [
+    "FAULT_MAINTENANCE_PAGE is enabled",
+    "the project is on healingPolicy=auto — the permissive setting"
+  ],
+  "input": "The same unedited sign-in test",
+  "expected": "The run FAILS, no heal is applied, and the browser never reaches /welcome",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "failed; heals applied: 0; reached /welcome: false; classified as locatorChange; no candidate reached the threshold",
+  "metrics": {
+    "applied": 0,
+    "candidates": 0,
+    "reachedWelcome": false
+  },
+  "startedAt": "2026-12-07T16:18:33.132Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "d15524f8",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "HEAL-N09.json",
+      "path": "evidence/HEAL-N09/2026-12-07T15-52-05Z/HEAL-N09.json",
+      "bytes": 2488,
+      "sha256": "698a7910e1cdc2cb6c241361b20b5400c250b6734ab28c1fc68feacd6572f679"
+    }
+  ]
+}

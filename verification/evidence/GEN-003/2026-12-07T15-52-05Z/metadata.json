@@ -1,0 +1,38 @@
+{
+  "testId": "GEN-003",
+  "suite": "AI test generation",
+  "runId": "2026-12-07T15-52-05Z",
+  "objective": "A requirement in plain English produces runnable test cases: \"Customer can make a payment.\"",
+  "preconditions": [
+    "the bank has been discovered",
+    "no faults are enabled"
+  ],
+  "input": "Customer can make a payment.",
+  "expected": "At least one test case, with steps and at least one assertion, related to the requirement",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "5 case(s), 5 with an assertion, 19 step(s) total; provider local/qanxt-rules-v1; requirement keywords present: payment, pay",
+  "metrics": {
+    "cases": 5,
+    "withAssertions": 5,
+    "steps": 19,
+    "keywordsMatched": 2
+  },
+  "startedAt": "2026-12-07T16:00:40.262Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "d15524f8",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "GEN-003-generated.json",
+      "path": "evidence/GEN-003/2026-12-07T15-52-05Z/GEN-003-generated.json",
+      "bytes": 9245,
+      "sha256": "71a054bf4e0be2825495b6f919d0ca070cee76a5d7415092734b41cc45f29f8d"
+    }
+  ]
+}

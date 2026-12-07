@@ -1,0 +1,82 @@
+[
+  {
+    "case": "http-400",
+    "status": "failed",
+    "category": "applicationDefect",
+    "confidence": 80,
+    "signature": "ba7167c45be62430da4c447a38b73ffa486dda1ae23b3c71756e27c844e8fc25",
+    "message": "Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15094ms)."
+  },
+  {
+    "case": "http-401",
+    "status": "failed",
+    "category": "authenticationIssue",
+    "confidence": 90,
+    "signature": "a9d4739fe57329346eb5c504dea63be54bd365632b9fd1e1b9ccea3090c5768b",
+    "message": "Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15079ms)."
+  },
+  {
+    "case": "http-403",
+    "status": "failed",
+    "category": "authenticationIssue",
+    "confidence": 85,
+    "signature": "3314901ddff4616f625d4dce5ee4472ce417622c91a322c8c9f1f5574732a643",
+    "message": "Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15045ms)."
+  },
+  {
+    "case": "http-404",
+    "status": "failed",
+    "category": "applicationDefect",
+    "confidence": 80,
+    "signature": "0d230ff840eca649255b02d921f035ed28d544e3c2781cc9c7da54c43c5e7f50",
+    "message": "Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15047ms)."
+  },
+  {
+    "case": "http-500",
+    "status": "failed",
+    "category": "applicationDefect",
+    "confidence": 90,
+    "signature": "a5b2553fbde3ebc0335430bd1beeec560773b854877399e8cf5f96ead9847484",
+    "message": "Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15104ms)."
+  },
+  {
+    "case": "timeout",
+    "status": "failed",
+    "category": "applicationDefect",
+    "confidence": 70,
+    "signature": "76a212b71c72b5661b59f6719c2cae3980ce8b0b17709a4f4f36ec1342703fb8",
+    "message": "Expected the element to contain \"OK 42\" but it read \"calculating…\" (waited 15095ms)."
+  },
+  {
+    "case": "connection-reset",
+    "status": "failed",
+    "category": "networkIssue",
+    "confidence": 85,
+    "signature": "fbf4e6df40947e076d7b5d816737db6134aea4e2b18b47f9bb0098f6d074564f",
+    "message": "Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15015ms)."
+  },
+  {
+    "case": "js-error",
+    "status": "failed",
+    "category": "applicationDefect",
+    "confidence": 70,
+    "signature": "fd8021851fb315d4d677fdc1d830f29e3fe40de1a5c00bef3a5e0e6b53c01382",
+    "message": "Expected the element to contain \"OK 42\" but it read \"calculating…\" (waited 15045ms)."
+  },
+  {
+    "case": "wrong-value",
+    "status": "failed",
+    "category": "applicationDefect",
+    "confidence": 70,
+    "signature": "4f92b04f90e39bc5350bd7b0d4e946d0aca72b4426cc4d71c9204cf309474384",
+    "message": "Expected the element to contain \"OK 42\" but it read \"OK 99\" (waited 15032ms)."
+  },
+  {
+    "case": "missing-element",
+    "status": "failed",
+    "category": "locatorChange",
+    "confidence": 90,
+    "signature": "8bb02611a16499d2f1fb2ebe2b6c1742fac91c0921d62bb888ac0c50e7c54a6d",
+    "message": "testId=\"outcome\" could not be used: No element matched testId=\"outcome\"."
+  }
+]

@@ -1,0 +1,68 @@
+{
+  "status": "failed",
+  "confirmationStep": {
+    "id": "ebdb55d1-a176-4880-9145-5cae6222c815",
+    "order": 8,
+    "action": "assertVisible",
+    "description": "payment-confirmation is visible",
+    "status": "passed",
+    "startedAt": "2026-12-07T16:14:01.047+00:00",
+    "durationMs": 51,
+    "url": "http://localhost:4300/payments",
+    "wasHealed": false,
+    "locatorUsed": {
+      "strategy": "testId",
+      "value": "payment-confirmation",
+      "exact": false,
+      "fallbacks": []
+    },
+    "locatorDescription": "testId=\"payment-confirmation\""
+  },
+  "recordStep": {
+    "id": "fa2752fc-fabd-4c17-9294-a005eb9f7bff",
+    "order": 9,
+    "action": "assertVisible",
+    "description": "payments-table is visible",
+    "status": "failed",
+    "startedAt": "2026-12-07T16:14:01.107+00:00",
+    "durationMs": 15035,
+    "url": "http://localhost:4300/payments",
+    "wasHealed": false,
+    "healingConfidence": 58,
+    "errorMessage": "testId=\"payments-table\" could not be used: No element matched testId=\"payments-table\".",
+    "locatorUsed": {
+      "strategy": "testId",
+      "value": "payments-table",
+      "exact": false,
+      "fallbacks": []
+    },
+    "locatorDescription": "testId=\"payments-table\"",
+    "locatorAlternativesJson": "[{\"rank\": 1, \"score\": 58, \"breakdown\": {\"testId\": 11, \"uniqueness\": 12}, \"stability\": 95, \"descriptor\": {\"exact\": false, \"value\": \"payments-empty\", \"strategy\": \"testId\", \"fallbacks\": [{\"exact\": false, \"value\": \"#root > div > main > section > p\", \"strategy\": \"css\", \"fallbacks\": []}, {\"exact\": false, \"value\": \"/html[1]/body[1]/div[1]/div[1]/main[1]/section[1]/p[1]\", \"strategy\": \"xpath\", \"fallbacks\": []}]}}]"
+  },
+  "failure": {
+    "id": "88ae1187-14d2-47d9-b08d-1177d49d839e",
+    "category": "applicationDefect",
+    "categoryConfidence": 80,
+    "rawMessage": "testId=\"payments-table\" could not be used: No element matched testId=\"payments-table\".",
+    "signature": "61427033d7b0d44dc10b6e45dc862697d4b6d02813dd4ca4fcd99306a97f3e02",
+    "isNewFailure": true,
+    "isRegression": false,
+    "occurrenceCount": 1,
+    "firstSeenAt": "2026-12-07T16:14:19.413869+00:00",
+    "lastSeenAt": "2026-12-07T16:14:19.413869+00:00",
+    "analysis": {
+      "summary": "The API answered correctly and the page showed something else.",
+      "likelyCause": "Every API call the step before it made succeeded (GET /api/payments → 200 in 3ms), so the data was right and what was rendered from it was not. The defect is in the front end rather than the service.",
+      "evidence": "1 API call during the step before it, all successful. Engine message: testId=\"payments-table\" could not be used: No element matched testId=\"payments-table\".",
+      "suggestedAction": "Compare the response body in the network evidence with what the failure screenshot shows. Start with the rendering, not the endpoint.",
+      "category": "applicationDefect",
+      "confidence": 80,
+      "isLikelyApplicationDefect": true,
+      "isHealable": false,
+      "producedByAi": false,
+      "provider": "local",
+      "model": "qanxt-rules-v1",
+      "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"0b1f87e5-59d3-46b2-9749-1f1b2b11e9aa\", \"kind\": \"Video\", \"name\": \"execution.webm\"}, {\"id\": \"2251f3fd-482b-4f9a-a0f7-50ce9d0d351f\", \"kind\": \"DomSnapshot\", \"name\": \"step-9-failure.html\"}, {\"id\": \"8859e6d8-afdf-48f0-9e11-4bcaef36c558\", \"kind\": \"AccessibilityTree\", \"name\": \"step-9-failure.a11y.json\"}, {\"id\": \"a708f8c3-119a-4406-9c60-f1af843cdd8f\", \"kind\": \"ConsoleLog\", \"name\": \"execution.console.json\"}, {\"id\": \"b8eb14c7-898d-4b8e-8729-5bfe8bc393d9\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}, {\"id\": \"d2fce344-865d-4089-acb9-578d735b355d\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"dd1b5f3f-05a1-498b-8c90-398f678ab3a7\", \"kind\": \"Screenshot\", \"name\": \"step-9-failure.png\"}, {\"id\": \"e753ff17-8e74-4de0-97b2-bfa8829a6639\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}], \"executionId\": \"32cca0d8-e3e8-45e8-bdc0-786b73587b67\"}"
+    }
+  }
+}

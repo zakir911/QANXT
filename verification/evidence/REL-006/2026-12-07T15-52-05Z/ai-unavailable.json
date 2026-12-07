@@ -1,0 +1,29 @@
+{
+  "status": "failed",
+  "failure": {
+    "id": "daa77463-f6c4-4708-ac3f-8bc7f2bef3a5",
+    "category": "applicationDefect",
+    "categoryConfidence": 90,
+    "rawMessage": "Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15082ms).",
+    "signature": "05f5b4371ad3bae962c59dc6cde7ae14b8c75fcbf963bacb38a30e53cdcb7157",
+    "isNewFailure": true,
+    "isRegression": false,
+    "occurrenceCount": 1,
+    "firstSeenAt": "2026-12-07T16:35:13.581552+00:00",
+    "lastSeenAt": "2026-12-07T16:35:13.581552+00:00",
+    "analysis": {
+      "summary": "The step before this one made an API call that returned 500.",
+      "likelyCause": "GET /api/answer → 500 in 7ms — the page had nothing to render, so the step that followed found nothing. The fault is in the application or a service it depends on, not in the test.",
+      "evidence": "GET /api/answer → 500 in 7ms, made by step 2. Engine message: Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15082ms).",
+      "suggestedAction": "Take this request to the team that owns the endpoint. The failing assertion is the symptom; this call is the cause.",
+      "category": "applicationDefect",
+      "confidence": 90,
+      "isLikelyApplicationDefect": true,
+      "isHealable": false,
+      "producedByAi": false,
+      "provider": "local",
+      "model": "qanxt-rules-v1",
+      "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"25d0ccd7-ade7-4233-be4a-2728bc67d4a7\", \"kind\": \"DomSnapshot\", \"name\": \"step-3-failure.html\"}, {\"id\": \"7973964c-e901-42d3-bd58-a142396f29f9\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"79a7e22c-fd48-4640-87a6-9f5386f51730\", \"kind\": \"Screenshot\", \"name\": \"step-3-failure.png\"}, {\"id\": \"8d49edb0-b1bd-4b21-b2d5-5f5b9a57cafc\", \"kind\": \"AccessibilityTree\", \"name\": \"step-3-failure.a11y.json\"}, {\"id\": \"b8e47ffa-7130-430b-9280-8bf48e82e003\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}, {\"id\": \"c5525bc8-a266-480e-943d-88fcd0fa49f9\", \"kind\": \"Video\", \"name\": \"execution.webm\"}, {\"id\": \"ec4271dd-ed33-42ef-9c70-3756ab2a9032\", \"kind\": \"ConsoleLog\", \"name\": \"execution.console.json\"}, {\"id\": \"f1d21386-6433-4e96-9ec6-af2d3d8a96bb\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}], \"executionId\": \"e0755897-4bb8-4281-ab80-f4db24e8a12d\"}"
+    }
+  }
+}

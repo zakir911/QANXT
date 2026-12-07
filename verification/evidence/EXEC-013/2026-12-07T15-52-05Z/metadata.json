@@ -1,0 +1,36 @@
+{
+  "testId": "EXEC-013",
+  "suite": "Browser execution",
+  "runId": "2026-12-07T15-52-05Z",
+  "objective": "A trace is kept for a failed execution and not for a passing one",
+  "preconditions": [
+    "EXEC-001 executed and passed",
+    "a second journey was executed and failed"
+  ],
+  "input": "The artifact lists for a passing execution and a failing one",
+  "expected": "The failure has a trace over a kilobyte; the pass has none, and still has its screenshot and step results",
+  "severity": "medium",
+  "result": "PASS",
+  "detail": "failed run: 1 trace(s) 423143 byte(s); passing run: 0 trace(s); the pass keeps screenshot, consolelog, networklog and 20 step result(s)",
+  "metrics": {
+    "failingTraceBytes": 423143,
+    "passingTraces": 0
+  },
+  "startedAt": "2026-12-07T16:02:32.671Z",
+  "durationMs": 24253,
+  "build": {
+    "commit": "d15524f8",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "trace-retention.json",
+      "path": "evidence/EXEC-013/2026-12-07T15-52-05Z/trace-retention.json",
+      "bytes": 3702,
+      "sha256": "7ee8dbeede8d95efd33e0e86a664d47703d0cf7f844440a88771e5cf062e5623"
+    }
+  ]
+}

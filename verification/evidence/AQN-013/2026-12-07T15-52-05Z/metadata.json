@@ -1,0 +1,44 @@
+{
+  "testId": "AQN-013",
+  "suite": "Autonomous planning",
+  "runId": "2026-12-07T15-52-05Z",
+  "objective": "A smoke category covers the discovered pages",
+  "preconditions": [
+    "a real autonomous pass has run against the lab bank and produced a plan"
+  ],
+  "input": "agent run de78dd5f-8281-4fcc-89f3-51b36eba751f",
+  "expected": "Smoke is present and its count relates to what discovery found",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "smoke 10",
+  "metrics": null,
+  "startedAt": "2026-12-07T16:37:59.615Z",
+  "durationMs": 1,
+  "build": {
+    "commit": "d15524f8",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "plan.json",
+      "path": "evidence/AQN-013/2026-12-07T15-52-05Z/plan.json",
+      "bytes": 4666,
+      "sha256": "6715346e8c742cde52dc0f55f2690f3456a82b9bf9d0ad5951a0c0d6a93df082"
+    },
+    {
+      "file": "run.json",
+      "path": "evidence/AQN-013/2026-12-07T15-52-05Z/run.json",
+      "bytes": 755,
+      "sha256": "d6e990c2ce47bb5ce22333843bfcbad18e848e2e3874d66db44281f14a33e2d3"
+    },
+    {
+      "file": "decisions.json",
+      "path": "evidence/AQN-013/2026-12-07T15-52-05Z/decisions.json",
+      "bytes": 3545,
+      "sha256": "31b66965882c1091c03eae4a6686fb053a195f7848f77fbe696945c6111ae4ff"
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "testId": "COR-001",
+  "suite": "UI/API correlation",
+  "runId": "2026-12-07T15-52-05Z",
+  "objective": "Every recorded request is attributed to the step that made it",
+  "preconditions": [
+    "the lab bank is running with no faults"
+  ],
+  "input": "A three-step UI journey through the accounts pages",
+  "expected": "The execution reports its API calls with the step each belongs to, so a reader sees the step and the request underneath it in one place",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "5 API call(s) recorded, 5 attributed to a step, across step(s) 1, 2, 3",
+  "metrics": {
+    "calls": 5,
+    "attributed": 5
+  },
+  "startedAt": "2026-12-07T16:20:21.434Z",
+  "durationMs": 8109,
+  "build": {
+    "commit": "d15524f8",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "api-calls.json",
+      "path": "evidence/COR-001/2026-12-07T15-52-05Z/api-calls.json",
+      "bytes": 1582,
+      "sha256": "eaf6849431287862f5298137ff054132169bf8c4a7e0b76f558d2c726a8cc35b"
+    }
+  ]
+}

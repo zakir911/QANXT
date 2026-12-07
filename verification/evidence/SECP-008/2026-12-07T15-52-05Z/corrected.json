@@ -1,0 +1,8 @@
+{
+  "skipped": false,
+  "denial": null,
+  "inconclusive": false,
+  "reason": null,
+  "detail": "the token stopped working: http://127.0.0.1:4400/api/session answered 200||1 with the session and 401||0 after sign-out (DELETE http://127.0.0.1:4400/api/session)",
+  "findings": []
+}

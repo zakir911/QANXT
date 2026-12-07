@@ -1,0 +1,21 @@
+{
+  "id": "55dea286-b340-46bd-9a35-00170f874634",
+  "projectId": "054b9b45-a94c-4318-9a7a-f05af75fb583",
+  "applicationId": "d44782aa-679f-4900-a9e9-4fbe0a833df2",
+  "applicationName": "AgentIntel application",
+  "name": "Second golden pass",
+  "objective": "Release validation",
+  "status": "awaitingApproval",
+  "phase": "awaitingApproval",
+  "createdAt": "2026-12-07T16:46:31.336781+00:00",
+  "startedAt": "2026-12-07T16:46:35.151557+00:00",
+  "completedAt": "2026-12-07T16:46:35.326146+00:00",
+  "pagesConsidered": 11,
+  "areasAssessed": 10,
+  "testsGenerated": 0,
+  "testsExecuted": 0,
+  "failuresInvestigated": 0,
+  "proposalsMade": 0,
+  "aiCostUsd": 0,
+  "stopReason": "Waiting for somebody to approve the plan: 117 tests across 6 categories."
+}

@@ -1,0 +1,11 @@
+{
+  "code": "validation_failed",
+  "title": "This API test cannot be saved as written (1 problem).",
+  "status": 400,
+  "correlationId": "bea29ddf3c0a4d7193663af0e5bf5c25",
+  "errors": {
+    "requests": [
+      "Request 1: 'visible' is a page assertion and cannot be evaluated against an HTTP response. Use a response assertion instead."
+    ]
+  }
+}

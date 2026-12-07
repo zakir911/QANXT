@@ -1,0 +1,32 @@
+{
+  "testId": "RLS-003",
+  "suite": "Release quality",
+  "runId": "2026-12-07T15-52-05Z",
+  "objective": "A failure present in both runs is still failing, never newly failing",
+  "preconditions": [
+    "two runs against the same broken deployment"
+  ],
+  "input": "A comparison of two runs that both failed the same way",
+  "expected": "stillFailing and nothing newly failing, so a pipeline gated on regressions does not block on a defect somebody already knows about",
+  "severity": "critical",
+  "result": "FAIL",
+  "detail": "TC-0002: stillFailing; unchanged=false; \"1 that used to fail now pass, 1 were already failing.\"",
+  "metrics": null,
+  "startedAt": "2026-12-07T16:25:31.579Z",
+  "durationMs": 4095,
+  "build": {
+    "commit": "d15524f8",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "comparison.json",
+      "path": "evidence/RLS-003/2026-12-07T15-52-05Z/comparison.json",
+      "bytes": 1728,
+      "sha256": "fbc2f15bb07bb8cf9c5e1fdcbfc09fab952aad279afc439d9472e2d7737a281d"
+    }
+  ]
+}
