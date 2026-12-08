@@ -463,6 +463,61 @@ public class SecurityAttackSurfaceTests
             .Should().Contain("being public is an observation rather than a finding");
     }
 
+    /// <summary>
+    /// An authenticated page whose address names one record is the BOLA shape, in HTML.
+    ///
+    /// The endpoint branch says it in as many words — "an authenticated endpoint that takes an
+    /// object id is the BOLA shape, and BOLA is the highest-priority capability in the brief" —
+    /// and nothing in that sentence is about JSON. It was asked only of observed API calls, so
+    /// an application serving its records as pages got no object-level authorization testing at
+    /// all. The same one-function-away shape as the error-disclosure check beside it, which was
+    /// fixed for this reason on a university registry.
+    ///
+    /// Measured on a retail banking target: five identities with declared resources, four
+    /// authenticated account pages each carrying an account id, a planted defect serving any
+    /// customer's account to any signed-in customer, and authz.bola not in the configured set.
+    /// </summary>
+    [Fact]
+    public void An_authenticated_record_page_is_asked_the_object_level_authorization_question()
+    {
+        var surface = Build(pages: new[] { Page("/accounts/acc-1001", PageKind.Detail) });
+
+        surface.Items.Should().ContainSingle(item => item.Identifier == "/accounts/acc-1001")
+            .Which.RelevantChecks.Should().Contain(SecurityChecks.Bola);
+    }
+
+    [Fact]
+    public void A_public_record_page_is_not_asked_it()
+    {
+        // BOLA compares what one signed-in identity may see against another. An address that
+        // answers a caller with no session at all is a different question, and authz.missing
+        // is the one that asks it.
+        // The same address as the test above, public. The first version of this test used
+        // /statements/stm-1001-11, which is not recognised as an identifier at all — three
+        // letters, two separators — so the branch was never entered and the assertion passed
+        // without exercising anything. Marking the page check unconditional left it green.
+        var surface = Build(pages: new[]
+        {
+            Page("/accounts/acc-1001", PageKind.Detail, authenticated: false)
+        });
+
+        var item = surface.Items.Should()
+            .ContainSingle(i => i.Identifier == "/accounts/acc-1001").Subject;
+
+        // The branch really was entered, or this test is testing nothing.
+        item.RelevantChecks.Should().Contain(SecurityChecks.ErrorDisclosure);
+        item.RelevantChecks.Should().NotContain(SecurityChecks.Bola);
+    }
+
+    [Fact]
+    public void A_page_whose_address_names_no_record_is_not_asked_it()
+    {
+        var surface = Build(pages: new[] { Page("/payees", PageKind.List) });
+
+        surface.Items.Should().ContainSingle(item => item.Identifier == "/payees")
+            .Which.RelevantChecks.Should().NotContain(SecurityChecks.Bola);
+    }
+
     private static SecurityAttackSurface Build(
         IEnumerable<PageInput>? pages = null, IEnumerable<EndpointInput>? endpoints = null,
         IEnumerable<FormInput>? forms = null, SecurityAttackSurfaceBuilder.SignInInput? signIn = null,

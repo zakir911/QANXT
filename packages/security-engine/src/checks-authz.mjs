@@ -20,6 +20,7 @@ import { at } from './target-url.mjs';
 import { plural } from './plural.mjs';
 import { arrivedAt, changedNothing, distinguishedTheTwo, encodeBody, stateChangeAccepted,
   theAlertIsThePagesOwn, thePageChangesOnItsOwn } from './checks-request.mjs';
+import { templateFromLiteral } from './checks-api.mjs';
 
 /** Statuses that count as a refusal. 404 is included: not telling a stranger a resource
  *  exists is a legitimate answer, and the brief names both. */
@@ -138,8 +139,23 @@ export async function checkBola(scanner, {
   // `undefined` into the URL and then report that the stranger's response "did not contain
   // undefined" — a verdict assembled from a missing input, in a sentence no reader could
   // act on. A check that cannot do its job says so.
+  // A literal identifier is an identifier, and the template is derived where there is none.
+  //
+  // Exactly the reasoning `checkErrorDisclosure` already carries, and the same fix. This
+  // required `{id}` in the path, which only an API endpoint ever carries: a page's route is
+  // recorded literally, `/accounts/acc-1001`, so no page could ever be asked the BOLA
+  // question — the one the surface builder itself calls "the highest-priority capability in
+  // the brief".
+  //
+  // Measured on a retail banking target: five identities with declared resources, four
+  // authenticated account pages each carrying an account id, a planted defect serving any
+  // customer's account to any signed-in customer, and `authz.bola` never configured against
+  // one of them. An application whose records are served as HTML rather than JSON got no
+  // object-level authorization testing at all.
+  const templated = path.includes('{id}') ? path : (templateFromLiteral(path) ?? path);
+
   const resourceId = owner?.resourceId;
-  if (path.includes('{id}') && (resourceId === undefined || resourceId === null || resourceId === '')) {
+  if (templated.includes('{id}') && (resourceId === undefined || resourceId === null || resourceId === '')) {
     return {
       skipped: false, findings: [], inconclusive: true,
       reason: 'No resource belonging to the owning identity was supplied, so there is nothing '
@@ -147,7 +163,7 @@ export async function checkBola(scanner, {
     };
   }
 
-  const url = at(baseUrl, `${path.replace('{id}', resourceId ?? '')}`);
+  const url = at(baseUrl, `${templated.replace('{id}', resourceId ?? '')}`);
 
   const control = await scanner.request({
     url, risk: SECURITY_RISK.ACTIVE, testId: `${testId}:control`,

@@ -484,6 +484,27 @@ public static class SecurityAttackSurfaceBuilder
         {
             checks.Add(SecurityChecks.ErrorDisclosure);
             reasons.Add("its address carries an identifier that can be made unparseable");
+
+            // An authenticated page that takes an object id is the BOLA shape, in HTML.
+            //
+            // The endpoint branch below says it in as many words — "an authenticated endpoint
+            // that takes an object id is the BOLA shape, and BOLA is the highest-priority
+            // capability in the brief" — and nothing in that sentence is about JSON. It was
+            // asked only of observed API calls, so an application that serves its records as
+            // pages got no object-level authorization testing at all, which is the same
+            // one-function-away shape as the error-disclosure check immediately above.
+            //
+            // Measured on a retail banking target: five identities with declared resources,
+            // four authenticated account pages each carrying an account id, a planted defect
+            // serving any customer's account to any signed-in customer, and `authz.bola` not
+            // in the configured set for that scan. Three of its thirty-four planted defects
+            // are object-level authorization.
+            if (page.RequiresAuthentication)
+            {
+                checks.Add(SecurityChecks.Bola);
+                reasons.Add("it is behind a session and its address names one record, which is "
+                    + "the object-level authorization question");
+            }
         }
 
         return new SecuritySurfaceItem(

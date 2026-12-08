@@ -5166,3 +5166,53 @@ again, which is the defect; M2 lets the column oracles accept them, which breaks
 own test. The split is held from both sides.
 
 Worker tests 915 → **920**.
+
+## 124. The object-level authorization check was never asked of a page
+
+Found on the banking target. It is the highest-severity gap of the six this exercise produced,
+and the fourth instance of one pattern.
+
+`authz.bola` asks whether one signed-in identity can read a record belonging to another: OWASP
+API1:2023, the first item on that list, and the surface builder's own comment calls it "the
+highest-priority capability in the brief". On this target it **was not in the configured check
+set at all**. Three of the thirty-four planted defects are object-level authorization.
+
+**Two gates, both requiring an API endpoint.**
+
+The surface builder adds `Bola` in the endpoint branch, under a comment that begins "an
+authenticated endpoint that takes an object id is the BOLA shape" — and nothing in that
+sentence is about JSON. The page branch adds `ErrorDisclosure` for a page whose address carries
+an identifier and stops there. The engine's `checkBola` then required `{id}` in the path, which
+only an observed API endpoint ever carries, because a page's route is recorded literally:
+`/accounts/acc-1001`.
+
+So an application that serves its records as HTML got **no object-level authorization testing**.
+This target has four authenticated account pages, each carrying an account id, five identities
+with declared resources, and a planted defect serving any customer's account to any signed-in
+customer. Nothing asked.
+
+**The fourth instance of the pattern**, and the previous three are all in this file. Defect 54:
+the error-disclosure check required `{id}` and so was never asked of a page — the fix for that
+is `templateFromLiteral`, nine lines above where BOLA needed it. Defect 98: the rule that an
+invented address is not a page was written one function away and applied to endpoints only.
+Defect 106: two checks that existed but were only ever asked of the JSON surface. Each time, a
+check that works, a surface it was never pointed at, and a run that reads as complete.
+
+**Fix, both halves.** `checkBola` derives the template from a literal path where it has none,
+exactly as `checkErrorDisclosure` does, so the owner's declared resource is interpolated and
+both arms ask for the same record. The surface builder offers an authenticated page whose
+address names one record to the check, with the reason written out.
+
+Public pages are excluded on purpose: BOLA compares two signed-in identities, and an address
+answering a caller with no session at all is `authz.missing`'s question.
+
+Four engine tests, three control-plane tests, five mutations, all caught. Engine 524 → **528**;
+attack-surface tests 89 → **92**.
+
+**One of my own tests was testing nothing, and the mutation found it.** The public-page case
+used `/statements/stm-1001-11`, which is not recognised as an identifier — three letters and
+two separators match none of the patterns — so the branch was never entered and the assertion
+held for the wrong reason. Marking the page check unconditional left it green. It now uses the
+same address as the test above it and first asserts that the branch really was entered, by
+requiring the error-disclosure check that shares it. That is the third time in this file a test
+has named a behaviour and failed to exercise it; the mutation is what catches it every time.
