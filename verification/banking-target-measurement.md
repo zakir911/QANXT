@@ -119,3 +119,26 @@ Counted and named, because a tool that cries wolf costs more than one that is qu
   endpoints are recorded from observed traffic and these pages make no XHR calls. A whole class of
   defect was unreachable and the run says so.
 - No soak test, no concurrency beyond two projects, no production use of any kind.
+
+## A named gap, found after the fixes and deliberately not rushed
+
+`authz.bola` now reaches pages (defect 124) and found **NB_D16** on the first run that had the
+fix, as one fact covering all four account pages. Verified by hand:
+
+```
+GET /accounts/acc-1001 as okafor  ->  200   (their own)
+GET /accounts/acc-1001 as brandt  ->  200   with acc-1001 in the body
+```
+
+**NB_D17 is the same flaw one level deeper and was not found.** `/accounts/acc-1001/statement`
+answers brandt **200** with another customer's statement, and the check declined to call it a
+leak because its rule is that the intruder's body must contain the owner's resource id — and
+that page does not echo the id, only the figures. The rule is right in general and its comment
+says why: *"A 200 carrying an empty list is not a leak, and calling it one is how a scanner loses
+its reader."*
+
+The stronger test is to compare the two bodies: two different identities receiving the same body
+from a record address is a leak whether or not the id appears in it. That needs care, because two
+identities both receiving an empty 200 also compare equal, and that is the exact false positive
+the id check was put there to prevent. The machinery to tell a real body from the application's
+shell already exists in the engine. **Not done, named, and costed: one planted defect.**

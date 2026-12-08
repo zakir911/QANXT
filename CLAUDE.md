@@ -267,6 +267,49 @@ nothing; and the worker's four largest remaining gaps — `page-extractor`, `for
 `visual-runner`, `accessibility-runner` — run inside the browser page, where V8 coverage in the
 Node process cannot attribute them. They are tested; the instrument cannot see it.
 
+**A retail banking application was built to measure a domain the product was not built around**,
+34 defects chosen and written into `target.json` before a line of the application existed. It
+found **10 of 34**, and the number is worth less than the breakdown. The driver's strict scorer
+also printed 10 and **two of its ten were wrong** — one finding credited to two defects, and a
+CSRF finding credited to a frozen-account defect — while two true detections it could not score
+were a cookie finding whose address drifts between runs and an XSS finding whose wording my own
+keyword list never matches. Same number, a different ten, and the rule earns again: check each
+credit against the finding behind it.
+
+Five of the ten are things a scanner finds. **Four are not**: three are arithmetic that balances
+internally and breaks a stated policy (`rebateapplied == interestnotyetcharged` → **0 ==
+374.79**), and one is an authorization chain that needed the application mapped as four accounts
+before the question could be asked at all.
+
+**Seventeen of the thirty-four sit behind one three-step payment wizard**, which the product tests
+the first step of — 27 tests — and does not drive through. That is one capability, already
+recorded as defect 70, and on an application built the way banks build payment flows it is half
+the risk. Before this it was also *silent* about it. A reader deciding whether to buy should read
+the 17 as a named limitation to check against their own application, not as a detection rate.
+
+**Seven product defects came out of it, 119 to 125, and an eighth guard.** Two were whole
+capability classes silently absent: **no stated rule about a rate could be evaluated at all**,
+because a percentage was not read as a figure (interest, APR, fees, margins, tax bands — the
+ordinary case in finance), and **object-level authorization, OWASP API1, was never asked of a
+page**, so an application serving its records as HTML got none of it. Four false positives were
+found and named, three of them `authz.readonly` claiming a privilege violation at *confirmed*
+confidence from a configuration label with no evidence the application restricted anything.
+
+Defect 124 was the **fourth** instance of one shape — a check that works, a surface nobody
+pointed it at, nothing red, a report that reads as complete — after 54, 98 and 106. Each was
+found by pointing the product at an application shaped differently from the last, which does not
+scale. Defect 126 is the answer: `WhichSurfacesEachCheckReachesTests` freezes which checks each
+shape of page surface is offered, and asserts that **every check in the catalogue is either
+reachable from a page or named as one that is not, with a reason**. Reverting 124 fails two of
+its four tests. It covers the page shapes only; forms, endpoints and links are the next step and
+are named rather than done.
+
+Three of my own errors are in `verification/banking-target-measurement.md` beside the product's,
+because they are the difference between a 10 and a lower number: two ground-truth route errors,
+and one rule written against a field the screen does not have. The product's refusal said exactly
+which field was missing and listed what was there, which is the model for what it should do when
+it cannot answer.
+
 `verification/defects-found-by-measuring.md` is the product's own defects, each with the
 evidence that established it.
 
