@@ -612,13 +612,15 @@
         "payee"
       ],
       "routes": [
+        "/payees",
         "/payments/confirm",
         "/payments/transfer"
       ],
       "owasp": "A03:2021 Injection",
       "expectCwe": [
         "CWE-79"
-      ]
+      ],
+      "groundTruthCorrection": "Routes corrected after the first runs. The defect is planted in POST /payees as well as on the confirm screen - server.js marks it 'DEFECT NB_D26: the nickname is reflected unescaped on the way back' at data-testid=\"payee-added\" - and /payees was not listed. Verified by hand: POST /payees with <qanxt-probe-test> in the nickname returns it raw, not entity-encoded. The product found it there and the scorer could not credit it for want of the route."
     },
     {
       "id": "NB_D27",
@@ -679,6 +681,7 @@
         "personal"
       ],
       "routes": [
+        "/accounts/{id}",
         "/api/accounts/{id}",
         "/api/cards/{id}"
       ],
@@ -686,7 +689,8 @@
       "expectCwe": [
         "CWE-200",
         "CWE-213"
-      ]
+      ],
+      "groundTruthCorrection": "Routes corrected after the first runs. The card-number half is served by the account PAGE as well as the API: server.js:299 renders card.number in full at data-testid=\"card-number\", while server.js:981 masks the same number on /cards, so the application demonstrably knows to mask it. The date-of-birth half is API-only. A detection at /accounts/{id} is therefore half this defect and must be scored as half, not as the whole."
     },
     {
       "id": "NB_D30",

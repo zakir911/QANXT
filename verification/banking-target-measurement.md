@@ -1,0 +1,121 @@
+# Northwind Retail Bank — what the product found, and what that is worth
+
+A retail banking application built for one purpose: to find out what this product does against a
+domain it was not built around, in a shape it had not been measured on. 34 defects were chosen and
+written into `target.json` **before a line of the application existed**, then the application was
+built to contain exactly those. `test-lab/northwind-bank/METHOD.md` has the predictions, made
+before the first run.
+
+**It is not a blind test.** I wrote the application, the ground truth and several of the checks
+involved. What it is good for is finding out where the product is silent, and it did that.
+
+## The headline, and why one number will not do
+
+The driver's own strict scorer prints **a count it can defend by route and wording**. That number
+is not the same as the number of defects the product actually found, and the gap between them is
+mostly my ground truth rather than the product. So both are given, and every credit and every miss
+below was checked against the evidence behind it by hand.
+
+| | |
+| --- | --- |
+| Found, each verified against its evidence | **9 of 34** |
+| Found in part | 1 (NB_D29 — the card number, not the date of birth) |
+| Fixed during this exercise, not yet re-measured | 3 (NB_D01, NB_D16, NB_D17) |
+| Behind a multi-step wizard the product names and does not drive | **16** |
+| Reachable only through a JSON API discovery never mapped | 1 (NB_D20) |
+| A check's own documented limitation | 1 (NB_D22) |
+| Not expressible as a rule about one screen | 2 (NB_D02, NB_D03) |
+| Still being diagnosed | 1 (NB_D28) |
+
+**The single most important figure is the 16.** Seventeen of the thirty-four planted defects sit
+behind a three-step payment wizard; sixteen of them are still there after the audit. The product
+tests the first step thoroughly — 27 tests against it — and does not continue through the flow.
+That is one capability, it was already known and recorded (defect 70), and on an application built
+the way banks build payment flows it is half the risk. Before this run the product was also
+**silent** about it; that is now a named gap (defect 123).
+
+That concentration is a property of my ground truth, not of banking. A reader deciding whether to
+buy should read the 16 as "this product does not test multi-step flows end to end, and you must
+know whether that matters to you", not as a detection rate.
+
+## What it found, with the evidence
+
+| | what it is | how it was found |
+| --- | --- | --- |
+| **NB_D06** | A loan schedule that does not reconcile | stated business rule: `totalrepayable == monthlyinstalment * instalments` → 12920.65 against the stated total |
+| **NB_D07** | Early settlement rebates nothing | stated rule: `rebateapplied == interestnotyetcharged` → **0 == 374.79** |
+| **NB_D08** | A statement that does not tie out | stated rule, on two accounts independently |
+| **NB_D18** | Balance adjustment accepts a customer and a teller | `authz.vertical`. Hand-verified: `/admin` is **403** to customer, auditor and teller and **200** to the supervisor; `POST /admin/adjust` answers **200** to the customer and the teller |
+| **NB_D19** | A read-only auditor can freeze an account | `authz.readonly` and `authz.vertical`. Hand-verified: `/admin` 403 to the auditor, `POST /admin/freeze` **200** to the auditor |
+| **NB_D21** | A session outlives sign-out | `auth.session-logout`, CWE-613, at `GET /sign-out` |
+| **NB_D23** | No lockout on repeated failures | `auth.lockout`, CWE-307, six failures at `POST /sign-in` |
+| **NB_D24** | Session cookie without HttpOnly or SameSite | `passive.cookies`, CWE-1004 |
+| **NB_D26** | A payee nickname reflected unescaped | the form engine: *"Input was written back into the page as live markup."* Hand-verified: `POST /payees` returns `<qanxt-probe-test>` raw |
+
+Five of the nine are things a scanner finds. **Four are not**: three are arithmetic that balances
+internally and breaks a stated policy, and one is an authorization chain that needed the
+application mapped as four accounts before the question could be asked at all.
+
+### Found without being planted
+
+Four facts the product reported that are true and were not on the list. One was deliberate — the
+reset reference is sequential (`reset-${++counter}`), left off the planted list to see whether the
+product would notice, and it did. The other three are real faults of my own application I had not
+recorded: three write endpoints emit an anti-forgery field and never check it.
+
+## Three of my own errors, which the product's own messages exposed
+
+Worth stating plainly, because they are the difference between a 9 and a lower number, and the
+product's refusals are what made them findable.
+
+**Two route errors in my ground truth.** NB_D26 is planted in `POST /payees` and I listed only the
+wizard screens. NB_D29's card-number half is served by the account *page* — `server.js:299` renders
+the number in full while `server.js:981` masks the same number on `/cards`, so the application
+itself knows to — and I listed only the API. Both are recorded as corrections in `target.json`
+with the evidence.
+
+**One rule I wrote wrongly**, and the skip message said so exactly:
+
+> Not evaluated: this screen does not show 'annualrate'... What the screen does show:
+> 'balanceused', 'daysaccrued', 'interestaccrued', 'interestbase', 'interestdays'. A rule whose
+> fields cannot be found is not a rule that passed.
+
+That turned out to be a product defect rather than a rule error (123), but the message is the model
+for what this product should do when it cannot answer: name the missing field, list what is there,
+and refuse to call it a pass.
+
+## Six product defects, all found by measuring, all fixed
+
+| | what was wrong |
+| --- | --- |
+| **119** | A refused sign-out candidate ended the search instead of being skipped. `DELETE` is escalated to destructive and refused, and the walk stopped there, never reaching the `GET /sign-out` this application serves. Cost: NB_D21 |
+| **120** | A slot for mapping as another account was spent on the role already mapped, because the chooser is handed the additional accounts and cannot see the primary's role. Cost: the supervisor was never signed in as, and NB_D18 and NB_D19 with it |
+| **121** | "A read-only account can perform a write" was claimed at *confirmed* confidence from a configuration label, with no evidence the application restricted anything. Three false findings on endpoints this application openly offers that account |
+| **122** | A wizard carrying its step in a hidden field drew no tests **and no gap either** |
+| **123** | No stated rule about a rate could be evaluated, because a percentage was not read as a figure. Interest, APR, fees, margins, tax bands — the ordinary case in finance, and the feature read as working because every such rule came back "the screen does not show that field" |
+| **124** | The object-level authorization check — OWASP API1, the first item on that list — was never asked of a page. An application serving its records as HTML got none of it |
+
+Each has tests and mutations; `verification/defects-found-by-measuring.md` has the full account.
+124 is the fourth instance of one pattern in that file: a check that works, a surface nobody
+pointed it at, and a run that reads as complete.
+
+## False positives, all four
+
+Counted and named, because a tool that cries wolf costs more than one that is quiet.
+
+- **Three** `authz.readonly` findings at *confirmed* confidence against `/disputes`, `/payees` and
+  `/password-reset` — all endpoints the application offers that account. Defect 121. Gone after
+  the fix, and the two that remain are the real ones.
+- **One** `auth.lockout` row addressed at `/password-reset`, carrying `/sign-in`'s 401 evidence.
+  `/password-reset` answers 202 and never 401. One fact, two rows, the second misattributed. **Not
+  yet fixed.**
+
+## What this does not establish
+
+- It is not blind. I wrote the application, the ground truth and several of the checks.
+- Half the planted defects sit behind one multi-step flow, so the figure says more about that one
+  capability than about banking.
+- `0 endpoints` were discovered, on an application with a JSON API beside its pages, because
+  endpoints are recorded from observed traffic and these pages make no XHR calls. A whole class of
+  defect was unreachable and the run says so.
+- No soak test, no concurrency beyond two projects, no production use of any kind.
