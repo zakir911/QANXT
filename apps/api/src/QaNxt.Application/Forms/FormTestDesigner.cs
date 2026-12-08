@@ -1387,7 +1387,7 @@ public static class FormTestDesigner
                 // The oracle is not what is missing. Reaching a wizard spread across pages is,
                 // and that is a journey across four URLs rather than a form, so it is named here
                 // instead of guessed at.
-                if (Wanted(TestCategory.MultiStep) && LooksLikeOneStepOfAWizard(_ctx.PageUrl))
+                if (Wanted(TestCategory.MultiStep) && IsOneStepOfAWizard())
                 {
                     Gap(TestCategory.MultiStep, null, "what this wizard keeps between its steps",
                         "This form's page is one step of a wizard whose steps are separate addresses, and "
@@ -1733,6 +1733,43 @@ public static class FormTestDesigner
         }
 
         /// <summary>
+        /// Whether this form is one step of a wizard, by its address or by its own fields.
+        ///
+        /// The address is one way a server-rendered wizard says so and it is not the only way.
+        /// Measured on a retail banking target whose payment flow is three steps: step one is
+        /// served at `/payments/transfer` with no query at all, and the step it is heading for
+        /// is carried in the form —
+        ///
+        ///   &lt;form method="get" action="/payments/transfer"&gt;
+        ///     &lt;input type="hidden" name="step" value="2"&gt;
+        ///
+        /// — so reading the address alone, the product had nothing to say about that wizard:
+        /// no step tests, which is correct and already recorded, and no gap either, which is
+        /// not. Seventeen of that target's thirty-four planted defects sit behind those three
+        /// steps, and the run was silent about the shape of the thing it could not reach.
+        ///
+        /// A hidden field named for a step is the form declaring it. Values are not available
+        /// here — discovery records hidden inputs by name, deliberately, because a hidden
+        /// field's value is as often a token or a record id as it is data — and the name is
+        /// enough: `page` is excluded by the same name list that excludes it from the query,
+        /// and for the same reason.
+        /// </summary>
+        private bool IsOneStepOfAWizard()
+            => LooksLikeOneStepOfAWizard(_ctx.PageUrl) || DeclaresAStepInItsOwnFields();
+
+        /// <summary>A hidden field named for a step — the form saying which step comes next.</summary>
+        private bool DeclaresAStepInItsOwnFields()
+            => _form.HiddenFieldNames.Any(NamesAStep);
+
+        /// <summary>The parameter and field names a step is spelled with.</summary>
+        private static bool NamesAStep(string? raw)
+        {
+            if (string.IsNullOrWhiteSpace(raw)) return false;
+            var name = new string(raw.Where(char.IsLetterOrDigit).ToArray()).ToLowerInvariant();
+            return name is "step" or "stage" or "phase" or "wizardstep" or "currentstep";
+        }
+
+        /// <summary>
         /// Whether a page's address says it is one step of a wizard.
         ///
         /// A numeric step in the query is the convention server-rendered wizards use, and it
@@ -1749,8 +1786,7 @@ public static class FormTestDesigner
             {
                 var parts = pair.Split('=', 2);
                 if (parts.Length != 2) continue;
-                var name = new string(parts[0].Where(char.IsLetterOrDigit).ToArray()).ToLowerInvariant();
-                if (name is not ("step" or "stage" or "phase" or "wizardstep" or "currentstep")) continue;
+                if (!NamesAStep(parts[0])) continue;
                 if (int.TryParse(parts[1], out var number) && number >= 1) return true;
             }
             return false;

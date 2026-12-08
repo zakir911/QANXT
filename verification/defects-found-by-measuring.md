@@ -5062,3 +5062,50 @@ that the auditor is **not** shown. It was missed, for defect 120's reason rather
 
 Three tests, three mutations, all caught. Engine tests 521 → **524**. 521 passed before the
 change and 521 after, which is how it was established that nothing held the old behaviour.
+
+## 122. A wizard that carries its step in a hidden field drew no tests and no gap either
+
+Defect 70 fixed half of this and the banking target found the other half.
+
+That entry established the position and it has not changed: reaching a wizard spread across
+addresses is a journey rather than a form, so the engine does not design step tests for one —
+it records a coverage gap naming the shape and pointing at the journey recorder. The product's
+own rule is that it must not be silent, and the gap is how it keeps that rule.
+
+`LooksLikeOneStepOfAWizard` reads the **page's address** for a parameter named for a step
+holding a number, which is the convention freight uses: `/shipments/new?step=2`.
+
+The banking target's payment flow is three steps and step one is served at
+`/payments/transfer` with no query at all. The step it is heading for is in the form:
+
+```html
+<form method="get" action="/payments/transfer" data-testid="payee-form">
+  <input type="hidden" name="step" value="2">
+```
+
+So the address said nothing, the detector said nothing, and the run said nothing: 27 tests for
+step one, no suite for steps two or three, and **no gap**. The two later steps were never
+mapped either — the Back links `?step=1` and `?step=2` normalise to the address already
+visited — so nothing anywhere in the run named the shape.
+
+**Seventeen of that target's thirty-four planted defects sit behind those three steps.** The
+daily transfer limit, the negative amount, the decimal truncation, the browser-only required
+field, the missing idempotency key, the concurrent-transfer lost update, the debit before
+validation, the anti-forgery token, the stack trace, the step-back data loss, the false success
+screen and the frozen-account payment are all reached by filling step one, then step two, then
+confirming. That is one capability, and on an application built the way banks build payment
+flows it is half the risk.
+
+**Fix.** A hidden field named for a step is the form declaring itself one step of a wizard,
+exactly as an address carrying one does, and the gap is now recorded for both. Values are not
+consulted because discovery records hidden inputs by name on purpose — a hidden field's value
+is as often a token or a record id as it is data — and the name is enough: `page` is excluded
+by the same name list that excludes it from the query, and for the same reason, so a listing's
+filter form carrying a hidden `page` is still not a wizard.
+
+Two tests, two mutations, both caught. M1 reverts to reading the address alone, which is the
+defect. Control-plane form-engine tests 74 → **76**.
+
+**Still not fixed, and still deliberate: driving the wizard.** What changed is that an
+application of this shape no longer passes in silence. The honest reading of the banking
+measurement is that the figure it produces is mostly a measurement of this one gap.

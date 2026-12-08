@@ -547,6 +547,54 @@ public class FormEngineTests
     }
 
     [Fact]
+    public void A_wizard_step_declared_in_a_hidden_field_names_the_gap_too()
+    {
+        // The banking lab's payment flow. Step one is served at /payments/transfer with no
+        // query at all — the step it is heading for is a hidden field inside the form:
+        //
+        //   <form method="get" action="/payments/transfer">
+        //     <input type="hidden" name="step" value="2">
+        //
+        // Reading the address alone, the product had nothing at all to say about this wizard:
+        // no step tests, which is correct and already recorded, and no gap either. Seventeen
+        // of that target's thirty-four planted defects sit behind these three steps.
+        var step = new DiscoveredFormModel
+        {
+            Name = "Who are you paying?", Method = "get", Action = "/payments/transfer",
+            HasFormElement = true, Locator = TestId("payee-form"), IsMultiStep = false,
+            HiddenFieldNames = new() { "step" },
+            Fields = new() { Field("payee", "select", true) },
+            Buttons = new() { new FormButtonModel { Label = "Continue", Type = "submit", Role = "submit", Locator = TestId("to-amount") } }
+        };
+
+        var design = DesignAtUrl(step, "http://lab/payments/transfer", "/payments/transfer");
+
+        design.Gaps.Should().Contain(gap =>
+            gap.Category == TestCategory.MultiStep
+            && gap.Missing.Contains("what this wizard keeps between its steps")
+            && gap.Status == CoverageGapStatus.NotCovered);
+    }
+
+    [Fact]
+    public void A_hidden_page_field_is_not_mistaken_for_a_wizard_step()
+    {
+        // The same exclusion as page=2 in the query, by the same name list: a hidden "page"
+        // carried by a listing's filter form is pagination, not a step.
+        var filter = new DiscoveredFormModel
+        {
+            Name = "Transaction filters", Method = "get", Action = "/transactions",
+            HasFormElement = true, Locator = TestId("txn-filters"), IsMultiStep = false,
+            HiddenFieldNames = new() { "page", "csrf" },
+            Fields = new() { Field("q", "text", false) },
+            Buttons = new() { new FormButtonModel { Label = "Search", Type = "submit", Role = "submit", Locator = TestId("txn-search") } }
+        };
+
+        var design = DesignAtUrl(filter, "http://lab/transactions", "/transactions");
+
+        design.Gaps.Should().NotContain(gap => gap.Missing.Contains("what this wizard keeps"));
+    }
+
+    [Fact]
     public void An_ordinary_form_is_not_mistaken_for_a_wizard_step()
     {
         var design = DesignAtUrl(Registration(), "http://lab/registration", "/registration");
