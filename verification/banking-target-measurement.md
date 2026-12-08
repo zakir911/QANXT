@@ -157,3 +157,32 @@ from a record address is a leak whether or not the id appears in it. That needs 
 identities both receiving an empty 200 also compare equal, and that is the exact false positive
 the id check was put there to prevent. The machinery to tell a real body from the application's
 shell already exists in the engine. **Not done, named, and costed: one planted defect.**
+
+## A run I invalidated myself, and what it still established
+
+Run 12, the first with the wizard walker in, printed **7 of 34** against the 10 of run 8. That
+reads as a regression and is not one. The execution phase never ran:
+
+```
+960 of 986 executions: Blocked
+"No worker picked this test up, and nothing in its run had moved for 20 minutes."
+```
+
+I was running the browser-based mutation cycles for the wizard fix — seven Playwright launches,
+each wanting about a gigabyte — on the same machine while that run's execution phase was queued.
+I starved my own worker. Every calculation detection (NB_D01, D02, D06, D07, D08) is produced in
+the execution phase, so all five vanished, and 7 against 10 is not a comparison between two
+builds. It is a comparison between a run and half a run.
+
+This file already carried the rule and I broke it anyway: *every figure in this file had been
+taken from a run with the machine to itself*. `WORKER_CONCURRENCY` defaults to 2 and each browser
+wants about a gigabyte, which is exactly why.
+
+**What run 12 does establish**, because discovery and the security scan both completed:
+
+- **NB_D28 is FOUND in a real end-to-end run**, not only in the direct probe used to verify the
+  fix. The transaction search's concatenated filter is reported with CWE-89.
+- The wizard walker reaches the steps: **34 pages, 13 forms**, `/payments/transfer` three times.
+- And the cost of that is real: **986 tests designed, against 762 before**, a 29% increase from
+  four more pages and four more forms. A run that took about 45 minutes now takes longer, and on
+  a larger application that scaling is the thing to watch.
