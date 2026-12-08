@@ -78,14 +78,49 @@ describe('turning what the page offered into values', () => {
     if (outcome.outcome === 'cannotTell') expect(outcome.missing).toEqual(['total']);
   });
 
-  test('a figure readNumber refuses is not a value', () => {
-    // '12 of 30', 'n/a' and percentages are already refused there; this inherits it.
+  test('a figure the reader refuses is not a value', () => {
+    // '12 of 30' and 'n/a' are refused because neither can be accounted for in full.
     const { values } = namedValuesFrom([
       { name: 'shown', text: '12 of 30', from: 'label' },
-      { name: 'status', text: 'n/a', from: 'label' },
-      { name: 'margin', text: '14%', from: 'label' }
+      { name: 'status', text: 'n/a', from: 'label' }
     ]);
     expect(values.size).toBe(0);
+  });
+
+  test('a percentage IS a value here, as the numeral the screen shows', () => {
+    // This assertion used to say the opposite, and the opposite was the defect.
+    //
+    // readNumber refuses a percentage and for its own callers that is right: they sum and total
+    // columns, and a column of percentages sums to nothing. A stated rule is more often about a
+    // rate than about anything else, and the evaluator shared the function.
+    //
+    // Measured on a retail banking target. Its savings interest screen shows Annual rate 3.60%,
+    // Balance used £19200.00, Days accrued 30, Interest accrued £56.81. On the 360-day year the
+    // product terms state that is 57.60; 56.81 is the same sum on 365, and that is the planted
+    // defect. The rule was written, matched the screen and was skipped on all four accounts
+    // saying "this screen does not show 'annualrate'".
+    //
+    // 3.6 rather than 0.036: the evaluator's premise is the figures a screen shows.
+    const { values } = namedValuesFrom([
+      { name: 'Annual rate', text: '3.60%', from: 'label' },
+      { name: 'Balance used', text: '£19200.00', from: 'label' },
+      { name: 'Days accrued', text: '30', from: 'label' },
+      { name: 'Interest accrued', text: '£56.81', from: 'label' }
+    ]);
+
+    expect(values.get('annualrate')).toBe(3.6);
+
+    const { rules } = parseRules(
+      'rule INTEREST_ON_A_360_DAY_YEAR\n on /accounts/{id}/interest\n'
+      + ' expect interestaccrued == balanceused * annualrate / 100 / 360 * daysaccrued\n'
+      + ' within 0.01\n');
+    const outcome = checkRule(rules[0]!, values);
+
+    expect(outcome.outcome).toBe('broken');
+    if (outcome.outcome === 'broken') {
+      expect(outcome.detail).toContain('56.81');
+      expect(outcome.detail).toContain('57.6');
+    }
   });
 
   test('an accounting negative in brackets reads as negative', () => {

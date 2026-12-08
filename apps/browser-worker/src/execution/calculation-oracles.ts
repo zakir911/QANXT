@@ -88,12 +88,46 @@ export interface NumbersSnapshot {
  * as 0. It therefore refuses anything it cannot account for in full.
  */
 export function readNumber(text: string | undefined): number | null {
+  return readFigure(text, { percentages: false });
+}
+
+/**
+ * The same reading, but a percentage counts as a figure.
+ *
+ * `readNumber` refuses one, and for its own callers that is right: the oracles above sum and
+ * total columns, and a column of percentages does not sum to anything. The business-rule
+ * evaluator shares the function and wants the opposite, because a rate is the most common
+ * thing a stated rule is about.
+ *
+ * Measured on a retail banking target. Its savings interest screen shows
+ *
+ *   Annual rate 3.60%   Balance used £19200.00   Days accrued 30   Interest accrued £56.81
+ *
+ * and 19200 x 3.6% / 360 x 30 is 57.60, where 56.81 is the same sum on a 365-day year. That is
+ * the planted defect, the terms state 360, and the whole of it is on the screen. The rule was
+ * written, matched the screen, and was skipped on all four accounts saying "this screen does
+ * not show 'annualrate'" — honest, specific, and caused by this one line. Nothing a stated rule
+ * says about a rate, a fee percentage, an APR, a margin or a tax band could be evaluated.
+ *
+ * **The value is the numeral as displayed**: `3.60%` reads as 3.6, not 0.036. The evaluator's
+ * premise is the figures a screen shows, and 3.6 is what this screen shows; a rule divides by
+ * 100 where it means a fraction. Getting it the other way round shows up at once, because a
+ * broken rule reports its own arithmetic.
+ */
+export function readNumberOrPercentage(text: string | undefined): number | null {
+  return readFigure(text, { percentages: true });
+}
+
+function readFigure(
+  text: string | undefined, { percentages }: { percentages: boolean }
+): number | null {
   if (typeof text !== 'string') return null;
   const trimmed = text.trim();
   if (trimmed === '') return null;
 
-  // A percentage is not an amount, and a column of them does not sum to anything.
-  if (trimmed.includes('%')) return null;
+  // A percentage is not an amount, and a column of them does not sum to anything. The
+  // business-rule evaluator asks for them anyway, through readNumberOrPercentage.
+  if (trimmed.includes('%') && !percentages) return null;
 
   const bracketed = /^\(.*\)$/.test(trimmed);
   const body = bracketed ? trimmed.slice(1, -1) : trimmed;

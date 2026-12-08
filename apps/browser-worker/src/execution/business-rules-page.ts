@@ -1,5 +1,5 @@
 import type { Page } from 'playwright';
-import { readNumber } from './calculation-oracles.js';
+import { readNumberOrPercentage } from './calculation-oracles.js';
 import {
   checkRule, normaliseName, parseRules, rulesFor, type SubmissionRule
 } from './business-rules.js';
@@ -23,8 +23,12 @@ import { InconclusiveError, OracleError, submitDirectly } from './form-oracles.j
  * - Where two places on the page offer the same name with different figures, the name is
  *   **dropped**, not guessed at. The rule then comes back "could not tell", naming it. A rule
  *   checked against whichever of two candidates happened to be first is worse than no rule.
- * - A value that `readNumber` will not read is not a value. That function already refuses
- *   "12 of 30", "n/a" and percentages, and this inherits the refusal.
+ * - A value the figure reader will not read is not a value. It refuses "12 of 30", "n/a" and
+ *   anything it cannot account for in full, and this inherits the refusal.
+ * - A **percentage is a value here**, which is where this parts company with the column
+ *   oracles: they sum columns, and a column of percentages sums to nothing, while a stated
+ *   rule is more often about a rate than about anything else. `3.60%` reads as **3.6**, the
+ *   numeral the screen shows, so a rule meaning a fraction divides by 100.
  */
 
 /** One name and figure as the page offered it, before any judging. */
@@ -67,7 +71,7 @@ export function namedValuesFrom(raw: readonly NamedValue[]): {
       spelled.set(name, already);
     }
 
-    const value = readNumber(candidate.text);
+    const value = readNumberOrPercentage(candidate.text);
     if (value === null) continue;
     const already = seen.get(name) ?? [];
     already.push({ value, from: candidate.from });

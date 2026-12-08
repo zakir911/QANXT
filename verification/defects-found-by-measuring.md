@@ -5109,3 +5109,60 @@ defect. Control-plane form-engine tests 74 → **76**.
 **Still not fixed, and still deliberate: driving the wizard.** What changed is that an
 application of this shape no longer passes in silence. The honest reading of the banking
 measurement is that the figure it produces is mostly a measurement of this one gap.
+
+## 123. No stated rule about a rate could be evaluated, because a percentage was not a figure
+
+Found on the banking target, by asking why a rule that named the right screen was skipped.
+
+The savings interest screen shows all four figures the rule needs:
+
+```
+Annual rate 3.60%   Balance used £19200.00   Days accrued 30   Interest accrued £56.81
+```
+
+`19200 × 3.6% / 360 × 30 = 57.60`. `56.81` is the same sum on a 365-day year, and the product
+terms state 360. That is NB_D01, planted critical, and the whole of it is on one screen — which
+is exactly the shape the rules engine exists for.
+
+The rule was written, matched the screen, and was skipped on all four accounts:
+
+> Not evaluated: this screen does not show 'annualrate', which INTEREST_ON_A_360_DAY_YEAR is
+> about. What the screen does show: 'balanceused', 'daysaccrued', 'interestaccrued',
+> 'interestbase', 'interestdays'. A rule whose fields cannot be found is not a rule that passed.
+
+Honest, specific, names the missing field and lists what was available — and the cause was one
+line in `readNumber`:
+
+```ts
+// A percentage is not an amount, and a column of them does not sum to anything.
+if (trimmed.includes('%')) return null;
+```
+
+**For its own callers that comment is right.** The oracles above it sum and total table
+columns, and a column of percentages sums to nothing. The business-rule evaluator shares the
+function, and for it the refusal is backwards: a rate is the most common thing a stated rule is
+about. Interest, APR, fees, margins, commission, tax bands, discounts, surcharges, LTV — in
+banking, lending, insurance, payroll and retail, a stated rule about a percentage is the
+ordinary case, and not one of them could be evaluated. The feature read as working because every
+such rule came back "the screen does not show that field" rather than failing.
+
+**Fix.** The reading is split. `readNumber` keeps refusing a percentage, so the column oracles
+are unchanged. `readNumberOrPercentage` accepts one, and the screen reader behind stated rules
+uses that.
+
+The value is **the numeral as displayed**: `3.60%` is 3.6, not 0.036, because the evaluator's
+premise is the figures a screen shows. A rule meaning a fraction divides by 100, which the
+banking target's own rule now does, and getting it the wrong way round shows up at once because
+a broken rule reports its own arithmetic.
+
+**One existing test asserted the old behaviour** — `a figure readNumber refuses is not a value`,
+with `margin 14%` among its cases. It was replaced rather than deleted: the percentage case now
+asserts the opposite, with the banking screen's four figures as the fixture and the arithmetic
+(56.81 against 57.60) as the assertion, so the defect is what the test is about. The other two
+cases, `12 of 30` and `n/a`, stay as they were.
+
+Two mutations, both caught, and the pair is the point: M1 refuses percentages in the evaluator
+again, which is the defect; M2 lets the column oracles accept them, which breaks `readNumber`'s
+own test. The split is held from both sides.
+
+Worker tests 915 → **920**.

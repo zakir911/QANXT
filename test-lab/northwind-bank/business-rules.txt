@@ -8,11 +8,18 @@
 # ---------------------------------------------------------------------------
 # Interest — NB_D01. The terms state a 360-day year; the screen shows the rate, the balance
 # it used and the days, so the accrual can be recomputed from what is on the page.
+#
+# The /100 is there because the screen states the rate as a percentage — "3.60%" — and a
+# figure read off a screen is the numeral the screen shows. The first version of this rule
+# left it out and was skipped on all four accounts with "this screen does not show
+# 'annualrate'", which turned out to be a product defect rather than a rule error: the figure
+# reader refused percentages outright, because it is shared with the oracles that sum table
+# columns, where a column of percentages sums to nothing. Defect 123.
 # ---------------------------------------------------------------------------
 rule INTEREST_ON_A_360_DAY_YEAR
   on      /accounts/{id}/interest
   means   Credit interest accrues on a 360-day year, as the product terms state, not on 365.
-  expect  interestaccrued == balanceused * annualrate / 360 * daysaccrued
+  expect  interestaccrued == balanceused * annualrate / 100 / 360 * daysaccrued
   within  0.01
 
 # ---------------------------------------------------------------------------
