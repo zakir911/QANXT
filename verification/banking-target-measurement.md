@@ -204,3 +204,57 @@ establish stands:
 - And the cost of that is real: **986 tests designed, against 762 before**, a 29% increase from
   four more pages and four more forms. A run that took about 45 minutes now takes longer, and on
   a larger application that scaling is the thing to watch.
+
+## Run 14, on an empty queue: the best measurement taken, and still not a complete one
+
+**10 of 34 by the strict scorer, 12 verified by hand.** The execution phase ran (39 defects
+concluded), and the run scored with **334 of its 986 tests still queued** — so this is the best
+run available and not a finished one.
+
+Against run 8, the previous clean run, also 10:
+
+| | |
+| --- | --- |
+| **Gained** | **NB_D28**, the SQL injection fix, now credited in the full pipeline rather than only in the direct probe |
+| **Lost** | **NB_D24**, the cookie finding, reported this run at `/api/statements/stm-2001-11/download` — a third different address across runs, after `/` and `/payments/transfer`. The fact is found every time; the scorer cannot match a drifting address against a fixed route list |
+
+So the net is one real gain and one measurement loss, and the twelve hand-verified detections are
+the ten above plus **NB_D24** (address drift) and **NB_D26** (the product says *"written back into
+the page as live markup"*, my keywords say `reflected` and `escape`).
+
+### The shared-evidence guard fired, and it was unproven until now
+
+Defect 127 added a rule that two defects resting on one finding are both withheld. I recorded
+explicitly that run 8 did not exercise it, because the keyword correction removed the match
+first, so the half of the fix that does not depend on my keyword quality was *reasoned, not
+observed.* This run observes it:
+
+```
+shared? NB_D10  one finding, also claimed by NB_D11 and NB_D33, so neither is counted:
+                "Expected the submission to be refused, but it was accepted..."
+shared? NB_D11  ... also claimed by NB_D10 and NB_D33
+shared? NB_D33  ... also claimed by NB_D10 and NB_D11
+```
+
+One test result, three planted defects claiming it: a negative amount, an amount with three
+decimals, and a success screen shown for a rejected transfer. The measurement cannot say which,
+so it credits none and names all three. That is the rule working on live data.
+
+### What that says about the wizard walker
+
+Those three are **wizard defects**, and before this they were a gap or a plain miss. They now
+produce evidence, because the walker reached the steps and the submission rules ran against them.
+No credit, and the reason is exactly right: *"Expected the submission to be refused, but it was
+accepted"* does not distinguish a negative amount from a third decimal place.
+
+So the walker did what it was built for — the forms are reachable and tested — and the next piece
+is visible and specific: a submission rule has to assert **which** rejection it expected, not
+merely that one was expected. That is a change to the rule format and its oracle, not to
+discovery.
+
+### The cost, and the thing to fix before the next measurement
+
+986 tests against 762, from four more pages and four more forms. The driver scores when its
+budget expires, and at this volume 334 tests had not run. Every figure here is therefore a lower
+bound. Raising `WORKER_CONCURRENCY` above its default of 2, or giving the driver a longer wait,
+is a precondition for the next honest measurement rather than an optimisation.
