@@ -5342,3 +5342,16 @@ established them.
 **The rule that earns, for the third time in this file:** check each credit against the finding
 behind it before quoting a detection count. It has now caught inflation in three separate
 measurements (104, 105, and this one).
+
+**Run 8 printed 10, which was the prediction, and the structural guard did not fire.** The
+keyword correction removes the match before the shared-evidence check is reached, so NB_D02 and
+NB_D34 read as plain misses rather than as `shared?`, and **no `shared?` line appeared in the
+run**. So the half of this fix that does not depend on my keyword quality — the half that is
+supposed to catch the next instance whoever writes the keywords — is held by nothing on live
+data. It is reasoned, not observed, and this file's own rule is that a pass means it ran and
+there is evidence.
+
+Stated as a gap rather than claimed: the scoring logic in `run-target.mjs` is a script with no
+exports, so there is nothing to point a test at. Making the verdict assembly importable and
+asserting the shared-evidence rule against a fixture is the honest next step, and the fixture is
+already written down above — NB_D01's finding, claimed by NB_D01 and NB_D02.

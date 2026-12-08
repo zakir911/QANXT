@@ -16,16 +16,31 @@ is not the same as the number of defects the product actually found, and the gap
 mostly my ground truth rather than the product. So both are given, and every credit and every miss
 below was checked against the evidence behind it by hand.
 
+Final state, after eight runs and nine product fixes:
+
 | | |
 | --- | --- |
-| Found, each verified against its evidence | **9 of 34** |
+| The driver's strict scorer | **10 of 34** |
+| Found, each verified against its evidence by hand | **11 of 34** — the ten above, plus NB_D26 |
 | Found in part | 1 (NB_D29 — the card number, not the date of birth) |
-| Fixed during this exercise, not yet re-measured | 3 (NB_D01, NB_D16, NB_D17) |
 | Behind a multi-step wizard the product names and does not drive | **16** |
 | Reachable only through a JSON API discovery never mapped | 1 (NB_D20) |
-| A check's own documented limitation | 1 (NB_D22) |
+| A check's own documented limitation | 2 (NB_D22, NB_D17) |
 | Not expressible as a rule about one screen | 2 (NB_D02, NB_D03) |
 | Still being diagnosed | 1 (NB_D28) |
+
+The ten the scorer credits are NB_D01, D06, D07, D08, D16, D18, D19, D21, D23 and D24. The
+eleventh is **NB_D26**, a real detection — the form engine reports *"Input was written back into
+the page as live markup"* and `POST /payees` verifiably returns a probe element raw — which the
+scorer cannot credit because my keyword list says `reflected` and `escape` while the product says
+*"does not encode what it reflects"*. That is freight's defect 61 reproduced in my own ground
+truth, and the honest reading is that the measurement is short by one, not the product.
+
+**It took eight runs to get to a number worth quoting, and the history is the point.** 2 (the lab
+crashed), 5, 6, 10, 12, 10. The 12 was inflated: one finding credited to two defects, and a CSRF
+finding credited to a frozen-account defect. Both are recorded as defect 127. A measurement that
+has been wrong in both directions cannot be read without an audit, which is why every credit
+above was checked against the finding behind it by hand.
 
 **The single most important figure is the 16.** Seventeen of the thirty-four planted defects sit
 behind a three-step payment wizard; sixteen of them are still there after the audit. The product
