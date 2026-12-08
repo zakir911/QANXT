@@ -14,7 +14,8 @@ import { RobotsPolicy, requestContextFetcher } from '../security/robots.js';
 import type { Logger } from '../util/logger.js';
 import { ADDRESS_NO_APPLICATION_SERVES, classifyPage, inferRequiresAuthentication, answersWithoutASession,
   PAGES_PROBED_FOR_PUBLIC_ACCESS, chooseIdentitiesToMapAs, PAGES_REREAD_PER_IDENTITY,
-  PAGES_MAPPED_PER_IDENTITY } from './classify.js';
+  PAGES_MAPPED_PER_IDENTITY, IDENTITIES_MAPPED, IDENTITIES_SIGNED_IN,
+  navigationShapesNotYetMapped } from './classify.js';
 import { decide, linkLooksMutating, looksMutating } from './clickable.js';
 import type { RawClickCandidate } from './page-extractor.js';
 
@@ -678,7 +679,8 @@ export class Crawler {
    * than by position — see `chooseIdentitiesToMapAs`.
    */
   private async mapAsOtherIdentities(authenticated: boolean): Promise<void> {
-    const others = chooseIdentitiesToMapAs(this.options.auth.additionalIdentities ?? []);
+    const others = chooseIdentitiesToMapAs(
+      this.options.auth.additionalIdentities ?? [], IDENTITIES_SIGNED_IN);
     if (!authenticated || others.length === 0 || this.pages.size === 0) return;
 
     if (this.inApp) {
@@ -708,7 +710,14 @@ export class Crawler {
       actionTimeoutMs: this.options.navigationTimeoutMs
     };
 
+    let slotsUsed = 0;
     for (const identity of others) {
+      if (slotsUsed >= IDENTITIES_MAPPED) {
+        this.note(`The application was mapped as ${plural(slotsUsed, 'further account')} and `
+          + `${identity.label} was not reached: that is the bound on how many navigations one `
+          + 'run compares, not a statement that this account sees nothing of its own.');
+        break;
+      }
       let session: BrowserContext | undefined;
       try {
         session = await browser.newContext();
@@ -733,6 +742,24 @@ export class Crawler {
             if (queue.some(entry => visitKey(entry.url) === visitKey(offered.url))) continue;
             queue.push(offered);
           }
+        }
+
+        // Whether this account's navigation differs, before a slot is spent finding out.
+        //
+        // An account offering only further identifiers under shapes already mapped is showing
+        // the same navigation with its own records in it, and crawling it produces pages that
+        // read as new and teach nothing. See `navigationShapesNotYetMapped` for the run that
+        // established this.
+        const newShapes = navigationShapesNotYetMapped(
+          queue.map(entry => routeShapeOf(entry.url)),
+          new Set(this.routeShapeCounts.keys()));
+        if (newShapes.length === 0) {
+          this.note(`Signed in as ${identity.label}: every address its navigation offers is of `
+            + 'a route shape already mapped, so this account is shown the same navigation as '
+            + 'the primary one, with its own records in it. No page was captured as this '
+            + 'account and the bound on accounts crawled was not spent on it.');
+          await performLogout(page).catch(() => false);
+          continue;
         }
 
         const mapped: string[] = [];
@@ -772,6 +799,8 @@ export class Crawler {
             if (!this.visited.has(visitKey(link.url))) queue.push(link);
           }
         }
+
+        if (mapped.length > 0) slotsUsed++;
 
         this.note(mapped.length === 0
           ? `Mapped the application as ${identity.label} as well and found no screen the `

@@ -70,6 +70,45 @@ export const PAGES_REREAD_PER_IDENTITY = 20;
 export const PAGES_MAPPED_PER_IDENTITY = 12;
 
 /**
+ * How many accounts are signed in as, which is more than are crawled as.
+ *
+ * Whether an account sees a different navigation cannot be known before signing in as it, and
+ * the bound above is there to stop the expensive half — capturing pages — not the cheap half.
+ * So: sign in to this many, read what each one's navigation offers, and spend a crawl slot
+ * only on the accounts whose navigation offers something the map does not already have.
+ */
+export const IDENTITIES_SIGNED_IN = 5;
+
+/**
+ * Which of the addresses an account's navigation offers are of a route shape nothing mapped.
+ *
+ * This is the question that decides whether mapping as an account was worth a slot, and
+ * "did it reach pages nothing else reached" is not it. Measured on a retail banking target
+ * configured with five accounts — two customers, a teller, an auditor and a supervisor:
+ * the second customer reached seven screens no other account had, which looks like the
+ * mechanism working, and all seven were that customer's own accounts and statements. Four
+ * route shapes, every one of them already mapped under the first customer's identifiers.
+ * New records, not a new navigation. It cost one of the three slots, and the supervisor —
+ * the only account whose menu carries the back-office adjustment and freeze controls — fell
+ * off the end of the list and was never signed in as at all.
+ *
+ * Route shape rather than address is the whole point: `/accounts/acc-2001` and
+ * `/accounts/acc-1001` are the same screen shown different data, and an account that offers
+ * only a second set of identifiers under shapes already mapped is showing the same
+ * navigation. An account offering `/admin`, a shape nothing has mapped, is not.
+ */
+export function navigationShapesNotYetMapped(
+  offered: readonly string[], alreadyMapped: ReadonlySet<string>
+): string[] {
+  const out: string[] = [];
+  for (const shape of offered) {
+    if (alreadyMapped.has(shape) || out.includes(shape)) continue;
+    out.push(shape);
+  }
+  return out;
+}
+
+/**
  * Which of the configured accounts to map the application as.
  *
  * Taking the first few off the list is the obvious thing and it is wrong. A navigation differs

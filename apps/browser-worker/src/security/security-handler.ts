@@ -795,6 +795,9 @@ export const RUNNERS: Record<string, CheckRunner> = {
       baseUrl: context.baseUrl, path: target.identifier,
       writer: asActor(writer),
       readonly: asActor(reader),
+      // The screen the control lives on, for the same reason authz.vertical takes it: it is
+      // where the application says who may use this control.
+      witnessUrl: target.witnessUrl ?? null,
       body: shape.body, contentType: shape.contentType, tokenField: shape.tokenField
     });
   },

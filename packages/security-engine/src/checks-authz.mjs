@@ -367,9 +367,29 @@ export async function checkVerticalEscalation(scanner, {
   };
 }
 
-/** A read-only role performing a write. */
+/**
+ * A read-only role performing a write.
+ *
+ * The claim is CWE-269, improper privilege management, and for it to hold the application has
+ * to be treating this account as one that may not write. A role *label* in the scan's own
+ * configuration is not that. This check used to report on the label alone, at
+ * cweConfidence 'confirmed', and on a retail banking target that produced three findings
+ * against endpoints the application openly offers the account: the auditor is shown the
+ * dispute form and the payee form in its own navigation, and the reset form is public. The one
+ * genuine read-only violation on that application is a freeze control the auditor is *not*
+ * shown, and it was missed for an unrelated reason.
+ *
+ * `checkVerticalEscalation` was fixed for exactly this on a university registry, and the
+ * principle it settled on is the one used here: a control one role is shown and another is
+ * refused is the application declaring the function restricted, in its own interface. So when
+ * the screen the form lives on is known, the read-only account has to be refused it before a
+ * write reaching the endpoint is an escalation. When no screen is known the check still
+ * reports — the configured role is some evidence — but it says so and does not claim the CWE
+ * as confirmed.
+ */
 export async function checkReadOnlyWrite(scanner, { baseUrl, path, writer, readonly, body,
-    contentType = 'application/json', tokenField = null, testId = 'SECA-RO' }) {
+    contentType = 'application/json', tokenField = null, witnessUrl = null,
+    testId = 'SECA-RO' }) {
   const sameActor = sameIdentity(writer, readonly);
   if (sameActor) {
     return {
@@ -382,6 +402,31 @@ export async function checkReadOnlyWrite(scanner, { baseUrl, path, writer, reado
   }
 
   const url = at(baseUrl, `${path}`);
+
+  // Does the application itself declare this write out of bounds for this account?
+  let declaredRestricted = null;
+  if (witnessUrl) {
+    const screen = at(baseUrl, `${witnessUrl}`);
+    const offered = await scanner.request({
+      url: screen, risk: SECURITY_RISK.ACTIVE, testId: `${testId}:screen-readonly`,
+      headers: authHeaders(readonly), as: readonly.label,
+      note: 'the screen this control lives on, as the read-only account'
+    });
+    if (!offered.allowed) return { skipped: true, decision: offered.decision, findings: [] };
+
+    if (!refusal(offered, witnessUrl).refused) {
+      return {
+        skipped: false, findings: [], inconclusive: true,
+        reason: `${witnessUrl}, which is where this control lives, is served to `
+          + `${readonly.label} (${offered.status}). The application is offering this write to `
+          + `the account, so the write succeeding is the application working as it is built `
+          + `and not a privilege violation. ${readonly.label} is configured as read-only, so if `
+          + 'that screen should not be offered to it, the finding is the screen rather than '
+          + 'the endpoint.'
+      };
+    }
+    declaredRestricted = { witnessUrl, status: offered.status };
+  }
 
   // Both arms send the request the application declares it accepts, token included: the
   // identity is the only thing that differs between them, so a body one arm would be refused
@@ -481,10 +526,18 @@ export async function checkReadOnlyWrite(scanner, { baseUrl, path, writer, reado
       title: `A read-only account can perform a write`,
       endpoint: path, httpMethod: 'POST', observedAsRole: readonly.label,
       description: `${readonly.label} holds a read-only role and POST ${path} ${attempted.how} — `
-        + `the same way it did for ${writer.label}, who ${wrote.how}.`,
+        + `the same way it did for ${writer.label}, who ${wrote.how}.`
+        + (declaredRestricted
+          ? ` The application declares this restricted in its own interface: `
+            + `${declaredRestricted.witnessUrl}, where this control lives, is refused to `
+            + `${readonly.label} (${declaredRestricted.status}) and the endpoint behind it `
+            + 'accepted the write anyway.'
+          : ' No screen carrying this control was identified, so that the account may not '
+            + 'write rests on the read-only role it is configured with rather than on anything '
+            + 'the application says.'),
       impact: 'An account granted read access can change data.',
       remediation: 'Enforce the role on the write path.',
-      cwe: 'CWE-269', cweConfidence: 'confirmed',
+      cwe: 'CWE-269', cweConfidence: declaredRestricted ? 'confirmed' : 'likely',
       owaspApiCategory: 'API5:2023', owaspWebCategory: 'A01:2021',
       severityFactors: new SeverityFactors('trivial', 'serious', 'authenticatedUser', 'personalData', 'authenticatedUsers'),
       confidence: confidenceFrom({ reproduced: false, corroborated: true, unambiguous: true }),

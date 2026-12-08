@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { ADDRESS_NO_APPLICATION_SERVES, answersWithoutASession, inferRequiresAuthentication,
   PAGES_PROBED_FOR_PUBLIC_ACCESS, provesNothingAboutAccess,
-  chooseIdentitiesToMapAs, IDENTITIES_MAPPED } from '../src/discovery/classify.js';
+  chooseIdentitiesToMapAs, IDENTITIES_MAPPED, IDENTITIES_SIGNED_IN,
+  navigationShapesNotYetMapped } from '../src/discovery/classify.js';
 
 /**
  * Which pages need a session, asked rather than assumed.
@@ -187,5 +188,55 @@ describe('a credential-free answer that proves nothing', () => {
 
   it('names an address no application could plausibly be serving', () => {
     expect(ADDRESS_NO_APPLICATION_SERVES.startsWith('/__qanxt-probe-')).toBe(true);
+  });
+});
+
+/**
+ * Whether an account's navigation differs, which is what the bound on accounts exists for.
+ *
+ * `chooseIdentitiesToMapAs` above picks one account per distinct role, and the role it cannot
+ * see is the primary one's: it is handed the *additional* accounts only. On a retail banking
+ * target whose primary account is a customer and whose list begins with a second customer,
+ * that spent the first of three slots re-mapping the role already mapped. The second customer
+ * reached seven screens no other account had — which reads like the mechanism working — and
+ * all seven were that customer's own accounts, statements and interest pages, under four
+ * route shapes every one of which was already mapped under the first customer's identifiers.
+ *
+ * The supervisor, the only account whose menu carries the back-office adjustment and freeze
+ * controls, was fourth on the list and was never signed in as. Two planted defects live
+ * behind those two controls.
+ *
+ * So the slot is spent on a navigation that offers a route shape nothing has mapped, and the
+ * fixtures below are that run's own data.
+ */
+describe('whether mapping as an account is worth a slot', () => {
+  /** The addresses the second customer's navigation offered, and the shapes already mapped. */
+  const anotherCustomer = [
+    '/accounts/{id}', '/accounts/{id}/statement', '/accounts/{id}/interest', '/accounts/{id}'
+  ];
+  const mappedAsTheFirstCustomer = new Set([
+    '/', '/accounts', '/accounts/{id}', '/accounts/{id}/statement', '/accounts/{id}/interest',
+    '/payments/transfer', '/transactions'
+  ]);
+
+  it('finds nothing new when an account offers its own records under shapes already mapped', () => {
+    expect(navigationShapesNotYetMapped(anotherCustomer, mappedAsTheFirstCustomer)).toEqual([]);
+  });
+
+  it('finds the shape an account with a different menu offers', () => {
+    const supervisor = [...anotherCustomer, '/admin', '/backoffice'];
+
+    expect(navigationShapesNotYetMapped(supervisor, mappedAsTheFirstCustomer))
+      .toEqual(['/admin', '/backoffice']);
+  });
+
+  it('reports each new shape once, however many addresses carry it', () => {
+    const offered = ['/admin', '/admin', '/admin'];
+
+    expect(navigationShapesNotYetMapped(offered, mappedAsTheFirstCustomer)).toEqual(['/admin']);
+  });
+
+  it('signs in as more accounts than it crawls as, or it cannot tell which differ', () => {
+    expect(IDENTITIES_SIGNED_IN).toBeGreaterThan(IDENTITIES_MAPPED);
   });
 });

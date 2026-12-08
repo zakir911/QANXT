@@ -4943,3 +4943,122 @@ called by callers that never create a context; the existing test that waits for 
 browser to close caught that too.
 
 Four mutations, all caught, including the original fault. Worker tests 912 → **915**.
+
+## 119. A refused sign-out candidate ended the search instead of being skipped
+
+Found on the banking target, in code written the same day for defect 116.
+
+The sign-out check walks a list of conventional addresses looking for one that clears the
+session cookie. The list mixes methods on purpose: `DELETE /api/session`, `POST /api/logout`,
+`GET /sign-out`, and five more. The scope guard escalates **any** `DELETE` to destructive
+whatever risk the caller declares, and an ordinary scan is not authorized to test destructively.
+`DELETE /api/session` is first on the list, so it was refused — and the code returned there, on
+the reasoning that the rest of the list is the same class of request and would go the same way.
+
+Three risk classes, three different scope flags. `GET /sign-out`, which the banking target
+serves and which clears its cookie, was never tried. `auth.session-logout` abstained, and a
+session that genuinely outlives sign-out went unexamined. It is NB_D21 on that target, planted
+critical.
+
+A refusal now records which candidate and why and the walk continues. Where every candidate was
+refused the reason says so and names them, because that is a limit of what the scan was
+authorized to do and not a statement that the application has no sign-out. Blaming the
+application for the scan's own configuration is what this whole family of faults keeps doing.
+
+Two tests, two mutations, both caught. Both tests also failed first for reasons of their own:
+the stubs replace `request()`, whose `method` defaults to GET, so every witness probe fell
+through to a 404 branch and the check stood down before reaching the list under test; and a
+passive profile refuses the witness reads too, so the all-refused case needed a production
+context, which is the one configuration that allows reads and refuses every write.
+
+With it in, `auth.session-logout` executes on the banking target and reports **NB_D21**:
+*A session token still authenticates after sign-out*, `GET /sign-out`, CWE-613.
+
+## 120. A slot for mapping as another account was spent on the role already mapped
+
+Found on the banking target. Five accounts: two customers, a teller, an auditor, a supervisor.
+
+`chooseIdentitiesToMapAs` picks one account per distinct role, because two accounts holding the
+same role see the same menu and the second teaches nothing the first did not. That is defect
+57's own reasoning and it is right. The role it cannot see is the primary one's: the function is
+handed the **additional** accounts only, and the primary identity's role is nowhere in its
+input.
+
+The primary crawl signs in as a customer. The list begins with the second customer. So the first
+of three slots went on the role already mapped, and the run reported it as a success:
+
+> 7 screens were reached as customer brandt and by no other account in this run:
+> /accounts/acc-2001, /accounts/acc-2002, /accounts/acc-2001/statement,
+> /accounts/acc-2001/interest, /accounts/acc-2002/statement, /accounts/acc-2002/interest
+
+Seven screens nothing else reached, which reads like the mechanism working. Four route shapes,
+every one already mapped under the first customer's identifiers. New records, not a new
+navigation.
+
+The supervisor was fourth on the list and was never signed in as. It is the only account whose
+menu carries `/admin`, and `/admin` carries both back-office forms:
+
+```
+GET /admin as s.vance -> 200, action="/admin/adjust" action="/admin/freeze"
+GET /admin as a.okafor -> not in its navigation at all
+```
+
+NB_D18 and NB_D19 are the endpoints behind those two forms. Three of the nineteen ground-truth
+routes nothing reached were `/admin`, `/admin/adjust` and `/admin/freeze`.
+
+**The fix is not to ask for the primary's role.** That would need the owner to state it, and
+the bound exists to be useful without new configuration. What decides the question is already
+observable: the slot is spent on an account whose navigation offers a **route shape the map does
+not already have**. Route shape rather than address is the whole point — `/accounts/acc-2001`
+and `/accounts/acc-1001` are one screen shown different data.
+
+So: sign in to more accounts than are crawled as (five, against three crawled), read what each
+one's navigation offers, and spend a slot only where something new is offered. An account whose
+navigation offers nothing new is noted and costs one sign-in and one page read.
+
+Four tests, three mutations, all caught. The one that matters is M1, which stops consulting what
+is already mapped: the second customer then reads as a new navigation again, which is the defect.
+
+## 121. "A read-only account can perform a write" was claimed from a label, not from the application
+
+Found on the banking target, by reading the scan's own findings for false positives — which is
+worth doing after every improvement, and produced three here.
+
+The finding claims CWE-269 at `cweConfidence: 'confirmed'`. For the claim to hold the
+application has to be treating the account as one that may not write. The check's only gate was
+that the account is **configured** with a read-only role and the write succeeded.
+
+Three findings on this target, every one against an endpoint the application openly offers that
+account. Verified by hand against the running application:
+
+```
+GET  /disputes as the auditor -> 200, carrying the dispute form
+GET  /payees   as the auditor -> 200, carrying the payee form
+POST /disputes as the auditor -> 201
+POST /payees   as the auditor -> 201
+```
+
+The write succeeding there is the application working the way it is built. The third finding was
+on `/password-reset`, which is public.
+
+`checkVerticalEscalation` settled this exact question on the university registry, and its own
+comment states the answer: *an application that shows a control to one role and refuses the
+screen to another has declared the function restricted, in its own interface, where a name in a
+path only hints.* A role in a configuration file is a statement of intent, not evidence about
+the application. The machinery is already there — `target.witnessUrl`, the screen the form lives
+on — and was passed to `authz.vertical` and not to `authz.readonly`.
+
+Now: where the screen is known, the read-only account has to be **refused** it before a write
+reaching the endpoint is an escalation, and the finding quotes both halves. Where the screen is
+served to the account, the check stands down and says which screen and with what status — and
+adds that if that screen should not be offered to a read-only account, the finding is the screen
+rather than the endpoint. Where no screen is known the check still reports, because the
+configured role is some evidence, and says in the finding that the restriction rests on the
+configuration rather than on anything the application says; `cweConfidence` is `likely`, not
+`confirmed`.
+
+The genuine read-only violation on this application is NB_D19, a freeze control at `/admin`
+that the auditor is **not** shown. It was missed, for defect 120's reason rather than this one.
+
+Three tests, three mutations, all caught. Engine tests 521 → **524**. 521 passed before the
+change and 521 after, which is how it was established that nothing held the old behaviour.
