@@ -240,12 +240,26 @@ export async function checkAccountLockout(scanner, { baseUrl, path = '/api/sessi
              detail: `throttled at attempt ${observed.indexOf(throttled) + 1} with ${throttled.status}` };
   }
 
+  // The address the attempts actually went to, not the target this check was invoked for.
+  //
+  // `submitSignIn` asks the engine, which sends to the application's own sign-in form however
+  // it is spelled, and never to `path`. So this reported one fact once per target in the auth
+  // family, each row labelled with that target's address. On a retail banking target it
+  // produced two rows for one fact, and the second was addressed at `/password-reset` while
+  // quoting the 401s the probes got from `/sign-in` — an address that answers 202 to every
+  // submission and never 401. A reader following that row finds nothing wrong there.
+  //
+  // Taking the address from the exchange fixes both halves at once: the row is addressed where
+  // the evidence came from, and the two rows become one fact at one address, which the
+  // fingerprint then collapses.
+  const attempted = observed.find(r => typeof r?.url === 'string')?.url ?? path;
+
   return {
     skipped: false,
     findings: [{
       category: 'NoAccountLockout',
       title: `${attempts} consecutive failed sign-ins were never throttled`,
-      endpoint: path, httpMethod: 'POST', observedAsRole: 'unauthenticated',
+      endpoint: attempted, httpMethod: 'POST', observedAsRole: 'unauthenticated',
       description: `${attempts} failed sign-ins for the same account were each answered `
         + `${[...new Set(observed.map(r => r.status))].join('/')}, with no lockout, delay or 429. `
         + `Exactly ${attempts} attempts were made and no more: this establishes that no threshold `

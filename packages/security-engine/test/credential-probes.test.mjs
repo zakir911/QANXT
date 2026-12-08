@@ -196,3 +196,45 @@ test('with no password to hand it falls back to the empty-submission control', a
   assert.equal(result.findings.length, 0);
   assert.ok(result.inconclusive);
 });
+
+/**
+ * Where the finding is addressed, which is where the requests went.
+ *
+ * `submitSignIn` asks the engine, which sends to the application's own sign-in form however it
+ * is spelled, and never to the `path` this check was invoked for. The finding used `path`
+ * anyway. So one fact was reported once per target in the auth family, each row labelled with
+ * that target's address.
+ *
+ * Measured on a retail banking target: two rows for one fact, the second addressed at
+ * `/password-reset` while quoting the 401s the probes got from `/sign-in`. Verified by hand
+ * that `/password-reset` answers **202** to every submission and never 401 — so a reader
+ * following that row finds nothing wrong at that address, and the row says the application is
+ * failing to throttle an endpoint it never touched.
+ */
+test('the finding is addressed where the attempts were sent, not at the target it was invoked for', async () => {
+  const scanner = scannerThatAnswers((username) => ({
+    status: username === '' ? 400 : 401,
+    // The engine records the address it actually used on every exchange.
+    url: 'http://bank.test/sign-in'
+  }));
+
+  const result = await checkAccountLockout(scanner, {
+    baseUrl: 'http://bank.test',
+    // The surface offered this check the reset form, because it carries a username field.
+    path: '/password-reset',
+    knownUser: 'a.okafor'
+  });
+
+  assert.equal(result.findings.length, 1);
+  assert.equal(result.findings[0].endpoint, 'http://bank.test/sign-in');
+});
+
+test('and falls back to the target where no exchange recorded an address', async () => {
+  const scanner = scannerThatAnswers((username) => ({ status: username === '' ? 400 : 401 }));
+
+  const result = await checkAccountLockout(scanner, {
+    baseUrl: 'http://bank.test', path: '/auth/sign-in', knownUser: 'a.okafor'
+  });
+
+  assert.equal(result.findings[0].endpoint, '/auth/sign-in');
+});

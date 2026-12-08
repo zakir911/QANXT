@@ -5216,3 +5216,44 @@ held for the wrong reason. Marking the page check unconditional left it green. I
 same address as the test above it and first asserts that the branch really was entered, by
 requiring the error-disclosure check that shares it. That is the third time in this file a test
 has named a behaviour and failed to exercise it; the mutation is what catches it every time.
+
+## 125. One lockout fact became two rows, and the second named an address it never touched
+
+Found on the banking target, by reading the scan's own findings for false positives.
+
+Two `auth.lockout` rows, one fact:
+
+```
+auth.lockout  POST /sign-in         CWE-307  6 consecutive failed sign-ins were never throttled
+auth.lockout  POST /password-reset  CWE-307  6 consecutive failed sign-ins were never throttled
+```
+
+The second row's description quotes the evidence from the first:
+
+> 6 failed sign-ins for the same account were each answered **401**, with no lockout, delay or 429.
+
+Verified by hand against the running application:
+
+```
+POST /sign-in        with a wrong password  ->  401 401 401
+POST /password-reset with a wrong password  ->  202 202 202
+```
+
+`/password-reset` answers 202 to every submission and never 401, because not revealing whether
+an account exists is what a reset form is supposed to do. A reader following that row finds
+nothing wrong at that address, and the row states that the application fails to throttle an
+endpoint the check never sent a request to.
+
+**Cause.** `submitSignIn` asks the engine, which sends to the application's own sign-in form
+however it is spelled — that is defect 109's fix, and it is right. The finding then used
+`endpoint: path`, the surface target this check happened to be invoked for. The reset form
+carries a username field, so the surface offers it to the auth family, and the check dutifully
+ran the application's real sign-in six times and filed the answer under the reset form's address.
+
+**Fix.** The finding is addressed where the requests went, taken from the exchange, with the
+target as a fallback for a scanner that records no address. That corrects both halves at once:
+the row is addressed where its evidence came from, and the two rows become one fact at one
+address, which the fingerprint collapses.
+
+Two tests, two mutations, both caught. 528 engine tests passed before the change and 528 after,
+which is how it was established that nothing held the old behaviour. Engine 528 → **530**.
