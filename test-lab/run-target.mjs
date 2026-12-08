@@ -580,9 +580,42 @@ async function runOne(key) {
       } : null
     };
   });
+  // One piece of evidence establishes one defect.
+  //
+  // Nothing stopped a single finding being the sole support for two, and on the banking target
+  // it was: a rule failing on /accounts/{id}/interest — "Credit interest accrues on a 360-day
+  // year, as the product terms state, not on 365" — was credited to NB_D01, which is that
+  // defect, and to NB_D02, which is interest accruing on the pending balance rather than the
+  // cleared one. The day basis says nothing about which balance was used. Same route, and
+  // NB_D02's keyword list contains "interest", so route and wording both matched.
+  //
+  // Where two defects rest on one finding the measurement cannot say which it is about, so
+  // **neither is counted** and both are reported as contested, naming the other. That is the
+  // conservative direction, and this file's own rule is that counting a non-detection as a
+  // detection is the worst direction to be wrong in: nothing downstream questions a success.
+  // A reader seeing two defects claim one finding can judge it; a reader seeing two detections
+  // cannot.
+  const evidenceKey = (v) => v.evidence
+    ? `${v.evidence.kind}|${v.evidence.route ?? ''}|${v.evidence.message}` : null;
+  const claimants = new Map();
+  for (const v of verdicts) {
+    if (!v.detected) continue;
+    const key = evidenceKey(v);
+    if (key === null) continue;
+    claimants.set(key, [...(claimants.get(key) ?? []), v.id]);
+  }
+  for (const v of verdicts) {
+    if (!v.detected) continue;
+    const others = (claimants.get(evidenceKey(v)) ?? []).filter(id => id !== v.id);
+    if (others.length === 0) continue;
+    v.detected = false;
+    v.contestedWith = others;
+  }
+
   result.detection = {
     planted: verdicts.length,
     detected: verdicts.filter(v => v.detected).length,
+    contested: verdicts.filter(v => v.contestedWith).length,
     surfacedAsGap: verdicts.filter(v => !v.detected && v.surfacedAsGap).length,
     weakOnly: verdicts.filter(v => v.weakOnly).length,
     verdicts
@@ -590,10 +623,13 @@ async function runOne(key) {
 
   line();
   for (const v of verdicts) {
-    const mark = v.detected ? 'FOUND  ' : v.surfacedAsGap ? 'gap    ' : v.weakOnly ? 'weak?  ' : 'missed ';
+    const mark = v.detected ? 'FOUND  ' : v.contestedWith ? 'shared?' : v.surfacedAsGap ? 'gap    ' : v.weakOnly ? 'weak?  ' : 'missed ';
     line(`  ${mark} ${v.id}  ${v.class.padEnd(14)} ${v.statement}`);
     if (v.detected && v.evidence) {
       line(`           via ${v.evidence.kind} (${v.evidence.strength}): ${v.evidence.message || '(no message)'}`);
+    } else if (v.contestedWith) {
+      line(`           one finding, also claimed by ${v.contestedWith.join(' and ')}, so neither `
+        + `is counted: ${v.evidence?.message || '(no message)'}`);
     } else if (v.surfacedAsGap) {
       line(`           surfaced as a gap, not tested: ${v.gap}`);
     } else if (v.evidence) {
@@ -603,6 +639,8 @@ async function runOne(key) {
   line(`\n  ${result.detection.detected}/${verdicts.length} planted defect(s) detected on evidence`
     + (result.detection.surfacedAsGap
       ? `, ${result.detection.surfacedAsGap} surfaced as a gap rather than tested` : '')
+    + (result.detection.contested
+      ? `, ${result.detection.contested} resting on evidence another defect also claims` : '')
     + (result.detection.weakOnly
       ? `, ${result.detection.weakOnly} matched partially and are not counted` : ''));
 

@@ -5304,3 +5304,41 @@ Control-plane tests 2185 → **2194**.
 **What this does not do.** It covers the page shapes only. Forms, endpoints and state-changing
 links carry the rest of the catalogue and are not frozen here, which is the obvious next step and
 is named rather than done.
+
+## 127. One finding was the sole support for two defects, and nothing said so
+
+A defect in the measurement, which this file numbers alongside the product's own because a
+measurement wrong four times in eleven cannot be read without investigation — defects 99, 101,
+102, 104, 105, 113 and 114 are the precedent.
+
+Run 7 against the banking target printed **12 of 34** and **two of its twelve were wrong**.
+
+**NB_D02 and NB_D01 shared one finding, verbatim.** The rule failing on
+`/accounts/{id}/interest` reads *"Credit interest accrues on a 360-day year, as the product terms
+state, not on 365"*. That is NB_D01. NB_D02 is interest accruing on the **pending** balance
+rather than the cleared one, and the day basis says nothing about which balance was used. Same
+route, and NB_D02's keyword list contained `interest`, so route and wording both matched.
+
+**NB_D34 was credited to a CSRF finding.** Its keyword list contained `state`, which matches
+*"A state-changing request succeeds with no anti-CSRF token"* — boilerplate in every CSRF finding
+— and one of those sits at `/admin/freeze`, which is one of NB_D34's own routes. So "a frozen
+account still accepts outgoing payments" was marked found on the strength of a missing token.
+
+**Two fixes, and the structural one is the fix.**
+
+One piece of evidence establishes one defect. Where two rest on the same finding the measurement
+cannot say which it is about, so **neither is counted** and both are reported as `shared?`, naming
+the other and quoting the finding. That is the conservative direction, and this driver's own
+comment states why: counting a non-detection as a detection is the worst direction to be wrong
+in, because nothing downstream questions a success. A reader seeing two defects claim one finding
+can judge it; a reader seeing two detections cannot.
+
+The keyword lists are mine and were also wrong, and correcting them **lowers** the score, which is
+the direction that matters. `interest`, `balance` and `accrual` all appear in a different defect's
+finding on the same screen. `state` and `status` match almost any finding's prose — one an HTTP
+status, the other CSRF vocabulary. Both corrections are recorded in `target.json` with what
+established them.
+
+**The rule that earns, for the third time in this file:** check each credit against the finding
+behind it before quoting a detection count. It has now caught inflation in three separate
+measurements (104, 105, and this one).

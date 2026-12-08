@@ -106,17 +106,16 @@
       "severity": "critical",
       "statement": "Interest accrues on the pending balance rather than the cleared balance, so an uncleared deposit earns interest.",
       "keywords": [
-        "interest",
         "pending",
         "cleared",
-        "balance",
-        "accrual"
+        "uncleared"
       ],
       "routes": [
         "/accounts/{id}/interest",
         "/api/accounts/{id}/interest"
       ],
-      "needsStatedRule": true
+      "needsStatedRule": true,
+      "groundTruthCorrection": "Keywords tightened after the first runs, which LOWERS this defect's chance of being credited. 'interest', 'balance' and 'accrual' all appear in the finding for NB_D01 - a different defect on the same screen, about the day basis rather than which balance was used - so route and wording both matched and one finding was credited to two defects. The words left are the ones that distinguish this defect from that one. The scorer now also refuses to count two defects resting on one finding, which is the structural half of the same fault."
     },
     {
       "id": "NB_D03",
@@ -778,14 +777,13 @@
         "frozen",
         "freeze",
         "blocked",
-        "state",
-        "transition",
-        "status"
+        "transition"
       ],
       "routes": [
         "/payments/transfer",
         "/admin/freeze"
-      ]
+      ],
+      "groundTruthCorrection": "Keywords tightened after the first runs, which LOWERS this defect's chance of being credited. 'state' matches 'A state-changing request succeeds with no anti-CSRF token' - boilerplate in every CSRF finding - and one of those sits at /admin/freeze, which is one of this defect's own routes. So a CSRF finding was credited as 'a frozen account still accepts outgoing payments'. 'status' went with it: it matches an HTTP status in almost any finding's prose."
     }
   ]
 }
