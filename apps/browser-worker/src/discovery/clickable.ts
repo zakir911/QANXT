@@ -30,6 +30,8 @@ export interface ClickCandidate {
   href: string;
   /** True when the element is inside a <form>. */
   inForm: boolean;
+  /** The enclosing form's method, 'get' or 'post'; '' when there is no form. */
+  formMethod: string;
   /** True when the element is inside a <nav> or role="navigation". */
   inNav: boolean;
   disabled: boolean;
@@ -257,11 +259,31 @@ export function decide(
   const name = normalise(candidate.accessibleName);
   const navigationShaped = candidate.inNav || NAVIGATION_ROLES.has(role);
 
-  // A submit button submits. There is no reading of that which is safe to guess at.
+  // A submit button submits. There is no reading of that which is safe to guess at — unless
+  // the form's own method says it is safe, which for a GET form it does.
+  //
+  // HTTP defines GET as safe, and a wizard spread across addresses advances by GET for that
+  // reason: `<form method="get">` with a hidden `step`, a Continue button, and the next step
+  // served at `?step=2`. Nothing else reaches those later steps. The Back links that would
+  // lead to them only exist *on* them, so without pressing Continue the second and third
+  // steps of a payment flow are unreachable and the application looks like one screen.
+  //
+  // Measured on a retail banking target: step one at /payments/transfer was mapped, steps two
+  // and three were not, and seventeen of its thirty-four planted defects live behind them.
+  //
+  // Still refused where the label says otherwise, and that is not belt and braces: a legacy
+  // target in this same lab changes state on a GET, and `linkLooksMutating` is what keeps
+  // discovery from approving its permits while mapping them. A button reading "Pay",
+  // "Approve" or "Delete" is not navigation whatever method its form declares, because the
+  // application's own words outrank the verb.
   if (candidate.type === 'submit' || candidate.type === 'reset') {
-    return allowStateChanging
-      ? { click: true, reason: 'state-changing clicks are permitted for this application' }
-      : { click: false, reason: `it is a form ${candidate.type} control` };
+    if (allowStateChanging) {
+      return { click: true, reason: 'state-changing clicks are permitted for this application' };
+    }
+    if (candidate.type === 'submit' && candidate.formMethod === 'get' && !looksMutating(name)) {
+      return { click: true, reason: 'it submits a GET form, which is navigation rather than a change' };
+    }
+    return { click: false, reason: `it is a form ${candidate.type} control` };
   }
 
   // Inside a form, a control with no name is as likely to be the submit as anything else.

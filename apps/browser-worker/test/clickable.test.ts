@@ -9,7 +9,8 @@ import { decide, linkLooksMutating, looksMutating, type ClickCandidate } from '.
  */
 const candidate = (overrides: Partial<ClickCandidate> = {}): ClickCandidate => ({
   index: 0, tagName: 'button', role: 'button', accessibleName: 'Users', type: '',
-  href: '', inForm: false, inNav: false, disabled: false, selector: 'button', ...overrides
+  href: '', inForm: false, formMethod: '', inNav: false, disabled: false,
+  selector: 'button', ...overrides
 });
 
 describe('what the crawler refuses to click', () => {
@@ -357,5 +358,61 @@ describe('linkLooksMutating', () => {
   it('copes with a relative or malformed URL rather than throwing', () => {
     expect(mutating('', '/permits/approve')).toBe(true);
     expect(mutating('', 'not a url at all')).toBe(false);
+  });
+});
+
+
+/**
+ * A wizard spread across addresses, which nothing could reach.
+ *
+ * `<form method="get">` with a hidden `step`, a Continue button, the next step served at
+ * `?step=2`. HTTP defines GET as safe and that is *why* applications advance a wizard with
+ * one. Pressing Continue is the only way in: the Back links that lead to the later steps
+ * exist only on those steps, so without it the second and third steps of a payment flow are
+ * unreachable and a three-screen flow looks like one screen.
+ *
+ * Measured on a retail banking target: step one at /payments/transfer was mapped, steps two
+ * and three were not, and seventeen of its thirty-four planted defects live behind them.
+ *
+ * The refusals below are the reason this is narrow rather than a general "press the submit".
+ */
+describe('a submit button in a GET form', () => {
+  const continueButton = (overrides: Partial<ClickCandidate> = {}) => candidate({
+    accessibleName: 'Continue', type: 'submit', inForm: true, formMethod: 'get', ...overrides
+  });
+
+  it('is pressed, because a GET form is navigation', () => {
+    const decision = decide(continueButton(), 'navigation', false);
+
+    expect(decision.click).toBe(true);
+    expect(decision.reason).toContain('GET form');
+  });
+
+  it('is still refused when the form posts', () => {
+    expect(decide(continueButton({ formMethod: 'post' }), 'navigation', false).click).toBe(false);
+  });
+
+  it('is refused when its own label says it changes something', () => {
+    // A legacy target in this same lab changes state on a GET, and the words on the control
+    // are what stops discovery approving its permits while mapping them. The application's
+    // own language outranks the verb.
+    for (const label of ['Pay now', 'Approve request', 'Delete', 'Transfer funds', 'Confirm']) {
+      expect(decide(continueButton({ accessibleName: label }), 'navigation', false).click)
+        .toBe(false);
+    }
+  });
+
+  it('is refused when it is a reset rather than a submit', () => {
+    expect(decide(continueButton({ type: 'reset' }), 'navigation', false).click).toBe(false);
+  });
+
+  it('is refused when the form method is not stated at all', () => {
+    // '' means the control is not in a form as far as the extractor could tell. Treating an
+    // unknown method as GET would press every submit on the page.
+    expect(decide(continueButton({ formMethod: '' }), 'navigation', false).click).toBe(false);
+  });
+
+  it('is still refused while the crawl is following links only', () => {
+    expect(decide(continueButton(), 'links-only' as never, false).click).toBe(false);
   });
 });

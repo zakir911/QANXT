@@ -5422,3 +5422,108 @@ three tests, not deleted, and the two cases that were right about `12 of 30` and
 untouched.
 
 Engine tests 530 → **534**.
+
+## 129. Discovery could not reach the second step of a wizard, and it needed two things
+
+Defect 70 set the position: reaching a wizard spread across addresses is a journey rather than
+a form, so the engine names a gap instead of designing step tests. Defect 122 made that gap fire
+for a wizard carrying its step in a hidden field. Both were about *saying so*. This is about
+reaching it.
+
+Seventeen of the banking target's thirty-four planted defects live behind a three-step payment
+wizard. Discovery mapped step one and neither of the others, so the whole flow looked like one
+screen and the form engine designed 27 tests against its first page.
+
+**Why nothing could get in.** The steps are separate addresses — `?step=2`, `?step=3` — and
+`visitKey` keeps the query, so discovery *could* have held them apart. The only way to reach
+them is to submit step one's form. The Back links that point at the earlier steps exist only
+**on** the later ones, so without submitting, there is no way in at all.
+
+### One: a submit inside a GET form is navigation
+
+`decide` refused every submit, under a comment that is right about POST and not about GET: *"A
+submit button submits. There is no reading of that which is safe to guess at."* HTTP defines GET
+as safe, and a server-rendered wizard advances by GET for exactly that reason.
+
+Still refused where the application's own words say otherwise, and that is not belt and braces:
+`permits-legacy` in this same lab changes state on a GET, and the label check is what stops
+discovery approving its permits while mapping them. A button reading "Pay", "Approve" or
+"Confirm payment" is not navigation whatever method its form declares.
+
+### Two: pressing it did nothing, and said nothing
+
+This is the half that would have shipped as a fix that fixed nothing. Measured in a real
+browser, against the banking target's own step one:
+
+```
+selectRequired: true,  selectValue: "",  firstOption: <option value="">Choose a payee</option>
+formValid: false
+click Continue  ->  url unchanged
+```
+
+A required select with a placeholder selected. Chromium refuses the submission, so the click
+produced **no navigation, no error, and nothing to record** — `found 0, skipped 0`, and the
+crawl's own note does not print for that combination. A wizard's first step is always this
+shape.
+
+So the form's required and empty controls are filled first, and only then is the submit pressed.
+Minimal in three ways, each of them a mutation that is caught: only controls that are
+**required and empty**, so a form the application prefilled is submitted as the application
+left it; the **first real option** of a select rather than its placeholder; and `password`,
+`file` and `hidden` are never touched, because a hidden field is the application's own state —
+the wizard's step number lives in one.
+
+**It says what it typed.** A crawl that typed into an application has to say so, and the run
+records which fields on which form and why.
+
+### What it does on the banking target
+
+```
+Filled 1 required field on the GET form at /payments/transfer (payeeId) so that "Continue"
+  could submit  ->  Found /payments/transfer?step=2
+Filled 1 required field (amount)                              ->  Found /payments/transfer?step=3
+Filled 1 required field at /payments/international (amount)   ->  Found the FX quote screen
+Pressed "Search"                                              ->  Found /transactions?q=
+```
+
+Pages 30 → **34**, forms 9 → **13**, and `/payments/transfer` appears three times in the form
+list: one per step. **"Confirm payment" was not pressed** — POST, and a label that reads as a
+change, refused twice over.
+
+Seven tests against a real browser, five mutations, all caught. `checkValidity()` reasoned about
+in Node is not evidence about Chromium, so every one of these runs in one. Worker tests 920 →
+**933**.
+
+**Not done.** Discovery now *reaches* the later steps and the form engine sees them as three
+forms, so each gets its own suite and the step gap fires on each. Designing one test that walks
+step one into step two and asserts at the end is still the journey recorder's job, and defect
+70's position on that has not changed.
+
+## 130. A run was lost to a flaky session check, and it read as a product collapse
+
+Found while measuring defect 129, by a control run.
+
+One run of the banking target mapped **3 pages** where every other run maps 30, and reported:
+
+> This application signs out on a page load (its session lives in the page), so discovery moves
+> through it from inside.
+> Discovery failed: page.evaluate: Execution context was destroyed, most likely because of a
+> navigation.
+
+The application does no such thing. Verified by hand, the same server, minutes later: sign in,
+`GET /` → 200, `GET /accounts` → 200. The session survives a page load perfectly well.
+
+`survivesLoad` decides this once, right after signing in, and when it answers wrongly the crawl
+switches to the in-page strategy, which is wrong for this application, and then dies. The whole
+run is lost and the report reads as an application with three pages.
+
+**I nearly attributed this to my own change**, because it appeared on the run that introduced
+one. A control run with the change reverted mapped 30 pages; re-applying it mapped 31, then 34.
+So the flake is pre-existing and independent, and the only reason it is written down here is
+that the control run was taken before drawing a conclusion.
+
+**Not fixed.** The cause is one probe deciding an either-or that reshapes the whole crawl, with
+no second attempt and no corroboration. The obvious fix is to ask twice and prefer the document
+strategy on disagreement — the document strategy is the one that works on ordinary applications,
+so being wrong that way costs a slower crawl rather than a lost one. Named and costed here
+rather than guessed at: one run in roughly ten, and a report that looks like a product failure.

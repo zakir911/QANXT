@@ -523,6 +523,10 @@ export function collectClickCandidates(maxCandidates: number): RawClickCandidate
       type: element.getAttribute('type') ?? '',
       href: element.getAttribute('href') ?? '',
       inForm: element.closest('form') !== null,
+      // The form's method, normalised by the DOM to 'get' or 'post'. A submit inside a GET
+      // form is navigation: HTTP defines GET as safe, and that is exactly how a wizard
+      // spread across addresses advances from one step to the next.
+      formMethod: (element.closest('form') as HTMLFormElement | null)?.method?.toLowerCase() ?? '',
       inNav: element.closest('nav, [role="navigation"], [role="menubar"], [role="menu"]') !== null,
       disabled: element.hasAttribute('disabled')
         || element.getAttribute('aria-disabled') === 'true',
@@ -542,7 +546,81 @@ export interface RawClickCandidate {
   type: string;
   href: string;
   inForm: boolean;
+  /** 'get', 'post', or '' when the control is not in a form. */
+  formMethod: string;
   inNav: boolean;
   disabled: boolean;
   selector: string;
+}
+
+/**
+ * Satisfies a GET form's required controls so that pressing its submit actually submits.
+ *
+ * Pressing the button is necessary and not sufficient. A wizard's first step is a form with
+ * required controls and nothing chosen, so the browser refuses the submission and the click
+ * does nothing at all — no navigation, no error, no evidence that anything was attempted.
+ *
+ * Measured on a retail banking target's payment wizard, in a real browser:
+ *
+ *   selectRequired: true,  selectValue: "",  firstOption: <option value="">Choose a payee</option>
+ *   formValid: false
+ *   click Continue -> url unchanged
+ *
+ * So discovery reached the search form, whose single field is optional and which therefore
+ * submits, and reached no step of the wizard. Seventeen of that target's thirty-four planted
+ * defects live behind those steps.
+ *
+ * **Only a GET form, and that is the whole safety argument.** HTTP defines GET as safe, the
+ * caller has already refused a submit whose label reads as mutating, and filling a search box
+ * or a step selector changes nothing on the server. A POST form is never filled here.
+ *
+ * Deliberately minimal, in three ways. Only controls that are **required and empty** are
+ * touched, so a form the application has already prefilled is submitted as the application
+ * left it. The value chosen is the **first real option** for a select and a plainly synthetic
+ * value for a text field — this is "a person choosing the first thing in the list to see what
+ * the next screen looks like", not test data. And `password`, `file` and `hidden` controls are
+ * never touched: a hidden field is the application's own state, and the other two have no
+ * benign value.
+ *
+ * Returns the names it filled, for the run's own record. A crawl that typed into an
+ * application has to say so.
+ */
+export function fillRequiredControlsOfGetForm(selector: string): string[] {
+  const control = document.querySelector(selector);
+  const form = control?.closest('form');
+  if (!form || (form as HTMLFormElement).method?.toLowerCase() !== 'get') return [];
+
+  const filled: string[] = [];
+  const SYNTHETIC = 'qanxt';
+
+  for (const field of Array.from(form.elements)) {
+    const element = field as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+    if (!element.required || element.disabled) continue;
+    const kind = (element.getAttribute('type') ?? element.tagName).toLowerCase();
+    if (kind === 'password' || kind === 'file' || kind === 'hidden') continue;
+    if (element.value !== '') continue;
+
+    if (element.tagName === 'SELECT') {
+      const select = element as HTMLSelectElement;
+      const real = Array.from(select.options).find(option => option.value !== '');
+      if (!real) continue;
+      select.value = real.value;
+    } else if (kind === 'number' || kind === 'range') {
+      element.value = '1';
+    } else if (kind === 'date') {
+      element.value = '2026-01-01';
+    } else if (kind === 'email') {
+      element.value = `${SYNTHETIC}@example.invalid`;
+    } else if (kind === 'checkbox' || kind === 'radio') {
+      (element as HTMLInputElement).checked = true;
+    } else {
+      element.value = SYNTHETIC;
+    }
+
+    filled.push(element.getAttribute('name') ?? element.getAttribute('id') ?? kind);
+    element.dispatchEvent(new Event('input', { bubbles: true }));
+    element.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+
+  return filled;
 }

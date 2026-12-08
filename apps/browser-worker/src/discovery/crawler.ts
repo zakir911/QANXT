@@ -17,6 +17,7 @@ import { ADDRESS_NO_APPLICATION_SERVES, classifyPage, inferRequiresAuthenticatio
   PAGES_MAPPED_PER_IDENTITY, IDENTITIES_MAPPED, IDENTITIES_SIGNED_IN,
   navigationShapesNotYetMapped } from './classify.js';
 import { decide, linkLooksMutating, looksMutating } from './clickable.js';
+import { fillRequiredControlsOfGetForm } from './page-extractor.js';
 import type { RawClickCandidate } from './page-extractor.js';
 
 /** Controls examined per page. Enough for a full sidebar, bounded so one dense page
@@ -1494,6 +1495,21 @@ export class Crawler {
       try {
         const locator = page.locator(candidate.selector).first();
         if (await locator.count() === 0) continue;
+
+        // A GET form with required controls refuses to submit until they hold something, so
+        // the click does nothing at all: no navigation, no error, nothing to record. The
+        // wizard step this exists to reach is exactly that shape.
+        if (decision.reason.includes('GET form')) {
+          const filled = await page.evaluate(fillRequiredControlsOfGetForm, candidate.selector)
+            .catch(() => [] as string[]);
+          if (filled.length > 0) {
+            this.note(`Filled ${plural(filled.length, 'required field')} on the GET form at `
+              + `${discovered.route || '/'} (${filled.join(', ')}) so that "`
+              + `${candidate.accessibleName || candidate.tagName}" could submit. A GET submits `
+              + 'nothing the application stores, and this is recorded because a crawl that '
+              + 'typed into an application has to say so.');
+          }
+        }
 
         this.actionsUsed++;
         await locator.click({ timeout: 5000, noWaitAfter: true });
