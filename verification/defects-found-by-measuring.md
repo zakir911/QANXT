@@ -5257,3 +5257,50 @@ address, which the fingerprint collapses.
 
 Two tests, two mutations, both caught. 528 engine tests passed before the change and 528 after,
 which is how it was established that nothing held the old behaviour. Engine 528 → **530**.
+
+## 126. Nothing made "this check is pointed at no surface" visible, four times running
+
+Not a defect in the product's behaviour. A defect in how the product is held, and the reason the
+same fault has now been found four times on four different applications.
+
+Defects 54, 98, 106 and 124 are one shape:
+
+| | |
+| --- | --- |
+| 54 | the error-disclosure check required `{id}`, which only an endpoint carries, so no page was ever asked. A registry answered a malformed student id with a stack trace: the page was mapped, the check existed, and the two never met |
+| 98 | the rule that an invented address is not a page was written one function away and applied to endpoints only |
+| 106 | two checks that existed and were only ever asked of the JSON surface |
+| 124 | object-level authorization — OWASP API1, the first item on that list — asked only of observed API calls, so an application serving its records as HTML got none of it |
+
+Every one reads as a working run. Nothing goes red, the report is full of findings, and the
+missing question is missing silently. Each was found by pointing the product at an application
+shaped differently from the last one, which is an expensive way to find out and does not scale:
+the next shape finds the next one.
+
+The selection itself is the problem. It lives in two long branches of prose in
+`SecurityAttackSurface` — one for pages, one for endpoints — each individually well argued, and
+nobody reads both at once. 124's own comment is lifted almost verbatim from 54's, nine lines
+above where it was needed.
+
+**What is added is a table, not a judgement.** `WhichSurfacesEachCheckReachesTests` freezes which
+checks each shape of surface is offered today: an authenticated page naming one record, a public
+page naming one record, an authenticated page naming none. It cannot know whether a question
+*ought* to apply to a shape — that is judgement, and a test cannot hold it. What it can do is
+make the answer impossible to change by accident. Adding a check, or editing either branch,
+fails here, and the diff names exactly which shape gained or lost which question.
+
+The second half is the one that would have caught 54, 106 and 124 when they were written:
+**every check in the catalogue is either reachable from a page or named as one that is not, with
+a reason.** A check nothing can reach is dead code that reads as coverage. The list of exclusions
+is short enough that adding to it is a conversation rather than a commit.
+
+Four tests, two mutations, both caught. Reverting 124 — pages no longer offered to BOLA — fails
+**two** of the four: the table, and the reachability assertion, because `authz.bola` becomes
+unreachable and is not in the reasons list. Dropping a check from the reasons list fails the
+reachability assertion on its own.
+
+Control-plane tests 2185 → **2194**.
+
+**What this does not do.** It covers the page shapes only. Forms, endpoints and state-changing
+links carry the rest of the catalogue and are not frozen here, which is the obvious next step and
+is named rather than done.
