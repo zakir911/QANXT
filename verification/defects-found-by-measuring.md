@@ -5355,3 +5355,70 @@ Stated as a gap rather than claimed: the scoring logic in `run-target.mjs` is a 
 exports, so there is nothing to point a test at. Making the verdict assembly importable and
 asserting the shared-evidence rule against a fixture is the honest next step, and the fixture is
 already written down above — NB_D01's finding, claimed by NB_D01 and NB_D02.
+
+## 128. The injection family probed anonymously, so a search behind a sign-in was never reached
+
+NB_D28 on the banking target: the transaction search concatenates its filter straight into the
+query. Observable by hand in one request, signed in:
+
+```
+GET /transactions?q=coffee  ->  200,  1 <tr>   (the header alone)
+GET /transactions?q='       ->  200, 11 <tr>   every customer's rows, not just the caller's
+```
+
+`injection.sql` **ran**, returned no finding, and recorded **no reason** — the one outcome worse
+than a false positive, because a reader takes it for a clean result and nothing downstream asks.
+
+**Three faults, and the first one is the whole cause of the miss.**
+
+**One. The probes were sent as nobody.** All three declared `as: 'unauthenticated'` and carried
+no credentials, so the live answers were:
+
+```
+GET /transactions?q=... anonymous  ->  302, 0 bytes.  Three times, identically.
+```
+
+Three identical redirects, nothing to compare. Established by A/B against the running
+application: signed in, and with the row-counting fault still in place, the check finds the
+defect on one indicator. So this fault alone accounts for it.
+
+The same anonymity was in `checkCommandInjection` and `checkTemplateInjection`.
+`checkReflectedXss` beside them already carried an identity, and `checkErrorDisclosure` states
+the rule in its own comment: with a session where one is available and without one where it is
+not. **Most business software puts its search behind a login, so on most applications this whole
+family was asking an empty question.** `checkNoSqlInjection` is deliberately left anonymous and
+now says so: its probe asks whether an operator object gets past the sign-in, and being signed
+in already would answer nothing.
+
+**Two. Rows were counted from JSON only.** `responseBody` is the parsed object *or the text*, so
+on every server-rendered application `countRows` returned null, `widened` could never be true,
+and the behavioural half of the check did not exist. Rows are now counted from a table or a
+list, **compared rather than read**: the page's own chrome contributes the same number to both
+answers, so the difference is the result set changing. Measured effect on this target: the
+finding goes from one indicator to two.
+
+**Three. It returned a pass when it could not count at all**, with a detail that printed
+`tautology returned ? rows against a baseline of ?`. Half the check silently absent, published
+as the application being sound. Now inconclusive, naming what could not be counted and that
+rows are read from a JSON array, a table or a list. A page that renders results some other way
+is named rather than passed.
+
+**Live proof, both ways, against the running application:**
+
+```
+SIGNED IN   200 / 200 / 200   FINDING: 'q' is concatenated into a SQL query
+                              two probes: a database error matching /syntax error/i,
+                              and the result set widening from 1 to 11 rows
+                              CWE-89, confirmed
+ANONYMOUS   302 / 302 / 302   inconclusive, naming that rows could not be counted
+```
+
+Five mutations, all caught, including M4 which restores the anonymous probe and M2 which restores
+the silent pass. One existing test asserted fault three — *"a response that is not countable reads
+as clean rather than as a finding"*, whose comment read "an HTML page has no row count. Guessing
+one would invent the indicator." Half right: guessing an absolute count would invent it,
+comparing a repeated element between two answers of the same page does not. It was replaced by
+three tests, not deleted, and the two cases that were right about `12 of 30` and `n/a` are
+untouched.
+
+Engine tests 530 → **534**.

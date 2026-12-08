@@ -117,8 +117,55 @@ test('a result set that shrinks is not a finding, because that is not the shape 
   assert.equal((await checkSqlInjection(scanner, { baseUrl: at, path: '/s', parameter: 'q' })).ok, true);
 });
 
-test('a response that is not countable reads as clean rather than as a finding', async () => {
-  // An HTML page has no row count. Guessing one would invent the indicator.
+/**
+ * The rows of a rendered page are countable, and this test used to assert the opposite.
+ *
+ * Its comment said "an HTML page has no row count. Guessing one would invent the indicator."
+ * Half of that is right: guessing an *absolute* row count would invent it. Comparing the
+ * count of a repeated element between two answers of the same page does not, because the
+ * page's own chrome contributes the same number to both and cancels out.
+ *
+ * The cost of the old reading was the whole behavioural half of this check on every
+ * server-rendered application, and `responseBody` is the text when the body is not JSON, so
+ * that was all of them. Measured on a retail banking target whose transaction search
+ * concatenates its filter:
+ *
+ *   GET /transactions?q=coffee  ->  1 <tr>   (the header alone)
+ *   GET /transactions?q='       ->  11 <tr>  (every customer's rows)
+ *
+ * The defect is entirely in that difference, the check ran, and it reported nothing.
+ */
+test('a rendered table that widens is the finding, counted from its own markup', async () => {
+  const page = (rows) => '<html><body><table><tr><th>Date</th></tr>'
+    + '<tr><td>x</td></tr>'.repeat(rows)
+    + '</table></body></html>';
+  const scanner = stub({
+    baseline: { status: 200, responseText: page(0), responseBody: page(0) },
+    'unbalanced-quote': { status: 200, responseText: page(10) },
+    tautology: { status: 200, responseText: page(10), responseBody: page(10) }
+  });
+
+  const result = await checkSqlInjection(scanner, { baseUrl: at, path: '/transactions', parameter: 'q' });
+
+  assert.equal(result.findings.length, 1);
+  assert.match(result.findings[0].description, /widening from 1 to 11 rows/);
+});
+
+test('a list that widens counts too, for a page that does not use a table', async () => {
+  const page = (items) => '<html><ul>' + '<li>row</li>'.repeat(items) + '</ul></html>';
+  const scanner = stub({
+    baseline: { status: 200, responseText: page(1), responseBody: page(1) },
+    'unbalanced-quote': { status: 200, responseText: page(9) },
+    tautology: { status: 200, responseText: page(9), responseBody: page(9) }
+  });
+
+  assert.equal((await checkSqlInjection(scanner, { baseUrl: at, path: '/s', parameter: 'q' })).findings.length, 1);
+});
+
+test('a response whose rows genuinely cannot be counted is not tested, and not a pass', async () => {
+  // Neither a table nor a list: nothing here says how many results there are. The old code
+  // returned ok: true with a detail reading "? rows against a baseline of ?" — half the check
+  // silently absent, published as the application being sound.
   const scanner = stub({
     baseline: { status: 200, responseText: '<html>results</html>', responseBody: '<html>results</html>' },
     'unbalanced-quote': { status: 200, responseText: '<html>none</html>' },
@@ -127,8 +174,11 @@ test('a response that is not countable reads as clean rather than as a finding',
 
   const result = await checkSqlInjection(scanner, { baseUrl: at, path: '/s', parameter: 'q' });
 
-  assert.equal(result.ok, true);
-  assert.match(result.detail, /\? rows against a baseline of \?/);
+  assert.notEqual(result.ok, true);
+  assert.equal(result.inconclusive, true);
+  assert.equal(result.findings.length, 0);
+  assert.match(result.reason, /could not be counted/);
+  assert.match(result.reason, /not tested rather than as a pass/);
 });
 
 test('every probe it sends is declared active, and it sends exactly three', async () => {
@@ -328,4 +378,52 @@ test('a page that already says 49 reaches no verdict rather than a false one', a
 test('a refusal stops it', async () => {
   const result = await checkTemplateInjection(refuses(), { baseUrl: at, path: '/g', parameter: 'n' });
   assert.equal(result.skipped, true);
+});
+
+/**
+ * Who the probes are sent as, which decides whether they reach the parameter at all.
+ *
+ * These three checks declared `as: 'unauthenticated'` and sent no credentials. Measured against
+ * a retail banking target whose transaction search concatenates its filter straight into the
+ * query — the planted defect, and plainly observable:
+ *
+ *   GET /transactions?q=coffee  signed in  ->  200, 1 <tr>
+ *   GET /transactions?q='       signed in  ->  200, 11 <tr>   every customer's rows
+ *   GET /transactions?q=...     anonymous  ->  302 to the sign-in page, every time
+ *
+ * Three identical redirects, no difference to measure, nothing reported. Most business software
+ * puts its search behind a login, so on most applications this family was asking an empty
+ * question. `checkReflectedXss` beside it already carried an identity.
+ */
+test('the probes carry the identity they were given', async () => {
+  const scanner = stub({
+    baseline: { status: 200, responseText: 'ok', responseBody: { matched: 1 } },
+    'unbalanced-quote': { status: 200, responseText: 'ok' },
+    tautology: { status: 200, responseText: 'ok', responseBody: { matched: 1 } }
+  });
+  const actor = {
+    label: 'customer okafor', cookie: 'northwind_session=abc',
+    headers: { cookie: 'northwind_session=abc' }
+  };
+
+  await checkSqlInjection(scanner, { baseUrl: at, path: '/transactions', parameter: 'q', actor });
+
+  assert.equal(scanner.sent.length, 3);
+  assert.ok(scanner.sent.every(r => r.as === 'customer okafor'),
+    'every probe is sent as the identity, not as nobody');
+  assert.ok(scanner.sent.every(r => r.headers?.cookie === 'northwind_session=abc'),
+    'every probe carries the session');
+});
+
+test('and are anonymous when no identity was given, rather than failing', async () => {
+  const scanner = stub({
+    baseline: { status: 200, responseText: 'ok', responseBody: { matched: 1 } },
+    'unbalanced-quote': { status: 200, responseText: 'ok' },
+    tautology: { status: 200, responseText: 'ok', responseBody: { matched: 1 } }
+  });
+
+  await checkSqlInjection(scanner, { baseUrl: at, path: '/search', parameter: 'q' });
+
+  assert.ok(scanner.sent.every(r => r.as === 'unauthenticated'));
+  assert.ok(scanner.sent.every(r => r.headers?.cookie === undefined));
 });

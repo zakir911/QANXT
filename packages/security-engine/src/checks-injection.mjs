@@ -22,6 +22,7 @@
 import { SECURITY_RISK } from './scope-guard.mjs';
 import { SeverityFactors, confidenceFrom } from './severity.mjs';
 import { at } from './target-url.mjs';
+import { authHeaders } from './credentials.mjs';
 import { plural } from './plural.mjs';
 
 /**
@@ -50,12 +51,65 @@ const SHELL_ERRORS = [
 
 const matches = (text, patterns) => patterns.find(p => p.test(text ?? ''));
 
+/**
+ * How many rows an answer holds — from JSON, or from the markup of a rendered page.
+ *
+ * It read JSON only, and `responseBody` is the parsed object *or the text*, so on any
+ * server-rendered application this returned null, `widened` could never be true, and the
+ * behavioural half of this check did not exist. Only the error signature was left, and an
+ * application whose injection does not surface a database error then produced nothing at all.
+ *
+ * Measured on a retail banking target whose transaction search concatenates its filter:
+ *
+ *   GET /transactions?q=coffee  ->  1 <tr>   (the header alone)
+ *   GET /transactions?q='       ->  11 <tr>  (every customer's rows, not just the caller's)
+ *
+ * The whole defect is in that difference, the check ran, and it reported nothing.
+ *
+ * Counted rather than parsed, and **compared rather than read**: the page's own chrome
+ * contributes the same count to both answers, so the difference is the result set changing and
+ * the absolute number does not have to mean anything. `<tr>` first because that is what a
+ * result table is; `<li>` after it, for a list. A page that renders rows as divs is not
+ * counted here and says so rather than passing.
+ */
 const countRows = body => {
-  if (body === null || typeof body !== 'object') return null;
-  if (typeof body.matched === 'number') return body.matched;
-  for (const value of Object.values(body)) if (Array.isArray(value)) return value.length;
-  return null;
+  if (body === null || body === undefined) return null;
+
+  if (typeof body === 'object') {
+    if (typeof body.matched === 'number') return body.matched;
+    for (const value of Object.values(body)) if (Array.isArray(value)) return value.length;
+    return null;
+  }
+
+  if (typeof body !== 'string') return null;
+  const tableRows = (body.match(/<tr[\s>]/gi) ?? []).length;
+  if (tableRows > 0) return tableRows;
+  const listItems = (body.match(/<li[\s>]/gi) ?? []).length;
+  return listItems > 0 ? listItems : null;
 };
+
+/**
+ * Who a probe is sent as: the identity supplied, or nobody.
+ *
+ * These three checks declared `as: 'unauthenticated'` and sent no credentials, so a parameter
+ * behind a sign-in could never be reached. On a retail banking target whose transaction search
+ * concatenates its filter, all three probes were answered **302** to the sign-in page — the same
+ * answer three times, no difference to measure, and the check reported nothing about a defect
+ * that is plainly there.
+ *
+ * Most business software puts its search behind a login, so on most applications this family
+ * was asking an empty question. `checkReflectedXss` beside it already carries an identity when
+ * one is available, and `checkErrorDisclosure` is explicit about why: with a session where one
+ * is available and without one where it is not. Same rule here.
+ *
+ * Injection is not an authorization question, so a probe sent with a session is not weaker
+ * evidence: it establishes that *a user of this application* controls part of a query, which is
+ * the claim. The sign-in bypass probe in `checkNoSqlInjection` is deliberately left anonymous,
+ * because being anonymous is the whole point of it.
+ */
+const asWhoever = (actor) => actor
+  ? { headers: authHeaders(actor), as: actor.label }
+  : { as: 'unauthenticated' };
 
 /**
  * SQL injection, by two independent indicators.
@@ -64,10 +118,11 @@ const countRows = body => {
  * error for input they simply did not expect. A tautology that widens the result set is the
  * behavioural indicator, and the two together are what makes the finding High.
  */
-export async function checkSqlInjection(scanner, { baseUrl, path, parameter, benign = 'Synthetic Widget', testId = 'SECA-SQLI' }) {
+export async function checkSqlInjection(scanner, { baseUrl, path, parameter, actor, benign = 'Synthetic Widget', testId = 'SECA-SQLI' }) {
   const probe = async (value, id, note) => scanner.request({
     url: at(baseUrl, `${path}?${parameter}=${encodeURIComponent(value)}`),
-    risk: SECURITY_RISK.ACTIVE, testId: `${testId}:${id}`, as: 'unauthenticated', note
+    risk: SECURITY_RISK.ACTIVE, testId: `${testId}:${id}`,
+    ...asWhoever(actor), note
   });
 
   const baseline = await probe(benign, 'baseline', 'a benign value, to establish what a normal answer looks like');
@@ -84,10 +139,26 @@ export async function checkSqlInjection(scanner, { baseUrl, path, parameter, ben
   const tautRows = countRows(tautology.responseBody);
   const widened = baseRows !== null && tautRows !== null && tautRows > baseRows;
 
+  // Could the widening question be asked at all? A pass here used to be returned when it
+  // could not, and the detail printed it: "tautology returned ? rows against a baseline of ?".
+  // Half the check silently absent, reported as the application being sound. This project's own
+  // rule is that a pass means the expected behaviour was observed, and nothing was.
+  if (!errorSignature && (baseRows === null || tautRows === null)) {
+    return {
+      skipped: false, findings: [], inconclusive: true,
+      reason: 'Not evaluated: the unbalanced quote answered '
+        + `${quote.status} with no database error signature, and the number of rows in these `
+        + 'answers could not be counted, so whether a tautology widens the result set could not '
+        + 'be asked. Rows are counted from a JSON array, a table or a list; an application that '
+        + 'renders its results some other way is not measured here. This is reported as not '
+        + 'tested rather than as a pass.'
+    };
+  }
+
   if (!errorSignature && !widened) {
     return { skipped: false, findings: [], ok: true,
              detail: `unbalanced quote answered ${quote.status} with no database error signature; `
-               + `tautology returned ${rows(tautRows)} against a baseline of ${baseRows ?? '?'}` };
+               + `tautology returned ${rows(tautRows)} against a baseline of ${rows(baseRows)}` };
   }
 
   const indicators = [
@@ -124,6 +195,8 @@ export async function checkNoSqlInjection(scanner, { baseUrl, path, field = 'pas
   const post = async (value, id, note) => scanner.request({
     url: at(baseUrl, `${path}`), method: 'POST', risk: SECURITY_RISK.STATE_CHANGING,
     headers: { 'content-type': 'application/json' }, body: { ...companion, [field]: value },
+    // Deliberately anonymous, unlike the other three: this probe asks whether an operator
+    // object gets past the sign-in, and being signed in already would answer nothing.
     as: 'unauthenticated', testId: `${testId}:${id}`, note
   });
 
@@ -176,10 +249,10 @@ export async function checkNoSqlInjection(scanner, { baseUrl, path, field = 'pas
  * looks for is the application reporting a shell error, which means the value reached a
  * shell — the finding, without anything having been run.
  */
-export async function checkCommandInjection(scanner, { baseUrl, path, parameter, benign = 'localhost', testId = 'SECA-CMDI' }) {
+export async function checkCommandInjection(scanner, { baseUrl, path, parameter, actor, benign = 'localhost', testId = 'SECA-CMDI' }) {
   const probe = async (value, id, note) => scanner.request({
     url: at(baseUrl, `${path}?${parameter}=${encodeURIComponent(value)}`),
-    risk: SECURITY_RISK.ACTIVE, testId: `${testId}:${id}`, as: 'unauthenticated', note
+    risk: SECURITY_RISK.ACTIVE, testId: `${testId}:${id}`, ...asWhoever(actor), note
   });
 
   const baseline = await probe(benign, 'baseline', 'a valid value');
@@ -224,10 +297,10 @@ export async function checkCommandInjection(scanner, { baseUrl, path, parameter,
  * 49 for its own reasons, which would otherwise be a false positive on an application that
  * does nothing wrong.
  */
-export async function checkTemplateInjection(scanner, { baseUrl, path, parameter, testId = 'SECA-SSTI' }) {
+export async function checkTemplateInjection(scanner, { baseUrl, path, parameter, actor, testId = 'SECA-SSTI' }) {
   const probe = async (value, id, note) => scanner.request({
     url: at(baseUrl, `${path}?${parameter}=${encodeURIComponent(value)}`),
-    risk: SECURITY_RISK.ACTIVE, testId: `${testId}:${id}`, as: 'unauthenticated', note
+    risk: SECURITY_RISK.ACTIVE, testId: `${testId}:${id}`, ...asWhoever(actor), note
   });
 
   const baseline = await probe('qanxt-template-baseline', 'baseline',

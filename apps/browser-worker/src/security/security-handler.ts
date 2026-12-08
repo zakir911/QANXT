@@ -964,8 +964,14 @@ export const RUNNERS: Record<string, CheckRunner> = {
   'injection.sql': async (scanner, target, context) => {
     const parameter = target.parameters[0];
     if (!parameter) return inconclusive('No parameter was discovered on this endpoint to probe.');
+    // With a session where one is available, which is what reaches a parameter behind a
+    // sign-in. These three sent no credentials at all, so on an application whose search is
+    // behind a login every probe was answered with the same redirect and there was no
+    // difference to measure.
+    const a = owner(context);
     return injection.checkSqlInjection(scanner, {
-      baseUrl: context.baseUrl, path: target.identifier, parameter
+      baseUrl: context.baseUrl, path: target.identifier, parameter,
+      ...(a ? { actor: asActor(a) } : {})
     });
   },
   'injection.nosql': async (scanner, target, context) => injection.checkNoSqlInjection(scanner, {
@@ -974,15 +980,27 @@ export const RUNNERS: Record<string, CheckRunner> = {
   'injection.command': async (scanner, target, context) => {
     const parameter = target.parameters[0];
     if (!parameter) return inconclusive('No parameter was discovered on this endpoint to probe.');
+    // With a session where one is available, which is what reaches a parameter behind a
+    // sign-in. These three sent no credentials at all, so on an application whose search is
+    // behind a login every probe was answered with the same redirect and there was no
+    // difference to measure.
+    const a = owner(context);
     return injection.checkCommandInjection(scanner, {
-      baseUrl: context.baseUrl, path: target.identifier, parameter
+      baseUrl: context.baseUrl, path: target.identifier, parameter,
+      ...(a ? { actor: asActor(a) } : {})
     });
   },
   'injection.template': async (scanner, target, context) => {
     const parameter = target.parameters[0];
     if (!parameter) return inconclusive('No parameter was discovered on this endpoint to probe.');
+    // With a session where one is available, which is what reaches a parameter behind a
+    // sign-in. These three sent no credentials at all, so on an application whose search is
+    // behind a login every probe was answered with the same redirect and there was no
+    // difference to measure.
+    const a = owner(context);
     return injection.checkTemplateInjection(scanner, {
-      baseUrl: context.baseUrl, path: target.identifier, parameter
+      baseUrl: context.baseUrl, path: target.identifier, parameter,
+      ...(a ? { actor: asActor(a) } : {})
     });
   },
 
