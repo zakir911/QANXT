@@ -323,8 +323,9 @@ public class WizardAcrossAddressesTests
         var carries = design.Tests.Should().ContainSingle(test => test.Key.Contains("carries-answers")).Subject;
         carries.Category.Should().Be(TestCategory.MultiStep);
         carries.Steps.Last().Action.Should().Be(BrowserActionType.AssertStepCarriesAnswers);
-        carries.Steps.Last().Value.Should().Contain("amount",
-            "the values looked for are the ones the prologue actually entered");
+        carries.Steps.Last().Value.Should().Contain("QANXT-",
+            "a value found on the step has to be one this test put there, not one the "
+            + "application could already be showing");
     }
 
     [Fact]
@@ -424,8 +425,9 @@ public class WizardAcrossAddressesTests
         // And then asks about the step *after* the one it went back to, so a value lost
         // between them is what shows up.
         back.Steps.Last().Action.Should().Be(BrowserActionType.AssertStepCarriesAnswers);
-        back.Steps.Last().Value.Should().Contain("amount",
-            "step two's amount is the value the banking wizard drops");
+        back.Steps.Last().Value.Should().Contain("QANXT-",
+            "step two's amount is the value the banking wizard drops, and it is asked about "
+            + "by a marker so that finding it proves this test put it there");
     }
 
     [Fact]
@@ -434,13 +436,64 @@ public class WizardAcrossAddressesTests
         // The test needs an earlier step that has a step after it, so that the assertion is
         // about a later screen rather than the one just re-filled. A chain of one offers no
         // such pair, and inventing a question there would be a test of nothing.
-        var wizard = TransferWizard();
+        // The earlier step needs a free-text field of its own, or there is no marker to ask
+        // about and the forward question is correctly skipped too — which is a different
+        // rule, asserted on its own below.
+        var first = new WizardStep(One, "http://bank/payments/transfer", "Who are you paying?",
+            Flow("payee", "http://bank/payments/transfer?step=2",
+                Field("payeeId", "select", true), Field("yourReference", "text", true)));
         var amount = Step("amount", null, Field("amount", "text", true));
 
-        var design = DesignWithChain(amount, new[] { wizard[0] });
+        var design = DesignWithChain(amount, new[] { first });
 
         design.Tests.Should().NotContain(test => test.Key.Contains("back-to-step"));
         design.Tests.Should().Contain(test => test.Key.Contains("carries-answers"),
             "the forward question still applies");
+    }
+
+    [Fact]
+    public void The_values_asked_about_are_markers_the_application_cannot_already_be_showing()
+    {
+        // The false pass this exists to stop, found in run 21 rather than in review. The
+        // ordinary synthesiser's value for a plain text field is "QA NXT test", and every
+        // page of the banking lab carries a footer reading "Synthetic application. Part of
+        // the QA NXT test lab." So the value the oracle looked for was a substring of
+        // boilerplate on every screen, and both wizard tests passed unconditionally.
+        //
+        // The saved-record read-back had already solved this, one file away, and its comment
+        // says why: a marker of QANXT- and eight hex characters of the form and field, so a
+        // value found on the page was put there by this test and not already showing.
+        var wizard = TransferWizard();
+        var confirm = Step("confirm", null, Field("note", "text", true));
+
+        var design = DesignWithChain(confirm, new[] { wizard[0], wizard[1] });
+
+        foreach (var test in design.Tests.Where(t => t.Key.Contains("carries-answers") || t.Key.Contains("back-to-step")))
+        {
+            var asked = test.Steps.Last().Value ?? string.Empty;
+            asked.Should().Contain("QANXT-", $"({test.Key})");
+            asked.Should().NotContain("QA NXT test",
+                $"the synthesiser's generic text value is a substring of this lab's own footer ({test.Key})");
+        }
+    }
+
+    [Fact]
+    public void A_flow_of_choices_alone_is_asked_nothing_and_says_so()
+    {
+        // A select holds one of its real options, a number comes back rounded, a date
+        // reformatted. None of them is a value that can be matched as it went in, so a flow
+        // built only of those carries nothing to recognise and no question is asked about
+        // it. Asserting on a generic value instead is exactly how run 21 passed falsely.
+        var chooseOnly = new WizardStep(One, "http://bank/pick?step=1", "Pick one",
+            Flow("pick", "http://bank/pick?step=2", Field("choice", "select", true)));
+        var second = Step("second", null, Field("another", "select", true));
+
+        var design = DesignWithChain(second, new[] { chooseOnly });
+
+        design.Tests.Should().NotContain(test => test.Key.Contains("carries-answers"));
+        design.Gaps.Should().Contain(gap =>
+            gap.Category == TestCategory.MultiStep
+            && gap.Missing.Contains("what this wizard keeps between its steps")
+            && gap.Reason.Contains("distinctive enough"));
     }
 }

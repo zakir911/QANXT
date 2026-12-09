@@ -6161,3 +6161,62 @@ a currency symbol beside it — and it touches value synthesis for every form on
 which is the widest blast radius in the engine. It is a separate piece of work from reaching the
 wizard, and the honest statement of where the product stands is that the flow is now driven and
 the end of it cannot yet be submitted with a value the application will accept.
+
+## 141. Both wizard oracles passed on every page, because the value they looked for was in the footer
+
+Found in run 21, and it is the sixth time in this file that a test of mine was testing nothing —
+the second in a row on the same feature.
+
+Run 20 established that the forward walk could not reach NB_D31, so the back-step journey was
+built and **hand-verified against the live application first**:
+
+```
+forward only            step 2 revisited  → value="250.00"
+after going back to 1   step 2 revisited  → value=""
+```
+
+Run 21 designed exactly the test intended, with exactly the right steps:
+
+```
+1  Open step 1                           6  [precondition] reached step 3
+2  Choose "QA NXT test" in Payee          7  Go back to /payments/transfer
+3  Press "Continue"       → step 2        8  Choose "QA NXT test" in Payee
+4  Enter "QA NXT test" in Amount (£)      9  Press "Continue"      → step 2
+5  Press "Continue"       → step 3       10  [oracle] step 2 still holds 1 answer
+```
+
+And it **passed**. Not skipped, which was the predicted failure mode, and not failed, which was
+the hoped-for one.
+
+The asserted payload was `{"values":[{"label":"Amount (£)","value":"QA NXT test"}]}`. That is
+`ValueSynthesizer.Valid`'s value for a plain text field. And every page of this lab carries a
+footer:
+
+> Synthetic application. Part of the QA NXT test lab.
+
+`"qa nxt test"` is a substring of `"qa nxt test lab"`. So the value the oracle searched the page
+for was present in boilerplate on **every screen of the application**, and both wizard oracles —
+the forward one and the back-step one — returned a pass unconditionally, whatever the wizard had
+done with the data. The journey was right, the application's defect was right there, and the
+comparison could not have failed.
+
+**The codebase had already solved this, one file away, with the reason written out.**
+`assertSavedValuesReadBack` submits markers of `QANXT-` and eight hex characters of the form and
+field, and its comment says exactly why: *"so that a value found on the page was put there by
+this test and not already showing"*. It also says only free text carries one, because a select
+must hold one of its real options, a number comes back rounded and a date reformatted — none of
+them a value that can be matched as it went in.
+
+Both wizard oracles now use the same markers, built from the step's form id and the field, and
+ask only about fields that can carry one. A step whose fields are all choices, numbers or dates
+is asked nothing and files a gap saying so, because asserting on a generic value there is
+precisely how this passed falsely.
+
+That is the third fault of this shape in one feature — the forward oracle asking the wrong
+question, this one asking it with a value that always matches — and in both cases the precedent
+for getting it right was already in the repository. The pattern is not carelessness about
+oracles, it is **not reading the oracle next door before writing a new one**, and it has now cost
+two full measurement runs.
+
+Two mutations, both caught: the marker replaced by the generic synthesiser, which is the state
+run 21 measured, and a select asked about alongside free text.

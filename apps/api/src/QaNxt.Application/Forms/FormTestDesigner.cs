@@ -446,6 +446,7 @@ public static class FormTestDesigner
         /// value, which is reported rather than worked around.</summary>
         private List<DesignedStep>? FillPrecedingStep(WizardStep step)
         {
+            var markers = MarkersFor(step);
             var advance = step.Form.Buttons.FirstOrDefault(b => b.Role == "next")
                 ?? step.Form.Buttons.FirstOrDefault(b => b.Role == "submit")
                 ?? step.Form.Buttons.FirstOrDefault(b => b.Type == "submit");
@@ -463,6 +464,12 @@ public static class FormTestDesigner
                 if (!field.Required) continue;
                 if (field.ControlType == "password") return null;
 
+                if (markers.TryGetValue(field.Identity, out var marker))
+                {
+                    steps.Add(SetStep(field, marker));
+                    chosen[field.Identity] = marker;
+                    continue;
+                }
                 var value = ValueSynthesizer.Valid(field);
                 if (value.Value is null) return null;
                 steps.Add(SetStep(field, value.Value));
@@ -502,15 +509,13 @@ public static class FormTestDesigner
                 var refill = FillPrecedingStep(back);
                 if (refill is null) continue;
 
-                // What the step after it was given, and can therefore be asked about.
+                // What the step after it was given and can therefore be asked about: only a
+                // value distinctive enough that finding it proves this test put it there.
                 var given = new List<SavedValue>();
-                foreach (var field in next.Form.Fields)
+                foreach (var (identity, marker) in MarkersFor(next))
                 {
-                    if (field.ReadOnly || field.Disabled || !field.Visible || !field.Required) continue;
-                    if (field.ControlType is "password" or "file" or "checkbox" or "switch" or "radio") continue;
-                    var value = ValueSynthesizer.Valid(field);
-                    if (value.Value is null) continue;
-                    given.Add(new SavedValue(field.DisplayName, value.Value));
+                    var field = next.Form.Fields.FirstOrDefault(f => f.Identity == identity);
+                    if (field is not null) given.Add(new SavedValue(field.DisplayName, marker));
                 }
                 if (given.Count == 0) continue;
 
@@ -535,6 +540,37 @@ public static class FormTestDesigner
 
         /// <summary>A test's steps: the prologue that reaches this form, then these.</summary>
         private List<DesignedStep> From(params DesignedStep[] rest) => Reach().Concat(rest).ToList();
+
+        /// <summary>
+        /// The values a wizard step is filled with that can be recognised again afterwards.
+        ///
+        /// `QANXT-` and eight hex characters of the step's form and field, which is what the
+        /// saved-record read-back uses and for the reason its comment gives: *a value found
+        /// on the page was put there by this test and not already showing*. Reusing the
+        /// ordinary synthesiser here instead produced a false pass of the worst kind. Its
+        /// value for a plain text field is "QA NXT test", and this lab's every page carries
+        /// a footer reading "Synthetic application. Part of the QA NXT test lab." — so the
+        /// value the oracle looked for was a substring of boilerplate on every screen, and
+        /// it passed unconditionally whatever the wizard had done.
+        ///
+        /// Only free text carries a marker, again as the read-back has it. A select must
+        /// hold one of its real options, a number comes back rounded and a date reformatted,
+        /// so none of them is a value that can be matched as it went in. Those fields are
+        /// still filled — the step has to be completed — they are simply not asked about.
+        /// </summary>
+        private Dictionary<string, string> MarkersFor(WizardStep step)
+        {
+            var markers = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (var field in step.Form.Fields)
+            {
+                if (field.ReadOnly || field.Disabled || !field.Visible || !field.Required) continue;
+                if (!ValueSynthesizer.IsFreeText(field)) continue;
+                var marker = $"QANXT-{ShortHash($"{step.FormId:N}/{field.Identity}")}";
+                if (!ValueSynthesizer.Satisfies(field, marker)) continue;
+                markers[field.Identity] = marker;
+            }
+            return markers;
+        }
 
         private static string StepName(WizardStep step)
             => string.IsNullOrWhiteSpace(step.Form.StepIndicatorText)
@@ -1682,23 +1718,21 @@ public static class FormTestDesigner
             var entered = new List<SavedValue>();
             foreach (var step in chain)
             {
-                var filled = FillPrecedingStep(step);
-                if (filled is null) continue;
-                foreach (var field in step.Form.Fields)
+                if (FillPrecedingStep(step) is null) continue;
+                foreach (var (identity, marker) in MarkersFor(step))
                 {
-                    if (field.ReadOnly || field.Disabled || !field.Visible || !field.Required) continue;
-                    if (field.ControlType is "password" or "file" or "checkbox" or "switch" or "radio") continue;
-                    var value = ValueSynthesizer.Valid(field);
-                    if (value.Value is null) continue;
-                    entered.Add(new SavedValue(field.DisplayName, value.Value));
+                    var field = step.Form.Fields.FirstOrDefault(f => f.Identity == identity);
+                    if (field is not null) entered.Add(new SavedValue(field.DisplayName, marker));
                 }
             }
 
             if (entered.Count == 0)
             {
                 Gap(TestCategory.MultiStep, null, "what this wizard keeps between its steps",
-                    "The steps leading to this page have no field whose value could be looked for again — "
-                    + "a flow of tick boxes and choices carries nothing this can read back off a later screen.",
+                    "No field on the steps leading to this page can hold a value distinctive enough to "
+                    + "recognise on it afterwards, so a value found there could have been showing already. "
+                    + "A flow of choices, tick boxes, numbers and dates carries nothing that can be matched "
+                    + "as it went in.",
                     "Check by hand that the choices made earlier are still in effect on this step.",
                     CoverageGapStatus.NotCovered);
                 _applicable.Add(TestCategory.MultiStep);
