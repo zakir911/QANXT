@@ -286,8 +286,8 @@ before (BUG-0040) and was held by nothing but a comment; it is now four asserted
 each confirmed by a mutation. Defect 97 has the three-way trade and the flaky fixture that
 nearly shipped with it.
 
-Control plane: **2194 unit tests and 135 integration tests**, from 1839. Worker: **957 passed and 26
-skipped**, from 861. Security engine: **537**; the last coverage
+Control plane: **2220 unit tests and 135 integration tests**, from 1839. Worker: **971 passed and 26
+skipped** of 997, from 861. Security engine: **537**; the last coverage
 measurement, at 861, read **66.5% of lines and 85.6% of functions**, from 63.6% of lines, and
 coverage was re-measured at 878 tests and read **65.28% of lines and 83.74% of functions**, slightly below the earlier figure rather than above it. Two things the percentages do not say. The
 *decisions* already lived in pure classes that were well covered (the failure classifier at 72%, regression scoring
