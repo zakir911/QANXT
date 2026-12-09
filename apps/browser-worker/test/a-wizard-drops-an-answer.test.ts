@@ -53,6 +53,13 @@ describe('a wizard that drops an answer between its steps', () => {
         return res.end(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Confirm</title></head>
 <body><main><h1>Check and confirm</h1><button type="submit">Confirm payment</button></main></body></html>`);
       }
+      if (path === '/next-step-with-an-empty-field') {
+        // A wizard's next step, carrying the field itself and showing it blank. The
+        // banking lab's step two after the customer has gone back: the control is right
+        // there, empty, and the old reading called that no verdict.
+        return res.end(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Amount</title></head>
+<body><form><label for="amount">Amount</label><input id="amount" name="amount" value=""></form></body></html>`);
+      }
       if (path === '/confirmation-step') {
         return res.end(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Confirm</title></head>
 <body><h1>Check and confirm</h1>
@@ -128,6 +135,38 @@ describe('a wizard that drops an answer between its steps', () => {
     await page.goto(`${base}/held-in-a-field`);
 
     await expect(assertStepCarriesAnswers(page, entered)).resolves.toBeUndefined();
+  });
+
+  const enteredWithControl = JSON.stringify({
+    values: [{ label: 'Amount', value: 'QANXT-99887766', control: { strategy: 'css', value: '#amount' } }]
+  });
+
+  test('a step whose own field is empty is a loss, not an abstention', async () => {
+    // The whole reason this distinction exists. With one value asked about, "lost it" and
+    // "shows nothing" are the same observation, so the banking wizard's emptied amount —
+    // the defect the oracle was written for — came back as no verdict on a screen whose own
+    // input was sitting there blank.
+    await page.goto(`${base}/next-step-with-an-empty-field`);
+
+    await expect(assertStepCarriesAnswers(page, enteredWithControl))
+      .rejects.toThrow(/its own field for Amount \(QANXT-99887766\) is empty/);
+    await expect(assertStepCarriesAnswers(page, enteredWithControl))
+      .rejects.not.toThrow(InconclusiveError);
+  });
+
+  test('a step whose own field holds the value still passes', async () => {
+    await page.goto(`${base}/held-in-a-field`);
+
+    await expect(assertStepCarriesAnswers(page, enteredWithControl)).resolves.toBeUndefined();
+  });
+
+  test('a summary screen with no such control still reaches no verdict', async () => {
+    // The abstention is kept for the case it was written for: a page that shows none of
+    // what was entered and carries no control for it may simply not summarise anything,
+    // and a bare "Confirm payment" button is a correct design.
+    await page.goto(`${base}/summarises-nothing`);
+
+    await expect(assertStepCarriesAnswers(page, enteredWithControl)).rejects.toThrow(InconclusiveError);
   });
 
   test('a precondition that was met is a pass and nothing more', async () => {

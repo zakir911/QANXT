@@ -6220,3 +6220,33 @@ two full measurement runs.
 
 Two mutations, both caught: the marker replaced by the generic synthesiser, which is the state
 run 21 measured, and a select asked about alongside free text.
+
+### Third correction: an empty control is a loss, not an abstention
+
+Run 22's `back-to-step:1` came back **skipped**, with the oracle's own abstention:
+
+> Not evaluated: /payments/transfer?step=2&payeeId=pay-8 shows none of what the earlier steps
+> were given, which is what a step that summarises nothing looks like as well as what a step
+> that lost everything looks like.
+
+The journey was right, the marker was right, the application really had emptied the amount — and
+the oracle refused to call it. With a single value asked about, "lost it" and "shows nothing" are
+the same observation, so the three-outcome rule abstained on a screen whose own input was sitting
+there blank.
+
+The ambiguity is real for a **summary** screen: a page that shows none of what was entered may
+simply not summarise anything, and a bare "Confirm payment" button is a correct design. It is the
+wrong reading for a step that **carries the field itself**. So each asked-about value now names
+its control, and where that control resolves it decides: holding the value is present, standing
+empty is gone. Only a value whose control is not on the screen at all falls through to the
+abstention, which is kept exactly as it was for the case it was written for.
+
+Two mutations, both caught: an empty control abstaining again, which is the state run 22
+measured, and an absent control counted as emptied, which would have destroyed the abstention.
+
+**Four runs, four verdicts on one test.** Run 20 could not reach the defect because the walk went
+forward only. Run 21 passed because the value matched the page footer. Run 22 abstained because
+one lost value looks like a silent screen. Every one of those was found by measuring against a
+real application, never by reading the code — and `verify-product` was passing and the mutations
+were all being caught throughout. The wizard walker itself has been right since the first build;
+what took four attempts was the oracle pointed at it.

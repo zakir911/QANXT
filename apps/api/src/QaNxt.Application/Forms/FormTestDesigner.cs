@@ -35,7 +35,13 @@ public sealed record ServerEnforcementStep(
 /// name it.</summary>
 public sealed record SavedValue(
     [property: JsonPropertyName("label")] string Label,
-    [property: JsonPropertyName("value")] string Value);
+    [property: JsonPropertyName("value")] string Value,
+    /// <summary>The control this value belongs in, where the screen being asked about has
+    /// one. It is what separates a loss from an abstention: a page carrying a control for
+    /// the field and showing it empty is showing the record with part of it gone, whereas a
+    /// page with no such control may simply not summarise anything. Unset for the
+    /// saved-record read-back, which asks about a page it has not modelled.</summary>
+    [property: JsonPropertyName("control")] LocatorDescriptor? Control = null);
 
 /// <summary>What an <see cref="BrowserActionType.AssertSavedValuesReadBack"/> step carries:
 /// the values that should still be there when the record is opened again.</summary>
@@ -515,7 +521,7 @@ public static class FormTestDesigner
                 foreach (var (identity, marker) in MarkersFor(next))
                 {
                     var field = next.Form.Fields.FirstOrDefault(f => f.Identity == identity);
-                    if (field is not null) given.Add(new SavedValue(field.DisplayName, marker));
+                    if (field is not null) given.Add(new SavedValue(field.DisplayName, marker, field.Locator));
                 }
                 if (given.Count == 0) continue;
 
@@ -1722,7 +1728,7 @@ public static class FormTestDesigner
                 foreach (var (identity, marker) in MarkersFor(step))
                 {
                     var field = step.Form.Fields.FirstOrDefault(f => f.Identity == identity);
-                    if (field is not null) entered.Add(new SavedValue(field.DisplayName, marker));
+                    if (field is not null) entered.Add(new SavedValue(field.DisplayName, marker, field.Locator));
                 }
             }
 

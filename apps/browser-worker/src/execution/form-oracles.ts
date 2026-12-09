@@ -1219,8 +1219,16 @@ export async function assertNotColourOnly(page: Page): Promise<void> {
 
 /** What the designer asks the read-back oracle to look for. */
 interface SavedValues {
-  /** The values the submission carried, with the field each came from. */
-  values: { label: string; value: string }[];
+  /**
+   * The values the submission carried, with the field each came from.
+   *
+   * `control` is set where the screen being asked about carries the field itself, as a
+   * wizard's next step does. It separates a loss from an abstention: a control standing
+   * empty is the record with part of it gone, where a page with no such control may simply
+   * not summarise anything. The saved-record read-back leaves it unset, because it asks
+   * about a page it has not modelled.
+   */
+  values: { label: string; value: string; control?: LocatorDescriptor }[];
 }
 
 /**
@@ -1370,12 +1378,45 @@ export async function assertStepCarriesAnswers(
   const missing = wanted.filter(v => !flat.includes(foldForComparison(v.value)));
   if (missing.length === 0) return;
 
+  // A control for the field, standing empty, is a loss and not an abstention.
+  //
+  // The three-outcome rule exists for a *summary* screen: a page that shows none of what
+  // was entered may simply not summarise anything, and that is a correct design. It is the
+  // wrong reading for a step that carries the field itself. With one value asked about,
+  // "lost it" and "shows nothing" are the same observation, so the banking wizard's
+  // emptied amount — the defect this oracle was written for — came back as no verdict on a
+  // screen whose own input was sitting there blank.
+  //
+  // So where the asked-about value names its control and that control resolves, the control
+  // decides: holding the value is present, standing empty is gone. Only a value whose
+  // control is not on this screen at all falls through to the ambiguity below.
+  const emptied: typeof missing = [];
+  const unmodelled: typeof missing = [];
+  for (const value of missing) {
+    if (!value.control) { unmodelled.push(value); continue; }
+    const held = await buildLocator(page, value.control).first()
+      .inputValue({ timeout: 2000 })
+      .catch(() => null);
+    if (held === null) unmodelled.push(value);
+    else emptied.push(value);
+  }
+
+  if (emptied.length > 0) {
+    const named = emptied.map(v => `${v.label} (${v.value})`).join(', ');
+    throw new OracleError(
+      `${routeOf(page.url())} was reached by completing the earlier steps and its own `
+      + `${emptied.length === 1 ? 'field' : `${emptied.length} fields`} for ${named} `
+      + `${emptied.length === 1 ? 'is' : 'are'} empty. The screen carries the control, so a `
+      + 'value missing from it was dropped between the steps — and nothing on the page says so.');
+  }
+
   if (missing.length === wanted.length) {
     throw new InconclusiveError(
-      `Not evaluated: ${routeOf(page.url())} shows none of what the earlier steps were given, `
-      + 'which is what a step that summarises nothing looks like as well as what a step that '
-      + 'lost everything looks like. The two cannot be told apart from here. Check by hand '
-      + 'whether this screen is meant to show the answers back.');
+      `Not evaluated: ${routeOf(page.url())} shows none of what the earlier steps were given `
+      + `and carries no control for ${unmodelled.length === 1 ? 'it' : 'them'}, which is what a `
+      + 'step that summarises nothing looks like as well as what a step that lost everything '
+      + 'looks like. The two cannot be told apart from here. Check by hand whether this screen '
+      + 'is meant to show the answers back.');
   }
 
   const named = missing.map(v => `${v.label} (${v.value})`).join(', ');
