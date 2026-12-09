@@ -16,12 +16,43 @@ is not the same as the number of defects the product actually found, and the gap
 mostly my ground truth rather than the product. So both are given, and every credit and every miss
 below was checked against the evidence behind it by hand.
 
-Final state, after eight runs and nine product fixes:
+## Final state: 11 of 34 by the scorer, 12 verified by hand, on a run that finished
+
+Run 18, with everything below in and the machine to itself:
+
+```
+986 execution(s) — failed 177, passed 763, skipped 46, queued 0
+11/34 detected on evidence, 4 surfaced as a gap, 2 resting on evidence another defect claims
+```
+
+The eleven are **NB_D01, D06, D07, D08, D16, D18, D19, D21, D23, D24, D28**, and each was
+checked against the finding behind it by hand during this session. The twelfth is **NB_D26**,
+a real detection — the form engine reports *"input was written back into the page as live
+markup"* and `POST /payees` verifiably returns a probe element raw — which the scorer cannot
+credit because my keyword list says `reflected` and `escape` while the product says *"does not
+encode what it reflects"*. That is a fault in my ground truth, not in the product.
+
+**The run history is part of the result and the number moved for the wrong reasons twice.**
+Runs 15 and 16 printed 11 and 12, and one credit in each was false: NB_D04 crediting an FX
+defect to a whitespace-validation failure because defect 131 had just added `currency="EUR"` to
+the message, and NB_D33 crediting a false-success defect to the same failure because the oracle
+prints *"no confirmation is shown"*. Both are defect 133. Four such credits have now been found
+on this target, every one reading as a detection until its evidence was read.
+
+**Six measurement faults in one session, all found by reading output.** Four false credits and
+two true detections the scorer could not hold (NB_D24's drifting address, now defect 134, and
+NB_D26's wording). The scoring logic is a script with no exports, so nothing can be pointed at
+it. Making the verdict assembly importable and testable is worth more than the next two
+detections, and that is the recommendation this measurement ends on.
+
+### How the earlier runs read
+
+Final state, after eighteen runs and sixteen product fixes:
 
 | | |
 | --- | --- |
-| The driver's strict scorer | **10 of 34** |
-| Found, each verified against its evidence by hand | **11 of 34** — the ten above, plus NB_D26 |
+| The driver's strict scorer | **11 of 34** (run 18) |
+| Found, each verified against its evidence by hand | **12 of 34** — the eleven above, plus NB_D26 |
 | Found in part | 1 (NB_D29 — the card number, not the date of birth) |
 | Behind a multi-step wizard the product names and does not drive | **16** |
 | Reachable only through a JSON API discovery never mapped | 1 (NB_D20) |
