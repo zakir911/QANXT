@@ -193,6 +193,34 @@ failed (404)" — its own assumption, read as the application's fault. Zero test
 the sign-out check read its witness from a page that answers 302 empty — each a check doing its
 own sign-in by convention instead of asking the engine, which establishes it. Defect 109.
 
+**Two faults that would have met a new user first were fixed on 2026-12-09, before handing the
+product to anyone to test.** Both were known and named rather than measured, and both turned out
+to have a sharper cause than the guess.
+
+The session probe answered **on sight**: it opened the current page in a second tab, watched for
+eight seconds, and returned "this application signs out on a page load" the moment it first saw a
+password field. An application that paints its sign-in screen and then replaces it once it has
+read a token out of storage — the ordinary shape of a token sign-in, not an edge case — therefore
+answered no from the first frame, discovery stopped loading addresses for the rest of the run, and
+roughly one run in ten published a whole application as **three pages**. The answer is now the
+state that *held* for two seconds rather than the state that appeared, and the restrictive answer
+has to reproduce before it is cached. Proved in a real browser against two applications differing
+in one thing: restoring reads as signed-in at 2.96s, staying on the sign-in screen reads as
+signed-out at 2.17s, and the old loop calls the restoring one signed-out in **163ms**. The common
+case also got faster, from eight seconds to about 2.25. Defect 130.
+
+And a **finished execution could be restarted by the job that outlived its run**. Cancelling a run
+was refused; a run that was killed or abandoned was not. The reaper ends those executions as
+Blocked, recording "it never ran, so it says nothing about the application", and nothing stopped
+the next worker to claim one of their queue entries from setting that finished execution back to
+Running and testing for real — hours later, overwriting an honest record with a second verdict.
+That is why 2,742 orphaned jobs held a queue for two hours and got a live run reaped at twenty
+minutes. The rule the worker-token controller had already written down one file away now applies
+to starting as well as renewing, and `Running` stays startable on purpose, because a redelivered
+job after a browser crash reports started again: the refusal test is **paired with an acceptance
+test**, per defect 92. Defect 135. What it does not do is purge the queue, which is named rather
+than guessed at.
+
 **`./scripts/verify-product` is at 762 passed, 0 failed, 9 not verified of 771, overall PASS,
 and the certification reads CERTIFIED on 10 of 10 questions** (2026-12-07, 2674s, 1282
 artifacts). All eight gates pass: Functional, Discovery, AI, Self-healing, Security,
@@ -258,7 +286,8 @@ before (BUG-0040) and was held by nothing but a comment; it is now four asserted
 each confirmed by a mutation. Defect 97 has the three-way trade and the flaky fixture that
 nearly shipped with it.
 
-Control plane: **2176 tests**, from 1839. Worker: **912 passed and 26 skipped**, from 861; the last coverage
+Control plane: **2194 unit tests and 135 integration tests**, from 1839. Worker: **957 passed and 26
+skipped**, from 861. Security engine: **537**; the last coverage
 measurement, at 861, read **66.5% of lines and 85.6% of functions**, from 63.6% of lines, and
 coverage was re-measured at 878 tests and read **65.28% of lines and 83.74% of functions**, slightly below the earlier figure rather than above it. Two things the percentages do not say. The
 *decisions* already lived in pure classes that were well covered (the failure classifier at 72%, regression scoring

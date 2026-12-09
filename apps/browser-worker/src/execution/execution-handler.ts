@@ -45,10 +45,17 @@ export async function handleExecutionJob(
     try {
       await client.executionStarted(job.executionId, config.workerId);
     } catch (error) {
-      // The run was cancelled while this job waited in the queue: nothing to do, and
-      // nothing to report — the control plane already recorded it as cancelled.
+      // This job outlived the work it was for: the run was cancelled while it waited in
+      // the queue, or the run was abandoned and the execution was already ended and
+      // recorded. Either way there is nothing to do and nothing to report — the control
+      // plane holds the verdict, and running the test now would overwrite it. The job is
+      // dropped rather than retried, so a queue full of jobs from killed runs is emptied
+      // at the speed of one request each instead of one browser each.
       if (error instanceof ControlPlaneError && error.status === 409) {
-        logger.info('Skipped: the execution was cancelled before it started');
+        logger.info('Dropped: this execution is no longer waiting to run', {
+          executionId: job.executionId,
+          controlPlane: error.message
+        });
         return;
       }
       throw error;

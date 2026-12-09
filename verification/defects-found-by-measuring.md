@@ -5522,11 +5522,82 @@ one. A control run with the change reverted mapped 30 pages; re-applying it mapp
 So the flake is pre-existing and independent, and the only reason it is written down here is
 that the control run was taken before drawing a conclusion.
 
-**Not fixed.** The cause is one probe deciding an either-or that reshapes the whole crawl, with
-no second attempt and no corroboration. The obvious fix is to ask twice and prefer the document
-strategy on disagreement — the document strategy is the one that works on ordinary applications,
-so being wrong that way costs a slower crawl rather than a lost one. Named and costed here
-rather than guessed at: one run in roughly ten, and a report that looks like a product failure.
+**Fixed on 2026-12-09, and the mechanism turned out to be more specific than the guess above.**
+
+The probe opens the current page in a second tab and watches it for up to eight seconds. It
+returned "signed out" **the moment it first saw a password field**, anywhere in that window:
+
+```ts
+while (Date.now() < deadline) {
+  if (await looksSignedOut(probe, auth)) return false;
+  await probe.waitForTimeout(250);
+}
+return true;
+```
+
+So the check was biased all the way to one side. An application that paints its sign-in screen
+and then replaces it, once it has read a token out of storage, answered "no" from the first
+frame — and that is the ordinary shape of a token-based sign-in, not an edge case. The eight
+second window was only ever able to confirm "yes"; "no" was decided before anything had
+settled.
+
+Two changes, and both were needed.
+
+**The answer is now the state that held, not the state that appeared.** Each look is recorded
+with its timestamp, and `settledSignOut` reads backwards from the latest one: the answer is
+the probe's current state, and it counts only once it has been that state for two seconds. A
+state change restarts the clock, which is exactly what separates a sign-in screen on the way
+to a restored session from an application that is signed out. If nothing holds before the
+window runs out, nothing is established, and the caller keeps the behaviour that worked before
+this check existed.
+
+This also made the common case faster rather than slower: an application that survives a load
+used to be watched for the full eight seconds before being believed, and now settles in about
+2.25.
+
+**The restrictive answer has to reproduce.** `survivesLoad` is asked once per application and
+remembered, because the answer reshapes the whole run: "no" puts discovery into in-app
+navigation only, which reaches what it can click and nothing else. So "no" is asked twice and
+believed only if both looks agree:
+
+```ts
+const answer = (await check()) || (await check());
+```
+
+An application whose session really lives in the page refuses every load and says no both
+times. A page caught part-way through a restore does not reproduce. "Yes" is still taken on
+one look, because it is both the pre-existing behaviour and what an unestablished answer falls
+back to anyway — asking twice for it would buy nothing and cost a tab load.
+
+**Evidence.** 16 tests and three mutations, all caught. 13 of the tests are on the decision
+rule (`a-flash-of-the-sign-in-page.test.ts`); 3 drive the real check in a real browser against
+two applications served by one server, differing only in whether the sign-in screen is replaced
+(`a-session-restored-after-the-first-paint.test.ts`).
+
+| Mutation | Caught by |
+| --- | --- |
+| The settle requirement removed, so the latest look decides (the old behaviour) | 4 tests, including "the probe does not stop watching at the flash" |
+| The gate asks once instead of twice | 3 tests |
+| The whole original loop restored — answer on the first sighting, anywhere in the window | the live restoring-application test, **failing in 163ms** |
+
+That last one is the defect itself, reproduced and then fixed under observation. With the old
+loop the restoring application is called signed-out in 163 milliseconds; with the fix it is
+called signed-in after 2.96 seconds, and the application that stays on its sign-in screen is
+still called signed-out, after 2.17. The paired case matters: a check that answered "survives"
+for everything would pass the first of those tests on its own.
+
+The first of those mutations is worth a note, because writing the test for it exposed a weak
+test of my own. The obvious test — feed the whole flash-then-restore sequence to
+`settledSignOut` and expect "signed in" — **passes with the settle requirement deleted**, since
+the last observation in the sequence is the restored one either way. The real loop never sees
+the whole sequence: it asks after every look and stops at the first answer. So the test that
+actually discriminates asserts the verdict over each growing prefix, and that no prefix up to
+and including the flash yields an answer at all. That is the fourth time in this file a test
+of mine was testing nothing, each caught by a mutation rather than by review.
+
+The true-negative case is held by the pre-existing memory-bank integration test, where the
+session genuinely does live in the page: it still reads as such, now at 2.25 seconds instead
+of immediately.
 
 ## 131. A refusal that was not refused did not say what had been submitted
 
@@ -5729,3 +5800,79 @@ supplied, because then the page really is where the cookie was seen.
 
 Three tests, two mutations, both caught. 534 engine tests passed before the change and 534
 after, which is how it was established that nothing held the old behaviour. Engine 534 → **537**.
+
+## 135. A finished execution could be restarted by the job that outlived its run
+
+Found on 2026-12-09 while fixing the pre-flight list before handing the product to a team, from
+the diagnosis of why runs 11 to 13 produced 0 executions. The cause there was 2,742 orphaned
+jobs in `qanxt:execution`, left by runs killed with `pkill`; new work queued behind about two
+hours of dead work, and the reaper then ended the live run at twenty minutes because nothing in
+it had moved. Clearing the queue by hand unblocked it. This is the reason it happened at all.
+
+**A job can outlive the work it was for, and the control plane only noticed one of the two ways
+that happens.** Cancelling a run marks its executions `Cancelled`, and `MarkRunningAsync`
+refused those — that case was already handled and already tested:
+
+```csharp
+if (execution.Status == ExecutionStatus.Cancelled)
+    return Result.Failure(Error.Conflict("execution_cancelled", ...));
+```
+
+But a run nobody cancelled leaves its jobs in the queue just the same: a killed worker, a lost
+container, a run abandoned. The stranded sweep then ends those executions as `Blocked`, with a
+`CompletedAt` and a message that says exactly what happened —
+
+> No worker picked this test up, and nothing in its run had moved for 20 minutes. [...] It never
+> ran, so it says nothing about the application.
+
+— and nothing refused them. So the next worker to claim one of those jobs was allowed to set a
+**finished** execution back to `Running`, and it opened a browser and ran the test for real.
+Two consequences, and the second is worse than the one that was being chased:
+
+1. Every dead job cost a full browser run of a live worker's capacity, which is how 2,742 of
+   them held a queue for two hours.
+2. Each one **overwrote a finished record with a second verdict**, hours later, against whatever
+   state the application was in by then. A run that had been honestly reported as blocked could
+   come back as passed or failed, with no indication that the result it replaced had said the
+   test never ran.
+
+**The fix is the rule the worker-token controller had already written down** one file away —
+*"an execution that has already reported is not renewable: a token is for work that is about to
+happen, never for rewriting work that is done"* — applied to starting as well as to renewing:
+
+```csharp
+private static bool IsStillRunnable(ExecutionStatus status)
+    => status is ExecutionStatus.Pending or ExecutionStatus.Queued or ExecutionStatus.Running;
+```
+
+`Running` stays runnable deliberately, and that is the half of the rule that is easy to get
+wrong. A job whose browser crashed is released, redelivered, and reports started again on an
+execution this platform already set `Running`; refusing it would refuse every legitimate retry,
+which is a worse failure than the one being fixed. So the test for the refusal is **paired with
+a test for the acceptance** — the lesson from defect 92, where a refusal rule passed for the
+wrong reason and only its paired acceptance exposed it. A guard that refused everything would
+pass the refusal test on its own.
+
+The worker needed no new logic: a 409 is not retried, and the handler already drops the job.
+Its log line said "the execution was cancelled before it started", which is now one of two
+reasons, so it reports the control plane's own account instead and says what it did:
+
+> Dropped: this execution is no longer waiting to run
+
+That turns the cost of a queue full of dead jobs from one browser run each into one HTTP request
+each.
+
+**Evidence.** Two integration tests in `RunCancellationTests`, and two mutations:
+
+| Mutation | Caught by |
+| --- | --- |
+| The guard removed (the state before the fix) | `A_job_left_over_from_an_abandoned_run_cannot_restart_the_execution_the_reaper_ended` |
+| `Running` taken out of the runnable set | `A_retry_of_an_execution_that_is_already_running_is_still_allowed_to_start` |
+
+Integration suite 133 → **135**.
+
+**What this does not do.** The jobs are still in the stream. They are now claimed and dropped
+one at a time rather than run, which is fast enough that it no longer blocks a live run, but
+nothing purges them: cancelling a run does not remove its queue entries, because the execution
+dispatch does not keep the job ids it would need to. That is a smaller, separate piece of work,
+and it is named here rather than guessed at.

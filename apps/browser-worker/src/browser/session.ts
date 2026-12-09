@@ -75,11 +75,26 @@ class SessionGate {
     return () => { if (!released) { released = true; release(); } };
   }
 
-  /** Whether a fresh page load keeps this application signed in, asked once. */
+  /**
+   * Whether a fresh page load keeps this application signed in.
+   *
+   * Asked once per application and then remembered, because the answer decides how the
+   * whole run moves. "No" puts discovery into in-app navigation only: it reaches what it
+   * can click and nothing else. One wrong "no" therefore costs the entire map, and about
+   * one run in ten published a whole application as three pages.
+   *
+   * So "no" has to be given twice before it is believed. An application whose session
+   * really lives in the page refuses every load and answers no both times; a page caught
+   * part-way through restoring one does not reproduce. "Yes" is taken on the first answer:
+   * it is how every run behaved before this check existed, and it is already what the
+   * check falls back to when it cannot tell.
+   */
   async survivesLoad(key: string, check: () => Promise<boolean>): Promise<boolean> {
     const known = this.loadSafe.get(key);
     if (known !== undefined) return known;
-    const answer = await check();
+    // Asked a second time only when the first answer was the restrictive one, so the second
+    // can only agree with it or overturn it.
+    const answer = (await check()) || (await check());
     this.loadSafe.set(key, answer);
     return answer;
   }
@@ -106,11 +121,27 @@ export async function checkSessionSurvivesLoad(page: Page, auth: AuthConfig, tim
   const probe = await page.context().newPage();
   try {
     await probe.goto(page.url(), { waitUntil: 'domcontentloaded', timeout: timeoutMs });
-    const deadline = Date.now() + Math.min(timeoutMs, 8000);
-    while (Date.now() < deadline) {
-      if (await looksSignedOut(probe, auth)) return false;
+
+    // Watched until one answer holds, rather than answered on the first look.
+    //
+    // This used to return "signed out" the moment it saw a password field at any point in
+    // the window. An application that paints its sign-in screen and then replaces it once
+    // it has restored the session from storage — the ordinary shape of a token-based
+    // sign-in — was therefore reported as an application whose session dies on a page
+    // load, and discovery stopped loading addresses altogether.
+    const observations: SignInObservation[] = [];
+    const deadline = Date.now() + Math.max(SIGN_OUT_SETTLE_MS + 500, Math.min(timeoutMs, 8000));
+    for (;;) {
+      observations.push({ signedOut: await looksSignedOut(probe, auth), at: Date.now() });
+      const settled = settledSignOut(observations);
+      if (settled !== null) return !settled;
+      if (Date.now() >= deadline) break;
       await probe.waitForTimeout(250);
     }
+
+    // Still changing when the window ran out, so nothing was established. Loading by
+    // address is what worked before this check existed, and that is what an unestablished
+    // answer leaves in place.
     return true;
   } catch {
     // Cannot tell; loading by address is what worked before, so keep it.
@@ -118,6 +149,41 @@ export async function checkSessionSurvivesLoad(page: Page, auth: AuthConfig, tim
   } finally {
     await probe.close().catch(() => undefined);
   }
+}
+
+/** How long one answer has to hold before it counts as the answer. */
+export const SIGN_OUT_SETTLE_MS = 2000;
+
+/** One look at the probe tab: whether it looked signed out, and when it was looked at. */
+export interface SignInObservation {
+  readonly signedOut: boolean;
+  readonly at: number;
+}
+
+/**
+ * The answer a run of observations has settled on, or null while nothing has held long
+ * enough to be more than a flash.
+ *
+ * Read backwards from the latest look: the answer is the state the probe is in now, and it
+ * counts only once it has been that state for `settleMs`. The moment the state changes the
+ * clock restarts, which is what separates an application that is signed out from one that
+ * showed its sign-in screen on the way to restoring a session.
+ */
+export function settledSignOut(
+  observations: readonly SignInObservation[],
+  settleMs = SIGN_OUT_SETTLE_MS
+): boolean | null {
+  const last = observations[observations.length - 1];
+  if (!last) return null;
+
+  let since = last.at;
+  for (let i = observations.length - 2; i >= 0; i--) {
+    const earlier = observations[i]!;
+    if (earlier.signedOut !== last.signedOut) break;
+    since = earlier.at;
+  }
+
+  return last.at - since >= settleMs ? last.signedOut : null;
 }
 
 /**

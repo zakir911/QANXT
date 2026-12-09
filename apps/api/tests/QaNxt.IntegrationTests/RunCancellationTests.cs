@@ -203,4 +203,99 @@ public class RunCancellationTests(ApiFactory factory)
         var after = await tenant.Client.GetFromJsonAsync<List<ExecutionRow>>($"/api/v1/testruns/{run.Id}/executions", ApiFactory.Json);
         after!.Single(e => e.Id == execution.Id).Status.Should().BeEquivalentTo("cancelled", "a cancelled execution must not start running again");
     }
+
+    /// <summary>
+    /// The same job-outlives-its-work problem, on a run nobody cancelled.
+    ///
+    /// A killed worker or an abandoned run leaves its jobs in the queue. The reaper then ends
+    /// the executions as Blocked, recording "No worker picked this test up ... it never ran,
+    /// so it says nothing about the application". Only Cancelled was refused, so the next
+    /// worker to claim one of those jobs set the finished execution back to Running and ran
+    /// the test for real: 2,742 dead jobs from killed runs came back, queued ahead of live
+    /// work for about two hours, and each overwrote a finished record with a second verdict.
+    /// </summary>
+    [Fact]
+    public async Task A_job_left_over_from_an_abandoned_run_cannot_restart_the_execution_the_reaper_ended()
+    {
+        var (tenant, runId) = await StartedRunAsync();
+
+        const string reaped = "No worker picked this test up, and nothing in its run had moved for 20 minutes.";
+        Guid executionId;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var tenantContext = scope.ServiceProvider.GetRequiredService<ITenantContext>();
+            using var _ = tenantContext.EnterSystemContext("simulating the stranded sweep in a test");
+            var db = scope.ServiceProvider.GetRequiredService<QaNxtDbContext>();
+            var execution = await db.TestExecutions.FirstAsync(e => e.TestRunId == runId);
+            executionId = execution.Id;
+            execution.Status = ExecutionStatus.Blocked;
+            execution.CompletedAt = DateTimeOffset.UtcNow;
+            execution.ErrorMessage = reaped;
+            await db.SaveChangesAsync();
+        }
+
+        var worker = factory.WorkerClient(tenant.OrganizationId, executionId, "execution");
+        var response = await worker.PostAsJsonAsync(
+            $"/api/v1/worker/executions/{executionId}/started", new { workerId = "worker-1" }, ApiFactory.Json);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict,
+            "the worker has to learn the job outlived its run, so it drops it instead of opening a browser");
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var tenantContext = scope.ServiceProvider.GetRequiredService<ITenantContext>();
+            using var _ = tenantContext.EnterSystemContext("reading an execution in a test");
+            var db = scope.ServiceProvider.GetRequiredService<QaNxtDbContext>();
+            var after = await db.TestExecutions.AsNoTracking().FirstAsync(e => e.Id == executionId);
+            after.Status.Should().Be(ExecutionStatus.Blocked, "a reported result is not reopened by a stale job");
+            after.CompletedAt.Should().NotBeNull("the execution had already finished");
+            after.ErrorMessage.Should().Be(reaped, "the reaper's account of what happened is the record");
+        }
+    }
+
+    /// <summary>
+    /// The other half of the rule, and the reason the guard is not simply "refuse anything
+    /// that is not Queued".
+    ///
+    /// A job whose browser crashed is released and redelivered, and that retry reports
+    /// started on an execution this platform already set Running. Refusing it would refuse
+    /// every legitimate retry, which is a worse failure than the one above. Paired with the
+    /// refusal on purpose: a guard that refuses everything passes the test above on its own.
+    /// </summary>
+    [Fact]
+    public async Task A_retry_of_an_execution_that_is_already_running_is_still_allowed_to_start()
+    {
+        var (tenant, runId) = await StartedRunAsync();
+
+        Guid executionId;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var tenantContext = scope.ServiceProvider.GetRequiredService<ITenantContext>();
+            using var _ = tenantContext.EnterSystemContext("simulating a crashed first attempt in a test");
+            var db = scope.ServiceProvider.GetRequiredService<QaNxtDbContext>();
+            var execution = await db.TestExecutions.FirstAsync(e => e.TestRunId == runId);
+            executionId = execution.Id;
+            execution.Status = ExecutionStatus.Running;
+            execution.StartedAt = DateTimeOffset.UtcNow.AddMinutes(-2);
+            execution.WorkerId = "worker-that-died";
+            await db.SaveChangesAsync();
+        }
+
+        var worker = factory.WorkerClient(tenant.OrganizationId, executionId, "execution");
+        var response = await worker.PostAsJsonAsync(
+            $"/api/v1/worker/executions/{executionId}/started", new { workerId = "worker-2" }, ApiFactory.Json);
+
+        response.IsSuccessStatusCode.Should().BeTrue(
+            "the first attempt never reported, so the redelivered job is the test's only chance to run");
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var tenantContext = scope.ServiceProvider.GetRequiredService<ITenantContext>();
+            using var _ = tenantContext.EnterSystemContext("reading an execution in a test");
+            var db = scope.ServiceProvider.GetRequiredService<QaNxtDbContext>();
+            var after = await db.TestExecutions.AsNoTracking().FirstAsync(e => e.Id == executionId);
+            after.Status.Should().Be(ExecutionStatus.Running);
+            after.WorkerId.Should().Be("worker-2", "the worker now running it is the one on the record");
+        }
+    }
 }

@@ -77,6 +77,24 @@ public sealed class ExecutionIngestService : IExecutionIngestService
         if (execution.Status == ExecutionStatus.Cancelled)
             return Result.Failure(Error.Conflict("execution_cancelled", "This execution was cancelled before it started."));
 
+        // The same thing happens to a run nobody cancelled.
+        //
+        // A worker that is killed, or a run that is abandoned, leaves its jobs in the queue;
+        // the reaper then ends the executions as Blocked, with a CompletedAt and "No worker
+        // picked this test up ... it never ran, so it says nothing about the application".
+        // Only Cancelled was refused above, so when a later worker claimed one of those
+        // jobs this method set a finished execution back to Running and the test ran for
+        // real: 2,742 dead jobs from killed runs came back, queued ahead of live work for
+        // about two hours, and each one overwrote a finished record with a second verdict.
+        //
+        // An execution that has already reported is not restartable, for the same reason a
+        // worker token is not renewable for one: a start is for work that is about to
+        // happen, never for rewriting work that is done.
+        if (!IsStillRunnable(execution.Status))
+            return Result.Failure(Error.Conflict("execution_already_finished",
+                $"This execution already finished as {execution.Status}, so the job still "
+                + "queued for it was not started. Its recorded result stands."));
+
         execution.Status = ExecutionStatus.Running;
         execution.StartedAt ??= _clock.UtcNow;
         execution.WorkerId = workerId;
@@ -96,6 +114,15 @@ public sealed class ExecutionIngestService : IExecutionIngestService
 
         return Result.Success();
     }
+
+    /// <summary>Whether an execution may still be set running.
+    ///
+    /// Pending and Queued have not started. Running has, and stays runnable on purpose: a
+    /// job whose browser crashed is released and redelivered, and that retry reports started
+    /// again, so refusing Running would refuse every legitimate retry. Every other status is
+    /// a reported result, and a result is not overwritten by a job that outlived its run.</summary>
+    private static bool IsStillRunnable(ExecutionStatus status)
+        => status is ExecutionStatus.Pending or ExecutionStatus.Queued or ExecutionStatus.Running;
 
     public async Task<Result> RecordActionAsync(Guid executionId, ActionResultPayload action, CancellationToken ct = default)
     {
