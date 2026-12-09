@@ -53,7 +53,19 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): WorkerConfig {
     redisUrl: env.REDIS_URL ?? 'localhost:6379',
     controlPlaneUrl: (env.API_URL ?? 'http://localhost:5080').replace(/\/+$/, ''),
     workerToken: required('WORKER_TOKEN', env.WORKER_TOKEN),
-    concurrency: int('WORKER_CONCURRENCY', env.WORKER_CONCURRENCY, 2, 1, 32),
+    // 6, measured rather than chosen.
+    //
+    // At 2 a run of 986 tests against the banking lab moved at about 22 tests a minute, so it
+    // needed roughly 45 minutes and the driver scores at 30: 334 tests never ran and every
+    // detection figure from that run was a lower bound without saying so. At 6 the same run
+    // moves at about 61 a minute, finishes in roughly 16, and memory barely moves — 11.9 GB
+    // of 16 still available, because the cost is a browser context rather than a browser.
+    //
+    // Not higher, on purpose. This is shared across discovery, execution and security, each
+    // browser wants about a gigabyte, and the number that matters is the one that lets a run
+    // finish rather than the one that finishes fastest on this machine. A host with less
+    // memory sets it down; the range allows 1.
+    concurrency: int('WORKER_CONCURRENCY', env.WORKER_CONCURRENCY, 6, 1, 32),
     headless: (env.WORKER_HEADLESS ?? 'true') !== 'false',
     defaultBrowser: browser,
     actionTimeoutMs: int('WORKER_ACTION_TIMEOUT_MS', env.WORKER_ACTION_TIMEOUT_MS, 15_000, 1_000, 300_000),

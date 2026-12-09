@@ -26,7 +26,11 @@ describe('the worker configuration', () => {
   test('the defaults are the documented ones', () => {
     const config = loadConfig({ ...base });
 
-    expect(config.concurrency).toBe(2);
+    // 6 since it was measured: at 2 a 986-test run moved at about 22 tests a minute and the
+    // driver scores at 30 minutes, so 334 tests never ran. At 6 the same run moves at about
+    // 61 a minute and finishes. The cost is a browser context rather than a browser, and
+    // memory barely moved.
+    expect(config.concurrency).toBe(6);
     expect(config.headless).toBe(true);
     expect(config.defaultBrowser).toBe('chromium');
     expect(config.actionTimeoutMs).toBe(15_000);
@@ -90,7 +94,7 @@ describe('the worker configuration', () => {
   test('an empty numeric setting falls back to the default rather than failing', () => {
     // An unset variable and one set to the empty string are the same thing to anyone writing
     // a compose file, and failing on the second would be a trap.
-    expect(loadConfig({ ...base, WORKER_CONCURRENCY: '' }).concurrency).toBe(2);
+    expect(loadConfig({ ...base, WORKER_CONCURRENCY: '' }).concurrency).toBe(6);
     expect(loadConfig({ ...base, WORKER_POLL_INTERVAL_MS: '   ' }).pollIntervalMs).toBe(2_000);
   });
 

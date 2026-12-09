@@ -194,6 +194,72 @@ async function poll<T>(timeoutMs: number, read: () => Promise<T>, done: (value: 
   return value;
 }
 
+/** Field names whose value is never printed, however the failure is phrased. */
+const NEVER_PRINTED = /pass|secret|token|otp|cvv|card|ssn|pin\b/i;
+
+/**
+ * What the submission actually carried, for a failure that would otherwise not say.
+ *
+ * "Expected the submission to be refused, but it was accepted: the form is gone; no field is
+ * marked invalid; no error message is shown" is true, complete about the *signals*, and silent
+ * on the one thing a reader needs: which value the application should have refused and did not.
+ * A whitespace-only amount, a negative amount and an amount with three decimal places all
+ * produce that sentence, word for word.
+ *
+ * Measured on a retail banking target: one such failure on the payment wizard's amount field
+ * was claimed by three different planted defects at once — a negative amount, a third decimal
+ * place, and a success screen shown for a rejected transfer — and the measurement could not say
+ * which it was about, correctly, because the evidence does not distinguish them.
+ *
+ * Read from the request rather than from the test's intent: what the form was *given* and what
+ * it *sent* are different claims, and only the second is evidence. A GET form carries its values
+ * in the query, a POST form in the body, and both are observed.
+ *
+ * Values that name a password, a token, a card or a similar secret are reported by name with
+ * their value withheld. A failure message is written into a report and a bug tracker.
+ */
+export function submittedValues(events: NetworkEventReport[]): string | null {
+  const submission = [...events].reverse().find(event =>
+    ['document', 'xhr', 'fetch'].includes(event.resourceType ?? 'document')
+    && (event.method !== 'GET' || event.url.includes('?')));
+  if (!submission) return null;
+
+  const pairs: [string, string][] = [];
+  const take = (raw: string) => {
+    for (const [name, value] of new URLSearchParams(raw)) {
+      if (pairs.length >= 8 || pairs.some(([n]) => n === name)) continue;
+      pairs.push([name, value]);
+    }
+  };
+
+  const query = submission.url.split('?')[1];
+  if (query) take(query);
+
+  const body = submission.requestBodyExcerpt;
+  if (body && pairs.length === 0) {
+    if (body.trimStart().startsWith('{')) {
+      try {
+        const parsed = JSON.parse(body) as Record<string, unknown>;
+        for (const [name, value] of Object.entries(parsed)) {
+          if (pairs.length >= 8) break;
+          pairs.push([name, typeof value === 'string' ? value : JSON.stringify(value)]);
+        }
+      } catch { /* not the JSON it looked like; the body is quoted below instead */ }
+    } else {
+      take(body);
+    }
+  }
+
+  if (pairs.length === 0) {
+    return body ? `it sent ${submission.method} ${submission.url} with ${body.slice(0, 120)}` : null;
+  }
+
+  const shown = pairs.map(([name, value]) => NEVER_PRINTED.test(name)
+    ? `${name}=(withheld)`
+    : `${name}=${JSON.stringify(value.slice(0, 60))}`);
+  return `it sent ${submission.method} with ${shown.join(', ')}`;
+}
+
 const serverErrorsSince = (events: NetworkEventReport[]) =>
   events.filter(e => (e.statusCode ?? 0) >= 500 && ['document', 'xhr', 'fetch'].includes(e.resourceType ?? 'document'));
 
@@ -238,10 +304,16 @@ export async function assertFormRejected(page: Page, form: Locator, obs: Observa
     throw new OracleError(`Expected the submission to be refused with a validation message, but the server failed: `
       + `${crashed[0]!.method} ${crashed[0]!.url} returned HTTP ${crashed[0]!.statusCode}.`);
   }
+  // What was sent, so the failure names the value the application should have refused.
+  const sent = submittedValues(obs.network().slice(obs.networkMarkBeforeLastAction()));
+  const carrying = sent === null ? '' : ` The submission: ${sent}.`;
+
   if (!result.formPresent || result.successTexts.length > 0) {
-    throw new OracleError(`Expected the submission to be refused, but it was accepted: ${describe(result)} (now at ${page.url()}).`);
+    throw new OracleError(`Expected the submission to be refused, but it was accepted: `
+      + `${describe(result)} (now at ${page.url()}).${carrying}`);
   }
-  throw new OracleError(`Expected the submission to be refused with a reason, but nothing told the user what was wrong: ${describe(result)}.`);
+  throw new OracleError(`Expected the submission to be refused with a reason, but nothing told `
+    + `the user what was wrong: ${describe(result)}.${carrying}`);
 }
 
 /** The submission was accepted: a confirmation appeared or the form gave way, with no error. */

@@ -5527,3 +5527,82 @@ no second attempt and no corroboration. The obvious fix is to ask twice and pref
 strategy on disagreement — the document strategy is the one that works on ordinary applications,
 so being wrong that way costs a slower crawl rather than a lost one. Named and costed here
 rather than guessed at: one run in roughly ten, and a report that looks like a product failure.
+
+## 131. A refusal that was not refused did not say what had been submitted
+
+Found by reading run 14's own output, where three planted defects claimed one finding.
+
+The failure, produced word for word by every refusal test in the product:
+
+> Expected the submission to be refused, but it was accepted: the form is gone; no field is
+> marked invalid; no error message is shown; no confirmation is shown.
+
+True, complete about the *signals*, and silent on the one thing a reader needs: which value the
+application should have refused and did not. On the banking target one such failure, on the
+payment wizard's amount field, was claimed by **three** planted defects at once — a negative
+amount, an amount with three decimal places, and a success screen shown for a rejected transfer.
+Defect 127's guard withheld all three, correctly, because that sentence does not distinguish
+them.
+
+It also cannot be acted on. A tester reading it has to go and find the test to learn what was
+typed.
+
+**The fix is not new rule syntax.** My first instinct was to let a rule state the rejection it
+expected, which would have put the work on the person writing rules and fixed only the rules
+path. The message is generic for a simpler reason: nothing was reporting the request. So the
+failure now names it, read from the submission itself:
+
+```
+amount="-250.00"      a negative amount
+amount="10.129"       a third decimal place
+amount="   "          whitespace only
+```
+
+**From the request, not from the test's intent**, because what a form was *given* and what it
+*sent* are different claims and only the second is evidence. A GET form carries its values in
+the query and a POST form in the body; both are read, and the window is the one established by
+defect 97's `networkMarkBeforeLastAction`, so the page's own loads are not mistaken for the
+submission.
+
+**Secrets are named with their value withheld** — `password=(withheld)`, `cardNumber=(withheld)`.
+A failure message is written into a report and a bug tracker.
+
+Eight tests, four mutations, all caught. **One of the eight was testing nothing** and the
+mutation found it: the case named "ignores the page's own loads" put the submission last in the
+event list, so the search found it first whether or not page loads were excluded, and deleting
+the exclusion left the test green. The real sequence is submit, then the browser loads the page
+the server returned, which is seen first searching backwards. That is the third time in this file
+a test of mine has named a behaviour without exercising it.
+
+Worker tests 933 → **941**.
+
+## 132. The worker's concurrency could not finish a run it had designed
+
+Not a fault in any check. A default that stopped being right when the product got better at
+finding things to test.
+
+`WORKER_CONCURRENCY` defaulted to **2**. Measured against the banking lab:
+
+```
+concurrency 2:  ~22 tests a minute   986 tests → ~45 min   driver scores at 30 → 334 never ran
+concurrency 6:  ~61 tests a minute   986 tests → ~16 min   the run finishes
+```
+
+So run 14 scored **10 of 34 with 334 of its 986 tests still queued**, and every figure in it was
+a lower bound. The driver said so — *"queued 354"* on its own line — and I read past it twice,
+which is its own lesson: a number that is only true in a caveat on another line will be quoted
+without the caveat.
+
+The reason this surfaced now is defect 129. Reaching a wizard's later steps took the design from
+762 tests to 986, and 986 was past what the default could drain.
+
+**6, not higher.** The setting is shared across discovery, execution and security and each
+browser wants about a gigabyte, so the right number is the one that lets a run finish rather
+than the one that finishes fastest here. Memory at 6 barely moved: 11.9 GB of 16 still available,
+because the cost is a browser context rather than a browser.
+
+**The change is in the code, not in my shell.** `.env` is git-ignored, so raising it there would
+have improved every run I took and nobody else's — a measured improvement invisible to the
+repository. The default is in `config.ts`, with the measurement written beside it, and
+`.env.example` matches. Two tests asserting "the documented defaults" were updated rather than
+deleted, because asserting the default is exactly their job.
