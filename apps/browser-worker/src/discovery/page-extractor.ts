@@ -527,6 +527,13 @@ export function collectClickCandidates(maxCandidates: number): RawClickCandidate
       // form is navigation: HTTP defines GET as safe, and that is exactly how a wizard
       // spread across addresses advances from one step to the next.
       formMethod: (element.closest('form') as HTMLFormElement | null)?.method?.toLowerCase() ?? '',
+      // Which form, not just whether there is one. A crawl that presses a wizard step's
+      // Continue and lands somewhere new has observed where that form goes, and the form is
+      // what a later test has to fill to get there again.
+      formDomIndex: (() => {
+        const form = element.closest('form') as HTMLFormElement | null;
+        return form ? Array.prototype.indexOf.call(document.forms, form) : -1;
+      })(),
       inNav: element.closest('nav, [role="navigation"], [role="menubar"], [role="menu"]') !== null,
       disabled: element.hasAttribute('disabled')
         || element.getAttribute('aria-disabled') === 'true',
@@ -548,6 +555,8 @@ export interface RawClickCandidate {
   inForm: boolean;
   /** 'get', 'post', or '' when the control is not in a form. */
   formMethod: string;
+  /** Index of the enclosing form among the page's forms, or -1. */
+  formDomIndex: number;
   inNav: boolean;
   disabled: boolean;
   selector: string;
@@ -555,6 +564,16 @@ export interface RawClickCandidate {
 
 /**
  * Satisfies a GET form's required controls so that pressing its submit actually submits.
+ *
+ * Takes the control itself rather than a selector for it, and that is the whole of a fix
+ * worth remembering. It used to take `candidate.selector`, which for a control with no id
+ * and no test id is a Playwright selector — `button,[role="button"],… >> nth=0` — and
+ * `document.querySelector` cannot parse that dialect. So this threw inside the page, the
+ * throw was swallowed by the caller's `.catch`, the required field stayed empty, the
+ * browser refused the submission, and the click did nothing at all. Silently: no note, no
+ * failure, and a wizard whose Continue button happens to carry a test id advanced while an
+ * identical one that does not never moved. Playwright hands the resolved element straight
+ * to `locator.evaluate`, so there is no selector to re-parse and no dialect to get wrong.
  *
  * Pressing the button is necessary and not sufficient. A wizard's first step is a form with
  * required controls and nothing chosen, so the browser refuses the submission and the click
@@ -585,8 +604,7 @@ export interface RawClickCandidate {
  * Returns the names it filled, for the run's own record. A crawl that typed into an
  * application has to say so.
  */
-export function fillRequiredControlsOfGetForm(selector: string): string[] {
-  const control = document.querySelector(selector);
+export function fillRequiredControlsOfGetForm(control: Element): string[] {
   const form = control?.closest('form');
   if (!form || (form as HTMLFormElement).method?.toLowerCase() !== 'get') return [];
 

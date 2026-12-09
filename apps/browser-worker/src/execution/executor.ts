@@ -14,7 +14,7 @@ import type { BrowserPool } from '../browser/browser-pool.js';
 import { LocatorHealer } from '../healing/healer.js';
 import { SecretMasker } from '../security/masker.js';
 import type { Logger } from '../util/logger.js';
-import { ActionError, evaluateAssertion, runAction, type ActionContext } from './action-runner.js';
+import { ActionError, PreconditionNotMetError, evaluateAssertion, runAction, type ActionContext } from './action-runner.js';
 import { InconclusiveError, textDigest } from './form-oracles.js';
 import type { BaselineStore } from './visual-runner.js';
 import {
@@ -287,7 +287,12 @@ export class TestExecutor {
         if (status === 'skipped') errorMessage ??= skippedBecause;
       }
     } catch (error) {
-      if (error instanceof PreconditionError) {
+      if (error instanceof PreconditionNotMetError) {
+        // A screen the test had to reach first was not reached. Not run, so it says nothing
+        // about the application, and reported in the blocked column rather than as coverage.
+        status = 'blocked';
+        errorMessage = `Not run: ${masker.maskText(error.message)}`;
+      } else if (error instanceof PreconditionError) {
         status = 'blocked';
       } else {
         status = 'error';
@@ -491,6 +496,10 @@ export class TestExecutor {
           }
         };
       }
+      // A precondition that was not met is the execution's verdict, not this step's, so it
+      // leaves here untouched: healing must not try to find the screen a different way, and
+      // the steps after it must not run against the page the test did not reach.
+      if (error instanceof PreconditionNotMetError) throw error;
       const actionError = error instanceof ActionError ? error : undefined;
 
       if (actionError?.isLocatorFailure && step.action.target) {

@@ -113,6 +113,13 @@ interface ApiInstanceCandidate {
   id: string;
 }
 
+/**
+ * How many addresses of one route shape may be mapped when each was reached by submitting
+ * the one before it. Six, the same bound the chain builder puts on a flow it is willing to
+ * drive: a flow longer than that has more likely been misread than built.
+ */
+const STEPS_PER_FLOW = 6;
+
 interface QueueEntry {
   url: string;
   depth: number;
@@ -133,6 +140,21 @@ interface QueueEntry {
    * against, and reported inconclusive without one.
    */
   apiInstanceId?: string;
+  /**
+   * This address was arrived at by submitting a form, not by following a link.
+   *
+   * It exempts the entry from the route-shape cap, and that cap is why it exists. The cap
+   * stops a list of a thousand records becoming a thousand near-identical page nodes, and
+   * it counts instances of a route shape — but a wizard spread across addresses is
+   * frequently one route shape with a different step in the query, so its steps all count
+   * against the same allowance. Measured on the banking lab: `/payments/transfer`,
+   * `?step=1` and `?step=2` filled the default allowance of three and **step three was
+   * skipped**, which is the confirmation screen and the one that matters.
+   *
+   * A page you can only reach by completing a form is not another row of a listing. It gets
+   * its own small allowance instead, so a flow that loops cannot run away with the crawl.
+   */
+  reachedBySubmitting?: boolean;
 }
 
 export class Crawler {
@@ -384,7 +406,10 @@ export class Crawler {
 
         const shape = routeShapeOf(entry.url);
         const shapeCount = this.routeShapeCounts.get(shape) ?? 0;
-        if (shapeCount >= this.options.budget.maxInstancesPerRouteShape) {
+        const cap = entry.reachedBySubmitting
+          ? Math.max(this.options.budget.maxInstancesPerRouteShape, STEPS_PER_FLOW)
+          : this.options.budget.maxInstancesPerRouteShape;
+        if (shapeCount >= cap) {
           // One more /accounts/<id> teaches nothing the first few did not; without this
           // cap a list of a thousand records is a thousand near-identical page nodes.
           const capped = this.cappedByRouteShape.get(shape) ?? new Set<string>();
@@ -1500,8 +1525,17 @@ export class Crawler {
         // the click does nothing at all: no navigation, no error, nothing to record. The
         // wizard step this exists to reach is exactly that shape.
         if (decision.reason.includes('GET form')) {
-          const filled = await page.evaluate(fillRequiredControlsOfGetForm, candidate.selector)
-            .catch(() => [] as string[]);
+          // Evaluated against the located element rather than a selector string: the
+          // candidate's selector is Playwright's own dialect when the control has no id or
+          // test id, and the page cannot parse it.
+          const filled = await locator.evaluate(fillRequiredControlsOfGetForm)
+            .catch((error: unknown) => {
+              this.note(`Could not fill the GET form at ${discovered.route || '/'} before pressing `
+                + `"${candidate.accessibleName || candidate.tagName}": `
+                + `${this.masker.maskText(tidyForLog(error instanceof Error ? error.message : String(error)))}. `
+                + 'The submission will not have been made, so whatever that control leads to is unmapped.');
+              return [] as string[];
+            });
           if (filled.length > 0) {
             this.note(`Filled ${plural(filled.length, 'required field')} on the GET form at `
               + `${discovered.route || '/'} (${filled.join(', ')}) so that "`
@@ -1519,12 +1553,33 @@ export class Crawler {
         await page.waitForLoadState('networkidle', { timeout: 3000 }).catch(() => undefined);
 
         const after = page.url();
+        if (visitKey(after) !== visitKey(startUrl)) {
+          // Where submitting this form goes, recorded against the form itself.
+          //
+          // A wizard spread across addresses advances by submitting the step's own form, and
+          // this is the only moment the crawl can see that: the form's action and hidden
+          // fields say where the request is sent, not where the application puts the user.
+          // Attributed by the form's position among the page's forms, which the click
+          // candidate and the form extractor compute the same way.
+          //
+          // Recorded whether or not the address is new, because the second step of a wizard
+          // is often a page the crawl has already mapped, and the join matters either way.
+          const submitted = candidate.formDomIndex >= 0
+            ? discovered.forms?.find(form => form.domIndex === candidate.formDomIndex)
+            : undefined;
+          if (submitted && candidate.type === 'submit' && !submitted.submittingLedTo) {
+            submitted.submittingLedTo = after;
+            this.note(`Submitting the ${submitted.name || 'form'} at ${discovered.route || '/'} `
+              + `led to ${after}, so a test of that page can be reached by filling this one.`);
+          }
+        }
         if (visitKey(after) !== visitKey(startUrl) && !this.visited.has(visitKey(after))) {
           found.push({
             url: after,
             depth: entry.depth + 1,
             parentNormalizedUrl: discovered.normalizedUrl,
-            viaAccessibleName: candidate.accessibleName || undefined
+            viaAccessibleName: candidate.accessibleName || undefined,
+            reachedBySubmitting: candidate.formDomIndex >= 0 && candidate.type === 'submit'
           });
           this.note(`Found ${after} by clicking "${candidate.accessibleName || candidate.tagName}".`);
         }

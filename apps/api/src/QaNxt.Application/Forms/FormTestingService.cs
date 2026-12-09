@@ -136,6 +136,14 @@ public sealed class FormTestingService : IFormTestingService
         // has something to test. Pages are designed only when the whole application is asked
         // for, not for a selection of forms.
         var designPages = request.FormIds is { Length: > 0 } ? new List<DesignPage>() : await LoadDesignPagesAsync(application.Id, ct);
+
+        // The wizard chains, built from every form in the application rather than from the
+        // selection being regenerated. A wizard's later step is reached by completing the
+        // step before it, and regenerating one form of a flow must not lose the chain that
+        // makes its tests reachable: a prologue that quietly disappears when somebody
+        // regenerates a single form is the kind of difference nobody notices until the
+        // suite has been green for a month against a screen nothing reached.
+        var chains = await BuildWizardChainsAsync(application.Id, ct);
         if (forms.Count == 0 && designPages.All(p => p.Kind == PageKind.Login))
         {
             return Error.Validation(request.FormIds is { Length: > 0 }
@@ -217,7 +225,8 @@ public sealed class FormTestingService : IFormTestingService
                 form.Id, model, form.PageUrl, form.Route, FormName(form, model), hasCredentials,
                 endpoints.Where(e => e.TriggeredByPageId == form.ApplicationPageId).Select(e => new CorrelatedEndpoint(e.Method, e.UrlTemplate)).ToList(),
                 profile,
-                stateWordsByPage.TryGetValue(form.ApplicationPageId, out var words) ? words : Array.Empty<string>()));
+                stateWordsByPage.TryGetValue(form.ApplicationPageId, out var words) ? words : Array.Empty<string>(),
+                chains.StepsLeadingTo.TryGetValue(form.Id, out var leadingTo) ? leadingTo : null));
 
             var formTests = 0;
             foreach (var designed in design.Tests)
@@ -476,6 +485,30 @@ public sealed class FormTestingService : IFormTestingService
 
     /// <summary>Brings an existing generated test in line with its design, unless a person
     /// has edited it.</summary>
+    /// <summary>
+    /// Reads every form in the application and joins the ones that are steps of a wizard
+    /// spread across addresses. See <see cref="WizardChain"/> for what it will and will not
+    /// join; what it refuses it names, and those names are written to the run's warnings so
+    /// a flow that was not driven says why.
+    /// </summary>
+    private async Task<WizardChains> BuildWizardChainsAsync(Guid applicationId, CancellationToken ct)
+    {
+        var all = await _db.ApplicationForms
+            .Where(f => f.ApplicationId == applicationId && f.IsPresent)
+            .Select(f => new { f.Id, f.PageUrl, f.Name, f.ModelJson })
+            .ToListAsync(ct);
+
+        var steps = new List<WizardStep>();
+        foreach (var form in all)
+        {
+            var model = DiscoveredFormModel.FromJson(form.ModelJson);
+            if (model is null) continue;
+            steps.Add(new WizardStep(form.Id, form.PageUrl, form.Name, model));
+        }
+
+        return WizardChain.Build(steps);
+    }
+
     private Outcome Reconcile(TestCase testCase, DesignedTest designed, Guid? formId)
     {
         var current = StoredFingerprint(testCase);

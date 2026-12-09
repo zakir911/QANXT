@@ -219,6 +219,21 @@ public enum BrowserActionType
     AssertBusinessRule = 71,
     /// <summary>Only permitted when the project explicitly allows scripting AND the caller
     /// holds the execution:script permission. Rejected by default.</summary>
+    /// <summary>Checks that a screen a test needs was actually reached, and ends the
+    /// execution as <b>blocked</b> rather than failed when it was not.
+    ///
+    /// A wizard spread across addresses is driven to its later steps by filling and
+    /// submitting the steps before them, so every test of such a step carries a prologue.
+    /// If the prologue does not arrive, the test's own question was never asked: letting
+    /// the oracle run anyway would judge the application from whatever screen it happened
+    /// to be on, and reporting that as a failure would file a defect against behaviour
+    /// nothing observed. Blocked is the one verdict that says this says nothing about the
+    /// application, and it is counted in its own column rather than as coverage.</summary>
+    AssertPreconditionMet = 72,
+    /// <summary>Checks that a step of a wizard still holds what the steps before it were
+    /// given. Three outcomes, including no verdict for a step that shows nothing back —
+    /// see <c>assertStepCarriesAnswers</c> in the worker's form oracles.</summary>
+    AssertStepCarriesAnswers = 73,
     ExecuteScript = 90
 }
 

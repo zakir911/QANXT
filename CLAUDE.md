@@ -310,11 +310,59 @@ internally and breaks a stated policy (`rebateapplied == interestnotyetcharged` 
 374.79**), and one is an authorization chain that needed the application mapped as four accounts
 before the question could be asked at all.
 
-**Seventeen of the thirty-four sit behind one three-step payment wizard**, which the product tests
-the first step of — 27 tests — and does not drive through. That is one capability, already
-recorded as defect 70, and on an application built the way banks build payment flows it is half
-the risk. Before this it was also *silent* about it. A reader deciding whether to buy should read
-the 17 as a named limitation to check against their own application, not as a detection rate.
+**Seventeen of the thirty-four sat behind one three-step payment wizard**, which the product
+tested the first step of — 27 tests — and did not drive through. That was the single biggest
+named limitation, recorded as defect 70, and it is **closed for the shape that matters** as of
+2026-12-09.
+
+There are two shapes of wizard and the engine handled one. A wizard held in one form with its
+fields in groups was covered well. A wizard spread over **one page per step** — `?step=1`,
+`?step=2`, `?step=3`, each its own form, Back as a link, the part-finished state on the server —
+is the shape banks build payment flows out of, and every page of it is reachable only by
+completing the page before it. Nothing joined those pages, so each step's suite opened that
+step's address directly and tested whatever the application renders for someone who arrived with
+no state: on this target, step three opened directly is a confirmation screen with an empty
+amount.
+
+Discovery now records, as an **observation**, the address it arrived at after filling a step's
+form and pressing its submit — a form's action says where the request goes, and only the
+application says where the user ends up. `WizardChain` joins those into a chain and refuses by
+name everything it will not join: two different forms leading to one page, a form leading to its
+own page, a cycle, more than six steps, a step with nothing to press. An edge only counts where
+the flow says it is one, so a search box submitting to its own query is not called a flow.
+
+The fix is **one change, not a handful of wizard tests**: the prologue of all 60 test shapes
+drives the flow to the step under test, so the calculation oracles, the stated business rules,
+accepted and refused, boundary values, accessibility and the security probes — all already
+written, all being pointed at a screen nobody reaches — now apply to every step. For a form with
+no chain the prologue is exactly the single navigation it always was, which is what makes it safe
+to turn on. A prologue that does not arrive reports **blocked**, not failed: judging the
+application from whichever screen the browser landed on would be inventing a defect.
+
+One new question needed more than one step to ask. `assertStepCarriesAnswers`: does this step
+still hold what the earlier steps were told? Three outcomes, including no verdict for a step that
+summarises nothing, because a bare "Confirm payment" button is a correct design as well as what a
+screen that lost everything looks like.
+
+Measured on the target it was named against. The wizard's four addresses are all mapped, the
+chain is complete, and the tests across it went from **27 on the first step and nothing past it**
+to **141**: 27 + 27 on the two addresses of step one, 66 on step two, 21 on the confirmation
+step that previously had none. **87 of them carry a prologue** that drives the flow rather than
+opening an address that renders an empty screen.
+
+**Four further faults came out of running it rather than reviewing it**, and they are the
+useful part. The **route-shape cap was eating the last step of every wizard** — a wizard's steps
+are instances of one route shape, the default allowance is three, and `?step=3` was skipped with
+the log saying so and nothing else (defect 137). The **GET-form filler was handed a Playwright
+selector the page cannot parse**, so it threw, the throw was swallowed, the required field stayed
+empty and the click did nothing — meaning defect 129's fix only ever worked where the Continue
+button carried an id or a test id, silently (defect 138). And a **confirmation step is a submit
+over hidden fields with nothing to type into**, so the form extractor dropped it and the most
+important screen in a payment flow got no suite at all (defect 139). And one of my own new rules
+fired on a non-ambiguity: the application serves step one at two addresses, so two forms really
+did lead to step two, and they were the same form — collapsed now by key and shape, with the
+canonical address taken so the prologue is the same every run. Defects 136 to 139 have each with
+its evidence.
 
 **Seven product defects came out of it, 119 to 125, and an eighth guard.** Two were whole
 capability classes silently absent: **no stated rule about a rate could be evaluated at all**,

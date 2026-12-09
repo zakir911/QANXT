@@ -64,7 +64,9 @@ public static class BrowserActionVerbs
         BrowserActionType.AssertHiddenMeansForbidden,
         BrowserActionType.AssertStateForbidsAction,
         BrowserActionType.AssertSavedValuesReadBack,
-        BrowserActionType.AssertBusinessRule
+        BrowserActionType.AssertBusinessRule,
+        BrowserActionType.AssertPreconditionMet,
+        BrowserActionType.AssertStepCarriesAnswers
     };
 
     public static bool IsAssertion(BrowserActionType action) => Assertions.Contains(action);

@@ -32,6 +32,12 @@ export interface ClickCandidate {
   inForm: boolean;
   /** The enclosing form's method, 'get' or 'post'; '' when there is no form. */
   formMethod: string;
+  /**
+   * Position of the enclosing form among the page's `<form>` elements, or -1 when the
+   * control is not in one. The same number the form extractor records as `domIndex`, which
+   * is what lets a click that navigated be attributed to the form it submitted.
+   */
+  formDomIndex: number;
   /** True when the element is inside a <nav> or role="navigation". */
   inNav: boolean;
   disabled: boolean;

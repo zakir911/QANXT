@@ -64,7 +64,7 @@ serves it.
 | Input handling | Spaces, tabs, line breaks, Unicode, emoji, HTML and encoded characters, malformed encoding, repeated, very long, null-like | no server error |
 | Cross-field | Confirmation mismatch; reversed and equal ranges, inferred from field names | refused / accepted |
 | Dynamic | Field shown by an answer, hidden again, required once shown; dependent options; no stale child | visible / hidden / refused / text |
-| Multi-step | Next refused when incomplete, advances when complete, Previous keeps answers, last step enforced | field invalid / visible / value |
+| Multi-step | Next refused when incomplete, advances when complete, Previous keeps answers, last step enforced; for a wizard spread across addresses, the flow driven to each step and every answer still held there | field invalid / visible / value / step carries answers |
 | Reliability | Rapid second press, refresh after submit, back after submit | request count |
 | Error handling | Error on the field it concerns; network failure reported (script-submitted forms) | field invalid / refused |
 | Recovery | Correct and resubmit; refresh a wizard part way | accepted / no server error |
@@ -81,6 +81,41 @@ serves it.
 | Data integrity | Human task: QA NXT cannot read the application's database | — |
 | Workflow | Recorded journeys; business rules as a human task | — |
 | Regression | Copies of the tests that caught confirmed defects | as the original |
+
+## Wizards
+
+Two shapes, and the engine drives both.
+
+A wizard held in **one form with its fields in groups** is driven by pressing Next inside that
+form. The suite covers advancing, refusing an incomplete step, keeping answers on the way back
+from every step, a refresh part way, the browser's own back button, and the last step enforced.
+
+A wizard spread over **one page per step** — `?step=1`, `?step=2`, `?step=3`, each with its own
+form, Back as a link, the part-finished state on the server — is the shape banks build payment
+flows out of, and every page of it is reachable only by completing the page before it. So the
+steps are joined and then driven:
+
+1. **Discovery observes the join.** The crawl fills a step's required controls, presses its
+   submit, and records on that form the address it then arrived at. An observation, never an
+   inference: a form's action says where the request goes, and only the application says where
+   the user ends up. A form whose own submit changes data is never submitted while mapping, so it
+   contributes no edge.
+2. **The chain is built, or refused by name.** Two forms leading to one page, a form leading to
+   its own page, a cycle, a flow longer than six steps, a step with nothing to press, or a page
+   holding two forms: each leaves the page unchained with a reason, because a prologue built from
+   a misread graph fills the wrong screen and then reports a defect with evidence attached. An
+   edge also only counts where the flow says it is one — a step named in the address or in the
+   form's hidden fields — so a search box that submits to its own query is not called a flow.
+3. **Every test of a later step drives the flow to it.** Not a handful of wizard-specific tests:
+   the prologue of every test shape. The calculation oracles, the stated business rules, accepted
+   and refused, boundary values, accessibility and the security probes were all already written
+   and all being pointed at a screen nobody reaches. For a form with no chain the prologue is
+   exactly the single navigation it always was.
+4. **A flow that did not arrive blocks, and does not fail.** See `assertPreconditionMet` below.
+
+What it does not do: drive a flow whose steps are told apart by something other than their
+address, and submit the final step of a flow whose submit changes data unless the application's
+own settings authorise state-changing interaction, as everywhere else.
 
 ## Oracles
 
@@ -127,6 +162,23 @@ serves it.
   produces the same suite. An application whose session does not survive a page load does not
   get this test at all: reopening the page there is a sign-out, and the empty page that
   follows is not evidence.
+- **assertStepCarriesAnswers** — does this step of a wizard still hold what the steps before it
+  were told? The question no suite built from one screen can ask, and the one a wizard spread
+  across addresses gets wrong most often: the part-finished state lives on the server, and
+  dropping one field of it breaks nothing visible. The step renders, its form is valid, the
+  submit works, and the customer confirms a payment carrying an amount they never typed.
+
+  Three outcomes, as the read-back has, and for the same reason. All the values present: the flow
+  carried them. Some present and some missing: the screen is showing the answers back and one is
+  gone, which names the field. **None** present: a bare "Confirm payment" button is a correct
+  design as well as what a screen that lost everything looks like, so nothing is claimed. The
+  values looked for are the ones the prologue actually entered, so a value found on the screen
+  was put there by this test.
+- **assertPreconditionMet** — not an assertion about the application at all, but about whether
+  this test is in a position to ask its question. Every test of a later step of a wizard begins by
+  driving the flow to it; if that did not arrive, the execution is reported **blocked**. Letting
+  the oracle run would judge the application from whichever screen the browser landed on, and
+  calling that a failure would file a defect against behaviour nothing observed.
 - **assertNoMarkupInjection**, **assertLoadTimeUnder**, **assertNoHorizontalScroll**,
   **assertFocused**, **assertPresent**, **assertValueLength**.
 

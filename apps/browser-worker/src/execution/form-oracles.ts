@@ -1315,6 +1315,77 @@ export async function assertSavedValuesReadBack(
 
 /** Letter case ignored and runs of whitespace flattened, so a value in a padded table cell
  *  still matches the value that was typed. Nothing else is normalised. */
+/**
+ * Does this step of a wizard still hold what the earlier steps were told?
+ *
+ * The question no suite built from one screen can ask, and the one a wizard spread across
+ * addresses gets wrong most often. A three-step payment flow keeps its part-finished state
+ * on the server, and dropping one field of it breaks nothing visible: the step renders, the
+ * form is valid, the submit works, and the customer confirms a payment with an amount they
+ * never typed. Both labs have exactly this planted — the banking wizard empties the amount
+ * captured in step two when the customer steps back, and the freight booking wizard empties
+ * step two's dimensions.
+ *
+ * The three outcomes are the same as the saved-record read-back's, and for the same reason.
+ * All the values present: the flow carried them. Some present and some missing: this screen
+ * is showing what was entered and part of it is gone, which names the field. **None**
+ * present: a step that summarises nothing is an ordinary and correct design — a bare
+ * "Confirm payment" button is not a screen that lost the record — and the two cannot be
+ * told apart from here, so nothing is claimed and the step reports no verdict.
+ *
+ * Unlike the read-back, this asks nothing about a submission and reloads nothing. The page
+ * in front of it was reached by driving the wizard, and that is the state being questioned;
+ * re-requesting the address would be a different question with a different answer.
+ */
+export async function assertStepCarriesAnswers(
+  page: Page,
+  value: string | undefined
+): Promise<void> {
+  let asked: SavedValues;
+  try { asked = JSON.parse(value ?? '{}') as SavedValues; }
+  catch { throw new OracleError('assertStepCarriesAnswers needs a JSON description of the values it should find.'); }
+
+  const wanted = (asked.values ?? []).filter(v => typeof v.value === 'string' && v.value.trim() !== '');
+  if (wanted.length === 0) {
+    throw new OracleError('assertStepCarriesAnswers was given no values to look for.');
+  }
+
+  // The rendered text and every control's current value: a wizard shows what it carries
+  // either as prose on a summary or as a filled-in field on the next step, and both count.
+  const shown = await page.evaluate(() => {
+    const text = document.body?.innerText ?? '';
+    const values = Array.from(document.querySelectorAll('input, textarea, select'))
+      .map(control => {
+        const element = control as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
+        if (element instanceof HTMLSelectElement) {
+          return `${element.value} ${element.selectedOptions[0]?.textContent ?? ''}`;
+        }
+        return element.value ?? '';
+      })
+      .join('\n');
+    return `${text}\n${values}`;
+  }).catch(() => '');
+
+  const flat = foldForComparison(shown);
+  const missing = wanted.filter(v => !flat.includes(foldForComparison(v.value)));
+  if (missing.length === 0) return;
+
+  if (missing.length === wanted.length) {
+    throw new InconclusiveError(
+      `Not evaluated: ${routeOf(page.url())} shows none of what the earlier steps were given, `
+      + 'which is what a step that summarises nothing looks like as well as what a step that '
+      + 'lost everything looks like. The two cannot be told apart from here. Check by hand '
+      + 'whether this screen is meant to show the answers back.');
+  }
+
+  const named = missing.map(v => `${v.label} (${v.value})`).join(', ');
+  const found = wanted.filter(v => !missing.includes(v)).map(v => v.label).join(', ');
+  throw new OracleError(
+    `${routeOf(page.url())} was reached by completing the earlier steps and shows ${found} `
+    + `back but not ${named}. The screen is carrying the answers, so one missing from it was `
+    + 'dropped between the steps — and nothing on the page says so.');
+}
+
 function foldForComparison(text: string): string {
   return collapse(text).toLowerCase();
 }

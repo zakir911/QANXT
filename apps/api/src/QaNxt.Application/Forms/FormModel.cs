@@ -31,6 +31,11 @@ public sealed record DiscoveredFormModel
     [JsonPropertyName("hiddenAtLoad")] public bool HiddenAtLoad { get; init; }
     /// <summary>The control that reveals a form hidden at load, when discovery found one.</summary>
     [JsonPropertyName("opener")] public FormOpenerModel? Opener { get; init; }
+    /// <summary>The address the crawl arrived at after filling this form's required controls
+    /// and pressing its submit. An observation, set only when that happened; absent for
+    /// almost every form, and always for one whose submit changes data. It is what joins a
+    /// wizard's step to the step after it — see <see cref="WizardChain"/>.</summary>
+    [JsonPropertyName("submittingLedTo")] public string? SubmittingLedTo { get; init; }
 
     public string ToJson() => JsonSerializer.Serialize(this, JsonDefaults.Options);
 

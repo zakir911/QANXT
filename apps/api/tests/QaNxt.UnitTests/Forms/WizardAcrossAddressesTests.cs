@@ -1,0 +1,399 @@
+using FluentAssertions;
+using QaNxt.Application.Contracts;
+using QaNxt.Application.Forms;
+using QaNxt.Domain.Enums;
+using Xunit;
+
+namespace QaNxt.UnitTests.Forms;
+
+/// <summary>
+/// A wizard whose steps are separate addresses, driven rather than named.
+///
+/// Two shapes of wizard exist and the engine handled one. A wizard held in a single form
+/// with its fields in groups is driven by pressing Next inside that form. The other shape —
+/// the one banks build payment flows out of — is one page per step, each with its own form,
+/// Back as a link, and the part-finished state on the server. Every page of it is reachable
+/// only by completing the page before it, and nothing joined those pages: each step's suite
+/// opened that step's address directly and tested whatever the application renders for
+/// somebody who arrived with no state.
+///
+/// On the banking lab that was seventeen of thirty-four planted defects behind one
+/// three-step transfer wizard, twenty-seven tests written against its first step, and
+/// nothing at all driven through it.
+///
+/// The join is an observation: the crawl fills a step's form, presses its submit and records
+/// the address it arrived at. What the chain will not join it refuses by name, because a
+/// prologue built from a misread graph fills the wrong screen and then reports a defect with
+/// evidence attached, which is worse than no test at all.
+/// </summary>
+public class WizardAcrossAddressesTests
+{
+    private static LocatorDescriptor TestId(string id)
+        => new() { Strategy = LocatorStrategy.TestId, Value = id };
+
+    private static FormFieldModel Field(string name, string type, bool required)
+        => new()
+        {
+            Key = name, Name = name, Label = name, ControlType = type, Required = required,
+            Visible = true, Locator = TestId(name),
+            Options = type == "select"
+                ? new() { new FormOptionModel { Value = $"{name}-1", Label = $"{name} one" } }
+                : new()
+        };
+
+    private static DiscoveredFormModel Step(string name, string? ledTo, params FormFieldModel[] fields)
+        => new()
+        {
+            Name = name, Method = "get", Action = "/payments/transfer", HasFormElement = true,
+            Locator = TestId($"{name}-form"), Fields = fields.ToList(), SubmittingLedTo = ledTo,
+            Buttons = new() { new FormButtonModel { Label = "Continue", Type = "submit", Role = "submit", Locator = TestId($"{name}-next") } }
+        };
+
+    /// <summary>A step that says it is one, by the hidden field the banking lab's own first
+    /// step uses. The graph-shape tests below use abstract addresses, and an address that
+    /// says nothing about a step is deliberately not chained — so a fixture meant to be a
+    /// flow has to declare itself one, exactly as a real wizard does.</summary>
+    private static DiscoveredFormModel Flow(string name, string? ledTo, params FormFieldModel[] fields)
+        => Step(name, ledTo, fields) with { HiddenFieldNames = new() { "step" } };
+
+    private static readonly Guid One = Guid.Parse("11111111-1111-1111-1111-111111111111");
+    private static readonly Guid Two = Guid.Parse("22222222-2222-2222-2222-222222222222");
+    private static readonly Guid Three = Guid.Parse("33333333-3333-3333-3333-333333333333");
+
+    /// <summary>The banking lab's transfer wizard, as discovery records it.</summary>
+    private static List<WizardStep> TransferWizard() => new()
+    {
+        new(One, "http://bank/payments/transfer", "Who are you paying?",
+            Step("payee", "http://bank/payments/transfer?step=2", Field("payeeId", "select", true))),
+        new(Two, "http://bank/payments/transfer?step=2", "How much?",
+            Step("amount", "http://bank/payments/transfer?step=3", Field("amount", "text", true))),
+        new(Three, "http://bank/payments/transfer?step=3", "Check and confirm",
+            Step("confirm", null))
+    };
+
+    [Fact]
+    public void The_steps_leading_to_the_last_page_are_joined_in_order()
+    {
+        var chains = WizardChain.Build(TransferWizard());
+
+        chains.StepsLeadingTo[Three].Select(step => step.FormId).Should().Equal(One, Two);
+        chains.StepsLeadingTo[Two].Select(step => step.FormId).Should().Equal(One);
+        chains.StepsLeadingTo.Should().NotContainKey(One, "nothing leads to the first step");
+    }
+
+    [Fact]
+    public void A_form_nothing_was_observed_leading_to_has_no_chain()
+    {
+        // The unchanged case, and the one that makes this safe to turn on: almost every form
+        // in an application is this, and for it the prologue stays the single Open it was.
+        var ordinary = new List<WizardStep>
+        {
+            new(One, "http://bank/payees/new", "Add a payee", Step("payee", null, Field("nickname", "text", true)))
+        };
+
+        WizardChain.Build(ordinary).StepsLeadingTo.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void A_form_that_leads_to_its_own_page_is_a_filter_and_not_a_step()
+    {
+        // A search box submits to the address it is on. Chaining it to itself would give
+        // every listing in the application a prologue that fills its own filters first.
+        var filter = new List<WizardStep>
+        {
+            new(One, "http://bank/transactions", "Filters",
+                Step("filters", "http://bank/transactions", Field("q", "text", true)))
+        };
+
+        WizardChain.Build(filter).StepsLeadingTo.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Two_forms_leading_to_one_page_leave_it_unchained_and_say_so()
+    {
+        // Which of them precedes the page is not established, and a prologue built from
+        // whichever came first is a test that fills the wrong screen. The rule is the same
+        // one the business-rule name join uses: ambiguity is reported, never resolved.
+        var forks = new List<WizardStep>
+        {
+            new(One, "http://bank/a", "From A", Flow("a", "http://bank/confirm", Field("x", "text", true))),
+            new(Two, "http://bank/b", "From B", Flow("b", "http://bank/confirm", Field("y", "text", true))),
+            new(Three, "http://bank/confirm", "Confirm", Flow("confirm", null))
+        };
+
+        var chains = WizardChain.Build(forks);
+
+        chains.StepsLeadingTo.Should().NotContainKey(Three);
+        chains.Refusals.Should().Contain(refusal =>
+            refusal.FormId == Three && refusal.Reason.Contains("2 different forms were observed leading to this page"));
+    }
+
+    [Fact]
+    public void One_screen_served_at_two_addresses_is_not_a_fork()
+    {
+        // Found on the live banking run. It serves its first step at both
+        // /payments/transfer and ?step=1, so two forms really were observed leading to step
+        // two — and they are the same form, byte for byte, with the same key and the same
+        // fields. The ambiguity worth refusing is two *different* screens leading here;
+        // two addresses of one screen leave nothing in doubt.
+        var first = Flow("payee", "http://bank/payments/transfer?step=2", Field("payeeId", "select", true));
+        var sameScreen = new List<WizardStep>
+        {
+            new(One, "http://bank/payments/transfer", "Who are you paying?", first),
+            new(Two, "http://bank/payments/transfer?step=1", "Who are you paying?", first),
+            new(Three, "http://bank/payments/transfer?step=2", "How much?",
+                Flow("amount", null, Field("amount", "text", true)))
+        };
+
+        var chains = WizardChain.Build(sameScreen);
+
+        chains.StepsLeadingTo.Should().ContainKey(Three);
+        chains.StepsLeadingTo[Three].Should().ContainSingle()
+            .Which.FormId.Should().Be(One, "the canonical address is the shortest, so the prologue is the same every run");
+        chains.Refusals.Should().NotContain(refusal => refusal.Reason.Contains("not established"));
+    }
+
+    [Fact]
+    public void A_page_holding_two_forms_is_not_chained_to_either_of_them()
+    {
+        // A step page that also carries a search box gives no way to say which form the
+        // next step belongs to.
+        var ambiguous = new List<WizardStep>
+        {
+            new(One, "http://bank/step-1", "Step one", Flow("one", "http://bank/step-2", Field("x", "text", true))),
+            new(Two, "http://bank/step-2", "Step two", Flow("two", null, Field("y", "text", true))),
+            new(Three, "http://bank/step-2", "Search", Flow("search", null, Field("q", "text", false)))
+        };
+
+        WizardChain.Build(ambiguous).StepsLeadingTo.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void A_loop_is_refused_rather_than_driven()
+    {
+        var loop = new List<WizardStep>
+        {
+            new(One, "http://bank/a", "A", Flow("a", "http://bank/b", Field("x", "text", true))),
+            new(Two, "http://bank/b", "B", Flow("b", "http://bank/a", Field("y", "text", true)))
+        };
+
+        var chains = WizardChain.Build(loop);
+
+        chains.StepsLeadingTo.Should().BeEmpty();
+        chains.Refusals.Should().Contain(refusal => refusal.Reason.Contains("loop"));
+    }
+
+    [Fact]
+    public void A_chain_longer_than_the_bound_is_refused_and_named()
+    {
+        // A flow this long has more likely been misread than built. Driving nine screens
+        // before a test begins is slow and brittle, and the refusal says which page it was.
+        var many = new List<WizardStep>();
+        var ids = new List<Guid>();
+        for (var i = 0; i <= WizardChain.MaxSteps + 1; i++)
+        {
+            var id = Guid.Parse($"{i:00000000}-0000-0000-0000-000000000000");
+            ids.Add(id);
+            var next = i == WizardChain.MaxSteps + 1 ? null : $"http://bank/step-{i + 1}";
+            many.Add(new WizardStep(id, $"http://bank/step-{i}", $"Step {i}",
+                Flow($"s{i}", next, Field($"f{i}", "text", true))));
+        }
+
+        var chains = WizardChain.Build(many);
+
+        var deepest = ids[ids.Count - 1];
+        chains.StepsLeadingTo.Should().NotContainKey(deepest);
+        chains.Refusals.Should().Contain(refusal =>
+            refusal.FormId == deepest && refusal.Reason.Contains($"more than {WizardChain.MaxSteps} steps"));
+    }
+
+    [Fact]
+    public void A_step_with_nothing_to_press_is_refused_rather_than_half_driven()
+    {
+        var noButton = Flow("one", "http://bank/step-2", Field("x", "text", true)) with { Buttons = new() };
+        var steps = new List<WizardStep>
+        {
+            new(One, "http://bank/step-1", "Step one", noButton),
+            new(Two, "http://bank/step-2", "Step two", Flow("two", null, Field("y", "text", true)))
+        };
+
+        var chains = WizardChain.Build(steps);
+
+        chains.StepsLeadingTo.Should().BeEmpty();
+        chains.Refusals.Should().Contain(refusal => refusal.Reason.Contains("no control to press"));
+    }
+
+    [Fact]
+    public void Two_steps_of_one_route_are_two_pages_and_not_one()
+    {
+        // The whole join rests on this. The route shape collapses ?step=1, ?step=2 and
+        // ?step=3 into one string — right for a shape, and it would make every step of
+        // every wizard look like the same page, which is the mistake that once hid every
+        // record of a route but the first.
+        WizardChain.VisitKey("http://bank/payments/transfer?step=2")
+            .Should().NotBe(WizardChain.VisitKey("http://bank/payments/transfer?step=3"));
+
+        WizardChain.VisitKey("http://bank/t?b=2&a=1")
+            .Should().Be(WizardChain.VisitKey("http://bank/t?a=1&b=2"), "parameter order is incidental");
+
+        WizardChain.VisitKey("http://BANK/t/")
+            .Should().Be(WizardChain.VisitKey("http://bank/t"), "so is host case and a trailing slash");
+    }
+
+    // ---- What the designer does with a chain -------------------------------------------
+
+    private static FormDesign DesignWithChain(DiscoveredFormModel form, IReadOnlyList<WizardStep>? chain)
+        => FormTestDesigner.Design(new FormDesignContext(Three, form,
+            "http://bank/payments/transfer?step=3", "/payments/transfer", form.Name, false,
+            Array.Empty<CorrelatedEndpoint>(), new TestingProfile(), null, chain));
+
+    [Fact]
+    public void Every_test_of_a_later_step_drives_the_wizard_to_it()
+    {
+        var wizard = TransferWizard();
+        var confirm = Step("confirm", null, Field("note", "text", true));
+
+        var design = DesignWithChain(confirm, new[] { wizard[0], wizard[1] });
+
+        design.Tests.Should().NotBeEmpty();
+        foreach (var test in design.Tests)
+        {
+            // The first address any test of step three opens is step one's. A viewport or an
+            // offline switch may legitimately come before it — those have to be in force
+            // while the whole flow is driven — so this asks about the first navigation
+            // rather than the first step.
+            var opened = test.Steps.First(step => step.Action == BrowserActionType.Navigate);
+            opened.Url.Should().Be("http://bank/payments/transfer",
+                $"a test of step three starts at step one, not at step three's own address ({test.Key})");
+
+            test.Steps.Should().Contain(step =>
+                step.Action == BrowserActionType.AssertPreconditionMet,
+                "a prologue that did not arrive must block the test rather than let its oracle "
+                + "judge the application from whatever screen the browser landed on");
+        }
+    }
+
+    [Fact]
+    public void A_viewport_is_set_before_the_wizard_is_driven_and_not_after()
+    {
+        // The flow has to be driven at the size being tested: a wizard walked at desktop
+        // width and then shrunk for the assertion is not what a phone user does, and a step
+        // that lays out differently narrow would be missed.
+        var wizard = TransferWizard();
+        var confirm = Step("confirm", null, Field("note", "text", true));
+
+        var design = DesignWithChain(confirm, new[] { wizard[0], wizard[1] });
+
+        var responsive = design.Tests.Where(test => test.Category == TestCategory.Responsive).ToList();
+        responsive.Should().NotBeEmpty();
+        foreach (var test in responsive)
+        {
+            var viewport = test.Steps.ToList().FindIndex(step => step.Action == BrowserActionType.SetViewport);
+            var navigate = test.Steps.ToList().FindIndex(step => step.Action == BrowserActionType.Navigate);
+            viewport.Should().BeGreaterThanOrEqualTo(0);
+            viewport.Should().BeLessThan(navigate, $"({test.Key})");
+        }
+    }
+
+    [Fact]
+    public void A_form_with_no_chain_opens_its_own_address_exactly_as_before()
+    {
+        var confirm = Step("confirm", null, Field("note", "text", true));
+
+        var design = DesignWithChain(confirm, null);
+
+        design.Tests.Should().NotBeEmpty();
+        design.Tests.SelectMany(test => test.Steps)
+            .Should().NotContain(step => step.Action == BrowserActionType.AssertPreconditionMet,
+                "nothing was observed leading here, so there is no wizard to drive and nothing to precondition");
+        design.Tests.First().Steps.First().Url.Should().Be("http://bank/payments/transfer?step=3");
+    }
+
+    [Fact]
+    public void The_step_is_asked_whether_it_still_holds_what_the_earlier_steps_were_told()
+    {
+        // NB_D31 and FP_D15. The amount captured in step two is dropped, the step renders,
+        // the form is valid, the submit works, and the customer confirms a payment carrying
+        // a figure they never typed. No test of one screen can ask this.
+        var wizard = TransferWizard();
+        var confirm = Step("confirm", null, Field("note", "text", true));
+
+        var design = DesignWithChain(confirm, new[] { wizard[0], wizard[1] });
+
+        var carries = design.Tests.Should().ContainSingle(test => test.Key.Contains("carries-answers")).Subject;
+        carries.Category.Should().Be(TestCategory.MultiStep);
+        carries.Steps.Last().Action.Should().Be(BrowserActionType.AssertStepCarriesAnswers);
+        carries.Steps.Last().Value.Should().Contain("amount",
+            "the values looked for are the ones the prologue actually entered");
+    }
+
+    [Fact]
+    public void A_step_whose_earlier_steps_cannot_be_filled_says_so_instead_of_testing_the_wrong_screen()
+    {
+        // A password on an earlier step is deliberately not synthesised, so the flow cannot
+        // be driven. Falling back to opening this address would look like a test of this
+        // screen while testing a screen nobody reaches.
+        var wizard = TransferWizard();
+        var locked = wizard[0] with
+        {
+            Form = Step("locked", "http://bank/payments/transfer?step=2", Field("pin", "password", true))
+        };
+        var confirm = Step("confirm", null, Field("note", "text", true));
+
+        var design = DesignWithChain(confirm, new[] { locked });
+
+        design.Gaps.Should().Contain(gap =>
+            gap.Category == TestCategory.MultiStep
+            && gap.Missing.Contains("what this wizard keeps between its steps")
+            && gap.Status == CoverageGapStatus.NotCovered);
+        design.Tests.Should().NotContain(test => test.Key.Contains("carries-answers"));
+    }
+
+    [Fact]
+    public void A_search_box_that_submits_to_its_own_query_is_not_a_flow()
+    {
+        // Found on the live banking run rather than in review, which is why it is here.
+        // A search box on /transactions submits to /transactions?q=... — a different
+        // address, a page discovery maps separately, and a transition it really did observe.
+        // Chaining them would give every listing in the application a prologue that fills
+        // its own filters first, and would call a filter a flow in the report.
+        var listing = new List<WizardStep>
+        {
+            new(One, "http://bank/transactions", "Search transactions",
+                Step("filters", "http://bank/transactions?q=", Field("q", "text", true))),
+            new(Two, "http://bank/transactions?q=", "Search transactions",
+                Step("filters", null, Field("q", "text", true)))
+        };
+
+        WizardChain.Build(listing).StepsLeadingTo.Should().BeEmpty(
+            "neither the form nor either address says anything about a step");
+    }
+
+    [Fact]
+    public void A_step_declared_only_in_a_hidden_field_is_still_a_flow()
+    {
+        // The banking lab's own shape: step one is served at /payments/transfer with no
+        // query at all, and the step it heads for is a hidden field inside the form.
+        var declared = Step("payee", "http://bank/payments/transfer?step=2", Field("payeeId", "select", true))
+            with { HiddenFieldNames = new() { "step" } };
+        var flow = new List<WizardStep>
+        {
+            new(One, "http://bank/payments/transfer", "Who are you paying?", declared),
+            new(Two, "http://bank/payments/transfer?step=2", "How much?",
+                Step("amount", null, Field("amount", "text", true)))
+        };
+
+        WizardChain.Build(flow).StepsLeadingTo.Should().ContainKey(Two);
+    }
+
+    [Fact]
+    public void Pagination_is_not_a_flow_however_it_is_reached()
+    {
+        // page=2 is a listing showing its second page. The exclusion lives in one place now,
+        // so the chain and the designer cannot disagree about it.
+        WizardChain.NamesAStepInItsQuery("http://bank/transactions?page=2").Should().BeFalse();
+        WizardChain.NamesAStepInItsQuery("http://bank/payments/transfer?step=2").Should().BeTrue();
+        WizardChain.NamesAStepInItsQuery("http://bank/payments/transfer?step=later").Should().BeFalse(
+            "a step is a number; a word there is a route name");
+    }
+}

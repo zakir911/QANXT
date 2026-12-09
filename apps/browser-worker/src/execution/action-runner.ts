@@ -11,7 +11,7 @@ import {
   OracleError, assertErrorAssociated, assertFieldInvalid, assertFieldValid, assertFocused,
   assertFormAccepted, assertFormRejected, assertLoadTimeUnder, assertNoHorizontalScroll,
   assertNoMarkupInjection, assertNoServerError, assertNotColourOnly, assertRequests,
-  assertSavedValuesReadBack, assertServerEnforces,
+  assertSavedValuesReadBack, assertServerEnforces, assertStepCarriesAnswers,
   assertValueLength, materialiseFixture, InconclusiveError, type Observations
 } from './form-oracles.js';
 import {
@@ -105,6 +105,21 @@ export class ActionError extends Error {
   constructor(message: string, readonly isLocatorFailure: boolean, readonly locator?: LocatorDescriptor) {
     super(message);
     this.name = 'ActionError';
+  }
+}
+
+/**
+ * A screen the test needed was not reached, so the test never got to its question.
+ *
+ * Thrown by `assertPreconditionMet` and carried all the way out of the step loop, because
+ * the verdict it produces is the execution's, not the step's: blocked, which says this run
+ * observed nothing about the application. Failing instead would file a defect from whatever
+ * screen the browser happened to be on, and passing is out of the question.
+ */
+export class PreconditionNotMetError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'PreconditionNotMetError';
   }
 }
 
@@ -381,6 +396,26 @@ async function runAssertionAction(
       return;
     }
 
+    case 'assertPreconditionMet': {
+      // Not an assertion about the application: an assertion about whether this test is in
+      // a position to ask its question. A wizard step reached by filling the steps before
+      // it either arrived or it did not, and "did not" is not a defect.
+      if (!target) throw new ActionError('assertPreconditionMet requires a target locator.', false);
+      const why = action.expected?.trim();
+      const count = await countOf(page, target);
+      if (count > 0) {
+        try {
+          await buildLocator(page, target).first().waitFor({ state: 'visible', timeout });
+          return;
+        } catch {
+          // Present but not visible: still not reached.
+        }
+      }
+      throw new PreconditionNotMetError(why && why.length > 0
+        ? why
+        : 'A screen this test has to reach first was not reached, so nothing it checks was observed.');
+    }
+
     case 'assertHidden': {
       // An absent element satisfies "hidden", so resolution failing here is a pass rather
       // than something to heal.
@@ -527,6 +562,8 @@ async function runFormOracle(
         return await assertServerEnforces(page, action.value);
       case 'assertSavedValuesReadBack':
         return await assertSavedValuesReadBack(page, action.value, observationsOf(context));
+      case 'assertStepCarriesAnswers':
+        return await assertStepCarriesAnswers(page, action.value);
       case 'assertNotColourOnly':
         return await assertNotColourOnly(page);
       case 'assertTotalsAddUp':

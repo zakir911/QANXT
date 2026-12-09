@@ -1,0 +1,268 @@
+namespace QaNxt.Application.Forms;
+
+/// <summary>One step of a wizard whose steps are separate addresses.</summary>
+public sealed record WizardStep(Guid FormId, string PageUrl, string FormName, DiscoveredFormModel Form);
+
+/// <summary>Why a form that looks like a wizard step was not given a chain.</summary>
+public sealed record WizardChainRefusal(Guid FormId, string Reason);
+
+public sealed record WizardChains(
+    IReadOnlyDictionary<Guid, IReadOnlyList<WizardStep>> StepsLeadingTo,
+    IReadOnlyList<WizardChainRefusal> Refusals);
+
+/// <summary>
+/// Joins the steps of a wizard spread across addresses, from what discovery observed.
+///
+/// There are two shapes of wizard and the engine used to handle one of them. A wizard held
+/// in a single form with its fields in groups is driven by pressing Next inside that form,
+/// and <c>DiscoveredFormModel.IsMultiStep</c> describes it. The other shape — the one banks
+/// build payment flows out of — is one page per step: <c>?step=1</c>, <c>?step=2</c>,
+/// <c>?step=3</c>, each with its own form, Back as a link rather than a button, and the
+/// part-finished state held on the server. Every page of it is reachable only by completing
+/// the page before it.
+///
+/// Nothing joined those pages, so each step's suite opened that step's address directly and
+/// tested whatever the application renders for someone who arrived with no state. On the
+/// banking lab that was seventeen of thirty-four planted defects behind one three-step
+/// transfer wizard, with twenty-seven tests written against its first step and nothing at
+/// all driven through it.
+///
+/// The join is an observation, not an inference. The crawl fills a GET form's required
+/// controls and presses its submit, and records on the form the address it then arrived at
+/// (<c>SubmittingLedTo</c>). A form's action and its hidden fields say where the request
+/// goes; only the application says where the user ends up, and the difference is the whole
+/// point of a server-held wizard. A POST form is never submitted while mapping, so a step
+/// whose own submit moves money contributes no edge, which is correct: reaching that step is
+/// a test, not a crawl.
+///
+/// Everything it will not do, it refuses by name rather than guessing:
+/// <list type="bullet">
+/// <item>Two forms observed leading to the same page: the page is left unchained. A prologue
+/// built from whichever came first is a test that fills the wrong screen and reports a
+/// defect with evidence attached, which is worse than no test.</item>
+/// <item>A form that leads to its own page: a filter box, not a step.</item>
+/// <item>A cycle: a chain is a path, and a Back control that happens to be a submit would
+/// otherwise make one.</item>
+/// <item>A chain longer than <see cref="MaxSteps"/>: a prologue that drives nine screens
+/// before the test begins is slow, brittle, and almost certainly a misread graph.</item>
+/// <item>A form with nothing to press: a step is only a step if it can be completed.</item>
+/// </list>
+/// </summary>
+public static class WizardChain
+{
+    /// <summary>How many steps a chain may hold before it is refused. Three is the common
+    /// case and six is already unusual; beyond that the graph has more likely been misread
+    /// than the application has that many screens in one flow.</summary>
+    public const int MaxSteps = 6;
+
+    public static WizardChains Build(IReadOnlyList<WizardStep> forms)
+    {
+        var refusals = new List<WizardChainRefusal>();
+        var leadingTo = new Dictionary<Guid, IReadOnlyList<WizardStep>>();
+
+        // Where each page can be reached from. Keyed by visit key so that `?step=2` and
+        // `?step=2#top` are one page while `?step=2` and `?step=3` stay two — the route
+        // shape would collapse all three, which is the mistake that once hid every record
+        // of a route but the first.
+        var byPage = forms
+            .GroupBy(step => VisitKey(step.PageUrl))
+            .ToDictionary(group => group.Key, group => group.ToList());
+
+        var edges = new Dictionary<Guid, Guid>();
+        var ambiguous = new HashSet<string>(StringComparer.Ordinal);
+        var arrivals = new Dictionary<string, List<WizardStep>>(StringComparer.Ordinal);
+
+        foreach (var step in forms)
+        {
+            var landed = step.Form.SubmittingLedTo;
+            if (string.IsNullOrWhiteSpace(landed)) continue;
+            if (!CanBeCompleted(step.Form))
+            {
+                refusals.Add(new WizardChainRefusal(step.FormId,
+                    "it was observed leading somewhere, but it has no control to press, so a test cannot complete it"));
+                continue;
+            }
+
+            var target = VisitKey(landed);
+            if (target == VisitKey(step.PageUrl)) continue; // a filter, not a step
+            if (!byPage.TryGetValue(target, out var onTarget)) continue; // nothing discovered there
+
+            // Submitting a form and arriving somewhere is not by itself a wizard. A search
+            // box on /transactions submits to /transactions?q=... — a different address, a
+            // page discovery maps separately, and an observed transition between the two.
+            // Chaining those would give every listing in the application a prologue that
+            // fills its own filters first, and would call a filter a flow in the report.
+            //
+            // So the flow has to say it is one, by the same reading the designer already
+            // uses: a step named in the address or in the form's own hidden fields. `page=2`
+            // is excluded there on purpose — a listing showing its second page is not a flow
+            // on its second step.
+            if (!DeclaresAStep(step.Form, step.PageUrl)
+                && !onTarget.Any(reached => DeclaresAStep(reached.Form, reached.PageUrl))
+                && !NamesAStepInItsQuery(landed))
+            {
+                continue;
+            }
+
+            if (!arrivals.TryGetValue(target, out var sources)) arrivals[target] = sources = new List<WizardStep>();
+            sources.Add(step);
+
+            // One form per page, or the page is not a step this can speak about: a page
+            // holding a wizard step and a search box gives no way to tell which form the
+            // next step belongs to.
+            if (onTarget.Count != 1)
+            {
+                ambiguous.Add(target);
+                continue;
+            }
+            edges[onTarget[0].FormId] = step.FormId;
+        }
+
+        foreach (var (target, sources) in arrivals)
+        {
+            if (sources.Count <= 1) continue;
+
+            // One screen served at two addresses is not a fork.
+            //
+            // The banking lab serves its first step at both `/payments/transfer` and
+            // `?step=1`, so two forms really were observed leading to step two — and they
+            // are the same form, byte for byte, with the same key and the same fields. The
+            // ambiguity worth refusing is two *different* screens leading here, because then
+            // there is no saying what a prologue should fill. Two addresses of one screen
+            // leave nothing in doubt, so they are collapsed, and the canonical address is
+            // taken: the shortest, then ordinal, so the same run always produces the same
+            // prologue.
+            var distinct = sources
+                .GroupBy(source => $"{source.Form.Key}|{FormShape.Hash(source.Form)}", StringComparer.Ordinal)
+                .ToList();
+            if (distinct.Count == 1)
+            {
+                var canonical = distinct[0]
+                    .OrderBy(source => source.PageUrl.Length)
+                    .ThenBy(source => source.PageUrl, StringComparer.Ordinal)
+                    .First();
+                foreach (var reached in byPage[target]) edges[reached.FormId] = canonical.FormId;
+                continue;
+            }
+
+            ambiguous.Add(target);
+            foreach (var reached in byPage[target])
+                refusals.Add(new WizardChainRefusal(reached.FormId,
+                    $"{distinct.Count} different forms were observed leading to this page, so which one precedes it is not established"));
+        }
+
+        foreach (var target in ambiguous)
+            foreach (var reached in byPage[target])
+                edges.Remove(reached.FormId);
+
+        var byId = forms.ToDictionary(step => step.FormId);
+
+        foreach (var step in forms)
+        {
+            var path = new List<WizardStep>();
+            var seen = new HashSet<Guid> { step.FormId };
+            var at = step.FormId;
+            var tooLong = false;
+
+            while (edges.TryGetValue(at, out var previous))
+            {
+                if (!seen.Add(previous))
+                {
+                    refusals.Add(new WizardChainRefusal(step.FormId,
+                        "the steps leading to this page form a loop, so there is no order to drive them in"));
+                    path.Clear();
+                    break;
+                }
+                if (path.Count >= MaxSteps)
+                {
+                    tooLong = true;
+                    break;
+                }
+                path.Add(byId[previous]);
+                at = previous;
+            }
+
+            if (tooLong)
+            {
+                refusals.Add(new WizardChainRefusal(step.FormId,
+                    $"more than {MaxSteps} steps were observed leading to this page, which is longer than a flow this is "
+                    + "willing to drive before a test even begins"));
+                continue;
+            }
+
+            if (path.Count == 0) continue;
+            path.Reverse(); // first step first
+            leadingTo[step.FormId] = path;
+        }
+
+        return new WizardChains(leadingTo, refusals);
+    }
+
+    /// <summary>Whether this form, or the address it sits at, says it is one step of a
+    /// flow. The same reading the form designer uses, kept in one place so the chain and
+    /// the designer cannot disagree about what a step is.</summary>
+    public static bool DeclaresAStep(DiscoveredFormModel form, string pageUrl)
+        => NamesAStepInItsQuery(pageUrl) || form.HiddenFieldNames.Any(NamesAStep);
+
+    /// <summary>
+    /// Whether an address says it is one step of a wizard.
+    ///
+    /// A numeric step in the query is the convention server-rendered wizards use, and it is
+    /// read rather than guessed at: a parameter named for a step, holding a number.
+    /// <c>page=2</c> is excluded deliberately — that is pagination, a listing showing its
+    /// second page, not a flow on its second step.
+    /// </summary>
+    public static bool NamesAStepInItsQuery(string? pageUrl)
+    {
+        if (string.IsNullOrWhiteSpace(pageUrl)) return false;
+        if (!Uri.TryCreate(pageUrl, UriKind.Absolute, out var parsed)) return false;
+
+        foreach (var pair in parsed.Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var parts = pair.Split('=', 2);
+            if (parts.Length != 2) continue;
+            if (!NamesAStep(parts[0])) continue;
+            if (int.TryParse(parts[1], out var number) && number >= 1) return true;
+        }
+        return false;
+    }
+
+    /// <summary>The parameter and field names a step is spelled with.</summary>
+    public static bool NamesAStep(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return false;
+        var name = new string(raw.Where(char.IsLetterOrDigit).ToArray()).ToLowerInvariant();
+        return name is "step" or "stage" or "phase" or "wizardstep" or "currentstep";
+    }
+
+    /// <summary>A step has to be completable: something to press that submits it.</summary>
+    private static bool CanBeCompleted(DiscoveredFormModel form)
+        => form.Buttons.Any(button => button.Role is "submit" or "next" || button.Type == "submit");
+
+    /// <summary>
+    /// The key that says whether two addresses are the same page.
+    ///
+    /// Query values are kept, because a wizard's steps are frequently told apart by nothing
+    /// else. <see cref="Security.TargetUrlGuard.Normalize"/> answers the other question —
+    /// what route shape is this — and collapses <c>?step=1</c>, <c>?step=2</c> and
+    /// <c>?step=3</c> into one string, which is right for a shape and would make every step
+    /// of every wizard look like the same page.
+    /// </summary>
+    public static string VisitKey(string raw)
+    {
+        if (!Uri.TryCreate(raw, UriKind.Absolute, out var url)) return raw.Trim();
+
+        var path = url.AbsolutePath;
+        if (path.Length > 1 && path.EndsWith('/')) path = path[..^1];
+
+        var pairs = (url.Query.StartsWith('?') ? url.Query[1..] : url.Query)
+            .Split('&', StringSplitOptions.RemoveEmptyEntries)
+            .OrderBy(pair => pair.Split('=')[0], StringComparer.OrdinalIgnoreCase)
+            .ThenBy(pair => pair, StringComparer.Ordinal)
+            .ToList();
+        var query = pairs.Count == 0 ? string.Empty : "?" + string.Join('&', pairs);
+
+        var port = url.IsDefaultPort ? string.Empty : $":{url.Port}";
+        return $"{url.Scheme}://{url.Host.ToLowerInvariant()}{port}{path}{query}";
+    }
+}

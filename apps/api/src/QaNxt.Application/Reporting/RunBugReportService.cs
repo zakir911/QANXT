@@ -692,6 +692,13 @@ public sealed class RunBugReportService : IRunBugReportService
                     + "that silently failed after the response had already been sent, and a read path that returns a "
                     + "cached copy of the record from before the write. The page was re-requested rather than read "
                     + "off the screen, so a value echoed into a confirmation does not count as stored.",
+                BrowserActionType.AssertStepCarriesAnswers => "A wizard spread across several addresses dropped one "
+                    + "of the answers given to an earlier step. Nothing else shows it: the step renders, its form is "
+                    + "valid and its submit works, so the customer completes the flow carrying a value they never "
+                    + "entered. The usual causes are part-finished state rebuilt from defaults rather than from the "
+                    + "draft when a step is re-entered, a field written to the draft under one name and read under "
+                    + "another, and a step handler that clears what it does not itself collect. The earlier steps were "
+                    + "driven by this test, so the values looked for are ones it entered.",
                 BrowserActionType.AssertTotalsAddUp => "A total the page prints is not the sum of the lines above it. "
                     + "The usual causes are a total computed from a different collection than the one rendered, a "
                     + "rounding step applied to the total rather than to each line, or a line excluded from the sum "

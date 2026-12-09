@@ -5876,3 +5876,206 @@ one at a time rather than run, which is fast enough that it no longer blocks a l
 nothing purges them: cancelling a run does not remove its queue entries, because the execution
 dispatch does not keep the job ids it would need to. That is a smaller, separate piece of work,
 and it is named here rather than guessed at.
+
+## 136. The second and third steps of a wizard were never tested, and the gap said so for a month
+
+Defect 70, closed on 2026-12-09 for the shape that matters most. Named in `CLAUDE.md` as the
+product's single biggest limitation: *"Seventeen of the thirty-four sit behind one three-step
+payment wizard, which the product tests the first step of — 27 tests — and does not drive
+through."*
+
+There are two shapes of wizard and the engine handled one.
+
+A wizard held in **one form with its fields in groups** is driven by pressing Next inside that
+form. `DiscoveredFormModel.IsMultiStep` describes it, and it was covered well: next-empty,
+next-valid, retains-answers-going-back for every step, refresh part way, the browser's back
+button, the final step enforced.
+
+A wizard spread over **one page per step** is the shape banks build payment flows out of:
+`?step=1`, `?step=2`, `?step=3`, each with its own form, Back as a *link* rather than a button,
+and the part-finished state held on the server. Every page of it is reachable only by completing
+the page before it. Nothing joined those pages, so each step's suite opened that step's address
+directly and tested whatever the application renders for somebody who arrived with no state. On
+the banking lab, step three opened directly is a confirmation screen with an empty amount.
+
+### The join is an observation, never an inference
+
+The crawl fills a GET form's required controls, presses its submit, and records on the form the
+address it then arrived at. A form's `action` and its hidden fields say where the *request* goes;
+only the application says where the *user* ends up, and on a server-held wizard the difference is
+the whole point. A POST form is never submitted while mapping, so a step whose own submit moves
+money contributes no edge — which is correct: reaching that step is a test, not a crawl.
+
+`WizardChain` turns those observations into an ordered chain per form, and everything it will not
+join it refuses by name rather than guessing:
+
+| Refused | Why |
+| --- | --- |
+| Two forms observed leading to one page | which precedes it is not established, and a prologue built from whichever came first fills the wrong screen and then reports a defect with evidence attached |
+| A form leading to its own page | a filter, not a step |
+| A cycle | a chain is a path; a Back control that happens to be a submit would otherwise make one |
+| More than six steps | longer than a flow worth driving before a test begins, and more likely a misread graph |
+| A step with nothing to press | a step is only a step if it can be completed |
+| A page holding two forms | no way to say which form the next step belongs to |
+
+### One change makes every existing oracle apply to every step
+
+`Reach()` replaced `Open()` as the prologue of all 60 test shapes. For a form with no chain it is
+**exactly the single navigation it was**, which is what makes this safe to turn on: the chain is
+null unless discovery observed the flow. For a later step it is the whole flow leading to it.
+
+That is the fix, rather than a handful of wizard-specific tests: the calculation oracles, the
+business rules, accepted and refused, boundary values, accessibility, the security probes — all
+of them were already written and all of them were being pointed at a screen nobody reaches.
+
+The prologue ends with a **precondition**, not an assertion. A new verb, `assertPreconditionMet`,
+ends the execution as **blocked** when the wizard did not arrive. Letting the oracle run anyway
+would judge the application from whichever screen the browser landed on, and reporting that as a
+failure would file a defect against behaviour nothing observed. Blocked is the one verdict that
+says *this says nothing about the application*, and it is counted in its own column rather than
+as coverage.
+
+### And one question that needs more than one step to ask
+
+`assertStepCarriesAnswers`: does this step still hold what the steps before it were told? The
+part-finished state lives on the server, and dropping one field of it breaks nothing visible —
+the step renders, its form is valid, the submit works, and the customer confirms a payment
+carrying an amount they never typed. Both labs have exactly that planted (NB_D31, FP_D15).
+
+Three outcomes, the same as the saved-record read-back's and for the same reason. All the values
+present: the flow carried them. Some present and some missing: the screen is showing the answers
+back and one is gone, which names the field. **None** present: a bare "Confirm payment" button is
+a correct design as well as what a screen that lost everything looks like, the two cannot be told
+apart from here, so nothing is claimed.
+
+### A false chain found by reading the first live run's own output
+
+`/transactions` has a search box that submits to `/transactions?q=...` — a different address, a
+page discovery maps separately, and a transition it really did observe. Chaining those would give
+every listing in the application a prologue that fills its own filters first, and would call a
+filter a flow in the report. So an edge now counts only where the flow **says** it is one: a step
+named in the address or in the form's own hidden fields, by the same reading the designer already
+used, with `page=2` excluded because a listing showing its second page is not a flow on its second
+step. That reading now lives in one place, so the chain that joins the steps and the designer that
+writes their tests cannot disagree about what a step is.
+
+**Evidence.** 17 tests in `WizardAcrossAddressesTests`, 7 in `a-wizard-drops-an-answer.test.ts`,
+and twelve mutations, all caught:
+
+| Mutation | Caught by |
+| --- | --- |
+| `Reach()` ignores the chain | 2 tests |
+| No precondition at the end of the prologue | 1 |
+| Two forms leading to one page are no longer ambiguous | 1 |
+| `VisitKey` drops the query, as the route shape does | 2 |
+| No cycle guard | 1 |
+| No length bound | 1 |
+| A step with nothing to press is driven anyway | 1 |
+| The declared-step gate removed, so a filter becomes a flow | 1 |
+| Pagination counts as a step | 3 |
+| The none-present case reports a loss instead of abstaining | 1 |
+| Only the page's prose is read, not control values | 1 |
+| An unmet precondition is an ordinary assertion failure | 1 |
+
+## 137. The route-shape cap was eating the last step of every wizard
+
+Found on 2026-12-09 by reading the first live banking run after defect 136 went in, rather than by
+review.
+
+The cap stops a list of a thousand records becoming a thousand near-identical page nodes, and it
+counts instances of a **route shape**. A wizard spread across addresses is frequently one route
+shape with a different step in the query, so all of its steps count against one allowance — and
+the default allowance is three.
+
+Measured, not reasoned about. The crawl mapped `/payments/transfer`, `?step=1` and
+`?step=2&payeeId=pay-1`, recorded that submitting step two led to `?step=3`, and then **skipped
+step three**:
+
+> Skipped http://127.0.0.1:4900/payments/transfer?step=3&amount=qanxt&reference=: already mapped
+> 3 pages matching /payments/transfer?step={v}.
+
+Step three is the confirmation screen — where the payee, the amount and the reference are shown
+back, and where most of that target's wizard defects live. The exploration log said so, which is
+the honest part, and nothing else did.
+
+A page you can only reach by **completing a form** is not another row of a listing. Such an entry
+is exempt from the cap and gets its own allowance of six, the same bound the chain builder puts on
+a flow it is willing to drive. Both halves are asserted against a live five-step flow and a live
+eight-record listing: the flow is followed past three and the listing is still capped at three.
+
+## 138. The GET-form filler was handed a selector the page cannot parse, and said nothing
+
+The most useful thing the live run produced, and the fourth instance of the shape this file keeps
+recording: a fix that works, a surface nobody pointed it at, nothing red.
+
+Defect 129 taught the crawl to fill a GET form's required controls before pressing its submit,
+because the browser refuses an incomplete submission and the click then does nothing at all. It
+passed the clicked control's selector into the page:
+
+```ts
+const filled = await page.evaluate(fillRequiredControlsOfGetForm, candidate.selector);
+//                                 ^ document.querySelector(selector) inside the page
+```
+
+For a control with no id and no test id, `candidate.selector` is **Playwright's own dialect**:
+
+```
+button,[role="button"],[role="link"],… ,a:not([href]),[onclick] >> nth=0
+```
+
+`document.querySelector` cannot parse `>> nth=0`. So the evaluate threw inside the page, the throw
+was swallowed by the caller's `.catch(() => [])`, the required field stayed empty, the browser
+refused the submission, and the click did nothing. Silently: no note, no failure, and nothing in
+any report.
+
+Which means defect 129's fix only ever worked on a wizard whose Continue button happens to carry
+an id or a `data-testid`. The banking lab's does, which is why it worked there and why this was
+invisible until a target was built whose buttons do not. An identical wizard without them never
+advanced, and the application read as one screen.
+
+Playwright hands the resolved element straight to `locator.evaluate`, so the filler now takes the
+**control** rather than a selector for it: no selector to re-parse and no dialect to get wrong.
+And the `.catch` now writes a note naming the control and saying that whatever it leads to is
+unmapped, because a swallowed error is how this stayed hidden.
+
+Two mutations, both caught: the cap exemption removed (the state the live run was in), and the
+filler back on a selector string.
+
+## 139. The most important screen in a payment flow had no suite, because there is nothing to type into it
+
+Found on 2026-12-09 by reading the second live banking run: step three of the transfer wizard was
+mapped as a page with 18 elements and had **no form row at all**, so the chain had nothing to
+reach and the step got no tests.
+
+The form extractor kept a form only if it had fields:
+
+```ts
+const forms = Array.from(document.querySelectorAll('form'))
+  .map((form, i) => describe(form, i, true))
+  .filter(form => form.fields.length > 0);
+```
+
+`fields` holds the controls a tester can type into. A **confirmation step** has none: it is a
+submit button over hidden fields carrying the payee, the amount and the reference. So the screen
+where a dropped answer costs money was not a form, and every oracle that would have asked about
+it — does it carry what was entered, is the submission accepted, does it enforce its token,
+does it refuse a frozen account — had nothing to attach to.
+
+Dropping a fields-less form is right for a sign-out button in a form of its own: there is no
+field-level question to ask about a button. So the rule is now that a form with no fields is kept
+when it has a submit **and at least one hidden field that is not merely an anti-forgery token**.
+A lone token is not data the form carries, it is the mechanism that lets it be carried, so
+sign-out stays excluded. Both halves are asserted, and both mutations are caught: dropping
+fields-less forms again fails the confirmation case, and counting a lone token as carried data
+fails the sign-out case.
+
+### And one of my own rules firing on a non-ambiguity
+
+The same run showed the chain refusing step two with *"2 forms were observed leading to this
+page, so which one precedes it is not established"*. Both sources were the first step — the
+application serves it at `/payments/transfer` **and** at `?step=1`, and the two forms are
+identical, same key and same shape hash. The ambiguity worth refusing is two *different* screens
+leading here, because then there is no saying what a prologue should fill; two addresses of one
+screen leave nothing in doubt. Sources are now collapsed by form key and shape, and the canonical
+address is taken — shortest, then ordinal — so the same run always produces the same prologue.
+Refused still, and named, when the distinct shapes are more than one.

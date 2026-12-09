@@ -215,6 +215,20 @@ export interface DiscoveredForm {
   hiddenAtLoad?: boolean;
   /** The control that reveals a form hidden at load (a dialog's "Contact us"), when one was found. */
   opener?: { label: string; locator: LocatorDescriptor } | null;
+  /**
+   * The address the crawl arrived at after filling this form's required controls and
+   * pressing its submit — set only when that actually happened and it went somewhere new.
+   *
+   * An observation, never an inference. A wizard spread across addresses advances from one
+   * step to the next by submitting the step's own form, so this is what joins a step to the
+   * one after it, and it is the only honest way to join them: the form's action and its
+   * hidden fields can be read, but what the application does with them cannot.
+   *
+   * Absent for almost every form. A POST form is never submitted while mapping, so a step
+   * whose own submit changes data has no value here, which is correct — reaching that step
+   * is a test, not a crawl.
+   */
+  submittingLedTo?: string;
 }
 
 /** One observed effect of answering a control: fields shown, hidden, made required, or repopulated. */

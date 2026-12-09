@@ -96,7 +96,17 @@ public sealed record FormDesignContext(
     /// not be moved on from — cancelled, rejected, void. Empty on most pages, and the only
     /// thing that lets a state-transition test be designed at all: without it the designer
     /// would be emitting a question about a record whose state it does not know.</summary>
-    IReadOnlyList<string>? PageStateWords = null);
+    IReadOnlyList<string>? PageStateWords = null,
+    /// <summary>The steps that have to be completed, in order, before this form's page is
+    /// reached — for a form that is a later step of a wizard spread across addresses, and
+    /// null for every other form, which is almost all of them.
+    ///
+    /// Built by <see cref="WizardChain"/> from an observation: the crawl filled a step's
+    /// form, pressed its submit, and recorded where it arrived. When it is set, every test
+    /// of this form drives the wizard to it rather than opening its address directly, which
+    /// on a server-held flow lands on whatever the application renders for someone who
+    /// arrived with no state.</summary>
+    IReadOnlyList<WizardStep>? StepsToReachThisForm = null);
 
 /// <summary>What an <see cref="BrowserActionType.AssertHiddenMeansForbidden"/> step carries:
 /// the control this identity is not given, and the form to read the submission off.</summary>
@@ -138,6 +148,10 @@ public static class FormTestDesigner
     private sealed class Builder
     {
         private readonly FormDesignContext _ctx;
+        /// <summary>Why the wizard leading to this form could not be driven, when it could
+        /// not. Reported as a gap so a flow that was not reached says so rather than being
+        /// quietly tested at the wrong screen.</summary>
+        private string? _chainRefusal;
         private readonly DiscoveredFormModel _form;
         private readonly TestingProfile _profile;
         private readonly List<DesignedTest> _tests = new();
@@ -377,6 +391,95 @@ public static class FormTestDesigner
             => _human.Add(new DesignedHumanTask(Key(category, technique), category, Truncate($"{Title}: {title}", 300), reason, steps, expected));
 
         private DesignedStep Open() => new(BrowserActionType.Navigate, $"Open {Title}", Url: _ctx.PageUrl);
+
+        /// <summary>
+        /// How a test gets to this form. The prologue every test starts with.
+        ///
+        /// For almost every form this is one step: open its address. For a form that is a
+        /// later step of a wizard spread across addresses it is the whole flow leading to
+        /// it — open step one, fill it, press its control, fill step two, press its control
+        /// — because its address on its own renders whatever the application shows someone
+        /// who arrived with no state. On the banking lab, step three of the transfer wizard
+        /// opened directly is a confirmation screen with an empty amount, and twenty-seven
+        /// tests were written against the first step with nothing driven past it.
+        ///
+        /// The prologue ends with a precondition rather than an assertion. If the wizard did
+        /// not arrive, this test never asked its question, so it is reported blocked and not
+        /// failed: running the oracle anyway would judge the application from whichever
+        /// screen the browser landed on, and calling that a defect would be inventing one.
+        ///
+        /// Changing nothing for a form with no chain is deliberate and is what makes this
+        /// safe: <see cref="FormDesignContext.StepsToReachThisForm"/> is null unless
+        /// discovery observed the flow, and then this is exactly the single Open it was.
+        /// </summary>
+        private List<DesignedStep> Reach()
+        {
+            var chain = _ctx.StepsToReachThisForm;
+            if (chain is null || chain.Count == 0) return new List<DesignedStep> { Open() };
+
+            var steps = new List<DesignedStep> { new(BrowserActionType.Navigate, $"Open {StepName(chain[0])}", Url: chain[0].PageUrl) };
+
+            foreach (var step in chain)
+            {
+                var fill = FillPrecedingStep(step);
+                if (fill is null)
+                {
+                    // A step this cannot complete makes the whole prologue a fiction. Falling
+                    // back to opening the address would be worse than useless: it would look
+                    // like a test of this screen while testing a screen nobody reaches.
+                    _chainRefusal ??= $"{StepName(step)} could not be filled with values it should accept, "
+                        + "so the steps before this one cannot be driven.";
+                    return new List<DesignedStep> { Open() };
+                }
+                steps.AddRange(fill);
+            }
+
+            steps.Add(new DesignedStep(BrowserActionType.AssertPreconditionMet,
+                $"Confirm the wizard reached {Title}", _form.Locator,
+                Expected: $"{Title} was not reached by completing {Say.Count(chain.Count, "earlier step")}, "
+                    + "so nothing this test checks was observed."));
+            return steps;
+        }
+
+        /// <summary>Fills one earlier step of a wizard with values it should accept and
+        /// presses the control that moves on. Null when a required field cannot be given a
+        /// value, which is reported rather than worked around.</summary>
+        private List<DesignedStep>? FillPrecedingStep(WizardStep step)
+        {
+            var advance = step.Form.Buttons.FirstOrDefault(b => b.Role == "next")
+                ?? step.Form.Buttons.FirstOrDefault(b => b.Role == "submit")
+                ?? step.Form.Buttons.FirstOrDefault(b => b.Type == "submit");
+            if (advance is null) return null;
+
+            var steps = new List<DesignedStep>();
+            var chosen = new Dictionary<string, string>(StringComparer.Ordinal);
+
+            foreach (var field in step.Form.Fields)
+            {
+                if (field.ReadOnly || field.Disabled || !field.Visible) continue;
+                // Only what the step insists on. An optional field filled here is noise in
+                // every one of this form's tests, and a prologue should be the shortest
+                // honest route to the screen under test.
+                if (!field.Required) continue;
+                if (field.ControlType == "password") return null;
+
+                var value = ValueSynthesizer.Valid(field);
+                if (value.Value is null) return null;
+                steps.Add(SetStep(field, value.Value));
+                chosen[field.Identity] = value.Value;
+            }
+
+            steps.Add(new DesignedStep(BrowserActionType.Click, $"Press \"{advance.Label}\" on {StepName(step)}", advance.Locator));
+            return steps;
+        }
+
+        /// <summary>A test's steps: the prologue that reaches this form, then these.</summary>
+        private List<DesignedStep> From(params DesignedStep[] rest) => Reach().Concat(rest).ToList();
+
+        private static string StepName(WizardStep step)
+            => string.IsNullOrWhiteSpace(step.Form.StepIndicatorText)
+                ? (string.IsNullOrWhiteSpace(step.FormName) ? "the earlier step" : step.FormName)
+                : step.Form.StepIndicatorText!.Trim();
         private DesignedStep SubmitStep(string? value = null) => new(BrowserActionType.Click,
             value is null ? $"Press \"{_submit!.Label}\"" : $"Press \"{_submit!.Label}\" repeatedly", _submit!.Locator, Value: value);
         private DesignedStep Rejected(string why) => new(BrowserActionType.AssertFormRejected, why, _form.Locator);
@@ -650,7 +753,7 @@ public static class FormTestDesigner
         private void Smoke()
         {
             if (!Wanted(TestCategory.Smoke)) return;
-            var steps = new List<DesignedStep> { Open() };
+            var steps = Reach();
             foreach (var field in _fields.Where(f => f.Visible && f.ControlType != "radio"))
                 steps.Add(new(BrowserActionType.AssertVisible, $"Confirm {field.DisplayName} is shown", field.Locator));
             if (_submit is not null && _submit.Visible)
@@ -687,7 +790,7 @@ public static class FormTestDesigner
             Add(Test(TestCategory.Functional, "happy-path", "accepts a complete valid submission",
                 "A submission with every field validly completed is accepted.",
                 "The form is accepted: a confirmation is shown or the application moves on, with no error.",
-                new List<DesignedStep> { Open() }.Concat(full.Steps).Append(SubmitStep()).Append(Accepted("Confirm the submission was accepted")).Append(NoServerError()).ToList(),
+                Reach().Concat(full.Steps).Append(SubmitStep()).Append(Accepted("Confirm the submission was accepted")).Append(NoServerError()).ToList(),
                 priority: priority, data: full.Data, coverage: _fields.Select(f => $"field:{_ctx.FormId:N}/{f.Identity}")));
 
             // Not on a sign-in form whose credential fields are not marked required: the
@@ -714,7 +817,7 @@ public static class FormTestDesigner
                     Add(Test(TestCategory.Functional, "required-only", "accepts a submission with only the required fields",
                         "Optional fields really are optional.",
                         "The form is accepted with every optional field left empty.",
-                        new List<DesignedStep> { Open() }.Concat(minimal.Steps).Append(SubmitStep()).Append(Accepted("Confirm the submission was accepted")).ToList(),
+                        Reach().Concat(minimal.Steps).Append(SubmitStep()).Append(Accepted("Confirm the submission was accepted")).ToList(),
                         priority: TestPriority.High, data: minimal.Data));
                 }
             }
@@ -733,7 +836,7 @@ public static class FormTestDesigner
                 Add(Test(TestCategory.Negative, "submit-empty", "refuses an empty submission",
                     "Submitting without completing the required fields is refused.",
                     "The form is not accepted and says what is missing.",
-                    new List<DesignedStep> { Open(), SubmitStep(), Rejected("Confirm the submission was refused") },
+                    From(SubmitStep(), Rejected("Confirm the submission was refused") ),
                     priority: TestPriority.High, coverage: required.Select(f => $"rule:{_ctx.FormId:N}/{f.Identity}/required")));
 
             foreach (var field in required)
@@ -794,14 +897,14 @@ public static class FormTestDesigner
             {
                 var fill = FillValid(overrides);
                 if (fill.Failure is not null) return fill;
-                fill.Steps.Insert(0, Open());
+                fill.Steps.InsertRange(0, Reach());
                 fill.Steps.Add(SubmitStep());
                 return fill;
             }
             var groups = _fields.Select(f => f.Group).Distinct().OrderBy(g => g).ToList();
             var partial = FillValid(overrides, throughGroup: field.Group);
             if (partial.Failure is not null) return partial;
-            partial.Steps.Insert(0, Open());
+            partial.Steps.InsertRange(0, Reach());
             partial.Steps.Add(field.Group == groups[^1] || _next is null
                 ? SubmitStep()
                 : new DesignedStep(BrowserActionType.Click, $"Press \"{_next.Label}\"", _next.Locator));
@@ -863,7 +966,7 @@ public static class FormTestDesigner
                             Add(Test(TestCategory.Validation, "file-type", $"refuses a file type {field.DisplayName} does not accept",
                                 $"{field.DisplayName} accepts {field.Constraint("accept")}; anything else is refused.",
                                 "The form is not accepted and the file type is reported.",
-                                new List<DesignedStep> { Open() }.Concat(steps.Steps).Append(SubmitStep()).Append(Rejected("Confirm the wrong file type was refused")).ToList(),
+                                Reach().Concat(steps.Steps).Append(SubmitStep()).Append(Rejected("Confirm the wrong file type was refused")).ToList(),
                                 field.Identity, TestPriority.High, new[] { $"rule:{_ctx.FormId:N}/{field.Identity}/accept" }, steps.Data));
                         }
                     }
@@ -883,7 +986,7 @@ public static class FormTestDesigner
                     Add(Test(TestCategory.Validation, $"format-{index}", $"refuses {what} in {field.DisplayName}",
                         $"{field.DisplayName} refuses {what}.",
                         $"The form is not accepted and {field.DisplayName} is reported as invalid.",
-                        new List<DesignedStep> { Open() }.Concat(fill.Steps).Append(SubmitStep()).Concat(RefusedEverywhere($"Confirm {what} was refused", what)).ToList(),
+                        Reach().Concat(fill.Steps).Append(SubmitStep()).Concat(RefusedEverywhere($"Confirm {what} was refused", what)).ToList(),
                         field.Identity, TestPriority.High,
                         new[] { $"rule:{_ctx.FormId:N}/{field.Identity}/{rule}" },
                         fill.Data));
@@ -915,7 +1018,7 @@ public static class FormTestDesigner
             Add(Test(TestCategory.Boundary, technique, $"{(accepted ? "accepts" : "refuses")} {what} in {field.DisplayName}",
                 $"{field.DisplayName} {(accepted ? "accepts" : "refuses")} {what}.",
                 accepted ? "The form is accepted." : $"The form is not accepted and {field.DisplayName} is reported as invalid.",
-                new List<DesignedStep> { Open() }.Concat(fill.Steps).Append(SubmitStep())
+                Reach().Concat(fill.Steps).Append(SubmitStep())
                     .Append(accepted ? Accepted($"Confirm {what} was accepted") : Rejected($"Confirm {what} was refused"))
                     .Concat(accepted ? Array.Empty<DesignedStep>() : ServerAlso(what)).ToList(),
                 field.Identity, accepted ? TestPriority.Medium : TestPriority.High,
@@ -955,7 +1058,7 @@ public static class FormTestDesigner
                     // The field has to be on screen to be typed into: a conditional field is
                     // revealed by the answer that shows it, a later wizard step is reached by
                     // completing the steps before it.
-                    var reach = new List<DesignedStep> { Open() };
+                    var reach = Reach();
                     var reachable = true;
                     if (IsConditional(field))
                     {
@@ -1093,7 +1196,7 @@ public static class FormTestDesigner
                         if (fill.Failure is not null) { FillGap(TestCategory.Equivalence, field, fill.Failure); break; }
                         Add(Test(TestCategory.Equivalence, $"option:{option.Value}", $"accepts \"{option.Label}\" in {field.DisplayName}",
                             $"Each choice in {field.DisplayName} is accepted.", "The form is accepted.",
-                            new List<DesignedStep> { Open() }.Concat(fill.Steps).Append(SubmitStep()).Append(Accepted($"Confirm \"{option.Label}\" was accepted")).ToList(),
+                            Reach().Concat(fill.Steps).Append(SubmitStep()).Append(Accepted($"Confirm \"{option.Label}\" was accepted")).ToList(),
                             field.Identity, TestPriority.Low, new[] { $"partition:{_ctx.FormId:N}/{field.Identity}/{option.Value}" }, fill.Data));
                     }
                 }
@@ -1103,7 +1206,7 @@ public static class FormTestDesigner
                     if (fill.Failure is null)
                         Add(Test(TestCategory.Equivalence, "checked", $"accepts {field.DisplayName} ticked",
                             $"{field.DisplayName} is optional and accepted when ticked.", "The form is accepted.",
-                            new List<DesignedStep> { Open() }.Concat(fill.Steps).Append(SubmitStep()).Append(Accepted("Confirm the submission was accepted")).ToList(),
+                            Reach().Concat(fill.Steps).Append(SubmitStep()).Append(Accepted("Confirm the submission was accepted")).ToList(),
                             field.Identity, TestPriority.Low, new[] { $"partition:{_ctx.FormId:N}/{field.Identity}/checked" }, fill.Data));
                 }
                 else if (ValueSynthesizer.IsTextLike(field) || ValueSynthesizer.IsNumeric(field) || ValueSynthesizer.IsDateLike(field))
@@ -1116,7 +1219,7 @@ public static class FormTestDesigner
                     if (fill.Failure is not null) continue;
                     Add(Test(TestCategory.Equivalence, "valid-partition", $"accepts a second representative valid value in {field.DisplayName}",
                         $"{field.DisplayName} accepts more than one value from its valid partition.", "The form is accepted.",
-                        new List<DesignedStep> { Open() }.Concat(fill.Steps).Append(SubmitStep()).Append(Accepted("Confirm the value was accepted")).ToList(),
+                        Reach().Concat(fill.Steps).Append(SubmitStep()).Append(Accepted("Confirm the value was accepted")).ToList(),
                         field.Identity, TestPriority.Low, new[] { $"partition:{_ctx.FormId:N}/{field.Identity}/valid" }, fill.Data));
                 }
             }
@@ -1158,7 +1261,7 @@ public static class FormTestDesigner
                     Add(Test(TestCategory.InputValidation, technique, $"handles {what} in {field.DisplayName}",
                         $"{field.DisplayName} copes with {what}: accepted or refused, but never an error.",
                         "The application accepts or refuses the value cleanly. A server error, an uncaught script error or internal detail on the page is a failure.",
-                        new List<DesignedStep> { Open() }.Concat(fill.Steps).Append(SubmitStep()).Append(NoServerError()).ToList(),
+                        Reach().Concat(fill.Steps).Append(SubmitStep()).Append(NoServerError()).ToList(),
                         field.Identity, TestPriority.Low, new[] { $"input:{_ctx.FormId:N}/{field.Identity}/{technique}" }, fill.Data));
                 }
             }
@@ -1254,7 +1357,7 @@ public static class FormTestDesigner
                     if (fill.Failure is not null) continue;
                     Add(Test(TestCategory.CrossField, technique, $"refuses {rel.Second.DisplayName} that does not match {rel.First.DisplayName}",
                         rel.Description + ".", $"The form is not accepted and the mismatch is reported.",
-                        new List<DesignedStep> { Open() }.Concat(fill.Steps).Append(SubmitStep()).Concat(RefusedEverywhere("Confirm the mismatch was refused", "the two values do not match")).ToList(),
+                        Reach().Concat(fill.Steps).Append(SubmitStep()).Concat(RefusedEverywhere("Confirm the mismatch was refused", "the two values do not match")).ToList(),
                         rel.Second.Identity, TestPriority.High, new[] { $"rule:{_ctx.FormId:N}/{rel.Second.Identity}/equals:{rel.First.Identity}" }, fill.Data));
                 }
                 else
@@ -1265,13 +1368,13 @@ public static class FormTestDesigner
                     if (reversed.Failure is null)
                         Add(Test(TestCategory.CrossField, technique + ":reversed", $"refuses {rel.Second.DisplayName} before {rel.First.DisplayName}",
                             rel.Description + ".", "The form is not accepted and the order is reported.",
-                            new List<DesignedStep> { Open() }.Concat(reversed.Steps).Append(SubmitStep()).Concat(RefusedEverywhere("Confirm the reversed range was refused", "the range runs backwards")).ToList(),
+                            Reach().Concat(reversed.Steps).Append(SubmitStep()).Concat(RefusedEverywhere("Confirm the reversed range was refused", "the range runs backwards")).ToList(),
                             rel.Second.Identity, TestPriority.High, new[] { $"rule:{_ctx.FormId:N}/{rel.Second.Identity}/after:{rel.First.Identity}" }, reversed.Data));
                     var equal = FillValid(new Dictionary<string, string> { [rel.First.Identity] = early, [rel.Second.Identity] = early });
                     if (equal.Failure is null && CanSucceed)
                         Add(Test(TestCategory.CrossField, technique + ":equal", $"accepts {rel.Second.DisplayName} equal to {rel.First.DisplayName}",
                             "The boundary of the rule — the two values equal — is accepted.", "The form is accepted.",
-                            new List<DesignedStep> { Open() }.Concat(equal.Steps).Append(SubmitStep()).Append(Accepted("Confirm equal values were accepted")).ToList(),
+                            Reach().Concat(equal.Steps).Append(SubmitStep()).Append(Accepted("Confirm equal values were accepted")).ToList(),
                             rel.Second.Identity, TestPriority.Medium, new[] { $"boundary:{_ctx.FormId:N}/{rel.Second.Identity}/equal:{rel.First.Identity}" }, equal.Data));
                 }
             }
@@ -1306,8 +1409,8 @@ public static class FormTestDesigner
                     Add(Test(TestCategory.Dynamic, technique, $"shows {shown.DisplayName} when {trigger.DisplayName} is \"{dep.TriggerValue}\"",
                         $"Answering {trigger.DisplayName} with \"{dep.TriggerValue}\" reveals {shown.DisplayName}.",
                         $"{shown.DisplayName} appears.",
-                        new List<DesignedStep> { Open(), new(BrowserActionType.AssertHidden, $"Confirm {shown.DisplayName} starts hidden", shown.Locator), setTrigger,
-                            new(BrowserActionType.AssertVisible, $"Confirm {shown.DisplayName} is now shown", shown.Locator) },
+                        From(new(BrowserActionType.AssertHidden, $"Confirm {shown.DisplayName} starts hidden", shown.Locator), setTrigger,
+                            new(BrowserActionType.AssertVisible, $"Confirm {shown.DisplayName} is now shown", shown.Locator) ),
                         shownKey, TestPriority.High, new[] { $"dependency:{_ctx.FormId:N}/{dep.Trigger}/{shownKey}" }));
 
                     // Hidden again when the answer changes back.
@@ -1319,8 +1422,8 @@ public static class FormTestDesigner
                     if (other is not null)
                         Add(Test(TestCategory.Dynamic, technique + ":hides-again", $"hides {shown.DisplayName} again when {trigger.DisplayName} changes back",
                             $"{shown.DisplayName} is only shown while it applies.", $"{shown.DisplayName} is hidden again.",
-                            new List<DesignedStep> { Open(), setTrigger, new(BrowserActionType.AssertVisible, $"Confirm {shown.DisplayName} is shown", shown.Locator),
-                                other, new(BrowserActionType.AssertHidden, $"Confirm {shown.DisplayName} is hidden again", shown.Locator) },
+                            From(setTrigger, new(BrowserActionType.AssertVisible, $"Confirm {shown.DisplayName} is shown", shown.Locator),
+                                other, new(BrowserActionType.AssertHidden, $"Confirm {shown.DisplayName} is hidden again", shown.Locator) ),
                             shownKey, TestPriority.Medium, new[] { $"dependency:{_ctx.FormId:N}/{dep.Trigger}/{shownKey}" }));
 
                     if (shown.Required && _submit is not null)
@@ -1330,7 +1433,7 @@ public static class FormTestDesigner
                             Add(Test(TestCategory.Dynamic, technique + ":required-when-shown", $"requires {shown.DisplayName} once it is shown",
                                 $"{shown.DisplayName} is required when {trigger.DisplayName} is \"{dep.TriggerValue}\".",
                                 $"The form is not accepted while {shown.DisplayName} is empty.",
-                                new List<DesignedStep> { Open() }.Concat(fill.Steps).Append(SubmitStep()).Concat(RefusedEverywhere($"Confirm the empty {shown.DisplayName} was refused", $"{shown.DisplayName} became required")).ToList(),
+                                Reach().Concat(fill.Steps).Append(SubmitStep()).Concat(RefusedEverywhere($"Confirm the empty {shown.DisplayName} was refused", $"{shown.DisplayName} became required")).ToList(),
                                 shownKey, TestPriority.High, new[] { $"rule:{_ctx.FormId:N}/{shownKey}/required-when:{dep.Trigger}" }, fill.Data));
                     }
                 }
@@ -1344,7 +1447,7 @@ public static class FormTestDesigner
                     Add(Test(TestCategory.Dynamic, technique, $"offers {child.DisplayName} options for \"{dep.TriggerValue}\"",
                         $"Choosing \"{dep.TriggerValue}\" in {trigger.DisplayName} fills {child.DisplayName} with its own options.",
                         $"{child.DisplayName} offers \"{offered[0]}\".",
-                        new List<DesignedStep> { Open(), setTrigger, new(BrowserActionType.AssertText, $"Confirm {child.DisplayName} offers \"{offered[0]}\"", child.Locator, Expected: offered[0]) },
+                        From(setTrigger, new(BrowserActionType.AssertText, $"Confirm {child.DisplayName} offers \"{offered[0]}\"", child.Locator, Expected: offered[0]) ),
                         childKey, TestPriority.Medium, new[] { $"dependency:{_ctx.FormId:N}/{dep.Trigger}/{childKey}" }));
 
                     // A stale child: choose one parent and its child, then change the parent.
@@ -1354,9 +1457,9 @@ public static class FormTestDesigner
                         Add(Test(TestCategory.Dynamic, technique + ":stale", $"does not keep a {child.DisplayName} from another {trigger.DisplayName}",
                             $"Changing {trigger.DisplayName} after choosing {child.DisplayName} does not leave a choice that no longer applies.",
                             $"{child.DisplayName} no longer holds \"{offered[0]}\".",
-                            new List<DesignedStep> { Open(), setTrigger, SetStep(child, offered[0]), SetStep(trigger, otherParent.TriggerValue),
+                            From(setTrigger, SetStep(child, offered[0]), SetStep(trigger, otherParent.TriggerValue),
                                 new(BrowserActionType.AssertVisible, $"Check {child.DisplayName} after the change", child.Locator,
-                                    ExtraAssertion: AssertionType.ValueEquals, ExtraExpected: offered[0], ExtraNegate: true) },
+                                    ExtraAssertion: AssertionType.ValueEquals, ExtraExpected: offered[0], ExtraNegate: true) ),
                             childKey, TestPriority.Medium, new[] { $"dependency:{_ctx.FormId:N}/{dep.Trigger}/{childKey}/reset" }));
                 }
             }
@@ -1387,18 +1490,15 @@ public static class FormTestDesigner
                 // The oracle is not what is missing. Reaching a wizard spread across pages is,
                 // and that is a journey across four URLs rather than a form, so it is named here
                 // instead of guessed at.
-                if (Wanted(TestCategory.MultiStep) && IsOneStepOfAWizard())
-                {
-                    Gap(TestCategory.MultiStep, null, "what this wizard keeps between its steps",
-                        "This form's page is one step of a wizard whose steps are separate addresses, and "
-                        + "the step tests model a wizard held in a single form with its fields grouped. So "
-                        + "nothing here fills a step, goes back, and checks that the answers survived — the "
-                        + "check for that exists and cannot be pointed at a flow spread across pages.",
-                        "Record a journey through the wizard's steps, which does carry state across "
-                        + "addresses, or test the back navigation by hand.",
-                        CoverageGapStatus.NotCovered);
-                    _applicable.Add(TestCategory.MultiStep);
-                }
+                // A wizard spread across addresses, now driven rather than named.
+                //
+                // What used to be here was a gap: the step tests model a wizard held in one
+                // form with its fields grouped, nothing could fill a step and carry its
+                // state to the next address, and the reader was told to record a journey by
+                // hand. The chain discovery observes supplies what was missing, and every
+                // test of this form already starts by driving it (see Reach), so the only
+                // thing left to add is the question that needs more than one step to ask.
+                if (Wanted(TestCategory.MultiStep)) StepsCarryTheirAnswers();
                 return;
             }
             if (!Wanted(TestCategory.MultiStep)) return;
@@ -1419,9 +1519,9 @@ public static class FormTestDesigner
                 Add(Test(TestCategory.MultiStep, "next-empty", "refuses to move on from an incomplete first step",
                     "The wizard does not advance past a step with required fields missing.",
                     "The first step stays shown and the missing field is reported.",
-                    new List<DesignedStep> { Open(), new(BrowserActionType.Click, $"Press \"{_next.Label}\"", _next.Locator),
+                    From(new(BrowserActionType.Click, $"Press \"{_next.Label}\"", _next.Locator),
                         new(BrowserActionType.AssertHidden, $"Confirm {secondVisible.DisplayName} is still hidden", secondVisible.Locator),
-                        new(BrowserActionType.AssertFieldInvalid, $"Confirm {firstRequired.DisplayName} is reported", firstRequired.Locator) },
+                        new(BrowserActionType.AssertFieldInvalid, $"Confirm {firstRequired.DisplayName} is reported", firstRequired.Locator) ),
                     firstRequired.Identity, TestPriority.High, new[] { "state:step-incomplete" }));
 
             var advance = FillValid(throughGroup: groups[0], clickNextAfterLastGroup: true);
@@ -1429,7 +1529,7 @@ public static class FormTestDesigner
             {
                 Add(Test(TestCategory.MultiStep, "next-valid", "moves on from a completed first step",
                     "A completed step leads to the next one.", $"{secondVisible.DisplayName} is shown.",
-                    new List<DesignedStep> { Open() }.Concat(advance.Steps).Append(new(BrowserActionType.AssertVisible, $"Confirm {secondVisible.DisplayName} is shown", secondVisible.Locator)).ToList(),
+                    Reach().Concat(advance.Steps).Append(new(BrowserActionType.AssertVisible, $"Confirm {secondVisible.DisplayName} is shown", secondVisible.Locator)).ToList(),
                     null, TestPriority.High, new[] { "state:step-advanced" }, advance.Data));
 
                 if (_previous is not null) RetainsAnswersGoingBack(groups);
@@ -1437,7 +1537,7 @@ public static class FormTestDesigner
                 Add(Test(TestCategory.Recovery, "wizard-refresh", "survives a refresh part way through",
                     "Reloading the page in the middle of the wizard does not break it.",
                     "The page reloads without an error and the form is usable.",
-                    new List<DesignedStep> { Open() }.Concat(advance.Steps).Append(new(BrowserActionType.Reload, "Reload the page"))
+                    Reach().Concat(advance.Steps).Append(new(BrowserActionType.Reload, "Reload the page"))
                         .Append(NoServerError()).Append(new(BrowserActionType.AssertVisible, "Confirm the form is still shown", _form.Locator)).ToList(),
                     null, TestPriority.Medium, new[] { "state:step-refreshed" }, advance.Data));
                 _applicable.Add(TestCategory.Recovery);
@@ -1445,7 +1545,7 @@ public static class FormTestDesigner
                 Add(Test(TestCategory.Exploratory, "wizard-back", "survives the browser's back button part way through",
                     "The browser's own back button in the middle of the wizard does not break the application.",
                     "No error; the application is still usable.",
-                    new List<DesignedStep> { Open() }.Concat(advance.Steps).Append(new(BrowserActionType.GoBack, "Press the browser's back button")).Append(NoServerError()).ToList(),
+                    Reach().Concat(advance.Steps).Append(new(BrowserActionType.GoBack, "Press the browser's back button")).Append(NoServerError()).ToList(),
                     null, TestPriority.Low, new[] { "state:step-history" }, advance.Data));
                 _applicable.Add(TestCategory.Exploratory);
             }
@@ -1457,7 +1557,7 @@ public static class FormTestDesigner
                 if (fill.Failure is null)
                     Add(Test(TestCategory.MultiStep, "final-incomplete", "refuses the final submission with the last step incomplete",
                         "The last step's required fields are enforced at the end.", "The form is not accepted.",
-                        new List<DesignedStep> { Open() }.Concat(fill.Steps).Append(SubmitStep()).Concat(RefusedEverywhere("Confirm the incomplete submission was refused", "the submission is incomplete")).ToList(),
+                        Reach().Concat(fill.Steps).Append(SubmitStep()).Concat(RefusedEverywhere("Confirm the incomplete submission was refused", "the submission is incomplete")).ToList(),
                         null, TestPriority.High, new[] { "state:step-final-incomplete" }, fill.Data));
             }
 
@@ -1467,6 +1567,92 @@ public static class FormTestDesigner
             Human(TestCategory.MultiStep, "resume", "resume an abandoned application",
                 "Whether an abandoned wizard can be resumed later depends on the product's intent, which the page does not state.",
                 $"Start {Title}, complete the first step, close the browser, return later.", "The product behaves as its requirements say: resumes or starts again cleanly.");
+        }
+
+        /// <summary>
+        /// Does this step still hold what the steps before it were told?
+        ///
+        /// The one question a suite built from a single screen cannot ask, and the one a
+        /// wizard spread across addresses gets wrong most often. The part-finished state
+        /// lives on the server, and dropping a field of it breaks nothing visible: the step
+        /// renders, its form is valid, the submit works, and the customer confirms a payment
+        /// carrying an amount they never typed. Both labs have it planted — the banking
+        /// wizard empties the amount captured in step two, the freight booking wizard
+        /// empties step two's dimensions — and neither was reachable before.
+        ///
+        /// The values looked for are the ones the prologue actually entered, so a value
+        /// found on this screen was put there by this test. The oracle's three outcomes
+        /// include no verdict for a step that shows nothing back, because a bare "Confirm
+        /// payment" button is a correct design and not a screen that lost the record.
+        /// </summary>
+        private void StepsCarryTheirAnswers()
+        {
+            var chain = _ctx.StepsToReachThisForm;
+            if (chain is null || chain.Count == 0)
+            {
+                // Not a wizard this can speak about. Said only where the page looks like one
+                // step of a flow, so an ordinary form is not given a gap about wizards.
+                if (IsOneStepOfAWizard())
+                {
+                    Gap(TestCategory.MultiStep, null, "what this wizard keeps between its steps",
+                        _chainRefusal ?? "This form's page looks like one step of a wizard whose steps are separate "
+                        + "addresses, but no earlier step was observed leading to it, so the flow before it cannot "
+                        + "be driven and what it keeps between steps cannot be asked.",
+                        "Check that discovery reaches the earlier steps — a step whose own submit changes data is "
+                        + "never submitted while mapping — or record a journey through the wizard.",
+                        CoverageGapStatus.NotCovered);
+                    _applicable.Add(TestCategory.MultiStep);
+                }
+                return;
+            }
+
+            var reach = Reach();
+            if (reach.Count <= 1)
+            {
+                Gap(TestCategory.MultiStep, null, "what this wizard keeps between its steps",
+                    _chainRefusal ?? "The steps leading to this page could not be driven.",
+                    "Fill the earlier steps by hand and check that this one still holds the answers.",
+                    CoverageGapStatus.NotCovered);
+                _applicable.Add(TestCategory.MultiStep);
+                return;
+            }
+
+            // What the prologue typed, read back off the steps it typed into rather than
+            // guessed at: a value asserted here has to be one this test actually entered.
+            var entered = new List<SavedValue>();
+            foreach (var step in chain)
+            {
+                var filled = FillPrecedingStep(step);
+                if (filled is null) continue;
+                foreach (var field in step.Form.Fields)
+                {
+                    if (field.ReadOnly || field.Disabled || !field.Visible || !field.Required) continue;
+                    if (field.ControlType is "password" or "file" or "checkbox" or "switch" or "radio") continue;
+                    var value = ValueSynthesizer.Valid(field);
+                    if (value.Value is null) continue;
+                    entered.Add(new SavedValue(field.DisplayName, value.Value));
+                }
+            }
+
+            if (entered.Count == 0)
+            {
+                Gap(TestCategory.MultiStep, null, "what this wizard keeps between its steps",
+                    "The steps leading to this page have no field whose value could be looked for again — "
+                    + "a flow of tick boxes and choices carries nothing this can read back off a later screen.",
+                    "Check by hand that the choices made earlier are still in effect on this step.",
+                    CoverageGapStatus.NotCovered);
+                _applicable.Add(TestCategory.MultiStep);
+                return;
+            }
+
+            var payload = JsonSerializer.Serialize(new SavedValuesStep(entered), JsonDefaults.Options);
+            Add(Test(TestCategory.MultiStep, "carries-answers", "still holds what the earlier steps were told",
+                $"Driving {Say.Count(chain.Count, "earlier step")} to reach this one carries every answer with it.",
+                "Every value entered earlier is still shown or still held by this step.",
+                reach.Append(new DesignedStep(BrowserActionType.AssertStepCarriesAnswers,
+                    $"Confirm {Say.Count(entered.Count, "answer")} from the earlier steps survived", Value: payload)).ToList(),
+                null, TestPriority.High, new[] { "state:step-advanced", $"wizard:{chain.Count + 1}-steps" }));
+            _applicable.Add(TestCategory.MultiStep);
         }
 
         /// <summary>
@@ -1509,7 +1695,7 @@ public static class FormTestDesigner
                     .ToList();
                 if (fields.Count == 0) continue;
 
-                var steps = new List<DesignedStep> { Open() }.Concat(reached.Steps)
+                var steps = Reach().Concat(reached.Steps)
                     .Append(new(BrowserActionType.Click, $"Press \"{_previous.Label}\"", _previous.Locator)).ToList();
                 foreach (var field in fields)
                     steps.Add(new(BrowserActionType.AssertValue,
@@ -1633,21 +1819,21 @@ public static class FormTestDesigner
             Add(Test(TestCategory.Reliability, "rapid-repeat-submit", "sends one submission when the submit control is pressed twice quickly",
                 "An impatient second press does not submit the form twice.",
                 "Exactly one submission reaches the server.",
-                new List<DesignedStep> { Open() }.Concat(fill.Steps).Append(SubmitStep("repeat:2:120"))
+                Reach().Concat(fill.Steps).Append(SubmitStep("repeat:2:120"))
                     .Append(new(BrowserActionType.AssertRequests, $"Confirm at most one {method ?? "submission"} was sent", Value: repeatedRequests)).ToList(),
                 null, TestPriority.High, new[] { "state:duplicate-click" }, fill.Data));
 
             Add(Test(TestCategory.Reliability, "refresh-after-submit", "does not submit again when the result page is refreshed",
                 "Refreshing after a successful submission does not repeat it.",
                 "Only the original submission reaches the server.",
-                new List<DesignedStep> { Open() }.Concat(fill.Steps).Append(SubmitStep()).Append(Accepted("Confirm the submission was accepted"))
+                Reach().Concat(fill.Steps).Append(SubmitStep()).Append(Accepted("Confirm the submission was accepted"))
                     .Append(new(BrowserActionType.Reload, "Refresh the page")).Append(new(BrowserActionType.AssertRequests, $"Confirm only one {method ?? "submission"} was sent", Value: requests)).ToList(),
                 null, TestPriority.High, new[] { "state:refresh-after-success" }, fill.Data));
 
             Add(Test(TestCategory.Reliability, "back-after-submit", "does not submit again on the browser's back button",
                 "Going back after a successful submission does not repeat it or break the application.",
                 "Only the original submission reaches the server and nothing errors.",
-                new List<DesignedStep> { Open() }.Concat(fill.Steps).Append(SubmitStep()).Append(Accepted("Confirm the submission was accepted"))
+                Reach().Concat(fill.Steps).Append(SubmitStep()).Append(Accepted("Confirm the submission was accepted"))
                     .Append(new(BrowserActionType.GoBack, "Press the browser's back button")).Append(NoServerError())
                     .Append(new(BrowserActionType.AssertRequests, $"Confirm only one {method ?? "submission"} was sent", Value: requests)).ToList(),
                 null, TestPriority.Medium, new[] { "state:back-after-success" }, fill.Data));
@@ -1680,7 +1866,7 @@ public static class FormTestDesigner
                         Add(Test(TestCategory.ErrorHandling, "network-offline", "tells the user when the network is down",
                             "A submission that cannot reach the server is reported rather than lost silently.",
                             "The form stays and an error message is shown.",
-                            new List<DesignedStep> { Open() }.Concat(fill.Steps).Append(new(BrowserActionType.SetOffline, "Disconnect the network", Value: "true"))
+                            Reach().Concat(fill.Steps).Append(new(BrowserActionType.SetOffline, "Disconnect the network", Value: "true"))
                                 .Append(SubmitStep()).Append(Rejected("Confirm the failure was reported")).ToList(),
                             null, TestPriority.Medium, new[] { "state:network-offline" }, fill.Data));
                 }
@@ -1706,7 +1892,7 @@ public static class FormTestDesigner
                     var valid = FillValid();
                     if (broken.Failure is null && valid.Failure is null && valid.Data.TryGetValue(target.Identity, out var good) && !_credentialForm)
                     {
-                        var steps = new List<DesignedStep> { Open() }.Concat(broken.Steps).Append(SubmitStep())
+                        var steps = Reach().Concat(broken.Steps).Append(SubmitStep())
                             .Append(Rejected("Confirm the first attempt was refused"))
                             .Append(SetStep(target, good));
                         // A server-rendered form gives back what was typed except passwords;
@@ -1754,43 +1940,12 @@ public static class FormTestDesigner
         /// enough: `page` is excluded by the same name list that excludes it from the query,
         /// and for the same reason.
         /// </summary>
+        /// <summary>Whether this form's page is one step of a flow. One definition, in
+        /// <see cref="WizardChain"/>, so the chain that joins the steps and the designer
+        /// that writes their tests cannot disagree about what a step is.</summary>
         private bool IsOneStepOfAWizard()
-            => LooksLikeOneStepOfAWizard(_ctx.PageUrl) || DeclaresAStepInItsOwnFields();
+            => WizardChain.DeclaresAStep(_form, _ctx.PageUrl);
 
-        /// <summary>A hidden field named for a step — the form saying which step comes next.</summary>
-        private bool DeclaresAStepInItsOwnFields()
-            => _form.HiddenFieldNames.Any(NamesAStep);
-
-        /// <summary>The parameter and field names a step is spelled with.</summary>
-        private static bool NamesAStep(string? raw)
-        {
-            if (string.IsNullOrWhiteSpace(raw)) return false;
-            var name = new string(raw.Where(char.IsLetterOrDigit).ToArray()).ToLowerInvariant();
-            return name is "step" or "stage" or "phase" or "wizardstep" or "currentstep";
-        }
-
-        /// <summary>
-        /// Whether a page's address says it is one step of a wizard.
-        ///
-        /// A numeric step in the query is the convention server-rendered wizards use, and it
-        /// is read rather than guessed at: a parameter named for a step, holding a number.
-        /// `page=2` is excluded deliberately — that is pagination, which is a listing showing
-        /// its second page, not a flow on its second step.
-        /// </summary>
-        private static bool LooksLikeOneStepOfAWizard(string? pageUrl)
-        {
-            if (string.IsNullOrWhiteSpace(pageUrl)) return false;
-            if (!Uri.TryCreate(pageUrl, UriKind.Absolute, out var parsed)) return false;
-
-            foreach (var pair in parsed.Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries))
-            {
-                var parts = pair.Split('=', 2);
-                if (parts.Length != 2) continue;
-                if (!NamesAStep(parts[0])) continue;
-                if (int.TryParse(parts[1], out var number) && number >= 1) return true;
-            }
-            return false;
-        }
 
         /// <summary>
         /// A value that looks like a record's own reference, submitted twice.
@@ -1877,7 +2032,7 @@ public static class FormTestDesigner
                 Add(Test(TestCategory.StateTransition, "empty-invalid-valid-submitted", "moves from empty to invalid to valid to submitted",
                     "The form passes through each state in turn: empty, refused, completed, accepted.",
                     "The empty submission is refused and the completed one accepted.",
-                    new List<DesignedStep> { Open(), SubmitStep(), Rejected("Confirm the empty form was refused") }
+                    From(SubmitStep(), Rejected("Confirm the empty form was refused") )
                         .Concat(fill.Steps).Append(SubmitStep()).Append(Accepted("Confirm the completed form was accepted")).ToList(),
                     null, TestPriority.Medium, new[] { "state:empty", "state:invalid", "state:valid", "state:submitted" }, fill.Data));
 
@@ -1887,14 +2042,14 @@ public static class FormTestDesigner
                 Add(Test(TestCategory.StateTransition, "partial-reload", "is usable after a reload while partly filled",
                     "Reloading a partly completed form does not leave it broken.",
                     "The form reloads without an error and can still be submitted.",
-                    new List<DesignedStep> { Open(), partial, new(BrowserActionType.Reload, "Reload the page"), NoServerError(),
-                        new(BrowserActionType.AssertEnabled, $"Confirm \"{_submit.Label}\" can still be pressed", _submit.Locator) },
+                    From(partial, new(BrowserActionType.Reload, "Reload the page"), NoServerError(),
+                        new(BrowserActionType.AssertEnabled, $"Confirm \"{_submit.Label}\" can still be pressed", _submit.Locator) ),
                     null, TestPriority.Low, new[] { "state:partial", "state:reloaded" }));
 
             Add(Test(TestCategory.StateTransition, "submitted-back", "is usable again after a submission and going back",
                 "After a submission, returning to the form leaves it usable.",
                 "No error; the form is shown again.",
-                new List<DesignedStep> { Open() }.Concat(fill.Steps).Append(SubmitStep()).Append(Accepted("Confirm the submission was accepted"))
+                Reach().Concat(fill.Steps).Append(SubmitStep()).Append(Accepted("Confirm the submission was accepted"))
                     .Append(new(BrowserActionType.Navigate, $"Open {Title} again", Url: _ctx.PageUrl)).Append(NoServerError())
                     .Append(new(BrowserActionType.AssertVisible, "Confirm the form is shown", _form.Locator)).ToList(),
                 null, TestPriority.Low, new[] { "state:submitted", "state:returned" }, fill.Data));
@@ -1919,7 +2074,7 @@ public static class FormTestDesigner
                     Add(Test(TestCategory.Security, "markup-reflection", $"does not reflect markup typed into {field.DisplayName}",
                         "Text typed into the form never comes back as live page markup (a cross-site scripting indicator). The probe is an inert custom element: no script, no handler.",
                         "The marker element does not exist in the resulting page.",
-                        new List<DesignedStep> { Open() }.Concat(fill.Steps).Append(SubmitStep())
+                        Reach().Concat(fill.Steps).Append(SubmitStep())
                             .Append(new(BrowserActionType.AssertNoMarkupInjection, "Confirm the input was not written back as markup", Value: marker)).Append(NoServerError()).ToList(),
                         field.Identity, TestPriority.High, new[] { $"security:{_ctx.FormId:N}/{field.Identity}/reflection" }, fill.Data));
                 }
@@ -1937,8 +2092,8 @@ public static class FormTestDesigner
                 Add(Test(TestCategory.Security, "anti-forgery-token", "carries an anti-forgery token",
                     "A state-changing form includes a token that ties the submission to the page (a CSRF indicator).",
                     "A hidden anti-forgery field is present in the form.",
-                    new List<DesignedStep> { Open(), new(BrowserActionType.AssertPresent, "Confirm an anti-forgery token is present",
-                        new LocatorDescriptor { Strategy = LocatorStrategy.Css, Value = tokenSelector }) },
+                    From(new DesignedStep(BrowserActionType.AssertPresent, "Confirm an anti-forgery token is present",
+                        new LocatorDescriptor { Strategy = LocatorStrategy.Css, Value = tokenSelector }) ),
                     null, TestPriority.High, new[] { $"security:{_ctx.FormId:N}/csrf" }));
             }
             else if (_transactional && (!_form.HasFormElement || _form.Action is null))
@@ -1953,7 +2108,7 @@ public static class FormTestDesigner
             {
                 Add(Test(TestCategory.Security, "password-masked", $"masks what is typed into {password.DisplayName}",
                     "A password is never shown on screen as it is typed.", "The field is a password field.",
-                    new List<DesignedStep> { Open(), new(BrowserActionType.AssertAttribute, $"Confirm {password.DisplayName} is masked", password.Locator, Expected: "password", Attribute: "type") },
+                    From(new DesignedStep(BrowserActionType.AssertAttribute, $"Confirm {password.DisplayName} is masked", password.Locator, Expected: "password", Attribute: "type") ),
                     password.Identity, TestPriority.High, new[] { $"security:{_ctx.FormId:N}/{password.Identity}/masked" }));
                 if (string.Equals(_form.Method, "get", StringComparison.OrdinalIgnoreCase) && _form.HasFormElement && _form.Action is not null)
                     _findings.Add(new(FormFindingKind.SecurityIndicator, "password-in-url", password.Identity,
@@ -2002,7 +2157,7 @@ public static class FormTestDesigner
             Add(Test(TestCategory.Accessibility, "axe", "has no serious automated accessibility violations",
                 "The form passes the automated WCAG rules axe-core can check. Automated rules cover part of accessibility, not all of it.",
                 "No serious or critical violation is reported for the form.",
-                new List<DesignedStep> { Open(), new(BrowserActionType.CheckAccessibility, "Run the accessibility rules on the form", Value: descriptor) },
+                From(new DesignedStep(BrowserActionType.CheckAccessibility, "Run the accessibility rules on the form", Value: descriptor) ),
                 null, TestPriority.High, new[] { $"a11y:{_ctx.FormId:N}/rules" },
                 evidence: "axe-core results (violations, incomplete, passes), screenshot."));
             if (include is null)
@@ -2012,7 +2167,7 @@ public static class FormTestDesigner
             if (_submit is not null && _fields.Any(f => f.Required))
                 Add(Test(TestCategory.Accessibility, "axe-error-state", "has no serious accessibility violations while showing errors",
                     "The error state is as accessible as the empty one.", "No serious or critical violation in the error state.",
-                    new List<DesignedStep> { Open(), SubmitStepOrNext(), new(BrowserActionType.CheckAccessibility, "Run the accessibility rules on the form with its errors shown", Value: descriptor) },
+                    From(SubmitStepOrNext(), new(BrowserActionType.CheckAccessibility, "Run the accessibility rules on the form with its errors shown", Value: descriptor) ),
                     null, TestPriority.Medium, new[] { $"a11y:{_ctx.FormId:N}/rules-error-state", "state:invalid" }));
 
             if (_submit is not null)
@@ -2051,7 +2206,7 @@ public static class FormTestDesigner
             {
                 // Focus is put in the first field by pressing Tab in it, not by clicking: a click on
                 // a select opens its list, and Tab then closes the list instead of moving on.
-                var steps = new List<DesignedStep> { Open() };
+                var steps = Reach();
                 for (var i = 1; i < chain.Count; i++)
                 {
                     steps.Add(i == 1
@@ -2071,7 +2226,7 @@ public static class FormTestDesigner
                 if (fill.Failure is null)
                     Add(Test(TestCategory.Accessibility, "keyboard-submit", "can be submitted with the keyboard alone",
                         "Pressing Enter in a field submits the form, so it needs no mouse.", "The form is accepted.",
-                        new List<DesignedStep> { Open() }.Concat(fill.Steps).Append(new(BrowserActionType.Press, $"Press Enter in {lastText.DisplayName}", lastText.Locator, "Enter"))
+                        Reach().Concat(fill.Steps).Append(new(BrowserActionType.Press, $"Press Enter in {lastText.DisplayName}", lastText.Locator, "Enter"))
                             .Append(Accepted("Confirm the keyboard submission was accepted")).ToList(),
                         null, TestPriority.Medium, new[] { $"a11y:{_ctx.FormId:N}/keyboard-submit" }, fill.Data));
             }
@@ -2152,7 +2307,7 @@ public static class FormTestDesigner
             Add(Test(TestCategory.Api, "valid-reaches-endpoint", $"sends a valid submission to {verb} {path ?? "its endpoint"}",
                 "What is typed is what the endpoint receives, and the endpoint accepts it.",
                 $"One {verb} to {path ?? "its endpoint"} succeeds{(marker is null ? string.Empty : ", carrying the value entered")}.",
-                new List<DesignedStep> { Open() }.Concat(fill.Steps).Append(SubmitStep()).Append(new(BrowserActionType.AssertRequests, $"Confirm {verb} {path ?? "the endpoint"} received the submission", Value: request)).ToList(),
+                Reach().Concat(fill.Steps).Append(SubmitStep()).Append(new(BrowserActionType.AssertRequests, $"Confirm {verb} {path ?? "the endpoint"} received the submission", Value: request)).ToList(),
                 null, TestPriority.High, new[] { $"api:{method} {path ?? "(scripted)"}", $"api-mapping:{_ctx.FormId:N}" }, fill.Data,
                 "Network log with request and response bodies."));
 
@@ -2163,8 +2318,8 @@ public static class FormTestDesigner
                     Add(Test(TestCategory.Api, "server-validates", "is validated by the server, not only the browser",
                         "An empty submission reaches the server and is refused there, without a server error.",
                         "The server answers without a 5xx and the form is refused.",
-                        new List<DesignedStep> { Open(), SubmitStepOrNext(), Rejected("Confirm the submission was refused"),
-                            new(BrowserActionType.AssertRequests, $"Confirm the server answered {method} {path} without an error", Value: invalid) },
+                        From(SubmitStepOrNext(), Rejected("Confirm the submission was refused"),
+                            new(BrowserActionType.AssertRequests, $"Confirm the server answered {method} {path} without an error", Value: invalid) ),
                         null, TestPriority.High, new[] { $"api:{method} {path ?? "(scripted)"}", $"api-validation:{_ctx.FormId:N}" }));
             }
             else
@@ -2182,7 +2337,7 @@ public static class FormTestDesigner
             if (!Wanted(TestCategory.Performance)) return;
             Add(Test(TestCategory.Performance, "page-load", $"loads within {_profile.PageLoadBudgetMs} ms",
                 "The form's page is ready within the configured budget.", $"The page loads in under {_profile.PageLoadBudgetMs} ms.",
-                new List<DesignedStep> { Open(), new(BrowserActionType.AssertLoadTimeUnder, $"Confirm the page loaded within {_profile.PageLoadBudgetMs} ms", Value: _profile.PageLoadBudgetMs.ToString(System.Globalization.CultureInfo.InvariantCulture)) },
+                From(new DesignedStep(BrowserActionType.AssertLoadTimeUnder, $"Confirm the page loaded within {_profile.PageLoadBudgetMs} ms", Value: _profile.PageLoadBudgetMs.ToString(System.Globalization.CultureInfo.InvariantCulture)) ),
                 null, TestPriority.Medium, new[] { $"performance:{_ctx.FormId:N}/load" }, evidence: "Navigation timing."));
 
             var path = EndpointPath();
@@ -2192,7 +2347,7 @@ public static class FormTestDesigner
                 var request = JsonSerializer.Serialize(new { method = SubmitMethod(), urlContains = path, minCount = 1, maxDurationMs = _profile.SubmitBudgetMs }, JsonDefaults.Options);
                 Add(Test(TestCategory.Performance, "submit-response", $"answers a submission within {_profile.SubmitBudgetMs} ms",
                     "The server responds to a valid submission within the configured budget.", $"The submission is answered in under {_profile.SubmitBudgetMs} ms.",
-                    new List<DesignedStep> { Open() }.Concat(fill.Steps).Append(SubmitStep()).Append(new(BrowserActionType.AssertRequests, $"Confirm the response came within {_profile.SubmitBudgetMs} ms", Value: request)).ToList(),
+                    Reach().Concat(fill.Steps).Append(SubmitStep()).Append(new(BrowserActionType.AssertRequests, $"Confirm the response came within {_profile.SubmitBudgetMs} ms", Value: request)).ToList(),
                     null, TestPriority.Medium, new[] { $"performance:{_ctx.FormId:N}/submit" }, fill.Data, "Network timings."));
             }
         }
@@ -2205,11 +2360,14 @@ public static class FormTestDesigner
             if (smaller.Count == 0 || !Wanted(TestCategory.Responsive)) return;
             foreach (var viewport in smaller)
             {
+                // The viewport is set first, so the whole prologue — a wizard's earlier
+                // steps included — is driven at the size being tested.
                 var steps = new List<DesignedStep>
                 {
-                    new(BrowserActionType.SetViewport, $"Use a {viewport.Name} screen ({viewport.Size})", Value: viewport.Size),
-                    Open(), new(BrowserActionType.AssertNoHorizontalScroll, "Confirm nothing scrolls sideways")
+                    new(BrowserActionType.SetViewport, $"Use a {viewport.Name} screen ({viewport.Size})", Value: viewport.Size)
                 };
+                steps.AddRange(Reach());
+                steps.Add(new(BrowserActionType.AssertNoHorizontalScroll, "Confirm nothing scrolls sideways"));
                 steps.AddRange(_fields.Where(f => f.Visible && f.ControlType != "radio")
                     .Select(f => new DesignedStep(BrowserActionType.AssertVisible, $"Confirm {f.DisplayName} is shown", f.Locator)));
                 if (_submit is { Visible: true }) steps.Add(new(BrowserActionType.AssertVisible, $"Confirm \"{_submit.Label}\" is shown", _submit.Locator));
@@ -2230,7 +2388,7 @@ public static class FormTestDesigner
                 var test = Test(TestCategory.Compatibility, $"browser:{name}", $"accepts a valid submission in {browser}",
                     $"The form works the same in {browser}. Runs only in a {browser} run; a run in another browser skips it.",
                     "The form is accepted.",
-                    new List<DesignedStep> { Open() }.Concat(fill.Steps).Append(SubmitStep()).Append(Accepted("Confirm the submission was accepted")).ToList(),
+                    Reach().Concat(fill.Steps).Append(SubmitStep()).Append(Accepted("Confirm the submission was accepted")).ToList(),
                     null, TestPriority.Medium, new[] { $"browser:{name}", $"compatibility:{_ctx.FormId:N}/{name}" }, fill.Data);
                 Add(test with { Tags = test.Tags.Append($"browser:{name}").ToList() });
             }
@@ -2250,21 +2408,23 @@ public static class FormTestDesigner
             Add(Test(TestCategory.Visual, "baseline", "looks the same as its approved baseline",
                 "The form's appearance has not changed unexpectedly. The first run records the baseline.",
                 "No difference above the threshold; a difference asks for review.",
-                new List<DesignedStep> { Open(), new(BrowserActionType.CheckVisual, "Compare the form with its baseline", Value: Descriptor($"{formKey}-default", null)) },
+                From(new DesignedStep(BrowserActionType.CheckVisual, "Compare the form with its baseline", Value: Descriptor($"{formKey}-default", null)) ),
                 null, TestPriority.Low, new[] { $"visual:{_ctx.FormId:N}/default" }, evidence: "Baseline, actual and difference images."));
 
             if (_submit is not null && _fields.Any(f => f.Required))
                 Add(Test(TestCategory.Visual, "error-state", "shows its errors the same way as its approved baseline",
                     "The error state's appearance has not changed unexpectedly.", "No difference above the threshold.",
-                    new List<DesignedStep> { Open(), SubmitStepOrNext(), new(BrowserActionType.CheckVisual, "Compare the error state with its baseline", Value: Descriptor($"{formKey}-errors", null)) },
+                    From(SubmitStepOrNext(), new(BrowserActionType.CheckVisual, "Compare the error state with its baseline", Value: Descriptor($"{formKey}-errors", null)) ),
                     null, TestPriority.Low, new[] { $"visual:{_ctx.FormId:N}/errors", "state:invalid" }, evidence: "Baseline, actual and difference images."));
 
             var mobile = _profile.Viewports.LastOrDefault();
             if (mobile is not null && _profile.Viewports.Count > 1)
                 Add(Test(TestCategory.Visual, $"viewport:{mobile.Name}", $"looks the same as its approved {mobile.Name} baseline",
                     $"The form's appearance at {mobile.Size} has not changed unexpectedly.", "No difference above the threshold.",
-                    new List<DesignedStep> { new(BrowserActionType.SetViewport, $"Use a {mobile.Name} screen", Value: mobile.Size), Open(),
-                        new(BrowserActionType.CheckVisual, $"Compare the form at {mobile.Size} with its baseline", Value: Descriptor($"{formKey}-{mobile.Name}", mobile)) },
+                    new List<DesignedStep> { new(BrowserActionType.SetViewport, $"Use a {mobile.Name} screen", Value: mobile.Size) }
+                        .Concat(Reach())
+                        .Append(new DesignedStep(BrowserActionType.CheckVisual, $"Compare the form at {mobile.Size} with its baseline", Value: Descriptor($"{formKey}-{mobile.Name}", mobile)))
+                        .ToList(),
                     null, TestPriority.Low, new[] { $"visual:{_ctx.FormId:N}/{mobile.Name}", $"viewport:{mobile.Size}" }, evidence: "Baseline, actual and difference images."));
         }
 
@@ -2278,7 +2438,7 @@ public static class FormTestDesigner
                 Add(Test(TestCategory.Exploratory, "session-cleared", "copes with the session disappearing before submission",
                     "If cookies vanish (session expired, signed out elsewhere) between opening and submitting, the application recovers rather than crashing.",
                     "No server error: the user is asked to sign in again, or the submission is handled.",
-                    new List<DesignedStep> { Open() }.Concat(fill.Steps).Append(new(BrowserActionType.ClearCookies, "Clear the session"))
+                    Reach().Concat(fill.Steps).Append(new(BrowserActionType.ClearCookies, "Clear the session"))
                         .Append(SubmitStep()).Append(NoServerError()).ToList(),
                     null, TestPriority.Medium, new[] { "state:session-expired" }, fill.Data));
 
@@ -2286,7 +2446,7 @@ public static class FormTestDesigner
                 Add(Test(TestCategory.Exploratory, "repeated-invalid-submit", "copes with an invalid form being submitted again and again",
                     "Pressing submit repeatedly on an incomplete form keeps refusing it without errors.",
                     "No error, and the form is still refused.",
-                    new List<DesignedStep> { Open(), SubmitStepOrNext() with { Value = _form.IsMultiStep ? null : "repeat:3:200" }, NoServerError() },
+                    From(SubmitStepOrNext() with { Value = _form.IsMultiStep ? null : "repeat:3:200" }, NoServerError() ),
                     null, TestPriority.Low, new[] { "state:repeated-invalid" }));
 
             var firstText = _fields.FirstOrDefault(f => ValueSynthesizer.IsTextLike(f) && f.Visible && f.ControlType != "password");
@@ -2295,9 +2455,9 @@ public static class FormTestDesigner
                 Add(Test(TestCategory.Exploratory, "away-and-back", "copes with leaving part way and coming back",
                     "Leaving a partly filled form for another page and returning with the back button does not break it.",
                     "No error; the form is shown and usable.",
-                    new List<DesignedStep> { Open(), SetStep(firstText, value.Value!), new(BrowserActionType.Navigate, "Go to the application's home page", Url: new Uri(new Uri(_ctx.PageUrl), "/").ToString()),
+                    From(SetStep(firstText, value.Value!), new(BrowserActionType.Navigate, "Go to the application's home page", Url: new Uri(new Uri(_ctx.PageUrl), "/").ToString()),
                         new(BrowserActionType.GoBack, "Press the browser's back button"), NoServerError(),
-                        new(BrowserActionType.AssertVisible, "Confirm the form is shown", _form.Locator) },
+                        new(BrowserActionType.AssertVisible, "Confirm the form is shown", _form.Locator) ),
                     null, TestPriority.Low, new[] { "state:navigated-away" }));
 
             var optional = _fields.Where(f => !f.Required && !IsConditional(f)).ToList();
@@ -2310,7 +2470,7 @@ public static class FormTestDesigner
                     Add(Test(TestCategory.Exploratory, "optional-without-required", "refuses the optional fields alone",
                         "An unusual combination — every optional field completed, every required one left empty — is still refused.",
                         "The form is not accepted.",
-                        new List<DesignedStep> { Open() }.Concat(fill2.Steps).Append(SubmitStepOrNext()).Append(Rejected("Confirm the submission was refused")).ToList(),
+                        Reach().Concat(fill2.Steps).Append(SubmitStepOrNext()).Append(Rejected("Confirm the submission was refused")).ToList(),
                         null, TestPriority.Low, new[] { "state:unusual-combination" }, fill2.Data));
             }
         }
@@ -2393,12 +2553,9 @@ public static class FormTestDesigner
                         $"refuses the submission \"{Truncate(withheld.Label, 40)}\" is withheld for",
                         $"The rule that stops this identity pressing \"{withheld.Label}\" is enforced by the handler and not only by the page.",
                         "The server refuses the submission, as the page does.",
-                        new List<DesignedStep>
-                        {
-                            Open(),
-                            new(BrowserActionType.AssertHiddenMeansForbidden,
-                                $"Confirm the server refuses what \"{Truncate(withheld.Label, 40)}\" will not send", Value: payload)
-                        },
+                        From(
+                            new DesignedStep(BrowserActionType.AssertHiddenMeansForbidden,
+                                $"Confirm the server refuses what \"{Truncate(withheld.Label, 40)}\" will not send", Value: payload)),
                         null, TestPriority.High,
                         new[] { $"rule:{_ctx.FormId:N}/authorization/hidden-control" },
                         null,
@@ -2421,12 +2578,9 @@ public static class FormTestDesigner
                     $"refuses this submission while the record is {state}",
                     $"A record that is {state} is finished with, and the handler says so rather than leaving it to which controls the page draws.",
                     $"The server refuses the submission while the record is {state}.",
-                    new List<DesignedStep>
-                    {
-                        Open(),
-                        new(BrowserActionType.AssertStateForbidsAction,
-                            $"Confirm the server refuses this while the record is {state}", Value: payload)
-                    },
+                    From(
+                        new DesignedStep(BrowserActionType.AssertStateForbidsAction,
+                            $"Confirm the server refuses this while the record is {state}", Value: payload)),
                     null, TestPriority.High,
                     new[] { $"rule:{_ctx.FormId:N}/state/{state}" },
                     null,
@@ -2500,7 +2654,7 @@ public static class FormTestDesigner
                     _fields.First(f => f.Identity == pair.Key).DisplayName, pair.Value))
                 .ToList());
 
-            var steps = new List<DesignedStep> { Open() }.Concat(fill.Steps).Append(SubmitStep())
+            var steps = Reach().Concat(fill.Steps).Append(SubmitStep())
                 .Append(Accepted("Confirm the submission was accepted"))
                 .Append(new DesignedStep(BrowserActionType.AssertSavedValuesReadBack,
                     "Reopen wherever the application went and confirm the saved values are there",

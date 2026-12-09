@@ -294,9 +294,30 @@ export function extractForms(maxFields: number): RawForm[] {
     };
   };
 
+  /**
+   * A form with nothing to fill in is still a form when it submits data the user cannot see.
+   *
+   * `fields` holds the controls a tester can type into, and a form with none of them used to
+   * be dropped outright. That is right for a sign-out button in a form of its own: there is
+   * no field-level question to ask about it. It is wrong for the **confirmation step of a
+   * payment wizard**, which is a submit button over hidden fields carrying the payee, the
+   * amount and the reference — the most important screen in the flow and the one where a
+   * dropped answer costs money. On the banking lab that screen was mapped as a page and
+   * then had no form, so it got no suite at all.
+   *
+   * So: kept when it has a submit and at least one hidden field that is not merely an
+   * anti-forgery token. A lone token is not data the form is carrying, it is the mechanism
+   * that lets it be carried, so a sign-out form stays excluded.
+   */
+  const carriesHiddenData = (form: RawForm): boolean => {
+    const token = /csrf|xsrf|_token|authenticity|verification|antiforgery/i;
+    return form.buttons.some(button => button.type === 'submit' || button.role === 'submit')
+      && form.hiddenFieldNames.some(name => !token.test(name));
+  };
+
   const forms = Array.from(document.querySelectorAll('form'))
     .map((form, i) => describe(form, i, true))
-    .filter(form => form.fields.length > 0);
+    .filter(form => form.fields.length > 0 || carriesHiddenData(form));
 
   // Controls with no form around them: a single-page application's form is often a div.
   // They are gathered into one implicit form per page rather than guessed into several.
