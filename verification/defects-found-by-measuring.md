@@ -5940,7 +5940,16 @@ as coverage.
 `assertStepCarriesAnswers`: does this step still hold what the steps before it were told? The
 part-finished state lives on the server, and dropping one field of it breaks nothing visible —
 the step renders, its form is valid, the submit works, and the customer confirms a payment
-carrying an amount they never typed. Both labs have exactly that planted (NB_D31, FP_D15).
+carrying an amount they never typed.
+
+**And as first built it did not reach the defect it was written for, which run 20 established
+and this record claimed otherwise.** Both labs plant the loss on *stepping back* — the banking
+wizard's handler is `if (step === 1) state.amount = null;`, so the amount goes when the customer
+returns to step one. The prologue drives forward only, so the wizard carried its answers
+correctly, the oracle correctly passed, and NB_D31 was never exercised. The oracle was sound and
+the journey it ran on could not reach the question. That is the fifth time in this file a test of
+mine was testing less than it claimed, and the first time the claim had already been written
+down. See the back-step journey below for what was missing.
 
 Three outcomes, the same as the saved-record read-back's and for the same reason. All the values
 present: the flow carried them. Some present and some missing: the screen is showing the answers
@@ -6079,3 +6088,76 @@ leading here, because then there is no saying what a prologue should fill; two a
 screen leave nothing in doubt. Sources are now collapsed by form key and shape, and the canonical
 address is taken — shortest, then ordinal — so the same run always produces the same prologue.
 Refused still, and named, when the distinct shapes are more than one.
+
+### The back-step journey, added after run 20 established the forward walk could not reach it
+
+One test per earlier step that has a step after it. Each reaches the end of the flow, navigates
+to that earlier step's own address — which is what its Back link does — fills that step again and
+presses on, then asks whether **the step after it** still holds the values it was given.
+Re-filling the step navigated to is what a customer does; the assertion is about a later step, so
+a value lost between them is what shows up and the failure names the field.
+
+Verified by hand against the live lab before the oracle was pointed at it, because the whole
+reason this was needed is that the forward walk looked like it worked:
+
+```
+forward only            step 2 revisited  → value="250.00"   the amount survives
+after going back to 1   step 2 revisited  → value=""         the amount is gone
+```
+
+A two-step flow gets no such test and says nothing about one: the question needs an earlier step
+with a step after it, so that the assertion is about a screen other than the one just re-filled.
+Asking it of a chain of one would be a test of nothing.
+
+Two mutations, both caught: the journey removed (the state run 20 measured), and the assertion
+pointed at the step it re-filled rather than the one after it.
+
+## 140. Nothing valid ever reached the end of the payment wizard, because the amount field declares no type
+
+Found on 2026-12-09 from run 20's own output, and it is the reason the detection count did not
+move when the wizard was first driven.
+
+`Amount (£)` on the banking lab is `<input id="amount" name="amount" required>` — a text input.
+No `type="number"`, no `min`, no `max`, no `pattern`. The designer says so itself, in the gap it
+files against NB_D09:
+
+> a length limit — Amount (£) declares no minimum or maximum length, so its length boundaries are
+> unknown and none were invented.
+
+Which is the right refusal about *limits*. But value synthesis reads the same declaration and
+fills the field the way it fills any text field, with a marker string. So every submission the
+product drove through to the confirmation step carried `QANXT-ab12cd34` as an amount, and the
+application answered **500** to all of them. Confirmed by hand, walking the wizard with curl:
+
+```
+amount=250.00          → 200
+amount=QANXT-ab12cd34  → 500   and the body carries
+                               Error: … at NorthwindOrm.coerce … at PaymentRepository.debit
+```
+
+Three consequences, and the third is the one that cost the measurement.
+
+**The 500 is a real planted defect.** NB_D30 is "a malformed amount produces a stack trace naming
+the ORM and the query", and that is exactly what the product triggered. It is not an artefact.
+
+**The report does not say what the 500 disclosed.** Every failure recorded on the confirmation
+step reads either "the server failed: POST … returned HTTP 500" or "expected status 2xx/3xx but
+… returned 500". The suite does contain `assertNoServerError`, which looks for a stack trace or a
+SQL error on the page — but the acceptance oracle fails first and the test stops there, so the
+step that would have read the disclosure never runs. A reader is told the endpoint is broken and
+not what it leaked.
+
+**And no clean submission ever landed, so every refusal at that step is uninterpretable.** Four
+defects — NB_D12, NB_D14, NB_D31 and NB_D33 — all came back resting on the same finding, that one
+500, and the shared-evidence guard (defect 127) correctly refused to credit any of them: one
+finding cannot establish four different defects. This is defect 92's rule from the other side.
+There, a refusal passed because the account had no permission and only the paired acceptance
+exposed it. Here the acceptance is the half that cannot be produced, and without it a refusal at
+the end of the flow says nothing about which rule refused it.
+
+**Named rather than fixed, deliberately.** The fix is to infer a field's kind from its label and
+its neighbouring text when the application declares none — `Amount (£)`, `Total`, `Rate`, `Fee`,
+a currency symbol beside it — and it touches value synthesis for every form on every application,
+which is the widest blast radius in the engine. It is a separate piece of work from reaching the
+wizard, and the honest statement of where the product stands is that the flow is now driven and
+the end of it cannot yet be submitted with a value the application will accept.

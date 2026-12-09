@@ -396,4 +396,51 @@ public class WizardAcrossAddressesTests
         WizardChain.NamesAStepInItsQuery("http://bank/payments/transfer?step=later").Should().BeFalse(
             "a step is a number; a word there is a route name");
     }
+
+    [Fact]
+    public void Going_back_to_an_earlier_step_and_coming_forward_is_a_test_of_its_own()
+    {
+        // The question both labs actually plant, and the forward walk cannot ask it. The
+        // banking wizard's handler is `if (step === 1) state.amount = null;` — the amount
+        // goes the moment the customer returns to step one, the payee survives, and they
+        // reach the confirmation screen with an empty field and no warning. Verified by hand
+        // against the live lab: driving forwards, step two revisited shows value="250.00";
+        // after going back to step one it shows value="". So driving forwards alone passes
+        // and says nothing, which is exactly what the first build of this did.
+        var wizard = TransferWizard();
+        var confirm = Step("confirm", null, Field("note", "text", true));
+
+        var design = DesignWithChain(confirm, new[] { wizard[0], wizard[1] });
+
+        var back = design.Tests.Should().ContainSingle(test => test.Key.Contains("back-to-step:1")).Subject;
+        back.Category.Should().Be(TestCategory.MultiStep);
+
+        // It reaches the end of the flow first, then goes back to step one's own address.
+        var navigations = back.Steps.Where(step => step.Action == BrowserActionType.Navigate).ToList();
+        navigations.Should().HaveCountGreaterThanOrEqualTo(2);
+        navigations.Last().Url.Should().Be("http://bank/payments/transfer",
+            "going back means opening the earlier step's own address, which is what its Back link does");
+
+        // And then asks about the step *after* the one it went back to, so a value lost
+        // between them is what shows up.
+        back.Steps.Last().Action.Should().Be(BrowserActionType.AssertStepCarriesAnswers);
+        back.Steps.Last().Value.Should().Contain("amount",
+            "step two's amount is the value the banking wizard drops");
+    }
+
+    [Fact]
+    public void A_two_step_flow_has_nothing_to_go_back_to_and_says_nothing_about_it()
+    {
+        // The test needs an earlier step that has a step after it, so that the assertion is
+        // about a later screen rather than the one just re-filled. A chain of one offers no
+        // such pair, and inventing a question there would be a test of nothing.
+        var wizard = TransferWizard();
+        var amount = Step("amount", null, Field("amount", "text", true));
+
+        var design = DesignWithChain(amount, new[] { wizard[0] });
+
+        design.Tests.Should().NotContain(test => test.Key.Contains("back-to-step"));
+        design.Tests.Should().Contain(test => test.Key.Contains("carries-answers"),
+            "the forward question still applies");
+    }
 }

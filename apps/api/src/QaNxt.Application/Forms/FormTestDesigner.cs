@@ -473,6 +473,66 @@ public static class FormTestDesigner
             return steps;
         }
 
+        /// <summary>
+        /// Going back to an earlier step and coming forward again must not lose what the
+        /// later steps were told.
+        ///
+        /// This is the question both labs actually plant, and the forward walk cannot ask
+        /// it. The banking wizard's own handler is <c>if (step === 1) state.amount = null;</c>
+        /// — the amount goes the moment the customer returns to step one, the payee survives,
+        /// and they reach the confirmation screen with an empty field and no warning. Driving
+        /// the flow forwards, the wizard carries everything correctly, so the forward check
+        /// passes and says nothing. Freight's booking wizard loses step two's dimensions the
+        /// same way.
+        ///
+        /// One test per earlier step that has a step after it. Each reaches the end of the
+        /// flow, navigates to that earlier step's own address — which is what its Back link
+        /// does — fills that step again and presses on, and then asks whether the step after
+        /// it still holds the values it was given. Re-filling the step navigated to is what a
+        /// customer does; the assertion is about a *later* step, so a value lost between them
+        /// is what shows up, and the failure names the field.
+        /// </summary>
+        private void StepsSurviveGoingBack(IReadOnlyList<WizardStep> chain, List<DesignedStep> reach)
+        {
+            for (var index = 0; index < chain.Count - 1; index++)
+            {
+                var back = chain[index];
+                var next = chain[index + 1];
+
+                var refill = FillPrecedingStep(back);
+                if (refill is null) continue;
+
+                // What the step after it was given, and can therefore be asked about.
+                var given = new List<SavedValue>();
+                foreach (var field in next.Form.Fields)
+                {
+                    if (field.ReadOnly || field.Disabled || !field.Visible || !field.Required) continue;
+                    if (field.ControlType is "password" or "file" or "checkbox" or "switch" or "radio") continue;
+                    var value = ValueSynthesizer.Valid(field);
+                    if (value.Value is null) continue;
+                    given.Add(new SavedValue(field.DisplayName, value.Value));
+                }
+                if (given.Count == 0) continue;
+
+                var payload = JsonSerializer.Serialize(new SavedValuesStep(given), JsonDefaults.Options);
+                var steps = new List<DesignedStep>(reach)
+                {
+                    new(BrowserActionType.Navigate, $"Go back to {StepName(back)}", Url: back.PageUrl)
+                };
+                steps.AddRange(refill);
+                steps.Add(new DesignedStep(BrowserActionType.AssertStepCarriesAnswers,
+                    $"Confirm {StepName(next)} still holds {Say.Count(given.Count, "answer")} after going back",
+                    Value: payload));
+
+                Add(Test(TestCategory.MultiStep, $"back-to-step:{index + 1}",
+                    $"keeps the later answers when the customer goes back to {StepName(back)}",
+                    "Returning to an earlier step and pressing on does not empty the steps after it.",
+                    $"{StepName(next)} still holds what it was given.",
+                    steps, null, TestPriority.High,
+                    new[] { "state:step-back", $"wizard:back-to-{index + 1}" }));
+            }
+        }
+
         /// <summary>A test's steps: the prologue that reaches this form, then these.</summary>
         private List<DesignedStep> From(params DesignedStep[] rest) => Reach().Concat(rest).ToList();
 
@@ -1644,6 +1704,8 @@ public static class FormTestDesigner
                 _applicable.Add(TestCategory.MultiStep);
                 return;
             }
+
+            StepsSurviveGoingBack(chain, reach);
 
             var payload = JsonSerializer.Serialize(new SavedValuesStep(entered), JsonDefaults.Options);
             Add(Test(TestCategory.MultiStep, "carries-answers", "still holds what the earlier steps were told",
