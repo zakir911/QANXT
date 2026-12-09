@@ -57,8 +57,15 @@ describe('filling a GET form so its wizard step can submit', () => {
       <button type="submit" data-testid="payee-next">Continue</button>
     </form>`;
 
+  // The filler takes the control, not a selector for it, and the test calls it the way the
+  // crawler does. It used to pass `candidate.selector` straight through, and that is the
+  // whole of defect 138: for a control with no id or test id that string is Playwright's own
+  // dialect — `button,[role="button"],… >> nth=0` — which `document.querySelector` cannot
+  // parse. The evaluate threw inside the page, the caller's `.catch` swallowed it, the
+  // required field stayed empty and the click did nothing, silently. These seven tests all
+  // passed throughout, because they handed it an id that parses either way.
   const fill = (selector: string) =>
-    page.evaluate(fillRequiredControlsOfGetForm, selector);
+    page.locator(selector).first().evaluate(fillRequiredControlsOfGetForm);
 
   test('a required select with a placeholder blocks the submission until it is filled', async () => {
     await page.setContent(STEP_ONE);

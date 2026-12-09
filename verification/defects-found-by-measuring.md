@@ -6050,6 +6050,24 @@ unmapped, because a swallowed error is how this stayed hidden.
 Two mutations, both caught: the cap exemption removed (the state the live run was in), and the
 filler back on a selector string.
 
+**And the sharper version of this defect, found when the full worker suite finally ran.** That
+function already had seven tests, in `wizard-step-is-reachable.test.ts`, written to certify
+defect 129. All seven passed before the fix and all seven passed after it — because every
+fixture hands the filler a plain `#id` selector, which parses as both a CSS selector and a
+Playwright locator. **Not one of them exercised the input shape the product actually passes.**
+So the dialect bug was invisible to the only tests covering the function, which is the same
+"a check that works, a surface nobody pointed it at" pattern as defects 54, 98, 106 and 124 —
+this time inside a test file rather than a check.
+
+Changing the signature then broke those seven, and that is how it surfaced: the crawler's call
+site was updated and the test's was not. The tests now call it the way the crawler does, through
+`locator.evaluate`, so they exercise the real convention; all seven assertions are unchanged.
+
+Worth recording about the process as well as the code. These worker changes were committed on
+the strength of targeted suites alone — the two new files — with the full suite deferred because
+execution runs were using the machine. Deferring it was defensible; **committing before it
+reported was not**, and it hid a broken test file for four commits.
+
 ## 139. The most important screen in a payment flow had no suite, because there is nothing to type into it
 
 Found on 2026-12-09 by reading the second live banking run: step three of the transfer wizard was
