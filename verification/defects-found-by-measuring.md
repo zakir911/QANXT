@@ -5688,3 +5688,44 @@ fixed vocabulary all fail that test.
 scoring logic lives in a script with no exports, so there is nothing to point a test at. Four
 measurement faults have now been found in it by reading its output. Making the verdict assembly
 importable is overdue, and it should come before any further work on detection.
+
+## 134. The same cookie finding was filed at four different addresses in four runs
+
+Measured, not reasoned. Four consecutive runs of one unchanged banking application filed the
+identical finding — the session cookie lacks HttpOnly and SameSite — at four different places:
+
+```
+run 14   GET /
+run 15   GET /payments/transfer
+run 16   GET /api/statements/stm-2001-11/download
+run 17   GET /password-reset
+```
+
+The fact was found every time. Only the address moved.
+
+**Cause.** The check runs once per page target, and the session cookie comes from the sign-in
+exchange rather than from the page: `endpoint` was whichever page the check happened to be
+invoked for first. The principle was **already written beside the code**, and `subject` — the
+key that deduplicates — already used it:
+
+> A cookie's attributes are set where it is issued, once, whatever page the scan happened to
+> observe it on.
+
+The deduplication understood it; the address disagreed with it. One function away, which is
+the fourth time that shape appears in this file.
+
+**Two costs, and the second is the expensive one.** A reader sent to `/password-reset` to
+understand a session cookie finds nothing there to understand. And anything that tracks findings
+by address sees four distinct findings, so the same flaw reads as new on every run — which is
+what a customer's triage queue and this project's own measurement both do. On this target it
+cost NB_D24 its credit in three runs out of four, where the detection was real every time.
+
+Defect 125 is the same shape, found by the same kind of reading: a finding filed against the
+surface item its check was invoked for while its requests went to the application's own sign-in.
+
+**Fix.** Addressed from the exchange that set the cookie, with the page as a fallback for a
+response that recorded no address — which is also the honest answer when no credentials were
+supplied, because then the page really is where the cookie was seen.
+
+Three tests, two mutations, both caught. 534 engine tests passed before the change and 534
+after, which is how it was established that nothing held the old behaviour. Engine 534 → **537**.

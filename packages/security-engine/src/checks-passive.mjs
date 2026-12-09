@@ -178,6 +178,12 @@ export async function checkCookies(scanner, url, testId = 'SECP-COOKIES', option
 }
 
 /** Judges one response's Set-Cookie headers, appending to the caller's lists. */
+/** The path of an address the engine recorded, or null when it recorded none. */
+function pathOf(raw) {
+  if (typeof raw !== 'string' || raw === '') return null;
+  try { return new URL(raw).pathname; } catch { return null; }
+}
+
 function judgeCookies(source, url, findings, observations) {
   const { label, result } = source;
   const setCookies = result.headers?.getSetCookie?.() ?? [];
@@ -219,9 +225,23 @@ function judgeCookies(source, url, findings, observations) {
         ? `Session cookie "${name}" is missing ${missing.join(', ')} when "${source.control}" is enabled`
         : `Session cookie "${name}" is missing ${missing.join(', ')}`,
       parameter: name,
-      endpoint: new URL(url).pathname,
-      // A cookie's attributes are set where it is issued, once, whatever page the scan
-      // happened to observe it on.
+      // Addressed where the cookie was issued, not at the page the check was invoked for.
+      //
+      // The comment below has been right about this since it was written, and `subject` has
+      // used it to deduplicate: a cookie's attributes are set where it is issued, once,
+      // whatever page the scan happened to observe it on. `endpoint` used the page anyway.
+      //
+      // This check runs once per page target and the session cookie comes from the sign-in
+      // exchange, so the address was whichever page came up first. Measured across four
+      // consecutive runs of one unchanged application, the identical finding was filed at
+      // `/`, `/payments/transfer`, `/api/statements/stm-2001-11/download` and
+      // `/password-reset`. The fact was found every time. A reader sent to `/password-reset`
+      // to understand a session cookie finds nothing there to understand, and anything
+      // tracking findings by address sees four different ones.
+      //
+      // Defect 125 is the same shape: a finding filed against the surface item its check was
+      // invoked for, while its requests went to the application's own sign-in.
+      endpoint: pathOf(source.result?.url) ?? new URL(url).pathname,
       subject: `cookie:${name}:${missing.join(',')}${source.control ? `:${source.control}` : ''}`,
       description: `The cookie "${name}" looks like a session cookie and does not set `
         + `${missing.join(', ')}. It was set by ${label}.`

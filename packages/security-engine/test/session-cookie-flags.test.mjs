@@ -36,7 +36,7 @@ const NO_HTTPONLY = 'lab_session=abc; Path=/; Max-Age=2592000; SameSite=Lax';
  * A scanner whose sign-in exchanges are scripted per control, which is what the real engine
  * method returns. The page under test answers with no cookies, like most pages.
  */
-function stub({ page = headers(), byControl = {}, noForm = false } = {}) {
+function stub({ page = headers(), byControl = {}, noForm = false, forgetUrl = false } = {}) {
   const calls = [];
   return {
     calls,
@@ -51,7 +51,10 @@ function stub({ page = headers(), byControl = {}, noForm = false } = {}) {
         exchanges: Object.entries(byControl).map(([control, setCookie]) => ({
           label: control === 'default' ? 'the form as it stands' : `with "${control}" enabled`,
           control: control === 'default' ? null : control,
-          result: { allowed: true, status: 302, headers: headers(setCookie), responseBody: '' }
+          // The engine records the address it used on every exchange, and the finding is
+          // addressed from it.
+          result: { allowed: true, status: 302, headers: headers(setCookie), responseBody: '',
+                    ...(forgetUrl ? {} : { url: 'http://app.test/auth/sign-in' }) }
         })),
         form: { action: '/auth/sign-in', method: 'POST', options: [{ name: 'remember', value: 'on' }] }
       };
@@ -153,4 +156,53 @@ test('a box the form ticks for you is part of the default submission', () => {
 
   assert.equal(form.fields.remember, 'on');
   assert.deepEqual(form.options, []);
+});
+
+/**
+ * Where a cookie finding is addressed, which has to be where the cookie was issued.
+ *
+ * The check runs once per page target and the session cookie comes from the sign-in exchange,
+ * so `endpoint` was whichever page the check happened to be invoked for. Measured across four
+ * consecutive runs of one unchanged banking application, the identical finding was filed at
+ * `/`, `/payments/transfer`, `/api/statements/stm-2001-11/download` and `/password-reset`. The
+ * fact was found every time.
+ *
+ * Two costs. A reader sent to `/password-reset` to understand a session cookie finds nothing
+ * there to understand. And anything tracking findings by address sees four, so the same flaw
+ * reads as new on every run.
+ *
+ * The principle was already written beside the code and already used by `subject`, which is
+ * what deduplicates: a cookie's attributes are set where it is issued, once, whatever page the
+ * scan happened to observe it on. Only `endpoint` disagreed.
+ */
+test('a cookie finding is addressed where the cookie was issued, not at the page under test', async () => {
+  const scanner = stub({ byControl: { default: 'session=abc; Path=/' } });
+
+  const result = await checkCookies(scanner, 'http://app.test/password-reset', 'SECP-COOKIES',
+    { credentials: { username: 'a.okafor', password: 'pw' }, baseUrl: 'http://app.test' });
+
+  const finding = result.findings.find(f => f.parameter === 'session');
+  assert.ok(finding, 'the session cookie is judged');
+  assert.equal(finding.endpoint, '/auth/sign-in');
+});
+
+test('and is addressed at the page when that is genuinely where it was seen', async () => {
+  // No credentials: the only response available is the page under test, and it really is
+  // where the cookie was observed.
+  const scanner = stub({ page: headers('session=abc; Path=/') });
+
+  const result = await checkCookies(scanner, 'http://app.test/accounts');
+
+  const finding = result.findings.find(f => f.parameter === 'session');
+  assert.ok(finding);
+  assert.equal(finding.endpoint, '/accounts');
+});
+
+test('an exchange that recorded no address falls back to the page rather than failing', async () => {
+  const scanner = stub({ byControl: { default: 'session=abc; Path=/' }, forgetUrl: true });
+
+  const result = await checkCookies(scanner, 'http://app.test/accounts', 'SECP-COOKIES',
+    { credentials: { username: 'a.okafor', password: 'pw' }, baseUrl: 'http://app.test' });
+
+  assert.equal(result.findings.find(f => f.parameter === 'session')?.endpoint, '/accounts');
 });
