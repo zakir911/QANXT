@@ -87,9 +87,26 @@ function matches(defect, evidence) {
   // one is the defect, and the run reported it as detected. Counting a non-detection as a
   // detection is the worst direction for this measurement to be wrong in, because nothing
   // downstream questions a success.
+  //
+  // The same argument reaches one clause further. A failure now ends with what the submission
+  // actually carried — "The submission: it sent GET with amount=\"   \", currency=\"EUR\"" —
+  // which is defect 131 and is right: a refusal that does not name the value it should have
+  // refused cannot be acted on, and three defects claimed one message without it.
+  //
+  // Those are the test's **inputs**, not the product's words about a defect, and a defect's
+  // keyword list naturally contains the names of the fields on its own form exactly as it
+  // contains words from its own route. Measured the first run after 131 landed: NB_D04 is the
+  // FX rate applied upside down, its keywords include `currency`, and it was credited to a
+  // whitespace-validation failure on the international payment form because that form submits
+  // a field called `currency`. A false detection created by making the product's own message
+  // better, which is the worst way to earn one.
   const text = raw
     .replace(/https?:\/\/[^\s"']+/g, ' ')
-    .replace(/\/[a-z0-9._~\-/{}]+/g, ' ');
+    .replace(/\/[a-z0-9._~\-/{}]+/g, ' ')
+    // To the end of the string, not to the next full stop: a submitted value contains them
+    // — `amount="-250.00"` — and stopping at the first would leave `00", currency="eur"`
+    // behind with the keyword still in it. The clause is always last.
+    .replace(/the submission:.*$/s, ' ');
   // A defect names every route its evidence can legitimately appear on: the screen a user
   // meets it through as well as the endpoint behind it. Recording only the endpoint hid a
   // true detection — "Schedule: refuses End before Start" is about /schedule, and the

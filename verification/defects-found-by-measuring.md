@@ -5606,3 +5606,47 @@ have improved every run I took and nobody else's — a measured improvement invi
 repository. The default is in `config.ts`, with the measurement written beside it, and
 `.env.example` matches. Two tests asserting "the documented defaults" were updated rather than
 deleted, because asserting the default is exactly their job.
+
+## 133. Making the product's message better created a false detection
+
+Found on the first run after defect 131 landed, by checking a credit against its evidence.
+
+Run 15 printed **11 of 34**, one more than run 14, and the new one was **NB_D04**: an
+international transfer applying the FX rate upside down. Its evidence:
+
+> Expected the submission to be refused with a reason, but nothing told the user what was wrong:
+> the form is still shown; no field is marked invalid; no error message is shown; no confirmation
+> is shown. **The submission: it sent GET with amount="   ", currency="EUR".**
+
+That is a whitespace-validation failure on the international payment form. It says nothing about
+an exchange rate. NB_D04's keyword list is
+`["fx","exchange","rate","inverted","conversion","currency"]`, and the message now contains
+**currency** — because defect 131 appended the submitted field names, and that form submits a
+field called `currency`.
+
+So a false detection, created by making the product's own failure message more useful. That is
+the worst way to earn one, and the only reason it was caught is the standing rule: check each
+credit against the finding behind it before quoting a count.
+
+**The fix is in the measurement, not the product.** The message should keep naming what was
+submitted — a refusal that does not name the value it should have refused cannot be acted on,
+and three defects claimed one message without it. What must change is that the scorer stops
+reading the test's **inputs** as the product's words about a defect.
+
+The argument is already written in this driver, one clause short:
+
+> Evidence quotes the address it is about and a defect's keyword list naturally contains words
+> from its own route. So "reset" matched the URL rather than the finding's subject.
+
+A keyword list contains the names of the fields on its own form for exactly the same reason. The
+submission clause is now stripped before the words are read, alongside URLs and paths.
+
+**To the end of the string rather than to the next full stop**, because a submitted value
+contains them — `amount="-250.00"` — and stopping at the first would leave `00", currency="eur"`
+behind with the keyword still in it. Verified on the real message: `currency`, `rate`, `fx` and
+`amount` all stop matching, while the product's own diagnosis survives intact.
+
+**Still held by nothing but a check by hand**, and that is the same gap defect 127 named: the
+scoring logic lives in a script with no exports, so there is nothing to point a test at. Three
+measurement faults have now been found in it by reading its output (127, and the two halves of
+this one). Making the verdict assembly importable is overdue.

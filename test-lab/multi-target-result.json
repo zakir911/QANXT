@@ -1,16 +1,16 @@
 {
-  "ranAt": "2026-12-08T19:11:02.215Z",
+  "ranAt": "2026-12-09T02:01:22.693Z",
   "results": [
     {
       "key": "northwind-bank",
       "name": "Northwind Retail Bank",
       "technology": "Node HTTP server, server-rendered HTML with a session cookie, anti-forgery tokens on most forms, and a JSON API beside the pages. Three roles and a multi-step payment wizard.",
       "domain": "retail banking: current and savings accounts, payments, standing orders, cards, loans, FX, disputes, back office",
-      "ranAt": "2026-12-08T18:39:24.351Z",
+      "ranAt": "2026-12-09T01:39:48.226Z",
       "planted": 34,
       "stages": {
         "application": {
-          "id": "477ad259-1aa1-4c62-864c-5c3b175b0497",
+          "id": "bedc9828-203d-445e-b1ea-b5cfd72ab04b",
           "authStrategy": "formLogin",
           "budget": 600,
           "maxPages": 80
@@ -22,13 +22,13 @@
           "endpoints": 0,
           "byKind": {
             "link": 293,
-            "table": 13,
             "unknown": 107,
-            "navigation": 29,
+            "table": 13,
             "heading": 38,
-            "textInput": 13,
+            "navigation": 29,
             "button": 14,
             "form": 14,
+            "textInput": 13,
             "passwordInput": 1,
             "select": 7,
             "textArea": 1
@@ -92,79 +92,79 @@
           "count": 13,
           "list": [
             {
-              "id": "097af732-666d-4c68-8f1d-ed0e6d5e9713",
+              "id": "a398a845-bf18-41b4-b38e-b5e321182200",
               "route": "/admin",
               "name": "Supervisor tools",
               "fields": 3
             },
             {
-              "id": "03f9d322-bdbb-4c12-9edb-82edcf9c59ae",
+              "id": "3bcaa437-78b7-4983-b2d5-6b497f18e132",
               "route": "/admin",
               "name": "Supervisor tools",
               "fields": 1
             },
             {
-              "id": "99b4c9ff-ede1-4205-be1c-d19cade397f3",
+              "id": "77cf5a94-e7f2-42c7-b797-e55bbe7ff430",
               "route": "/disputes",
               "name": "Dispute a transaction",
               "fields": 2
             },
             {
-              "id": "cf9c5ab2-3365-4657-95b6-7aec81470a2e",
+              "id": "14e0fa9d-40a4-4a3d-a3fb-108d5bd8a9e0",
               "route": "/password-reset",
               "name": "Reset your password",
               "fields": 1
             },
             {
-              "id": "23be42de-ae8e-47ce-bd7f-67b34de34c4f",
+              "id": "024217d2-4ea7-42f1-888a-eb182d78285b",
               "route": "/payees",
               "name": "Saved payees",
               "fields": 3
             },
             {
-              "id": "eec546ab-e5fd-4ae2-a683-1684cec30301",
+              "id": "12917a7f-b0ee-47b3-9474-fb5c185ca581",
               "route": "/payments/international",
               "name": "Send money abroad",
               "fields": 2
             },
             {
-              "id": "5ff7a762-dfbd-4c66-a9ec-385ba6bbe3a0",
+              "id": "0bb8edeb-b1a8-4d8a-8b2b-0d7f3e9addbf",
               "route": "/payments/international",
               "name": "Send money abroad",
               "fields": 2
             },
             {
-              "id": "0515beaa-6f24-402b-a5a4-ce951df84b2b",
+              "id": "8a8fd8cd-02de-4fc5-a4e1-12752eb16506",
               "route": "/payments/transfer",
               "name": "How much?",
               "fields": 2
             },
             {
-              "id": "9b44a28f-7a46-4470-be0f-c28986c9bf36",
+              "id": "e1bbef9d-acb1-40d7-96cf-2e8057ff670d",
               "route": "/payments/transfer",
               "name": "Who are you paying?",
               "fields": 1
             },
             {
-              "id": "4c948078-b4dd-4016-bedc-0f4c30cd2d94",
+              "id": "630051ca-c665-448e-b86a-a036e9df8c9d",
               "route": "/payments/transfer",
               "name": "Who are you paying?",
               "fields": 1
             },
             {
-              "id": "853db7ba-0456-4ecd-8864-36b37cc75546",
+              "id": "2c1c6ae4-448e-4f5f-9d71-94dd22c1005e",
               "route": "/sign-in",
               "name": "Sign in",
               "fields": 2
             },
             {
-              "id": "a69eca4a-7156-4a57-8eb3-08f39fd8f519",
+              "id": "4105cd10-d7e6-4357-9a09-75a81b357357",
               "route": "/transactions",
               "name": "Search transactions",
               "fields": 1
             },
             {
-              "id": "b5ef8e13-50dc-4af1-a9b4-e6d5e4ff987b",
+              "id": "ad139a57-60c6-443c-be64-df5f5a23c944",
               "route": "/transactions",
               "name": "Search transactions",
               "fields": 1
@@ -172,7 +172,7 @@
           ]
         },
         "design": {
-          "testSuiteId": "e929ded7-c47d-4e22-85ad-ed2240f7464d",
+          "testSuiteId": "89323d25-9610-4998-b884-4f085bfd7905",
           "testSuiteName": "Northwind Retail Bank — form level",
           "forms": 13,
           "testsCreated": 986,
@@ -187,7 +187,7 @@
           "engine": "QA NXT form and page test engine (deterministic)",
           "perForm": [
             {
-              "formId": "097af732-666d-4c68-8f1d-ed0e6d5e9713",
+              "formId": "a398a845-bf18-41b4-b38e-b5e321182200",
               "name": "Supervisor tools",
               "route": "/admin",
               "fields": 3,
@@ -222,7 +222,7 @@
               ]
             },
             {
-              "formId": "03f9d322-bdbb-4c12-9edb-82edcf9c59ae",
+              "formId": "3bcaa437-78b7-4983-b2d5-6b497f18e132",
               "name": "Supervisor tools",
               "route": "/admin",
               "fields": 1,
@@ -254,7 +254,7 @@
               ]
             },
             {
-              "formId": "99b4c9ff-ede1-4205-be1c-d19cade397f3",
+              "formId": "77cf5a94-e7f2-42c7-b797-e55bbe7ff430",
               "name": "Dispute a transaction",
               "route": "/disputes",
               "fields": 2,
@@ -289,7 +289,7 @@
               ]
             },
             {
-              "formId": "cf9c5ab2-3365-4657-95b6-7aec81470a2e",
+              "formId": "14e0fa9d-40a4-4a3d-a3fb-108d5bd8a9e0",
               "name": "Reset your password",
               "route": "/password-reset",
               "fields": 1,
@@ -325,7 +325,7 @@
               ]
             },
             {
-              "formId": "23be42de-ae8e-47ce-bd7f-67b34de34c4f",
+              "formId": "024217d2-4ea7-42f1-888a-eb182d78285b",
               "name": "Saved payees",
               "route": "/payees",
               "fields": 3,
@@ -360,7 +360,7 @@
               ]
             },
             {
-              "formId": "eec546ab-e5fd-4ae2-a683-1684cec30301",
+              "formId": "12917a7f-b0ee-47b3-9474-fb5c185ca581",
               "name": "Send money abroad",
               "route": "/payments/international",
               "fields": 2,
@@ -395,7 +395,7 @@
               ]
             },
             {
-              "formId": "5ff7a762-dfbd-4c66-a9ec-385ba6bbe3a0",
+              "formId": "0bb8edeb-b1a8-4d8a-8b2b-0d7f3e9addbf",
               "name": "Send money abroad",
               "route": "/payments/international",
               "fields": 2,
@@ -430,7 +430,7 @@
               ]
             },
             {
-              "formId": "0515beaa-6f24-402b-a5a4-ce951df84b2b",
+              "formId": "8a8fd8cd-02de-4fc5-a4e1-12752eb16506",
               "name": "How much?",
               "route": "/payments/transfer",
               "fields": 2,
@@ -466,7 +466,7 @@
               ]
             },
             {
-              "formId": "9b44a28f-7a46-4470-be0f-c28986c9bf36",
+              "formId": "e1bbef9d-acb1-40d7-96cf-2e8057ff670d",
               "name": "Who are you paying?",
               "route": "/payments/transfer",
               "fields": 1,
@@ -500,7 +500,7 @@
               ]
             },
             {
-              "formId": "4c948078-b4dd-4016-bedc-0f4c30cd2d94",
+              "formId": "630051ca-c665-448e-b86a-a036e9df8c9d",
               "name": "Who are you paying?",
               "route": "/payments/transfer",
               "fields": 1,
@@ -534,7 +534,7 @@
               ]
             },
             {
-              "formId": "853db7ba-0456-4ecd-8864-36b37cc75546",
+              "formId": "2c1c6ae4-448e-4f5f-9d71-94dd22c1005e",
               "name": "Sign in",
               "route": "/sign-in",
               "fields": 2,
@@ -566,7 +566,7 @@
               ]
             },
             {
-              "formId": "a69eca4a-7156-4a57-8eb3-08f39fd8f519",
+              "formId": "4105cd10-d7e6-4357-9a09-75a81b357357",
               "name": "Search transactions",
               "route": "/transactions",
               "fields": 1,
@@ -600,7 +600,7 @@
               ]
             },
             {
-              "formId": "b5ef8e13-50dc-4af1-a9b4-e6d5e4ff987b",
+              "formId": "ad139a57-60c6-443c-be64-df5f5a23c944",
               "name": "Search transactions",
               "route": "/transactions",
               "fields": 1,
@@ -639,7 +639,7 @@
           "pageTests": 345,
           "perPage": [
             {
-              "pageId": "f7635bc6-528d-46f5-bee1-41d0d8d562a7",
+              "pageId": "99b62836-8d85-47f1-aebf-ed2df55598f5",
               "name": "Overview · Northwind Retail Bank (/)",
               "route": "/",
               "tests": 11,
@@ -654,7 +654,7 @@
               }
             },
             {
-              "pageId": "14f181f4-6721-47a2-ac2c-2abffa294a5d",
+              "pageId": "0a713ea9-ba72-40aa-95f0-c095ab298ce1",
               "name": "Reset your password · Northwind Retail Bank (/password-reset)",
               "route": "/password-reset",
               "tests": 7,
@@ -667,7 +667,7 @@
               }
             },
             {
-              "pageId": "61ddca0b-c6d1-49ee-bc73-ceacac9acbf1",
+              "pageId": "4cba3458-c74e-4283-b6fe-9ff4cf51ea57",
               "name": "Accounts · Northwind Retail Bank (/accounts)",
               "route": "/accounts",
               "tests": 9,
@@ -682,7 +682,7 @@
               }
             },
             {
-              "pageId": "55335dd1-d4a3-4088-9e2f-ac88b49dcd7a",
+              "pageId": "848e51de-8333-46bd-97c2-32fe1d085b3f",
               "name": "Everyday Current · Northwind Retail Bank (/accounts/acc-1001)",
               "route": "/accounts/acc-1001",
               "tests": 11,
@@ -697,7 +697,7 @@
               }
             },
             {
-              "pageId": "3a900a21-172c-4dba-b726-c48d5baa290e",
+              "pageId": "4ab67441-4ad9-4f23-b8d1-bf390e2dd2bd",
               "name": "Reserve Saver · Northwind Retail Bank (/accounts/acc-1002)",
               "route": "/accounts/acc-1002",
               "tests": 12,
@@ -713,7 +713,7 @@
               }
             },
             {
-              "pageId": "a77bd5c0-a522-4cc9-92b2-656a4a6d85fb",
+              "pageId": "4c197347-2d5f-4f8e-a359-a016758242f4",
               "name": "Everyday Current · Northwind Retail Bank (/accounts/acc-2001)",
               "route": "/accounts/acc-2001",
               "tests": 11,
@@ -728,7 +728,7 @@
               }
             },
             {
-              "pageId": "cd5573f7-100a-4b53-9556-ca17f5228d11",
+              "pageId": "11103d32-d99a-4fb4-b8ce-8cfdbbc867eb",
               "name": "Holiday Fund · Northwind Retail Bank (/accounts/acc-2002)",
               "route": "/accounts/acc-2002",
               "tests": 11,
@@ -743,7 +743,7 @@
               }
             },
             {
-              "pageId": "3b3274b4-0101-4496-a273-3ee9b1549d0b",
+              "pageId": "c5076247-cdab-41f9-8de6-6c9ebcf54c7c",
               "name": "Supervisor tools · Northwind Retail Bank (/admin)",
               "route": "/admin",
               "tests": 8,
@@ -757,7 +757,7 @@
               }
             },
             {
-              "pageId": "1b70f74a-1e69-4330-8cb0-368821235ac8",
+              "pageId": "dc00e6b6-6efb-4c68-be2a-c3d62513ab3e",
               "name": "Back office · Northwind Retail Bank (/backoffice)",
               "route": "/backoffice",
               "tests": 11,
@@ -772,7 +772,7 @@
               }
             },
             {
-              "pageId": "225991e7-ca4b-4276-baf4-8184f53115f9",
+              "pageId": "2d51f0bc-6915-4b34-9e33-7ff3d2519184",
               "name": "Cards · Northwind Retail Bank (/cards)",
               "route": "/cards",
               "tests": 9,
@@ -787,7 +787,7 @@
               }
             },
             {
-              "pageId": "a80e9a14-7653-4de6-a875-9c50e22fe6f5",
+              "pageId": "bd27023a-7e03-4813-9b1f-f390d900aa5e",
               "name": "Disputes · Northwind Retail Bank (/disputes)",
               "route": "/disputes",
               "tests": 9,
@@ -802,7 +802,7 @@
               }
             },
             {
-              "pageId": "f05507b3-e9f6-4e32-addf-45d3560a376d",
+              "pageId": "a2817422-d492-4747-843c-ddee72f5b463",
               "name": "Loans · Northwind Retail Bank (/loans)",
               "route": "/loans",
               "tests": 9,
@@ -817,7 +817,7 @@
               }
             },
             {
-              "pageId": "b5b8d589-e19a-4790-a352-1da720d64413",
+              "pageId": "e28778b1-7c2f-4438-8eec-91b8e278a168",
               "name": "Payees · Northwind Retail Bank (/payees)",
               "route": "/payees",
               "tests": 12,
@@ -833,7 +833,7 @@
               }
             },
             {
-              "pageId": "d8c3dfe7-8a88-4cd9-8a2f-af675263b7fb",
+              "pageId": "e5435658-08cb-48c5-a7a3-096acbb8236a",
               "name": "International payment · Northwind Retail Bank (/payments/international)",
               "route": "/payments/international",
               "tests": 10,
@@ -849,7 +849,7 @@
               }
             },
             {
-              "pageId": "3fbfb974-83bf-498c-a2f8-5737ede6689d",
+              "pageId": "70b35152-085b-4518-8ffc-33954658177b",
               "name": "Make a payment · Northwind Retail Bank (/payments/transfer)",
               "route": "/payments/transfer",
               "tests": 11,
@@ -863,7 +863,7 @@
               }
             },
             {
-              "pageId": "a1b23bee-2f06-4c54-92f4-686f89fe28ab",
+              "pageId": "ee5a991e-af37-4554-aae3-ac6f0535a891",
               "name": "Search transactions · Northwind Retail Bank (/transactions)",
               "route": "/transactions",
               "tests": 12,
@@ -879,7 +879,7 @@
               }
             },
             {
-              "pageId": "e6d38c6f-4df4-4d09-8794-fbb980746b20",
+              "pageId": "76f03be1-5af1-4b52-91a6-7d9090c3f259",
               "name": "Interest · Northwind Retail Bank (/accounts/acc-1001/interest)",
               "route": "/accounts/acc-1001/interest",
               "tests": 10,
@@ -895,7 +895,7 @@
               }
             },
             {
-              "pageId": "4ef5d01a-0537-4236-aaf7-f690b3cc1e98",
+              "pageId": "352913ae-d515-4dd1-abc4-927100578e73",
               "name": "Statement 2026-11 · Northwind Retail Bank (/accounts/acc-1001/statement)",
               "route": "/accounts/acc-1001/statement",
               "tests": 13,
@@ -911,7 +911,7 @@
               }
             },
             {
-              "pageId": "7c075639-a989-4eb8-9c99-88061abba47f",
+              "pageId": "bd5dc755-a177-4128-9a1f-b62015919e65",
               "name": "Interest · Northwind Retail Bank (/accounts/acc-1002/interest)",
               "route": "/accounts/acc-1002/interest",
               "tests": 10,
@@ -927,7 +927,7 @@
               }
             },
             {
-              "pageId": "746affda-27f8-4c51-821d-e395bace69bd",
+              "pageId": "b0bc1dee-183f-48f0-9ba6-c9d88457b4ef",
               "name": "Statement 2026-11 · Northwind Retail Bank (/accounts/acc-1002/statement)",
               "route": "/accounts/acc-1002/statement",
               "tests": 13,
@@ -943,7 +943,7 @@
               }
             },
             {
-              "pageId": "4d6799dc-3fe7-4f51-aaf6-054771a6f989",
+              "pageId": "44e2beec-734f-476e-a449-9772550d2744",
               "name": "Interest · Northwind Retail Bank (/accounts/acc-2001/interest)",
               "route": "/accounts/acc-2001/interest",
               "tests": 10,
@@ -959,7 +959,7 @@
               }
             },
             {
-              "pageId": "f89b4fab-c412-4988-9d15-ee2f55acbcd6",
+              "pageId": "a95292cd-1200-4b96-99d0-591178ab0530",
               "name": "Statement 2026-11 · Northwind Retail Bank (/accounts/acc-2001/statement)",
               "route": "/accounts/acc-2001/statement",
               "tests": 13,
@@ -975,7 +975,7 @@
               }
             },
             {
-              "pageId": "e37b9a4f-b267-4810-810e-05b80e81e641",
+              "pageId": "ac16ce88-ae38-4618-a7cf-0f6a32d5e37d",
               "name": "Interest · Northwind Retail Bank (/accounts/acc-2002/interest)",
               "route": "/accounts/acc-2002/interest",
               "tests": 10,
@@ -991,7 +991,7 @@
               }
             },
             {
-              "pageId": "47a08b83-f9f5-4142-92dd-18decd5591e7",
+              "pageId": "7ad4d453-b8fa-4d9a-81b7-4f0d4207ee91",
               "name": "Not found · Northwind Retail Bank (/accounts/acc-2002/statement)",
               "route": "/accounts/acc-2002/statement",
               "tests": 10,
@@ -1007,7 +1007,7 @@
               }
             },
             {
-              "pageId": "e69c8166-d70f-4969-b5c2-513fd26c7986",
+              "pageId": "5c1c5092-6fc7-4eb5-b8ac-63221c1c9371",
               "name": "Repayment schedule · Northwind Retail Bank (/loans/loan-1/schedule)",
               "route": "/loans/loan-1/schedule",
               "tests": 13,
@@ -1023,7 +1023,7 @@
               }
             },
             {
-              "pageId": "840ef5d5-2628-42c0-bfaa-b30446d9340d",
+              "pageId": "2b5d229d-b6e6-4be2-aa08-f1c6cbc2af7e",
               "name": "Early settlement · Northwind Retail Bank (/loans/loan-1/settle)",
               "route": "/loans/loan-1/settle",
               "tests": 10,
@@ -1039,7 +1039,7 @@
               }
             },
             {
-              "pageId": "4336d5b9-470f-4f37-aa25-32a198c203f0",
+              "pageId": "53833f41-8219-43ee-9380-82cb01a7f588",
               "name": "International payment · Northwind Retail Bank (/payments/international)",
               "route": "/payments/international",
               "tests": 10,
@@ -1055,7 +1055,7 @@
               }
             },
             {
-              "pageId": "7f1c6e94-2e3e-47dc-826d-e971414a68b7",
+              "pageId": "693d7896-114e-4ba2-99fe-4766d5259247",
               "name": "Payment — amount · Northwind Retail Bank (/payments/transfer)",
               "route": "/payments/transfer",
               "tests": 12,
@@ -1070,7 +1070,7 @@
               }
             },
             {
-              "pageId": "6507d22d-172d-4b65-ad79-ffd4791c3653",
+              "pageId": "3e90acfa-7978-4d8b-9202-3eac3eab80ee",
               "name": "Search transactions · Northwind Retail Bank (/transactions)",
               "route": "/transactions",
               "tests": 12,
@@ -1086,7 +1086,7 @@
               }
             },
             {
-              "pageId": "52df85d8-ef64-47dd-9c65-873b086c983c",
+              "pageId": "ee7cf59a-ac93-4f6d-be0c-b6e7b5766f4e",
               "name": "/api/statements/stm-1001-11/download",
               "route": "/api/statements/stm-1001-11/download",
               "tests": 8,
@@ -1100,7 +1100,7 @@
               }
             },
             {
-              "pageId": "250d3eba-3221-4022-9cbc-99ca318427c8",
+              "pageId": "1b0add4f-dec5-4321-8b60-16218a85a248",
               "name": "/api/statements/stm-1002-11/download",
               "route": "/api/statements/stm-1002-11/download",
               "tests": 8,
@@ -1114,7 +1114,7 @@
               }
             },
             {
-              "pageId": "15abb8ca-4161-4383-96bc-d8fb74887ba0",
+              "pageId": "2694a8c5-c2b6-4a23-b5ee-75371613a47f",
               "name": "/api/statements/stm-2001-11/download",
               "route": "/api/statements/stm-2001-11/download",
               "tests": 8,
@@ -1128,7 +1128,7 @@
               }
             },
             {
-              "pageId": "18805308-cfb5-47e5-8555-7dead5aaed27",
+              "pageId": "23281a38-0878-439f-8504-3192d261bdd8",
               "name": "Make a payment · Northwind Retail Bank (/payments/transfer)",
               "route": "/payments/transfer",
               "tests": 12,
@@ -1146,36 +1146,36 @@
         },
         "scan": {
           "ok": true,
-          "id": "96661f47-fc37-4bba-9c0c-0dda2174e972",
+          "id": "b2cc4feb-09c2-4033-ae0d-4fa04b638a22",
           "status": "completed",
-          "requestsIssued": 1118,
+          "requestsIssued": 1091,
           "requestsBlocked": 4,
           "checksExecuted": [
             "authz.missing",
             "passive.cookies",
             "passive.headers",
+            "passive.pii-in-url",
             "passive.sensitive-data",
             "xss.dom",
-            "passive.pii-in-url",
-            "xss.reflected",
             "auth.enumeration",
             "auth.lockout",
             "auth.reset-predictable",
             "auth.session-logout",
-            "xss.stored",
+            "xss.reflected",
             "api.error-disclosure",
             "authz.bola",
+            "xss.stored",
             "injection.sql",
+            "api.excessive-data",
             "api.input-validation",
             "api.mass-assignment",
-            "authz.readonly",
             "authz.token",
-            "authz.vertical",
             "injection.nosql",
             "passive.cors",
             "request.csrf",
             "request.origin",
-            "api.excessive-data"
+            "authz.vertical",
+            "authz.readonly"
           ],
           "checksConfigured": [
             "api.error-disclosure",
@@ -1211,83 +1211,81 @@
             "auth.session-lifetime"
           ],
           "untested": [
-            "passive.pii-in-url on /api/statements/stm-2001-11/download: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
-            "injection.sql on http://127.0.0.1:4900/payments/transfer?step=1: Inconclusive: Not evaluated: the unbalanced quote answered 200 with no database error signature, and the number of rows in these answers could not be counted, so whether a tautology widens the result set could not be asked. Rows are counted from a JSON array, a table or a list; an application that renders its results some other way is not measured here. This is reported as not tested rather than as a pass.",
-            "xss.stored on http://127.0.0.1:4900/payments/transfer?step=1: Inconclusive: The value could not be stored (422), so what happens on read is unknown.",
             "auth.reset-reuse on /sign-in: Inconclusive: The reset token is not returned in the response, which is correct behaviour for a real application. Reuse cannot be tested without the token, so this is reported as not testable by this check rather than as a pass.",
             "auth.session-lifetime on /sign-in: Inconclusive: The application does not state a session lifetime in the response body or the cookie, so none could be read. This is reported as not measured rather than as acceptable.",
             "xss.stored on /sign-in: Inconclusive: The value could not be stored (401), so what happens on read is unknown.",
             "passive.pii-in-url on /: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
-            "auth.reset-reuse on /password-reset: Inconclusive: The reset token is not returned in the response, which is correct behaviour for a real application. Reuse cannot be tested without the token, so this is reported as not testable by this check rather than as a pass.",
-            "auth.session-lifetime on /password-reset: Inconclusive: The application does not state a session lifetime in the response body or the cookie, so none could be read. This is reported as not measured rather than as acceptable.",
+            "passive.pii-in-url on /accounts/acc-1001/interest: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
             "authz.missing on /backoffice: Inconclusive: The owner could not read it either (403).",
             "passive.pii-in-url on /backoffice: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
+            "auth.reset-reuse on /password-reset: Inconclusive: The reset token is not returned in the response, which is correct behaviour for a real application. Reuse cannot be tested without the token, so this is reported as not testable by this check rather than as a pass.",
+            "auth.session-lifetime on /password-reset: Inconclusive: The application does not state a session lifetime in the response body or the cookie, so none could be read. This is reported as not measured rather than as acceptable.",
+            "passive.pii-in-url on /accounts/acc-2002: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
             "passive.pii-in-url on /api/statements/stm-1002-11/download: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
+            "injection.sql on http://127.0.0.1:4900/payments/transfer?step=1: Inconclusive: Not evaluated: the unbalanced quote answered 200 with no database error signature, and the number of rows in these answers could not be counted, so whether a tautology widens the result set could not be asked. Rows are counted from a JSON array, a table or a list; an application that renders its results some other way is not measured here. This is reported as not tested rather than as a pass.",
+            "xss.stored on http://127.0.0.1:4900/payments/transfer?step=1: Inconclusive: The value could not be stored (422), so what happens on read is unknown.",
+            "passive.pii-in-url on /api/statements/stm-2001-11/download: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
+            "authz.bola on /loans/loan-1/settle: Inconclusive: The owner could not read their own resource (404), so nothing can be concluded about whether another user can. This is reported as inconclusive rather than as a pass, because an endpoint that refuses everybody is not evidence of access control.",
+            "passive.pii-in-url on /loans/loan-1/settle: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
+            "injection.sql on http://127.0.0.1:4900/accounts/acc-1001/statement?period=2026-11: Inconclusive: Not evaluated: the unbalanced quote answered 404 with no database error signature, and the number of rows in these answers could not be counted, so whether a tautology widens the result set could not be asked. Rows are counted from a JSON array, a table or a list; an application that renders its results some other way is not measured here. This is reported as not tested rather than as a pass.",
+            "xss.stored on http://127.0.0.1:4900/transactions?q=: Inconclusive: The value could not be stored (404), so what happens on read is unknown.",
+            "passive.pii-in-url on /accounts/acc-2001/interest: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
             "passive.pii-in-url on /accounts/acc-1002: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
+            "passive.pii-in-url on /accounts/acc-2001: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
+            "passive.pii-in-url on /accounts: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
+            "injection.sql on http://127.0.0.1:4900/payments/international?amount=qanxt&currency=EUR: Inconclusive: Not evaluated: the unbalanced quote answered 200 with no database error signature, and the number of rows in these answers could not be counted, so whether a tautology widens the result set could not be asked. Rows are counted from a JSON array, a table or a list; an application that renders its results some other way is not measured here. This is reported as not tested rather than as a pass.",
+            "xss.stored on http://127.0.0.1:4900/payments/international?amount=qanxt&currency=EUR: Inconclusive: The value could not be stored (404), so what happens on read is unknown.",
+            "authz.bola on /loans/loan-1/schedule: Inconclusive: The owner could not read their own resource (404), so nothing can be concluded about whether another user can. This is reported as inconclusive rather than as a pass, because an endpoint that refuses everybody is not evidence of access control.",
+            "passive.pii-in-url on /loans/loan-1/schedule: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
+            "injection.sql on http://127.0.0.1:4900/payments/transfer?step=2&payeeId=pay-1: Inconclusive: Not evaluated: the unbalanced quote answered 200 with no database error signature, and the number of rows in these answers could not be counted, so whether a tautology widens the result set could not be asked. Rows are counted from a JSON array, a table or a list; an application that renders its results some other way is not measured here. This is reported as not tested rather than as a pass.",
+            "xss.stored on http://127.0.0.1:4900/payments/transfer?step=2&payeeId=pay-1: Inconclusive: The value could not be stored (422), so what happens on read is unknown.",
+            "xss.stored on /payments/transfer: Inconclusive: The value could not be stored (422), so what happens on read is unknown.",
+            "authz.missing on http://127.0.0.1:4900/accounts/acc-2002/statement?period=2026-11: Inconclusive: The owner could not read it either (404).",
+            "injection.sql on http://127.0.0.1:4900/accounts/acc-2002/statement?period=2026-11: Inconclusive: Not evaluated: the unbalanced quote answered 404 with no database error signature, and the number of rows in these answers could not be counted, so whether a tautology widens the result set could not be asked. Rows are counted from a JSON array, a table or a list; an application that renders its results some other way is not measured here. This is reported as not tested rather than as a pass.",
+            "passive.pii-in-url on /accounts/acc-1001: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
+            "passive.pii-in-url on /loans: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
+            "injection.sql on http://127.0.0.1:4900/accounts/acc-2001/statement?period=2026-11: Inconclusive: Not evaluated: the unbalanced quote answered 404 with no database error signature, and the number of rows in these answers could not be counted, so whether a tautology widens the result set could not be asked. Rows are counted from a JSON array, a table or a list; an application that renders its results some other way is not measured here. This is reported as not tested rather than as a pass.",
+            "passive.pii-in-url on /accounts/acc-2002/interest: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
+            "injection.sql on http://127.0.0.1:4900/accounts/acc-1002/statement?period=2026-11: Inconclusive: Not evaluated: the unbalanced quote answered 404 with no database error signature, and the number of rows in these answers could not be counted, so whether a tautology widens the result set could not be asked. Rows are counted from a JSON array, a table or a list; an application that renders its results some other way is not measured here. This is reported as not tested rather than as a pass.",
+            "passive.pii-in-url on /accounts/acc-1002/interest: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
             "authz.missing on /admin: Inconclusive: The owner could not read it either (403).",
             "passive.pii-in-url on /admin: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
             "xss.stored on /admin: Inconclusive: The value could not be stored (404), so what happens on read is unknown.",
-            "xss.stored on /payments/transfer: Inconclusive: The value could not be stored (422), so what happens on read is unknown.",
-            "injection.sql on http://127.0.0.1:4900/payments/international?amount=qanxt&currency=EUR: Inconclusive: Not evaluated: the unbalanced quote answered 200 with no database error signature, and the number of rows in these answers could not be counted, so whether a tautology widens the result set could not be asked. Rows are counted from a JSON array, a table or a list; an application that renders its results some other way is not measured here. This is reported as not tested rather than as a pass.",
-            "xss.stored on http://127.0.0.1:4900/payments/international?amount=qanxt&currency=EUR: Inconclusive: The value could not be stored (404), so what happens on read is unknown.",
-            "authz.missing on http://127.0.0.1:4900/accounts/acc-2002/statement?period=2026-11: Inconclusive: The owner could not read it either (404).",
-            "injection.sql on http://127.0.0.1:4900/accounts/acc-2002/statement?period=2026-11: Inconclusive: Not evaluated: the unbalanced quote answered 404 with no database error signature, and the number of rows in these answers could not be counted, so whether a tautology widens the result set could not be asked. Rows are counted from a JSON array, a table or a list; an application that renders its results some other way is not measured here. This is reported as not tested rather than as a pass.",
-            "passive.pii-in-url on /accounts/acc-2001/interest: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
-            "injection.sql on http://127.0.0.1:4900/accounts/acc-1001/statement?period=2026-11: Inconclusive: Not evaluated: the unbalanced quote answered 404 with no database error signature, and the number of rows in these answers could not be counted, so whether a tautology widens the result set could not be asked. Rows are counted from a JSON array, a table or a list; an application that renders its results some other way is not measured here. This is reported as not tested rather than as a pass.",
-            "passive.pii-in-url on /api/statements/stm-1001-11/download: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
-            "passive.pii-in-url on /accounts/acc-1001: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
-            "passive.pii-in-url on /accounts: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
-            "xss.stored on http://127.0.0.1:4900/transactions?q=: Inconclusive: The value could not be stored (404), so what happens on read is unknown.",
-            "injection.sql on http://127.0.0.1:4900/accounts/acc-1002/statement?period=2026-11: Inconclusive: Not evaluated: the unbalanced quote answered 404 with no database error signature, and the number of rows in these answers could not be counted, so whether a tautology widens the result set could not be asked. Rows are counted from a JSON array, a table or a list; an application that renders its results some other way is not measured here. This is reported as not tested rather than as a pass.",
-            "passive.pii-in-url on /accounts/acc-1002/interest: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
-            "injection.sql on http://127.0.0.1:4900/payments/transfer?step=2&payeeId=pay-1: Inconclusive: Not evaluated: the unbalanced quote answered 200 with no database error signature, and the number of rows in these answers could not be counted, so whether a tautology widens the result set could not be asked. Rows are counted from a JSON array, a table or a list; an application that renders its results some other way is not measured here. This is reported as not tested rather than as a pass.",
-            "xss.stored on http://127.0.0.1:4900/payments/transfer?step=2&payeeId=pay-1: Inconclusive: The value could not be stored (500), so what happens on read is unknown.",
-            "authz.bola on /loans/loan-1/settle: Inconclusive: The owner could not read their own resource (404), so nothing can be concluded about whether another user can. This is reported as inconclusive rather than as a pass, because an endpoint that refuses everybody is not evidence of access control.",
-            "passive.pii-in-url on /loans/loan-1/settle: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
-            "xss.stored on /transactions: Inconclusive: The value could not be stored (404), so what happens on read is unknown.",
-            "passive.pii-in-url on /accounts/acc-2001: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
-            "passive.pii-in-url on /accounts/acc-2002: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
             "xss.stored on /payments/international: Inconclusive: The value could not be stored (404), so what happens on read is unknown.",
-            "passive.pii-in-url on /accounts/acc-2002/interest: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
-            "authz.bola on /loans/loan-1/schedule: Inconclusive: The owner could not read their own resource (404), so nothing can be concluded about whether another user can. This is reported as inconclusive rather than as a pass, because an endpoint that refuses everybody is not evidence of access control.",
-            "passive.pii-in-url on /loans/loan-1/schedule: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
-            "passive.pii-in-url on /accounts/acc-1001/interest: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
-            "passive.pii-in-url on /loans: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
-            "injection.sql on http://127.0.0.1:4900/accounts/acc-2001/statement?period=2026-11: Inconclusive: Not evaluated: the unbalanced quote answered 404 with no database error signature, and the number of rows in these answers could not be counted, so whether a tautology widens the result set could not be asked. Rows are counted from a JSON array, a table or a list; an application that renders its results some other way is not measured here. This is reported as not tested rather than as a pass.",
-            "api.excessive-data on http://127.0.0.1:4900/admin/freeze: Inconclusive: The endpoint answered 404.",
-            "authz.missing on http://127.0.0.1:4900/admin/freeze: Inconclusive: The owner could not read it either (404).",
-            "xss.stored on http://127.0.0.1:4900/admin/freeze: Inconclusive: The value could not be stored (404), so what happens on read is unknown.",
-            "api.excessive-data on http://127.0.0.1:4900/admin/adjust: Inconclusive: The endpoint answered 404.",
-            "authz.missing on http://127.0.0.1:4900/admin/adjust: Inconclusive: The owner could not read it either (404).",
-            "xss.stored on http://127.0.0.1:4900/admin/adjust: Inconclusive: The value could not be stored (404), so what happens on read is unknown.",
+            "xss.stored on /transactions: Inconclusive: The value could not be stored (404), so what happens on read is unknown.",
+            "passive.pii-in-url on /api/statements/stm-1001-11/download: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
             "authz.readonly on http://127.0.0.1:4900/payees: Inconclusive: http://127.0.0.1:4900/payees, which is where this control lives, is served to auditor sima (200). The application is offering this write to the account, so the write succeeding is the application working as it is built and not a privilege violation. auditor sima is configured as read-only, so if that screen should not be offered to it, the finding is the screen rather than the endpoint.",
             "authz.vertical on http://127.0.0.1:4900/payees: Inconclusive: http://127.0.0.1:4900/payees is shown to customer okafor as well as to supervisor vance (200 and 200), so the application is not declaring this function restricted and a write reaching it is not an escalation.",
+            "auth.reset-reuse on http://127.0.0.1:4900/password-reset: Inconclusive: The reset token is not returned in the response, which is correct behaviour for a real application. Reuse cannot be tested without the token, so this is reported as not testable by this check rather than as a pass.",
+            "auth.session-lifetime on http://127.0.0.1:4900/password-reset: Inconclusive: The application does not state a session lifetime in the response body or the cookie, so none could be read. This is reported as not measured rather than as acceptable.",
+            "authz.readonly on http://127.0.0.1:4900/password-reset: Inconclusive: http://127.0.0.1:4900/password-reset, which is where this control lives, is served to auditor sima (200). The application is offering this write to the account, so the write succeeding is the application working as it is built and not a privilege violation. auditor sima is configured as read-only, so if that screen should not be offered to it, the finding is the screen rather than the endpoint.",
+            "authz.vertical on http://127.0.0.1:4900/password-reset: Inconclusive: http://127.0.0.1:4900/password-reset is shown to customer okafor as well as to supervisor vance (200 and 200), so the application is not declaring this function restricted and a write reaching it is not an escalation.",
             "auth.reset-reuse on http://127.0.0.1:4900/sign-in: Inconclusive: The reset token is not returned in the response, which is correct behaviour for a real application. Reuse cannot be tested without the token, so this is reported as not testable by this check rather than as a pass.",
             "auth.session-lifetime on http://127.0.0.1:4900/sign-in: Inconclusive: The application does not state a session lifetime in the response body or the cookie, so none could be read. This is reported as not measured rather than as acceptable.",
             "authz.readonly on http://127.0.0.1:4900/sign-in: Inconclusive: Not evaluated: customer okafor could not write either — it answered 401. An account that is permitted to write has to succeed before a refusal for one that is not means anything.",
             "request.csrf on http://127.0.0.1:4900/sign-in: Inconclusive: Not evaluated: the endpoint did not accept the request even with a token and a same-site origin — it answered 401. Nothing can be concluded about what it does without one. What was sent: a urlencoded form body carrying the fields username, password, with the token in a header only, because no form declared a token field here.",
             "request.origin on http://127.0.0.1:4900/sign-in: Inconclusive: Not evaluated: the endpoint did not accept a request from its own origin — it answered 401. What it does with another origin's cannot be read against that. What was sent: a urlencoded form body carrying the fields username, password, with the token in a header only, because no form declared a token field here.",
             "xss.stored on http://127.0.0.1:4900/sign-in: Inconclusive: The value could not be stored (401), so what happens on read is unknown.",
+            "api.excessive-data on http://127.0.0.1:4900/admin/freeze: Inconclusive: The endpoint answered 404.",
+            "authz.missing on http://127.0.0.1:4900/admin/freeze: Inconclusive: The owner could not read it either (404).",
+            "xss.stored on http://127.0.0.1:4900/admin/freeze: Inconclusive: The value could not be stored (404), so what happens on read is unknown.",
             "authz.readonly on http://127.0.0.1:4900/disputes: Inconclusive: http://127.0.0.1:4900/disputes, which is where this control lives, is served to auditor sima (200). The application is offering this write to the account, so the write succeeding is the application working as it is built and not a privilege violation. auditor sima is configured as read-only, so if that screen should not be offered to it, the finding is the screen rather than the endpoint.",
             "authz.vertical on http://127.0.0.1:4900/disputes: Inconclusive: http://127.0.0.1:4900/disputes is shown to customer okafor as well as to supervisor vance (200 and 200), so the application is not declaring this function restricted and a write reaching it is not an escalation.",
-            "auth.reset-reuse on http://127.0.0.1:4900/password-reset: Inconclusive: The reset token is not returned in the response, which is correct behaviour for a real application. Reuse cannot be tested without the token, so this is reported as not testable by this check rather than as a pass.",
-            "auth.session-lifetime on http://127.0.0.1:4900/password-reset: Inconclusive: The application does not state a session lifetime in the response body or the cookie, so none could be read. This is reported as not measured rather than as acceptable.",
-            "authz.readonly on http://127.0.0.1:4900/password-reset: Inconclusive: http://127.0.0.1:4900/password-reset, which is where this control lives, is served to auditor sima (200). The application is offering this write to the account, so the write succeeding is the application working as it is built and not a privilege violation. auditor sima is configured as read-only, so if that screen should not be offered to it, the finding is the screen rather than the endpoint.",
-            "authz.vertical on http://127.0.0.1:4900/password-reset: Inconclusive: http://127.0.0.1:4900/password-reset is shown to customer okafor as well as to supervisor vance (200 and 200), so the application is not declaring this function restricted and a write reaching it is not an escalation.",
+            "api.excessive-data on http://127.0.0.1:4900/admin/adjust: Inconclusive: The endpoint answered 404.",
+            "authz.missing on http://127.0.0.1:4900/admin/adjust: Inconclusive: The owner could not read it either (404).",
+            "xss.stored on http://127.0.0.1:4900/admin/adjust: Inconclusive: The value could not be stored (404), so what happens on read is unknown.",
             "surface on /cards/card-1/freeze: Not covered: the map was built as a different identity, and customer okafor can see a control on /cards that points here. Nothing probed this address, because it was not on the surface to probe. Discovery maps an application as one identity; this scan holds more than one, and the two do not see the same application."
           ]
         },
         "run": {
           "ok": true,
-          "runId": "4aff04ae-7d2c-43b7-a42a-4c00b8c78c8b",
-          "status": "running",
+          "runId": "b80ef121-5bb0-4cab-a62d-3dbc82672970",
+          "status": "failed",
           "executions": 986,
           "byStatus": {
-            "failed": 125,
-            "queued": 354,
-            "passed": 459,
-            "skipped": 46,
-            "running": 2
+            "failed": 177,
+            "passed": 763,
+            "skipped": 46
           },
           "failures": [
             {
@@ -1341,6 +1339,166 @@
               "message": "testId=\"adjust-account\" could not be used: No element matched testId=\"adjust-account\" (or 3 declared fallbacks)."
             },
             {
+              "name": "Supervisor tools: accepts \"acc-1001 — Everyday Current\" in Account",
+              "route": "/admin",
+              "message": "testId=\"adjust-account\" could not be used: No element matched testId=\"adjust-account\" (or 3 declared fallbacks)."
+            },
+            {
+              "name": "Supervisor tools: accepts \"acc-1002 — Reserve Saver\" in Account",
+              "route": "/admin",
+              "message": "testId=\"adjust-account\" could not be used: No element matched testId=\"adjust-account\" (or 3 declared fallbacks)."
+            },
+            {
+              "name": "Supervisor tools: accepts \"acc-2001 — Everyday Current\" in Account",
+              "route": "/admin",
+              "message": "testId=\"adjust-account\" could not be used: No element matched testId=\"adjust-account\" (or 3 declared fallbacks)."
+            },
+            {
+              "name": "Supervisor tools: accepts \"acc-2002 — Holiday Fund\" in Account",
+              "route": "/admin",
+              "message": "testId=\"adjust-account\" could not be used: No element matched testId=\"adjust-account\" (or 3 declared fallbacks)."
+            },
+            {
+              "name": "Supervisor tools: accepts a second representative valid value in Adjustment (£, may be negative)",
+              "route": "/admin",
+              "message": "testId=\"adjust-account\" could not be used: No element matched testId=\"adjust-account\" (or 3 declared fallbacks)."
+            },
+            {
+              "name": "Supervisor tools: accepts a second representative valid value in Reason",
+              "route": "/admin",
+              "message": "testId=\"adjust-account\" could not be used: No element matched testId=\"adjust-account\" (or 3 declared fallbacks)."
+            },
+            {
+              "name": "Supervisor tools: handles leading and trailing spaces in Adjustment (£, may be negative)",
+              "route": "/admin",
+              "message": "testId=\"adjust-account\" could not be used: No element matched testId=\"adjust-account\" (or 3 declared fallbacks)."
+            },
+            {
+              "name": "Supervisor tools: handles several spaces in a row in Adjustment (£, may be negative)",
+              "route": "/admin",
+              "message": "testId=\"adjust-account\" could not be used: No element matched testId=\"adjust-account\" (or 3 declared fallbacks)."
+            },
+            {
+              "name": "Supervisor tools: handles a tab character in Adjustment (£, may be negative)",
+              "route": "/admin",
+              "message": "testId=\"adjust-account\" could not be used: No element matched testId=\"adjust-account\" (or 3 declared fallbacks)."
+            },
+            {
+              "name": "Supervisor tools: handles accented, CJK and Greek characters in Adjustment (£, may be negative)",
+              "route": "/admin",
+              "message": "testId=\"adjust-account\" could not be used: No element matched testId=\"adjust-account\" (or 3 declared fallbacks)."
+            },
+            {
+              "name": "Supervisor tools: handles emoji in Adjustment (£, may be negative)",
+              "route": "/admin",
+              "message": "testId=\"adjust-account\" could not be used: No element matched testId=\"adjust-account\" (or 3 declared fallbacks)."
+            },
+            {
+              "name": "Supervisor tools: handles HTML special characters in Adjustment (£, may be negative)",
+              "route": "/admin",
+              "message": "testId=\"adjust-account\" could not be used: No element matched testId=\"adjust-account\" (or 3 declared fallbacks)."
+            },
+            {
+              "name": "Supervisor tools: handles URL-encoded characters in Adjustment (£, may be negative)",
+              "route": "/admin",
+              "message": "testId=\"adjust-account\" could not be used: No element matched testId=\"adjust-account\" (or 3 declared fallbacks)."
+            },
+            {
+              "name": "Supervisor tools: handles a malformed percent-encoding in Adjustment (£, may be negative)",
+              "route": "/admin",
+              "message": "testId=\"adjust-account\" could not be used: No element matched testId=\"adjust-account\" (or 3 declared fallbacks)."
+            },
+            {
+              "name": "Supervisor tools: handles 200 repeated characters in Adjustment (£, may be negative)",
+              "route": "/admin",
+              "message": "testId=\"adjust-account\" could not be used: No element matched testId=\"adjust-account\" (or 3 declared fallbacks)."
+            },
+            {
+              "name": "Supervisor tools: handles the word null in Adjustment (£, may be negative)",
+              "route": "/admin",
+              "message": "testId=\"adjust-account\" could not be used: No element matched testId=\"adjust-account\" (or 3 declared fallbacks)."
+            },
+            {
+              "name": "Supervisor tools: handles the word undefined in Adjustment (£, may be negative)",
+              "route": "/admin",
+              "message": "testId=\"adjust-account\" could not be used: No element matched testId=\"adjust-account\" (or 3 declared fallbacks)."
+            },
+            {
+              "name": "Supervisor tools: handles the text NaN in Adjustment (£, may be negative)",
+              "route": "/admin",
+              "message": "testId=\"adjust-account\" could not be used: No element matched testId=\"adjust-account\" (or 3 declared fallbacks)."
+            },
+            {
+              "name": "Supervisor tools: handles 5000 characters in Adjustment (£, may be negative)",
+              "route": "/admin",
+              "message": "testId=\"adjust-account\" could not be used: No element matched testId=\"adjust-account\" (or 3 declared fallbacks)."
+            },
+            {
+              "name": "Supervisor tools: handles leading and trailing spaces in Reason",
+              "route": "/admin",
+              "message": "testId=\"adjust-account\" could not be used: No element matched testId=\"adjust-account\" (or 3 declared fallbacks)."
+            },
+            {
+              "name": "Supervisor tools: handles several spaces in a row in Reason",
+              "route": "/admin",
+              "message": "testId=\"adjust-account\" could not be used: No element matched testId=\"adjust-account\" (or 3 declared fallbacks)."
+            },
+            {
+              "name": "Supervisor tools: handles a tab character in Reason",
+              "route": "/admin",
+              "message": "testId=\"adjust-account\" could not be used: No element matched testId=\"adjust-account\" (or 3 declared fallbacks)."
+            },
+            {
+              "name": "Supervisor tools: handles accented, CJK and Greek characters in Reason",
+              "route": "/admin",
+              "message": "testId=\"adjust-account\" could not be used: No element matched testId=\"adjust-account\" (or 3 declared fallbacks)."
+            },
+            {
+              "name": "Supervisor tools: handles emoji in Reason",
+              "route": "/admin",
+              "message": "testId=\"adjust-account\" could not be used: No element matched testId=\"adjust-account\" (or 3 declared fallbacks)."
+            },
+            {
+              "name": "Supervisor tools: handles HTML special characters in Reason",
+              "route": "/admin",
+              "message": "testId=\"adjust-account\" could not be used: No element matched testId=\"adjust-account\" (or 3 declared fallbacks)."
+            },
+            {
+              "name": "Supervisor tools: handles URL-encoded characters in Reason",
+              "route": "/admin",
+              "message": "testId=\"adjust-account\" could not be used: No element matched testId=\"adjust-account\" (or 3 declared fallbacks)."
+            },
+            {
+              "name": "Supervisor tools: handles a malformed percent-encoding in Reason",
+              "route": "/admin",
+              "message": "testId=\"adjust-account\" could not be used: No element matched testId=\"adjust-account\" (or 3 declared fallbacks)."
+            },
+            {
+              "name": "Supervisor tools: handles 200 repeated characters in Reason",
+              "route": "/admin",
+              "message": "testId=\"adjust-account\" could not be used: No element matched testId=\"adjust-account\" (or 3 declared fallbacks)."
+            },
+            {
+              "name": "Supervisor tools: handles the word null in Reason",
+              "route": "/admin",
+              "message": "testId=\"adjust-account\" could not be used: No element matched testId=\"adjust-account\" (or 3 declared fallbacks)."
+            },
+            {
+              "name": "Supervisor tools: handles the word undefined in Reason",
+              "route": "/admin",
+              "message": "testId=\"adjust-account\" could not be used: No element matched testId=\"adjust-account\" (or 3 declared fallbacks)."
+            },
+            {
+              "name": "Supervisor tools: handles the text NaN in Reason",
+              "route": "/admin",
+              "message": "testId=\"adjust-account\" could not be used: No element matched testId=\"adjust-account\" (or 3 declared fallbacks)."
+            },
+            {
+              "name": "Supervisor tools: handles 5000 characters in Reason",
+              "route": "/admin",
+              "message": "testId=\"adjust-account\" could not be used: No element matched testId=\"adjust-account\" (or 3 declared fallbacks)."
+            },
+            {
               "name": "Supervisor tools: sends one submission when the submit control is pressed twice quickly",
               "route": "/admin",
               "message": "testId=\"adjust-account\" could not be used: No element matched testId=\"adjust-account\" (or 3 declared fallbacks)."
@@ -1374,6 +1532,16 @@
               "name": "Supervisor tools: moves from empty to invalid to valid to submitted",
               "route": "/admin",
               "message": "testId=\"adjust-submit\" could not be used: No element matched testId=\"adjust-submit\" (or 1 declared fallback)."
+            },
+            {
+              "name": "Supervisor tools: is usable after a reload while partly filled",
+              "route": "/admin",
+              "message": "testId=\"adjust-delta\" could not be used: No element matched testId=\"adjust-delta\" (or 3 declared fallbacks)."
+            },
+            {
+              "name": "Supervisor tools: is usable again after a submission and going back",
+              "route": "/admin",
+              "message": "testId=\"adjust-account\" could not be used: No element matched testId=\"adjust-account\" (or 3 declared fallbacks)."
             },
             {
               "name": "Supervisor tools: does not reflect markup typed into Adjustment (£, may be negative)",
@@ -1451,7 +1619,37 @@
               "message": "testId=\"adjust-account\" could not be used: No element matched testId=\"adjust-account\" (or 3 declared fallbacks)."
             },
             {
+              "name": "Supervisor tools: looks the same as its approved baseline",
+              "route": "/admin",
+              "message": "locator.screenshot: Timeout 15000ms exceeded."
+            },
+            {
+              "name": "Supervisor tools: shows its errors the same way as its approved baseline",
+              "route": "/admin",
+              "message": "testId=\"adjust-submit\" could not be used: No element matched testId=\"adjust-submit\" (or 1 declared fallback)."
+            },
+            {
+              "name": "Supervisor tools: looks the same as its approved mobile baseline",
+              "route": "/admin",
+              "message": "locator.screenshot: Timeout 15000ms exceeded."
+            },
+            {
               "name": "Supervisor tools: copes with the session disappearing before submission",
+              "route": "/admin",
+              "message": "testId=\"adjust-account\" could not be used: No element matched testId=\"adjust-account\" (or 3 declared fallbacks)."
+            },
+            {
+              "name": "Supervisor tools: copes with an invalid form being submitted again and again",
+              "route": "/admin",
+              "message": "testId=\"adjust-submit\" could not be used: No element matched testId=\"adjust-submit\" (or 1 declared fallback)."
+            },
+            {
+              "name": "Supervisor tools: copes with leaving part way and coming back",
+              "route": "/admin",
+              "message": "testId=\"adjust-delta\" could not be used: No element matched testId=\"adjust-delta\" (or 3 declared fallbacks)."
+            },
+            {
+              "name": "Supervisor tools: refuses the optional fields alone",
               "route": "/admin",
               "message": "testId=\"adjust-account\" could not be used: No element matched testId=\"adjust-account\" (or 3 declared fallbacks)."
             },
@@ -1476,6 +1674,26 @@
               "message": "testId=\"freeze-submit\" could not be used: No element matched testId=\"freeze-submit\" (or 1 declared fallback)."
             },
             {
+              "name": "Supervisor tools: accepts \"acc-1001 — open\" in Account",
+              "route": "/admin",
+              "message": "testId=\"freeze-account\" could not be used: No element matched testId=\"freeze-account\" (or 3 declared fallbacks)."
+            },
+            {
+              "name": "Supervisor tools: accepts \"acc-1002 — open\" in Account",
+              "route": "/admin",
+              "message": "testId=\"freeze-account\" could not be used: No element matched testId=\"freeze-account\" (or 3 declared fallbacks)."
+            },
+            {
+              "name": "Supervisor tools: accepts \"acc-2001 — open\" in Account",
+              "route": "/admin",
+              "message": "testId=\"freeze-account\" could not be used: No element matched testId=\"freeze-account\" (or 3 declared fallbacks)."
+            },
+            {
+              "name": "Supervisor tools: accepts \"acc-2002 — open\" in Account",
+              "route": "/admin",
+              "message": "testId=\"freeze-account\" could not be used: No element matched testId=\"freeze-account\" (or 3 declared fallbacks)."
+            },
+            {
               "name": "Supervisor tools: sends one submission when the submit control is pressed twice quickly",
               "route": "/admin",
               "message": "testId=\"freeze-account\" could not be used: No element matched testId=\"freeze-account\" (or 3 declared fallbacks)."
@@ -1487,6 +1705,11 @@
             },
             {
               "name": "Supervisor tools: does not submit again on the browser's back button",
+              "route": "/admin",
+              "message": "testId=\"freeze-account\" could not be used: No element matched testId=\"freeze-account\" (or 3 declared fallbacks)."
+            },
+            {
+              "name": "Supervisor tools: is usable again after a submission and going back",
               "route": "/admin",
               "message": "testId=\"freeze-account\" could not be used: No element matched testId=\"freeze-account\" (or 3 declared fallbacks)."
             },
@@ -1531,6 +1754,16 @@
               "message": "testId=\"freeze-account\" could not be used: No element matched testId=\"freeze-account\" (or 3 declared fallbacks)."
             },
             {
+              "name": "Supervisor tools: looks the same as its approved baseline",
+              "route": "/admin",
+              "message": "locator.screenshot: Timeout 15000ms exceeded."
+            },
+            {
+              "name": "Supervisor tools: looks the same as its approved mobile baseline",
+              "route": "/admin",
+              "message": "locator.screenshot: Timeout 15000ms exceeded."
+            },
+            {
               "name": "Supervisor tools: copes with the session disappearing before submission",
               "route": "/admin",
               "message": "testId=\"freeze-account\" could not be used: No element matched testId=\"freeze-account\" (or 3 declared fallbacks)."
@@ -1538,7 +1771,7 @@
             {
               "name": "Dispute a transaction: refuses a submission without Transaction",
               "route": "/disputes",
-              "message": "Expected the submission to be refused, but it was accepted: the form is gone; no field is marked invalid; no error message is shown; no confirmation is shown (now at http://127.0.0.1:4900/disputes)."
+              "message": "Expected the submission to be refused, but it was accepted: the form is gone; no field is marked invalid; no error message is shown; no confirmation is shown (now at http://127.0.0.1:4900/disputes). The submission: it sent POST with csrf=\"csrf-d1348485-643\", txn=\"txn-2\", reason=\"QA NXT test notes\"."
             },
             {
               "name": "Dispute a transaction: refuses a submission without Why are you disputing it?",
@@ -1548,7 +1781,7 @@
             {
               "name": "Dispute a transaction: refuses Why are you disputing it? containing only spaces",
               "route": "/disputes",
-              "message": "Expected the submission to be refused, but it was accepted: the form is gone; no field is marked invalid; no error message is shown; no confirmation is shown (now at http://127.0.0.1:4900/disputes)."
+              "message": "Expected the submission to be refused, but it was accepted: the form is gone; no field is marked invalid; no error message is shown; no confirmation is shown (now at http://127.0.0.1:4900/disputes). The submission: it sent POST with csrf=\"csrf-4ae263fd-cb0\", txn=\"txn-2\", reason=\"   \"."
             },
             {
               "name": "Dispute a transaction: does not submit again when the result page is refreshed",
@@ -1578,7 +1811,7 @@
             {
               "name": "Reset your password: refuses Username containing only spaces",
               "route": "/password-reset",
-              "message": "Expected the submission to be refused, but it was accepted: the form is gone; no field is marked invalid; no error message is shown; no confirmation is shown (now at http://127.0.0.1:4900/password-reset)."
+              "message": "Expected the submission to be refused, but it was accepted: the form is gone; no field is marked invalid; no error message is shown; no confirmation is shown (now at http://127.0.0.1:4900/password-reset). The submission: it sent POST with username=\"   \"."
             },
             {
               "name": "Reset your password: does not submit again when the result page is refreshed",
@@ -1598,7 +1831,7 @@
             {
               "name": "Saved payees: refuses Nickname containing only spaces",
               "route": "/payees",
-              "message": "Expected the submission to be refused, but it was accepted: the form is gone; no field is marked invalid; no error message is shown; no confirmation is shown (now at http://127.0.0.1:4900/payees)."
+              "message": "Expected the submission to be refused, but it was accepted: the form is gone; no field is marked invalid; no error message is shown; no confirmation is shown (now at http://127.0.0.1:4900/payees). The submission: it sent POST with csrf=\"csrf-7c5038d0-752\", nickname=\"   \", sortCode=\"QA NXT test\", number=\"QA NXT test\"."
             },
             {
               "name": "Saved payees: refuses a submission without Sort code",
@@ -1608,7 +1841,7 @@
             {
               "name": "Saved payees: refuses Sort code containing only spaces",
               "route": "/payees",
-              "message": "Expected the submission to be refused, but it was accepted: the form is gone; no field is marked invalid; no error message is shown; no confirmation is shown (now at http://127.0.0.1:4900/payees)."
+              "message": "Expected the submission to be refused, but it was accepted: the form is gone; no field is marked invalid; no error message is shown; no confirmation is shown (now at http://127.0.0.1:4900/payees). The submission: it sent POST with csrf=\"csrf-874e0224-86f\", nickname=\"QA NXT test\", sortCode=\"   \", number=\"QA NXT test\"."
             },
             {
               "name": "Saved payees: refuses a submission without Account number",
@@ -1618,7 +1851,7 @@
             {
               "name": "Saved payees: refuses Account number containing only spaces",
               "route": "/payees",
-              "message": "Expected the submission to be refused, but it was accepted: the form is gone; no field is marked invalid; no error message is shown; no confirmation is shown (now at http://127.0.0.1:4900/payees)."
+              "message": "Expected the submission to be refused, but it was accepted: the form is gone; no field is marked invalid; no error message is shown; no confirmation is shown (now at http://127.0.0.1:4900/payees). The submission: it sent POST with csrf=\"csrf-c003ef57-795\", nickname=\"QA NXT test\", sortCode=\"QA NXT test\", number=\"   \"."
             },
             {
               "name": "Saved payees: does not submit again when the result page is refreshed",
@@ -1628,27 +1861,27 @@
             {
               "name": "Saved payees: does not reflect markup typed into Nickname",
               "route": "/payees",
-              "message": "Input was written back into the page as live markup: 1 <qanxt-probe-fcaf60ad> element exists. The application does not encode what it reflects."
+              "message": "Input was written back into the page as live markup: 1 <qanxt-probe-5c0cbaff> element exists. The application does not encode what it reflects."
             },
             {
               "name": "Saved payees: fits a laptop screen (1280x800)",
               "route": "/payees",
-              "message": "The page can be scrolled sideways by 48427px in a 1280px-wide window; the element reaching furthest is table, whose right edge is at 49707px."
+              "message": "The page can be scrolled sideways by 48426px in a 1280px-wide window; the element reaching furthest is table, whose right edge is at 49706px."
             },
             {
               "name": "Saved payees: fits a tablet screen (768x1024)",
               "route": "/payees",
-              "message": "The page can be scrolled sideways by 48799px in a 768px-wide window; the element reaching furthest is table, whose right edge is at 49567px."
+              "message": "The page can be scrolled sideways by 48798px in a 768px-wide window; the element reaching furthest is table, whose right edge is at 49566px."
             },
             {
               "name": "Saved payees: fits a mobile screen (390x844)",
               "route": "/payees",
-              "message": "The page can be scrolled sideways by 49177px in a 390px-wide window; the element reaching furthest is table, whose right edge is at 49567px."
+              "message": "The page can be scrolled sideways by 49176px in a 390px-wide window; the element reaching furthest is table, whose right edge is at 49566px."
             },
             {
               "name": "Send money abroad: refuses Amount to send (£) containing only spaces",
               "route": "/payments/international",
-              "message": "Expected the submission to be refused with a reason, but nothing told the user what was wrong: the form is still shown; no field is marked invalid; no error message is shown; no confirmation is shown."
+              "message": "Expected the submission to be refused with a reason, but nothing told the user what was wrong: the form is still shown; no field is marked invalid; no error message is shown; no confirmation is shown. The submission: it sent GET with amount=\"   \", currency=\"EUR\"."
             },
             {
               "name": "Send money abroad: fits a mobile screen (390x844)",
@@ -1658,17 +1891,17 @@
             {
               "name": "Send money abroad: refuses an empty submission",
               "route": "/payments/international",
-              "message": "Expected the submission to be refused with a reason, but nothing told the user what was wrong: the form is still shown; no field is marked invalid; no error message is shown; no confirmation is shown."
+              "message": "Expected the submission to be refused with a reason, but nothing told the user what was wrong: the form is still shown; no field is marked invalid; no error message is shown; no confirmation is shown. The submission: it sent GET with amount=\"qanxt\", currency=\"EUR\"."
             },
             {
               "name": "Send money abroad: refuses a submission without Amount to send (£)",
               "route": "/payments/international",
-              "message": "Expected the submission to be refused with a reason, but nothing told the user what was wrong: the form is still shown; no field is marked invalid; no error message is shown; no confirmation is shown."
+              "message": "Expected the submission to be refused with a reason, but nothing told the user what was wrong: the form is still shown; no field is marked invalid; no error message is shown; no confirmation is shown. The submission: it sent GET with amount=\"qanxt\", currency=\"EUR\"."
             },
             {
               "name": "Send money abroad: refuses Amount to send (£) containing only spaces",
               "route": "/payments/international",
-              "message": "Expected the submission to be refused with a reason, but nothing told the user what was wrong: the form is still shown; no field is marked invalid; no error message is shown; no confirmation is shown."
+              "message": "Expected the submission to be refused with a reason, but nothing told the user what was wrong: the form is still shown; no field is marked invalid; no error message is shown; no confirmation is shown. The submission: it sent GET with amount=\"   \", currency=\"EUR\"."
             },
             {
               "name": "Send money abroad: reports the missing Amount to send (£) on that field",
@@ -1678,12 +1911,12 @@
             {
               "name": "Send money abroad: accepts the form once Amount to send (£) is corrected",
               "route": "/payments/international",
-              "message": "Expected the submission to be refused with a reason, but nothing told the user what was wrong: the form is still shown; no field is marked invalid; no error message is shown; no confirmation is shown."
+              "message": "Expected the submission to be refused with a reason, but nothing told the user what was wrong: the form is still shown; no field is marked invalid; no error message is shown; no confirmation is shown. The submission: it sent GET with amount=\"qanxt\", currency=\"EUR\"."
             },
             {
               "name": "Send money abroad: moves from empty to invalid to valid to submitted",
               "route": "/payments/international",
-              "message": "Expected the submission to be refused with a reason, but nothing told the user what was wrong: the form is still shown; no field is marked invalid; no error message is shown; no confirmation is shown."
+              "message": "Expected the submission to be refused with a reason, but nothing told the user what was wrong: the form is still shown; no field is marked invalid; no error message is shown; no confirmation is shown. The submission: it sent GET with amount=\"qanxt\", currency=\"EUR\"."
             },
             {
               "name": "Send money abroad: announces the error for Amount to send (£) with the field",
@@ -1696,9 +1929,14 @@
               "message": "The page can be scrolled sideways by 313px in a 390px-wide window; the element reaching furthest is nav.nav, whose right edge is at 703px."
             },
             {
+              "name": "Send money abroad: refuses the optional fields alone",
+              "route": "/payments/international",
+              "message": "Expected the submission to be refused with a reason, but nothing told the user what was wrong: the form is still shown; no field is marked invalid; no error message is shown; no confirmation is shown. The submission: it sent GET with amount=\"qanxt\", currency=\"EUR\"."
+            },
+            {
               "name": "How much?: refuses Amount (£) containing only spaces",
               "route": "/payments/transfer",
-              "message": "Expected the submission to be refused, but it was accepted: the form is gone; no field is marked invalid; no error message is shown; no confirmation is shown (now at http://127.0.0.1:4900/payments/transfer?step=3&amount=+++&reference=QA+NXT+test)."
+              "message": "Expected the submission to be refused, but it was accepted: the form is gone; no field is marked invalid; no error message is shown; no confirmation is shown (now at http://127.0.0.1:4900/payments/transfer?step=3&amount=+++&reference=QA+NXT+test). The submission: it sent GET with step=\"3\", amount=\"   \", reference=\"QA NXT test\"."
             },
             {
               "name": "How much?: fits a mobile screen (390x844)",
@@ -1763,17 +2001,12 @@
             {
               "name": "Supervisor tools · Northwind Retail Bank (/admin): opens and shows its content",
               "route": null,
-              "message": "role=heading name=\"Freeze an account\" could not be used: No element matched role=heading name=\"Freeze an account\" (or 2 declared fallbacks)."
+              "message": "role=heading name=\"Adjust a balance\" could not be used: No element matched role=heading name=\"Adjust a balance\" (or 2 declared fallbacks)."
             },
             {
               "name": "Supervisor tools · Northwind Retail Bank (/admin): fits a mobile screen (390x844)",
               "route": null,
               "message": "The page can be scrolled sideways by 313px in a 390px-wide window; the element reaching furthest is nav.nav, whose right edge is at 703px."
-            },
-            {
-              "name": "Back office · Northwind Retail Bank (/backoffice): opens and shows its content",
-              "route": null,
-              "message": "role=link name=\"Reserve Saver\" could not be used: No element matched role=link name=\"Reserve Saver\" (or 3 declared fallbacks)."
             },
             {
               "name": "Back office · Northwind Retail Bank (/backoffice): fits a mobile screen (390x844)",
@@ -1798,17 +2031,17 @@
             {
               "name": "Payees · Northwind Retail Bank (/payees): fits a laptop screen (1280x800)",
               "route": null,
-              "message": "The page can be scrolled sideways by 48427px in a 1280px-wide window; the element reaching furthest is table, whose right edge is at 49707px."
+              "message": "The page can be scrolled sideways by 48426px in a 1280px-wide window; the element reaching furthest is table, whose right edge is at 49706px."
             },
             {
               "name": "Payees · Northwind Retail Bank (/payees): fits a tablet screen (768x1024)",
               "route": null,
-              "message": "The page can be scrolled sideways by 48799px in a 768px-wide window; the element reaching furthest is table, whose right edge is at 49567px."
+              "message": "The page can be scrolled sideways by 48798px in a 768px-wide window; the element reaching furthest is table, whose right edge is at 49566px."
             },
             {
               "name": "Payees · Northwind Retail Bank (/payees): fits a mobile screen (390x844)",
               "route": null,
-              "message": "The page can be scrolled sideways by 49177px in a 390px-wide window; the element reaching furthest is table, whose right edge is at 49567px."
+              "message": "The page can be scrolled sideways by 49176px in a 390px-wide window; the element reaching furthest is table, whose right edge is at 49566px."
             },
             {
               "name": "International payment · Northwind Retail Bank (/payments/international): fits a mobile screen (390x844)",
@@ -1866,16 +2099,6 @@
               "message": "The page can be scrolled sideways by 313px in a 390px-wide window; the element reaching furthest is nav.nav, whose right edge is at 703px."
             },
             {
-              "name": "Interest · Northwind Retail Bank (/accounts/acc-2002/interest): opens and shows its content",
-              "route": null,
-              "message": "testId=\"nav-backoffice\" could not be used: No element matched testId=\"nav-backoffice\" (or 3 declared fallbacks)."
-            },
-            {
-              "name": "Interest · Northwind Retail Bank (/accounts/acc-2002/interest): is reached from Holiday Fund · Northwind Retail Bank (/accounts/acc-2002) through \"Interest\"",
-              "route": null,
-              "message": "testId=\"nav-backoffice\" could not be used: No element matched testId=\"nav-backoffice\" (or 3 declared fallbacks)."
-            },
-            {
               "name": "Interest · Northwind Retail Bank (/accounts/acc-2002/interest): obeys INTEREST_ON_A_360_DAY_YEAR",
               "route": null,
               "message": "Credit interest accrues on a 360-day year, as the product terms state, not on 365. does not hold: interestaccrued == balanceused * annualrate / 100 / 360 * daysaccrued → 9.9 == 10.033333, which is out by 0.133333 and the rule allows 0.01."
@@ -1884,16 +2107,6 @@
               "name": "Interest · Northwind Retail Bank (/accounts/acc-2002/interest): fits a mobile screen (390x844)",
               "route": null,
               "message": "The page can be scrolled sideways by 313px in a 390px-wide window; the element reaching furthest is nav.nav, whose right edge is at 703px."
-            },
-            {
-              "name": "Not found · Northwind Retail Bank (/accounts/acc-2002/statement): opens and shows its content",
-              "route": null,
-              "message": "testId=\"nav-backoffice\" could not be used: No element matched testId=\"nav-backoffice\" (or 3 declared fallbacks)."
-            },
-            {
-              "name": "Not found · Northwind Retail Bank (/accounts/acc-2002/statement): is reached from Holiday Fund · Northwind Retail Bank (/accounts/acc-2002) through \"November statement\"",
-              "route": null,
-              "message": "testId=\"nav-backoffice\" could not be used: No element matched testId=\"nav-backoffice\" (or 3 declared fallbacks)."
             },
             {
               "name": "Not found · Northwind Retail Bank (/accounts/acc-2002/statement): fits a mobile screen (390x844)",
@@ -1906,14 +2119,59 @@
               "message": "Every instalment is the same amount, so the total repayable is that amount does not hold: totalrepayable == monthlyinstalment * instalments → 12920.65 == 12920.64, which is out by 0.01 and the rule allows 0.01."
             },
             {
+              "name": "Repayment schedule · Northwind Retail Bank (/loans/loan-1/schedule): fits a mobile screen (390x844)",
+              "route": null,
+              "message": "The page can be scrolled sideways by 313px in a 390px-wide window; the element reaching furthest is nav.nav, whose right edge is at 703px."
+            },
+            {
               "name": "Early settlement · Northwind Retail Bank (/loans/loan-1/settle): obeys EARLY_SETTLEMENT_REBATES_UNEARNED_INTEREST",
               "route": null,
               "message": "Settling early rebates the interest that has not yet been charged, in full. does not hold: rebateapplied == interestnotyetcharged → 0 == 374.79, which is out by 374.79 and the rule allows 0.01."
             },
             {
+              "name": "Early settlement · Northwind Retail Bank (/loans/loan-1/settle): fits a mobile screen (390x844)",
+              "route": null,
+              "message": "The page can be scrolled sideways by 313px in a 390px-wide window; the element reaching furthest is nav.nav, whose right edge is at 703px."
+            },
+            {
+              "name": "International payment · Northwind Retail Bank (/payments/international): fits a mobile screen (390x844)",
+              "route": null,
+              "message": "The page can be scrolled sideways by 313px in a 390px-wide window; the element reaching furthest is nav.nav, whose right edge is at 703px."
+            },
+            {
+              "name": "Payment — amount · Northwind Retail Bank (/payments/transfer): fits a mobile screen (390x844)",
+              "route": null,
+              "message": "The page can be scrolled sideways by 313px in a 390px-wide window; the element reaching furthest is nav.nav, whose right edge is at 703px."
+            },
+            {
+              "name": "Search transactions · Northwind Retail Bank (/transactions): fits a mobile screen (390x844)",
+              "route": null,
+              "message": "The page can be scrolled sideways by 313px in a 390px-wide window; the element reaching furthest is nav.nav, whose right edge is at 703px."
+            },
+            {
+              "name": "/api/statements/stm-1001-11/download: has no serious automated accessibility violations",
+              "route": null,
+              "message": "2 violation(s) against wcag2a, wcag2aa, wcag21aa: 2 serious. 2 at serious or worse: document-title (serious) Documents must have <title> element to aid in navigation at html — https://dequeuniversity.com/rules/axe/4.13/document-title?application=axeAPI; html-has-lang (serious) <html> element must have a lang attribute at html — https://dequeuniversity.com/rules/axe/4.13/html-has-lang?application=a"
+            },
+            {
+              "name": "/api/statements/stm-1002-11/download: has no serious automated accessibility violations",
+              "route": null,
+              "message": "2 violation(s) against wcag2a, wcag2aa, wcag21aa: 2 serious. 2 at serious or worse: document-title (serious) Documents must have <title> element to aid in navigation at html — https://dequeuniversity.com/rules/axe/4.13/document-title?application=axeAPI; html-has-lang (serious) <html> element must have a lang attribute at html — https://dequeuniversity.com/rules/axe/4.13/html-has-lang?application=a"
+            },
+            {
+              "name": "/api/statements/stm-2001-11/download: has no serious automated accessibility violations",
+              "route": null,
+              "message": "2 violation(s) against wcag2a, wcag2aa, wcag21aa: 2 serious. 2 at serious or worse: document-title (serious) Documents must have <title> element to aid in navigation at html — https://dequeuniversity.com/rules/axe/4.13/document-title?application=axeAPI; html-has-lang (serious) <html> element must have a lang attribute at html — https://dequeuniversity.com/rules/axe/4.13/html-has-lang?application=a"
+            },
+            {
               "name": "Make a payment · Northwind Retail Bank (/payments/transfer): is reached from Make a payment · Northwind Retail Bank (/payments/transfer) through \"Continue\" → \"Back\"",
               "route": null,
               "message": "Expected the URL to contain \"/payments/transfer\" but it was \"http://127.0.0.1:4900/payees\"."
+            },
+            {
+              "name": "Make a payment · Northwind Retail Bank (/payments/transfer): fits a mobile screen (390x844)",
+              "route": null,
+              "message": "The page can be scrolled sideways by 313px in a 390px-wide window; the element reaching furthest is nav.nav, whose right edge is at 703px."
             }
           ]
         },
@@ -1946,6 +2204,11 @@
             },
             {
               "severity": "major",
+              "route": "/payments/international",
+              "message": "Send money abroad: Expected the submission to be refused with a reason, but nothing told the user what was wrong: the form is still shown; no field is marked invalid; no error mes"
+            },
+            {
+              "severity": "major",
               "route": "/payees",
               "message": "Saved payees: overflows a small screen"
             },
@@ -1956,8 +2219,8 @@
             },
             {
               "severity": "major",
-              "route": "/payments/international",
-              "message": "Send money abroad: Expected the submission to be refused with a reason, but nothing told the user what was wrong: the form is still shown; no field is marked invalid; no error mes"
+              "route": "/api/statements/stm-1001-11/download",
+              "message": "Page /api/statements/stm-1001-11/download: breaks the accessibility rules document-title, html-has-lang"
             },
             {
               "severity": "major",
@@ -1972,12 +2235,12 @@
             {
               "severity": "major",
               "route": "/disputes",
-              "message": "Dispute a transaction: accepts an invalid txn (missing)"
+              "message": "Dispute a transaction: sends a submission more than once"
             },
             {
               "severity": "major",
               "route": "/disputes",
-              "message": "Dispute a transaction: sends a submission more than once"
+              "message": "Dispute a transaction: accepts an invalid txn (missing)"
             },
             {
               "severity": "major",
@@ -2140,14 +2403,77 @@
             {
               "severity": "high",
               "checkId": "MissingCsrfToken",
-              "route": "/admin/adjust",
+              "route": "/admin/freeze",
               "parameter": null,
               "message": "A state-changing request succeeds with no anti-CSRF token — CWE-352"
             },
             {
               "severity": "high",
               "checkId": "MissingCsrfToken",
+              "route": "/payees",
+              "parameter": null,
+              "message": "A state-changing request succeeds with no anti-CSRF token — CWE-352"
+            },
+            {
+              "severity": "high",
+              "checkId": "BOLA",
+              "route": "/accounts/acc-2002",
+              "parameter": "id",
+              "message": "customer brandt can read a resource owned by customer okafor — parameter \"id\" — CWE-639"
+            },
+            {
+              "severity": "high",
+              "checkId": "MissingCsrfToken",
+              "route": "/disputes",
+              "parameter": null,
+              "message": "A state-changing request succeeds with no anti-CSRF token — CWE-352"
+            },
+            {
+              "severity": "high",
+              "checkId": "BrokenFunctionLevelAuthorization",
+              "route": "/admin/adjust",
+              "parameter": null,
+              "message": "customer okafor can POST http://127.0.0.1:4900/admin/adjust, a control only supervisor vance is offered — CWE-285"
+            },
+            {
+              "severity": "high",
+              "checkId": "SessionNotInvalidatedOnLogout",
+              "route": "/sign-out",
+              "parameter": null,
+              "message": "A session token still authenticates after sign-out — CWE-613"
+            },
+            {
+              "severity": "high",
+              "checkId": "PredictableResetToken",
+              "route": "/password-reset",
+              "parameter": "token",
+              "message": "Password-reset references are issued in sequence — parameter \"token\" — CWE-340"
+            },
+            {
+              "severity": "high",
+              "checkId": "BrokenFunctionLevelAuthorization",
               "route": "/admin/freeze",
+              "parameter": null,
+              "message": "customer okafor can POST http://127.0.0.1:4900/admin/freeze, a control only supervisor vance is offered — CWE-285"
+            },
+            {
+              "severity": "high",
+              "checkId": "PrivilegeEscalation",
+              "route": "/admin/adjust",
+              "parameter": null,
+              "message": "A read-only account can perform a write — CWE-269"
+            },
+            {
+              "severity": "high",
+              "checkId": "MissingCsrfToken",
+              "route": "/password-reset",
+              "parameter": null,
+              "message": "A state-changing request succeeds with no anti-CSRF token — CWE-352"
+            },
+            {
+              "severity": "high",
+              "checkId": "MissingCsrfToken",
+              "route": "/admin/adjust",
               "parameter": null,
               "message": "A state-changing request succeeds with no anti-CSRF token — CWE-352"
             },
@@ -2160,101 +2486,24 @@
             },
             {
               "severity": "high",
-              "checkId": "BrokenFunctionLevelAuthorization",
-              "route": "/admin/freeze",
-              "parameter": null,
-              "message": "customer okafor can POST http://127.0.0.1:4900/admin/freeze, a control only supervisor vance is offered — CWE-285"
-            },
-            {
-              "severity": "high",
-              "checkId": "MissingCsrfToken",
-              "route": "/password-reset",
-              "parameter": null,
-              "message": "A state-changing request succeeds with no anti-CSRF token — CWE-352"
-            },
-            {
-              "severity": "high",
-              "checkId": "MissingCsrfToken",
-              "route": "/disputes",
-              "parameter": null,
-              "message": "A state-changing request succeeds with no anti-CSRF token — CWE-352"
-            },
-            {
-              "severity": "high",
-              "checkId": "PrivilegeEscalation",
-              "route": "/admin/adjust",
-              "parameter": null,
-              "message": "A read-only account can perform a write — CWE-269"
-            },
-            {
-              "severity": "high",
-              "checkId": "MissingCsrfToken",
-              "route": "/payees",
-              "parameter": null,
-              "message": "A state-changing request succeeds with no anti-CSRF token — CWE-352"
-            },
-            {
-              "severity": "high",
-              "checkId": "BOLA",
-              "route": "/accounts/acc-1002",
-              "parameter": "id",
-              "message": "customer brandt can read a resource owned by customer okafor — parameter \"id\" — CWE-639"
-            },
-            {
-              "severity": "high",
-              "checkId": "BrokenFunctionLevelAuthorization",
-              "route": "/admin/adjust",
-              "parameter": null,
-              "message": "customer okafor can POST http://127.0.0.1:4900/admin/adjust, a control only supervisor vance is offered — CWE-285"
-            },
-            {
-              "severity": "high",
-              "checkId": "PredictableResetToken",
-              "route": "/password-reset",
-              "parameter": "token",
-              "message": "Password-reset references are issued in sequence — parameter \"token\" — CWE-340"
-            },
-            {
-              "severity": "high",
               "checkId": "PrivilegeEscalation",
               "route": "/admin/freeze",
               "parameter": null,
               "message": "A read-only account can perform a write — CWE-269"
-            },
-            {
-              "severity": "high",
-              "checkId": "SessionNotInvalidatedOnLogout",
-              "route": "/sign-out",
-              "parameter": null,
-              "message": "A session token still authenticates after sign-out — CWE-613"
-            },
-            {
-              "severity": "medium",
-              "checkId": "MissingOriginValidation",
-              "route": "/disputes",
-              "parameter": null,
-              "message": "A state-changing request is accepted from any origin — CWE-352"
-            },
-            {
-              "severity": "medium",
-              "checkId": "MissingInputValidation",
-              "route": "/payees",
-              "parameter": "nickname",
-              "message": "'nickname' accepts any type, an empty value and an oversized value — parameter \"nickname\" — CWE-20"
             },
             {
               "severity": "medium",
               "checkId": "MissingSecurityHeader",
-              "route": "/sign-in",
-              "parameter": "referrer-policy",
-              "message": "referrer-policy is not set — parameter \"referrer-policy\" — CWE-1021"
+              "route": "/cards",
+              "parameter": "x-content-type-options",
+              "message": "x-content-type-options is not set — parameter \"x-content-type-options\" — CWE-1021"
             },
             {
               "severity": "medium",
-              "checkId": "MissingOriginValidation",
-              "route": "/admin/adjust",
-              "parameter": null,
-              "message": "A state-changing request is accepted from any origin — CWE-352"
+              "checkId": "MissingInputValidation",
+              "route": "/disputes",
+              "parameter": "txn",
+              "message": "'txn' accepts any type, an empty value and an oversized value — parameter \"txn\" — CWE-20"
             },
             {
               "severity": "medium",
@@ -2265,22 +2514,8 @@
             },
             {
               "severity": "medium",
-              "checkId": "MissingInputValidation",
-              "route": "/password-reset",
-              "parameter": "username",
-              "message": "'username' accepts any type, an empty value and an oversized value — parameter \"username\" — CWE-20"
-            },
-            {
-              "severity": "medium",
-              "checkId": "MissingSecurityHeader",
-              "route": "/sign-in",
-              "parameter": "x-frame-options",
-              "message": "x-frame-options is not set — parameter \"x-frame-options\" — CWE-1021"
-            },
-            {
-              "severity": "medium",
               "checkId": "MissingOriginValidation",
-              "route": "/admin/freeze",
+              "route": "/password-reset",
               "parameter": null,
               "message": "A state-changing request is accepted from any origin — CWE-352"
             },
@@ -2293,36 +2528,64 @@
             },
             {
               "severity": "medium",
-              "checkId": "MissingSecurityHeader",
-              "route": "/api/statements/stm-2001-11/download",
-              "parameter": "x-content-type-options",
-              "message": "x-content-type-options is not set — parameter \"x-content-type-options\" — CWE-1021"
+              "checkId": "MissingInputValidation",
+              "route": "/payees",
+              "parameter": "nickname",
+              "message": "'nickname' accepts any type, an empty value and an oversized value — parameter \"nickname\" — CWE-20"
             },
             {
               "severity": "medium",
               "checkId": "MissingOriginValidation",
-              "route": "/payees",
+              "route": "/admin/adjust",
               "parameter": null,
               "message": "A state-changing request is accepted from any origin — CWE-352"
             },
             {
               "severity": "medium",
+              "checkId": "MissingOriginValidation",
+              "route": "/admin/freeze",
+              "parameter": null,
+              "message": "A state-changing request is accepted from any origin — CWE-352"
+            },
+            {
+              "severity": "medium",
+              "checkId": "MissingInputValidation",
+              "route": "/password-reset",
+              "parameter": "username",
+              "message": "'username' accepts any type, an empty value and an oversized value — parameter \"username\" — CWE-20"
+            },
+            {
+              "severity": "medium",
               "checkId": "InsecureCookieAttributes",
-              "route": "/api/statements/stm-2001-11/download",
+              "route": "/cards",
               "parameter": "northwind_session",
               "message": "Session cookie \"northwind_session\" is missing HttpOnly, SameSite — parameter \"northwind_session\" — CWE-1004"
             },
             {
               "severity": "medium",
-              "checkId": "MissingInputValidation",
-              "route": "/disputes",
-              "parameter": "txn",
-              "message": "'txn' accepts any type, an empty value and an oversized value — parameter \"txn\" — CWE-20"
+              "checkId": "MissingSecurityHeader",
+              "route": "/sign-in",
+              "parameter": "referrer-policy",
+              "message": "referrer-policy is not set — parameter \"referrer-policy\" — CWE-1021"
+            },
+            {
+              "severity": "medium",
+              "checkId": "MissingSecurityHeader",
+              "route": "/sign-in",
+              "parameter": "x-frame-options",
+              "message": "x-frame-options is not set — parameter \"x-frame-options\" — CWE-1021"
             },
             {
               "severity": "medium",
               "checkId": "MissingOriginValidation",
-              "route": "/password-reset",
+              "route": "/disputes",
+              "parameter": null,
+              "message": "A state-changing request is accepted from any origin — CWE-352"
+            },
+            {
+              "severity": "medium",
+              "checkId": "MissingOriginValidation",
+              "route": "/payees",
               "parameter": null,
               "message": "A state-changing request is accepted from any origin — CWE-352"
             }
@@ -2337,20 +2600,8 @@
             {
               "category": "workflow",
               "status": "partially-covered",
-              "route": "/accounts/acc-2002",
-              "message": "Holiday Fund · Northwind Retail Bank (/accounts/acc-2002): navigation to the page — Discovery reached this page by its address (a listed route, the sitemap or the start page), not by clicking, so no click path is known."
-            },
-            {
-              "category": "workflow",
-              "status": "partially-covered",
-              "route": "/admin",
-              "message": "Supervisor tools · Northwind Retail Bank (/admin): navigation to the page — Discovery reached this page by its address (a listed route, the sitemap or the start page), not by clicking, so no click path is known."
-            },
-            {
-              "category": "workflow",
-              "status": "partially-covered",
-              "route": "/payments/transfer",
-              "message": "Make a payment · Northwind Retail Bank (/payments/transfer): navigation to the page — Discovery reached this page by its address (a listed route, the sitemap or the start page), not by clicking, so no click path is known."
+              "route": "/backoffice",
+              "message": "Back office · Northwind Retail Bank (/backoffice): navigation to the page — Discovery reached this page by its address (a listed route, the sitemap or the start page), not by clicking, so no click path is known."
             },
             {
               "category": "workflow",
@@ -2361,14 +2612,8 @@
             {
               "category": "workflow",
               "status": "partially-covered",
-              "route": null,
-              "message": "journeys across several forms — End-to-end workflows are taken from recorded journeys. They are not inferred from discovery, because the order of real business steps is not visible in the page."
-            },
-            {
-              "category": "workflow",
-              "status": "partially-covered",
-              "route": "/",
-              "message": "Overview · Northwind Retail Bank (/): navigation to the page — Discovery reached this page by its address (a listed route, the sitemap or the start page), not by clicking, so no click path is known."
+              "route": "/payments/transfer",
+              "message": "Make a payment · Northwind Retail Bank (/payments/transfer): navigation to the page — Discovery reached this page by its address (a listed route, the sitemap or the start page), not by clicking, so no click path is known."
             },
             {
               "category": "workflow",
@@ -2379,50 +2624,32 @@
             {
               "category": "workflow",
               "status": "partially-covered",
-              "route": "/password-reset",
-              "message": "Reset your password · Northwind Retail Bank (/password-reset): navigation to the page — Discovery reached this page by its address (a listed route, the sitemap or the start page), not by clicking, so no click path is known."
+              "route": "/accounts/acc-2002",
+              "message": "Holiday Fund · Northwind Retail Bank (/accounts/acc-2002): navigation to the page — Discovery reached this page by its address (a listed route, the sitemap or the start page), not by clicking, so no click path is known."
             },
             {
               "category": "workflow",
               "status": "partially-covered",
-              "route": "/backoffice",
-              "message": "Back office · Northwind Retail Bank (/backoffice): navigation to the page — Discovery reached this page by its address (a listed route, the sitemap or the start page), not by clicking, so no click path is known."
+              "route": null,
+              "message": "journeys across several forms — End-to-end workflows are taken from recorded journeys. They are not inferred from discovery, because the order of real business steps is not visible in the page."
             },
             {
-              "category": "security",
+              "category": "workflow",
               "status": "partially-covered",
               "route": "/admin",
-              "message": "authorization, access control and object references — Who may submit this form, and with whose records, is a property of the account, not the page; it is tested at application level by the security engine against its scope."
+              "message": "Supervisor tools · Northwind Retail Bank (/admin): navigation to the page — Discovery reached this page by its address (a listed route, the sitemap or the start page), not by clicking, so no click path is known."
             },
             {
-              "category": "security",
+              "category": "workflow",
               "status": "partially-covered",
-              "route": "/payments/transfer",
-              "message": "authorization, access control and object references — Who may submit this form, and with whose records, is a property of the account, not the page; it is tested at application level by the security engine against its scope."
+              "route": "/",
+              "message": "Overview · Northwind Retail Bank (/): navigation to the page — Discovery reached this page by its address (a listed route, the sitemap or the start page), not by clicking, so no click path is known."
             },
             {
-              "category": "security",
+              "category": "workflow",
               "status": "partially-covered",
-              "route": "/payments/international",
-              "message": "authorization, access control and object references — Who may submit this form, and with whose records, is a property of the account, not the page; it is tested at application level by the security engine against its scope."
-            },
-            {
-              "category": "security",
-              "status": "partially-covered",
-              "route": "/disputes",
-              "message": "authorization, access control and object references — Who may submit this form, and with whose records, is a property of the account, not the page; it is tested at application level by the security engine against its scope."
-            },
-            {
-              "category": "security",
-              "status": "partially-covered",
-              "route": "/sign-in",
-              "message": "authorization, access control and object references — Who may submit this form, and with whose records, is a property of the account, not the page; it is tested at application level by the security engine against its scope."
-            },
-            {
-              "category": "security",
-              "status": "partially-covered",
-              "route": "/payments/transfer",
-              "message": "authorization, access control and object references — Who may submit this form, and with whose records, is a property of the account, not the page; it is tested at application level by the security engine against its scope."
+              "route": "/password-reset",
+              "message": "Reset your password · Northwind Retail Bank (/password-reset): navigation to the page — Discovery reached this page by its address (a listed route, the sitemap or the start page), not by clicking, so no click path is known."
             },
             {
               "category": "security",
@@ -2433,7 +2660,43 @@
             {
               "category": "security",
               "status": "partially-covered",
+              "route": "/payments/transfer",
+              "message": "authorization, access control and object references — Who may submit this form, and with whose records, is a property of the account, not the page; it is tested at application level by the security engine against its scope."
+            },
+            {
+              "category": "security",
+              "status": "partially-covered",
+              "route": "/disputes",
+              "message": "authorization, access control and object references — Who may submit this form, and with whose records, is a property of the account, not the page; it is tested at application level by the security engine against its scope."
+            },
+            {
+              "category": "security",
+              "status": "partially-covered",
+              "route": "/payments/transfer",
+              "message": "authorization, access control and object references — Who may submit this form, and with whose records, is a property of the account, not the page; it is tested at application level by the security engine against its scope."
+            },
+            {
+              "category": "security",
+              "status": "partially-covered",
               "route": "/transactions",
+              "message": "authorization, access control and object references — Who may submit this form, and with whose records, is a property of the account, not the page; it is tested at application level by the security engine against its scope."
+            },
+            {
+              "category": "security",
+              "status": "partially-covered",
+              "route": "/sign-in",
+              "message": "authorization, access control and object references — Who may submit this form, and with whose records, is a property of the account, not the page; it is tested at application level by the security engine against its scope."
+            },
+            {
+              "category": "security",
+              "status": "partially-covered",
+              "route": "/password-reset",
+              "message": "authorization, access control and object references — Who may submit this form, and with whose records, is a property of the account, not the page; it is tested at application level by the security engine against its scope."
+            },
+            {
+              "category": "security",
+              "status": "partially-covered",
+              "route": "/payees",
               "message": "authorization, access control and object references — Who may submit this form, and with whose records, is a property of the account, not the page; it is tested at application level by the security engine against its scope."
             },
             {
@@ -2451,19 +2714,19 @@
             {
               "category": "security",
               "status": "partially-covered",
+              "route": "/admin",
+              "message": "authorization, access control and object references — Who may submit this form, and with whose records, is a property of the account, not the page; it is tested at application level by the security engine against its scope."
+            },
+            {
+              "category": "security",
+              "status": "partially-covered",
+              "route": "/payments/international",
+              "message": "authorization, access control and object references — Who may submit this form, and with whose records, is a property of the account, not the page; it is tested at application level by the security engine against its scope."
+            },
+            {
+              "category": "security",
+              "status": "partially-covered",
               "route": "/payments/transfer",
-              "message": "authorization, access control and object references — Who may submit this form, and with whose records, is a property of the account, not the page; it is tested at application level by the security engine against its scope."
-            },
-            {
-              "category": "security",
-              "status": "partially-covered",
-              "route": "/payees",
-              "message": "authorization, access control and object references — Who may submit this form, and with whose records, is a property of the account, not the page; it is tested at application level by the security engine against its scope."
-            },
-            {
-              "category": "security",
-              "status": "partially-covered",
-              "route": "/password-reset",
               "message": "authorization, access control and object references — Who may submit this form, and with whose records, is a property of the account, not the page; it is tested at application level by the security engine against its scope."
             },
             {
@@ -2475,7 +2738,13 @@
             {
               "category": "api",
               "status": "partially-covered",
-              "route": "/payments/transfer",
+              "route": "/payments/international",
+              "message": "server-side validation — The browser's own validation stops an invalid submission before it reaches the server, so whether the server checks too cannot be seen from the page."
+            },
+            {
+              "category": "api",
+              "status": "partially-covered",
+              "route": "/transactions",
               "message": "server-side validation — The browser's own validation stops an invalid submission before it reaches the server, so whether the server checks too cannot be seen from the page."
             },
             {
@@ -2487,25 +2756,7 @@
             {
               "category": "api",
               "status": "partially-covered",
-              "route": "/transactions",
-              "message": "server-side validation — The browser's own validation stops an invalid submission before it reaches the server, so whether the server checks too cannot be seen from the page."
-            },
-            {
-              "category": "api",
-              "status": "partially-covered",
-              "route": "/payments/international",
-              "message": "server-side validation — The browser's own validation stops an invalid submission before it reaches the server, so whether the server checks too cannot be seen from the page."
-            },
-            {
-              "category": "api",
-              "status": "partially-covered",
-              "route": "/disputes",
-              "message": "server-side validation — The browser's own validation stops an invalid submission before it reaches the server, so whether the server checks too cannot be seen from the page."
-            },
-            {
-              "category": "api",
-              "status": "partially-covered",
-              "route": "/transactions",
+              "route": "/payments/transfer",
               "message": "server-side validation — The browser's own validation stops an invalid submission before it reaches the server, so whether the server checks too cannot be seen from the page."
             },
             {
@@ -2518,24 +2769,6 @@
               "category": "api",
               "status": "partially-covered",
               "route": "/admin",
-              "message": "server-side validation — The browser's own validation stops an invalid submission before it reaches the server, so whether the server checks too cannot be seen from the page."
-            },
-            {
-              "category": "api",
-              "status": "partially-covered",
-              "route": "/password-reset",
-              "message": "server-side validation — The browser's own validation stops an invalid submission before it reaches the server, so whether the server checks too cannot be seen from the page."
-            },
-            {
-              "category": "api",
-              "status": "partially-covered",
-              "route": "/payments/transfer",
-              "message": "server-side validation — The browser's own validation stops an invalid submission before it reaches the server, so whether the server checks too cannot be seen from the page."
-            },
-            {
-              "category": "api",
-              "status": "partially-covered",
-              "route": "/payments/transfer",
               "message": "server-side validation — The browser's own validation stops an invalid submission before it reaches the server, so whether the server checks too cannot be seen from the page."
             },
             {
@@ -2547,8 +2780,68 @@
             {
               "category": "api",
               "status": "partially-covered",
+              "route": "/password-reset",
+              "message": "server-side validation — The browser's own validation stops an invalid submission before it reaches the server, so whether the server checks too cannot be seen from the page."
+            },
+            {
+              "category": "api",
+              "status": "partially-covered",
               "route": "/admin",
               "message": "server-side validation — The browser's own validation stops an invalid submission before it reaches the server, so whether the server checks too cannot be seen from the page."
+            },
+            {
+              "category": "api",
+              "status": "partially-covered",
+              "route": "/transactions",
+              "message": "server-side validation — The browser's own validation stops an invalid submission before it reaches the server, so whether the server checks too cannot be seen from the page."
+            },
+            {
+              "category": "api",
+              "status": "partially-covered",
+              "route": "/disputes",
+              "message": "server-side validation — The browser's own validation stops an invalid submission before it reaches the server, so whether the server checks too cannot be seen from the page."
+            },
+            {
+              "category": "api",
+              "status": "partially-covered",
+              "route": "/payments/transfer",
+              "message": "server-side validation — The browser's own validation stops an invalid submission before it reaches the server, so whether the server checks too cannot be seen from the page."
+            },
+            {
+              "category": "api",
+              "status": "partially-covered",
+              "route": "/payments/transfer",
+              "message": "server-side validation — The browser's own validation stops an invalid submission before it reaches the server, so whether the server checks too cannot be seen from the page."
+            },
+            {
+              "category": "dataIntegrity",
+              "status": "partially-covered",
+              "route": "/password-reset",
+              "message": "a record shown back incompletely — This form has one field whose value can be recognised on a page afterwards. A page showing it proves the record was kept; a page showing nothing cannot be told from a confirmation page, so a lost value would not be reported."
+            },
+            {
+              "category": "dataIntegrity",
+              "status": "partially-covered",
+              "route": "/",
+              "message": "Overview · Northwind Retail Bank (/): the count under a filter — Discovery recorded no text filter on this listing, so there is no way from here to put it in the one state where a count computed before filtering shows: the unfiltered page is allowed to state more rows than it renders, because that is what a pager is for."
+            },
+            {
+              "category": "dataIntegrity",
+              "status": "partially-covered",
+              "route": "/disputes",
+              "message": "a record shown back incompletely — This form has one field whose value can be recognised on a page afterwards. A page showing it proves the record was kept; a page showing nothing cannot be told from a confirmation page, so a lost value would not be reported."
+            },
+            {
+              "category": "dataIntegrity",
+              "status": "partially-covered",
+              "route": "/backoffice",
+              "message": "Back office · Northwind Retail Bank (/backoffice): the count under a filter — Discovery recorded no text filter on this listing, so there is no way from here to put it in the one state where a count computed before filtering shows: the unfiltered page is allowed to state more rows than it renders, because that is what a pager is for."
+            },
+            {
+              "category": "dataIntegrity",
+              "status": "partially-covered",
+              "route": "/password-reset",
+              "message": "the stored record — QA NXT has no access to the application's database. Where the application moves to a page of its own after saving, that page is reopened and the values submitted are looked for in it. A page that shows part of the record is a defect in the part it lost; a page that shows none of it is a confirmation page, which is correct behaviour and tells the test nothing, so the record behi"
             },
             {
               "category": "dataIntegrity",
@@ -2559,32 +2852,8 @@
             {
               "category": "dataIntegrity",
               "status": "partially-covered",
-              "route": "/transactions",
-              "message": "Search transactions · Northwind Retail Bank (/transactions): the count under a filter — Discovery recorded no text filter on this listing, so there is no way from here to put it in the one state where a count computed before filtering shows: the unfiltered page is allowed to state more rows than it renders, because that is what a pager is for."
-            },
-            {
-              "category": "dataIntegrity",
-              "status": "partially-covered",
-              "route": "/password-reset",
-              "message": "a record shown back incompletely — This form has one field whose value can be recognised on a page afterwards. A page showing it proves the record was kept; a page showing nothing cannot be told from a confirmation page, so a lost value would not be reported."
-            },
-            {
-              "category": "dataIntegrity",
-              "status": "partially-covered",
-              "route": "/admin",
-              "message": "the stored record — QA NXT has no access to the application's database. Where the application moves to a page of its own after saving, that page is reopened and the values submitted are looked for in it. A page that shows part of the record is a defect in the part it lost; a page that shows none of it is a confirmation page, which is correct behaviour and tells the test nothing, so the record behi"
-            },
-            {
-              "category": "dataIntegrity",
-              "status": "partially-covered",
-              "route": "/payees",
-              "message": "the stored record — QA NXT has no access to the application's database. Where the application moves to a page of its own after saving, that page is reopened and the values submitted are looked for in it. A page that shows part of the record is a defect in the part it lost; a page that shows none of it is a confirmation page, which is correct behaviour and tells the test nothing, so the record behi"
-            },
-            {
-              "category": "dataIntegrity",
-              "status": "partially-covered",
-              "route": "/accounts/acc-1002/statement",
-              "message": "Statement 2026-11 · Northwind Retail Bank (/accounts/acc-1002/statement): the count under a filter — Discovery recorded no text filter on this listing, so there is no way from here to put it in the one state where a count computed before filtering shows: the unfiltered page is allowed to state more rows than it renders, because that is what a pager is for."
+              "route": "/loans/loan-1/schedule",
+              "message": "Repayment schedule · Northwind Retail Bank (/loans/loan-1/schedule): the count under a filter — Discovery recorded no text filter on this listing, so there is no way from here to put it in the one state where a count computed before filtering shows: the unfiltered page is allowed to state more rows than it renders, because that is what a pager is for."
             },
             {
               "category": "dataIntegrity",
@@ -2595,25 +2864,43 @@
             {
               "category": "dataIntegrity",
               "status": "partially-covered",
-              "route": "/disputes",
-              "message": "a record shown back incompletely — This form has one field whose value can be recognised on a page afterwards. A page showing it proves the record was kept; a page showing nothing cannot be told from a confirmation page, so a lost value would not be reported."
+              "route": "/payees",
+              "message": "Payees · Northwind Retail Bank (/payees): the count under a filter — Discovery recorded no text filter on this listing, so there is no way from here to put it in the one state where a count computed before filtering shows: the unfiltered page is allowed to state more rows than it renders, because that is what a pager is for."
             },
             {
               "category": "dataIntegrity",
               "status": "partially-covered",
-              "route": "/password-reset",
+              "route": "/accounts/acc-1002/statement",
+              "message": "Statement 2026-11 · Northwind Retail Bank (/accounts/acc-1002/statement): the count under a filter — Discovery recorded no text filter on this listing, so there is no way from here to put it in the one state where a count computed before filtering shows: the unfiltered page is allowed to state more rows than it renders, because that is what a pager is for."
+            },
+            {
+              "category": "dataIntegrity",
+              "status": "partially-covered",
+              "route": "/payees",
               "message": "the stored record — QA NXT has no access to the application's database. Where the application moves to a page of its own after saving, that page is reopened and the values submitted are looked for in it. A page that shows part of the record is a defect in the part it lost; a page that shows none of it is a confirmation page, which is correct behaviour and tells the test nothing, so the record behi"
             },
             {
               "category": "dataIntegrity",
               "status": "partially-covered",
-              "route": "/loans/loan-1/schedule",
-              "message": "Repayment schedule · Northwind Retail Bank (/loans/loan-1/schedule): the count under a filter — Discovery recorded no text filter on this listing, so there is no way from here to put it in the one state where a count computed before filtering shows: the unfiltered page is allowed to state more rows than it renders, because that is what a pager is for."
+              "route": "/accounts/acc-2002",
+              "message": "Holiday Fund · Northwind Retail Bank (/accounts/acc-2002): the count under a filter — Discovery recorded no text filter on this listing, so there is no way from here to put it in the one state where a count computed before filtering shows: the unfiltered page is allowed to state more rows than it renders, because that is what a pager is for."
             },
             {
               "category": "dataIntegrity",
               "status": "partially-covered",
-              "route": "/disputes",
+              "route": "/transactions",
+              "message": "Search transactions · Northwind Retail Bank (/transactions): the count under a filter — Discovery recorded no text filter on this listing, so there is no way from here to put it in the one state where a count computed before filtering shows: the unfiltered page is allowed to state more rows than it renders, because that is what a pager is for."
+            },
+            {
+              "category": "dataIntegrity",
+              "status": "partially-covered",
+              "route": "/accounts/acc-2001",
+              "message": "Everyday Current · Northwind Retail Bank (/accounts/acc-2001): the count under a filter — Discovery recorded no text filter on this listing, so there is no way from here to put it in the one state where a count computed before filtering shows: the unfiltered page is allowed to state more rows than it renders, because that is what a pager is for."
+            },
+            {
+              "category": "dataIntegrity",
+              "status": "partially-covered",
+              "route": "/admin",
               "message": "the stored record — QA NXT has no access to the application's database. Where the application moves to a page of its own after saving, that page is reopened and the values submitted are looked for in it. A page that shows part of the record is a defect in the part it lost; a page that shows none of it is a confirmation page, which is correct behaviour and tells the test nothing, so the record behi"
             },
             {
@@ -2631,38 +2918,14 @@
             {
               "category": "dataIntegrity",
               "status": "partially-covered",
-              "route": "/payees",
-              "message": "Payees · Northwind Retail Bank (/payees): the count under a filter — Discovery recorded no text filter on this listing, so there is no way from here to put it in the one state where a count computed before filtering shows: the unfiltered page is allowed to state more rows than it renders, because that is what a pager is for."
-            },
-            {
-              "category": "dataIntegrity",
-              "status": "partially-covered",
-              "route": "/accounts/acc-2002",
-              "message": "Holiday Fund · Northwind Retail Bank (/accounts/acc-2002): the count under a filter — Discovery recorded no text filter on this listing, so there is no way from here to put it in the one state where a count computed before filtering shows: the unfiltered page is allowed to state more rows than it renders, because that is what a pager is for."
-            },
-            {
-              "category": "dataIntegrity",
-              "status": "partially-covered",
-              "route": "/",
-              "message": "Overview · Northwind Retail Bank (/): the count under a filter — Discovery recorded no text filter on this listing, so there is no way from here to put it in the one state where a count computed before filtering shows: the unfiltered page is allowed to state more rows than it renders, because that is what a pager is for."
-            },
-            {
-              "category": "dataIntegrity",
-              "status": "partially-covered",
               "route": "/transactions",
               "message": "Search transactions · Northwind Retail Bank (/transactions): the count under a filter — Discovery recorded no text filter on this listing, so there is no way from here to put it in the one state where a count computed before filtering shows: the unfiltered page is allowed to state more rows than it renders, because that is what a pager is for."
             },
             {
               "category": "dataIntegrity",
               "status": "partially-covered",
-              "route": "/backoffice",
-              "message": "Back office · Northwind Retail Bank (/backoffice): the count under a filter — Discovery recorded no text filter on this listing, so there is no way from here to put it in the one state where a count computed before filtering shows: the unfiltered page is allowed to state more rows than it renders, because that is what a pager is for."
-            },
-            {
-              "category": "dataIntegrity",
-              "status": "partially-covered",
-              "route": "/accounts/acc-2001",
-              "message": "Everyday Current · Northwind Retail Bank (/accounts/acc-2001): the count under a filter — Discovery recorded no text filter on this listing, so there is no way from here to put it in the one state where a count computed before filtering shows: the unfiltered page is allowed to state more rows than it renders, because that is what a pager is for."
+              "route": "/disputes",
+              "message": "the stored record — QA NXT has no access to the application's database. Where the application moves to a page of its own after saving, that page is reopened and the values submitted are looked for in it. A page that shows part of the record is a defect in the part it lost; a page that shows none of it is a confirmation page, which is correct behaviour and tells the test nothing, so the record behi"
             },
             {
               "category": "errorHandling",
@@ -2741,18 +3004,18 @@
               "status": "partially-covered",
               "route": "/403",
               "message": "server timeouts and authorization errors — A timeout or a 401/403 cannot be provoked from the page without changing the server."
-            },
-            {
-              "category": "smoke",
-              "status": "partially-covered",
-              "route": "/api/statements/stm-2001-11/download",
-              "message": "/api/statements/stm-2001-11/download: content check — Discovery saw no stable heading or control on this page to look for, so the test checks only that it opens."
             },
             {
               "category": "smoke",
               "status": "partially-covered",
               "route": "/api/statements/stm-1002-11/download",
               "message": "/api/statements/stm-1002-11/download: content check — Discovery saw no stable heading or control on this page to look for, so the test checks only that it opens."
+            },
+            {
+              "category": "smoke",
+              "status": "partially-covered",
+              "route": "/api/statements/stm-2001-11/download",
+              "message": "/api/statements/stm-2001-11/download: content check — Discovery saw no stable heading or control on this page to look for, so the test checks only that it opens."
             },
             {
               "category": "smoke",
@@ -2787,13 +3050,31 @@
             {
               "category": "workflow",
               "status": "human-required",
-              "route": "/payments/international",
+              "route": "/sign-in",
               "message": "business rules between fields beyond those named — Rules such as \"business accounts need a company number\" exist in requirements, not in the page; only rules visible in names or observed in behaviour were tested."
             },
             {
               "category": "workflow",
               "status": "human-required",
               "route": "/admin",
+              "message": "business rules between fields beyond those named — Rules such as \"business accounts need a company number\" exist in requirements, not in the page; only rules visible in names or observed in behaviour were tested."
+            },
+            {
+              "category": "workflow",
+              "status": "human-required",
+              "route": "/payments/international",
+              "message": "business rules between fields beyond those named — Rules such as \"business accounts need a company number\" exist in requirements, not in the page; only rules visible in names or observed in behaviour were tested."
+            },
+            {
+              "category": "workflow",
+              "status": "human-required",
+              "route": "/payees",
+              "message": "business rules between fields beyond those named — Rules such as \"business accounts need a company number\" exist in requirements, not in the page; only rules visible in names or observed in behaviour were tested."
+            },
+            {
+              "category": "workflow",
+              "status": "human-required",
+              "route": "/payments/international",
               "message": "business rules between fields beyond those named — Rules such as \"business accounts need a company number\" exist in requirements, not in the page; only rules visible in names or observed in behaviour were tested."
             },
             {
@@ -2806,24 +3087,6 @@
               "category": "workflow",
               "status": "human-required",
               "route": "/disputes",
-              "message": "business rules between fields beyond those named — Rules such as \"business accounts need a company number\" exist in requirements, not in the page; only rules visible in names or observed in behaviour were tested."
-            },
-            {
-              "category": "workflow",
-              "status": "human-required",
-              "route": "/payees",
-              "message": "business rules between fields beyond those named — Rules such as \"business accounts need a company number\" exist in requirements, not in the page; only rules visible in names or observed in behaviour were tested."
-            },
-            {
-              "category": "workflow",
-              "status": "human-required",
-              "route": "/sign-in",
-              "message": "business rules between fields beyond those named — Rules such as \"business accounts need a company number\" exist in requirements, not in the page; only rules visible in names or observed in behaviour were tested."
-            },
-            {
-              "category": "workflow",
-              "status": "human-required",
-              "route": "/payments/international",
               "message": "business rules between fields beyond those named — Rules such as \"business accounts need a company number\" exist in requirements, not in the page; only rules visible in names or observed in behaviour were tested."
             },
             {
@@ -2847,49 +3110,7 @@
             {
               "category": "errorHandling",
               "status": "unsupported",
-              "route": "/payments/international",
-              "message": "a network failure during submission — This form submits by navigating, so a network failure is shown by the browser's own error page, not by the application."
-            },
-            {
-              "category": "errorHandling",
-              "status": "unsupported",
-              "route": "/admin",
-              "message": "a network failure during submission — This form submits by navigating, so a network failure is shown by the browser's own error page, not by the application."
-            },
-            {
-              "category": "errorHandling",
-              "status": "unsupported",
-              "route": "/transactions",
-              "message": "a network failure during submission — This form submits by navigating, so a network failure is shown by the browser's own error page, not by the application."
-            },
-            {
-              "category": "errorHandling",
-              "status": "unsupported",
-              "route": "/payments/transfer",
-              "message": "a network failure during submission — This form submits by navigating, so a network failure is shown by the browser's own error page, not by the application."
-            },
-            {
-              "category": "errorHandling",
-              "status": "unsupported",
-              "route": "/payments/international",
-              "message": "a network failure during submission — This form submits by navigating, so a network failure is shown by the browser's own error page, not by the application."
-            },
-            {
-              "category": "errorHandling",
-              "status": "unsupported",
-              "route": "/sign-in",
-              "message": "a network failure during submission — This form submits by navigating, so a network failure is shown by the browser's own error page, not by the application."
-            },
-            {
-              "category": "errorHandling",
-              "status": "unsupported",
-              "route": "/transactions",
-              "message": "a network failure during submission — This form submits by navigating, so a network failure is shown by the browser's own error page, not by the application."
-            },
-            {
-              "category": "errorHandling",
-              "status": "unsupported",
-              "route": "/payments/transfer",
+              "route": "/disputes",
               "message": "a network failure during submission — This form submits by navigating, so a network failure is shown by the browser's own error page, not by the application."
             },
             {
@@ -2901,7 +3122,7 @@
             {
               "category": "errorHandling",
               "status": "unsupported",
-              "route": "/disputes",
+              "route": "/payments/transfer",
               "message": "a network failure during submission — This form submits by navigating, so a network failure is shown by the browser's own error page, not by the application."
             },
             {
@@ -2913,7 +3134,49 @@
             {
               "category": "errorHandling",
               "status": "unsupported",
+              "route": "/sign-in",
+              "message": "a network failure during submission — This form submits by navigating, so a network failure is shown by the browser's own error page, not by the application."
+            },
+            {
+              "category": "errorHandling",
+              "status": "unsupported",
+              "route": "/admin",
+              "message": "a network failure during submission — This form submits by navigating, so a network failure is shown by the browser's own error page, not by the application."
+            },
+            {
+              "category": "errorHandling",
+              "status": "unsupported",
+              "route": "/transactions",
+              "message": "a network failure during submission — This form submits by navigating, so a network failure is shown by the browser's own error page, not by the application."
+            },
+            {
+              "category": "errorHandling",
+              "status": "unsupported",
               "route": "/payments/transfer",
+              "message": "a network failure during submission — This form submits by navigating, so a network failure is shown by the browser's own error page, not by the application."
+            },
+            {
+              "category": "errorHandling",
+              "status": "unsupported",
+              "route": "/payments/international",
+              "message": "a network failure during submission — This form submits by navigating, so a network failure is shown by the browser's own error page, not by the application."
+            },
+            {
+              "category": "errorHandling",
+              "status": "unsupported",
+              "route": "/payments/transfer",
+              "message": "a network failure during submission — This form submits by navigating, so a network failure is shown by the browser's own error page, not by the application."
+            },
+            {
+              "category": "errorHandling",
+              "status": "unsupported",
+              "route": "/payments/international",
+              "message": "a network failure during submission — This form submits by navigating, so a network failure is shown by the browser's own error page, not by the application."
+            },
+            {
+              "category": "errorHandling",
+              "status": "unsupported",
+              "route": "/transactions",
               "message": "a network failure during submission — This form submits by navigating, so a network failure is shown by the browser's own error page, not by the application."
             },
             {
@@ -2925,32 +3188,8 @@
             {
               "category": "boundary",
               "status": "unknown",
-              "route": "/payments/transfer",
-              "message": "a length limit — Amount (£) declares no minimum or maximum length, so its length boundaries are unknown and none were invented."
-            },
-            {
-              "category": "boundary",
-              "status": "unknown",
-              "route": "/sign-in",
-              "message": "a length limit — Customer number or username declares no minimum or maximum length, so its length boundaries are unknown and none were invented."
-            },
-            {
-              "category": "boundary",
-              "status": "unknown",
-              "route": "/transactions",
-              "message": "a length limit — Description contains declares no minimum or maximum length, so its length boundaries are unknown and none were invented."
-            },
-            {
-              "category": "boundary",
-              "status": "unknown",
-              "route": "/transactions",
-              "message": "a length limit — Description contains declares no minimum or maximum length, so its length boundaries are unknown and none were invented."
-            },
-            {
-              "category": "boundary",
-              "status": "unknown",
-              "route": "/payments/international",
-              "message": "a length limit — Amount to send (£) declares no minimum or maximum length, so its length boundaries are unknown and none were invented."
+              "route": "/disputes",
+              "message": "a length limit — Why are you disputing it? declares no minimum or maximum length, so its length boundaries are unknown and none were invented."
             },
             {
               "category": "boundary",
@@ -2967,26 +3206,20 @@
             {
               "category": "boundary",
               "status": "unknown",
-              "route": "/payees",
-              "message": "a length limit — Nickname declares no minimum or maximum length, so its length boundaries are unknown and none were invented."
+              "route": "/payments/international",
+              "message": "a length limit — Amount to send (£) declares no minimum or maximum length, so its length boundaries are unknown and none were invented."
             },
             {
               "category": "boundary",
               "status": "unknown",
-              "route": "/admin",
-              "message": "a length limit — Adjustment (£, may be negative) declares no minimum or maximum length, so its length boundaries are unknown and none were invented."
+              "route": "/sign-in",
+              "message": "a length limit — Customer number or username declares no minimum or maximum length, so its length boundaries are unknown and none were invented."
             },
             {
               "category": "boundary",
               "status": "unknown",
-              "route": "/password-reset",
-              "message": "a length limit — Username declares no minimum or maximum length, so its length boundaries are unknown and none were invented."
-            },
-            {
-              "category": "boundary",
-              "status": "unknown",
-              "route": "/payees",
-              "message": "a length limit — Sort code declares no minimum or maximum length, so its length boundaries are unknown and none were invented."
+              "route": "/transactions",
+              "message": "a length limit — Description contains declares no minimum or maximum length, so its length boundaries are unknown and none were invented."
             },
             {
               "category": "boundary",
@@ -2997,18 +3230,48 @@
             {
               "category": "boundary",
               "status": "unknown",
-              "route": "/disputes",
-              "message": "a length limit — Why are you disputing it? declares no minimum or maximum length, so its length boundaries are unknown and none were invented."
+              "route": "/password-reset",
+              "message": "a length limit — Username declares no minimum or maximum length, so its length boundaries are unknown and none were invented."
+            },
+            {
+              "category": "boundary",
+              "status": "unknown",
+              "route": "/admin",
+              "message": "a length limit — Adjustment (£, may be negative) declares no minimum or maximum length, so its length boundaries are unknown and none were invented."
+            },
+            {
+              "category": "boundary",
+              "status": "unknown",
+              "route": "/payments/transfer",
+              "message": "a length limit — Amount (£) declares no minimum or maximum length, so its length boundaries are unknown and none were invented."
+            },
+            {
+              "category": "boundary",
+              "status": "unknown",
+              "route": "/payees",
+              "message": "a length limit — Nickname declares no minimum or maximum length, so its length boundaries are unknown and none were invented."
+            },
+            {
+              "category": "boundary",
+              "status": "unknown",
+              "route": "/payees",
+              "message": "a length limit — Sort code declares no minimum or maximum length, so its length boundaries are unknown and none were invented."
+            },
+            {
+              "category": "boundary",
+              "status": "unknown",
+              "route": "/transactions",
+              "message": "a length limit — Description contains declares no minimum or maximum length, so its length boundaries are unknown and none were invented."
             }
           ]
         }
       },
       "detection": {
         "planted": 34,
-        "detected": 10,
-        "contested": 3,
-        "surfacedAsGap": 4,
-        "weakOnly": 21,
+        "detected": 11,
+        "contested": 4,
+        "surfacedAsGap": 3,
+        "weakOnly": 19,
         "verdicts": [
           {
             "id": "NB_D01",
@@ -3066,8 +3329,8 @@
             "evidence": {
               "kind": "security finding",
               "strength": "same screen, different subject",
-              "route": "/accounts/acc-1001",
-              "message": "A payment card number appears in the response — CWE-311"
+              "route": "/accounts/acc-2002",
+              "message": "customer brandt can read a resource owned by customer okafor — parameter \"id\" — CWE-639"
             }
           },
           {
@@ -3079,15 +3342,15 @@
               "/api/payments/international"
             ],
             "statement": "An international transfer applies the FX rate inverted, so the customer receives the reciprocal of the correct amount.",
-            "detected": false,
+            "detected": true,
             "surfacedAsGap": false,
             "gap": null,
-            "weakOnly": true,
+            "weakOnly": false,
             "evidence": {
               "kind": "test failure",
-              "strength": "same screen, different subject",
+              "strength": "route and wording",
               "route": "/payments/international",
-              "message": "Expected the submission to be refused with a reason, but nothing told the user what was wrong: the form is still shown; no field is marked invalid; no error message is shown; no confirmation is shown."
+              "message": "Expected the submission to be refused with a reason, but nothing told the user what was wrong: the form is still shown; no field is marked invalid; no error message is shown; no confirmation is shown. The submission: it "
             }
           },
           {
@@ -3107,7 +3370,7 @@
               "kind": "test failure",
               "strength": "same screen, different subject",
               "route": "/payments/international",
-              "message": "Expected the submission to be refused with a reason, but nothing told the user what was wrong: the form is still shown; no field is marked invalid; no error message is shown; no confirmation is shown."
+              "message": "Expected the submission to be refused with a reason, but nothing told the user what was wrong: the form is still shown; no field is marked invalid; no error message is shown; no confirmation is shown. The submission: it "
             }
           },
           {
@@ -3211,6 +3474,7 @@
             },
             "contestedWith": [
               "NB_D11",
+              "NB_D31",
               "NB_D33"
             ]
           },
@@ -3235,6 +3499,7 @@
             },
             "contestedWith": [
               "NB_D10",
+              "NB_D31",
               "NB_D33"
             ]
           },
@@ -3249,7 +3514,7 @@
             "statement": "The transfer form can be submitted with the payee unselected, because the requirement is enforced only in the browser.",
             "detected": false,
             "surfacedAsGap": true,
-            "gap": "authorization, access control and object references — Who may submit this form, and with whose records, is a property of the account, not the page; it is tested at application level by the security engine against its scope.",
+            "gap": "a reflection probe — Reference the payee will see is too short to hold the marker.",
             "weakOnly": true,
             "evidence": {
               "kind": "test failure",
@@ -3334,7 +3599,7 @@
             "evidence": {
               "kind": "security finding",
               "strength": "route and wording",
-              "route": "/accounts/acc-1002",
+              "route": "/accounts/acc-2002",
               "message": "customer brandt can read a resource owned by customer okafor — parameter \"id\" — CWE-639"
             }
           },
@@ -3354,8 +3619,8 @@
             "evidence": {
               "kind": "defect",
               "strength": "same screen, different weakness",
-              "route": "/accounts/acc-1002/statement",
-              "message": "Page /accounts/acc-1002/statement: A statement balances: the closing figure is the opening figure plus every entry it does not hold: closingbalance == openingbalance + sumofentries → 18000 == 192"
+              "route": "/api/statements/stm-1001-11/download",
+              "message": "Page /api/statements/stm-1001-11/download: breaks the accessibility rules document-title, html-has-lang"
             }
           },
           {
@@ -3596,8 +3861,8 @@
             "evidence": {
               "kind": "security finding",
               "strength": "same screen, different weakness",
-              "route": "/accounts/acc-1001",
-              "message": "A payment card number appears in the response — CWE-311"
+              "route": "/accounts/acc-2002",
+              "message": "customer brandt can read a resource owned by customer okafor — parameter \"id\" — CWE-639"
             }
           },
           {
@@ -3629,15 +3894,20 @@
             ],
             "statement": "Stepping back in the three-step transfer wizard empties the amount captured in step two.",
             "detected": false,
-            "surfacedAsGap": true,
-            "gap": "what this wizard keeps between its steps — This form's page is one step of a wizard whose steps are separate addresses, and the step tests model a wizard held in a single form with its fields grouped. So nothing here fills a step, goes back, and checks that the answers survived — the check for that exists and cannot be pointed at a flow spread across pages.",
-            "weakOnly": true,
+            "surfacedAsGap": false,
+            "gap": null,
+            "weakOnly": false,
             "evidence": {
               "kind": "test failure",
-              "strength": "same screen, different subject",
+              "strength": "route and wording",
               "route": "/payments/transfer",
               "message": "Expected the submission to be refused, but it was accepted: the form is gone; no field is marked invalid; no error message is shown; no confirmation is shown (now at http://127.0.0.1:4900/payments/transfer?step=3&amount="
-            }
+            },
+            "contestedWith": [
+              "NB_D10",
+              "NB_D11",
+              "NB_D33"
+            ]
           },
           {
             "id": "NB_D32",
@@ -3679,7 +3949,8 @@
             },
             "contestedWith": [
               "NB_D10",
-              "NB_D11"
+              "NB_D11",
+              "NB_D31"
             ]
           },
           {
