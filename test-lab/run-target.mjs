@@ -106,7 +106,28 @@ function matches(defect, evidence) {
     // To the end of the string, not to the next full stop: a submitted value contains them
     // — `amount="-250.00"` — and stopping at the first would leave `00", currency="eur"`
     // behind with the keyword still in it. The clause is always last.
-    .replace(/the submission:.*$/s, ' ');
+    .replace(/the submission:.*$/s, ' ')
+    // And the signal clauses that say a signal was *absent*.
+    //
+    // Every refused-submission failure ends with the same four, verbatim, because one function
+    // builds them: whether the form is still there, and that no field was marked invalid, no
+    // error message was shown, no confirmation was shown. They describe what the page did
+    // *not* do, they are identical across every such failure, and they therefore carry nothing
+    // that distinguishes one defect from another — which is the only thing a keyword match is
+    // for.
+    //
+    // Four false credits on the banking target came from exactly this, and each read as a
+    // detection: NB_D02 and NB_D34 (defect 127), NB_D04 (defect 133), and NB_D33, which is
+    // "a rejected transfer still shows the success screen" credited to a whitespace-validation
+    // failure because "no confirmation is shown" contains the word `confirmation`.
+    //
+    // The *positive* forms are left alone and matched, because they are the application's own
+    // words rather than the oracle's: `messages: "Amount must be positive"` is exactly the
+    // evidence a keyword list should be read against.
+    .replace(/the form is (still shown|present but hidden|gone)/g, ' ')
+    .replace(/no field is marked invalid/g, ' ')
+    .replace(/no error message is shown/g, ' ')
+    .replace(/no confirmation is shown/g, ' ');
   // A defect names every route its evidence can legitimately appear on: the screen a user
   // meets it through as well as the endpoint behind it. Recording only the endpoint hid a
   // true detection — "Schedule: refuses End before Start" is about /schedule, and the

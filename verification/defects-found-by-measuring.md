@@ -5646,7 +5646,45 @@ contains them — `amount="-250.00"` — and stopping at the first would leave `
 behind with the keyword still in it. Verified on the real message: `currency`, `rate`, `fx` and
 `amount` all stop matching, while the product's own diagnosis survives intact.
 
+### The same cause again, one run later, and this is the generalisation
+
+Run 16, with the submission clause stripped, printed **12** and the new credit was **NB_D33**:
+*"a transfer that the server rejected still shows the success screen and a reference number."*
+Its evidence:
+
+> Expected the submission to be refused, but it was accepted: the form is gone; no field is
+> marked invalid; no error message is shown; **no confirmation is shown**.
+
+A whitespace-validation failure again, and the word that matched is `confirmation` — from a clause
+saying there was **no** confirmation. The defect is about a confirmation wrongly shown.
+
+That is four false credits from one cause, each of which read as a detection: NB_D02 and NB_D34
+(defect 127), NB_D04 above, and now NB_D33. The cause is not four coincidences. One function
+builds the tail of every refused-submission failure, and its four clauses are identical in every
+one of them:
+
+```
+the form is gone | still shown | present but hidden
+no field is marked invalid
+no error message is shown
+no confirmation is shown
+```
+
+They describe what the page did **not** do. Being identical across every such failure, they carry
+nothing that distinguishes one defect from another, which is the only thing a keyword match is
+for. They are now stripped with the URLs and the submission clause.
+
+**The positive forms are deliberately kept.** `messages: "Amount must be positive"` and
+`fields marked invalid: amount` are the *application's* own words rather than the oracle's, and
+they are exactly what a keyword list should be read against. Verified both ways on the real
+strings: `confirmation`, `invalid` and `currency` stop matching the generic failure, while
+`positive` and `amount` still match the one quoting the application.
+
+The principle behind all three strips, now that there are three: **match only on what could
+distinguish this finding from another one.** An address, the test's own inputs and the oracle's
+fixed vocabulary all fail that test.
+
 **Still held by nothing but a check by hand**, and that is the same gap defect 127 named: the
-scoring logic lives in a script with no exports, so there is nothing to point a test at. Three
-measurement faults have now been found in it by reading its output (127, and the two halves of
-this one). Making the verdict assembly importable is overdue.
+scoring logic lives in a script with no exports, so there is nothing to point a test at. Four
+measurement faults have now been found in it by reading its output. Making the verdict assembly
+importable is overdue, and it should come before any further work on detection.
