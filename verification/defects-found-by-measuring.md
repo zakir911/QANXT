@@ -6250,3 +6250,51 @@ one lost value looks like a silent screen. Every one of those was found by measu
 real application, never by reading the code — and `verify-product` was passing and the mutations
 were all being caught throughout. The wizard walker itself has been right since the first build;
 what took four attempts was the oracle pointed at it.
+
+### Run 23: NB_D31 is detected and the measurement cannot credit it
+
+The back-step test failed, with the best evidence any finding in this measurement carries:
+
+> `/payments/transfer?step=2&payeeId=pay-8` was reached by completing the earlier steps and its
+> own field for **Amount (£) (QANXT-8303df6b) is empty**. The screen carries the control, so a
+> value missing from it was dropped between the steps — and nothing on the page says so.
+
+And `carries-answers` passed beside it, which is the paired control defect 92 demands: driving
+forward the wizard does carry the amount, so the failure is about going back and nothing else.
+Exact screen, exact field, a marker proving this test typed the value, and a plain statement of
+what it means for a user.
+
+**The scorer refused to count it.** Four defects claimed that one finding, so the shared-evidence
+guard voided all four:
+
+| Defect | Why it claimed the finding | Legitimate |
+| --- | --- | --- |
+| NB_D31 | `step` — "between the steps" | **yes, this is its defect** |
+| NB_D12 | `empty` — "is empty"; `payee` — out of the address `?payeeId=pay-8` | no |
+| NB_D10 | `amount` — "Amount (£)" | no |
+| NB_D11 | `amount` — "Amount (£)" | no |
+
+Three defects latch on because the finding names the field they are all nominally about. Each of
+their lists is individually defensible as written — they are about the amount — but none of
+`amount` or `empty` is distinctive of a negative value, of decimal truncation, or of a required
+field unenforced on the server.
+
+**One correction made, and one deliberately not.**
+
+Made: the keyword strip now removes a route's query string along with its path. It stopped at the
+`?`, so `?step=2&payeeId=pay-8` stayed in the text and NB_D12 claimed a state-loss finding on the
+word "payee" out of an address. An address is not evidence wording. This is neutral about which
+defect wins — it can only remove a keyword's chance of matching, never add one — and it is the
+same class as defect 133.
+
+Not made: NB_D10, NB_D11 and NB_D12's keyword lists are left exactly as they were. Removing
+`amount` and `empty` from them would produce a 12 and each edit could be argued for, but editing
+ground truth after seeing the result, in the direction that improves the score, would make every
+figure in this measurement worthless. The ground truth's whole value is that it was written
+before the application existed.
+
+So the honest figure is **11 of 34 by the scorer and 12 verified by hand**, with NB_D31 recorded
+as detected-but-unscoreable. That is a gap in the measurement, not a verdict on the product, and
+it is the same class as freight's thirteen unscoreable defects. The rule this file already states
+earns again, in the other direction this time: *check each credit against the finding behind it* —
+and also check each refusal.

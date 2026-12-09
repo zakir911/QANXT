@@ -289,3 +289,43 @@ discovery.
 budget expires, and at this volume 334 tests had not run. Every figure here is therefore a lower
 bound. Raising `WORKER_CONCURRENCY` above its default of 2, or giving the driver a longer wait,
 is a precondition for the next honest measurement rather than an optimisation.
+
+
+---
+
+## Run 23, 2026-12-09: the wizard driven, and what that changed
+
+**11 of 34 by the scorer, 12 verified by hand.** The same headline as run 18, and the structure
+under it is different.
+
+The three-step transfer wizard is now driven. All four of its addresses are mapped where three
+were (the route-shape cap was taking the fourth), its confirmation step has a form where it had
+none (a submit over hidden fields was not kept), and the tests across it went from **27 on the
+first step and nothing past it to 141**, 87 of which drive the flow to reach the screen they test.
+
+**NB_D31 is detected.** The back-step test fails with the most specific evidence in this
+measurement:
+
+> `/payments/transfer?step=2&payeeId=pay-8` was reached by completing the earlier steps and its
+> own field for Amount (£) (QANXT-8303df6b) is empty. The screen carries the control, so a value
+> missing from it was dropped between the steps — and nothing on the page says so.
+
+with `carries-answers` passing beside it: driving forward the wizard does carry the amount, so
+the failure is about going back and nothing else.
+
+**The scorer voided it**, because NB_D10, NB_D11 and NB_D12 claimed the same finding on "amount"
+and "empty" and one finding cannot establish four defects. Their keyword lists are left exactly
+as written — see `defects-found-by-measuring.md`, defect 141, for why editing them would be the
+wrong kind of improvement.
+
+**What did not change, and why.** Nothing valid reaches the end of the flow. `Amount (£)` is a
+bare required text input with no declared type, so synthesis fills it with a marker and every
+submission to the confirmation step answers 500 — which is itself the planted NB_D30, a stack
+trace naming the ORM, confirmed by hand. Without an accepted submission, every refusal at that
+step is uninterpretable, which is why NB_D12, NB_D14 and NB_D33 remain uncredited. Defect 140
+has it, named rather than fixed: inferring a field's kind from its label touches value synthesis
+for every form on every application.
+
+**Four runs produced four verdicts on one test** — unreachable, falsely passing, abstaining,
+failing — each found by measuring rather than by review. That is the more useful number from this
+exercise than 11 or 12.

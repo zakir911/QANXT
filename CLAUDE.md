@@ -350,6 +350,26 @@ to **141**: 27 + 27 on the two addresses of step one, 66 on step two, 21 on the 
 step that previously had none. **87 of them carry a prologue** that drives the flow rather than
 opening an address that renders an empty screen.
 
+**NB_D31 is now detected, and the scorer still cannot credit it.** The back-step test fails with
+the best evidence in this measurement — *"its own field for Amount (£) (QANXT-8303df6b) is empty.
+The screen carries the control, so a value missing from it was dropped between the steps"* — and
+a passing paired control beside it, so the failure is about going back and nothing else. Four
+defects then claimed that one finding and the shared-evidence guard voided all four: NB_D31
+legitimately, on "steps", and NB_D10, NB_D11 and NB_D12 on "amount" and "empty", which are not
+distinctive of a negative value, of decimal truncation, or of a required field unenforced on the
+server. Their lists are left exactly as written. Editing ground truth after seeing the result, in
+the direction that improves the score, would make every figure here worthless. So the bank reads
+**11 of 34 by the scorer and 12 verified by hand**, with NB_D31 recorded as
+detected-but-unscoreable — the same class as freight's thirteen.
+
+**The oracle took four runs and four verdicts**, which is the more useful fact about this work
+than the count. Run 20 could not reach the defect because the walk went forward only. Run 21
+passed because the asserted value, the synthesiser's "QA NXT test", is a substring of that lab's
+own page footer. Run 22 abstained because one lost value is indistinguishable from a screen that
+summarises nothing. Run 23 failed, correctly. Every one of those was found by measuring against a
+real application and none by reading the code, while `verify-product` kept passing and all 23
+mutations kept being caught. The walker itself was right from the first build. Defects 136 to 141.
+
 **Four further faults came out of running it rather than reviewing it**, and they are the
 useful part. The **route-shape cap was eating the last step of every wizard** — a wizard's steps
 are instances of one route shape, the default allowance is three, and `?step=3` was skipped with

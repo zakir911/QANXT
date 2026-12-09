@@ -102,7 +102,12 @@ function matches(defect, evidence) {
   // better, which is the worst way to earn one.
   const text = raw
     .replace(/https?:\/\/[^\s"']+/g, ' ')
-    .replace(/\/[a-z0-9._~\-/{}]+/g, ' ')
+    // The path and its query together. The path strip stopped at the '?', so
+    // `/payments/transfer?step=2&payeeId=pay-8` left `?step=2&payeeId=pay-8` in the text and
+    // NB_D12 claimed a state-loss finding on the word "payee" out of an address. An address
+    // is not evidence wording, and this is neutral about which defect wins: it removes a
+    // keyword's chance of matching, never adds one.
+    .replace(/\/[a-z0-9._~\-/{}]+(\?[^\s"']*)?/g, ' ')
     // To the end of the string, not to the next full stop: a submitted value contains them
     // — `amount="-250.00"` — and stopping at the first would leave `00", currency="eur"`
     // behind with the keyword still in it. The clause is always last.
