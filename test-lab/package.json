@@ -8,7 +8,8 @@
     "build": "vite build --config banking-app/vite.config.js",
     "start": "bash scripts/lab-ctl.sh start",
     "stop": "bash scripts/lab-ctl.sh stop",
-    "test": "node scripts/lab-selftest.mjs"
+    "test": "node --test scoring.test.mjs && node scripts/lab-selftest.mjs",
+    "test:scoring": "node --test scoring.test.mjs"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.3.4",

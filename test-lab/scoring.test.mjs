@@ -1,0 +1,281 @@
+/**
+ * The join between a planted defect and what the product reported.
+ *
+ * This code has been wrong seven times and had no tests. Each case below is named for the
+ * fault it would have caught, with the run that found it, because the value of this file is
+ * not coverage: it is that the next person changing the join has to decide, out loud, which
+ * of these it is willing to break.
+ *
+ * The rule every case serves: **counting a non-detection as a detection is the worst
+ * direction to be wrong in**, because nothing downstream questions a success.
+ *
+ *   node --test test-lab/scoring.test.mjs
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { matches, pathOf, firstPathIn, routeFromName, scoreDefects } from './scoring.mjs';
+
+const defect = (over = {}) => ({
+  id: 'D01', class: 'validation', severity: 'high', statement: 'a statement',
+  routes: ['/account/reset'], keywords: ['token', 'sequential'], ...over
+});
+
+// ---------------------------------------------------------------- route matching
+
+test('a route and a keyword together is a detection', () => {
+  const m = matches(defect(), { route: '/account/reset', message: 'the reset token is sequential' });
+  assert.equal(m.strength, 'route and wording');
+});
+
+test('a route alone is not a detection, and says which it is', () => {
+  // The first run of this driver credited an unescaped-search-term defect to a finding that
+  // said "term has no label tied to it" — true, same form, not that defect.
+  const m = matches(defect(), { route: '/account/reset', message: 'nothing in this sentence' });
+  assert.equal(m.strength, 'same screen, different subject');
+});
+
+test('wording with no route needs two keywords, not one', () => {
+  assert.equal(matches(defect(), { route: '', message: 'the token' }), null);
+  assert.equal(
+    matches(defect(), { route: '', message: 'the token is sequential' }).strength,
+    'wording only, no route');
+});
+
+test('a percent-encoded placeholder matches a ground truth written in braces', () => {
+  // Measured: the product reported object-level authorization on /api/students/%7Bid%7D and
+  // the ground truth said /api/students/{id}. A true detection went uncounted.
+  const d = defect({ routes: ['/api/students/{id}'], keywords: ['owned by'] });
+  const m = matches(d, { route: '/api/students/%7Bid%7D', message: 'a record owned by another' });
+  assert.equal(m.strength, 'route and wording');
+});
+
+test('a percent-encoded character in a literal route segment still matches', () => {
+  // The case above does not isolate the decoding, which is how it was written first: a brace
+  // placeholder compiles to [^/]+, and %7bid%7d is a single non-slash segment, so it matched
+  // with the decoding deleted. Mutation found that; reading it did not.
+  //
+  // A literal segment is where decoding is the only thing that can help.
+  const d = defect({ routes: ['/reports/quarter one'], keywords: ['totals'] });
+  assert.equal(
+    matches(d, { route: '/reports/quarter%20one', message: 'the totals disagree' }).strength,
+    'route and wording');
+});
+
+test('a colon placeholder and a brace placeholder are the same route', () => {
+  const d = defect({ routes: ['/api/appointments/:id/cancel'], keywords: ['cancel'] });
+  const m = matches(d, { route: '/api/appointments/{id}/cancel', message: 'reception may cancel' });
+  assert.equal(m.strength, 'route and wording');
+});
+
+// -------------------------------------------------- the address is not evidence wording
+
+test('a keyword matched out of the address in the message does not count', () => {
+  // A defect about sequential reset tokens was credited to a finding that the reset form
+  // accepts any username. Both are about /account/reset; only one is the defect. The word
+  // "reset" was matching the quoted URL, so the route match and the keyword match were the
+  // same fact counted twice.
+  const d = defect({ routes: ['/elsewhere'], keywords: ['reset', 'account'] });
+  assert.equal(matches(d, {
+    route: '/elsewhere',
+    message: 'POST http://host/account/reset accepted the submission'
+  }).strength, 'same screen, different subject');
+});
+
+test('a keyword inside a credentialled address does not count either', () => {
+  // The case above does not isolate the URL strip, and nor does the obvious fix of putting
+  // the keyword in the host. Deleting the URL strip leaves both green, because the path
+  // strip's character class contains `/` and `.`, so it already eats `//host/path` whole.
+  // The two clauses overlap almost completely and the URL strip's only unique contribution
+  // is the scheme and anything before the first character the path class excludes.
+  //
+  // Saying that plainly rather than contriving a test around it: the URL strip is kept
+  // because it states the intent where a reader looks for it, and this is the shape that
+  // genuinely needs it — `:` and `@` are outside the path class, so `secret@host` survives
+  // path-stripping. A finding quoting a URL with credentials in it is not exotic.
+  //
+  // Found by mutation. Two readings of the same code missed it.
+  const d = defect({ routes: ['/elsewhere'], keywords: ['billing', 'tokenstore'] });
+  assert.equal(matches(d, {
+    route: '/elsewhere',
+    message: 'POST http://admin:billing@tokenstore.example/x accepted the submission'
+  }).strength, 'same screen, different subject');
+});
+
+test('a query string in the address is stripped along with the path', () => {
+  // The path strip stopped at the '?', so ?step=2&payeeId=pay-8 stayed in the text and
+  // NB_D12 claimed a state-loss finding on the word "payee" out of an address.
+  const d = defect({ routes: ['/somewhere'], keywords: ['payee', 'step'] });
+  assert.equal(matches(d, {
+    route: '/somewhere',
+    message: 'opened /payments/transfer?step=2&payeeId=pay-8 and the field was empty'
+  }).strength, 'same screen, different subject');
+});
+
+// ------------------------------------------- the oracle's own words are not the application's
+
+test("the four absent-signal clauses carry nothing and are not matched", () => {
+  // Defect 127. Every refused-submission failure ends with these four, verbatim, because one
+  // function builds them. They describe what the page did NOT do and are identical across
+  // every such failure, so they distinguish nothing — four false credits on the bank came
+  // from exactly this, including "a rejected transfer still shows the success screen"
+  // credited on the word `confirmation` inside "no confirmation is shown".
+  const d = defect({ routes: ['/transfers'], keywords: ['confirmation', 'invalid'] });
+  assert.equal(matches(d, {
+    route: '/transfers',
+    message: 'Expected the submission to be refused: the form is still shown; no field is '
+      + 'marked invalid; no error message is shown; no confirmation is shown.'
+  }).strength, 'same screen, different subject');
+});
+
+test("the application's own positive wording IS matched", () => {
+  // The negative clauses are the oracle's; a message the application itself produced is
+  // exactly what a keyword list should be read against.
+  const d = defect({ routes: ['/transfers'], keywords: ['must be positive'] });
+  assert.equal(matches(d, {
+    route: '/transfers', message: 'messages: "Amount must be positive"'
+  }).strength, 'route and wording');
+});
+
+test('the submitted-values clause is the test input, not the product on the defect', () => {
+  // Defect 133. NB_D04 is the FX rate applied upside down; its keywords include `currency`,
+  // and it was credited to a whitespace-validation failure because that form submits a field
+  // called `currency`. A false detection created by making the product's message better.
+  const d = defect({ routes: ['/payments/international'], keywords: ['currency', 'rate'] });
+  assert.equal(matches(d, {
+    route: '/payments/international',
+    message: 'Expected a refusal. The submission: it sent GET with amount="   ", currency="EUR"'
+  }).strength, 'same screen, different subject');
+});
+
+test('the submitted-values clause is stripped to the end, not to the next full stop', () => {
+  // A submitted value contains full stops — amount="-250.00" — so stopping at the first would
+  // leave `00", currency="eur"` behind with the keyword still in it.
+  const d = defect({ routes: ['/x'], keywords: ['currency'] });
+  assert.equal(matches(d, {
+    route: '/x', message: 'Expected a refusal. The submission: it sent amount="-250.00", currency="EUR"'
+  }).strength, 'same screen, different subject');
+});
+
+// ------------------------------------------------------------------ a stated weakness
+
+test('a defect naming a CWE is only credited by evidence carrying it', () => {
+  // A register serving national insurance numbers to everyone and a search field that does
+  // not declare autocomplete are both "personal data" on /students, and the second was
+  // credited as the first.
+  const d = defect({ routes: ['/students'], keywords: ['personal data'], expectCwe: ['CWE-359'] });
+  assert.equal(matches(d, {
+    route: '/students', message: 'personal data is served here — CWE-359'
+  }).strength, 'route and wording');
+  assert.equal(matches(d, {
+    route: '/students', message: 'personal data field has no autocomplete — CWE-1021'
+  }).strength, 'same screen, different weakness');
+});
+
+test('a stated CWE with no route needs the weakness and two keywords', () => {
+  const d = defect({ routes: ['/nope'], keywords: ['personal data', 'served'], expectCwe: ['CWE-359'] });
+  assert.equal(matches(d, {
+    route: '', message: 'personal data is served — CWE-359'
+  }).strength, 'wording only, no route');
+  assert.equal(matches(d, { route: '', message: 'personal data — CWE-359' }), null);
+});
+
+// ------------------------------------------------------- one finding, one defect
+
+test('two defects resting on one finding are both voided, each naming the other', () => {
+  // Defect 105's half. On the bank, a rule failing on /accounts/{id}/interest — "Credit
+  // interest accrues on a 360-day year, not 365" — was credited to NB_D01, which is that
+  // defect, AND to NB_D02, which is interest accruing on the pending balance. The day basis
+  // says nothing about which balance was used.
+  const one = { kind: 'defect', route: '/accounts/a-1/interest',
+                message: 'credit interest accrues on a 360-day year, not 365' };
+  const verdicts = scoreDefects([
+    defect({ id: 'NB_D01', routes: ['/accounts/{id}/interest'], keywords: ['360-day', 'interest'] }),
+    defect({ id: 'NB_D02', routes: ['/accounts/{id}/interest'], keywords: ['interest'] })
+  ], [one], []);
+
+  assert.deepEqual(verdicts.map(v => v.detected), [false, false]);
+  assert.deepEqual(verdicts[0].contestedWith, ['NB_D02']);
+  assert.deepEqual(verdicts[1].contestedWith, ['NB_D01']);
+});
+
+test('two defects on two different findings both stand', () => {
+  // The paired acceptance case, per defect 92: a guard that voids everything is not a guard.
+  const verdicts = scoreDefects([
+    defect({ id: 'A', routes: ['/one'], keywords: ['first'] }),
+    defect({ id: 'B', routes: ['/two'], keywords: ['second'] })
+  ], [
+    { kind: 'defect', route: '/one', message: 'the first thing is wrong' },
+    { kind: 'defect', route: '/two', message: 'the second thing is wrong' }
+  ], []);
+  assert.deepEqual(verdicts.map(v => v.detected), [true, true]);
+});
+
+// ----------------------------------------------------------------- gaps are not detections
+
+test('a gap is reported as surfaced and never counted as detected', () => {
+  const verdicts = scoreDefects(
+    [defect({ id: 'G', routes: ['/adjust'], keywords: ['adjustment'] })],
+    [],
+    [{ kind: 'coverage gap', route: '/adjust', message: 'the adjustment screen was not reached' }]);
+  assert.equal(verdicts[0].detected, false);
+  assert.equal(verdicts[0].surfacedAsGap, true);
+  assert.match(verdicts[0].gap, /adjustment/);
+});
+
+test('a gap is not consulted once real evidence establishes the defect', () => {
+  const verdicts = scoreDefects(
+    [defect({ id: 'G', routes: ['/adjust'], keywords: ['adjustment'] })],
+    [{ kind: 'defect', route: '/adjust', message: 'the adjustment is wrong' }],
+    [{ kind: 'coverage gap', route: '/adjust', message: 'the adjustment screen was not reached' }]);
+  assert.equal(verdicts[0].detected, true);
+  assert.equal(verdicts[0].surfacedAsGap, false);
+});
+
+test('a weak-only match is flagged weak and not detected', () => {
+  const verdicts = scoreDefects(
+    [defect({ id: 'W', routes: ['/w'], keywords: ['nothing here'] })],
+    [{ kind: 'defect', route: '/w', message: 'something else entirely' }], []);
+  assert.equal(verdicts[0].detected, false);
+  assert.equal(verdicts[0].weakOnly, true);
+  assert.equal(verdicts[0].evidence.strength, 'same screen, different subject');
+});
+
+test('a strong match is preferred over a weak one for the reported evidence', () => {
+  const verdicts = scoreDefects(
+    [defect({ id: 'S', routes: ['/s'], keywords: ['the real thing'] })],
+    [
+      { kind: 'defect', route: '/s', message: 'something else' },
+      { kind: 'defect', route: '/s', message: 'the real thing is broken' }
+    ], []);
+  assert.equal(verdicts[0].detected, true);
+  assert.match(verdicts[0].evidence.message, /the real thing/);
+});
+
+test('a defect nothing matched is missed, with no evidence attached', () => {
+  const verdicts = scoreDefects([defect({ id: 'M' })], [], []);
+  assert.deepEqual(
+    { detected: verdicts[0].detected, weakOnly: verdicts[0].weakOnly, evidence: verdicts[0].evidence },
+    { detected: false, weakOnly: false, evidence: null });
+});
+
+// -------------------------------------------------------------------- the small helpers
+
+test('pathOf reads a path out of an endpoint however it was written', () => {
+  assert.equal(pathOf('POST https://host/api/pay?x=1'), '/api/pay');
+  assert.equal(pathOf('/api/pay?x=1'), '/api/pay');
+  assert.equal(pathOf('GET /api/pay'), '/api/pay');
+  assert.equal(pathOf('not-a-path'), null);
+  assert.equal(pathOf(null), null);
+});
+
+test('firstPathIn finds the first path in a sentence', () => {
+  assert.equal(firstPathIn('the screen /schedule was not reached'), '/schedule');
+  assert.equal(firstPathIn('nothing path-like'), null);
+});
+
+test('routeFromName reads the screen out of the product naming convention', () => {
+  const forms = [{ name: 'Book', route: '/schedule' }];
+  assert.equal(routeFromName('Page /patients: headings', forms), '/patients');
+  assert.equal(routeFromName('Book: refuses End before Start', forms), '/schedule');
+  assert.equal(routeFromName('Unknown: whatever', forms), null);
+});

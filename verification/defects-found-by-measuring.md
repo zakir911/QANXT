@@ -6452,3 +6452,51 @@ reading the signal as a constant `false` instead of from the form's own model.
 The guard is the point. Defects 54, 98, 106 and 124 were each found by pointing the product at an
 application shaped differently from the last, which does not scale. 143 was found by asking the
 catalogue a question.
+
+## Defect 144 — the code that scores every figure in this file had no tests
+
+Not a product defect. It is the measurement, and it is numbered here with 99, 101 and 102 for
+the reason those are: a measurement that has been wrong seven times cannot be read without
+tests, and every number in `verification/` rests on this one function.
+
+The join between a planted defect and what the product reported lived inside
+`test-lab/run-target.mjs`, a script with top-level `await` that runs on import, so none of it
+was reachable from a test. Each of its seven faults was found by eye, while reading a run's
+output and disbelieving a number:
+
+| | the fault | how it showed |
+| --- | --- | --- |
+| 104, 105 | wrong in three ways at once — two inflating the rate, one deflating it | the registry headline moved 5 → 3 → 5 → 6 → 8 → 9 → 10, and once to 0 |
+| 127 | the four absent-signal clauses every refused-submission failure ends with, verbatim | four false credits on the bank, each reading as a detection |
+| 131, 133 | the submitted-values clause, which is the test's input and not the product's words | NB_D04, the FX rate upside down, credited to a whitespace failure because the form submits a field called `currency` |
+| — | a route match and a keyword match being the same fact counted twice | a sequential-reset-token defect credited to "the reset form accepts any username" |
+| — | a percent-encoded `{id}` not matching a ground truth written `{id}` | a true object-level authorization detection uncounted |
+| — | the path strip stopping at the `?` | NB_D12 matched the word "payee" out of `?payeeId=pay-8` |
+
+`test-lab/scoring.mjs` now holds it, exported, with `test-lab/scoring.test.mjs` beside it: 25
+cases, each named for the fault it would have caught and carrying the run that found it. Ten
+mutations, all caught, including the shared-evidence guard (defect 105's half) and its paired
+acceptance case — two defects on two different findings both stand, because a guard that voids
+everything is not a guard.
+
+**Two of the ten mutations survived first time and both were weak tests of mine, not product
+faults.** This is the third time that has happened in this project and it is the most useful
+thing mutation testing does here.
+
+The first: a test meant to prove that a keyword matched out of a quoted address does not count
+put the keyword in the URL's *path*. The separate path strip removes that too, so deleting the
+URL strip left the test green. Putting the keyword in the host does not fix it either, because
+the path strip's character class contains `/` and `.`, so it eats `//host/path` whole. The two
+clauses overlap almost completely, and the URL strip's only unique reach is what sits before the
+first character the path class excludes — so the isolating case is a URL carrying credentials,
+`http://admin:billing@tokenstore.example/x`, where `:` and `@` stop the path strip and leave the
+keyword behind. That is now the test, and the comment says the two clauses overlap rather than
+pretending each is load-bearing.
+
+The second: a test meant to prove the route is percent-decoded compared `/api/students/%7Bid%7D`
+against a ground truth written `/api/students/{id}`. A brace placeholder compiles to `[^/]+`, and
+`%7bid%7d` is one non-slash segment, so it matched with the decoding deleted. The isolating case
+needs a **literal** encoded segment — `/reports/quarter%20one` against `/reports/quarter one` —
+where decoding is the only thing that can help.
+
+Both were read twice and looked right both times.

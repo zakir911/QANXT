@@ -286,8 +286,8 @@ before (BUG-0040) and was held by nothing but a comment; it is now four asserted
 each confirmed by a mutation. Defect 97 has the three-way trade and the flaky fixture that
 nearly shipped with it.
 
-Control plane: **2220 unit tests and 135 integration tests**, from 1839. Worker: **971 passed and 26
-skipped** of 997, from 861. Security engine: **537**; the last coverage
+Control plane: **2221 unit tests and 135 integration tests**, from 1839. Worker: **988 passed and 26
+skipped** of 1014, from 861. Security engine: **539**; the last coverage
 measurement, at 861, read **66.5% of lines and 85.6% of functions**, from 63.6% of lines, and
 coverage was re-measured at 878 tests and read **65.28% of lines and 83.74% of functions**, slightly below the earlier figure rather than above it. Two things the percentages do not say. The
 *decisions* already lived in pure classes that were well covered (the failure classifier at 72%, regression scoring
@@ -406,6 +406,39 @@ because they are the difference between a 10 and a lower number: two ground-trut
 and one rule written against a field the screen does not have. The product's refusal said exactly
 which field was missing and listed what was there, which is the model for what it should do when
 it cannot answer.
+
+**Two more checks were pointed at the wrong thing, and one of my own diagnoses was wrong.**
+`authz.readonly` withdrew its claim whenever the witness screen was served to the read-only
+account — but *"this screen is served to you"* and *"this control is offered to you"* are
+different facts, and only the second makes a successful write unremarkable. It now reads the
+screen as both identities. The fix as first written read `response.body` where the scanner's field
+is `responseBody`, so it would have answered "shown to nobody" on every application, silently; a
+mutation caught it and the old test could not, because it counted requests instead of asking what
+the gate concluded. And `request.upload` had **never been asked of a form that declares a file
+input** on any application: a form's multipart enctype is narrowed to urlencoded on purpose so the
+write checks send a parseable body, and that narrowing was also deciding whether the upload
+question got asked. The page got the check instead, and the check POSTs to its target — a page
+route, which is not where an upload is accepted. Defects 142 and 143.
+
+143 is the first of that class **found by asking a question rather than by meeting a differently
+shaped application**: defect 126's guard, extended from pages to the whole surface builder, asks
+whether every check in the catalogue is offered to some surface or named as one that is not. 54,
+98, 106 and 124 each cost a target to find. It also found two holes in my own fixture set, which
+is the guard working.
+
+The correction matters more than either fix. clinic-spa came back **3 of 4** and I diagnosed a
+regression and worked it to a cause. There was no regression: the run had no `--destructive` flag,
+and defect 81 already records that clinic-spa cannot reach 4 of 4 without it, because finding its
+defect means pressing a control. The endpoint CS_D04 lives on was never discovered and the run
+said so in its own output. **A figure read without checking the configuration it came from is not
+a figure**, and the correction is written in front of the fix in the defect record rather than
+amended quietly.
+
+What the better refusal did expose is real and is now named in `docs/security/limitations.md`:
+both authorization checks read a screen as the server sends it, so on a **client-rendered**
+application they read a shell and correctly report inconclusive. Discovery renders every page in a
+browser and signs in as the other accounts, but for an already-mapped page it records links only,
+by design — so the per-account *control* difference is the one piece of evidence nothing captures.
 
 `verification/defects-found-by-measuring.md` is the product's own defects, each with the
 evidence that established it.
