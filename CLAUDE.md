@@ -426,19 +426,33 @@ whether every check in the catalogue is offered to some surface or named as one 
 98, 106 and 124 each cost a target to find. It also found two holes in my own fixture set, which
 is the guard working.
 
-The correction matters more than either fix. clinic-spa came back **3 of 4** and I diagnosed a
-regression and worked it to a cause. There was no regression: the run had no `--destructive` flag,
-and defect 81 already records that clinic-spa cannot reach 4 of 4 without it, because finding its
-defect means pressing a control. The endpoint CS_D04 lives on was never discovered and the run
-said so in its own output. **A figure read without checking the configuration it came from is not
-a figure**, and the correction is written in front of the fix in the defect record rather than
-amended quietly.
+The correction matters more than either fix, and **I got it wrong twice in opposite directions**.
+clinic-spa came back 3 of 4; I called it a regression. First correction: there was no regression,
+the run had no `--destructive` flag, and defect 81 already records that clinic-spa cannot reach
+4 of 4 without it. True — and it went on to say the endpoint was never discovered so no gate could
+have saved the detection. Re-running *with* the flag disproved that: 7 endpoints instead of 6, the
+"nothing reached" line gone, the cancel route mapped, and `authz.readonly` still not executing. The
+gate was independently costing the detection all along. Both halves were true and I asserted each
+in turn as the whole story. **The lesson is not "check the configuration" — it is that a correction
+written before the measurement that would settle it is just another guess.** Both are left standing
+in the defect record, the over-correction in front of its own correction, because deleting it would
+hide the second mistake while advertising the first.
 
-What the better refusal did expose is real and is now named in `docs/security/limitations.md`:
-both authorization checks read a screen as the server sends it, so on a **client-rendered**
-application they read a shell and correctly report inconclusive. Discovery renders every page in a
-browser and signs in as the other accounts, but for an already-mapped page it records links only,
-by design — so the per-account *control* difference is the one piece of evidence nothing captures.
+The right refusal then named the next fault. On a **client-rendered** application neither copy of
+the screen can name the endpoint — the response is a shell and the control is drawn afterwards — and
+abstaining there is wrong: that is *no screen carrying this control was identified*, which the
+check's own no-witness branch already exists for and already reports at `likely` rather than
+`confirmed`. The gate is now three-way: the screen offers the control to the read-only account
+(inconclusive, defect 121's case); it offers it to the writer and not to them (the finding,
+confirmed); or nothing can be read off it (the finding on the configured role, likely). Checked
+against the bank's three false findings before changing it — their screens do name their endpoints
+and are served to the auditor, so they still stand down. One of my own tests, written an hour
+earlier, asserted the abstention and had to be replaced rather than relaxed.
+
+What remains is named in `docs/security/limitations.md`: discovery renders every page in a browser
+and signs in as the other accounts, but for an already-mapped page it records links only, by
+design — so the per-account *control* difference is still the one piece of evidence nothing
+captures, and that is what would make this `confirmed` instead of `likely` on an SPA.
 
 `verification/defects-found-by-measuring.md` is the product's own defects, each with the
 evidence that established it.

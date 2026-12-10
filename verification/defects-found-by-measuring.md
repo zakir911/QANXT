@@ -6321,30 +6321,34 @@ and also check each refusal.
 
 ## Defect 142 — the read-only write gate read the page, not the control
 
-**Read the correction first: the regression that started this did not exist.** `clinic-spa` was
-re-run after the wizard work and came back **3 of 4** where it had been 4 of 4, and CS_D04 —
-*Cancel is hidden from a receptionist in the UI and permitted by the endpoint* — was the one lost.
-I diagnosed that as a regression and worked it to a cause.
+**Read the corrections first, and read both: I got this wrong twice, in opposite directions.**
+`clinic-spa` was re-run after the wizard work and came back **3 of 4** where it had been 4 of 4,
+and CS_D04 — *Cancel is hidden from a receptionist in the UI and permitted by the endpoint* — was
+the one lost. I diagnosed that as a regression and worked it to a cause.
 
-It was not a regression. The run was `run-target.mjs clinic-spa` with no `--destructive` flag, so
-state-changing interaction was never authorised, and defect 81 already recorded that **clinic-spa
-cannot reach 4 of 4 without it**, because finding CS_D04 means pressing a control. Discovery
-therefore never observed `POST /api/appointments/:id/cancel` — the run said so in its own words,
-*"ground truth names 1 route(s) nothing reached: /api/appointments/:id/cancel"* — and the endpoint
-CS_D04 lives on was not on the attack surface at all. No gate could have saved it. The 3 of 4 was
-the wrong configuration, and the comparison that made it look like a regression was against a run
-in a different one.
+**Half of that was the configuration.** The run was `run-target.mjs clinic-spa` with no
+`--destructive` flag, so state-changing interaction was never authorised, and defect 81 already
+recorded that **clinic-spa cannot reach 4 of 4 without it**, because finding CS_D04 means pressing
+a control. Discovery therefore never observed `POST /api/appointments/:id/cancel` — the run said
+so in its own words, *"ground truth names 1 route(s) nothing reached:
+/api/appointments/:id/cancel"*. Comparing that against a run in a different configuration is not a
+comparison, and that is my error rather than the product's: a figure read without checking the
+configuration it came from. The line in `CLAUDE.md` saying all three small targets are at 4 of 4
+*"from one run in one configuration with interaction authorised"* says exactly this, and I read
+past it.
 
-That is my error, not the product's, and it is the same error this file warns about twice over: a
-figure read without checking the configuration it came from, and a cause accepted before the
-evidence behind it was examined. The line in `CLAUDE.md` that says all three small targets are at
-4 of 4 *"from one run in one configuration with interaction authorised"* says exactly this, and I
-read past it.
+**The other half was real, and my first correction got it wrong in the other direction.** That
+correction said the endpoint was not on the attack surface, so no gate could have saved the
+detection. Re-running *with* `--destructive` disproved it: discovery finds **7 endpoints instead
+of 6**, the "nothing reached" line is gone — so the cancel route *is* mapped — and
+`authz.readonly` still did not execute. The gate was independently costing the detection, in the
+configuration the ground truth was written for.
 
-**What follows is still a real defect**, found while chasing a regression that was not there. The
-gate it describes was genuinely mis-reading its own evidence, the mutations below prove nothing
-held it, and the fix stands on its own. But it was not what cost clinic-spa a defect, and nothing
-here should be read as having recovered one.
+Two things were true at once and I asserted each in turn as though it were the whole story. The
+first claim was wrong about the configuration; the second was wrong about the gate. **The lesson
+is not "check the configuration" — it is that a correction written before the measurement that
+would settle it is just another guess.** The over-correction is left standing here in front of its
+own correction, because deleting it would hide the second mistake while advertising the first.
 
 The fault: defect 121's witness gate, added to kill three **false** `authz.readonly` findings on
 the banking target, withdrew the claim whenever the witness screen was served to the read-only
@@ -6380,10 +6384,8 @@ asking what the gate concluded, which is why none of the three was caught. It no
 conclusion, and the case it was missing — control shown to the writer, withheld from the read-only
 account, so the finding stands — is written out as its own test with clinic's own markup.
 
-**What the fix did not do.** On the same (wrongly configured) clinic-spa run, `authz.readonly` is
-still inconclusive — but about `POST /api/appointments`, the booking endpoint, not the cancel
-endpoint, which was never discovered. Its reason is now correct and much more useful than the one
-it replaced:
+**What the fix did not do on its own.** `authz.readonly` is still inconclusive after it, in both
+configurations, with a reason that is now correct and much more useful than the one it replaced:
 
 > `/schedule`, which is where this control lives, is served to reception (200), and **neither copy
 > of it names this endpoint** — clinician okafor's copy does not either. So whether the control is
@@ -6394,12 +6396,33 @@ That is true. `clinic-spa` is client-rendered: a raw HTTP fetch of `/schedule` r
 shell, and the Cancel control exists only after the page's JavaScript has run. The gate asks the
 right question of a surface that cannot answer it for a single-page application.
 
-The product went from a wrong reason to a right one. Whether clinic-spa reads 4 of 4 is settled by
-re-running it with interaction authorised, which is the configuration its ground truth was written
-for, and that run is recorded in `multi-target-results.md` rather than inferred here.
+The product went from a wrong reason to a right one, and the right one named the next fault: **on a
+client-rendered application the gate cannot answer its own question from a raw fetch at all.**
 
-What the new reason exposes is a second, real limitation, independent of the configuration mistake:
-on a client-rendered application the gate cannot answer its own question from a raw fetch.
+And abstaining there is wrong. "Neither copy names the endpoint" is not "the application offers
+this write to the account" — it is *no screen carrying this control was identified*, which is
+exactly the case the check's own no-witness branch already exists for, and which its wording
+already states: the claim rests on the configured role rather than on anything the application
+says, at `cweConfidence: 'likely'` rather than `'confirmed'`. The gate was reaching that case and
+returning an abstention instead of falling into it.
+
+So the gate is now three-way rather than two-way:
+
+| what the two copies of the screen show | verdict |
+| --- | --- |
+| it names the endpoint and is offered to the read-only account | inconclusive — the application is offering this write, which is defect 121's case and the banking target's three false findings |
+| it names the endpoint for the account that may write and not for the read-only one | the finding, `confirmed` — UR_D02's rule |
+| neither copy names it, so nothing can be read off the screen | the finding on the configured role, `likely`, saying so in its own words |
+
+Checked against the case the gate exists for before changing it: the banking target's three false
+findings are on screens that **do** name their endpoints and **are** served to the auditor —
+verified by hand in defect 121, `GET /disputes as the auditor -> 200, carrying the dispute form` —
+so they still stand down on the first row. The third row is a shape they are not in.
+
+One of my own tests had to be replaced to do this, and that is worth stating plainly rather than
+quietly: the test written an hour earlier asserted the abstention. It encoded a belief the next
+measurement contradicted. It was replaced rather than relaxed, with the reason written into the
+test, and three further mutations — one per row of that table — are each caught.
 
 `authz.vertical` hits the same wall from the other side: it requires the screen to be **refused**
 to the lesser role, which is how UR_D02 was detected on `registry-records`. On clinic-spa the screen

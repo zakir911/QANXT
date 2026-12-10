@@ -478,28 +478,43 @@ export async function checkReadOnlyWrite(scanner, { baseUrl, path, writer, reado
       const shownToWriter = asWriter.allowed && !refusal(asWriter, witnessUrl).refused && offersControl(asWriter);
       const shownToReadonly = offersControl(offered);
 
-      if (!(shownToWriter && !shownToReadonly)) {
+      if (shownToReadonly) {
+        // The screen names this endpoint and is served to the account: the application is
+        // openly offering it this write. This is the case the gate was built for. Three
+        // findings on the banking target were exactly this — `GET /disputes` as the auditor
+        // answers 200 *carrying the dispute form*, and `POST /disputes` as the auditor
+        // answers 201 — so the write succeeding is the application working as it is built.
         return {
           skipped: false, findings: [], inconclusive: true,
           reason: `${witnessUrl}, which is where this control lives, is served to `
-            + `${readonly.label} (${offered.status})`
-            + (shownToReadonly
-              ? ` and offers this control to them. The application is offering this write to `
-                + `the account, so the write succeeding is the application working as it is `
-                + `built and not a privilege violation. ${readonly.label} is configured as `
-                + 'read-only, so if that screen should not be offered to it, the finding is '
-                + 'the screen rather than the endpoint.'
-              : `, and neither copy of it names this endpoint — ${writer.label}'s copy does `
-                + `not either. So whether the control is withheld from ${readonly.label} `
-                + 'cannot be read off the screen, and a write succeeding says nothing about '
-                + 'permission on its own.')
+            + `${readonly.label} (${offered.status}) and offers this control to them. The `
+            + 'application is offering this write to the account, so the write succeeding is '
+            + `the application working as it is built and not a privilege violation. `
+            + `${readonly.label} is configured as read-only, so if that screen should not be `
+            + 'offered to it, the finding is the screen rather than the endpoint.'
         };
       }
 
-      declaredRestricted = {
-        witnessUrl, status: offered.status,
-        shownTo: writer.label, withheldFrom: readonly.label
-      };
+      if (shownToWriter) {
+        declaredRestricted = {
+          witnessUrl, status: offered.status,
+          shownTo: writer.label, withheldFrom: readonly.label
+        };
+      }
+      // Otherwise neither copy names the endpoint, and `declaredRestricted` stays null so
+      // this falls through to the branch below for an endpoint whose screen is unknown.
+      //
+      // Abstaining here instead was wrong, and it cost clinic-spa its planted defect. That
+      // target is client-rendered: `/schedule` answers a 244-byte shell to a plain GET and
+      // the Cancel control is drawn by JavaScript afterwards, so neither copy can name the
+      // endpoint however the account differs. But "neither copy names it" is not "the
+      // application offers this to the account" — it is **no screen carrying this control
+      // was identified**, which is precisely what the null branch already exists for and
+      // already says in its own wording, at `likely` rather than `confirmed`.
+      //
+      // The distinction is what keeps both results: the banking target's screens do name
+      // their endpoints and are served to the auditor, so they still stand down above; a
+      // screen nothing can be read off reports on the configured role and says so.
     } else {
       declaredRestricted = { witnessUrl, status: offered.status };
     }

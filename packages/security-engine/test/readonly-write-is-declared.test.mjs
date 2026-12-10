@@ -92,21 +92,36 @@ test('a control shown to the writer and withheld from the read-only account is t
   assert.equal(result.findings[0].cweConfidence, 'confirmed');
 });
 
-test('a screen neither copy of which names the endpoint reaches no verdict', async () => {
-  // Nothing can be read off the screen either way, so the write succeeding says nothing
-  // about permission on its own. Abstaining here is what keeps the three false findings on
-  // the banking target from coming back.
+test('a screen neither copy of which names the endpoint reports on the configured role', async () => {
+  // This case asserted an abstention when it was first written, and that was wrong. It cost
+  // clinic-spa its planted defect and the measurement said so: that target is client-rendered,
+  // /schedule answers a 244-byte shell to a plain GET, and the Cancel control is drawn by
+  // JavaScript afterwards — so neither copy can name the endpoint however the account differs.
+  //
+  // "Neither copy names it" is not "the application offers this to the account". It is *no
+  // screen carrying this control was identified*, which is the case the no-witness branch
+  // already existed for, and which already says in its own wording that the claim rests on the
+  // configured role rather than on anything the application says. So it reports, at `likely`
+  // rather than `confirmed`.
+  //
+  // The assertion was replaced rather than relaxed, and this comment is why: it encoded a
+  // belief the next measurement contradicted.
+  const SHELL = '<!doctype html><div id="root"></div><script src="/app.js"></script>';
   const scanner = stub(
-    answered(200, '<h1>Schedule</h1>'),
-    answered(200, '<h1>Schedule</h1>'));
+    answered(200, SHELL),    // the screen as the read-only account: a shell
+    answered(200, SHELL),    // the same shell as the account that may write
+    answered(200, FILED),    // the write, as the read-only account
+    answered(200, FILED),    // the control write, as the writer
+    answered(404, ''));
 
   const result = await checkReadOnlyWrite(scanner, {
     ...args, path: '/api/appointments/cancel', witnessUrl: '/schedule'
   });
 
-  assert.equal(result.findings.length, 0);
-  assert.equal(result.inconclusive, true);
-  assert.match(result.reason, /neither copy of it names this endpoint/);
+  assert.equal(result.findings.length, 1, result.reason ?? 'expected a finding on the role');
+  assert.equal(result.findings[0].cweConfidence, 'likely',
+    'not confirmed: no screen said so, only the configuration');
+  assert.match(result.findings[0].description, /No screen carrying this control was identified/);
 });
 
 test('the screen being refused to it, and the endpoint accepting, is the finding', async () => {
