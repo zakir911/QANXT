@@ -76,6 +76,27 @@ section "Reports"
 node verification/golden-tests/report.mjs --run "$GOLDEN_RUN_ID"
 report_status=$?
 
+section "Traceability"
+# Both matrices, against this run.
+#
+# They were not regenerated here before, and only `verify-security` and
+# `verify-continuous-quality` wrote them — so a full product run left two committed documents
+# describing an older one. That is how `SECW-N001` went on being published as a tracked gap in
+# three reports after the check was implemented and renumbered to `SECW-018`: the documents were
+# generated artifacts that nothing regenerated. A report is only as current as the last run that
+# produced it, and the run that produces the results is the one that should write it.
+#
+# Not allowed to fail the verification: a requirement naming a dead check is a documentation
+# fault, and stopping a 45-minute product run over one would mean nobody runs it. The statuses
+# are printed, the exit code is kept, and it is reported at the end.
+node verification/golden-tests/traceability.mjs --run "$GOLDEN_RUN_ID"
+cq_traceability_status=$?
+node verification/golden-tests/traceability.mjs \
+  --run "$GOLDEN_RUN_ID" \
+  --requirements security-requirements.json \
+  --out reports/SECURITY-TRACEABILITY.md
+sec_traceability_status=$?
+
 section "Certification"
 node verification/golden-tests/certify.mjs --run "$GOLDEN_RUN_ID"
 certify_status=$?
@@ -94,6 +115,13 @@ if [[ $golden_status -ne 0 || $report_status -ne 0 ]]; then
   printf '  Report:        verification/reports/GOLDEN-TEST-REPORT.md\n'
   printf '  Certification: verification/reports/QA-NXT-CERTIFICATION.md\n'
   exit 1
+fi
+
+if [[ $cq_traceability_status -ne 0 || $sec_traceability_status -ne 0 ]]; then
+  printf '\033[33mTraceability: a requirement is not verified by this run.\033[0m\n'
+  printf '  Requirements and the checks that verify them disagree. The verification itself\n'
+  printf '  passed; see verification/reports/TRACEABILITY.md and SECURITY-TRACEABILITY.md\n'
+  printf '  for which requirement, and whether the fix is the matrix or a check.\n'
 fi
 
 printf '\033[32mVerification complete.\033[0m\n'

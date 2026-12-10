@@ -6583,3 +6583,82 @@ needs a **literal** encoded segment — `/reports/quarter%20one` against `/repor
 where decoding is the only thing that can help.
 
 Both were read twice and looked right both times.
+
+## Defect 145 — a deleted check went on vouching for itself, and the guard built to catch it had no tests
+
+Found by reading `verify-product`'s abstention list against the published reports instead of
+reading its totals. The run says 770 passed, 0 failed, 4 not verified of 774. Three published
+reports — `SECURITY-VERIFICATION-REPORT.md`, `TRACEABILITY.md` and `SECURITY-TRACEABILITY.md` —
+name a fourth, `SECW-N001`, *"a worker-run scan against an authorized production environment"*,
+as NOT_VERIFIED. It is in neither the 774 nor the 4.
+
+**It is not a coverage gap.** The question is answered: `SECW-018`, *"a properly authorized
+production scan runs, and signing in to production is its own authorization"*, passes, and the
+check was implemented and renumbered into the ordinary sequence when defect 116 was fixed. What
+survived was the old id, in documents nothing regenerated — and a gap listed as tracked that
+nothing tracks is worse than an untracked one, because a reader counts it.
+
+Two distinct faults behind that, and the second is the one worth having found.
+
+**The reports are generated artifacts that a full product run did not regenerate.** Only
+`verify-security` and `verify-continuous-quality` wrote the traceability matrices, so a
+45-minute `verify-product` run left two committed documents describing an older one.
+`verify-product` now writes both, against its own run id, and reports a disagreement without
+failing the verification over a documentation fault. Regenerating drops the dead id from both.
+
+**And `traceability.mjs` — the guard whose entire purpose is to stop a matrix disagreeing with
+reality — could not see it.** Its `declared` set was seeded from *every line* of
+`golden-results.jsonl`, every run ever recorded:
+
+```js
+// An id that has ever run exists, whether or not it is written as a literal anywhere.
+for (const record of lines) declared.add(record.testId);
+```
+
+The intent is right: hundreds of ids are built at run time and appear as no literal in any
+suite, so the suites alone cannot establish existence. But reading *all history* makes a deleted
+check indistinguishable from a generated one. `SECW-N001` ran once, as an abstention, and its own
+history then vouched for it for ever. The `BROKEN REFERENCE` status this file exists to raise
+could never fire for the one shape it most needed to.
+
+It now reads the ids that ran in **this** run, and keeps a third category rather than folding it
+in: an id a results file remembers that no suite declares and this run did not produce is a
+**RETIRED REFERENCE**, counted as unverified and reported with its own sentence — *"ran once and
+no longer exists in any suite: point this requirement at the check that replaced it, or say here
+that nothing does."* Told apart from a missing id on purpose, because "this was a check once" and
+"somebody mistyped an id" need different fixes.
+
+Verified live by an identity in the regenerated report: **774 test ids are known to exist, 319
+written as literals and 455 built at run time and proven by having executed** — 774 is exactly
+the run's own total. Before the fix, retired ids inflated it with no way to notice.
+
+**The file had no tests at all**, and could not have had any: the results path was hard-coded, so
+the only inputs it would ever read were the repository's own. A guard whose verdicts cannot be
+exercised against known inputs is a guard nobody has checked, which is precisely how this
+survived — the same argument as defect 144 one layer up. `--results` is now a flag, for that
+stated reason, and `traceability.test.mjs` holds eight cases: the retired case, retired told apart
+from never-existed, a generated id from this run still counting, and the four ways the matrix can
+be wrong, including the paired acceptance case. Four mutations, all caught:
+
+| | mutation | caught |
+| --- | --- | --- |
+| M45 | `declared` seeded from every run ever — the original hole | 2 tests |
+| M46 | retired folded into missing, so the two read alike | 2 tests |
+| M47 | a retired reference no longer counts as unverified | 2 tests |
+| M48 | this run's generated ids dropped as a source | 3 tests |
+
+**Nine passing checks were claimed by no requirement at all**, which the same output had been
+printing and nobody had read: `SECG-025`, `SECG-026`, `SECN-001`, `SECN-002`, `SECN-003`,
+`SECW-017`, `SECW-018`, `SECW-N002`, `SECW-N003` — every one added in the last few days, so the
+requirements file was never updated as they landed. The matrix read 87 of 87 verified while nine
+of the most recently earned properties floated unattached, `SECN-001` among them: *a scan against
+an authorized production environment reads and writes nothing at all*, a safety property with no
+requirement behind it. Three requirements now claim them (SEC-R88 production authorization rung
+by rung, SEC-R89 work the platform cannot finish being reconciled, SEC-R90 the audited detection
+rate), and the matrix reads **90 of 90**.
+
+One of those three was wrong when I wrote it and the guard caught it within a minute: SEC-R90
+named `SECN-002` in its `verifiedBy` while its own statement described that check as the one
+thing this suite cannot exercise. A requirement citing an abstention as its evidence is claiming
+a property nothing established, and the matrix read FAILED until I corrected it. That case is now
+a test too.

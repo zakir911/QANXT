@@ -1,6 +1,6 @@
 {
-  "title": "Security testing — requirements and the tests that verify them",
-  "note": "Each requirement names the golden tests that verify it, and traceability.mjs checks this file against what actually ran: a requirement with no test, a test id that does not exist, and a named test that did not pass are all failures.\n\nTwo requirements are deliberately not on this list because nothing here verifies them, and adding a row that points at no evidence would be worse than the gap. Detection against an application QA NXT has not seen is not measurable in a lab whose flaws were written alongside the checks (SECN-003). Browser-driven DOM XSS is not implemented (SECN-002). Both are recorded as NOT VERIFIED in the golden results rather than omitted.\n\nSEC-R43 to SEC-R49 are about QA NXT itself rather than the applications it tests. A security testing tool that is not itself secure is a liability, and its own tenancy, credential handling and target policy are verified by the same kind of test as everything else here.\n\nReclaiming a scan no worker reported is verified by unit tests rather than golden ones (SecurityScanReaperTests, AbandonedSecurityScanTests), and is deliberately not listed as a requirement here: every row in this file names a golden test, and a row pointing at something traceability.mjs cannot check would make the matrix look complete while proving less. The behaviour needs a grace period to elapse, and a golden suite that waited out a timer is one nobody runs. SECW-N002 records that gap in the golden results.\n\nThe controls on a scheduled security scan are verified by unit tests rather than golden ones, for two reasons that are worth stating. A firing needs at least a minute of real time, and a suite that waits out a cron is one nobody runs. And the escalation the service check guards — project:write without security:scan — has no path through the default role matrix, because no stock role holds the first without the second; the check is defence in depth against a customised role, and SecurityScheduleTests exercises it directly. SECW-N003 records both gaps in the golden results.\n\nOne more thing verified by unit test rather than a golden one, and worth naming because it went unseen for so long: an act performed outside an HTTP request used to leave no audit record at all. The logger resolved the organization from the signed-in user, a background sweep has no user, and the entry was logged as a warning and discarded — scheduled runs and abandoned scans alike. It now falls back to the tenant the work is being done for, and AuditLoggerTests pins all four cases including the one where nothing can answer. A golden test cannot reach it without waiting out a cron; the firing was driven by hand against a running stack and both entries reached the database.\n\nThe check-name agreement has four sides, and only three were held. The attack surface, the selector and the scan record share one C# constant, and SECPL-027 holds that against the engine's roster. The worker's runner map is the fourth: its keys are string literals and they are what a scan dispatches on. A name that drifts there is reported honestly — as a check that did not execute — which makes it worse rather than better, because coverage drops by one for ever and nothing fails. Three vitest tests in the worker now hold its runner list against the C# that defines the names, in both directions and on size; a one-character typo fails two of them.",
+  "title": "Security testing \u2014 requirements and the tests that verify them",
+  "note": "Each requirement names the golden tests that verify it, and traceability.mjs checks this file against what actually ran: a requirement with no test, a test id that does not exist, and a named test that did not pass are all failures.\n\nTwo requirements are deliberately not on this list because nothing here verifies them, and adding a row that points at no evidence would be worse than the gap. Detection against an application QA NXT has not seen is not measurable in a lab whose flaws were written alongside the checks (SECN-003). Browser-driven DOM XSS is not implemented (SECN-002). Both are recorded as NOT VERIFIED in the golden results rather than omitted.\n\nSEC-R43 to SEC-R49 are about QA NXT itself rather than the applications it tests. A security testing tool that is not itself secure is a liability, and its own tenancy, credential handling and target policy are verified by the same kind of test as everything else here.\n\nReclaiming a scan no worker reported is verified by unit tests rather than golden ones (SecurityScanReaperTests, AbandonedSecurityScanTests), and is deliberately not listed as a requirement here: every row in this file names a golden test, and a row pointing at something traceability.mjs cannot check would make the matrix look complete while proving less. The behaviour needs a grace period to elapse, and a golden suite that waited out a timer is one nobody runs. SECW-N002 records that gap in the golden results.\n\nThe controls on a scheduled security scan are verified by unit tests rather than golden ones, for two reasons that are worth stating. A firing needs at least a minute of real time, and a suite that waits out a cron is one nobody runs. And the escalation the service check guards \u2014 project:write without security:scan \u2014 has no path through the default role matrix, because no stock role holds the first without the second; the check is defence in depth against a customised role, and SecurityScheduleTests exercises it directly. SECW-N003 records both gaps in the golden results.\n\nOne more thing verified by unit test rather than a golden one, and worth naming because it went unseen for so long: an act performed outside an HTTP request used to leave no audit record at all. The logger resolved the organization from the signed-in user, a background sweep has no user, and the entry was logged as a warning and discarded \u2014 scheduled runs and abandoned scans alike. It now falls back to the tenant the work is being done for, and AuditLoggerTests pins all four cases including the one where nothing can answer. A golden test cannot reach it without waiting out a cron; the firing was driven by hand against a running stack and both entries reached the database.\n\nThe check-name agreement has four sides, and only three were held. The attack surface, the selector and the scan record share one C# constant, and SECPL-027 holds that against the engine's roster. The worker's runner map is the fourth: its keys are string literals and they are what a scan dispatches on. A name that drifts there is reported honestly \u2014 as a check that did not execute \u2014 which makes it worse rather than better, because coverage drops by one for ever and nothing fails. Three vitest tests in the worker now hold its runner list against the C# that defines the names, in both directions and on size; a one-character typo fails two of them.",
   "suites": [
     "security-scan",
     "security-gate",
@@ -602,7 +602,7 @@
     },
     {
       "id": "SEC-R71",
-      "statement": "A new Critical finding and a security regression each notify whoever is configured to care, at Problem severity, carrying no evidence, payload or response value — and a Critical resting on a single unreproduced indicator does not, matching what the gate weighs.",
+      "statement": "A new Critical finding and a security regression each notify whoever is configured to care, at Problem severity, carrying no evidence, payload or response value \u2014 and a Critical resting on a single unreproduced indicator does not, matching what the gate weighs.",
       "verifiedBy": [
         "SECPL-028",
         "SECPL-029"
@@ -633,7 +633,7 @@
     },
     {
       "id": "SEC-R75",
-      "statement": "A scan cannot be started against an application with no enabled scope carrying a written authorization, nor against one discovery has not walked — a scan with no targets would issue no requests and still be stored as a scan, which reads as a clean result.",
+      "statement": "A scan cannot be started against an application with no enabled scope carrying a written authorization, nor against one discovery has not walked \u2014 a scan with no targets would issue no requests and still be stored as a scan, which reads as a clean result.",
       "verifiedBy": [
         "SECW-001",
         "SECW-002"
@@ -680,7 +680,7 @@
     },
     {
       "id": "SEC-R81",
-      "statement": "A scan's targets come from what discovery walked, and the surface they are built from carries that as its first caveat — so a coverage fraction is never read as a fraction of the application.",
+      "statement": "A scan's targets come from what discovery walked, and the surface they are built from carries that as its first caveat \u2014 so a coverage fraction is never read as a fraction of the application.",
       "verifiedBy": [
         "SECW-011"
       ]
@@ -702,7 +702,7 @@
     },
     {
       "id": "SEC-R84",
-      "statement": "A check that needs a browser counts as executed coverage when one was available, and is reported as an untested area when one was not — never as a page that was examined and found safe.",
+      "statement": "A check that needs a browser counts as executed coverage when one was available, and is reported as an untested area when one was not \u2014 never as a page that was examined and found safe.",
       "verifiedBy": [
         "SECW-015",
         "SECW-008"
@@ -717,18 +717,44 @@
     },
     {
       "id": "SEC-R86",
-      "statement": "A security scan can be scheduled against one named application, and a schedule with no application to scan is refused — one that fires for ever and starts nothing reads in a list exactly like one that is working.",
+      "statement": "A security scan can be scheduled against one named application, and a schedule with no application to scan is refused \u2014 one that fires for ever and starts nothing reads in a list exactly like one that is working.",
       "verifiedBy": [
         "SECW-016"
       ]
     },
     {
       "id": "SEC-R87",
-      "statement": "The attack surface and the change-impact selection are reachable by the people who need them — the surface on the console's security page with its caveats above the list, and the selection as a CLI command a pipeline can pipe a diff into. A capability nothing surfaces is one nobody can act on, however well it is tested.",
+      "statement": "The attack surface and the change-impact selection are reachable by the people who need them \u2014 the surface on the console's security page with its caveats above the list, and the selection as a CLI command a pipeline can pipe a diff into. A capability nothing surfaces is one nobody can act on, however well it is tested.",
       "verifiedBy": [
         "SECPL-022",
         "SECPL-023",
         "SECPL-024"
+      ]
+    },
+    {
+      "id": "SEC-R88",
+      "statement": "Security testing against an environment declared production reads and writes nothing, and each rung of that is authorized separately: the scope guard permits a read only once production is authorized on the environment and the account carries the permission, it refuses every state-changing request however well authorized the caller is, and signing in to production is its own authorization because a sign-in is itself a POST. A scan that refused everything would be an outage and a scan that wrote would be dangerous, so both halves are measured rather than reasoned about.",
+      "verifiedBy": [
+        "SECG-025",
+        "SECG-026",
+        "SECN-001",
+        "SECW-018"
+      ]
+    },
+    {
+      "id": "SEC-R89",
+      "statement": "Work the platform started and cannot finish is reconciled rather than left to read as clean. A scan no worker ever reports is ended as abandoned with its reason naming the platform rather than the application, and its gate still reads NOT SCANNED \u2014 an authorized scan that never ran must never read as a clean one. A schedule fires a scan by itself and the audit trail says which schedule did, and a schedule cannot be used as a route to destructive testing: it refuses, disables itself, and records why.",
+      "verifiedBy": [
+        "SECW-N002",
+        "SECW-N003",
+        "SECW-017"
+      ]
+    },
+    {
+      "id": "SEC-R90",
+      "statement": "The detection rate is measured against an application whose defects were chosen and written down before a line of it existed, and the measurement is audited rather than quoted \u2014 the headline is recomputed from the per-defect verdicts, every claimed detection has to carry a route and a message, and the verdict list has to cover exactly the defects the ground truth declares. A rate measured against a lab whose flaws were written beside the checks that find them describes the lab, not the product. Browser-driven DOM XSS is the one detection this suite cannot exercise, because it drives the engine directly and the engine holds no browser: SECN-002 abstains and says so, and it is deliberately NOT named below \u2014 a requirement that cites an abstention as its evidence is claiming a property nothing established.",
+      "verifiedBy": [
+        "SECN-003"
       ]
     }
   ]

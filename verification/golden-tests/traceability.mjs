@@ -22,7 +22,6 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
 import { VERIFICATION, ROOT } from './harness.mjs';
 
-const RESULTS = resolve(VERIFICATION, 'reports/golden-results.jsonl');
 const SUITES = resolve(ROOT, 'verification/golden-tests/suites');
 
 const argv = process.argv.slice(2);
@@ -31,6 +30,12 @@ const flag = (name, fallback) => {
   const index = argv.indexOf(`--${name}`);
   return index >= 0 ? argv[index + 1] : fallback;
 };
+
+// The results file, overridable for one reason: this file had no tests at all, and it could
+// not have any while the only results it would read were the repository's own. A guard whose
+// verdicts cannot be exercised against known inputs is a guard nobody has checked — which is
+// how the hole below went unnoticed. See traceability.test.mjs.
+const RESULTS = resolve(VERIFICATION, flag('results', 'reports/golden-results.jsonl'));
 
 // Which matrix to check. The default is the continuous-quality one, and the security
 // capability brings its own — same checks, different requirements and a different set of
@@ -70,6 +75,8 @@ for (const file of readdirSync(SUITES).filter(name => name.endsWith('.mjs'))) {
   }
 }
 const literal = new Set(declared);
+/** Ids a results file remembers that no suite declares and this run did not produce. */
+const retired = new Set();
 
 /** The suites this matrix's requirements are about. The rest belong to another matrix. */
 const CQ_SUITES = new Set(suites ?? [
@@ -85,10 +92,30 @@ if (existsSync(RESULTS)) {
   const lines = readFileSync(RESULTS, 'utf8').split('\n').filter(Boolean).map(line => JSON.parse(line));
   runId = runIndex >= 0 ? argv[runIndex + 1] : lines.at(-1)?.runId ?? null;
   for (const record of lines.filter(entry => entry.runId === runId)) results.set(record.testId, record);
-  // An id that has ever run exists, whether or not it is written as a literal anywhere.
-  for (const record of lines) {
+  // An id that ran in *this* run exists, whether or not it is written as a literal anywhere:
+  // some ids are built at runtime and cannot be found by reading the suites.
+  //
+  // This used to read every line of the results file — every run ever recorded — and that is
+  // how a deleted check went on counting as a live one. `SECW-N001`, "a worker-run scan
+  // against an authorized production environment", abstained for weeks, was then implemented
+  // and renumbered to `SECW-018`, and the id stayed in two matrices. It was in no suite and in
+  // no current run, so the BROKEN REFERENCE this file exists to raise never fired: its own
+  // history vouched for it. Three published reports went on listing it as a tracked gap that
+  // nothing tracked, which is worse than an untracked gap, because a reader counts it.
+  for (const record of results.values()) {
     declared.add(record.testId);
     if (!declaredIn.has(record.testId) && record.suite) declaredIn.set(record.testId, record.suite);
+  }
+
+  // Ids that ran in some earlier run and are in neither the suites nor this one. Kept apart
+  // from a plain missing id on purpose: "this was a check once and is not now" and "somebody
+  // mistyped an id" need different fixes, and collapsing them would mean the retired case
+  // either reads as a typo or, as before, as fine.
+  for (const record of lines) {
+    if (!declared.has(record.testId)) {
+      retired.add(record.testId);
+      if (!declaredIn.has(record.testId) && record.suite) declaredIn.set(record.testId, record.suite);
+    }
   }
 }
 const generated = [...declared].filter(id => !literal.has(id)).length;
@@ -100,7 +127,8 @@ for (const requirement of requirements) {
   const tests = requirement.verifiedBy ?? [];
   for (const id of tests) claimed.add(id);
 
-  const missing = tests.filter(id => !declared.has(id));
+  const gone = tests.filter(id => retired.has(id));
+  const missing = tests.filter(id => !declared.has(id) && !retired.has(id));
   const ran = tests.filter(id => results.has(id));
   const failed = ran.filter(id => results.get(id).result !== 'PASS');
   const notRun = tests.filter(id => !results.has(id) && declared.has(id));
@@ -108,12 +136,13 @@ for (const requirement of requirements) {
   const status =
     tests.length === 0 ? 'NO TEST'
     : missing.length > 0 ? 'BROKEN REFERENCE'
+    : gone.length > 0 ? 'RETIRED REFERENCE'
     : failed.length > 0 ? 'FAILED'
     : notRun.length === tests.length ? 'NOT RUN'
     : notRun.length > 0 ? 'PARTIALLY RUN'
     : 'VERIFIED';
 
-  rows.push({ ...requirement, tests, missing, failed, notRun, status });
+  rows.push({ ...requirement, tests, missing, retired: gone, failed, notRun, status });
 }
 
 const orphans = [...declared].filter(id => !claimed.has(id)).sort();
@@ -125,7 +154,8 @@ const orphansOutside = orphans.filter(id => !CQ_SUITES.has(declaredIn.get(id) ??
 // or names something that did not pass. "Not run" is reported separately: it means this
 // invocation did not cover it, which is a different statement from "it does not hold".
 const unverified = rows.filter(row =>
-  row.status === 'NO TEST' || row.status === 'BROKEN REFERENCE' || row.status === 'FAILED');
+  row.status === 'NO TEST' || row.status === 'BROKEN REFERENCE'
+  || row.status === 'RETIRED REFERENCE' || row.status === 'FAILED');
 const notRun = rows.filter(row => row.status === 'NOT RUN' || row.status === 'PARTIALLY RUN');
 
 // ---------------------------------------------------------------------------
@@ -135,6 +165,7 @@ const badge = status => ({
   FAILED: '**FAILED**',
   'NO TEST': '**NO TEST**',
   'BROKEN REFERENCE': '**BROKEN REFERENCE**',
+  'RETIRED REFERENCE': '**RETIRED REFERENCE**',
   'NOT RUN': 'not run',
   'PARTIALLY RUN': 'partially run'
 }[status] ?? status);
@@ -155,7 +186,7 @@ const document = [
   ...rows.map(row => {
     const tests = row.tests.map(id => {
       const record = results.get(id);
-      if (!declared.has(id)) return `~~${id}~~`;
+      if (!declared.has(id)) return `~~${id}~~`;  // struck through: retired or never existed
       if (!record) return id;
       return record.result === 'PASS' ? id : `**${id} ${record.result}**`;
     }).join(', ') || '—';
@@ -169,6 +200,10 @@ if (unverified.length > 0) {
   for (const row of unverified) {
     document.push(`- **${row.id}** — ${row.status}.`
       + (row.missing.length > 0 ? ` No such test: ${row.missing.join(', ')}.` : '')
+      + (row.retired.length > 0
+         ? ` Ran once and no longer exists in any suite: ${row.retired.join(', ')}. Point this `
+           + 'requirement at the check that replaced it, or say here that nothing does.'
+         : '')
       + (row.failed.length > 0 ? ` Failed: ${row.failed.join(', ')}.` : '')
       + (row.tests.length === 0 ? ' No test claims to verify this.' : ''));
   }
