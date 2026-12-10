@@ -175,6 +175,9 @@ public sealed record DiscoveryCompletionPayload
     /// something. One per route shape, so a register of a thousand rows reports its approve
     /// link once.</summary>
     [JsonPropertyName("stateChangingLinks")] public List<StateChangingLinkPayload> StateChangingLinks { get; init; } = new();
+    /// <summary>Per page, which named controls each account was shown. Only pages more than one
+    /// account was asked about: a single reading cannot support a comparison.</summary>
+    [JsonPropertyName("controlsOfferedTo")] public List<ControlsOfferedPayload> ControlsOfferedTo { get; init; } = new();
     [JsonPropertyName("errorMessage")] public string? ErrorMessage { get; init; }
     [JsonPropertyName("progressLog")] public string ProgressLog { get; init; } = string.Empty;
 }
@@ -272,6 +275,23 @@ public sealed record DiscoveredApiEndpointPayload
     [JsonPropertyName("responseContentType")] public string? ResponseContentType { get; init; }
     [JsonPropertyName("requiresAuthentication")] public bool RequiresAuthentication { get; init; }
     [JsonPropertyName("triggeredByNormalizedUrl")] public string? TriggeredByNormalizedUrl { get; init; }
+    /// <summary>The control whose press this address was first seen after, where one was
+    /// pressed. An observation; see <see cref="QaNxt.Domain.Applications.ApiEndpoint
+    /// .TriggeredByControlName"/> for what it does and does not claim.</summary>
+    [JsonPropertyName("triggeredByControl")] public TriggeringControlPayload? TriggeredByControl { get; init; }
+}
+
+public sealed record TriggeringControlPayload
+{
+    [JsonPropertyName("accessibleName")] public string AccessibleName { get; init; } = string.Empty;
+    [JsonPropertyName("onNormalizedUrl")] public string OnNormalizedUrl { get; init; } = string.Empty;
+}
+
+/// <summary>Which named controls each account was shown on one page.</summary>
+public sealed record ControlsOfferedPayload
+{
+    [JsonPropertyName("normalizedUrl")] public string NormalizedUrl { get; init; } = string.Empty;
+    [JsonPropertyName("byAccount")] public Dictionary<string, List<string>> ByAccount { get; init; } = new();
 }
 
 public sealed record ConsoleErrorPayload(

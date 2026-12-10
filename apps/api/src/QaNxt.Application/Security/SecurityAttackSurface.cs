@@ -44,7 +44,11 @@ public sealed record SecuritySurfaceItem(
     /// nothing was observed or declared, which the check then says in its reason.</summary>
     string? RequestContentType = null,
     string? RequestSampleJson = null,
-    string? RequestTokenField = null);
+    string? RequestTokenField = null,
+    /// <summary>What the application's own interface says about this write, where two accounts
+    /// were read on the screen whose control calls it. Null means nothing was read — never
+    /// "not restricted".</summary>
+    SecurityAttackSurfaceBuilder.RestrictedControlEvidence? DeclaredRestrictedControl = null);
 
 /// <summary>What discovery found that is worth security testing, and what that does not cover.</summary>
 public sealed record SecurityAttackSurface(
@@ -142,7 +146,32 @@ public static class SecurityAttackSurfaceBuilder
         /// any application. The page carrying the form was offered the check instead, and a
         /// page route is not where an upload is accepted: the check POSTs to its target, and
         /// the target was the page. Defect 143, the fifth instance of 54 / 98 / 106 / 124.</summary>
-        bool AcceptsAFile = false);
+        bool AcceptsAFile = false,
+        /// <summary>
+        /// What the application's own interface says about this write, where two accounts were
+        /// read on the screen whose control calls it.
+        ///
+        /// The whole of the rule `authz.vertical` wrote down and nothing could supply: *a
+        /// control the privileged account is shown and the lesser one is not is the application
+        /// declaring the route restricted*. Supplied only where it is a comparison — a control
+        /// shown to at least one account and withheld from at least one other, read in a real
+        /// browser for both, on the screen the control was pressed on.
+        ///
+        /// Null means no such reading, which is not the same as "not restricted": the checks
+        /// fall back to the weaker evidence they had before and say so in their own wording.
+        /// </summary>
+        RestrictedControlEvidence? DeclaredRestrictedControl = null);
+
+    /// <summary>A control one account is shown on a screen and another is not.</summary>
+    /// <param name="ControlName">As the application renders it, which is the only signature
+    /// that holds across accounts: the controls this matters for are per-record, so an id names
+    /// a row rather than an action.</param>
+    /// <param name="ScreenUrl">The screen both readings were taken on.</param>
+    /// <param name="ShownTo">Accounts offered it. Never empty.</param>
+    /// <param name="WithheldFrom">Accounts not offered it. Never empty.</param>
+    public sealed record RestrictedControlEvidence(
+        string ControlName, string ScreenUrl,
+        IReadOnlyList<string> ShownTo, IReadOnlyList<string> WithheldFrom);
 
     /// <summary>A form discovery found, as the application declares it submits.</summary>
     /// <remarks>
@@ -741,7 +770,8 @@ public static class SecurityAttackSurfaceBuilder
             SampleIdentifier: string.IsNullOrWhiteSpace(endpoint.SampleUrl) ? null : endpoint.SampleUrl,
             RequestContentType: endpoint.RequestContentType,
             RequestSampleJson: endpoint.RequestSampleJson,
-            RequestTokenField: endpoint.RequestTokenField);
+            RequestTokenField: endpoint.RequestTokenField,
+            DeclaredRestrictedControl: endpoint.DeclaredRestrictedControl);
     }
 
     /// <summary>Records on a surface item what discovery observed about it: that the

@@ -39,6 +39,27 @@ public class ApplicationPage : BaseEntity, ITenantOwned
     /// <summary>Condensed visible text used for semantic matching and AI context (masked, truncated).</summary>
     public string? VisibleTextExcerpt { get; set; }
 
+    /// <summary>
+    /// Which named controls each account was shown on this page: `{"label":["Cancel",…]}`.
+    ///
+    /// The other half of <see cref="ApiEndpoint.TriggeredByControlName"/>. An endpoint knows
+    /// which control's press revealed it; this says who that control was offered to. Together
+    /// they are the whole of the claim a screen can make about authorization — *a control the
+    /// privileged account is shown and the lesser one is not is the application declaring the
+    /// route restricted* — which `authz.vertical` wrote down long before anything supplied it.
+    ///
+    /// Read in a real browser for every account, including the primary one, so a comparison is
+    /// between two readings taken the same way. Reading one account's screen in a browser and
+    /// the other's over HTTP is what reduced the authorization checks to "neither copy names
+    /// this endpoint" on every client-rendered application.
+    ///
+    /// Hidden and disabled controls are not counted as offered: an application that draws every
+    /// action and hides the ones you may not use is declaring the restriction just as clearly.
+    /// An account absent from the object was not asked, which is different from being shown
+    /// nothing — so a comparison needs at least two accounts present before it means anything.
+    /// </summary>
+    public string? ControlsOfferedByAccountJson { get; set; }
+
     public DateTimeOffset LastSeenAt { get; set; }
 
     public ICollection<ApplicationElement> Elements { get; set; } = new List<ApplicationElement>();

@@ -181,6 +181,7 @@ public sealed class DiscoveryIngestService : IDiscoveryIngestService
             await UpsertApiEndpointsAsync(run, application.Id, completion, pageIdsByNormalizedUrl, token);
             await RecordConsoleErrorsAsync(run, completion, token);
             await RecordStateChangingLinksAsync(run, application, completion, pageIdsByNormalizedUrl, token);
+            await RecordControlsOfferedAsync(application, completion, pageIdsByNormalizedUrl, token);
 
             run.Status = ParseStatus(completion.Status);
             run.StartedAt ??= completion.StartedAt;
@@ -239,6 +240,57 @@ public sealed class DiscoveryIngestService : IDiscoveryIngestService
     /// test it, and says what would let it. Claiming the defect without having observed it
     /// would be the thing the house rules forbid; saying nothing would hide it.
     /// </summary>
+    /// <summary>
+    /// Which named controls each account was shown, stored on the page it was read from.
+    ///
+    /// Only ever set from a report that carries readings, never cleared: a later crawl with no
+    /// extra accounts configured has learned nothing that contradicts an earlier comparison,
+    /// and blanking it would throw the evidence away on every ordinary run.
+    /// </summary>
+    private async Task RecordControlsOfferedAsync(
+        Domain.Applications.Application application,
+        DiscoveryCompletionPayload completion,
+        IReadOnlyDictionary<string, Guid> pageIds,
+        CancellationToken ct)
+    {
+        if (completion.ControlsOfferedTo.Count == 0) return;
+
+        var wanted = completion.ControlsOfferedTo
+            .Where(entry => entry.ByAccount.Count > 1 && pageIds.ContainsKey(entry.NormalizedUrl))
+            .ToList();
+        if (wanted.Count == 0) return;
+
+        var ids = wanted.Select(entry => pageIds[entry.NormalizedUrl]).ToList();
+        var pages = await _db.ApplicationPages
+            .Where(page => page.ApplicationId == application.Id && ids.Contains(page.Id))
+            .ToDictionaryAsync(page => page.Id, ct);
+
+        foreach (var entry in wanted)
+        {
+            if (!pages.TryGetValue(pageIds[entry.NormalizedUrl], out var page)) continue;
+
+            // Masked, because a control's name is whatever the application renders and a row
+            // action can carry a person's name in it. Bounded per account as well as in total,
+            // so one page of two hundred buttons cannot crowd out the other account's reading
+            // and leave a comparison that looks decisive because half of it was dropped.
+            var byAccount = entry.ByAccount
+                .Take(8)
+                .ToDictionary(
+                    pair => Truncate(_masker.MaskText(pair.Key), 120)!,
+                    pair => pair.Value
+                        .Where(name => !string.IsNullOrWhiteSpace(name))
+                        .Select(name => Truncate(_masker.MaskText(name), 120)!)
+                        .Distinct(StringComparer.Ordinal)
+                        .Take(60)
+                        .ToList());
+
+            var json = JsonSerializer.Serialize(byAccount);
+            page.ControlsOfferedByAccountJson = json.Length <= 8000 ? json : null;
+        }
+
+        await _db.SaveChangesAsync(ct);
+    }
+
     private async Task RecordStateChangingLinksAsync(
         DiscoveryRun run, Domain.Applications.Application application,
         DiscoveryCompletionPayload completion,
@@ -681,6 +733,15 @@ public sealed class DiscoveryIngestService : IDiscoveryIngestService
                 && pageIds.TryGetValue(payload.TriggeredByNormalizedUrl, out var pageId))
             {
                 endpoint.TriggeredByPageId = pageId;
+            }
+
+            // Only ever set, never cleared. A later run that did not press the control — one
+            // without interaction authorised, say — has learned nothing that contradicts what
+            // an earlier run saw, and blanking it would lose the join on every ordinary crawl.
+            if (payload.TriggeredByControl is { AccessibleName.Length: > 0 } control)
+            {
+                endpoint.TriggeredByControlName = Truncate(_masker.MaskText(control.AccessibleName), 120);
+                endpoint.TriggeredByControlPage = Truncate(control.OnNormalizedUrl, 2048);
             }
         }
 

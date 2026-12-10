@@ -798,6 +798,14 @@ export const RUNNERS: Record<string, CheckRunner> = {
       // The screen the control lives on, for the same reason authz.vertical takes it: it is
       // where the application says who may use this control.
       witnessUrl: target.witnessUrl ?? null,
+      // And what discovery actually read on that screen, as two accounts.
+      //
+      // Passed because fetching the screen cannot answer the question on a client-rendered
+      // application: the response is a shell and the control is drawn afterwards, so both
+      // copies are identical and name no endpoint. Discovery had both readings, in a real
+      // browser, and they were being thrown away. Absent here means nothing was read, and the
+      // check falls back to comparing the two fetched copies as before.
+      declaredRestrictedControl: target.declaredRestrictedControl ?? null,
       body: shape.body, contentType: shape.contentType, tokenField: shape.tokenField
     });
   },

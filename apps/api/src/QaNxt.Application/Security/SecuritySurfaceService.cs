@@ -35,9 +35,22 @@ public sealed class SecuritySurfaceService : ISecuritySurfaceService
             .Where(p => p.ApplicationId == applicationId)
             .Select(p => new
             {
-                p.Id, p.Route, p.NormalizedUrl, p.Kind, p.RequiresAuthentication, p.LastSeenAt, p.Url
+                p.Id, p.Route, p.NormalizedUrl, p.Kind, p.RequiresAuthentication, p.LastSeenAt, p.Url,
+                p.ControlsOfferedByAccountJson
             })
             .ToListAsync(ct);
+
+        // What each screen offered which account, by normalized address.
+        //
+        // Read here rather than in the builder, which is pure; this is a stored reading. Only
+        // screens two or more accounts were asked about are kept: an account absent from the
+        // object was not asked, which is different from being shown nothing, and one reading
+        // cannot support a comparison at all.
+        var controlsOffered = pages
+            .Where(page => page.ControlsOfferedByAccountJson is { Length: > 0 })
+            .Select(page => (page.NormalizedUrl, Offered: ReadControlsOffered(page.ControlsOfferedByAccountJson!)))
+            .Where(entry => entry.Offered is { Count: > 1 })
+            .ToDictionary(entry => entry.NormalizedUrl, entry => entry.Offered!, StringComparer.OrdinalIgnoreCase);
 
         var pageIds = pages.Select(p => p.Id).ToList();
         var elements = await _db.ApplicationElements.AsNoTracking()
@@ -53,15 +66,29 @@ public sealed class SecuritySurfaceService : ISecuritySurfaceService
                     .Select(e => new SecurityAttackSurfaceBuilder.ElementInput(e.Kind, e.Name, e.Type, e.Label))
                     .ToList());
 
-        var endpoints = await _db.ApiEndpoints.AsNoTracking()
+        // Read as rows first and mapped afterwards, because what the application's interface
+        // says about a write is a comparison between two stored readings and a query cannot
+        // make it. The shape of the projection is otherwise unchanged.
+        var endpointRows = await _db.ApiEndpoints.AsNoTracking()
             .Where(e => e.ApplicationId == applicationId)
-            .Select(e => new SecurityAttackSurfaceBuilder.EndpointInput(
+            .Select(e => new
+            {
                 e.Id, e.Method, e.UrlTemplate, e.SampleUrl, e.RequiresAuthentication,
                 e.RequestContentType, e.RequestSampleJson, e.LastSeenAt,
-                e.TriggeredByPageId == null
+                WitnessUrl = e.TriggeredByPageId == null
                     ? null
                     : _db.ApplicationPages.Where(p => p.Id == e.TriggeredByPageId)
                         .Select(p => p.Url).FirstOrDefault(),
+                e.TriggeredByControlName,
+                e.TriggeredByControlPage
+            })
+            .ToListAsync(ct);
+
+        var endpoints = endpointRows
+            .Select(e => new SecurityAttackSurfaceBuilder.EndpointInput(
+                e.Id, e.Method, e.UrlTemplate, e.SampleUrl, e.RequiresAuthentication,
+                e.RequestContentType, e.RequestSampleJson, e.LastSeenAt,
+                e.WitnessUrl,
                 // An observed endpoint has no declared token field: nothing was read from a
                 // form here, so the anti-forgery check sends the token in a header only and
                 // says so when the endpoint refuses.
@@ -69,10 +96,9 @@ public sealed class SecuritySurfaceService : ISecuritySurfaceService
                 // Nor a declared file field. Whether an observed call takes a file is read from
                 // the content type it was observed with, which the branch above already does;
                 // this signal exists for forms, whose content type is narrowed on purpose.
-                // Written out rather than defaulted because an expression tree cannot use an
-                // optional argument.
-                false))
-            .ToListAsync(ct);
+                false,
+                DeclaredRestriction(e.TriggeredByControlName, e.TriggeredByControlPage, controlsOffered)))
+            .ToList();
 
         // Forms, for the endpoints they declare they write to. Discovery never submits one, so
         // without this an API's writes are never on the surface and every write check is
@@ -189,6 +215,70 @@ public sealed class SecuritySurfaceService : ISecuritySurfaceService
             LoginFlowHints.Read(application.LoginFlowJson, "usernameField"),
             LoginFlowHints.Read(application.LoginFlowJson, "passwordField"));
     }
+
+    /// <summary>
+    /// What the application's interface says about the write a control calls, or null.
+    ///
+    /// Joins the two halves: an endpoint knows which control's press revealed it, and a page
+    /// knows which accounts were shown that control. Returns evidence only when the two
+    /// readings actually disagree — shown to at least one account and withheld from at least
+    /// one other. Everything else is null, and null means "nothing was read", never "not
+    /// restricted": the checks fall back to the weaker evidence they had and say so.
+    /// </summary>
+    private static SecurityAttackSurfaceBuilder.RestrictedControlEvidence? DeclaredRestriction(
+        string? controlName,
+        string? screenUrl,
+        IReadOnlyDictionary<string, Dictionary<string, List<string>>> controlsOffered)
+    {
+        if (string.IsNullOrWhiteSpace(controlName) || string.IsNullOrWhiteSpace(screenUrl)) return null;
+        if (!controlsOffered.TryGetValue(screenUrl, out var byAccount)) return null;
+
+        var (shown, withheld) = WhoWasOffered(byAccount, controlName);
+        if (shown.Count == 0 || withheld.Count == 0) return null;
+
+        return new SecurityAttackSurfaceBuilder.RestrictedControlEvidence(
+            controlName, screenUrl, shown, withheld);
+    }
+
+    /// <summary>
+    /// The stored per-account control reading for one page, or null when it cannot be read.
+    ///
+    /// A malformed value is treated as absent rather than thrown on. This is evidence a crawl
+    /// wrote, and a privilege check that cannot read it should fall back to the weaker reasoning
+    /// it had before rather than fail the whole attack surface.
+    /// </summary>
+    private static Dictionary<string, List<string>>? ReadControlsOffered(string json)
+    {
+        try
+        {
+            return System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, List<string>>>(json);
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Who was shown a named control on one screen, and who was not.
+    ///
+    /// Both lists have to be non-empty before the comparison says anything about permission: a
+    /// control everybody is shown is not restricted, and one nobody is shown was simply not
+    /// found on that screen by any account — a statement about the reading, not about rights.
+    /// </summary>
+    private static (List<string> Shown, List<string> Withheld) WhoWasOffered(
+        Dictionary<string, List<string>> byAccount, string controlName)
+    {
+        var shown = new List<string>();
+        var withheld = new List<string>();
+        foreach (var pair in byAccount)
+        {
+            if (pair.Value.Contains(controlName, StringComparer.Ordinal)) shown.Add(pair.Key);
+            else withheld.Add(pair.Key);
+        }
+        return (shown, withheld);
+    }
+
 }
 
 /// <summary>A sign-in the owner declared: the address, how the credentials are carried, and

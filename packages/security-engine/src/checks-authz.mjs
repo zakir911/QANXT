@@ -422,7 +422,7 @@ function mentionsEndpoint(markup, path) {
 
 export async function checkReadOnlyWrite(scanner, { baseUrl, path, writer, readonly, body,
     contentType = 'application/json', tokenField = null, witnessUrl = null,
-    testId = 'SECA-RO' }) {
+    declaredRestrictedControl = null, testId = 'SECA-RO' }) {
   const sameActor = sameIdentity(writer, readonly);
   if (sameActor) {
     return {
@@ -438,7 +438,29 @@ export async function checkReadOnlyWrite(scanner, { baseUrl, path, writer, reado
 
   // Does the application itself declare this write out of bounds for this account?
   let declaredRestricted = null;
-  if (witnessUrl) {
+
+  // Discovery's own reading first, where it has one.
+  //
+  // Fetching the screen cannot answer this on a client-rendered application: the response is a
+  // shell and the control is drawn afterwards, so both copies come back identical and name no
+  // endpoint. That is why this check could only ever report `likely` on clinic-spa, saying so
+  // honestly in its own wording. Discovery renders every page in a real browser and now signs
+  // in as the other accounts even when the session lives in the page, so it holds the two
+  // readings this needs — taken the same way as each other, which two fetches of a shell are
+  // not.
+  //
+  // Preferred over the fetch rather than added to it: a reading of the rendered screen is
+  // strictly better evidence than a reading of the document that precedes it, and asking twice
+  // would only invite the two to disagree.
+  if (declaredRestrictedControl?.shownTo?.length && declaredRestrictedControl.withheldFrom?.length) {
+    declaredRestricted = {
+      witnessUrl: declaredRestrictedControl.screenUrl ?? witnessUrl,
+      shownTo: declaredRestrictedControl.shownTo.join(', '),
+      withheldFrom: declaredRestrictedControl.withheldFrom.join(', '),
+      control: declaredRestrictedControl.controlName,
+      fromTheRenderedScreen: true
+    };
+  } else if (witnessUrl) {
     const screen = at(baseUrl, `${witnessUrl}`);
     const offered = await scanner.request({
       url: screen, risk: SECURITY_RISK.ACTIVE, testId: `${testId}:screen-readonly`,
@@ -619,7 +641,15 @@ export async function checkReadOnlyWrite(scanner, { baseUrl, path, writer, reado
       endpoint: path, httpMethod: 'POST', observedAsRole: readonly.label,
       description: `${readonly.label} holds a read-only role and POST ${path} ${attempted.how} — `
         + `the same way it did for ${writer.label}, who ${wrote.how}.`
-        + (declaredRestricted
+        + (declaredRestricted?.fromTheRenderedScreen
+          ? ` The application declares this restricted in its own interface: on `
+            + `${declaredRestricted.witnessUrl}, as it renders for each account, the `
+            + `"${declaredRestricted.control}" control is shown to `
+            + `${declaredRestricted.shownTo} and withheld from `
+            + `${declaredRestricted.withheldFrom} — and the endpoint that control calls `
+            + 'accepted the write anyway. Both readings were taken in a browser, on the '
+            + 'same screen, so the difference is the account and nothing else.'
+          : declaredRestricted
           ? ` The application declares this restricted in its own interface: `
             + `${declaredRestricted.witnessUrl}, where this control lives, is refused to `
             + `${readonly.label} (${declaredRestricted.status}) and the endpoint behind it `

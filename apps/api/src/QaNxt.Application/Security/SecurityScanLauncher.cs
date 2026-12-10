@@ -276,7 +276,18 @@ public sealed class SecurityScanLauncher : ISecurityScanLauncher
                 // empty body is refused by every form endpoint that validates its fields.
                 requestContentType = item.RequestContentType,
                 requestSample = item.RequestSampleJson,
-                requestTokenField = item.RequestTokenField
+                requestTokenField = item.RequestTokenField,
+                // What the application's own interface says about this write, where two
+                // accounts were read on the screen whose control calls it. Omitted entirely
+                // when nothing was read, so a check cannot mistake absence for "not
+                // restricted" — it falls back to the weaker evidence and says which it used.
+                declaredRestrictedControl = item.DeclaredRestrictedControl is null ? null : new
+                {
+                    controlName = item.DeclaredRestrictedControl.ControlName,
+                    screenUrl = item.DeclaredRestrictedControl.ScreenUrl,
+                    shownTo = item.DeclaredRestrictedControl.ShownTo,
+                    withheldFrom = item.DeclaredRestrictedControl.WithheldFrom
+                }
             }),
             checksToRun = requested,
             checksConfigured = implied,

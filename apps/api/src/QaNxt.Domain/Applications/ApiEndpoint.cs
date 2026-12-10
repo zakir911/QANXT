@@ -24,5 +24,24 @@ public class ApiEndpoint : BaseEntity, ITenantOwned
     public string? ResponseContentType { get; set; }
     public bool RequiresAuthentication { get; set; }
     public Guid? TriggeredByPageId { get; set; }
+    /// <summary>
+    /// The accessible name of the control whose press this address was first seen after, where
+    /// a crawl pressed one.
+    ///
+    /// An observation rather than a certainty: it says this address appeared in the window
+    /// after that control was pressed, not that the control is the only way to reach it. An
+    /// address the application fetched on its own, or one already seen, carries nothing here.
+    ///
+    /// It exists because a control and the request behind it are the two halves of one
+    /// authorization fact and nothing joined them. A client-rendered application draws a
+    /// Cancel button with a JavaScript handler: the endpoint it calls appears nowhere in the
+    /// markup, so a check reading the screen cannot tell which address the control is for, and
+    /// a check reading the endpoint cannot tell who is shown the control.
+    /// </summary>
+    public string? TriggeredByControlName { get; set; }
+    /// <summary>The page that control was pressed on, so a comparison knows which screen's
+    /// per-account reading to consult. Normalized, as <see cref="ApplicationPage"/> records
+    /// it.</summary>
+    public string? TriggeredByControlPage { get; set; }
     public DateTimeOffset LastSeenAt { get; set; }
 }

@@ -52,6 +52,10 @@ public class ApplicationPageConfiguration : IEntityTypeConfiguration<Application
         b.Property(x => x.DomArtifactKey).HasMaxLength(512);
         b.Property(x => x.AccessibilityArtifactKey).HasMaxLength(512);
         b.Property(x => x.VisibleTextExcerpt).HasMaxLength(8000);
+        // Bounded, because it holds whatever a page calls its controls and a page can carry
+        // hundreds. Truncation at ingest keeps the comparison usable rather than complete, and
+        // the ingest says so when it drops any.
+        b.Property(x => x.ControlsOfferedByAccountJson).HasMaxLength(8000);
         // One node per normalized URL per application: re-discovery updates rather than duplicates.
         b.HasIndex(x => new { x.ApplicationId, x.NormalizedUrl }).IsUnique();
         b.HasOne(x => x.Application).WithMany(a => a.Pages)
@@ -137,6 +141,10 @@ public class ApiEndpointConfiguration : IEntityTypeConfiguration<ApiEndpoint>
         b.Property(x => x.SampleUrl).HasMaxLength(2048);
         b.Property(x => x.RequestContentType).HasMaxLength(120);
         b.Property(x => x.ResponseContentType).HasMaxLength(120);
+        // An accessible name as a page renders it, so it is bounded the way the crawler bounds
+        // it when it reads one.
+        b.Property(x => x.TriggeredByControlName).HasMaxLength(120);
+        b.Property(x => x.TriggeredByControlPage).HasMaxLength(2048);
         b.HasIndex(x => new { x.ApplicationId, x.Method, x.UrlTemplate }).IsUnique();
         b.HasOne(x => x.Application).WithMany(a => a.ApiEndpoints)
             .HasForeignKey(x => x.ApplicationId).OnDelete(DeleteBehavior.Cascade);

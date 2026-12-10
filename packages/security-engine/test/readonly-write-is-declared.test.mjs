@@ -92,6 +92,63 @@ test('a control shown to the writer and withheld from the read-only account is t
   assert.equal(result.findings[0].cweConfidence, 'confirmed');
 });
 
+test("discovery's reading of the rendered screen is confirmed, and no screen is fetched", async () => {
+  // The case the whole chain exists for, and the one a fetch cannot answer. clinic-spa's
+  // /schedule answers a 244-byte shell to a plain GET and draws Cancel afterwards, so both
+  // fetched copies are identical and name no endpoint — which is why this check could only
+  // report `likely` there, honestly, and why the evidence had to come from the browser.
+  //
+  // Discovery renders every page in a browser and now signs in as the other accounts even when
+  // the session lives in the page, so it holds both readings, taken the same way as each other.
+  // Preferred over the fetch rather than added to it: no screen request is sent at all, which
+  // is what the request count below is asserting.
+  const scanner = stub(
+    answered(200, FILED),   // the write, as the read-only account
+    answered(200, FILED),   // the control write, as the writer
+    answered(404, ''));
+
+  const result = await checkReadOnlyWrite(scanner, {
+    ...args, path: '/api/appointments/apt-1/cancel', witnessUrl: '/schedule',
+    declaredRestrictedControl: {
+      controlName: 'Cancel', screenUrl: '/schedule',
+      shownTo: ['clinician okafor'], withheldFrom: ['reception']
+    }
+  });
+
+  assert.equal(result.findings.length, 1, result.reason ?? 'expected the finding to stand');
+  assert.equal(result.findings[0].cweConfidence, 'confirmed',
+    'the application itself said who may use the control, so this is not a guess from a role');
+  assert.match(result.findings[0].description, /"Cancel" control is shown to clinician okafor/);
+  assert.match(result.findings[0].description, /withheld from reception/);
+  assert.match(result.findings[0].description, /Both readings were taken in a browser/);
+  assert.ok(!scanner.asked.some(request => String(request.url ?? request).includes('/schedule')),
+    `the screen was fetched anyway: ${JSON.stringify(scanner.asked)}`);
+});
+
+test('a reading that is not a comparison is ignored, and the fetch decides as before', async () => {
+  // The paired acceptance case, chosen by what it has to rule out rather than by what is easy:
+  // a branch that trusted any `declaredRestrictedControl` would read a control shown to
+  // everybody as restricted. One account shown and none withheld is not a comparison, so this
+  // has to fall through to the two fetched copies — which here name nothing, so it reports on
+  // the configured role at `likely` exactly as it would with no reading at all.
+  const SHELL = '<!doctype html><div id="root"></div>';
+  const scanner = stub(
+    answered(200, SHELL), answered(200, SHELL),
+    answered(200, FILED), answered(200, FILED), answered(404, ''));
+
+  const result = await checkReadOnlyWrite(scanner, {
+    ...args, path: '/api/appointments/apt-1/cancel', witnessUrl: '/schedule',
+    declaredRestrictedControl: {
+      controlName: 'Cancel', screenUrl: '/schedule',
+      shownTo: ['clinician okafor', 'reception'], withheldFrom: []
+    }
+  });
+
+  assert.equal(result.findings.length, 1, result.reason ?? 'expected the role finding');
+  assert.equal(result.findings[0].cweConfidence, 'likely');
+  assert.match(result.findings[0].description, /No screen carrying this control was identified/);
+});
+
 test('a screen neither copy of which names the endpoint reports on the configured role', async () => {
   // This case asserted an abstention when it was first written, and that was wrong. It cost
   // clinic-spa its planted defect and the measurement said so: that target is client-rendered,

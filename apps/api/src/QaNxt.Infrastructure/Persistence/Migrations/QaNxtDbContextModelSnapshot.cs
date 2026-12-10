@@ -1352,6 +1352,16 @@ namespace QaNxt.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(2048)")
                         .HasColumnName("url_template");
 
+                    b.Property<string>("TriggeredByControlName")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("triggered_by_control_name");
+
+                    b.Property<string>("TriggeredByControlPage")
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)")
+                        .HasColumnName("triggered_by_control_page");
+
                     b.HasKey("Id")
                         .HasName("pk_api_endpoints");
 
@@ -1919,6 +1929,11 @@ namespace QaNxt.Infrastructure.Persistence.Migrations
                         .HasMaxLength(8000)
                         .HasColumnType("character varying(8000)")
                         .HasColumnName("visible_text_excerpt");
+
+                    b.Property<string>("ControlsOfferedByAccountJson")
+                        .HasMaxLength(8000)
+                        .HasColumnType("character varying(8000)")
+                        .HasColumnName("controls_offered_by_account_json");
 
                     b.HasKey("Id")
                         .HasName("pk_application_pages");

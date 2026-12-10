@@ -226,6 +226,25 @@ export interface SecurityTarget {
   requestSample?: string | null;
   requestTokenField?: string | null;
   /**
+   * What the application's own interface says about this write, where two accounts were read on
+   * the screen whose control calls it.
+   *
+   * The whole of the rule `authz.vertical` wrote down and nothing could supply: *a control the
+   * privileged account is shown and the lesser one is not is the application declaring the route
+   * restricted*. Present only where it is a comparison — shown to at least one account and
+   * withheld from at least one other, both read in a real browser on the same screen.
+   *
+   * **Absent means nothing was read, never "not restricted".** A check that finds it missing
+   * falls back to the weaker evidence it had before and says in its finding which it used, so a
+   * claim is never stronger than what established it.
+   */
+  declaredRestrictedControl?: {
+    controlName: string;
+    screenUrl: string;
+    shownTo: string[];
+    withheldFrom: string[];
+  } | null;
+  /**
    * One address discovery actually saw, query included. `identifier` is a template with the
    * query stripped, so a check that must *issue* the request uses this instead: an
    * application that identifies a record in the query string would otherwise be probed at an
