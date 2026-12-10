@@ -90,6 +90,37 @@ export interface DiscoveredApiEndpoint {
   responseContentType?: string;
   requiresAuthentication: boolean;
   triggeredByNormalizedUrl?: string;
+  /**
+   * The control whose press was followed by this call appearing, where a crawl pressed one.
+   *
+   * An **observation**, and a best-effort one: it says this address was first seen in the
+   * window after that control was pressed, not that the control is the only way to reach it.
+   * A call the application also makes on its own, or one already seen before the press, is not
+   * attributed here at all — an attribution that might be wrong is worse than none, because
+   * what rests on it is a privilege claim.
+   *
+   * It exists because a control and the request behind it are the two halves of one authorization
+   * fact and nothing joined them. A client-rendered application draws a Cancel button with a
+   * JavaScript handler: the endpoint it calls appears nowhere in the markup, so a check reading
+   * the screen cannot tell which address the control is for, and a check reading the endpoint
+   * cannot tell who is shown the control. With both, "this control is shown to a clinician and
+   * withheld from reception, and the endpoint behind it accepts reception's request" is an
+   * observation rather than an inference.
+   */
+  triggeredByControl?: {
+    /**
+     * What a person reading the screen would call it, which is also the only signature that
+     * holds across accounts.
+     *
+     * Not a test id: the controls this matters for are per-record — clinic-spa's schedule
+     * draws `cancel-apt-1`, `cancel-apt-2` — so an id identifies a row rather than a control,
+     * and two accounts looking at different records would never match. The accessible name is
+     * what the application calls the action, for everybody who is shown it.
+     */
+    accessibleName: string;
+    /** The page it was pressed on, so the comparison knows which screen to re-read. */
+    onNormalizedUrl: string;
+  };
 }
 
 export interface DiscoveryProgressReport {
@@ -121,6 +152,28 @@ export interface DiscoveryCompletionReport {
   pages: DiscoveredPage[];
   transitions: DiscoveredTransition[];
   apiEndpoints: DiscoveredApiEndpoint[];
+  /**
+   * Which named controls each account was shown, per page.
+   *
+   * The other half of `DiscoveredApiEndpoint.triggeredByControl`. An endpoint knows which
+   * control's press revealed it; this says who that control was offered to. Together they are
+   * the whole of an authorization claim a screen can make: *a control the privileged account is
+   * shown and the lesser one is not is the application declaring the route restricted* — which
+   * `authz.vertical` wrote down long before anything could supply it.
+   *
+   * Read in a real browser for every account, including the primary one, so the comparison is
+   * between two readings taken the same way. That is the point: reading one account's screen in
+   * a browser and the other's over HTTP is what reduced these checks to "neither copy names this
+   * endpoint" on every client-rendered application.
+   *
+   * An account missing from a page's entry was not asked, which is different from being shown
+   * nothing. Only the pages the extra-account pass re-read carry more than one account.
+   */
+  controlsOfferedTo?: {
+    normalizedUrl: string;
+    /** Account label → the names of the controls it was shown, deduplicated. */
+    byAccount: Record<string, string[]>;
+  }[];
   consoleErrors: { level: string; message: string; url?: string; occurredAt: string }[];
   pagesBlockedByPolicy: number;
   /**

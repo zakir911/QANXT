@@ -162,6 +162,13 @@ export class Crawler {
   private readonly pages = new Map<string, CrawledPage>();
   private readonly transitions: DiscoveredTransition[] = [];
   private readonly apiEndpoints = new Map<string, DiscoveredApiEndpoint>();
+  /**
+   * Which named controls each account was shown, per page: visitKey → account label → names.
+   *
+   * The primary crawl's own entry is recorded the same way, so the comparison is between two
+   * readings taken the same way rather than between a browser and a raw fetch.
+   */
+  private readonly controlsOfferedTo = new Map<string, Map<string, string[]>>();
   private readonly consoleErrors: { level: string; message: string; url?: string; occurredAt: string }[] = [];
   private readonly progressLog: string[] = [];
   private readonly visited = new Set<string>();
@@ -619,6 +626,14 @@ export class Crawler {
         .map(({ links, navHrefs, apiInstanceCandidates, rowCellsByHref, ...page }) => page),
       transitions: this.transitions,
       apiEndpoints: [...this.apiEndpoints.values()],
+      // Only pages more than one account was asked about. A page with one reading cannot
+      // support a comparison, and shipping it would invite a reader to treat "nobody else was
+      // asked" as "nobody else is shown it".
+      controlsOfferedTo: [...this.controlsOfferedTo]
+        .filter(([, byAccount]) => byAccount.size > 1)
+        .map(([normalizedUrl, byAccount]) => ({
+          normalizedUrl, byAccount: Object.fromEntries(byAccount)
+        })),
       consoleErrors: this.consoleErrors,
       pagesBlockedByPolicy: this.blockedByPolicy,
       stateChangingLinks: [...this.stateChangingLinks.values()],
@@ -859,12 +874,65 @@ export class Crawler {
    * link whose own words say it changes something is not followed (mapping must not alter the
    * application), and the host and exclusion guard is applied where the address is dequeued.
    */
+  /**
+   * What this account is shown on the page already open, by name.
+   *
+   * Hidden and disabled controls are not counted as offered. An application that draws every
+   * action and hides the ones you may not use is declaring the restriction just as clearly as
+   * one that omits them, and counting them would read it exactly backwards.
+   */
+  private async recordControlsOffered(page: Page, url: string, label: string): Promise<void> {
+    try {
+      const shown = await page.$$eval(
+        'button, [role="button"], input[type="submit"], input[type="button"], a[href]',
+        nodes => nodes
+          .filter(node => {
+            const element = node as HTMLElement;
+            if (element.hasAttribute('disabled')) return false;
+            const style = window.getComputedStyle(element);
+            if (style.display === 'none' || style.visibility === 'hidden') return false;
+            return element.getClientRects().length > 0;
+          })
+          .map(node => ((node as HTMLElement).getAttribute('aria-label')
+            ?? (node.textContent ?? '')).trim().slice(0, 120))
+          .filter(name => name.length > 0));
+      if (shown.length === 0) return;
+      const key = visitKey(url);
+      const forThisPage = this.controlsOfferedTo.get(key) ?? new Map<string, string[]>();
+      forThisPage.set(label, [...new Set(shown)]);
+      this.controlsOfferedTo.set(key, forThisPage);
+    } catch {
+      // A page that cannot be read for controls is not a reason to abandon it.
+    }
+  }
+
+  /** The account the primary crawl holds, named the way the extra accounts are. */
+  private primaryLabel(): string {
+    return this.options.auth.username
+      ? `the primary account (${this.options.auth.username})`
+      : 'the primary account';
+  }
+
   private async navigationOfferedTo(page: Page, url: string, label: string): Promise<QueueEntry[]> {
     try {
       await page.goto(url, { waitUntil: 'domcontentloaded', timeout: this.options.navigationTimeoutMs });
     } catch {
       return [];
     }
+
+    // The named controls this account is shown here, before the links.
+    //
+    // This is the evidence `authz.readonly` and `authz.vertical` could never get. Both decide
+    // whether the application itself declares a function restricted, and both read the screen
+    // over HTTP with no browser — which works on server-rendered markup and reads a shell on
+    // anything client-rendered. clinic-spa's /schedule answers 244 bytes to a plain GET and
+    // draws its Cancel control afterwards, so no fetch of it can say who is offered that
+    // control. This page is already open, in a real browser, as this account: the answer is
+    // right here and was being thrown away.
+    //
+    // Recorded for every re-read page, not only pages that turn out to differ, because the
+    // interesting case is a screen *both* accounts can open where one of them is shown less.
+    await this.recordControlsOffered(page, url, label);
 
     let anchors: { href: string; name: string }[];
     try {
@@ -1208,6 +1276,16 @@ export class Crawler {
     const screenshotKey = await this.captureScreenshot(page, normalized);
     const domKey = await this.captureDom(page, normalized);
     const accessibilityKey = await this.captureAccessibilityTree(page, normalized);
+    // The controls this account is shown here, read the same way the extra-account pass reads
+    // them. Before `captureForms`, which probes and therefore changes the page's controls.
+    //
+    // Recorded for the primary account too, and that is the point: the comparison that decides
+    // whether the application restricts a control has to be between two readings taken the same
+    // way, in the same kind of browser, with the same notion of "shown". Comparing a browser
+    // against a raw fetch is what `authz.readonly` was reduced to doing, and on a client-rendered
+    // application it could only ever answer "neither copy names it".
+    if (authenticated) await this.recordControlsOffered(page, normalized, this.primaryLabel());
+
     // After the screenshot and DOM, because probing changes the page's controls.
     const forms = await this.captureForms(page);
 
@@ -1545,12 +1623,42 @@ export class Crawler {
           }
         }
 
+        // Which addresses this press is followed by.
+        //
+        // The two halves of one authorization fact — the control a screen offers, and the
+        // request behind it — were recorded in different places and never joined. On a
+        // client-rendered application the endpoint appears nowhere in the markup: the Cancel
+        // button on clinic-spa's schedule carries a JavaScript handler and no action, so a
+        // check reading the screen cannot say which address it is for, and a check reading the
+        // endpoint cannot say who is shown the control. Taken together they are the whole
+        // claim, which is why this is worth a set difference.
+        //
+        // A difference and not a listener, deliberately: `recordApiCall` already keys every
+        // call it sees, so what is new after the press is what the press revealed. Calls
+        // already seen are not re-attributed, because an application that fetches the same
+        // address on every render would otherwise have that address attributed to whichever
+        // control happened to be pressed first.
+        const addressesBefore = new Set(this.apiEndpoints.keys());
         this.actionsUsed++;
         await locator.click({ timeout: 5000, noWaitAfter: true });
         // Long enough for a client-side route change to land, short enough that a page
         // of inert buttons does not cost the whole crawl.
         await page.waitForTimeout(400);
         await page.waitForLoadState('networkidle', { timeout: 3000 }).catch(() => undefined);
+
+        // A control with no accessible name is not attributed: the name is the whole signature,
+        // and "the unnamed control" cannot be looked for as another account.
+        for (const [key, endpoint] of candidate.accessibleName ? this.apiEndpoints : []) {
+          if (addressesBefore.has(key) || endpoint.triggeredByControl) continue;
+          endpoint.triggeredByControl = {
+            accessibleName: candidate.accessibleName,
+            onNormalizedUrl: discovered.normalizedUrl
+          };
+          this.note(`Pressing "${candidate.accessibleName || candidate.tagName}" on `
+            + `${discovered.route || '/'} was followed by ${key}, so that control and that `
+            + 'address are recorded as two halves of one fact. Which accounts are shown the '
+            + 'control is what decides whether the application restricts it.');
+        }
 
         const after = page.url();
         if (visitKey(after) !== visitKey(startUrl)) {
