@@ -1,0 +1,28 @@
+{
+  "id": "7f6fe1d2-879a-40cd-9a94-4fa555b4cb85",
+  "sequence": 13,
+  "phase": "executing",
+  "tool": "test.execute",
+  "summary": "Started a verification run against build golden-mxh0hyq3.",
+  "reason": "The build reference travels with the run, so the release assessment for this build includes what this pass executed.",
+  "evidence": [
+    {
+      "name": "testRunId",
+      "value": "2189887c-174f-4518-8898-c7525b51df19"
+    },
+    {
+      "name": "buildRef",
+      "value": "golden-mxh0hyq3"
+    },
+    {
+      "name": "testsQueued",
+      "value": "10"
+    }
+  ],
+  "result": "started",
+  "allowed": true,
+  "risk": "Interaction",
+  "modelContributed": false,
+  "aiCostUsd": 0,
+  "occurredAt": "2026-12-10T03:43:27.868256+00:00"
+}

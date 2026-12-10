@@ -1,0 +1,38 @@
+{
+  "testId": "AQI-040",
+  "suite": "Autonomous intelligence",
+  "runId": "2026-12-10T02-51-34Z",
+  "objective": "The coverage decision carries the counts it rests on",
+  "preconditions": [
+    "a pass has analysed coverage for an application"
+  ],
+  "input": "agent run 5857fdbf-9fd7-4505-9d68-bfb0368486e1",
+  "expected": "Every count the summary quotes is present as evidence",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "capabilities, covered, partiallyCovered, notCovered, unknown",
+  "metrics": null,
+  "startedAt": "2026-12-10T03:44:59.996Z",
+  "durationMs": 1,
+  "build": {
+    "commit": "da225898",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "coverage-decision.json",
+      "path": "evidence/AQI-040/2026-12-10T02-51-34Z/coverage-decision.json",
+      "bytes": 1377,
+      "sha256": "58ff1c7c9b009969def9167ff1063e5ba12cb4b2504bb50945f582c317a4f2e4"
+    },
+    {
+      "file": "coverage-findings.json",
+      "path": "evidence/AQI-040/2026-12-10T02-51-34Z/coverage-findings.json",
+      "bytes": 12339,
+      "sha256": "cf0e8ac2203b95fa1e25f60b1ce081fde09dd24694f9f4f07db0d8acaa8ab855"
+    }
+  ]
+}

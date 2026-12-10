@@ -1,0 +1,32 @@
+{
+  "testId": "AQP-034",
+  "suite": "Autonomous policy",
+  "runId": "2026-12-10T02-51-34Z",
+  "objective": "Every tool a pass used is one the registry declares",
+  "preconditions": [
+    "passes have run against the lab"
+  ],
+  "input": "every decision recorded by the passes in this suite",
+  "expected": "No decision names a tool outside the registry",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "all declared",
+  "metrics": null,
+  "startedAt": "2026-12-10T03:37:17.428Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "da225898",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "decisions.json",
+      "path": "evidence/AQP-034/2026-12-10T02-51-34Z/decisions.json",
+      "bytes": 7474,
+      "sha256": "6a5dca6689478da428bae0e42809c6a0cbc2b153d15ae35688ef12f4b8d53a40"
+    }
+  ]
+}

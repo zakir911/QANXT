@@ -1,0 +1,32 @@
+{
+  "testId": "ASRT-005",
+  "suite": "Assertions",
+  "runId": "2026-12-10T02-51-34Z",
+  "objective": "assertHidden holds when it should and fails when it should not",
+  "preconditions": [
+    "the lab bank is running with no faults"
+  ],
+  "input": "Two journeys: one where the assertHidden is satisfied, one where it is deliberately wrong",
+  "expected": "The first run passes; the second FAILS with a message naming expected and actual",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "holds → passed; breaks → failed; message: The element was expected to be hidden but was visible.",
+  "metrics": null,
+  "startedAt": "2026-12-10T03:04:22.726Z",
+  "durationMs": 1,
+  "build": {
+    "commit": "da225898",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "ASRT-005-both-directions.json",
+      "path": "evidence/ASRT-005/2026-12-10T02-51-34Z/ASRT-005-both-directions.json",
+      "bytes": 3749,
+      "sha256": "5e0b11ab62a91dd6e973792169f06de97bfd2cac9f995c1453a5a894acf79fb8"
+    }
+  ]
+}

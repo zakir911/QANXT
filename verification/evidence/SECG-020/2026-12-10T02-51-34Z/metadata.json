@@ -1,0 +1,34 @@
+{
+  "testId": "SECG-020",
+  "suite": "Security scanning",
+  "runId": "2026-12-10T02-51-34Z",
+  "objective": "The scope guard refuses over the concurrency limit",
+  "preconditions": [
+    "the guard evaluated directly, with no application involved"
+  ],
+  "input": "over the concurrency limit",
+  "expected": "Refused with concurrencyLimitExceeded. The same, for parallelism.",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "concurrencyLimitExceeded: At the limit of 2 concurrent requests.",
+  "metrics": {
+    "rungsPassed": 7
+  },
+  "startedAt": "2026-12-10T03:25:49.238Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "da225898",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "decision.json",
+      "path": "evidence/SECG-020/2026-12-10T02-51-34Z/decision.json",
+      "bytes": 381,
+      "sha256": "d219fba0b69e339563126bd1fdfa063b904a096549d255808b85b7241a8b25d0"
+    }
+  ]
+}

@@ -1,0 +1,68 @@
+{
+  "status": "failed",
+  "confirmationStep": {
+    "id": "ba402c14-5f27-404d-9593-3ad06c061507",
+    "order": 8,
+    "action": "assertVisible",
+    "description": "payment-confirmation is visible",
+    "status": "passed",
+    "startedAt": "2026-12-10T03:11:51.628+00:00",
+    "durationMs": 48,
+    "url": "http://localhost:4300/payments",
+    "wasHealed": false,
+    "locatorUsed": {
+      "strategy": "testId",
+      "value": "payment-confirmation",
+      "exact": false,
+      "fallbacks": []
+    },
+    "locatorDescription": "testId=\"payment-confirmation\""
+  },
+  "recordStep": {
+    "id": "b68d5d01-2895-4bea-a502-ddb3c2ab2102",
+    "order": 9,
+    "action": "assertVisible",
+    "description": "payments-table is visible",
+    "status": "failed",
+    "startedAt": "2026-12-10T03:11:51.682+00:00",
+    "durationMs": 15027,
+    "url": "http://localhost:4300/payments",
+    "wasHealed": false,
+    "healingConfidence": 58,
+    "errorMessage": "testId=\"payments-table\" could not be used: No element matched testId=\"payments-table\".",
+    "locatorUsed": {
+      "strategy": "testId",
+      "value": "payments-table",
+      "exact": false,
+      "fallbacks": []
+    },
+    "locatorDescription": "testId=\"payments-table\"",
+    "locatorAlternativesJson": "[{\"rank\": 1, \"score\": 58, \"breakdown\": {\"testId\": 11, \"uniqueness\": 12}, \"stability\": 95, \"descriptor\": {\"exact\": false, \"value\": \"payments-empty\", \"strategy\": \"testId\", \"fallbacks\": [{\"exact\": false, \"value\": \"#root > div > main > section > p\", \"strategy\": \"css\", \"fallbacks\": []}, {\"exact\": false, \"value\": \"/html[1]/body[1]/div[1]/div[1]/main[1]/section[1]/p[1]\", \"strategy\": \"xpath\", \"fallbacks\": []}]}}]"
+  },
+  "failure": {
+    "id": "0a587a13-b852-47a7-825d-ac453dfa4ef1",
+    "category": "locatorChange",
+    "categoryConfidence": 63,
+    "rawMessage": "testId=\"payments-table\" could not be used: No element matched testId=\"payments-table\".",
+    "signature": "7dd8c457683b74685e212a025000cff357f5c011be4a8992c18e36fbd14bacaa",
+    "isNewFailure": true,
+    "isRegression": false,
+    "occurrenceCount": 1,
+    "firstSeenAt": "2026-12-10T03:12:09.051978+00:00",
+    "lastSeenAt": "2026-12-10T03:12:09.051979+00:00",
+    "analysis": {
+      "summary": "The element payments-table is visible targets has changed.",
+      "likelyCause": "The stored locator () no longer matches anything, but an element closely resembling the original was found: testId=\"payments-empty\". The application's markup changed rather than its behaviour.",
+      "evidence": "A healing candidate scored 58% against the original element's recorded signals.",
+      "suggestedAction": "Review the healing proposal carefully: at 58% confidence it is a suggestion, not a certainty.",
+      "category": "locatorChange",
+      "confidence": 63,
+      "isLikelyApplicationDefect": false,
+      "isHealable": true,
+      "producedByAi": false,
+      "provider": "local",
+      "model": "qanxt-rules-v1",
+      "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"0fd15ece-0ca6-4634-8d44-7ac317fa5453\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"16bc4bec-b2de-45b0-b06c-4e6f04ee017c\", \"kind\": \"DomSnapshot\", \"name\": \"step-9-failure.html\"}, {\"id\": \"3fa15be5-aa3a-4eb0-a3ff-389662e346c1\", \"kind\": \"ConsoleLog\", \"name\": \"execution.console.json\"}, {\"id\": \"7a172abb-0edb-4cb2-9087-2383b1850b8e\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"c515a11d-aa6b-45dd-94e6-08275d1b0775\", \"kind\": \"Screenshot\", \"name\": \"step-9-failure.png\"}, {\"id\": \"c5d5fbef-c0a4-4463-9891-3050d4626b10\", \"kind\": \"Video\", \"name\": \"execution.webm\"}, {\"id\": \"ed101a7c-a3be-45f1-855b-fc9a5be43161\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}, {\"id\": \"edd0c393-2d1b-4ef4-ae3b-b994f59b3b29\", \"kind\": \"AccessibilityTree\", \"name\": \"step-9-failure.a11y.json\"}], \"executionId\": \"e9a06830-06a4-4ca4-8865-251d54cf4708\"}"
+    }
+  }
+}

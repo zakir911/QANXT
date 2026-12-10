@@ -1,0 +1,32 @@
+{
+  "testId": "AQP-022",
+  "suite": "Autonomous policy",
+  "runId": "2026-12-10T02-51-34Z",
+  "objective": "A granted answer is stored with who gave it and why",
+  "preconditions": [
+    "the question has been answered"
+  ],
+  "input": "agent run 8463c1b8-e23d-4b46-a672-570a55ae5b48",
+  "expected": "The approval records the person, their reason and when",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "granted by agentpolicy-nshb0qkl45@example.test: Authorized for the golden lab, which exists to be tested.",
+  "metrics": null,
+  "startedAt": "2026-12-10T03:36:39.595Z",
+  "durationMs": 5,
+  "build": {
+    "commit": "da225898",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "granted.json",
+      "path": "evidence/AQP-022/2026-12-10T02-51-34Z/granted.json",
+      "bytes": 877,
+      "sha256": "9f84d9126bad5bf0cea7fe4b33153574895672a011a0911e4b260d008d1ac2af"
+    }
+  ]
+}

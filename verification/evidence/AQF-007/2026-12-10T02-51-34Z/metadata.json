@@ -1,0 +1,44 @@
+{
+  "testId": "AQF-007",
+  "suite": "Autonomous fault handling",
+  "runId": "2026-12-10T02-51-34Z",
+  "objective": "The plan still names what it does not cover",
+  "preconditions": [
+    "a pass has run against a lab whose sign-in API answers 500"
+  ],
+  "input": "agent run 6b46392d-dedf-4375-9920-cfac9b7c89c0",
+  "expected": "notCovered survives a broken application",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "2",
+  "metrics": null,
+  "startedAt": "2026-12-10T03:41:14.097Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "da225898",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "run.json",
+      "path": "evidence/AQF-007/2026-12-10T02-51-34Z/run.json",
+      "bytes": 1335,
+      "sha256": "ae49beadcb46b1d89f202481b548cf0fea8961e30d5514c2e766c8320810fb8d"
+    },
+    {
+      "file": "decisions.json",
+      "path": "evidence/AQF-007/2026-12-10T02-51-34Z/decisions.json",
+      "bytes": 16452,
+      "sha256": "35724e3c0bf43def1eb97954a4eb6d5cedaee9111947607efa09683903b26044"
+    },
+    {
+      "file": "steps.json",
+      "path": "evidence/AQF-007/2026-12-10T02-51-34Z/steps.json",
+      "bytes": 14780,
+      "sha256": "08f762dd5105b53e5a41d316894d29ca6d3f6f7a38e4c196246e8fb7fc7bcbb5"
+    }
+  ]
+}

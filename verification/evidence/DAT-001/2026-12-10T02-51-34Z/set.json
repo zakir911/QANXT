@@ -1,0 +1,38 @@
+{
+  "id": "ac448ea9-81a6-48cd-879f-03a5c3ab9713",
+  "projectId": "d7cf2fe5-4de1-48f7-b68c-d9feee0eb058",
+  "name": "Every kind (DAT-001)",
+  "description": "One of each",
+  "fields": [
+    {
+      "id": "b4dc00cf-ba3d-4da0-b389-dda050727dad",
+      "key": "bookingDate",
+      "kind": "seededRandom",
+      "generatorJson": "{\"type\":\"date\"}",
+      "seed": 42,
+      "isSensitive": false
+    },
+    {
+      "id": "431befbd-d3c6-4a14-9e6c-896de06baeed",
+      "key": "customerEmail",
+      "kind": "generated",
+      "generatorJson": "{\"type\":\"email\"}",
+      "isSensitive": false
+    },
+    {
+      "id": "99af2ea3-c269-43df-b763-1cd8b86516b8",
+      "key": "orderReference",
+      "kind": "static",
+      "value": "QANXT-TEST-001",
+      "isSensitive": false
+    },
+    {
+      "id": "19412427-6bf8-45be-a86f-26ca801d3d0d",
+      "key": "password",
+      "kind": "secretReference",
+      "value": "${secret:app_password}",
+      "isSensitive": true
+    }
+  ],
+  "createdAt": "2026-12-10T03:23:26.9298289+00:00"
+}

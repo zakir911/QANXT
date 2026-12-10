@@ -1,0 +1,32 @@
+{
+  "testId": "AQF-014",
+  "suite": "Autonomous fault handling",
+  "runId": "2026-12-10T02-51-34Z",
+  "objective": "An application that cannot be reached is reported rather than assumed empty",
+  "preconditions": [
+    "an application is registered against a port nothing is listening on"
+  ],
+  "input": "http://127.0.0.1:4399",
+  "expected": "Discovery reports a problem, or the pass reports having nothing to work from — never a clean pass over an application that was never reachable",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "status stopped, 0 pages: The pass stopped during the modelling phase: The application has no discovered pages to work from. Run discovery for this application first, or start the pass w",
+  "metrics": null,
+  "startedAt": "2026-12-10T03:42:10.625Z",
+  "durationMs": 3037,
+  "build": {
+    "commit": "da225898",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "absent.json",
+      "path": "evidence/AQF-014/2026-12-10T02-51-34Z/absent.json",
+      "bytes": 927,
+      "sha256": "80c8d3eefa0e4bb099181430482728336299bb90a4fad70cd9b1e75259c5b653"
+    }
+  ]
+}

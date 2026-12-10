@@ -1,0 +1,38 @@
+{
+  "testId": "AQI-064",
+  "suite": "Autonomous intelligence",
+  "runId": "2026-12-10T02-51-34Z",
+  "objective": "No failure disappears into a group",
+  "preconditions": [
+    "a pass has run end to end over an application"
+  ],
+  "input": "agent run 5857fdbf-9fd7-4505-9d68-bfb0368486e1",
+  "expected": "The grouped and ungrouped counts account for every failure that went in",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "0 in, 0 accounted for",
+  "metrics": null,
+  "startedAt": "2026-12-10T03:45:00.018Z",
+  "durationMs": 1,
+  "build": {
+    "commit": "da225898",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "decisions.json",
+      "path": "evidence/AQI-064/2026-12-10T02-51-34Z/decisions.json",
+      "bytes": 18379,
+      "sha256": "bdda1f639d77474abf23433ccdfc55f771a0b9df2a764b7601f91de7d0e00a2a"
+    },
+    {
+      "file": "findings.json",
+      "path": "evidence/AQI-064/2026-12-10T02-51-34Z/findings.json",
+      "bytes": 21679,
+      "sha256": "1e328d9b00e71b169bce6ee07581228f294cffc08964eaa6d90e92b269b92ca6"
+    }
+  ]
+}

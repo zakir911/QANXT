@@ -1,0 +1,18 @@
+{
+  "id": "50ff20d0-0d83-4920-b863-f69d81a3219a",
+  "order": 11,
+  "action": "assertValue",
+  "description": "filter-min holds \"100\"",
+  "status": "passed",
+  "startedAt": "2026-12-10T03:01:04.612+00:00",
+  "durationMs": 48,
+  "url": "http://localhost:4300/transactions",
+  "wasHealed": false,
+  "locatorUsed": {
+    "strategy": "testId",
+    "value": "filter-min",
+    "exact": false,
+    "fallbacks": []
+  },
+  "locatorDescription": "testId=\"filter-min\""
+}

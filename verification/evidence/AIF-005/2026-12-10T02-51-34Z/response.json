@@ -1,0 +1,12 @@
+{
+  "fault": "Empty",
+  "status": 503,
+  "body": "{\"code\":\"ai_generation_failed\",\"title\":\"QA NXT's built-in rules produced a result that does not satisfy the test_plan schema, so it was rejected rather than used: The response was empty.. This is a defect in QA NXT, not a problem with your application or a missing model provider. The reference below identifies the request.\",\"status\":503,\"correlationId\":\"d88ef0cb5f834f8782c5808af24b0248\"}",
+  "testCasesBefore": 0,
+  "testCasesAfter": 0,
+  "aiRequestRecorded": {
+    "status": "schemaRejected",
+    "provider": "local",
+    "errorMessage": "The response was empty."
+  }
+}

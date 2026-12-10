@@ -1,0 +1,32 @@
+{
+  "testId": "AQP-023",
+  "suite": "Autonomous policy",
+  "runId": "2026-12-10T02-51-34Z",
+  "objective": "A test budget shapes the work and is never exceeded",
+  "preconditions": [
+    "a pass has run with a test budget of one"
+  ],
+  "input": "agent run dbc0d974-3a3b-4026-a737-825436d19726",
+  "expected": "The pass either trims to the budget and says what it left out, or refuses and names the budget",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "1 generated of a budget of 1; refused as spent",
+  "metrics": null,
+  "startedAt": "2026-12-10T03:36:48.673Z",
+  "durationMs": 1,
+  "build": {
+    "commit": "da225898",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "budget-decisions.json",
+      "path": "evidence/AQP-023/2026-12-10T02-51-34Z/budget-decisions.json",
+      "bytes": 7613,
+      "sha256": "d4cff39cb4e4b7a9fc37646d3ddc44c2adef4082bd57780e6727dafc878e9fd9"
+    }
+  ]
+}

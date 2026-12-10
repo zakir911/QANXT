@@ -1,0 +1,355 @@
+[
+  {
+    "id": "0097325e-34e7-4150-ac2a-547e5a355a8b",
+    "order": 1,
+    "action": "navigate",
+    "description": "Go to http://localhost:4300/login",
+    "status": "passed",
+    "startedAt": "2026-12-10T03:01:03.389+00:00",
+    "durationMs": 46,
+    "url": "about:blank",
+    "wasHealed": false
+  },
+  {
+    "id": "f520e311-ba94-4249-bedc-10bf92d5820c",
+    "order": 2,
+    "action": "fill",
+    "description": "Enter a value in username",
+    "status": "passed",
+    "startedAt": "2026-12-10T03:01:03.556+00:00",
+    "durationMs": 51,
+    "url": "http://localhost:4300/login",
+    "maskedValue": "***REDACTED***",
+    "wasHealed": false,
+    "locatorUsed": {
+      "strategy": "testId",
+      "value": "username",
+      "exact": false,
+      "fallbacks": []
+    },
+    "locatorDescription": "testId=\"username\""
+  },
+  {
+    "id": "46d60b8f-09e6-41df-970e-c0db6762841a",
+    "order": 3,
+    "action": "fill",
+    "description": "Enter a value in password",
+    "status": "passed",
+    "startedAt": "2026-12-10T03:01:03.724+00:00",
+    "durationMs": 21,
+    "url": "http://localhost:4300/login",
+    "maskedValue": "***REDACTED***",
+    "wasHealed": false,
+    "locatorUsed": {
+      "strategy": "testId",
+      "value": "password",
+      "exact": false,
+      "fallbacks": []
+    },
+    "locatorDescription": "testId=\"password\""
+  },
+  {
+    "id": "3def5a73-95a4-4a74-9d45-a800b1403fc4",
+    "order": 4,
+    "action": "check",
+    "description": "Tick remember-me",
+    "status": "passed",
+    "startedAt": "2026-12-10T03:01:03.859+00:00",
+    "durationMs": 47,
+    "url": "http://localhost:4300/login",
+    "wasHealed": false,
+    "locatorUsed": {
+      "strategy": "testId",
+      "value": "remember-me",
+      "exact": false,
+      "fallbacks": []
+    },
+    "locatorDescription": "testId=\"remember-me\""
+  },
+  {
+    "id": "de405415-df90-405d-a444-2e3a7df90e50",
+    "order": 5,
+    "action": "click",
+    "description": "Press login-submit",
+    "status": "passed",
+    "startedAt": "2026-12-10T03:01:04.024+00:00",
+    "durationMs": 29,
+    "url": "http://localhost:4300/login",
+    "wasHealed": false,
+    "locatorUsed": {
+      "strategy": "testId",
+      "value": "login-submit",
+      "exact": false,
+      "fallbacks": []
+    },
+    "locatorDescription": "testId=\"login-submit\""
+  },
+  {
+    "id": "0f7afc45-474d-4eed-8d52-f5dda756bc5c",
+    "order": 6,
+    "action": "assertVisible",
+    "description": "total-balance is visible",
+    "status": "passed",
+    "startedAt": "2026-12-10T03:01:04.061+00:00",
+    "durationMs": 68,
+    "url": "http://localhost:4300/login",
+    "wasHealed": false,
+    "locatorUsed": {
+      "strategy": "testId",
+      "value": "total-balance",
+      "exact": false,
+      "fallbacks": []
+    },
+    "locatorDescription": "testId=\"total-balance\""
+  },
+  {
+    "id": "941afebf-5014-40a6-8770-df3f5905b114",
+    "order": 7,
+    "action": "assertUrl",
+    "description": "The address contains \"/dashboard\"",
+    "status": "passed",
+    "startedAt": "2026-12-10T03:01:04.136+00:00",
+    "durationMs": 20,
+    "url": "http://localhost:4300/dashboard",
+    "wasHealed": false
+  },
+  {
+    "id": "bb3c677b-a605-4615-8393-28e0ea6cef8a",
+    "order": 8,
+    "action": "click",
+    "description": "Press nav-transactions",
+    "status": "passed",
+    "startedAt": "2026-12-10T03:01:04.27+00:00",
+    "durationMs": 48,
+    "url": "http://localhost:4300/dashboard",
+    "wasHealed": false,
+    "locatorUsed": {
+      "strategy": "testId",
+      "value": "nav-transactions",
+      "exact": false,
+      "fallbacks": []
+    },
+    "locatorDescription": "testId=\"nav-transactions\""
+  },
+  {
+    "id": "80bb683a-64be-4d29-987c-9d0d7d54070c",
+    "order": 9,
+    "action": "select",
+    "description": "Choose \"Salary\" in filter-category",
+    "status": "passed",
+    "startedAt": "2026-12-10T03:01:04.431+00:00",
+    "durationMs": 26,
+    "url": "http://localhost:4300/transactions",
+    "maskedValue": "Salary",
+    "wasHealed": false,
+    "locatorUsed": {
+      "strategy": "testId",
+      "value": "filter-category",
+      "exact": false,
+      "fallbacks": []
+    },
+    "locatorDescription": "testId=\"filter-category\""
+  },
+  {
+    "id": "9b003d9a-956c-4c78-a2bb-6ca7c8963335",
+    "order": 10,
+    "action": "fill",
+    "description": "Enter a value in filter-min",
+    "status": "passed",
+    "startedAt": "2026-12-10T03:01:04.574+00:00",
+    "durationMs": 30,
+    "url": "http://localhost:4300/transactions",
+    "maskedValue": "100",
+    "wasHealed": false,
+    "locatorUsed": {
+      "strategy": "testId",
+      "value": "filter-min",
+      "exact": false,
+      "fallbacks": []
+    },
+    "locatorDescription": "testId=\"filter-min\""
+  },
+  {
+    "id": "50ff20d0-0d83-4920-b863-f69d81a3219a",
+    "order": 11,
+    "action": "assertValue",
+    "description": "filter-min holds \"100\"",
+    "status": "passed",
+    "startedAt": "2026-12-10T03:01:04.612+00:00",
+    "durationMs": 48,
+    "url": "http://localhost:4300/transactions",
+    "wasHealed": false,
+    "locatorUsed": {
+      "strategy": "testId",
+      "value": "filter-min",
+      "exact": false,
+      "fallbacks": []
+    },
+    "locatorDescription": "testId=\"filter-min\""
+  },
+  {
+    "id": "f9293d32-cece-4c85-bf13-709023173029",
+    "order": 12,
+    "action": "click",
+    "description": "Press apply-filters",
+    "status": "passed",
+    "startedAt": "2026-12-10T03:01:04.776+00:00",
+    "durationMs": 47,
+    "url": "http://localhost:4300/transactions",
+    "wasHealed": false,
+    "locatorUsed": {
+      "strategy": "testId",
+      "value": "apply-filters",
+      "exact": false,
+      "fallbacks": []
+    },
+    "locatorDescription": "testId=\"apply-filters\""
+  },
+  {
+    "id": "e92d2d1a-5800-4ef3-94f1-f9bfb01cc0f9",
+    "order": 13,
+    "action": "assertVisible",
+    "description": "transactions-table is visible",
+    "status": "passed",
+    "startedAt": "2026-12-10T03:01:04.831+00:00",
+    "durationMs": 56,
+    "url": "http://localhost:4300/transactions",
+    "wasHealed": false,
+    "locatorUsed": {
+      "strategy": "testId",
+      "value": "transactions-table",
+      "exact": false,
+      "fallbacks": []
+    },
+    "locatorDescription": "testId=\"transactions-table\""
+  },
+  {
+    "id": "65f38740-6a2f-4fad-bfe3-ef5e038d014a",
+    "order": 14,
+    "action": "click",
+    "description": "Press nav-statements",
+    "status": "passed",
+    "startedAt": "2026-12-10T03:01:05.002+00:00",
+    "durationMs": 39,
+    "url": "http://localhost:4300/transactions",
+    "wasHealed": false,
+    "locatorUsed": {
+      "strategy": "testId",
+      "value": "nav-statements",
+      "exact": false,
+      "fallbacks": []
+    },
+    "locatorDescription": "testId=\"nav-statements\""
+  },
+  {
+    "id": "fb358010-c971-4c06-9c54-901f00d473e0",
+    "order": 15,
+    "action": "select",
+    "description": "Choose \"acc-1001\" in statement-account",
+    "status": "passed",
+    "startedAt": "2026-12-10T03:01:05.155+00:00",
+    "durationMs": 21,
+    "url": "http://localhost:4300/statements",
+    "maskedValue": "acc-1001",
+    "wasHealed": false,
+    "locatorUsed": {
+      "strategy": "testId",
+      "value": "statement-account",
+      "exact": false,
+      "fallbacks": []
+    },
+    "locatorDescription": "testId=\"statement-account\""
+  },
+  {
+    "id": "9d1e7bd8-3240-42c0-90c3-646d26b94ab9",
+    "order": 16,
+    "action": "fill",
+    "description": "Enter a value in statement-from",
+    "status": "passed",
+    "startedAt": "2026-12-10T03:01:05.29+00:00",
+    "durationMs": 22,
+    "url": "http://localhost:4300/statements",
+    "maskedValue": "2026-08-01",
+    "wasHealed": false,
+    "locatorUsed": {
+      "strategy": "testId",
+      "value": "statement-from",
+      "exact": false,
+      "fallbacks": []
+    },
+    "locatorDescription": "testId=\"statement-from\""
+  },
+  {
+    "id": "e1ae90b6-d030-484b-874b-e9994f798678",
+    "order": 17,
+    "action": "fill",
+    "description": "Enter a value in statement-to",
+    "status": "passed",
+    "startedAt": "2026-12-10T03:01:05.426+00:00",
+    "durationMs": 26,
+    "url": "http://localhost:4300/statements",
+    "maskedValue": "2026-09-15",
+    "wasHealed": false,
+    "locatorUsed": {
+      "strategy": "testId",
+      "value": "statement-to",
+      "exact": false,
+      "fallbacks": []
+    },
+    "locatorDescription": "testId=\"statement-to\""
+  },
+  {
+    "id": "62276ddf-e124-482f-a51e-0794d9f93346",
+    "order": 18,
+    "action": "click",
+    "description": "Press generate-statement",
+    "status": "passed",
+    "startedAt": "2026-12-10T03:01:05.568+00:00",
+    "durationMs": 39,
+    "url": "http://localhost:4300/statements",
+    "wasHealed": false,
+    "locatorUsed": {
+      "strategy": "testId",
+      "value": "generate-statement",
+      "exact": false,
+      "fallbacks": []
+    },
+    "locatorDescription": "testId=\"generate-statement\""
+  },
+  {
+    "id": "3d3f0a7b-3d41-44a7-9bb8-f1e38e1d30f7",
+    "order": 19,
+    "action": "assertVisible",
+    "description": "statement-result is visible",
+    "status": "passed",
+    "startedAt": "2026-12-10T03:01:05.616+00:00",
+    "durationMs": 38,
+    "url": "http://localhost:4300/statements",
+    "wasHealed": false,
+    "locatorUsed": {
+      "strategy": "testId",
+      "value": "statement-result",
+      "exact": false,
+      "fallbacks": []
+    },
+    "locatorDescription": "testId=\"statement-result\""
+  },
+  {
+    "id": "9741ec08-d7db-49f6-b079-dfc6def97ce9",
+    "order": 20,
+    "action": "assertText",
+    "description": "page-title reads \"Statements\"",
+    "status": "passed",
+    "startedAt": "2026-12-10T03:01:05.667+00:00",
+    "durationMs": 50,
+    "url": "http://localhost:4300/statements",
+    "wasHealed": false,
+    "locatorUsed": {
+      "strategy": "testId",
+      "value": "page-title",
+      "exact": false,
+      "fallbacks": []
+    },
+    "locatorDescription": "testId=\"page-title\""
+  }
+]

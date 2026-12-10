@@ -1,0 +1,34 @@
+{
+  "case": "http-500",
+  "lab": "applicationError",
+  "accept": [
+    "applicationDefect"
+  ],
+  "actual": "applicationDefect",
+  "failure": {
+    "id": "e2087a87-650d-4c57-8df3-780c27356cf7",
+    "category": "applicationDefect",
+    "categoryConfidence": 95,
+    "rawMessage": "Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15034ms).",
+    "signature": "e214d588e262057f1ca12c34238d7855f29c9cd086ecc6303602397cce5ca08f",
+    "isNewFailure": true,
+    "isRegression": false,
+    "occurrenceCount": 1,
+    "firstSeenAt": "2026-12-10T03:09:38.751495+00:00",
+    "lastSeenAt": "2026-12-10T03:09:38.751495+00:00",
+    "analysis": {
+      "summary": "The step failed because the API call it made returned 500.",
+      "likelyCause": "GET /api/answer → 500 in 9ms — the fault is in the application or a service it depends on, not in the test.",
+      "evidence": "The failing step made 1 API call; GET /api/answer → 500 in 9ms. Engine message: Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15034ms).",
+      "suggestedAction": "Take this request to the team that owns the endpoint. Re-running will not help until the service is fixed.",
+      "category": "applicationDefect",
+      "confidence": 95,
+      "isLikelyApplicationDefect": true,
+      "isHealable": false,
+      "producedByAi": false,
+      "provider": "local",
+      "model": "qanxt-rules-v1",
+      "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"2142fe65-87b7-41a2-a41c-4a3778f3fce6\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"525e0229-c547-42dc-bef2-5a648e5c6f7c\", \"kind\": \"DomSnapshot\", \"name\": \"step-3-failure.html\"}, {\"id\": \"7e292b1d-942f-4487-97ad-f6d30cbaa685\", \"kind\": \"AccessibilityTree\", \"name\": \"step-3-failure.a11y.json\"}, {\"id\": \"843132d1-11be-417c-bc39-53dc5617cb24\", \"kind\": \"Video\", \"name\": \"execution.webm\"}, {\"id\": \"8c11cff3-e605-40d3-8e28-bf7481f831cb\", \"kind\": \"ConsoleLog\", \"name\": \"execution.console.json\"}, {\"id\": \"8e47e564-0833-4f1b-874f-da52a5a80336\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"b6309b1b-fa41-49cd-bb58-e9fde3443ee5\", \"kind\": \"Screenshot\", \"name\": \"step-3-failure.png\"}, {\"id\": \"f498bc50-170e-496c-9de0-fa3e89dbf7c4\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}], \"executionId\": \"9b4778e7-59b0-4120-a4e0-04f1fbf77b0f\"}"
+    }
+  }
+}

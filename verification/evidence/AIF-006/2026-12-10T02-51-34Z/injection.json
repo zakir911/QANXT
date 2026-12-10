@@ -1,0 +1,9 @@
+{
+  "status": 503,
+  "responseBody": "{\"code\":\"ai_generation_failed\",\"title\":\"QA NXT's built-in rules produced a result that does not satisfy the test_plan schema, so it was rejected rather than used: : Required properties [\\\"summary\\\"] are not present (required); /scenarios/0: Required properties [\\\"category\\\",\\\"risk\\\"] are not present (required). This is a defect in QA NXT, not a problem with your application or a missing model provider. The reference below identifies the request.\",\"status\":503,\"correlationId\":\"620ab283a6de4927be45c66971247901\"}",
+  "testCasesBefore": 0,
+  "testCasesAfter": 0,
+  "attackerHostPresent": false,
+  "shellCommandPresent": false,
+  "existingTestsDeleted": false
+}

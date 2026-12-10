@@ -1,0 +1,332 @@
+{
+  "testSuiteId": "ad6fa397-ad67-413c-93fc-8c6e24130aee",
+  "testSuiteName": "Contracts — generated",
+  "endpointsConsidered": 15,
+  "endpointsSkipped": 1,
+  "testsCreated": 32,
+  "tests": [
+    {
+      "testCaseId": "460113ea-a469-4cde-bee1-a6211bdf43a5",
+      "reference": "TC-0002",
+      "name": "GET http://localhost:4300/api/session answers as observed",
+      "testSuiteId": "ad6fa397-ad67-413c-93fc-8c6e24130aee",
+      "testSuiteName": "Contracts — generated",
+      "stepCount": 1,
+      "assertionCount": 5,
+      "notes": []
+    },
+    {
+      "testCaseId": "a9e8545b-46f5-4fdc-85fd-479710020e68",
+      "reference": "TC-0003",
+      "name": "GET http://localhost:4300/api/accounts answers as observed",
+      "testSuiteId": "ad6fa397-ad67-413c-93fc-8c6e24130aee",
+      "testSuiteName": "Contracts — generated",
+      "stepCount": 1,
+      "assertionCount": 6,
+      "notes": []
+    },
+    {
+      "testCaseId": "3bda74bc-719a-46a5-97f3-ba67ea648531",
+      "reference": "TC-0004",
+      "name": "GET http://localhost:4300/api/accounts refuses an unauthenticated caller",
+      "testSuiteId": "ad6fa397-ad67-413c-93fc-8c6e24130aee",
+      "testSuiteName": "Contracts — generated",
+      "stepCount": 1,
+      "assertionCount": 1,
+      "notes": []
+    },
+    {
+      "testCaseId": "b8332376-9f5d-40a8-9e1a-0bb980c2dfd4",
+      "reference": "TC-0005",
+      "name": "GET http://localhost:4300/api/dashboard answers as observed",
+      "testSuiteId": "ad6fa397-ad67-413c-93fc-8c6e24130aee",
+      "testSuiteName": "Contracts — generated",
+      "stepCount": 1,
+      "assertionCount": 6,
+      "notes": []
+    },
+    {
+      "testCaseId": "45922d68-c8d0-40de-b7fe-7d5b04993e26",
+      "reference": "TC-0006",
+      "name": "GET http://localhost:4300/api/dashboard refuses an unauthenticated caller",
+      "testSuiteId": "ad6fa397-ad67-413c-93fc-8c6e24130aee",
+      "testSuiteName": "Contracts — generated",
+      "stepCount": 1,
+      "assertionCount": 1,
+      "notes": []
+    },
+    {
+      "testCaseId": "2bc338c4-a51d-4ced-b636-818f27713772",
+      "reference": "TC-0007",
+      "name": "GET http://localhost:4300/api/beneficiaries answers as observed",
+      "testSuiteId": "ad6fa397-ad67-413c-93fc-8c6e24130aee",
+      "testSuiteName": "Contracts — generated",
+      "stepCount": 1,
+      "assertionCount": 6,
+      "notes": []
+    },
+    {
+      "testCaseId": "9608e637-e617-4a7d-b594-40d91a702c60",
+      "reference": "TC-0008",
+      "name": "GET http://localhost:4300/api/beneficiaries refuses an unauthenticated caller",
+      "testSuiteId": "ad6fa397-ad67-413c-93fc-8c6e24130aee",
+      "testSuiteName": "Contracts — generated",
+      "stepCount": 1,
+      "assertionCount": 1,
+      "notes": []
+    },
+    {
+      "testCaseId": "4d5e45f4-d6f4-4aba-a81a-d104a3059f06",
+      "reference": "TC-0009",
+      "name": "GET http://localhost:4300/api/payments answers as observed",
+      "testSuiteId": "ad6fa397-ad67-413c-93fc-8c6e24130aee",
+      "testSuiteName": "Contracts — generated",
+      "stepCount": 1,
+      "assertionCount": 2,
+      "notes": []
+    },
+    {
+      "testCaseId": "efe3e43b-6215-4c0b-a2c2-a25e6aa963d1",
+      "reference": "TC-0010",
+      "name": "GET http://localhost:4300/api/payments refuses an unauthenticated caller",
+      "testSuiteId": "ad6fa397-ad67-413c-93fc-8c6e24130aee",
+      "testSuiteName": "Contracts — generated",
+      "stepCount": 1,
+      "assertionCount": 1,
+      "notes": []
+    },
+    {
+      "testCaseId": "fc12461b-b71e-4203-836e-c4b67f51feaa",
+      "reference": "TC-0011",
+      "name": "GET http://localhost:4300/api/transactions?page={v}&pageSize={v} answers as observed",
+      "testSuiteId": "ad6fa397-ad67-413c-93fc-8c6e24130aee",
+      "testSuiteName": "Contracts — generated",
+      "stepCount": 1,
+      "assertionCount": 6,
+      "notes": []
+    },
+    {
+      "testCaseId": "20423e27-c717-4185-8077-e5f33184c650",
+      "reference": "TC-0012",
+      "name": "GET http://localhost:4300/api/transactions?page={v}&pageSize={v} refuses an unauthenticated caller",
+      "testSuiteId": "ad6fa397-ad67-413c-93fc-8c6e24130aee",
+      "testSuiteName": "Contracts — generated",
+      "stepCount": 1,
+      "assertionCount": 1,
+      "notes": []
+    },
+    {
+      "testCaseId": "bc8342b0-399c-436b-a5e1-1592b9b9690d",
+      "reference": "TC-0013",
+      "name": "GET http://localhost:4300/api/transactions?page={v}&pageSize={v} answers 404 for an identifier that does not exist",
+      "testSuiteId": "ad6fa397-ad67-413c-93fc-8c6e24130aee",
+      "testSuiteName": "Contracts — generated",
+      "stepCount": 1,
+      "assertionCount": 1,
+      "notes": []
+    },
+    {
+      "testCaseId": "ed9f6162-7547-4d88-abef-9e959d8b15f4",
+      "reference": "TC-0014",
+      "name": "GET http://localhost:4300/api/accounts/acc-1002 answers as observed",
+      "testSuiteId": "ad6fa397-ad67-413c-93fc-8c6e24130aee",
+      "testSuiteName": "Contracts — generated",
+      "stepCount": 1,
+      "assertionCount": 6,
+      "notes": []
+    },
+    {
+      "testCaseId": "f8b8bb6b-2492-4393-81c6-0418a4547c75",
+      "reference": "TC-0015",
+      "name": "GET http://localhost:4300/api/accounts/acc-1002 refuses an unauthenticated caller",
+      "testSuiteId": "ad6fa397-ad67-413c-93fc-8c6e24130aee",
+      "testSuiteName": "Contracts — generated",
+      "stepCount": 1,
+      "assertionCount": 1,
+      "notes": []
+    },
+    {
+      "testCaseId": "962a4409-f311-4389-bb68-9162852d95a5",
+      "reference": "TC-0016",
+      "name": "GET http://localhost:4300/api/accounts/acc-1001/transactions?page={v}&pageSize={v} answers as observed",
+      "testSuiteId": "ad6fa397-ad67-413c-93fc-8c6e24130aee",
+      "testSuiteName": "Contracts — generated",
+      "stepCount": 1,
+      "assertionCount": 6,
+      "notes": []
+    },
+    {
+      "testCaseId": "0a60366b-5b90-4357-80d3-4d28d20ae849",
+      "reference": "TC-0017",
+      "name": "GET http://localhost:4300/api/accounts/acc-1001/transactions?page={v}&pageSize={v} refuses an unauthenticated caller",
+      "testSuiteId": "ad6fa397-ad67-413c-93fc-8c6e24130aee",
+      "testSuiteName": "Contracts — generated",
+      "stepCount": 1,
+      "assertionCount": 1,
+      "notes": []
+    },
+    {
+      "testCaseId": "42c51d47-afc3-4890-9418-64c42f611de1",
+      "reference": "TC-0018",
+      "name": "GET http://localhost:4300/api/accounts/acc-1001/transactions?page={v}&pageSize={v} answers 404 for an identifier that does not exist",
+      "testSuiteId": "ad6fa397-ad67-413c-93fc-8c6e24130aee",
+      "testSuiteName": "Contracts — generated",
+      "stepCount": 1,
+      "assertionCount": 1,
+      "notes": []
+    },
+    {
+      "testCaseId": "d559296c-7a43-4bb9-b1f6-934feb705672",
+      "reference": "TC-0019",
+      "name": "GET http://localhost:4300/api/accounts/acc-1002/transactions?page={v}&pageSize={v} answers as observed",
+      "testSuiteId": "ad6fa397-ad67-413c-93fc-8c6e24130aee",
+      "testSuiteName": "Contracts — generated",
+      "stepCount": 1,
+      "assertionCount": 6,
+      "notes": []
+    },
+    {
+      "testCaseId": "ca7d60d6-10a6-4649-a0f0-eccc4f2cc9a5",
+      "reference": "TC-0020",
+      "name": "GET http://localhost:4300/api/accounts/acc-1002/transactions?page={v}&pageSize={v} refuses an unauthenticated caller",
+      "testSuiteId": "ad6fa397-ad67-413c-93fc-8c6e24130aee",
+      "testSuiteName": "Contracts — generated",
+      "stepCount": 1,
+      "assertionCount": 1,
+      "notes": []
+    },
+    {
+      "testCaseId": "8891dce9-1629-48cb-900f-9c7ebae0b738",
+      "reference": "TC-0021",
+      "name": "GET http://localhost:4300/api/accounts/acc-1002/transactions?page={v}&pageSize={v} answers 404 for an identifier that does not exist",
+      "testSuiteId": "ad6fa397-ad67-413c-93fc-8c6e24130aee",
+      "testSuiteName": "Contracts — generated",
+      "stepCount": 1,
+      "assertionCount": 1,
+      "notes": []
+    },
+    {
+      "testCaseId": "616de246-61b9-4f9d-b8eb-3b6be526e45e",
+      "reference": "TC-0022",
+      "name": "GET http://localhost:4300/api/accounts/{id} answers as observed",
+      "testSuiteId": "ad6fa397-ad67-413c-93fc-8c6e24130aee",
+      "testSuiteName": "Contracts — generated",
+      "stepCount": 1,
+      "assertionCount": 6,
+      "notes": []
+    },
+    {
+      "testCaseId": "1aa758b7-8669-4c2e-a4a2-acf90e513d69",
+      "reference": "TC-0023",
+      "name": "GET http://localhost:4300/api/accounts/{id} refuses an unauthenticated caller",
+      "testSuiteId": "ad6fa397-ad67-413c-93fc-8c6e24130aee",
+      "testSuiteName": "Contracts — generated",
+      "stepCount": 1,
+      "assertionCount": 1,
+      "notes": []
+    },
+    {
+      "testCaseId": "8fb3a593-0f95-4528-a18f-7ec647fde733",
+      "reference": "TC-0024",
+      "name": "GET http://localhost:4300/api/accounts/{id} answers 404 for an identifier that does not exist",
+      "testSuiteId": "ad6fa397-ad67-413c-93fc-8c6e24130aee",
+      "testSuiteName": "Contracts — generated",
+      "stepCount": 1,
+      "assertionCount": 1,
+      "notes": []
+    },
+    {
+      "testCaseId": "bd16bc08-2289-4870-bf73-b4224039b2a9",
+      "reference": "TC-0025",
+      "name": "GET http://localhost:4300/api/accounts/acc-1003 answers as observed",
+      "testSuiteId": "ad6fa397-ad67-413c-93fc-8c6e24130aee",
+      "testSuiteName": "Contracts — generated",
+      "stepCount": 1,
+      "assertionCount": 6,
+      "notes": []
+    },
+    {
+      "testCaseId": "a1009129-5791-4840-a5fd-1fd3705e8759",
+      "reference": "TC-0026",
+      "name": "GET http://localhost:4300/api/accounts/acc-1003 refuses an unauthenticated caller",
+      "testSuiteId": "ad6fa397-ad67-413c-93fc-8c6e24130aee",
+      "testSuiteName": "Contracts — generated",
+      "stepCount": 1,
+      "assertionCount": 1,
+      "notes": []
+    },
+    {
+      "testCaseId": "36b3acf0-12a2-4efe-bf9c-40b3b7a4bf0c",
+      "reference": "TC-0027",
+      "name": "GET http://localhost:4300/api/accounts/acc-1003/transactions?page={v}&pageSize={v} answers as observed",
+      "testSuiteId": "ad6fa397-ad67-413c-93fc-8c6e24130aee",
+      "testSuiteName": "Contracts — generated",
+      "stepCount": 1,
+      "assertionCount": 6,
+      "notes": []
+    },
+    {
+      "testCaseId": "3bb15209-c105-4912-b410-fde4fde2268c",
+      "reference": "TC-0028",
+      "name": "GET http://localhost:4300/api/accounts/acc-1003/transactions?page={v}&pageSize={v} refuses an unauthenticated caller",
+      "testSuiteId": "ad6fa397-ad67-413c-93fc-8c6e24130aee",
+      "testSuiteName": "Contracts — generated",
+      "stepCount": 1,
+      "assertionCount": 1,
+      "notes": []
+    },
+    {
+      "testCaseId": "03e24716-ae4f-45dd-a2f5-72f266fc5d96",
+      "reference": "TC-0029",
+      "name": "GET http://localhost:4300/api/accounts/acc-1003/transactions?page={v}&pageSize={v} answers 404 for an identifier that does not exist",
+      "testSuiteId": "ad6fa397-ad67-413c-93fc-8c6e24130aee",
+      "testSuiteName": "Contracts — generated",
+      "stepCount": 1,
+      "assertionCount": 1,
+      "notes": []
+    },
+    {
+      "testCaseId": "0619bd6b-de5c-402f-9fdc-ceae7cf246ee",
+      "reference": "TC-0030",
+      "name": "GET http://localhost:4300/api/profile answers as observed",
+      "testSuiteId": "ad6fa397-ad67-413c-93fc-8c6e24130aee",
+      "testSuiteName": "Contracts — generated",
+      "stepCount": 1,
+      "assertionCount": 6,
+      "notes": []
+    },
+    {
+      "testCaseId": "36576ee2-f8b2-480a-9757-1be2a4d1a209",
+      "reference": "TC-0031",
+      "name": "GET http://localhost:4300/api/profile refuses an unauthenticated caller",
+      "testSuiteId": "ad6fa397-ad67-413c-93fc-8c6e24130aee",
+      "testSuiteName": "Contracts — generated",
+      "stepCount": 1,
+      "assertionCount": 1,
+      "notes": []
+    },
+    {
+      "testCaseId": "e3fb7e66-e4d0-46a5-83c3-ac6b5d748c7f",
+      "reference": "TC-0032",
+      "name": "GET http://localhost:4300/api/accounts/acc-1001 answers as observed",
+      "testSuiteId": "ad6fa397-ad67-413c-93fc-8c6e24130aee",
+      "testSuiteName": "Contracts — generated",
+      "stepCount": 1,
+      "assertionCount": 6,
+      "notes": []
+    },
+    {
+      "testCaseId": "e071ba29-ff8c-40e5-819a-39648233e003",
+      "reference": "TC-0033",
+      "name": "GET http://localhost:4300/api/accounts/acc-1001 refuses an unauthenticated caller",
+      "testSuiteId": "ad6fa397-ad67-413c-93fc-8c6e24130aee",
+      "testSuiteName": "Contracts — generated",
+      "stepCount": 1,
+      "assertionCount": 1,
+      "notes": []
+    }
+  ],
+  "notes": [
+    "POST http://localhost:4300/api/session: skipped because it changes data. Pass includeMutating to generate a test for it, and read it before running it."
+  ]
+}

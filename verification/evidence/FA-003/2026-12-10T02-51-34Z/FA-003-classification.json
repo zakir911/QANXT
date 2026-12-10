@@ -1,0 +1,34 @@
+{
+  "case": "http-401",
+  "lab": "authenticationFailure",
+  "accept": [
+    "authenticationIssue"
+  ],
+  "actual": "authenticationIssue",
+  "failure": {
+    "id": "77c208f8-253c-4635-a70d-a24d01fbb2e6",
+    "category": "authenticationIssue",
+    "categoryConfidence": 90,
+    "rawMessage": "Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15061ms).",
+    "signature": "fc2c2f6a4b2235f6ee0924e7a28d6d185d7f1be70b512e5aa5263b2d07347615",
+    "isNewFailure": true,
+    "isRegression": false,
+    "occurrenceCount": 1,
+    "firstSeenAt": "2026-12-10T03:08:44.799064+00:00",
+    "lastSeenAt": "2026-12-10T03:08:44.799064+00:00",
+    "analysis": {
+      "summary": "The step failed because the API call it made was refused with 401.",
+      "likelyCause": "GET /api/answer → 401 in 8ms — the session was not accepted, or the account lacks a permission this endpoint requires.",
+      "evidence": "GET /api/answer → 401 in 8ms. Engine message: Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15061ms).",
+      "suggestedAction": "Check the test account's permissions and this environment's session lifetime.",
+      "category": "authenticationIssue",
+      "confidence": 90,
+      "isLikelyApplicationDefect": false,
+      "isHealable": false,
+      "producedByAi": false,
+      "provider": "local",
+      "model": "qanxt-rules-v1",
+      "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"1c1f166b-b44d-477b-bbc2-048416c72656\", \"kind\": \"Screenshot\", \"name\": \"step-3-failure.png\"}, {\"id\": \"53476693-f8e0-491f-9a60-ddd0b9bfb53f\", \"kind\": \"ConsoleLog\", \"name\": \"execution.console.json\"}, {\"id\": \"7c389773-6493-4473-9c00-6dd4e604cbcc\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}, {\"id\": \"8ba401bd-dd69-4ebe-8c8a-8a1b7d92864a\", \"kind\": \"Video\", \"name\": \"execution.webm\"}, {\"id\": \"a82b0ca8-03e4-495b-aee5-6d149e49eadd\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"c72105f5-0a75-4cba-9fc1-dfbd01069616\", \"kind\": \"AccessibilityTree\", \"name\": \"step-3-failure.a11y.json\"}, {\"id\": \"db60b8d2-b9e4-464b-9a4d-1f93c9c4b705\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"f1cbd503-53ba-4c61-b809-2df3076d8c7e\", \"kind\": \"DomSnapshot\", \"name\": \"step-3-failure.html\"}], \"executionId\": \"4e30a871-761b-404d-a250-c9287858dee1\"}"
+    }
+  }
+}

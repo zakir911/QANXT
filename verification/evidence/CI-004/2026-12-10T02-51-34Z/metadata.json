@@ -1,0 +1,34 @@
+{
+  "testId": "CI-004",
+  "suite": "CI integration",
+  "runId": "2026-12-10T02-51-34Z",
+  "objective": "A run the gate sends for review exits 7 and says so in the summary",
+  "preconditions": [
+    "a gate rule whose action is review"
+  ],
+  "input": "A passing run with a review rule that does not hold",
+  "expected": "Exit 7 (HUMAN_REVIEW_REQUIRED), and a summary saying a person must look — not a pass, and not a failure",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "exit 7 (expected 7); headline \"### ⚠️ This run needs a person to look at it\"",
+  "metrics": {
+    "exitCode": 7
+  },
+  "startedAt": "2026-12-10T03:19:47.932Z",
+  "durationMs": 3300,
+  "build": {
+    "commit": "da225898",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "summary.md",
+      "path": "evidence/CI-004/2026-12-10T02-51-34Z/summary.md",
+      "bytes": 771,
+      "sha256": "83ff0c2647b1855d00ab634eb0c3e2eeeffd073304c5874b9c678d8545db281a"
+    }
+  ]
+}

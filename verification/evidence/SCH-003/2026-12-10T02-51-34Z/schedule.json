@@ -1,0 +1,17 @@
+{
+  "id": "392a1f83-7dc9-449a-8eae-d8a76edd141e",
+  "projectId": "9c32b48f-128c-43e9-ad43-95285bde4dba",
+  "kind": "testRun",
+  "name": "Advances (SCH-003)",
+  "cronExpression": "* * * * *",
+  "timeZone": "UTC",
+  "includeTags": "smoke",
+  "environmentId": "c5e7a0bd-85fe-425c-bd54-fe4b892dc389",
+  "browser": "chromium",
+  "isEnabled": true,
+  "lastRunAt": "2026-12-10T03:23:03.291671+00:00",
+  "lastRunId": "e0226910-80cc-4ca4-83a8-994172c03c97",
+  "nextRunAt": "2026-12-10T03:24:00+00:00",
+  "consecutiveFailureCount": 0,
+  "createdAt": "2026-12-10T03:22:06.035221+00:00"
+}

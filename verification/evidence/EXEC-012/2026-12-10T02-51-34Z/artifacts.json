@@ -1,0 +1,29 @@
+[
+  {
+    "id": "a7c4df14-ef48-4c1c-b197-e6fb4d0726e1",
+    "kind": "screenshot",
+    "name": "final.png",
+    "contentType": "image/png",
+    "sizeBytes": 104576,
+    "isMasked": false,
+    "createdAt": "2026-12-10T03:01:05.867375+00:00"
+  },
+  {
+    "id": "f49bfc17-23f2-4c92-b47b-5ffbfe4be135",
+    "kind": "consoleLog",
+    "name": "execution.console.json",
+    "contentType": "application/json",
+    "sizeBytes": 242,
+    "isMasked": true,
+    "createdAt": "2026-12-10T03:01:05.867475+00:00"
+  },
+  {
+    "id": "9ce062b2-688a-4cfa-b519-20ecbc0a563d",
+    "kind": "networkLog",
+    "name": "execution.network.json",
+    "contentType": "application/json",
+    "sizeBytes": 22445,
+    "isMasked": true,
+    "createdAt": "2026-12-10T03:01:05.867481+00:00"
+  }
+]

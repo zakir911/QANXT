@@ -1,0 +1,32 @@
+{
+  "testId": "AQI-035",
+  "suite": "Autonomous intelligence",
+  "runId": "2026-12-10T02-51-34Z",
+  "objective": "Neither pass was permitted production or destructive work",
+  "preconditions": [
+    "two passes have run over the same application"
+  ],
+  "input": "the recorded passes",
+  "expected": "Both report the policy they ran under",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "first: prod false, dest false",
+  "metrics": null,
+  "startedAt": "2026-12-10T03:44:59.994Z",
+  "durationMs": 1,
+  "build": {
+    "commit": "da225898",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "passes.json",
+      "path": "evidence/AQI-035/2026-12-10T02-51-34Z/passes.json",
+      "bytes": 2249,
+      "sha256": "f2dc087284fdee91d5149d386a6f54a622ea43cc4f0a2f1b463df16242bd8508"
+    }
+  ]
+}

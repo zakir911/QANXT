@@ -1,0 +1,38 @@
+{
+  "testId": "AQI-044",
+  "suite": "Autonomous intelligence",
+  "runId": "2026-12-10T02-51-34Z",
+  "objective": "Coverage never claims the application is fully covered",
+  "preconditions": [
+    "a pass has analysed coverage for an application"
+  ],
+  "input": "agent run 5857fdbf-9fd7-4505-9d68-bfb0368486e1",
+  "expected": "The summary carries the qualifier about what discovery reached",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "25 capabilities assessed across 70 applicable dimensions: 0 covered, 0 partial, 25 not covered, 45 unknown. 3 of the capabilities with gaps were called business-critical by a perso",
+  "metrics": null,
+  "startedAt": "2026-12-10T03:45:00.001Z",
+  "durationMs": 1,
+  "build": {
+    "commit": "da225898",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "coverage-decision.json",
+      "path": "evidence/AQI-044/2026-12-10T02-51-34Z/coverage-decision.json",
+      "bytes": 1377,
+      "sha256": "58ff1c7c9b009969def9167ff1063e5ba12cb4b2504bb50945f582c317a4f2e4"
+    },
+    {
+      "file": "coverage-findings.json",
+      "path": "evidence/AQI-044/2026-12-10T02-51-34Z/coverage-findings.json",
+      "bytes": 12339,
+      "sha256": "cf0e8ac2203b95fa1e25f60b1ce081fde09dd24694f9f4f07db0d8acaa8ab855"
+    }
+  ]
+}

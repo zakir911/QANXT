@@ -1,0 +1,44 @@
+{
+  "testId": "AQN-016",
+  "suite": "Autonomous planning",
+  "runId": "2026-12-10T02-51-34Z",
+  "objective": "Every category carries a time estimate",
+  "preconditions": [
+    "a real autonomous pass has run against the lab bank and produced a plan"
+  ],
+  "input": "agent run 007155df-0023-4127-b9db-6501b5a7f0c2",
+  "expected": "estimatedSeconds is set on each item",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "smoke:300s criticalJourney:180s api:75s security:1320s accessibility:150s visual:200s",
+  "metrics": null,
+  "startedAt": "2026-12-10T03:35:53.041Z",
+  "durationMs": 1,
+  "build": {
+    "commit": "da225898",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "plan.json",
+      "path": "evidence/AQN-016/2026-12-10T02-51-34Z/plan.json",
+      "bytes": 4666,
+      "sha256": "cd669385b3dcbb9d408d8f2ce3afb1f7a4f90e15fa7a6bd6d9a070921e674114"
+    },
+    {
+      "file": "run.json",
+      "path": "evidence/AQN-016/2026-12-10T02-51-34Z/run.json",
+      "bytes": 755,
+      "sha256": "3d60b6e78c3211013ff7b0cebc1d06637986fbc18a8794972d9bd22f3021df64"
+    },
+    {
+      "file": "decisions.json",
+      "path": "evidence/AQN-016/2026-12-10T02-51-34Z/decisions.json",
+      "bytes": 3544,
+      "sha256": "9199be791e399bbe1906202fbb3bb90d4dae68661652116ff479e08af10c79f8"
+    }
+  ]
+}

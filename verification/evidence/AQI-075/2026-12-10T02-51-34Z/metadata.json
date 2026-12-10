@@ -1,0 +1,38 @@
+{
+  "testId": "AQI-075",
+  "suite": "Autonomous intelligence",
+  "runId": "2026-12-10T02-51-34Z",
+  "objective": "A pass that measured almost nothing does not report a clear release",
+  "preconditions": [
+    "a pass has run end to end over an application"
+  ],
+  "input": "agent run 5857fdbf-9fd7-4505-9d68-bfb0368486e1",
+  "expected": "The verdict is never Clear when the untested list carries the areas a pass cannot assess",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "verdict NeedsReview, untested: Accessibility — a pass does not assess it; the platform tests it elsewhere.; Visual appearance — a pass does n",
+  "metrics": null,
+  "startedAt": "2026-12-10T03:45:00.028Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "da225898",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "decisions.json",
+      "path": "evidence/AQI-075/2026-12-10T02-51-34Z/decisions.json",
+      "bytes": 18379,
+      "sha256": "bdda1f639d77474abf23433ccdfc55f771a0b9df2a764b7601f91de7d0e00a2a"
+    },
+    {
+      "file": "findings.json",
+      "path": "evidence/AQI-075/2026-12-10T02-51-34Z/findings.json",
+      "bytes": 21679,
+      "sha256": "1e328d9b00e71b169bce6ee07581228f294cffc08964eaa6d90e92b269b92ca6"
+    }
+  ]
+}

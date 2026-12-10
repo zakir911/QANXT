@@ -1,0 +1,23 @@
+{
+  "tenantA": {
+    "status": 200,
+    "entries": 9,
+    "organizations": [
+      "624a4b53-f502-4995-a536-447ec115d9ca"
+    ]
+  },
+  "tenantB": {
+    "status": 200,
+    "entries": 1,
+    "organizations": [
+      "3d2469ac-45fa-45e6-940e-61c2c29da991"
+    ]
+  },
+  "forcedOrganizationId": {
+    "status": 200,
+    "organizations": [
+      "3d2469ac-45fa-45e6-940e-61c2c29da991"
+    ],
+    "includedOtherTenant": false
+  }
+}

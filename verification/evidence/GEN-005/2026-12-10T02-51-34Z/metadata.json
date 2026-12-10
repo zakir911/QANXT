@@ -1,0 +1,38 @@
+{
+  "testId": "GEN-005",
+  "suite": "AI test generation",
+  "runId": "2026-12-10T02-51-34Z",
+  "objective": "A requirement in plain English produces runnable test cases: \"Customer cannot login with invalid credentials.\"",
+  "preconditions": [
+    "the bank has been discovered",
+    "no faults are enabled"
+  ],
+  "input": "Customer cannot login with invalid credentials.",
+  "expected": "At least one test case, with steps and at least one assertion, related to the requirement",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "5 case(s), 4 with an assertion, 15 step(s) total; provider local/qanxt-rules-v1; requirement keywords present: login, credential, password",
+  "metrics": {
+    "cases": 5,
+    "withAssertions": 4,
+    "steps": 15,
+    "keywordsMatched": 3
+  },
+  "startedAt": "2026-12-10T02:59:16.208Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "da225898",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "GEN-005-generated.json",
+      "path": "evidence/GEN-005/2026-12-10T02-51-34Z/GEN-005-generated.json",
+      "bytes": 7673,
+      "sha256": "3d4ead7cfd155e9de0066279874b6b80b05efb85ebd1b783771bd7cd2a85dcf2"
+    }
+  ]
+}

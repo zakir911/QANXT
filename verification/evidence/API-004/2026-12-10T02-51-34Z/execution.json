@@ -1,0 +1,71 @@
+{
+  "id": "b2b14540-7f28-4dc2-98d5-15a8400e96e4",
+  "testRunId": "b645db52-4b9d-4660-8384-ea599ab42442",
+  "testCaseId": "77939286-291f-4fde-b730-077274de6e4d",
+  "reference": "TC-0003",
+  "name": "The accounts endpoint refuses an unauthenticated caller",
+  "objective": "",
+  "expectedResults": "",
+  "status": "passed",
+  "startedAt": "2026-12-10T03:16:49.422684+00:00",
+  "completedAt": "2026-12-10T03:16:49.441+00:00",
+  "durationMs": 16,
+  "attempt": 1,
+  "testCaseVersion": 1,
+  "browser": "chromium",
+  "browserVersion": "153.0.8010.12",
+  "workerId": "worker-local-1",
+  "correlationId": "7bd2855ae2d54b3d8e5fb9cca689f5a7",
+  "stepsTotal": 1,
+  "stepsPassed": 1,
+  "stepsFailed": 0,
+  "stepsHealed": 0,
+  "consoleErrorCount": 0,
+  "networkErrorCount": 1,
+  "actions": [
+    {
+      "id": "97310fb8-5326-4c2b-ac7c-4af1cc86be6c",
+      "order": 1,
+      "action": "apiRequest",
+      "description": "Read the accounts with no credentials at all — 401 in 1ms",
+      "status": "passed",
+      "startedAt": "2026-12-10T03:16:49.429+00:00",
+      "durationMs": 3,
+      "url": "http://localhost:4300/api/accounts",
+      "wasHealed": false
+    }
+  ],
+  "artifacts": [
+    {
+      "id": "c3d4c421-36ac-4334-883e-4ba4daedd2ea",
+      "kind": "other",
+      "name": "step-1-request.http.json",
+      "contentType": "application/json",
+      "sizeBytes": 573,
+      "isMasked": true,
+      "testActionId": "97310fb8-5326-4c2b-ac7c-4af1cc86be6c"
+    },
+    {
+      "id": "ea0426a3-804b-4686-b8ea-c119623f594c",
+      "kind": "networkLog",
+      "name": "execution.network.json",
+      "contentType": "application/json",
+      "sizeBytes": 715,
+      "isMasked": true
+    }
+  ],
+  "apiCalls": [
+    {
+      "id": "4fe5aef9-d875-467e-a62d-b21526cdb95c",
+      "method": "GET",
+      "url": "http://localhost:4300/api/accounts",
+      "statusCode": 401,
+      "durationMs": 1,
+      "isFailed": true,
+      "resourceType": "apiTest",
+      "testActionId": "97310fb8-5326-4c2b-ac7c-4af1cc86be6c",
+      "actionOrder": 1
+    }
+  ],
+  "healingEvents": []
+}

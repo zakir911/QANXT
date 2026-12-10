@@ -1,0 +1,71 @@
+{
+  "holds": {
+    "status": "passed",
+    "assertion": {
+      "id": "aa1b2fce-76dc-40a8-a26e-c225736824c5",
+      "order": 7,
+      "action": "assertValue",
+      "description": "filter-min holds \"250\"",
+      "status": "passed",
+      "startedAt": "2026-12-10T03:02:59.027+00:00",
+      "durationMs": 47,
+      "url": "http://localhost:4300/transactions",
+      "wasHealed": false,
+      "locatorUsed": {
+        "strategy": "testId",
+        "value": "filter-min",
+        "exact": false,
+        "fallbacks": []
+      },
+      "locatorDescription": "testId=\"filter-min\""
+    }
+  },
+  "breaks": {
+    "status": "failed",
+    "assertion": {
+      "id": "983f9257-796a-4977-a9b6-61744f7772bb",
+      "order": 7,
+      "action": "assertValue",
+      "description": "filter-min holds \"999\"",
+      "status": "failed",
+      "startedAt": "2026-12-10T03:03:01.125+00:00",
+      "durationMs": 15042,
+      "url": "http://localhost:4300/transactions",
+      "wasHealed": false,
+      "errorMessage": "Expected the value \"999\" but found \"250\" (waited 15016ms).",
+      "locatorUsed": {
+        "strategy": "testId",
+        "value": "filter-min",
+        "exact": false,
+        "fallbacks": []
+      },
+      "locatorDescription": "testId=\"filter-min\""
+    },
+    "failure": {
+      "id": "c23d8e4e-64ac-4172-b70e-2f7d14c6b075",
+      "category": "authenticationIssue",
+      "categoryConfidence": 85,
+      "rawMessage": "Expected the value \"999\" but found \"250\" (waited 15016ms).",
+      "signature": "a7a8e0bf05a713bb6eef993768971b04d1ab62377950dd654e126d771351c45f",
+      "isNewFailure": true,
+      "isRegression": false,
+      "occurrenceCount": 1,
+      "firstSeenAt": "2026-12-10T03:03:16.691379+00:00",
+      "lastSeenAt": "2026-12-10T03:03:16.691379+00:00",
+      "analysis": {
+        "summary": "The session was not authorised.",
+        "likelyCause": "The application rejected requests as unauthenticated or forbidden — the session expired, or the account lacks a required permission.",
+        "evidence": "1 request returned 401 or 403.",
+        "suggestedAction": "Check the test account's permissions and this environment's session lifetime.",
+        "category": "authenticationIssue",
+        "confidence": 85,
+        "isLikelyApplicationDefect": false,
+        "isHealable": false,
+        "producedByAi": false,
+        "provider": "local",
+        "model": "qanxt-rules-v1",
+        "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"067b76e6-a60e-4b82-877f-2672627b0537\", \"kind\": \"Video\", \"name\": \"execution.webm\"}, {\"id\": \"444a3151-08ff-4c02-89d6-6e5d1c142e9f\", \"kind\": \"DomSnapshot\", \"name\": \"step-7-failure.html\"}, {\"id\": \"7824485b-3000-4b39-9c1f-8e8698ac1c12\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"a7bcdf56-6dbb-495e-a55d-d5998891f0be\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}, {\"id\": \"b254ecfa-8df6-409a-8964-5adc1b957ace\", \"kind\": \"AccessibilityTree\", \"name\": \"step-7-failure.a11y.json\"}, {\"id\": \"c28acf7e-bd67-4942-b204-dbbdd7103a0f\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"cad3be06-b0d6-4a8d-88fd-b3a26b9e8df8\", \"kind\": \"ConsoleLog\", \"name\": \"execution.console.json\"}, {\"id\": \"ecead21f-5fce-426a-9a62-07c6b0c038cc\", \"kind\": \"Screenshot\", \"name\": \"step-7-failure.png\"}], \"executionId\": \"67547515-4fa4-4fc3-ad63-8bc93b9e956f\"}"
+      }
+    }
+  }
+}

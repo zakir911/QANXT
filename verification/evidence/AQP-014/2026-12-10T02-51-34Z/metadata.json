@@ -1,0 +1,44 @@
+{
+  "testId": "AQP-014",
+  "suite": "Autonomous policy",
+  "runId": "2026-12-10T02-51-34Z",
+  "objective": "The question records the risk that triggered it",
+  "preconditions": [
+    "a real autonomous pass has run against the lab bank"
+  ],
+  "input": "agent run 8463c1b8-e23d-4b46-a672-570a55ae5b48",
+  "expected": "The approval names a risk level at or above state-changing",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "StateChanging",
+  "metrics": null,
+  "startedAt": "2026-12-10T03:36:33.498Z",
+  "durationMs": 1,
+  "build": {
+    "commit": "da225898",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "decisions.json",
+      "path": "evidence/AQP-014/2026-12-10T02-51-34Z/decisions.json",
+      "bytes": 7474,
+      "sha256": "6a5dca6689478da428bae0e42809c6a0cbc2b153d15ae35688ef12f4b8d53a40"
+    },
+    {
+      "file": "approvals.json",
+      "path": "evidence/AQP-014/2026-12-10T02-51-34Z/approvals.json",
+      "bytes": 729,
+      "sha256": "5ff52cdcbd7ff8eb34898e3461ed0a5cf71be505ccaff48cdc4fa633a195d561"
+    },
+    {
+      "file": "run.json",
+      "path": "evidence/AQP-014/2026-12-10T02-51-34Z/run.json",
+      "bytes": 805,
+      "sha256": "cc2691234da84194ae6a6ed9ba9ed5d4867880bb75892c959dc8345ac2adaa7a"
+    }
+  ]
+}

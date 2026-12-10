@@ -1,0 +1,14 @@
+{
+  "summary": "The element Press login-submit targets has changed.",
+  "likelyCause": "The stored locator () no longer matches anything, but an element closely resembling the original was found: testId=\"login-form\". The application's markup changed rather than its behaviour.",
+  "evidence": "A healing candidate scored 30% against the original element's recorded signals.",
+  "suggestedAction": "Review the healing proposal carefully: at 30% confidence it is a suggestion, not a certainty.",
+  "category": "locatorChange",
+  "confidence": 35,
+  "isLikelyApplicationDefect": false,
+  "isHealable": true,
+  "producedByAi": false,
+  "provider": "local",
+  "model": "qanxt-rules-v1",
+  "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"1b0b31dc-1290-421b-8506-5c5b16232da1\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"2f13330c-26ef-4dac-b3e0-d875f3ecf864\", \"kind\": \"Video\", \"name\": \"execution.webm\"}, {\"id\": \"44c45b65-0ad6-47e4-b111-e3cf15fd8534\", \"kind\": \"Screenshot\", \"name\": \"step-3-failure.png\"}, {\"id\": \"546c255b-5640-42e0-9459-80270060926b\", \"kind\": \"AccessibilityTree\", \"name\": \"step-3-failure.a11y.json\"}, {\"id\": \"56bb2d5f-74c6-4f7a-8e04-a14cbfea830d\", \"kind\": \"ConsoleLog\", \"name\": \"execution.console.json\"}, {\"id\": \"6dfad3b6-a1e0-49b8-900d-707ad006498f\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}, {\"id\": \"818a4a90-2b56-45bf-8fad-39c959d0719e\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"ce316a8e-6c2b-46b8-be48-6d10a087629f\", \"kind\": \"DomSnapshot\", \"name\": \"step-3-failure.html\"}], \"executionId\": \"059d77fb-dca8-4fb9-9e37-5d08bd1081da\"}"
+}

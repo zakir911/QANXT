@@ -1,0 +1,12 @@
+{
+  "fault": "SchemaViolation",
+  "status": 503,
+  "body": "{\"code\":\"ai_generation_failed\",\"title\":\"QA NXT's built-in rules produced a result that does not satisfy the test_plan schema, so it was rejected rather than used: : Required properties [\\\"summary\\\"] are not present (required); /scenarios: Value is \\\"string\\\" but should be \\\"array\\\" (type); /unexpected: All values fail against the false schema (); /confidence: All values fail against the false schema (). This is a defect in QA NXT, not a problem with your application or a missing model provider. The reference below identifies the request.\",\"status\":503,\"correlationId\":\"7cc92b716b0245e19a57e6b6a9ef07db\"}",
+  "testCasesBefore": 0,
+  "testCasesAfter": 0,
+  "aiRequestRecorded": {
+    "status": "schemaRejected",
+    "provider": "local",
+    "errorMessage": ": Required properties [\"summary\"] are not present (required); /scenarios: Value is \"string\" but should be \"array\" (type); /unexpected: All values fail against the false schema (); /confidence: All values fail against the false schema ()"
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "id": "DET-009",
+  "case": "js-error",
+  "expectation": "fails",
+  "status": "failed",
+  "stepsPassed": 3,
+  "stepsTotal": 4,
+  "failure": {
+    "id": "bf06080a-e506-47d3-92d6-28681afb94fb",
+    "category": "applicationDefect",
+    "categoryConfidence": 70,
+    "rawMessage": "Expected the element to contain \"OK 42\" but it read \"calculating…\" (waited 15058ms).",
+    "signature": "3d80833daf1f0585613712dd880122a90cd59eaff5106ce2d23c2ce98a39f880",
+    "isNewFailure": true,
+    "isRegression": false,
+    "occurrenceCount": 1,
+    "firstSeenAt": "2026-12-10T03:07:23.869066+00:00",
+    "lastSeenAt": "2026-12-10T03:07:23.869066+00:00",
+    "analysis": {
+      "summary": "An assertion failed on outcome reads \"OK 42\".",
+      "likelyCause": "The application produced a different value from the one the test expects. Either the application's behaviour changed, or the expectation is out of date.",
+      "evidence": "Expected the element to contain \"OK 42\" but it read \"calculating…\" (waited 15058ms).",
+      "suggestedAction": "Compare the expected and actual values in the failure message. If the application's new value is correct, update the expectation deliberately — never silently.",
+      "category": "applicationDefect",
+      "confidence": 70,
+      "isLikelyApplicationDefect": true,
+      "isHealable": false,
+      "producedByAi": false,
+      "provider": "local",
+      "model": "qanxt-rules-v1",
+      "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"0779d600-a3e3-432a-920c-1afbb29492a9\", \"kind\": \"Video\", \"name\": \"execution.webm\"}, {\"id\": \"32ca02ba-b5de-44a5-84e0-5bddfd324fe2\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"5a2e7991-01da-4cb4-afc6-cde7205f9170\", \"kind\": \"DomSnapshot\", \"name\": \"step-4-failure.html\"}, {\"id\": \"76bfb0f8-5a0c-462d-9a2d-14e981ce3ceb\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}, {\"id\": \"b94a0b8c-798c-46c8-82e8-1cfe479ebdc0\", \"kind\": \"ConsoleLog\", \"name\": \"execution.console.json\"}, {\"id\": \"d1423cd6-90fc-463f-a37d-a040576f1098\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"dc138caf-7dc8-4270-9a0e-a860ed8d6af8\", \"kind\": \"AccessibilityTree\", \"name\": \"step-4-failure.a11y.json\"}, {\"id\": \"f6afc1d4-c38e-46bd-8b9f-89dab898cccb\", \"kind\": \"Screenshot\", \"name\": \"step-4-failure.png\"}], \"executionId\": \"4123688a-17f4-4f33-8341-b5a82f9b83fe\"}"
+    }
+  },
+  "failingStep": {
+    "order": 4,
+    "action": "assertText",
+    "error": "Expected the element to contain \"OK 42\" but it read \"calculating…\" (waited 15058ms)."
+  },
+  "consoleErrors": 1,
+  "networkErrors": 0,
+  "screenshots": 2
+}

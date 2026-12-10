@@ -1,0 +1,34 @@
+{
+  "case": "http-400",
+  "lab": "applicationError",
+  "accept": [
+    "applicationDefect"
+  ],
+  "actual": "applicationDefect",
+  "failure": {
+    "id": "4b36d0bb-f8f3-427f-afaa-85b363b0783a",
+    "category": "applicationDefect",
+    "categoryConfidence": 85,
+    "rawMessage": "Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15059ms).",
+    "signature": "99ee5e4eeba4489aeeb822b4add5c5d6a85dce65b3c480d28c9ea27ee816783e",
+    "isNewFailure": true,
+    "isRegression": false,
+    "occurrenceCount": 1,
+    "firstSeenAt": "2026-12-10T03:08:25.007598+00:00",
+    "lastSeenAt": "2026-12-10T03:08:25.007599+00:00",
+    "analysis": {
+      "summary": "The step failed because the API call it made was rejected with 400.",
+      "likelyCause": "GET /api/answer → 400 in 8ms — either the request the application sent was wrong, or the data the test used is not acceptable to this endpoint.",
+      "evidence": "GET /api/answer → 400 in 8ms. Engine message: Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15059ms).",
+      "suggestedAction": "Read the request in the network evidence. A 4xx here is usually the application sending something the service will not accept.",
+      "category": "applicationDefect",
+      "confidence": 85,
+      "isLikelyApplicationDefect": true,
+      "isHealable": false,
+      "producedByAi": false,
+      "provider": "local",
+      "model": "qanxt-rules-v1",
+      "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"0011dc4f-d210-445a-9ccb-c2768adac7db\", \"kind\": \"DomSnapshot\", \"name\": \"step-3-failure.html\"}, {\"id\": \"617e34ea-f124-4688-b016-b052674dc3cb\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}, {\"id\": \"65efd91f-5cd7-45fc-8ae5-9d90ceef6c53\", \"kind\": \"Video\", \"name\": \"execution.webm\"}, {\"id\": \"818833a2-fa84-4935-aa14-f77f40d75e89\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"94a44952-0fa0-462f-974d-0dcb2ffea2ab\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"a5e7a605-9aac-4886-9cfb-50a76626d87d\", \"kind\": \"Screenshot\", \"name\": \"step-3-failure.png\"}, {\"id\": \"ca87605c-4cf6-4fe5-891e-4fd3a86ded8e\", \"kind\": \"ConsoleLog\", \"name\": \"execution.console.json\"}, {\"id\": \"e3456f94-9470-4758-b75b-1d56787d73fa\", \"kind\": \"AccessibilityTree\", \"name\": \"step-3-failure.a11y.json\"}], \"executionId\": \"7e71467f-bf0e-491c-9ee0-57aaa9132610\"}"
+    }
+  }
+}
