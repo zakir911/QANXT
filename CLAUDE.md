@@ -221,10 +221,37 @@ job after a browser crash reports started again: the refusal test is **paired wi
 test**, per defect 92. Defect 135. What it does not do is purge the queue, which is named rather
 than guessed at.
 
-**`./scripts/verify-product` is at 762 passed, 0 failed, 9 not verified of 771, overall PASS,
-and the certification reads CERTIFIED on 10 of 10 questions** (2026-12-07, 2674s, 1282
+**`./scripts/verify-product` is at 770 passed, 0 failed, 4 not verified of 774, overall PASS,
+and the certification reads CERTIFIED on 10 of 10 questions** (2026-12-10, 2808s, 1290
 artifacts). All eight gates pass: Functional, Discovery, AI, Self-healing, Security,
-Reliability, Failure detection, Evidence.
+Reliability, Failure detection, Evidence. `./scripts/verify-security` reads **244 passed, 0
+failed, 1 not verified of 245** with traceability at **90 of 90**.
+
+Five of the nine earlier abstentions became passes because the work behind each was done, and
+each was checked against its own evidence line rather than taken on the count moving in a
+pleasant direction. The four that remain each carry a reason: no hosted model provider (which
+is deliberate), Firefox and WebKit uninstallable here, and DOM XSS from a suite that drives the
+engine directly where the engine holds no browser.
+
+**A gap listed as tracked that nothing tracks is worse than an untracked one**, and three
+published reports carried one: `SECW-N001` was named NOT_VERIFIED in all three while existing in
+no suite — its question is answered by `SECW-018`, which passes. Two faults behind it. The
+traceability matrices are generated artifacts that a full product run never regenerated, so a
+45-minute run left two documents describing an older one; `verify-product` now writes both. And
+`traceability.mjs`, whose whole purpose is to stop a matrix disagreeing with reality, seeded its
+"this id exists" set from **every run ever recorded** — making a deleted check indistinguishable
+from one built at run time, so the dead id's own history vouched for it and the BROKEN REFERENCE
+this file exists to raise could never fire. It now reads the current run, with a RETIRED
+REFERENCE category kept apart from a typo because the two need different fixes. It had no tests
+and could not have had any — the results path was hard-coded — so `--results` is a flag for that
+stated reason. Nine passing checks were also claimed by no requirement at all, `SECN-001` among
+them (*a scan against authorized production reads and writes nothing*), which the same output had
+been printing unread. Defect 145.
+
+And two sweep checks had **never run under the script named security**: `verify-security` set no
+intervals, so `SECW-N002` and `SECW-N003` abstained every time, each printing the exact fix in its
+own text. It now sets them and restarts the API rather than starting it, which is the bug
+`verify-product`'s own comment warns about. 242/0/3 became 244/0/1.
 
 It read 752 passed / 9 failed / 10 not verified / FAILED earlier the same day, and **all nine
 failures were the measurement rather than the product** — which is why the rule on this file
