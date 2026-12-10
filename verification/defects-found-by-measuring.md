@@ -6321,34 +6321,47 @@ and also check each refusal.
 
 ## Defect 142 — the read-only write gate read the page, not the control
 
-**Read the corrections first, and read both: I got this wrong twice, in opposite directions.**
-`clinic-spa` was re-run after the wizard work and came back **3 of 4** where it had been 4 of 4,
-and CS_D04 — *Cancel is hidden from a receptionist in the UI and permitted by the endpoint* — was
-the one lost. I diagnosed that as a regression and worked it to a cause.
+**Read this preamble before the fix: I got the diagnosis wrong twice before measuring it, in
+opposite directions, and the third pass is the one that is true.** `clinic-spa` was re-run after
+the wizard work and came back **3 of 4** where `multi-target-results.md` records 4 of 4, and
+CS_D04 — *Cancel is hidden from a receptionist in the UI and permitted by the endpoint* — was the
+one lost.
 
-**Half of that was the configuration.** The run was `run-target.mjs clinic-spa` with no
-`--destructive` flag, so state-changing interaction was never authorised, and defect 81 already
-recorded that **clinic-spa cannot reach 4 of 4 without it**, because finding CS_D04 means pressing
-a control. Discovery therefore never observed `POST /api/appointments/:id/cancel` — the run said
-so in its own words, *"ground truth names 1 route(s) nothing reached:
-/api/appointments/:id/cancel"*. Comparing that against a run in a different configuration is not a
-comparison, and that is my error rather than the product's: a figure read without checking the
-configuration it came from. The line in `CLAUDE.md` saying all three small targets are at 4 of 4
-*"from one run in one configuration with interaction authorised"* says exactly this, and I read
-past it.
+**First pass.** I called it a regression from the wizard work and went looking for a cause in the
+gate. Wrong about the culprit.
 
-**The other half was real, and my first correction got it wrong in the other direction.** That
-correction said the endpoint was not on the attack surface, so no gate could have saved the
-detection. Re-running *with* `--destructive` disproved it: discovery finds **7 endpoints instead
-of 6**, the "nothing reached" line is gone — so the cancel route *is* mapped — and
-`authz.readonly` still did not execute. The gate was independently costing the detection, in the
-configuration the ground truth was written for.
+**Second pass.** I noticed the run was `run-target.mjs clinic-spa` with no `--destructive` flag.
+Defect 81 already records that clinic-spa cannot reach 4 of 4 without it, because finding CS_D04
+means pressing a control, and the run said so in its own output: *"ground truth names 1 route(s)
+nothing reached: /api/appointments/:id/cancel"*. So I corrected the record to say there was no
+regression at all, the configuration was simply wrong, and no gate could have saved the detection
+because the endpoint was never on the surface. Right about my configuration error. **Wrong about
+there being no regression**, and wrong in the direction that lets the product off.
 
-Two things were true at once and I asserted each in turn as though it were the whole story. The
-first claim was wrong about the configuration; the second was wrong about the gate. **The lesson
-is not "check the configuration" — it is that a correction written before the measurement that
-would settle it is just another guess.** The over-correction is left standing here in front of its
-own correction, because deleting it would hide the second mistake while advertising the first.
+**Third pass — the measurement.** Re-run *with* `--destructive`, twice, against the engine before
+and after the fix:
+
+| | engine before | engine after |
+| --- | --- | --- |
+| endpoints discovered | 7 | 7 |
+| `authz.readonly` | **did not execute** | executed |
+| CS_D04 | **weak?** | **FOUND** — CWE-269, `likely` |
+| clinic-spa | **3 of 4** | **4 of 4** |
+
+Seven endpoints, not six: the cancel route *is* mapped once interaction is authorised, and the
+"nothing reached" line is gone. So the second pass was wrong — the endpoint was on the surface and
+the gate was withdrawing the finding anyway. **There was a real regression**, against a 4 of 4
+this repository had published, introduced by defect 121's gate when it was added for the banking
+target, and invisible in the configuration I first measured in.
+
+Three passes for one fact. The first two were each written before the run that would settle them,
+and each was confident. **The rule is not "check the configuration" — it is that a diagnosis
+written before the measurement that would settle it is a guess, however well argued, and a
+correction written that way is just a second guess.** Both earlier passes are left standing above
+rather than deleted: removing them would advertise the one I got right and hide the two I did not.
+
+What the fix restores is a figure that was already published, and the finding it produces states
+its own limit rather than overclaiming — see the end of this entry.
 
 The fault: defect 121's witness gate, added to kill three **false** `authz.readonly` findings on
 the banking target, withdrew the claim whenever the witness screen was served to the read-only
@@ -6384,8 +6397,9 @@ asking what the gate concluded, which is why none of the three was caught. It no
 conclusion, and the case it was missing — control shown to the writer, withheld from the read-only
 account, so the finding stands — is written out as its own test with clinic's own markup.
 
-**What the fix did not do on its own.** `authz.readonly` is still inconclusive after it, in both
-configurations, with a reason that is now correct and much more useful than the one it replaced:
+**What the fix did not do on its own**, and this is the second half of the work. After it,
+`authz.readonly` was still inconclusive, with a reason that is correct and far more useful than
+the one it replaced:
 
 > `/schedule`, which is where this control lives, is served to reception (200), and **neither copy
 > of it names this endpoint** — clinician okafor's copy does not either. So whether the control is
@@ -6423,6 +6437,20 @@ One of my own tests had to be replaced to do this, and that is worth stating pla
 quietly: the test written an hour earlier asserted the abstention. It encoded a belief the next
 measurement contradicted. It was replaced rather than relaxed, with the reason written into the
 test, and three further mutations — one per row of that table — are each caught.
+
+**The finding it produces, read back off the live run**, which is the test of whether the third
+row overclaims:
+
+> `CWE-269` · `likely` · `POST http://127.0.0.1:4600/api/appointments/apt-1/cancel`
+>
+> reception holds a read-only role and POST …/api/appointments/apt-1/cancel answered 200 — the
+> same way it did for clinician okafor, who answered 200. **No screen carrying this control was
+> identified, so that the account may not write rests on the read-only role it is configured with
+> rather than on anything the application says.**
+
+`likely`, not `confirmed`; the real cancel endpoint rather than the collection; and a sentence
+naming the evidence it does not have. That is the shape a finding should take when it is right
+about the violation and cannot prove the application agreed.
 
 `authz.vertical` hits the same wall from the other side: it requires the screen to be **refused**
 to the lesser role, which is how UR_D02 was detected on `registry-records`. On clinic-spa the screen
