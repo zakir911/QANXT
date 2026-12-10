@@ -171,13 +171,20 @@ Inconclusive, not clean — the distinction the report keeps. What it costs is t
 authorization defect where the page is served to everyone and a **control inside it** is withheld,
 on an application that renders in the client.
 
-Discovery does render every page in a real browser, and does map the application as more than one
-account, so the evidence exists in the run. It is not captured: for a page the primary crawl has
-already mapped, the extra-account pass deliberately records only the links that page offers, on
-the grounds that re-recording the page as a second identity would overwrite one account's view of
-it with another's. Capturing the per-account *control* difference on an already-mapped screen, and
-handing it to these two checks instead of a raw fetch, is the fix. It is named here rather than
-claimed.
+Discovery now captures the evidence these two checks need, and **neither check reads it yet**, so
+the limitation above still holds in full on a client-rendered application.
+
+What it captures, in two halves: the address a pressed control was followed by, which on a
+JavaScript handler appears nowhere in the markup; and which accounts each screen offered its named
+controls to, read in a real browser for every account including the primary one. Together those are
+the whole of the rule `authz.vertical` wrote down — *a control the privileged user is shown and the
+lesser user is not is the application declaring the route restricted*. Hidden and disabled controls
+are not counted as offered.
+
+Until the attack surface carries both halves and these checks consult them instead of fetching the
+screen, a client-rendered application's privilege finding still rests on the configured role and
+still reads `likely` rather than `confirmed`. **Evidence that exists and is not consumed is not a
+capability**, and this section will say so until it is.
 
 ## Only HTTP is tested
 

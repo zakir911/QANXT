@@ -488,10 +488,41 @@ claim at all. The headline stays 11 of 34, correctly: the credit for those two a
 `authz.vertical`, so this corroborates rather than double-counts. All three small targets re-read
 **4 of 4**.
 
-What remains is named in `docs/security/limitations.md`: discovery renders every page in a browser
-and signs in as the other accounts, but for an already-mapped page it records links only, by
-design — so the per-account *control* difference is still the one piece of evidence nothing
-captures, and that is what would make this `confirmed` instead of `likely` on an SPA.
+**The evidence that would make it `confirmed` now exists, and nothing reads it yet.** That
+sentence used to say the per-account control difference was the one thing nothing captured. It is
+captured, in two halves, both proven against a fixture of clinic-spa's exact shape:
+
+- **Which address a control calls**, which is invisible in markup — clinic-spa's Cancel is a
+  button whose endpoint lives inside a click handler. Recorded as a set difference across the
+  press: what is new after the click is what the click revealed. An address the page fetched on
+  its own is not attributed, because an attribution that might be wrong is worse than none when a
+  privilege claim rests on it. Defect 146.
+- **Which accounts a screen offers it to**, read in a real browser for every account including the
+  primary one, so the comparison is between two readings taken the same way. Hidden and disabled
+  controls are not counted as offered: an application that draws every action and hides the ones
+  you may not use is declaring the restriction just as clearly, and counting them reads it
+  backwards. Defect 147.
+
+147 is the one worth reading. Mapping as more than one account — described at length above, and
+the reason UR_D02 was detected — **returned before doing anything whenever the session lived in
+the page**. clinic-spa's own log: *"2 further accounts were configured, and the application was
+not mapped as any of them"*, and clinic-spa's planted defect is precisely a control one of those
+accounts is not shown. The capability excluded, by construction, the shape of application it was
+most needed for. The reason it gave was wrong: `navigateInApp` moves by the application's own
+links and router, never by a document load, and this crawler had used it for in-app sessions all
+along, one file away.
+
+**What is still not done, and is not claimed:** neither half is carried into the attack surface or
+into `authz.readonly`, so the clinic finding still reads `likely` with *"No screen carrying this
+control was identified"*. The evidence is in the run and nothing consumes it. That is the next
+step, and `docs/security/limitations.md` says so rather than implying the capability is finished.
+
+**Five weak fixtures of mine in one day, every one found by mutation and none by reading** — two
+in 144, one in 146, two in 147. The shape never varied: the failure case is easy, because the
+defect tells you what it looks like; the case that has to be *chosen*, the control or the paired
+acceptance, is the one I got wrong. Among them a fixture that kept its session in a cookie while
+the test claimed to be about a session living in the page, so the branch under test was never
+exercised and the mutation passed. That pattern is worth more than any of the individual fixes.
 
 `verification/defects-found-by-measuring.md` is the product's own defects, each with the
 evidence that established it.
