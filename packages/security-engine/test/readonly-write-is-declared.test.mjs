@@ -50,16 +50,63 @@ const args = {
   body: { txn: 'txn-1' }
 };
 
-test('the screen being served to the read-only account withdraws the claim', async () => {
-  // One request only: the witness read settles it before either write is sent.
-  const scanner = stub(answered(200, DISPUTE_FORM));
+test('the screen offering the control to the read-only account withdraws the claim', async () => {
+  // Both copies of the screen carry the dispute form, so the application is offering this
+  // write to the auditor and its succeeding is the application working as built.
+  //
+  // Two reads now, not one: "the page is served to you" and "this control is offered to you"
+  // are different facts, and only the second makes a successful write unremarkable. The
+  // clinic target plants the difference — /schedule is served to reception and the Cancel
+  // control on it is withheld — and reading only the first lost that defect.
+  const scanner = stub(answered(200, DISPUTE_FORM), answered(200, DISPUTE_FORM));
 
   const result = await checkReadOnlyWrite(scanner, { ...args, witnessUrl: '/disputes' });
 
   assert.equal(result.findings.length, 0);
   assert.equal(result.inconclusive, true);
   assert.match(result.reason, /is served to auditor sima \(200\)/);
-  assert.equal(scanner.asked.length, 1, 'no write is sent once the screen answers');
+  assert.match(result.reason, /offers this control to them/);
+  assert.equal(scanner.asked.length, 2, 'both copies of the screen are read, and no write is sent');
+});
+
+test('a control shown to the writer and withheld from the read-only account is the finding', async () => {
+  // The clinic target's CS_D04, and the case the page-level gate lost. /schedule answers 200
+  // to both, carries the cancel control for the clinician and not for reception, and the
+  // endpoint behind it accepts reception's request.
+  const SCHEDULE_FOR_CLINICIAN = '<h1>Schedule</h1><form method="post" action="/api/appointments/cancel">'
+    + '<button>Cancel</button></form>';
+  const SCHEDULE_FOR_RECEPTION = '<h1>Schedule</h1><p>No actions available.</p>';
+  const scanner = stub(
+    answered(200, SCHEDULE_FOR_RECEPTION),   // the screen as the read-only account
+    answered(200, SCHEDULE_FOR_CLINICIAN),   // the same screen as the account that may write
+    answered(200, FILED),                    // the write, as the read-only account
+    answered(200, FILED),                    // the control write, as the writer
+    answered(404, ''));
+
+  const result = await checkReadOnlyWrite(scanner, {
+    ...args, path: '/api/appointments/cancel', witnessUrl: '/schedule'
+  });
+
+  assert.equal(result.findings.length, 1, result.reason ?? 'expected the finding to stand');
+  assert.equal(result.findings[0].cwe, 'CWE-269');
+  assert.equal(result.findings[0].cweConfidence, 'confirmed');
+});
+
+test('a screen neither copy of which names the endpoint reaches no verdict', async () => {
+  // Nothing can be read off the screen either way, so the write succeeding says nothing
+  // about permission on its own. Abstaining here is what keeps the three false findings on
+  // the banking target from coming back.
+  const scanner = stub(
+    answered(200, '<h1>Schedule</h1>'),
+    answered(200, '<h1>Schedule</h1>'));
+
+  const result = await checkReadOnlyWrite(scanner, {
+    ...args, path: '/api/appointments/cancel', witnessUrl: '/schedule'
+  });
+
+  assert.equal(result.findings.length, 0);
+  assert.equal(result.inconclusive, true);
+  assert.match(result.reason, /neither copy of it names this endpoint/);
 });
 
 test('the screen being refused to it, and the endpoint accepting, is the finding', async () => {

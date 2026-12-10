@@ -65,7 +65,13 @@ public sealed class SecuritySurfaceService : ISecuritySurfaceService
                 // An observed endpoint has no declared token field: nothing was read from a
                 // form here, so the anti-forgery check sends the token in a header only and
                 // says so when the endpoint refuses.
-                null))
+                null,
+                // Nor a declared file field. Whether an observed call takes a file is read from
+                // the content type it was observed with, which the branch above already does;
+                // this signal exists for forms, whose content type is narrowed on purpose.
+                // Written out rather than defaulted because an expression tree cannot use an
+                // optional argument.
+                false))
             .ToListAsync(ct);
 
         // Forms, for the endpoints they declare they write to. Discovery never submits one, so

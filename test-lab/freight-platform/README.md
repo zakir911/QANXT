@@ -10,7 +10,7 @@ report says so itself, as `SECN-003`: *"Detection rate against an application AI
 seen — not measured, and not measurable here."* This lab narrows that gap.
 
 ```bash
-node test-lab/freight-platform/server.js          # port 4400, defects on
+node test-lab/freight-platform/server.js          # port 4950, defects on
 node test-lab/freight-platform/selftest.mjs       # 54 checks: the lab itself works
 node test-lab/freight-platform/journeys.mjs       # 6 journeys on the corrected build
 node test-lab/freight-platform/journeys.mjs --dirty   # and on the shipped build
@@ -68,9 +68,9 @@ output, and arranging the list so that everything is findable would have destroy
 To measure false positives, clear them:
 
 ```bash
-curl -s localhost:4400/__faults | jq '{faults: [.faults[].id]}' \
+curl -s localhost:4950/__faults | jq '{faults: [.faults[].id]}' \
   | jq '.faults | map({key:., value:false}) | from_entries' \
-  | curl -s -X POST localhost:4400/__faults -H 'content-type: application/json' -d @-
+  | curl -s -X POST localhost:4950/__faults -H 'content-type: application/json' -d @-
 ```
 
 A scan of that build should report nothing.

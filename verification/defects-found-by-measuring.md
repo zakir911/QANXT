@@ -6316,3 +6316,139 @@ as detected-but-unscoreable. That is a gap in the measurement, not a verdict on 
 it is the same class as freight's thirteen unscoreable defects. The rule this file already states
 earns again, in the other direction this time: *check each credit against the finding behind it* —
 and also check each refusal.
+
+---
+
+## Defect 142 — the read-only write gate read the page, not the control
+
+**Read the correction first: the regression that started this did not exist.** `clinic-spa` was
+re-run after the wizard work and came back **3 of 4** where it had been 4 of 4, and CS_D04 —
+*Cancel is hidden from a receptionist in the UI and permitted by the endpoint* — was the one lost.
+I diagnosed that as a regression and worked it to a cause.
+
+It was not a regression. The run was `run-target.mjs clinic-spa` with no `--destructive` flag, so
+state-changing interaction was never authorised, and defect 81 already recorded that **clinic-spa
+cannot reach 4 of 4 without it**, because finding CS_D04 means pressing a control. Discovery
+therefore never observed `POST /api/appointments/:id/cancel` — the run said so in its own words,
+*"ground truth names 1 route(s) nothing reached: /api/appointments/:id/cancel"* — and the endpoint
+CS_D04 lives on was not on the attack surface at all. No gate could have saved it. The 3 of 4 was
+the wrong configuration, and the comparison that made it look like a regression was against a run
+in a different one.
+
+That is my error, not the product's, and it is the same error this file warns about twice over: a
+figure read without checking the configuration it came from, and a cause accepted before the
+evidence behind it was examined. The line in `CLAUDE.md` that says all three small targets are at
+4 of 4 *"from one run in one configuration with interaction authorised"* says exactly this, and I
+read past it.
+
+**What follows is still a real defect**, found while chasing a regression that was not there. The
+gate it describes was genuinely mis-reading its own evidence, the mutations below prove nothing
+held it, and the fix stands on its own. But it was not what cost clinic-spa a defect, and nothing
+here should be read as having recovered one.
+
+The fault: defect 121's witness gate, added to kill three **false** `authz.readonly` findings on
+the banking target, withdrew the claim whenever the witness screen was served to the read-only
+account:
+
+> `authz.readonly` on `/api/appointments`: Inconclusive: `http://127.0.0.1:4600/schedule`, which is
+> where this control lives, is served to reception (200). The application is offering this write to
+> the account…
+
+CS_D04 is exactly the shape that reads wrong. The **page** *is* served to reception. The **Cancel
+control on it** is what is withheld. "This screen is served to you" and "this control is offered to
+you" are different facts, and only the second makes a successful write unremarkable.
+
+The gate now fetches the witness screen as **both** identities and applies UR_D02's rule — *a
+control the privileged identity is shown and the lesser one is not is the application declaring the
+route restricted* — rather than judging from one copy.
+
+**A field-name bug in the new code, caught by a mutation and not by review.** The comparison read
+`response?.body`. The scanner's field is `responseBody`. `offersControl` therefore returned false
+for every response on every application, so the fix would have answered "the control is shown to
+nobody" always, silently, and the whole comparison would have been dead code that reads as a
+working gate. It was found by checking the field against the scanner's own source, and it is the
+same shape as the five faults this file already records. Three mutations, all caught:
+
+| | mutation | caught by |
+| --- | --- | --- |
+| M28 | read `.body` instead of `.responseBody` — the bug as written | 2 tests |
+| M29 | `offersControl` always true, so the gate never withdraws | 2 tests |
+| M30 | ignore the writer's copy and judge from the read-only page alone (defect 121's gate) | 1 test |
+
+The test that was there before this counted requests (`scanner.asked.length === 1`) rather than
+asking what the gate concluded, which is why none of the three was caught. It now asserts the
+conclusion, and the case it was missing — control shown to the writer, withheld from the read-only
+account, so the finding stands — is written out as its own test with clinic's own markup.
+
+**What the fix did not do.** On the same (wrongly configured) clinic-spa run, `authz.readonly` is
+still inconclusive — but about `POST /api/appointments`, the booking endpoint, not the cancel
+endpoint, which was never discovered. Its reason is now correct and much more useful than the one
+it replaced:
+
+> `/schedule`, which is where this control lives, is served to reception (200), and **neither copy
+> of it names this endpoint** — clinician okafor's copy does not either. So whether the control is
+> withheld from reception cannot be read off the screen, and a write succeeding says nothing about
+> permission on its own.
+
+That is true. `clinic-spa` is client-rendered: a raw HTTP fetch of `/schedule` returns a 244-byte
+shell, and the Cancel control exists only after the page's JavaScript has run. The gate asks the
+right question of a surface that cannot answer it for a single-page application.
+
+The product went from a wrong reason to a right one. Whether clinic-spa reads 4 of 4 is settled by
+re-running it with interaction authorised, which is the configuration its ground truth was written
+for, and that run is recorded in `multi-target-results.md` rather than inferred here.
+
+What the new reason exposes is a second, real limitation, independent of the configuration mistake:
+on a client-rendered application the gate cannot answer its own question from a raw fetch.
+
+`authz.vertical` hits the same wall from the other side: it requires the screen to be **refused**
+to the lesser role, which is how UR_D02 was detected on `registry-records`. On clinic-spa the screen
+answers 200 to both and the difference is a control inside it.
+
+The fix this needs is named rather than attempted here: **discovery already renders every page in a
+real browser, and already maps the application as more than one account, but for a page the primary
+crawl has already mapped it deliberately records links only** —
+
+> Links only, and no capture: the page itself is already in the map from the primary crawl, and
+> re-recording it as a second identity would overwrite a mapped page with another account's view
+> of it.
+
+— so the per-account *control* difference on an already-mapped screen is the one piece of evidence
+nothing records. That is CS_D04, and it is also what would let both authorization checks work on
+any single-page application rather than on server-rendered markup alone.
+
+## Defect 143 — the upload check was never asked of a form that declares a file input
+
+The fifth instance of the shape defect 126's guard exists to catch, and the guard caught it on its
+first full run rather than a target doing it years later.
+
+Extending `WhichSurfacesEachCheckReachesTests` from pages to the whole surface builder — pages,
+endpoints, forms, state-changing links and the configured sign-in — asked the catalogue whether
+every check is offered to something. Three answers came back. Two were gaps in my own fixture set,
+which is the guard working: no DELETE endpoint (so `api.unsafe-method`, which is offered to DELETE
+and nothing else, was unaccounted) and no endpoint carrying a destination parameter (so
+`request.redirect` and `request.ssrf` were). Both added.
+
+The third was the product. `request.upload` is offered where a **page** carries a file element, or
+where an **endpoint** was observed with a multipart content type. A form declaring a file input
+gets neither:
+
+- `FormRequestShape` narrows a form's declared `multipart/form-data` to `urlencoded` **on purpose**
+  — the write checks have to send a body the server will parse, and a multipart envelope around a
+  urlencoded body is a request no browser makes. That narrowing was then also deciding whether the
+  *upload* question got asked.
+- The page carrying the form was offered the check instead. The check POSTs to its target, and from
+  a page surface the target is the **page route**. A page route is not where an upload is accepted.
+
+So on any application whose uploads go through a form — which is most of them — the upload check
+was being pointed at an address that does not accept uploads, and the address that does was never
+offered it. Nothing was red.
+
+`EndpointInput` now carries `AcceptsAFile`, read from the fields the form itself declares rather
+than from a content type narrowed for an unrelated reason, and the endpoint branch offers the check
+on either signal. Two mutations, both caught: reverting the branch to `multipart` alone, and
+reading the signal as a constant `false` instead of from the form's own model.
+
+The guard is the point. Defects 54, 98, 106 and 124 were each found by pointing the product at an
+application shaped differently from the last, which does not scale. 143 was found by asking the
+catalogue a question.

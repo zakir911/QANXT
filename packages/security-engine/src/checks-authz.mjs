@@ -403,6 +403,23 @@ export async function checkVerticalEscalation(scanner, {
  * reports — the configured role is some evidence — but it says so and does not claim the CWE
  * as confirmed.
  */
+/**
+ * Whether a screen's markup offers a control that submits to this endpoint.
+ *
+ * Read from the form's own `action`, and from a bare appearance of the path, because a
+ * client-rendered screen posts with fetch and carries the address in its script rather than
+ * in an attribute. Deliberately a containment test and nothing cleverer: the question is
+ * only whether this identity's copy of the screen mentions the endpoint at all, and the
+ * comparison is against the other identity's copy of the same address, so a convention this
+ * misreads misreads both sides equally.
+ */
+function mentionsEndpoint(markup, path) {
+  if (typeof markup !== 'string' || typeof path !== 'string' || path === '') return false;
+  const bare = path.replace(/^https?:\/\/[^/]+/, '');
+  if (bare === '' || bare === '/') return false;
+  return markup.includes(bare);
+}
+
 export async function checkReadOnlyWrite(scanner, { baseUrl, path, writer, readonly, body,
     contentType = 'application/json', tokenField = null, witnessUrl = null,
     testId = 'SECA-RO' }) {
@@ -431,17 +448,61 @@ export async function checkReadOnlyWrite(scanner, { baseUrl, path, writer, reado
     if (!offered.allowed) return { skipped: true, decision: offered.decision, findings: [] };
 
     if (!refusal(offered, witnessUrl).refused) {
-      return {
-        skipped: false, findings: [], inconclusive: true,
-        reason: `${witnessUrl}, which is where this control lives, is served to `
-          + `${readonly.label} (${offered.status}). The application is offering this write to `
-          + `the account, so the write succeeding is the application working as it is built `
-          + `and not a privilege violation. ${readonly.label} is configured as read-only, so if `
-          + 'that screen should not be offered to it, the finding is the screen rather than '
-          + 'the endpoint.'
+      // The screen loads for this account. That is not the question.
+      //
+      // This gate used to stop here and report inconclusive, which killed three false
+      // findings on one target and a true one on another. The clinic target plants exactly
+      // the case it mis-reads: /schedule is served to reception, and the Cancel control on
+      // it is withheld from them while the endpoint behind it accepts their request. "The
+      // page is served to you" and "this control is offered to you" are different facts, and
+      // only the second one makes a successful write the application working as built.
+      //
+      // So the two copies of the screen are compared, which is the evidence rule UR_D02
+      // established: a control the privileged identity is shown and the lesser one is not is
+      // the application declaring the route restricted. Both copies come from the same
+      // address; the identity is the only thing that differs.
+      const asWriter = await scanner.request({
+        url: screen, risk: SECURITY_RISK.ACTIVE, testId: `${testId}:screen-writer`,
+        headers: authHeaders(writer), as: writer.label,
+        note: 'the same screen as the account that may write, to compare what each is shown'
+      });
+
+      // `responseBody`, which is what the scanner returns. Written as `body` first, which
+      // reads fine and would have made this whole comparison answer "no" on every
+      // application, silently — the same shape as the defects this file is full of, caught
+      // by a test that counted requests rather than by review.
+      const offersControl = (response) => {
+        const markup = response?.responseBody;
+        return typeof markup === 'string' && mentionsEndpoint(markup, path);
       };
+      const shownToWriter = asWriter.allowed && !refusal(asWriter, witnessUrl).refused && offersControl(asWriter);
+      const shownToReadonly = offersControl(offered);
+
+      if (!(shownToWriter && !shownToReadonly)) {
+        return {
+          skipped: false, findings: [], inconclusive: true,
+          reason: `${witnessUrl}, which is where this control lives, is served to `
+            + `${readonly.label} (${offered.status})`
+            + (shownToReadonly
+              ? ` and offers this control to them. The application is offering this write to `
+                + `the account, so the write succeeding is the application working as it is `
+                + `built and not a privilege violation. ${readonly.label} is configured as `
+                + 'read-only, so if that screen should not be offered to it, the finding is '
+                + 'the screen rather than the endpoint.'
+              : `, and neither copy of it names this endpoint — ${writer.label}'s copy does `
+                + `not either. So whether the control is withheld from ${readonly.label} `
+                + 'cannot be read off the screen, and a write succeeding says nothing about '
+                + 'permission on its own.')
+        };
+      }
+
+      declaredRestricted = {
+        witnessUrl, status: offered.status,
+        shownTo: writer.label, withheldFrom: readonly.label
+      };
+    } else {
+      declaredRestricted = { witnessUrl, status: offered.status };
     }
-    declaredRestricted = { witnessUrl, status: offered.status };
   }
 
   // Both arms send the request the application declares it accepts, token included: the

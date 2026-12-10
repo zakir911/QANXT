@@ -45,7 +45,7 @@ const MAX_PAGES = Number(arg('max-pages', 160));
  * about 69 pages however high the other two are set.
  */
 const MAX_ACTIONS = Number(arg('max-actions', Math.max(2000, MAX_PAGES * 20)));
-const FREIGHT = process.env.FREIGHT_URL ?? 'http://127.0.0.1:4400';
+const FREIGHT = process.env.FREIGHT_URL ?? 'http://127.0.0.1:4950';
 
 const line = (text = '') => console.log(text);
 const section = (title) => {

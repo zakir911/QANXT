@@ -10,13 +10,13 @@
  * shipped build breaks" is a claim about behaviour and belongs with evidence: run
  * `node journeys.mjs --dirty` and the outcomes below are what it printed.
  *
- *   node build-ground-truth.mjs [--port 4400]
+ *   node build-ground-truth.mjs [--port 4950]
  */
 import { writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
-const PORT = Number(process.argv[process.argv.indexOf('--port') + 1]) || Number(process.env.PORT) || 4400;
+const PORT = Number(process.argv[process.argv.indexOf('--port') + 1]) || Number(process.env.PORT) || 4950;
 const BASE = `http://127.0.0.1:${PORT}`;
 const here = dirname(fileURLToPath(import.meta.url));
 

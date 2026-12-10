@@ -130,7 +130,19 @@ public static class SecurityAttackSurfaceBuilder
         /// <summary>The field the application reads its anti-forgery token from, where a form
         /// declared one. The anti-forgery check puts the token there for the control request
         /// and omits it for the probe, so the two differ by the token alone.</summary>
-        string? RequestTokenField = null);
+        string? RequestTokenField = null,
+        /// <summary>Whether this surface takes a file, where something other than the content
+        /// type says so.
+        ///
+        /// A form declaring a file input declares enctype multipart/form-data, and
+        /// <see cref="FormRequestShape"/> narrows that to urlencoded on purpose: the write
+        /// checks have to send a body the server will parse, and a multipart envelope with a
+        /// urlencoded body is a request no browser makes. That narrowing was then also
+        /// deciding whether the *upload* question got asked, so it never was — of any form, on
+        /// any application. The page carrying the form was offered the check instead, and a
+        /// page route is not where an upload is accepted: the check POSTs to its target, and
+        /// the target was the page. Defect 143, the fifth instance of 54 / 98 / 106 / 124.</summary>
+        bool AcceptsAFile = false);
 
     /// <summary>A form discovery found, as the application declares it submits.</summary>
     /// <remarks>
@@ -358,7 +370,19 @@ public static class SecurityAttackSurfaceBuilder
             // registrar and 403 to a lecturer is declared restricted by the application,
             // with no guessing from words in the path.
             WitnessUrl: form.PageUrl,
-            RequestTokenField: shape?.TokenField);
+            RequestTokenField: shape?.TokenField,
+            // Read from the fields the form declares rather than from the content type, which
+            // is narrowed above for a reason that has nothing to do with uploads.
+            AcceptsAFile: DeclaresAFileField(form));
+    }
+
+    /// <summary>Whether the form declares a control that takes a file.</summary>
+    private static bool DeclaresAFileField(FormInput form)
+    {
+        var model = DiscoveredFormModel.FromJson(form.ModelJson);
+        return model is not null
+            && model.Fields.Any(f =>
+                string.Equals(f.ControlType, "file", StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>Where to point a check at this page: an address that serves it.</summary>
@@ -658,7 +682,7 @@ public static class SecurityAttackSurfaceBuilder
             checks.Add(SecurityChecks.Ssrf);
             reasons.Add("a parameter names a destination");
         }
-        if (multipart)
+        if (multipart || endpoint.AcceptsAFile)
         {
             checks.Add(SecurityChecks.UploadRestrictions);
             reasons.Add("it accepts a file");

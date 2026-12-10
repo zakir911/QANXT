@@ -9,6 +9,7 @@ using PageInput = SecurityAttackSurfaceBuilder.PageInput;
 using ElementInput = SecurityAttackSurfaceBuilder.ElementInput;
 using EndpointInput = SecurityAttackSurfaceBuilder.EndpointInput;
 using FormInput = SecurityAttackSurfaceBuilder.FormInput;
+using SignInInput = SecurityAttackSurfaceBuilder.SignInInput;
 using StateChangingLinkInput = SecurityAttackSurfaceBuilder.StateChangingLinkInput;
 
 /// <summary>
@@ -110,6 +111,120 @@ public sealed class WhichSurfacesEachCheckReachesTests
     /// reads as coverage, and the list below is short enough that an addition to it is a
     /// conversation.
     /// </summary>
+    private static SignInInput SignIn() => new("https://app.test/sign-in", Seen);
+
+    private static SecurityAttackSurface BuildAll(
+        IEnumerable<PageInput>? pages = null,
+        IEnumerable<EndpointInput>? endpoints = null,
+        IEnumerable<FormInput>? forms = null,
+        IEnumerable<StateChangingLinkInput>? links = null,
+        SignInInput? signIn = null)
+        => SecurityAttackSurfaceBuilder.Build(
+            Guid.NewGuid(),
+            (pages ?? Array.Empty<PageInput>()).ToList(),
+            (endpoints ?? Array.Empty<EndpointInput>()).ToList(),
+            (forms ?? Array.Empty<FormInput>()).ToList(),
+            signIn,
+            (links ?? Array.Empty<StateChangingLinkInput>()).ToList());
+
+    /// <summary>Every check any surface of any shape is offered, across the shapes the lab
+    /// targets actually contain.</summary>
+    private static HashSet<string> ChecksAnySurfaceReaches()
+    {
+        var surfaces = new[]
+        {
+            // Pages: a record by id, the same unauthenticated, a collection, one carrying a
+            // query to inject into, and a sign-in page.
+            BuildAll(pages: new[]
+            {
+                Page("/accounts/acc-1001", true), Page("/accounts/acc-1001", false),
+                Page("/payees", true), Page("/transactions?q=x", true), Page("/sign-in", false)
+            }),
+            // A JSON endpoint, authenticated, taking an identifier and a body.
+            BuildAll(endpoints: new[]
+            {
+                new EndpointInput(Guid.NewGuid(), "POST", "/api/payments/transfer",
+                    "https://app.test/api/payments/transfer", true, "application/json",
+                    "{\"amount\":1}", Seen, "https://app.test/payments/transfer", "csrf"),
+                new EndpointInput(Guid.NewGuid(), "GET", "/api/accounts/{id}",
+                    "https://app.test/api/accounts/acc-1001", true, null, null, Seen),
+                new EndpointInput(Guid.NewGuid(), "PATCH", "/api/customers/{id}",
+                    "https://app.test/api/customers/c-1", true, "application/json",
+                    "{\"name\":\"x\"}", Seen),
+                // One carrying query parameters. A parameter is what the injection checks
+                // have to put a payload into, and it is what the rate-limit probe counts
+                // against — the guard found this shape missing from the set on its first run,
+                // which is the whole point of asking the question of the catalogue.
+                new EndpointInput(Guid.NewGuid(), "GET", "/api/transactions",
+                    "https://app.test/api/transactions?q=tea&page=2", true, null, null, Seen),
+                // A destructive verb. `api.unsafe-method` is offered to DELETE and to nothing
+                // else, and this set did not contain one — the guard's second find, and the
+                // same kind as the query-parameter shape above. A missing fixture and a
+                // missing surface read identically from inside the check catalogue, which is
+                // why the list below has to be short enough to argue about.
+                new EndpointInput(Guid.NewGuid(), "DELETE", "/api/payees/{id}",
+                    "https://app.test/api/payees/p-7", true, null, null, Seen),
+                // A parameter naming a destination. `request.redirect` and `request.ssrf` are
+                // offered to this shape alone, and the guard's third find was that the set had
+                // no endpoint carrying one — a sign-in returnUrl, which is where open redirect
+                // lives on almost every real application.
+                new EndpointInput(Guid.NewGuid(), "GET", "/api/session/resume",
+                    "https://app.test/api/session/resume?returnUrl=/dashboard", true, null, null, Seen)
+            }),
+            // A form that declares a token and one that does not, and a file upload.
+            BuildAll(forms: new[]
+            {
+                new FormInput(Guid.NewGuid(), "/payees", "/payees", "post",
+                    "https://app.test/payees", true, true, Seen),
+                new FormInput(Guid.NewGuid(), "/disputes", "/disputes", "post",
+                    "https://app.test/disputes", false, true, Seen,
+                    "{\"fields\":[{\"key\":\"doc\",\"controlType\":\"file\",\"required\":true}]}")
+            }),
+            // A link whose own words say it changes something.
+            BuildAll(links: new[] { new StateChangingLinkInput("https://app.test/permits/42/approve", Seen) }),
+            // The sign-in endpoint the owner configured, which no crawl can find.
+            BuildAll(signIn: SignIn())
+        };
+
+        return surfaces
+            .SelectMany(surface => surface.Items)
+            .SelectMany(item => item.RelevantChecks)
+            .ToHashSet(StringComparer.Ordinal);
+    }
+
+    [Fact]
+    public void Every_check_in_the_catalogue_is_reached_by_some_surface_or_named_as_one_that_is_not()
+    {
+        // The page-only guard this extends was the answer to defect 124, and it covered one
+        // shape of surface. The fault class it exists for has now bitten five times — 54, 98,
+        // 106, 124 and 138 — and four of those were not about pages: a check that works, a
+        // surface nobody pointed it at, nothing red, and a report that reads as complete.
+        //
+        // So the question is asked of the whole surface builder rather than of pages: across
+        // pages, endpoints, forms, state-changing links and the configured sign-in, is every
+        // check in the catalogue offered to something? What genuinely reaches nothing is
+        // listed below with the reason, and the list is short on purpose — a long one is the
+        // defect wearing a comment.
+        var reached = ChecksAnySurfaceReaches();
+
+        var reachesNoSurface = new[]
+        {
+            // Asked of a response's own headers rather than of a surface: the scan reads
+            // these off whatever it already fetched, so they are never offered as work.
+            SecurityChecks.Cors, SecurityChecks.Misconfiguration
+        };
+
+        var unaccounted = SecurityChecks.All
+            .Where(check => !reached.Contains(check) && !reachesNoSurface.Contains(check))
+            .OrderBy(check => check, StringComparer.Ordinal)
+            .ToArray();
+
+        unaccounted.Should().BeEmpty(
+            "a check nothing in the attack surface is offered, and that is not listed above "
+            + "with a reason, is the shape of defects 54, 98, 106, 124 and 138: a working "
+            + "check nobody pointed at a surface, which reads as coverage and finds nothing");
+    }
+
     [Fact]
     public void No_check_is_unreachable_without_saying_so()
     {

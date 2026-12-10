@@ -11,8 +11,13 @@
  * one carries all three navigation shapes at once — linked, routed and enclosed — because
  * that is what a product looks like after four teams and eight years.
  *
- *   node test-lab/freight-platform/server.js            # port 4400, defects on
+ *   node test-lab/freight-platform/server.js            # port 4950, defects on
  *   PORT=4401 node test-lab/freight-platform/server.js  # somewhere else
+ *
+ * 4950, not 4400. It defaulted to 4400, which `test-lab/scripts/lab-ctl.sh` gives to
+ * security-auth-lab, so freight and the security lab could not be up at the same time and
+ * whichever started second exited 1. The measurement write-ups and the recorded result files
+ * in this directory still say 4400 because that is where those runs happened.
  *
  * Defects are on by default. `POST /__faults` with every id false produces the corrected
  * application, which is what a false-positive measurement runs against.
@@ -137,7 +142,7 @@ app.get('/__defects', ctx => ctx.json(200, {
   defects: DEFECTS
 }));
 
-const port = Number(process.env.PORT ?? 4400);
+const port = Number(process.env.PORT ?? 4950);
 await app.listen(port);
 
 const shapes = registry.reduce((acc, s) => { acc[s.shape] = (acc[s.shape] ?? 0) + 1; return acc; }, {});

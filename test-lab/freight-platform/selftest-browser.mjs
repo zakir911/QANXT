@@ -11,14 +11,14 @@
  *
  * So: the claims that rest on client-side behaviour get asserted in a browser, by clicking.
  *
- *   node selftest-browser.mjs            # needs a server on 4400
+ *   node selftest-browser.mjs            # needs a server on 4950
  *
  * Run from apps/browser-worker so that playwright resolves:
  *   node ../../test-lab/freight-platform/selftest-browser.mjs
  */
 import { chromium } from 'playwright';
 
-const PORT = Number(process.argv[process.argv.indexOf('--port') + 1]) || Number(process.env.PORT) || 4400;
+const PORT = Number(process.argv[process.argv.indexOf('--port') + 1]) || Number(process.env.PORT) || 4950;
 const BASE = `http://127.0.0.1:${PORT}`;
 
 let passed = 0;

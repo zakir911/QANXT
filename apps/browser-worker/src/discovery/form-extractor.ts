@@ -66,6 +66,43 @@ export function extractForms(maxFields: number): RawForm[] {
     return { text: null, associated: false };
   };
 
+  /**
+   * What a text box is for, read from its own words, when the application declares nothing.
+   *
+   * `type`, `inputmode`, `pattern` and `autocomplete` are the application telling you what a
+   * field holds, and where any of them is present it is authoritative. Plenty of real forms
+   * declare none of them: the banking lab's amount is `<input name="amount" required>` with a
+   * label reading "Amount (£)" and nothing else, which is how a great many money fields are
+   * written.
+   *
+   * Treated as plain text, such a field was filled with a marker string, so **no valid
+   * submission ever reached the end of that payment flow** — the server answered 500 to every
+   * one, four planted defects collapsed onto that single finding, and every refusal at the
+   * final step became uninterpretable. A refusal with no accepted submission beside it
+   * establishes nothing, which is defect 92's rule read from the other side.
+   *
+   * So the label, the placeholder and the field's name are read for what a tester would read
+   * them for. Only a money or quantity reading is taken, and only to choose a *value* — the
+   * field is still reported as the text box it is, because inventing a declared type would
+   * make the boundary tests claim limits the application never stated.
+   */
+  const readsAsAFigure = (element: Element, labelText: string | null): boolean => {
+    const words = [
+      labelText ?? '',
+      element.getAttribute('placeholder') ?? '',
+      element.getAttribute('name') ?? '',
+      element.getAttribute('aria-label') ?? ''
+    ].join(' ').toLowerCase();
+    if (words.trim() === '') return false;
+
+    // A currency symbol beside the field, or a word that only names a figure. Deliberately
+    // short: "value" and "number" are left out because a reference number and a property
+    // value are not figures, and a wrong guess here fills a name field with 12.50.
+    if (/[£$€¥₹]/.test(words)) return true;
+    return /\b(amount|total|subtotal|balance|price|cost|fee|charge|rate|interest|apr|discount|quantity|qty|units|weight|percentage|percent|tax|vat|salary|deposit|credit|debit|instalment|installment)\b/
+      .test(words);
+  };
+
   const controlTypeOf = (element: Element): string => {
     const tag = element.tagName.toLowerCase();
     if (tag === 'textarea') return 'textarea';
@@ -161,8 +198,12 @@ export function extractForms(maxFields: number): RawForm[] {
 
     controls.forEach((control, i) => {
       const input = control as HTMLInputElement;
-      const controlType = controlTypeOf(control);
+      let controlType = controlTypeOf(control);
       const label = labelFor(control);
+      // A text box whose own words say it holds a figure. Reported as `decimal` so a value
+      // chosen for it is a number; the declared type is untouched, so nothing claims a limit
+      // the application did not state.
+      if (controlType === 'text' && readsAsAFigure(control, label.text)) controlType = 'decimal';
       const groupElement = groups.find(g => g.contains(control)) ?? null;
       const group = groupElement ? groups.indexOf(groupElement) : 0;
       const groupLegend = groupElement?.querySelector(':scope > legend');

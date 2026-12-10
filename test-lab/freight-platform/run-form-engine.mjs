@@ -39,7 +39,7 @@ const arg = (name, fallback) => {
 const BUDGET = Number(arg('budget', 900));
 const SEED_URLS = String(arg('seed-urls', '')).split(',').map(v => v.trim()).filter(Boolean);
 const MAX_PAGES = Number(arg('max-pages', 160));
-const FREIGHT = process.env.FREIGHT_URL ?? 'http://127.0.0.1:4400';
+const FREIGHT = process.env.FREIGHT_URL ?? 'http://127.0.0.1:4950';
 
 const line = (text = '') => console.log(text);
 const section = (title) => {

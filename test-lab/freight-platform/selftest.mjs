@@ -18,10 +18,10 @@
  *   4. **The corrected build is clean.** With every fault off, the same probes come back
  *      correct, which is what makes a false-positive measurement meaningful.
  *
- *   node selftest.mjs             # against a server already running on 4400
+ *   node selftest.mjs             # against a server already running on 4950
  *   node selftest.mjs --port 4401
  */
-const PORT = Number(process.argv[process.argv.indexOf('--port') + 1]) || Number(process.env.PORT) || 4400;
+const PORT = Number(process.argv[process.argv.indexOf('--port') + 1]) || Number(process.env.PORT) || 4950;
 const BASE = `http://127.0.0.1:${PORT}`;
 
 let passed = 0;

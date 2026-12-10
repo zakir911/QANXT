@@ -22,7 +22,7 @@
  * testing platform that drives these journeys ought to find those breakages, and the ones
  * it does not find are the honest gap.
  */
-const PORT = Number(process.argv[process.argv.indexOf('--port') + 1]) || Number(process.env.PORT) || 4400;
+const PORT = Number(process.argv[process.argv.indexOf('--port') + 1]) || Number(process.env.PORT) || 4950;
 const DIRTY = process.argv.includes('--dirty');
 const BASE = `http://127.0.0.1:${PORT}`;
 

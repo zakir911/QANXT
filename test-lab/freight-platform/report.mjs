@@ -303,7 +303,7 @@ w();
 w('## Reproducing it');
 w();
 w('```bash');
-w('node test-lab/freight-platform/server.js            # port 4400');
+w('node test-lab/freight-platform/server.js            # port 4950');
 w('node test-lab/freight-platform/selftest.mjs         # 54 checks over HTTP');
 w('cd apps/browser-worker && pnpm build                # the crawler, compiled');
 w('node ../../test-lab/freight-platform/selftest-browser.mjs      # 17 checks in a browser');

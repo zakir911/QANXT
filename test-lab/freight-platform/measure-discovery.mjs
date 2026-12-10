@@ -27,7 +27,7 @@ import { BrowserPool } from '../../apps/browser-worker/dist/browser/browser-pool
 import { Crawler } from '../../apps/browser-worker/dist/discovery/crawler.js';
 import { Logger } from '../../apps/browser-worker/dist/util/logger.js';
 
-const BASE = process.env.LAB_URL ?? 'http://127.0.0.1:4400';
+const BASE = process.env.LAB_URL ?? 'http://127.0.0.1:4950';
 const ONLY = process.argv[process.argv.indexOf('--mode') + 1];
 const MODES = ONLY && ONLY !== '--mode' ? [ONLY] : ['links', 'navigation', 'interactive'];
 const BUDGET_SECONDS = Number(process.argv[process.argv.indexOf('--budget') + 1]) || 600;

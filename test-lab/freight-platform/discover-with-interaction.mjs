@@ -20,7 +20,7 @@
 import { request, newTenant, createProject, registerApplication, runDiscovery, applicationModel }
   from '../../verification/golden-tests/platform.mjs';
 
-const FREIGHT = process.env.FREIGHT_URL ?? 'http://127.0.0.1:4400';
+const FREIGHT = process.env.FREIGHT_URL ?? 'http://127.0.0.1:4950';
 const arg = (name, fallback) => {
   const i = process.argv.indexOf(`--${name}`);
   return i === -1 ? fallback : process.argv[i + 1];

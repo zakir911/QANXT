@@ -152,6 +152,33 @@ does not carry it, so no check can derive it. This is the same class of ceiling 
 rule stated nowhere in the markup: reachable by telling the product the rule, not by looking
 harder at the application. Recorded here rather than left to look like coverage.
 
+## The authorization checks read a screen as the server sends it, not as a browser renders it
+
+`authz.readonly` and `authz.vertical` both decide whether the application itself declares a
+function restricted, and both read that from the screen the control lives on. `authz.readonly`
+fetches that screen as the read-only account and as an account that may write, and takes a
+control shown to one and withheld from the other as the application's own declaration.
+`authz.vertical` asks the stronger version: is the screen refused outright to the lesser role.
+
+Both fetch it over HTTP, with no browser. On a server-rendered application that is the screen.
+On a **client-rendered** one it is not: the response is a shell, the controls are drawn by
+JavaScript after it loads, and no amount of reading the markup finds a control that is not in it.
+Measured on the `clinic-spa` lab target, whose `/schedule` answers 244 bytes to a plain GET: both
+copies of the screen are identical and neither names the endpoint, so the check reports
+inconclusive and says exactly that.
+
+Inconclusive, not clean — the distinction the report keeps. What it costs is the one shape of
+authorization defect where the page is served to everyone and a **control inside it** is withheld,
+on an application that renders in the client.
+
+Discovery does render every page in a real browser, and does map the application as more than one
+account, so the evidence exists in the run. It is not captured: for a page the primary crawl has
+already mapped, the extra-account pass deliberately records only the links that page offers, on
+the grounds that re-recording the page as a second identity would overwrite one account's view of
+it with another's. Capturing the per-account *control* difference on an already-mapped screen, and
+handing it to these two checks instead of a raw fetch, is the fix. It is named here rather than
+claimed.
+
 ## Only HTTP is tested
 
 No WebSocket, no gRPC, no GraphQL-specific checks, no mobile API conventions. A GraphQL

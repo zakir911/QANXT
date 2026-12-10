@@ -3,7 +3,7 @@ import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { BrowserContext, Page } from 'playwright';
 import { BrowserPool } from '../src/browser/browser-pool.js';
-import { assertStepCarriesAnswers, InconclusiveError } from '../src/execution/form-oracles.js';
+import { assertFormAccepted, assertStepCarriesAnswers, InconclusiveError } from '../src/execution/form-oracles.js';
 import { PreconditionNotMetError, runAction, type ActionContext } from '../src/execution/action-runner.js';
 import { extractForms, type RawForm } from '../src/discovery/form-extractor.js';
 import { Logger } from '../src/util/logger.js';
@@ -46,12 +46,31 @@ describe('a wizard that drops an answer between its steps', () => {
   beforeAll(async () => {
     server = createServer((req, res) => {
       const path = (req.url ?? '/').split('?')[0] ?? '/';
+
+      // Written before the branches below, so a branch that needs its own status has to come
+      // first. The crash page does.
+      if (path === '/crash-with-a-trace') {
+        res.writeHead(500, { 'content-type': 'text/html' });
+        return res.end(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Payment failed</title></head>
+<body><h1>Payment failed</h1>
+  <form data-testid="crashing-form"><input name="amount" value="x"><button type="submit">Pay</button></form>
+  <pre>Error: cannot coerce "QANXT-99887766" to numeric
+    at NorthwindOrm.coerce (/srv/app/orm/coerce.js:44:11)
+    at PaymentRepository.debit (/srv/app/repo/payments.js:88:19)</pre></body></html>`);
+      }
+
       res.writeHead(200, { 'content-type': 'text/html' });
       if (path === '/carries') return res.end(confirm('QANXT-99887766'));
       if (path === '/drops') return res.end(confirm(''));
       if (path === '/summarises-nothing') {
         return res.end(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Confirm</title></head>
 <body><main><h1>Check and confirm</h1><button type="submit">Confirm payment</button></main></body></html>`);
+      }
+      if (path === '/form-that-crashes') {
+        return res.end(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Pay</title></head>
+<body><form data-testid="crashing-form" method="post" action="/crash-with-a-trace">
+  <input name="amount" value="QANXT-99887766"><button type="submit">Pay</button>
+</form></body></html>`);
       }
       if (path === '/next-step-with-an-empty-field') {
         // A wizard's next step, carrying the field itself and showing it blank. The
@@ -169,6 +188,42 @@ describe('a wizard that drops an answer between its steps', () => {
     await expect(assertStepCarriesAnswers(page, enteredWithControl)).rejects.toThrow(InconclusiveError);
   });
 
+  let recorded: { method: string; url: string; statusCode: number; kind: string }[] = [];
+
+  test('a crash that hands back a stack trace says so in the failure that reports the crash', async () => {
+    // Two findings, not one: a malformed value crashes the handler, and the error page gives
+    // away the database layer and a file path. `assertNoServerError` looks for exactly that
+    // and is in every suite that submits — but when the submission crashes, the acceptance
+    // oracle fails first and the test stops, so the step that would read the disclosure never
+    // runs. On the banking lab the report said "returned HTTP 500" and never that the page
+    // carried "at NorthwindOrm.coerce": a reader was told the endpoint is broken and not what
+    // it leaked. Driven through the real oracle, not its helper, because the whole fault was
+    // an ordering one.
+    recorded = [];
+    const watch = (response: { request(): { method(): string }; url(): string; status(): number }) =>
+      recorded.push({
+        method: response.request().method(), url: response.url(),
+        statusCode: response.status(), kind: 'document'
+      });
+    // Loaded first, listening second: the listener only has to see the submission, and
+    // registering it across the initial load made that navigation never settle.
+    await page.goto(`${base}/form-that-crashes`, { waitUntil: 'domcontentloaded' });
+    page.on('response', watch);
+    try {
+      await Promise.all([
+        page.waitForNavigation({ waitUntil: 'domcontentloaded' }).catch(() => undefined),
+        page.click('button[type="submit"]')
+      ]);
+    } finally {
+      page.off('response', watch);
+    }
+    expect(recorded.some(r => r.statusCode === 500), 'the submission has to have crashed').toBe(true);
+
+    await expect(
+      assertFormAccepted(page, page.locator('[data-testid="crashing-form"]'), observations(), 2000)
+    ).rejects.toThrow(/returned HTTP 500 and the error page shows internal detail: "at NorthwindOrm\.coerce/);
+  });
+
   test('a precondition that was met is a pass and nothing more', async () => {
     await page.goto(`${base}/carries`);
 
@@ -229,6 +284,19 @@ describe('a wizard that drops an answer between its steps', () => {
 
     expect(forms).toHaveLength(0);
   });
+
+  /** The minimum the acceptance oracle needs: the requests this page made, settled. */
+  function observations() {
+    return {
+      network: () => recorded, console: () => [] as never[],
+      settle: async () => undefined,
+      networkMarkAtLastNavigation: () => 0,
+      networkMarkBeforeLastAction: () => 0,
+      urlBeforeLastAction: () => undefined,
+      urlAtLastNavigation: () => undefined,
+      textDigestBeforeLastAction: () => undefined
+    } as never;
+  }
 
   function actionContext(): ActionContext {
     return {

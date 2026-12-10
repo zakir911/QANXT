@@ -31,7 +31,7 @@ const arg = (name, fallback) => {
   return index === -1 ? fallback : process.argv[index + 1];
 };
 
-const LAB_URL = process.env.LAB_URL ?? 'http://127.0.0.1:4400';
+const LAB_URL = process.env.LAB_URL ?? 'http://127.0.0.1:4950';
 const MAX_PAGES = Number(arg('max-pages', 160));
 const DISCOVERY_BUDGET = Number(arg('budget', 900));
 // Routes to open directly, as a user lists them on the application when a crawl reports

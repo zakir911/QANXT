@@ -301,8 +301,13 @@ export async function assertFormRejected(page: Page, form: Locator, obs: Observa
   await obs.settle();
   const crashed = serverErrorsSince(obs.network().slice(obs.networkMarkAtLastNavigation()));
   if (crashed.length > 0) {
+    // Same reasoning as the acceptance oracle's crash branch: a malformed value that crashes
+    // the handler is one finding, and an error page that hands back a stack trace is another.
+    // Whichever oracle gets there first says both.
+    const disclosed = await disclosedOnThePage(page);
     throw new OracleError(`Expected the submission to be refused with a validation message, but the server failed: `
-      + `${crashed[0]!.method} ${crashed[0]!.url} returned HTTP ${crashed[0]!.statusCode}.`);
+      + `${crashed[0]!.method} ${crashed[0]!.url} returned HTTP ${crashed[0]!.statusCode}`
+      + `${disclosed ? ` ${disclosed}` : ''}.`);
   }
   // What was sent, so the failure names the value the application should have refused.
   const sent = submittedValues(obs.network().slice(obs.networkMarkBeforeLastAction()));
@@ -381,8 +386,10 @@ export async function assertFormAccepted(page: Page, form: Locator, obs: Observa
   await obs.settle();
   const crashed = serverErrorsSince(obs.network().slice(obs.networkMarkAtLastNavigation()));
   if (crashed.length > 0) {
+    const disclosed = await disclosedOnThePage(page);
     throw new OracleError(`Expected the submission to be accepted, but the server failed: `
-      + `${crashed[0]!.method} ${crashed[0]!.url} returned HTTP ${crashed[0]!.statusCode}.`);
+      + `${crashed[0]!.method} ${crashed[0]!.url} returned HTTP ${crashed[0]!.statusCode}`
+      + `${disclosed ? ` ${disclosed}` : ''}.`);
   }
   if (accepted(result)) return;
 
@@ -570,6 +577,28 @@ const STACK_TRACE = [
   /\bat [\w$.<>]+ \([^)]*:\d+:\d+\)/, /Traceback \(most recent call last\)/, /SQLSTATE\[/i, /You have an error in your SQL syntax/i,
   /\bORA-\d{5}\b/, /System\.\w+Exception/, /NullReferenceException/, /Stack ?trace:/i, /Fatal error: Uncaught/
 ];
+
+/**
+ * What the error page gave away, named in the failure that reports the error.
+ *
+ * `assertNoServerError` already looks for a stack trace or a SQL error on the page, and it is
+ * in every suite that submits. The trouble is ordering: when a submission crashes the server,
+ * the acceptance oracle fails first and the test stops there, so the step that would have
+ * read the disclosure never runs. On the banking lab that meant the report said "returned
+ * HTTP 500" and never that the page carried `at NorthwindOrm.coerce … at
+ * PaymentRepository.debit` — a reader was told the endpoint is broken and not what it leaked,
+ * which is a separate and more serious finding.
+ *
+ * The page is already in hand, so this costs one evaluation and adds the evidence to the
+ * failure that is being raised anyway.
+ */
+async function disclosedOnThePage(page: Page): Promise<string | null> {
+  const body = await page.evaluate(() => document.body?.innerText ?? '').catch(() => '');
+  const leaked = STACK_TRACE.find(pattern => pattern.test(body));
+  if (!leaked) return null;
+  const line = body.split('\n').map(l => l.trim()).find(l => leaked.test(l));
+  return line ? `and the error page shows internal detail: "${line.slice(0, 160)}"` : 'and the error page shows internal detail';
+}
 
 /** No server error, no uncaught script error, no stack trace or SQL error shown to the user. */
 export async function assertNoServerError(page: Page, obs: Observations): Promise<void> {
