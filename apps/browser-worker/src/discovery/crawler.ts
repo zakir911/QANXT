@@ -725,11 +725,25 @@ export class Crawler {
     if (!authenticated || others.length === 0 || this.pages.size === 0) return;
 
     if (this.inApp) {
-      this.note(`${plural(others.length, 'further account')} ${others.length === 1 ? 'was' : 'were'} configured, and the application was `
-        + 'not mapped as any of them: this application keeps its session in the page, where a '
-        + 'document load signs it out, so a second sign-in cannot be driven the same way. A '
-        + 'screen only another role can see is not mapped here.');
-      return;
+      // Mapped as the other accounts anyway, moving the way the primary crawl already moves.
+      //
+      // This used to return here, and the reason it gave was wrong: "a second sign-in cannot
+      // be driven the same way". It can. A fresh browser context signs in through the
+      // application's own form exactly as the primary crawl did, and `navigateInApp` — which
+      // this crawler has used for in-app sessions all along — moves between that application's
+      // screens by its own links and its own router, never by loading an address, so it cannot
+      // sign the account out.
+      //
+      // What the bail cost: the whole multi-account capability, on every client-rendered
+      // application. Measured on clinic-spa, whose log read "2 further accounts were
+      // configured, and the application was not mapped as any of them" — and whose planted
+      // defect is precisely a control one of those accounts is not shown. The applications
+      // this matters most for are the ones it excluded by construction.
+      this.note(`This application keeps its session in the page, so each further account is `
+        + 'signed in in a browser context of its own and moved through the application by its '
+        + 'own links and router rather than by loading addresses. A screen its router will not '
+        + 'reach from where that account lands is not read, and that is a narrower limit than '
+        + 'not looking at all.');
     }
 
     const browser = this.context.browser();
@@ -915,7 +929,15 @@ export class Crawler {
 
   private async navigationOfferedTo(page: Page, url: string, label: string): Promise<QueueEntry[]> {
     try {
-      await page.goto(url, { waitUntil: 'domcontentloaded', timeout: this.options.navigationTimeoutMs });
+      // The same movement the primary crawl uses for this application. An in-app session is
+      // lost by a document load, so for one of those the router is the only way in — and it is
+      // also the more faithful reading, because a screen reached through the application's own
+      // navigation has passed the application's own guards.
+      if (this.inApp) {
+        await navigateInApp(page, url, this.options.navigationTimeoutMs);
+      } else {
+        await page.goto(url, { waitUntil: 'domcontentloaded', timeout: this.options.navigationTimeoutMs });
+      }
     } catch {
       return [];
     }

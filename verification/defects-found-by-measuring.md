@@ -6706,3 +6706,73 @@ What is still not done, and is not claimed: the entries are not removed from the
 needs a removal method on `IJobQueue`, a Redis `XDEL` adapter behind it, and the job ids stored
 against the execution so they can be found. The cost of not having it is now a measured number —
 one request per stale job — rather than a guess.
+
+## Defect 147 — mapping as more than one account was refused on exactly the applications that need it
+
+`CLAUDE.md` describes multi-account mapping at length, UR_D02 was detected because of it, and
+`mapAsOtherIdentities` returned before doing any of it whenever the application's session lives
+in the page:
+
+> **2 further accounts were configured, and the application was not mapped as any of them**: this
+> application keeps its session in the page, where a document load signs it out, so a second
+> sign-in cannot be driven the same way.
+
+That is clinic-spa's own log, from a run on 2026-12-10, and clinic-spa's planted defect is
+precisely *a control one of those accounts is not shown*. The capability excluded, by
+construction, the shape of application it was most needed for — every client-rendered one.
+
+**The reason it gave was wrong.** A second sign-in can be driven the same way: a fresh browser
+context signs in through the application's own form exactly as the primary crawl did, and
+`navigateInApp` — which this crawler has used for in-app sessions all along, one file away —
+moves between screens by the application's own links and its router, never by loading an address,
+so it cannot sign the account out. Moving that way is also the more faithful reading, because a
+screen reached through the application's own navigation has passed the application's own guards.
+
+**What it now captures, and why it is two halves rather than one.** `authz.vertical` wrote the
+rule down long before anything could supply it — *a control the privileged user is shown and the
+lesser user is not is the application declaring the route restricted* — and both authorization
+checks were reduced to reading the witness screen over HTTP with no browser, which reads a shell
+on anything client-rendered. Two separate pieces were missing:
+
+- **Which address a control calls.** Invisible in markup: clinic-spa's Cancel is
+  `<button data-testid="cancel-apt-1">Cancel</button>` and the address lives inside a listener.
+  Recorded now as a set difference across the press — what is new after the click is what the
+  click revealed. Defect 146's commit has it, with three mutations.
+- **Which accounts the control is offered to.** Read in a real browser for every account,
+  including the primary one, so the comparison is between two readings taken the same way. That
+  is the point: reading one account's screen in a browser and the other's over HTTP is what
+  reduced these checks to "neither copy names this endpoint".
+
+Hidden and disabled controls are not counted as offered. An application that draws every action
+and hides the ones you may not use is declaring the restriction just as clearly as one that omits
+them, and counting them would read it exactly backwards.
+
+**Four mutations, and two of them survived the first time — both my fixture, not the code.** This
+is the fourth and fifth time in one session, and the pattern has not varied:
+
+| | mutation | first pass | after the fixture was fixed |
+| --- | --- | --- | --- |
+| M54 | the in-app bail restored | caught | caught |
+| M55 | the extra account loads addresses instead of using the router | **survived** | caught |
+| M56 | the primary account's controls not recorded, so nothing is compared | caught | caught |
+| M57 | hidden controls counted as offered | **survived** | caught |
+
+M55 survived because my fixture kept its session in a **cookie**, which survives a document load
+— so it was not the shape I said it was, and a crawl that loaded addresses passed. The session
+now lives in a JavaScript variable and travels as a header, which is what "the session lives in
+the page" means. M57 survived because reception was simply not given the control, so the hidden
+case was never exercised; the control is now drawn for everybody and hidden for the receptionist,
+which is the second way an application withholds an action.
+
+**Five weak fixtures of mine in one day, all found by mutation and none by reading.** 144's two,
+146's one, and these two. The shape is identical every time: the failure case is easy, because
+the defect tells you what it looks like, and the case that has to be *chosen* — the control, the
+paired acceptance — is the one I get wrong. Worth more than any of the individual fixes.
+
+**What is done and what is not.** Both halves are now observed and recorded in the discovery
+report, proven against a fixture of clinic-spa's exact shape: an in-page session, a screen served
+to both accounts at the same status, and a Cancel control drawn for one and hidden from the other.
+What is **not** done is carrying them into the attack surface and into `authz.readonly`, so the
+finding on clinic-spa still reads `likely` with *"No screen carrying this control was
+identified"*. The evidence now exists in the run; nothing reads it yet. That is named rather
+than claimed, and it is the remaining step.
