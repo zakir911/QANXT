@@ -1,0 +1,14 @@
+{
+  "status": 400,
+  "body": {
+    "code": "validation_failed",
+    "title": "Marking a finding Accepted requires a written justification saying what was checked and what it showed. A suppression with no stated reason is indistinguishable from turning the check off.",
+    "status": 400,
+    "correlationId": "01090f04f75c429da3653a3fc546887d",
+    "errors": {
+      "justification": [
+        "At least 20 characters describing what was verified."
+      ]
+    }
+  }
+}

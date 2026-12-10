@@ -1,0 +1,34 @@
+{
+  "testId": "SECW-013",
+  "suite": "Security scans QA NXT runs itself",
+  "runId": "SEC-2026-12-10T10-12-22Z",
+  "objective": "A DOM sink no response can reveal is found by driving a real browser",
+  "preconditions": [
+    "the xss lab with VULN_DOM_XSS on, discovered and authorized"
+  ],
+  "input": "A scan narrowed to xss.dom",
+  "expected": "A DomXSS finding at /dom, carrying evidence. The fragment never reaches the server, so nothing in any response distinguishes the vulnerable page from the corrected one — a finding here can only come from having watched the page execute it",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "DomXSS at /dom (high, high, CWE-79)",
+  "metrics": {
+    "findings": 1
+  },
+  "startedAt": "2026-12-10T10:14:54.113Z",
+  "durationMs": 1,
+  "build": {
+    "commit": "d1eb4a0b",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": true
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "scan.json",
+      "path": "evidence/SECW-013/SEC-2026-12-10T10-12-22Z/scan.json",
+      "bytes": 2590,
+      "sha256": "1a7464f75e1d808c90032f86f36464f46bc54bdacfa51e568b1d5999a66e675b"
+    }
+  ]
+}

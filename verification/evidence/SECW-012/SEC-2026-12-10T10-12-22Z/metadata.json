@@ -1,0 +1,36 @@
+{
+  "testId": "SECW-012",
+  "suite": "Security scans QA NXT runs itself",
+  "runId": "SEC-2026-12-10T10-12-22Z",
+  "objective": "Scanning an application twice does not empty the first scan's record",
+  "preconditions": [
+    "two completed scans of the same application, reporting the same findings"
+  ],
+  "input": "The earlier scan, read back after the later one recorded the same flaws",
+  "expected": "It still reports what it found, at the severity it found it. A finding is a flaw and outlives the scans that see it, so a scan read as \"findings whose last sighting was this one\" empties out the moment anything scans again — and an emptied scan does not read as \"look elsewhere\", it reads as a run that found nothing",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "SCAN-20261210-BC06E0 held 3 finding(s) and holds 3 after SCAN-20261210-0E3D01 reported 3; gate fail → fail",
+  "metrics": {
+    "before": 3,
+    "after": 3,
+    "later": 3
+  },
+  "startedAt": "2026-12-10T10:14:54.116Z",
+  "durationMs": 4080,
+  "build": {
+    "commit": "d1eb4a0b",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": true
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "both.json",
+      "path": "evidence/SECW-012/SEC-2026-12-10T10-12-22Z/both.json",
+      "bytes": 534,
+      "sha256": "a09ce3370bda035e177ca161df3397f11a96374d4bf61a74efeab885607acff0"
+    }
+  ]
+}

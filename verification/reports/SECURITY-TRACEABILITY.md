@@ -14,9 +14,9 @@ One more thing verified by unit test rather than a golden one, and worth naming 
 
 The check-name agreement has four sides, and only three were held. The attack surface, the selector and the scan record share one C# constant, and SECPL-027 holds that against the engine's roster. The worker's runner map is the fourth: its keys are string literals and they are what a scan dispatches on. A name that drifts there is reported honestly — as a check that did not execute — which makes it worse rather than better, because coverage drops by one for ever and nothing fails. Three vitest tests in the worker now hold its runner list against the C# that defines the names, in both directions and on size; a one-character typo fails two of them.
 
-Checked against golden run `SEC-2026-12-10T10-02-57Z`.
+Checked against golden run `SEC-2026-12-10T10-12-22Z`.
 
-**89 of 90 requirements verified.** 1 unverified.
+**90 of 90 requirements verified.**
 
 | Requirement | Verified by | Status |
 | --- | --- | --- |
@@ -108,12 +108,8 @@ Checked against golden run `SEC-2026-12-10T10-02-57Z`.
 | **SEC-R86** A security scan can be scheduled against one named application, and a schedule with no application to scan is refused — one that fires for ever and starts nothing reads in a list exactly like one that is working. | SECW-016 | VERIFIED |
 | **SEC-R87** The attack surface and the change-impact selection are reachable by the people who need them — the surface on the console's security page with its caveats above the list, and the selection as a CLI command a pipeline can pipe a diff into. A capability nothing surfaces is one nobody can act on, however well it is tested. | SECPL-022, SECPL-023, SECPL-024 | VERIFIED |
 | **SEC-R88** Security testing against an environment declared production reads and writes nothing, and each rung of that is authorized separately: the scope guard permits a read only once production is authorized on the environment and the account carries the permission, it refuses every state-changing request however well authorized the caller is, and signing in to production is its own authorization because a sign-in is itself a POST. A scan that refused everything would be an outage and a scan that wrote would be dangerous, so both halves are measured rather than reasoned about. | SECG-025, SECG-026, SECN-001, SECW-018 | VERIFIED |
-| **SEC-R89** Work the platform started and cannot finish is reconciled rather than left to read as clean. A scan no worker ever reports is ended as abandoned with its reason naming the platform rather than the application, and its gate still reads NOT SCANNED — an authorized scan that never ran must never read as a clean one. A schedule fires a scan by itself and the audit trail says which schedule did, and a schedule cannot be used as a route to destructive testing: it refuses, disables itself, and records why. | **SECW-N002 NOT_VERIFIED**, **SECW-N003 NOT_VERIFIED**, SECW-017 | **FAILED** |
+| **SEC-R89** Work the platform started and cannot finish is reconciled rather than left to read as clean. A scan no worker ever reports is ended as abandoned with its reason naming the platform rather than the application, and its gate still reads NOT SCANNED — an authorized scan that never ran must never read as a clean one. A schedule fires a scan by itself and the audit trail says which schedule did, and a schedule cannot be used as a route to destructive testing: it refuses, disables itself, and records why. | SECW-N002, SECW-N003, SECW-017 | VERIFIED |
 | **SEC-R90** The detection rate is measured against an application whose defects were chosen and written down before a line of it existed, and the measurement is audited rather than quoted — the headline is recomputed from the per-defect verdicts, every claimed detection has to carry a route and a message, and the verdict list has to cover exactly the defects the ground truth declares. A rate measured against a lab whose flaws were written beside the checks that find them describes the lab, not the product. Browser-driven DOM XSS is the one detection this suite cannot exercise, because it drives the engine directly and the engine holds no browser: SECN-002 abstains and says so, and it is deliberately NOT named below — a requirement that cites an abstention as its evidence is claiming a property nothing established. | SECN-003 | VERIFIED |
-
-## Unverified
-
-- **SEC-R89** — FAILED. Failed: SECW-N002, SECW-N003.
 
 ## Tests claimed by no requirement
 

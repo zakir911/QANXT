@@ -36,8 +36,8 @@
 <main>
   <h1>QA NXT — security verification</h1>
   <p class="verdict">QA NXT's security testing behaved as specified against its own lab in this run.</p>
-  <p class="meta">Run <code>SEC-2026-12-10T10-02-57Z</code> · 245 security test(s) ·
-     242 passed, 0 failed, 3 not verified</p>
+  <p class="meta">Run <code>SEC-2026-12-10T10-12-22Z</code> · 245 security test(s) ·
+     244 passed, 0 failed, 1 not verified</p>
 
   <div class="disclaimer">
     <p><strong>What this report is, and is not.</strong> It describes QA NXT's security
@@ -60,8 +60,8 @@
     <tr><td>Flaws detected</td><td class="ok">34</td></tr>
     <tr><td>False positives on the corrected application</td><td class="ok">0</td></tr>
     <tr><td>Endpoints the ground truth calls correct</td><td>8</td></tr>
-    <tr><td>Evidence files recorded</td><td>247</td></tr>
-    <tr><td>Evidence files whose hash still matches</td><td class="ok">247</td></tr>
+    <tr><td>Evidence files recorded</td><td>249</td></tr>
+    <tr><td>Evidence files whose hash still matches</td><td class="ok">249</td></tr>
   </table></div>
 
   <h2>Results by family</h2>
@@ -87,8 +87,6 @@
   <div class="scroll"><table>
     <tr><th>Test</th><th>What it would have established</th><th>Why it did not run</th></tr>
     <tr><td><code>SECN-002</code></td><td>Browser-driven DOM XSS detection, from this suite</td><td class="muted">Not exercised here, and no longer unimplemented. This suite drives the engine directly and the engine holds no browser: SECX-001 still records DOM XSS as not testable by a response-only scan, which remains true of the path this suite measures. The browser-driven check lives in the worker, and its detection and precision against this same lab are SECW-013 and SECW-014.</td></tr>
-<tr><td><code>SECW-N002</code></td><td>The sweep that abandons a scan no worker reported, end to end</td><td class="muted">Not executed here: this deployment does not say how long it waits before abandoning a scan nobody reported, so this suite does not know how long to wait for it. Set Security:StrandedAfterMinutes and QANXT_SECURITY_STRANDED_AFTER_MINUTES to 1, as ./scripts/verify-product does, to include it. The sweep itself is covered by nine unit tests (SecurityScanReaperTests, AbandonedSecurityScanTests).</td></tr>
-<tr><td><code>SECW-N003</code></td><td>A schedule firing a security scan on its cron, end to end</td><td class="muted">Not executed here: this deployment does not say how often it looks for schedules due to fire, so this suite does not know how long to wait. Set Scheduling:SweepIntervalSeconds and QANXT_SCHEDULING_SWEEP_SECONDS to 10, as ./scripts/verify-product does, to include it. SECW-016 covers what a security schedule stores and refuses.</td></tr>
   </table></div>
 
   <h3>Known limitations</h3>
@@ -362,14 +360,14 @@
 <tr><td><code>SECW-016</code></td><td class="ok">PASS</td><td>A security schedule names the application it scans, and refuses without one</td><td class="muted">1</td></tr>
 <tr><td><code>SECW-017</code></td><td class="ok">PASS</td><td>A schedule cannot be used to reach destructive security testing, and stops itself trying</td><td class="muted">1</td></tr>
 <tr><td><code>SECW-018</code></td><td class="ok">PASS</td><td>A properly authorized production scan runs, and signing in to production is its own authorization</td><td class="muted">1</td></tr>
-<tr><td><code>SECW-N002</code></td><td class="bad">NOT_VERIFIED</td><td>The sweep that abandons a scan no worker reported, end to end</td><td class="muted">0</td></tr>
-<tr><td><code>SECW-N003</code></td><td class="bad">NOT_VERIFIED</td><td>A schedule firing a security scan on its cron, end to end</td><td class="muted">0</td></tr>
+<tr><td><code>SECW-N002</code></td><td class="ok">PASS</td><td>A scan no worker reports is abandoned, and says so rather than reading clean</td><td class="muted">1</td></tr>
+<tr><td><code>SECW-N003</code></td><td class="ok">PASS</td><td>A schedule fires a security scan by itself, and the trail says which schedule did</td><td class="muted">1</td></tr>
 <tr><td><code>SECX-001</code></td><td class="ok">PASS</td><td>DOM-based XSS is reported as not tested by a response-only scan, never as absent</td><td class="muted">1</td></tr>
   </table></div>
 
   <footer>
     Generated from <code>verification/reports/golden-results.jsonl</code> for run
-    <code>SEC-2026-12-10T10-02-57Z</code>. Every figure is derived from a recorded execution;
+    <code>SEC-2026-12-10T10-12-22Z</code>. Every figure is derived from a recorded execution;
     nothing in this report is asserted.
   </footer>
 </main>

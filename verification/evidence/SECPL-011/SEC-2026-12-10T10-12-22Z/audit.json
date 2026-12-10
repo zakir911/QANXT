@@ -1,0 +1,14 @@
+{
+  "id": "ed5680f7-dfa9-4572-8f83-14e313da836c",
+  "organizationId": "f6949a2f-0d11-43e0-ae9d-4f2268f39d6c",
+  "userId": "be3812e2-4794-47ab-afec-e6b4fb928304",
+  "userEmail": "secplatform-h1l9utm723@example.test",
+  "action": "securityFindingTriaged",
+  "entityType": "SecurityFinding",
+  "entityId": "7a1c827e-f1d9-4545-83de-9b1edca36dc3",
+  "summary": "SF-20261210-74101F (BOLA) moved from Confirmed to Resolved",
+  "changesJson": "{\"to\": \"resolved\", \"from\": \"confirmed\", \"justification\": \"The handler now filters by the caller's own id; verified against the source and re-tested manually against both accounts.\"}",
+  "correlationId": "2cac3b850261417d83808872fb666656",
+  "succeeded": true,
+  "occurredAt": "2026-12-10T10:14:19.052415+00:00"
+}

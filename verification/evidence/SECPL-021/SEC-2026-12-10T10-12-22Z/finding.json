@@ -1,0 +1,22 @@
+{
+  "id": "7a1c827e-f1d9-4545-83de-9b1edca36dc3",
+  "reference": "SF-20261210-74101F",
+  "fingerprint": "f4f835985c5c7d3342f958b0d5ea0014",
+  "category": "BOLA",
+  "title": "alice can read a resource owned by bob",
+  "severity": "high",
+  "confidence": "high",
+  "status": "confirmed",
+  "cwe": "CWE-639",
+  "owaspWebCategory": "A01:2021",
+  "owaspApiCategory": "API1:2023",
+  "endpoint": "/api/accounts/{id}",
+  "parameter": "id",
+  "observedAsRole": "alice",
+  "firstSeenAt": "2026-12-10T10:14:18.220557+00:00",
+  "lastSeenAt": "2026-12-10T10:14:19.327401+00:00",
+  "regressedAt": "2026-12-10T10:14:19.14429+00:00",
+  "isNew": false,
+  "isRegression": false,
+  "evidencePath": "evidence/SECD-001/latest"
+}

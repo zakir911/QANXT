@@ -1,0 +1,49 @@
+{
+  "entries": [
+    {
+      "action": "securityScanStarted",
+      "entityId": "cea6f206-4768-415a-b685-0a723baf33f0",
+      "summary": "Started security scan SCAN-20261210-C5347F against application b5412a33-bce6-40cc-aef4-3c71cac8791d",
+      "changes": {
+        "profile": "Standard",
+        "targets": 5,
+        "reference": "SCAN-20261210-C5347F",
+        "startedBy": "a person",
+        "identities": 0,
+        "checksToRun": 1,
+        "checksConfigured": 10
+      },
+      "userEmail": "secworker-qyacfzedxa@example.test"
+    },
+    {
+      "action": "securityScanStarted",
+      "entityId": "67608cd4-6a08-4c2e-b98e-22d446d61acd",
+      "summary": "Started security scan SCAN-20261210-6433DA against application b5412a33-bce6-40cc-aef4-3c71cac8791d",
+      "changes": {
+        "profile": "Standard",
+        "targets": 5,
+        "reference": "SCAN-20261210-6433DA",
+        "startedBy": "a person",
+        "identities": 0,
+        "checksToRun": 10,
+        "checksConfigured": 10
+      },
+      "userEmail": "secworker-qyacfzedxa@example.test"
+    },
+    {
+      "action": "securityScanStarted",
+      "entityId": "5d93e587-c57c-4769-b9ed-c5de1e6c3684",
+      "summary": "Started security scan SCAN-20261210-BC06E0 against application b5412a33-bce6-40cc-aef4-3c71cac8791d",
+      "changes": {
+        "profile": "Standard",
+        "targets": 5,
+        "reference": "SCAN-20261210-BC06E0",
+        "startedBy": "a person",
+        "identities": 0,
+        "checksToRun": 10,
+        "checksConfigured": 10
+      },
+      "userEmail": "secworker-qyacfzedxa@example.test"
+    }
+  ]
+}

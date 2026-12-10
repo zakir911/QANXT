@@ -1,0 +1,32 @@
+{
+  "testId": "SECQ-006",
+  "suite": "Security gate, regression and triage",
+  "runId": "SEC-2026-12-10T10-12-22Z",
+  "objective": "A suppression with no written justification is counted as open and fails the build",
+  "preconditions": [
+    "a real critical finding marked false positive with no reason"
+  ],
+  "input": "The scan's BOLA finding, status FalsePositive, justification empty",
+  "expected": "FAIL. An unexplained suppression is indistinguishable from switching the check off, and honouring it would make the gate decoration",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "FAIL: 1 finding is suppressed with no written justification or no named decision-maker. They are counted as open, because an unexplained suppression is indistinguishable from switching the check off.",
+  "metrics": null,
+  "startedAt": "2026-12-10T10:14:16.626Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "d1eb4a0b",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": true
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "gate.json",
+      "path": "evidence/SECQ-006/SEC-2026-12-10T10-12-22Z/gate.json",
+      "bytes": 2480,
+      "sha256": "efbb5c165c699ed19e8bf06accc88f1838df536694f121235056b46359fc4b83"
+    }
+  ]
+}

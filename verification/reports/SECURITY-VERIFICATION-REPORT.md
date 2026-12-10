@@ -2,7 +2,7 @@
 
 **QA NXT's security testing behaved as specified against its own lab in this run.**
 
-Run `SEC-2026-12-10T10-02-57Z` · 245 security test(s) · 242 passed, 0 failed, 3 not verified
+Run `SEC-2026-12-10T10-12-22Z` · 245 security test(s) · 244 passed, 0 failed, 1 not verified
 
 > What this report is, and is not
 > 
@@ -29,8 +29,8 @@ Run `SEC-2026-12-10T10-02-57Z` · 245 security test(s) · 242 passed, 0 failed, 
 | False positives on the corrected application | 0 |
 | Endpoints the ground truth calls correct | 8 |
 | Findings reported against those endpoints | 0 |
-| Evidence files recorded | 247 |
-| Evidence files whose hash still matches | 247 |
+| Evidence files recorded | 249 |
+| Evidence files whose hash still matches | 249 |
 
 ## Results by family
 
@@ -64,8 +64,6 @@ report generated from that run.
 | Test | What it would have established | Why it did not run |
 | --- | --- | --- |
 | `SECN-002` | Browser-driven DOM XSS detection, from this suite | Not exercised here, and no longer unimplemented. This suite drives the engine directly and the engine holds no browser: SECX-001 still records DOM XSS as not testable by a response-only scan, which remains true of the path this suite measures. The browser-driven check lives in the worker, and its detection and precision against this same lab are SECW-013 and SECW-014. |
-| `SECW-N002` | The sweep that abandons a scan no worker reported, end to end | Not executed here: this deployment does not say how long it waits before abandoning a scan nobody reported, so this suite does not know how long to wait for it. Set Security:StrandedAfterMinutes and QANXT_SECURITY_STRANDED_AFTER_MINUTES to 1, as ./scripts/verify-product does, to include it. The sweep itself is covered by nine unit tests (SecurityScanReaperTests, AbandonedSecurityScanTests). |
-| `SECW-N003` | A schedule firing a security scan on its cron, end to end | Not executed here: this deployment does not say how often it looks for schedules due to fire, so this suite does not know how long to wait. Set Scheduling:SweepIntervalSeconds and QANXT_SCHEDULING_SWEEP_SECONDS to 10, as ./scripts/verify-product does, to include it. SECW-016 covers what a security schedule stores and refuses. |
 
 ### Known limitations
 
@@ -341,10 +339,10 @@ report generated from that run.
 | `SECW-016` | PASS | A security schedule names the application it scans, and refuses without one | 1 file(s) |
 | `SECW-017` | PASS | A schedule cannot be used to reach destructive security testing, and stops itself trying | 1 file(s) |
 | `SECW-018` | PASS | A properly authorized production scan runs, and signing in to production is its own authorization | 1 file(s) |
-| `SECW-N002` | **NOT_VERIFIED** | The sweep that abandons a scan no worker reported, end to end | 0 file(s) |
-| `SECW-N003` | **NOT_VERIFIED** | A schedule firing a security scan on its cron, end to end | 0 file(s) |
+| `SECW-N002` | PASS | A scan no worker reports is abandoned, and says so rather than reading clean | 1 file(s) |
+| `SECW-N003` | PASS | A schedule fires a security scan by itself, and the trail says which schedule did | 1 file(s) |
 | `SECX-001` | PASS | DOM-based XSS is reported as not tested by a response-only scan, never as absent | 1 file(s) |
 
 ---
 
-Generated from `verification/reports/golden-results.jsonl` for run `SEC-2026-12-10T10-02-57Z`. Every figure is derived from a recorded execution; nothing in this report is asserted.
+Generated from `verification/reports/golden-results.jsonl` for run `SEC-2026-12-10T10-12-22Z`. Every figure is derived from a recorded execution; nothing in this report is asserted.

@@ -1,0 +1,32 @@
+{
+  "testId": "SECW-002",
+  "suite": "Security scans QA NXT runs itself",
+  "runId": "SEC-2026-12-10T10-12-22Z",
+  "objective": "A scan cannot be started against an application discovery has not walked",
+  "preconditions": [
+    "an authorized application, nothing discovered"
+  ],
+  "input": "POST /api/v1/security/scans/start",
+  "expected": "400 naming discovery. A scan with no targets issues no requests and would still be stored as a scan, and a stored scan with no findings is read as a clean result",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "400: Nothing has been discovered for this application, so there is nowhere to point a security check. Run discovery first. A scan with no targets would issue no requests and still be recorded as a scan, which reads as a clean result.",
+  "metrics": null,
+  "startedAt": "2026-12-10T10:14:24.545Z",
+  "durationMs": 184,
+  "build": {
+    "commit": "d1eb4a0b",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": true
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "response.json",
+      "path": "evidence/SECW-002/SEC-2026-12-10T10-12-22Z/response.json",
+      "bytes": 405,
+      "sha256": "c9609b6f31387b2cdc072df8a3ac4e0c5342b795b9014db16d69fd7aed5bff70"
+    }
+  ]
+}

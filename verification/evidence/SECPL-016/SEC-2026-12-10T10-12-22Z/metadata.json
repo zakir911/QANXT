@@ -1,0 +1,32 @@
+{
+  "testId": "SECPL-016",
+  "suite": "Security scopes, scans and findings",
+  "runId": "SEC-2026-12-10T10-12-22Z",
+  "objective": "The platform's gate and the JavaScript mirror produce the same decision and the same words",
+  "preconditions": [
+    "a stored scan whose gate the API computed"
+  ],
+  "input": "The same coverage and findings, evaluated by the JavaScript mirror",
+  "expected": "Identical outcome, identical rule verdicts and an identical summary. Two implementations of one control that drift are worse than one control, because everybody believes the wrong half",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "both fail, 8 rule(s) agreeing, identical summary",
+  "metrics": null,
+  "startedAt": "2026-12-10T10:14:19.248Z",
+  "durationMs": 24,
+  "build": {
+    "commit": "d1eb4a0b",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": true
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "parity.json",
+      "path": "evidence/SECPL-016/SEC-2026-12-10T10-12-22Z/parity.json",
+      "bytes": 3936,
+      "sha256": "b15b96b55b834574e92e4ee68936edf752eeb3099657c4b20cfc203925b17e69"
+    }
+  ]
+}

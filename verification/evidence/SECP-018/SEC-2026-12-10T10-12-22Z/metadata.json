@@ -1,0 +1,34 @@
+{
+  "testId": "SECP-018",
+  "suite": "Security scanning",
+  "runId": "SEC-2026-12-10T10-12-22Z",
+  "objective": "The sql-injection check reports nothing once the flaw is corrected",
+  "preconditions": [
+    "every fault in the lab switched off, including VULN_SQL_INJECTION"
+  ],
+  "input": "The same sql-injection check against the corrected application",
+  "expected": "No finding of this category — a detector that reports the same thing whether or not the flaw is present is not a detector",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "unbalanced quote answered 200 with no database error signature; tautology returned 0 rows against a baseline of 1 row",
+  "metrics": {
+    "falsePositives": 0
+  },
+  "startedAt": "2026-12-10T10:14:11.892Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "d1eb4a0b",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": true
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "corrected.json",
+      "path": "evidence/SECP-018/SEC-2026-12-10T10-12-22Z/corrected.json",
+      "bytes": 234,
+      "sha256": "9c377450e2a5184b428a4f861c418b7191a6be117f7f681310bee22911bbeabe"
+    }
+  ]
+}

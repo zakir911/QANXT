@@ -1,0 +1,34 @@
+{
+  "testId": "SECQ-011",
+  "suite": "Security gate, regression and triage",
+  "runId": "SEC-2026-12-10T10-12-22Z",
+  "objective": "The gate can pass — a clean scan with full coverage is a PASS, not a REVIEW",
+  "preconditions": [
+    "the corrected application, with every configured check recorded as executed"
+  ],
+  "input": "The corrected scan's findings with coverage showing all five checks run",
+  "expected": "PASS. Ten rules that produce REVIEW or FAIL prove only that the gate says no to everything; this is the case that shows it can say yes",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "PASS; 8/8 rule(s) satisfied",
+  "metrics": {
+    "rules": 8
+  },
+  "startedAt": "2026-12-10T10:14:16.629Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "d1eb4a0b",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": true
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "gate.json",
+      "path": "evidence/SECQ-011/SEC-2026-12-10T10-12-22Z/gate.json",
+      "bytes": 2097,
+      "sha256": "38f5284888da898b19cd26233c4d422461b88f2b3add279a8a5150fe079cf7d3"
+    }
+  ]
+}

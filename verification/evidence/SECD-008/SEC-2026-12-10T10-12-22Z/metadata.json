@@ -1,0 +1,36 @@
+{
+  "testId": "SECD-008",
+  "suite": "Security scanning",
+  "runId": "SEC-2026-12-10T10-12-22Z",
+  "objective": "A token that still authenticates after sign-out is reported",
+  "preconditions": [
+    "VULN_SESSION_SURVIVES_LOGOUT switched on and every other fault in the lab switched off",
+    "the lab audit agrees with the ground truth"
+  ],
+  "input": "Session: the session-logout check against the lab",
+  "expected": "Exactly one SessionNotInvalidatedOnLogout finding, carrying the exchanges that establish it",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "SessionNotInvalidatedOnLogout: A session token still authenticates after sign-out (3 exchange(s))",
+  "metrics": {
+    "detected": 1,
+    "exchanges": 3
+  },
+  "startedAt": "2026-12-10T10:14:09.511Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "d1eb4a0b",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": true
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "vulnerable.json",
+      "path": "evidence/SECD-008/SEC-2026-12-10T10-12-22Z/vulnerable.json",
+      "bytes": 435,
+      "sha256": "346584e4f727153b3074109cd132b04a022434c0c97b963d6fe9486683a789eb"
+    }
+  ]
+}

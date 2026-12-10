@@ -6662,3 +6662,47 @@ named `SECN-002` in its `verifiedBy` while its own statement described that chec
 thing this suite cannot exercise. A requirement citing an abstention as its evidence is claiming
 a property nothing established, and the matrix read FAILED until I corrected it. That case is now
 a test too.
+
+## Defect 146 — the drop that makes a cancelled run's queue drain was held by a comment
+
+Defect 135 left one thing named rather than fixed: a cancelled or abandoned run's queue entries
+are not purged, so a worker still claims each one. I went looking for the purge — a removal
+method on `IJobQueue`, a Redis `XDEL` adapter, and somewhere to store the job ids — and measured
+the residual harm first instead, which turned out to be the right order.
+
+**It is already mitigated, and the arithmetic matters.** The worker's 409 path `return`s rather
+than throwing, and `runJob` acknowledges on a normal return, so a stale entry leaves the stream
+after **one HTTP round trip**: no browser, no artifact directory, no verdict. That is what the
+handler's own comment claims — *"a queue full of jobs from killed runs is emptied at the speed of
+one request each instead of one browser each"* — and it is why the two hours that 2,742 orphaned
+jobs once held is a pre-135 number. The entries are still not purged, so the queue depth still
+reads high for as long as it takes to drain, but correctness no longer depends on it.
+
+**Nothing asserted any of that.** The behaviour was a comment and a `return`, with no test on the
+409 path at all, which is the shape this file keeps recording. Six cases now, driven through a
+real HTTP server rather than a stubbed client — a stub returning a chosen error object would be
+asserting my own idea of what a 409 looks like.
+
+**Mutation found a weak test of mine, for the third time this session, and it was not academic.**
+
+| | mutation | result |
+| --- | --- | --- |
+| M49 | the 409 is rethrown, so the dispatcher retries it — defect 135's harm restored | caught, 4 of 5 |
+| M50 | `&& error.status === 409` deleted, so **every** control-plane error drops quietly | **survived** |
+
+M50 survived because my paired acceptance case used a 200, which never reaches that branch at
+all. And what M50 describes is the exact harm the handler's own doc comment warns about one
+screen above it: *"a worker that quietly drops a run leaves an execution stuck in Running
+forever, which reads to a user as a platform that lost their test rather than a test that
+failed."* A 500 from `started` is the control plane having a bad minute; the job has to come
+back. There is now a case for it, and M50 is caught.
+
+The pattern across 144, 145 and this one is the same and worth stating plainly: **the weak test
+is the paired acceptance case**, every time. The failure case is easy to write because the defect
+tells you what it looks like. The acceptance case has to be chosen, and three times I chose one
+that did not exercise the branch the fix lives in.
+
+What is still not done, and is not claimed: the entries are not removed from the stream. That
+needs a removal method on `IJobQueue`, a Redis `XDEL` adapter behind it, and the job ids stored
+against the execution so they can be found. The cost of not having it is now a measured number —
+one request per stale job — rather than a guess.

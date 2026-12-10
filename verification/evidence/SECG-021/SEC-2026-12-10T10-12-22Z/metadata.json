@@ -1,0 +1,34 @@
+{
+  "testId": "SECG-021",
+  "suite": "Security scanning",
+  "runId": "SEC-2026-12-10T10-12-22Z",
+  "objective": "The scope guard refuses past the scan duration",
+  "preconditions": [
+    "the guard evaluated directly, with no application involved"
+  ],
+  "input": "past the scan duration",
+  "expected": "Refused with scanDurationExceeded. A scan that runs forever is an incident.",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "scanDurationExceeded: At the limit of 10 minutes.",
+  "metrics": {
+    "rungsPassed": 7
+  },
+  "startedAt": "2026-12-10T10:14:14.452Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "d1eb4a0b",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": true
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "decision.json",
+      "path": "evidence/SECG-021/SEC-2026-12-10T10-12-22Z/decision.json",
+      "bytes": 376,
+      "sha256": "bc225ab65a1b8dbb338cc89538ead9cec7eae8b77bbe3bd226e02658690b0215"
+    }
+  ]
+}
