@@ -6452,6 +6452,38 @@ row overclaims:
 naming the evidence it does not have. That is the shape a finding should take when it is right
 about the violation and cannot prove the application agreed.
 
+**The regression check this change actually needed, measured rather than argued.** A gate that
+reports where it used to abstain can only fail in one direction: by bringing back the three false
+findings defect 121 was written to kill. Reasoning said it would not — the banking target's forms
+all carry explicit path actions, so its screens name their endpoints and land on the first arm —
+but this project's own rule is that reasoning is not a measurement. So `northwind-bank` was run,
+`--destructive`, 1,046 requests, 25 of 27 checks:
+
+| | before defect 121 | after 121 | after this fix |
+| --- | --- | --- | --- |
+| `/disputes` | false CWE-269 | none | **none** |
+| `/payees` | false CWE-269 | none | **none** |
+| `/password-reset` | false CWE-269 | none | **none** |
+| `/admin/freeze` (NB_D19) | — | — | **CWE-269, confirmed** |
+| `/admin/adjust` (NB_D18) | — | — | **CWE-269, confirmed** |
+| planted defects detected | — | 11 of 34 | **11 of 34** |
+
+Exactly two CWE-269 findings on the whole application, and both are on planted defects: NB_D19,
+*the auditor role is read-only in the interface and can still freeze an account by sending the
+request*, and NB_D18, the same shape on balance adjustment. The three suppressed routes carry
+only CSRF, input-validation and reset-predictability findings — no privilege claim of any kind.
+
+So the change is strictly better on this target: no false positive returns, and a check that had
+nothing to say about either admin endpoint now corroborates both at `confirmed`. The credit for
+NB_D18 and NB_D19 goes to `authz.vertical`'s CWE-285 finding rather than to these, so the headline
+is unmoved at 11 of 34 — which is the right outcome and worth stating, because a change that
+*did* move a headline by crediting its own new evidence to a defect another check had already
+established would be double-counting, and this one does not.
+
+One line in defect 121 above is now stale by this measurement: it closes by saying NB_D19 *"was
+missed, for defect 120's reason rather than this one."* It is detected now. Left in place with
+this note rather than edited, because what 121 recorded was true when it was written.
+
 `authz.vertical` hits the same wall from the other side: it requires the screen to be **refused**
 to the lesser role, which is how UR_D02 was detected on `registry-records`. On clinic-spa the screen
 answers 200 to both and the difference is a control inside it.

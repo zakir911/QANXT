@@ -449,6 +449,18 @@ against the bank's three false findings before changing it — their screens do 
 and are served to the auditor, so they still stand down. One of my own tests, written an hour
 earlier, asserted the abstention and had to be replaced rather than relaxed.
 
+Measured both ways, which is the only reason it is in this file. clinic-spa goes **3 of 4 → 4 of 4**
+on the same `--destructive` configuration, engine before versus after, with the finding reading
+`likely` and saying *"No screen carrying this control was identified, so that the account may not
+write rests on the read-only role it is configured with rather than on anything the application
+says."* And the regression it could only fail by causing — bringing back defect 121's three false
+findings — did not happen: `northwind-bank` reports **exactly two CWE-269 findings on the whole
+application and both are planted defects** (NB_D19 and NB_D18, the admin freeze and adjust
+endpoints, both `confirmed`), while `/disputes`, `/payees` and `/password-reset` carry no privilege
+claim at all. The headline stays 11 of 34, correctly: the credit for those two already belonged to
+`authz.vertical`, so this corroborates rather than double-counts. All three small targets re-read
+**4 of 4**.
+
 What remains is named in `docs/security/limitations.md`: discovery renders every page in a browser
 and signs in as the other accounts, but for an already-mapped page it records links only, by
 design — so the per-account *control* difference is still the one piece of evidence nothing
