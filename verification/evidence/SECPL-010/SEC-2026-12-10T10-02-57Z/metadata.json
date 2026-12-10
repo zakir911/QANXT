@@ -1,0 +1,32 @@
+{
+  "testId": "SECPL-010",
+  "suite": "Security scopes, scans and findings",
+  "runId": "SEC-2026-12-10T10-02-57Z",
+  "objective": "A justification too short to be one is refused",
+  "preconditions": [
+    "a stored finding"
+  ],
+  "input": "Triage to Accepted with the justification \"not real\"",
+  "expected": "400. \"not real\" is not a reason, and a workflow that accepts it quietly is how a security gate becomes decoration",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "400: ",
+  "metrics": null,
+  "startedAt": "2026-12-10T10:06:29.598Z",
+  "durationMs": 16,
+  "build": {
+    "commit": "f0dbe386",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "response.json",
+      "path": "evidence/SECPL-010/SEC-2026-12-10T10-02-57Z/response.json",
+      "bytes": 468,
+      "sha256": "6a41574a4992c2a3bdc4f3ea9a73580a4146d43b447bbcc728ec49af76825f0d"
+    }
+  ]
+}

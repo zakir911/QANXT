@@ -1,0 +1,32 @@
+{
+  "testId": "SECQ-009",
+  "suite": "Security gate, regression and triage",
+  "runId": "SEC-2026-12-10T10-02-57Z",
+  "objective": "A finding with no evidence is neither failed nor dismissed",
+  "preconditions": [
+    "a Critical finding carrying no exchange"
+  ],
+  "input": "One Critical finding with hasEvidence false",
+  "expected": "REVIEW. A claim nobody can check is not a finding yet, and dropping it silently is worse than saying so",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "REVIEW: Only 2 of 5 configured checks executed. A result from a partial scan describes the part that ran and nothing else. 1 finding carry no evidence. They are neither failed nor dismissed: a claim nobody can check is not yet a finding, and dropping it silently is worse than saying so.",
+  "metrics": null,
+  "startedAt": "2026-12-10T10:06:18.153Z",
+  "durationMs": 1,
+  "build": {
+    "commit": "f0dbe386",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "gate.json",
+      "path": "evidence/SECQ-009/SEC-2026-12-10T10-02-57Z/gate.json",
+      "bytes": 2474,
+      "sha256": "e53435a6d20c32fcaff4628d75ee75ecde1cd15dc5ccf12a9ad2e11104f587e5"
+    }
+  ]
+}

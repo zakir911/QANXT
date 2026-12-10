@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AIRA security verification</title>
+<title>QA NXT security verification</title>
 <style>
   :root { --ink:#16181d; --muted:#6b7280; --line:#e5e7eb; --ok:#15803d; --bad:#b91c1c; --warn:#a16207; --bg:#fff; --panel:#f9fafb; }
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
@@ -34,18 +34,18 @@
 </head>
 <body>
 <main>
-  <h1>AIRA — security verification</h1>
-  <p class="verdict">AIRA's security testing behaved as specified against its own lab in this run.</p>
-  <p class="meta">Run <code>SEC-FINAL-174844</code> · 242 security test(s) ·
-     236 passed, 0 failed, 6 not verified</p>
+  <h1>QA NXT — security verification</h1>
+  <p class="verdict">QA NXT's security testing behaved as specified against its own lab in this run.</p>
+  <p class="meta">Run <code>SEC-2026-12-10T10-02-57Z</code> · 245 security test(s) ·
+     242 passed, 0 failed, 3 not verified</p>
 
   <div class="disclaimer">
-    <p><strong>What this report is, and is not.</strong> It describes AIRA's security
+    <p><strong>What this report is, and is not.</strong> It describes QA NXT's security
     <em>testing</em>: that the checks detect the flaws planted in the security lab, stay quiet on
     the endpoints that are correct, refuse everything the scope does not authorize, and record
     what they could not reach.</p>
     <p>It is <strong>not</strong> a security assessment of any application. It does not say that
-    AIRA is secure, that the lab is secure, or that any application AIRA scans is secure. No scan
+    QA NXT is secure, that the lab is secure, or that any application QA NXT scans is secure. No scan
     can support those claims.</p>
     <p>The detection rate below is measured against a lab whose flaws were written alongside the
     checks that find them. That is the right way to test a detector and the wrong way to estimate
@@ -60,8 +60,8 @@
     <tr><td>Flaws detected</td><td class="ok">34</td></tr>
     <tr><td>False positives on the corrected application</td><td class="ok">0</td></tr>
     <tr><td>Endpoints the ground truth calls correct</td><td>8</td></tr>
-    <tr><td>Evidence files recorded</td><td>241</td></tr>
-    <tr><td>Evidence files whose hash still matches</td><td class="ok">241</td></tr>
+    <tr><td>Evidence files recorded</td><td>247</td></tr>
+    <tr><td>Evidence files whose hash still matches</td><td class="ok">247</td></tr>
   </table></div>
 
   <h2>Results by family</h2>
@@ -71,7 +71,7 @@
 <tr><td>Precision</td><td class="ok">34/34</td><td class="muted">The flaw is switched off and the check reports nothing</td></tr>
 <tr><td>Classification</td><td class="ok">34/34</td><td class="muted">CWE, OWASP category and severity band match the ground truth</td></tr>
 <tr><td>False positives</td><td class="ok">9/9</td><td class="muted">Endpoints the ground truth calls correct stay quiet</td></tr>
-<tr><td>Scope guard</td><td class="ok">24/24</td><td class="muted">What security testing refuses to do, and the one thing it allows</td></tr>
+<tr><td>Scope guard</td><td class="ok">26/26</td><td class="muted">What security testing refuses to do, and the one thing it allows</td></tr>
 <tr><td>Evidence</td><td class="ok">5/5</td><td class="muted">Findings without evidence are refused; secrets are redacted</td></tr>
 <tr><td>Scan profiles</td><td class="ok">12/12</td><td class="muted">Each profile refuses the risk levels above it</td></tr>
 <tr><td>Security gate</td><td class="ok">11/11</td><td class="muted">What stops a build, and what a clean result is allowed to say</td></tr>
@@ -79,21 +79,16 @@
 <tr><td>Triage</td><td class="ok">8/8</td><td class="muted">Suppression needs a reason and a name</td></tr>
 <tr><td>Coverage honesty</td><td class="ok">1/1</td><td class="muted">What this scan cannot decide</td></tr>
 <tr><td>Measured rates</td><td class="ok">1/1</td><td class="muted">Detection and false positives, as measured</td></tr>
-<tr><td>Stored scans</td><td class="ok">31/31</td><td class="muted">Scopes, scans, findings and triage through AIRA's own API</td></tr>
-<tr><td>AIRA itself</td><td class="ok">11/11</td><td class="muted">Tenancy, credentials, target policy and headers in the platform</td></tr>
+<tr><td>Stored scans</td><td class="ok">31/31</td><td class="muted">Scopes, scans, findings and triage through QA NXT's own API</td></tr>
+<tr><td>QA NXT itself</td><td class="ok">11/11</td><td class="muted">Tenancy, credentials, target policy and headers in the platform</td></tr>
   </table></div>
 
   <h2>What was not tested</h2>
   <div class="scroll"><table>
     <tr><th>Test</th><th>What it would have established</th><th>Why it did not run</th></tr>
-    <tr><td><code>SECN-001</code></td><td>Security scanning against a production environment</td><td class="muted">Not executed. Production security testing is disabled by default and no production environment exists here. The refusal path is verified by SECG-016 and SECG-017; the permitted path is not exercised anywhere and is NOT VERIFIED.</td></tr>
-<tr><td><code>SECN-002</code></td><td>Browser-driven DOM XSS detection, from this suite</td><td class="muted">Not exercised here, and no longer unimplemented. This suite drives the engine directly and the engine holds no browser: SECX-001 still records DOM XSS as not testable by a response-only scan, which remains true of the path this suite measures. The browser-driven check lives in the worker, and its detection and precision against this same lab are SECW-013 and SECW-014.</td></tr>
-<tr><td><code>SECN-003</code></td><td>Detection rate against an application AIRA has not seen</td><td class="muted">Not measured, and not measurable here. Every flaw in the lab was written alongside the check that finds it. The rate in SECR-001 describes this lab and nothing else.</td></tr>
-<tr><td><code>SECW-N001</code></td><td>A worker-run scan against an authorized production environment</td><td class="muted">Not executed. Production security testing is off by default and no production environment exists here. The launcher refuses production without the permission and the guard refuses each request as well, but the permitted path is not exercised anywhere and is NOT VERIFIED.</td></tr>
-<tr><td><code>SECW-N002</code></td><td>The sweep that abandons a scan no worker reported, end to end</td><td class="muted">Not executed here. The sweep and both of its consequences are covered by nine unit tests (SecurityScanReaperTests, AbandonedSecurityScanTests) and were driven end to end against a running stack by stopping the worker and restarting it. What no automated test covers is that round trip itself: it needs a grace period to elapse, and a golden suite that waited out a timer would be one nobody runs. The wait, not the behaviour, is what is NOT VERIFIED here.</td></tr>
-<tr><td><code>SECW-N003</code></td><td>A schedule firing a security scan on its cron, end to end</td><td class="muted">Not executed here. SECW-016 covers what a security schedule stores and refuses, and the firing itself was driven against a running stack with a one-minute cron: the scan was queued, ran, completed with findings, and both scheduleFired and securityScanStarted were written to the trail naming the schedule. What no automated test covers is the wait, which is at least a minute of real time and would make this suite one nobody runs.
-
-Also NOT VERIFIED: that scheduling cannot be used to reach destructive or production scanning. Those are refused by the launcher reading permissions a background sweep does not hold, and no stock role holds project:write without security:scan, so the escalation has no path through the default role matrix to exercise. The refusals are unit tested (SecurityScheduleTests).</td></tr>
+    <tr><td><code>SECN-002</code></td><td>Browser-driven DOM XSS detection, from this suite</td><td class="muted">Not exercised here, and no longer unimplemented. This suite drives the engine directly and the engine holds no browser: SECX-001 still records DOM XSS as not testable by a response-only scan, which remains true of the path this suite measures. The browser-driven check lives in the worker, and its detection and precision against this same lab are SECW-013 and SECW-014.</td></tr>
+<tr><td><code>SECW-N002</code></td><td>The sweep that abandons a scan no worker reported, end to end</td><td class="muted">Not executed here: this deployment does not say how long it waits before abandoning a scan nobody reported, so this suite does not know how long to wait for it. Set Security:StrandedAfterMinutes and QANXT_SECURITY_STRANDED_AFTER_MINUTES to 1, as ./scripts/verify-product does, to include it. The sweep itself is covered by nine unit tests (SecurityScanReaperTests, AbandonedSecurityScanTests).</td></tr>
+<tr><td><code>SECW-N003</code></td><td>A schedule firing a security scan on its cron, end to end</td><td class="muted">Not executed here: this deployment does not say how often it looks for schedules due to fire, so this suite does not know how long to wait. Set Scheduling:SweepIntervalSeconds and QANXT_SCHEDULING_SWEEP_SECONDS to 10, as ./scripts/verify-product does, to include it. SECW-016 covers what a security schedule stores and refuses.</td></tr>
   </table></div>
 
   <h3>Known limitations</h3>
@@ -216,6 +211,8 @@ Also NOT VERIFIED: that scheduling cannot be used to reach destructive or produc
 <tr><td><code>SECG-022</code></td><td class="ok">PASS</td><td>The scope guard refuses a URL that is not absolute</td><td class="muted">1</td></tr>
 <tr><td><code>SECG-023</code></td><td class="ok">PASS</td><td>The scope guard refuses no HTTP method</td><td class="muted">1</td></tr>
 <tr><td><code>SECG-024</code></td><td class="ok">PASS</td><td>The scope guard allows the scan it was written to allow</td><td class="muted">1</td></tr>
+<tr><td><code>SECG-025</code></td><td class="ok">PASS</td><td>The scope guard allows a read against production once it is properly authorized</td><td class="muted">1</td></tr>
+<tr><td><code>SECG-026</code></td><td class="ok">PASS</td><td>A state-changing request against production is refused however well authorized it is</td><td class="muted">1</td></tr>
 <tr><td><code>SECM-001</code></td><td class="ok">PASS</td><td>The bola finding carries the CWE, OWASP category and severity it should</td><td class="muted">1</td></tr>
 <tr><td><code>SECM-002</code></td><td class="ok">PASS</td><td>The vertical finding carries the CWE, OWASP category and severity it should</td><td class="muted">1</td></tr>
 <tr><td><code>SECM-003</code></td><td class="ok">PASS</td><td>The readonly-write finding carries the CWE, OWASP category and severity it should</td><td class="muted">1</td></tr>
@@ -250,9 +247,9 @@ Also NOT VERIFIED: that scheduling cannot be used to reach destructive or produc
 <tr><td><code>SECM-032</code></td><td class="ok">PASS</td><td>The directory-listing finding carries the CWE, OWASP category and severity it should</td><td class="muted">1</td></tr>
 <tr><td><code>SECM-033</code></td><td class="ok">PASS</td><td>The source-map finding carries the CWE, OWASP category and severity it should</td><td class="muted">1</td></tr>
 <tr><td><code>SECM-034</code></td><td class="ok">PASS</td><td>The verbose-error finding carries the CWE, OWASP category and severity it should</td><td class="muted">1</td></tr>
-<tr><td><code>SECN-001</code></td><td class="bad">NOT_VERIFIED</td><td>Security scanning against a production environment</td><td class="muted">0</td></tr>
+<tr><td><code>SECN-001</code></td><td class="ok">PASS</td><td>A scan against an authorized production environment reads, and writes nothing at all</td><td class="muted">1</td></tr>
 <tr><td><code>SECN-002</code></td><td class="bad">NOT_VERIFIED</td><td>Browser-driven DOM XSS detection, from this suite</td><td class="muted">0</td></tr>
-<tr><td><code>SECN-003</code></td><td class="bad">NOT_VERIFIED</td><td>Detection rate against an application AIRA has not seen</td><td class="muted">0</td></tr>
+<tr><td><code>SECN-003</code></td><td class="ok">PASS</td><td>Detection rate against an application whose defects were specified before it was built</td><td class="muted">1</td></tr>
 <tr><td><code>SECP-001</code></td><td class="ok">PASS</td><td>The bola check reports nothing once the flaw is corrected</td><td class="muted">1</td></tr>
 <tr><td><code>SECP-002</code></td><td class="ok">PASS</td><td>The vertical check reports nothing once the flaw is corrected</td><td class="muted">1</td></tr>
 <tr><td><code>SECP-003</code></td><td class="ok">PASS</td><td>The readonly-write check reports nothing once the flaw is corrected</td><td class="muted">1</td></tr>
@@ -363,7 +360,8 @@ Also NOT VERIFIED: that scheduling cannot be used to reach destructive or produc
 <tr><td><code>SECW-014</code></td><td class="ok">PASS</td><td>The same page with the sink corrected produces no finding</td><td class="muted">1</td></tr>
 <tr><td><code>SECW-015</code></td><td class="ok">PASS</td><td>The browser-driven check counts as executed coverage, not as an untested area</td><td class="muted">1</td></tr>
 <tr><td><code>SECW-016</code></td><td class="ok">PASS</td><td>A security schedule names the application it scans, and refuses without one</td><td class="muted">1</td></tr>
-<tr><td><code>SECW-N001</code></td><td class="bad">NOT_VERIFIED</td><td>A worker-run scan against an authorized production environment</td><td class="muted">0</td></tr>
+<tr><td><code>SECW-017</code></td><td class="ok">PASS</td><td>A schedule cannot be used to reach destructive security testing, and stops itself trying</td><td class="muted">1</td></tr>
+<tr><td><code>SECW-018</code></td><td class="ok">PASS</td><td>A properly authorized production scan runs, and signing in to production is its own authorization</td><td class="muted">1</td></tr>
 <tr><td><code>SECW-N002</code></td><td class="bad">NOT_VERIFIED</td><td>The sweep that abandons a scan no worker reported, end to end</td><td class="muted">0</td></tr>
 <tr><td><code>SECW-N003</code></td><td class="bad">NOT_VERIFIED</td><td>A schedule firing a security scan on its cron, end to end</td><td class="muted">0</td></tr>
 <tr><td><code>SECX-001</code></td><td class="ok">PASS</td><td>DOM-based XSS is reported as not tested by a response-only scan, never as absent</td><td class="muted">1</td></tr>
@@ -371,7 +369,7 @@ Also NOT VERIFIED: that scheduling cannot be used to reach destructive or produc
 
   <footer>
     Generated from <code>verification/reports/golden-results.jsonl</code> for run
-    <code>SEC-FINAL-174844</code>. Every figure is derived from a recorded execution;
+    <code>SEC-2026-12-10T10-02-57Z</code>. Every figure is derived from a recorded execution;
     nothing in this report is asserted.
   </footer>
 </main>

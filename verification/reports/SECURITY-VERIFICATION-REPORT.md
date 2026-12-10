@@ -1,17 +1,17 @@
-# AIRA — security verification report
+# QA NXT — security verification report
 
-**AIRA's security testing behaved as specified against its own lab in this run.**
+**QA NXT's security testing behaved as specified against its own lab in this run.**
 
-Run `SEC-FINAL-174844` · 242 security test(s) · 236 passed, 0 failed, 6 not verified
+Run `SEC-2026-12-10T10-02-57Z` · 245 security test(s) · 242 passed, 0 failed, 3 not verified
 
 > What this report is, and is not
 > 
-> This report describes AIRA's security *testing*. It says that the checks detect the flaws
+> This report describes QA NXT's security *testing*. It says that the checks detect the flaws
 > planted in the security lab, stay quiet on the endpoints that are correct, refuse everything
 > the scope does not authorize, and record what they could not reach.
 > 
-> It is not a security assessment of any application. It does not say that AIRA is secure, that
-> the lab is secure, or that any application AIRA scans is secure. No scan can support those
+> It is not a security assessment of any application. It does not say that QA NXT is secure, that
+> the lab is secure, or that any application QA NXT scans is secure. No scan can support those
 > claims, and nothing here should be quoted as though it did.
 > 
 > The detection rate below is measured against a lab whose flaws were written alongside the
@@ -29,8 +29,8 @@ Run `SEC-FINAL-174844` · 242 security test(s) · 236 passed, 0 failed, 6 not ve
 | False positives on the corrected application | 0 |
 | Endpoints the ground truth calls correct | 8 |
 | Findings reported against those endpoints | 0 |
-| Evidence files recorded | 241 |
-| Evidence files whose hash still matches | 241 |
+| Evidence files recorded | 247 |
+| Evidence files whose hash still matches | 247 |
 
 ## Results by family
 
@@ -40,7 +40,7 @@ Run `SEC-FINAL-174844` · 242 security test(s) · 236 passed, 0 failed, 6 not ve
 | Precision | 34/34 | The flaw is switched off and the check reports nothing |
 | Classification | 34/34 | CWE, OWASP category and severity band match the ground truth |
 | False positives | 9/9 | Endpoints the ground truth calls correct stay quiet |
-| Scope guard | 24/24 | What security testing refuses to do, and the one thing it allows |
+| Scope guard | 26/26 | What security testing refuses to do, and the one thing it allows |
 | Evidence | 5/5 | Findings without evidence are refused; secrets are redacted |
 | Scan profiles | 12/12 | Each profile refuses the risk levels above it |
 | Security gate | 11/11 | What stops a build, and what a clean result is allowed to say |
@@ -48,12 +48,12 @@ Run `SEC-FINAL-174844` · 242 security test(s) · 236 passed, 0 failed, 6 not ve
 | Triage | 8/8 | Suppression needs a reason and a name |
 | Coverage honesty | 1/1 | What this scan cannot decide |
 | Measured rates | 1/1 | Detection and false positives, as measured |
-| Stored scans | 31/31 | Scopes, scans, findings and triage through AIRA's own API |
-| AIRA itself | 11/11 | Tenancy, credentials, target policy and headers in the platform |
+| Stored scans | 31/31 | Scopes, scans, findings and triage through QA NXT's own API |
+| QA NXT itself | 11/11 | Tenancy, credentials, target policy and headers in the platform |
 
 ## Requirements
 
-87 of 87 security requirements verified in this run. The full matrix, including which test verifies each one, is in `SECURITY-TRACEABILITY.md`.
+90 of 90 security requirements verified in this run. The full matrix, including which test verifies each one, is in `SECURITY-TRACEABILITY.md`.
 
 ## What was NOT tested
 
@@ -63,14 +63,9 @@ report generated from that run.
 
 | Test | What it would have established | Why it did not run |
 | --- | --- | --- |
-| `SECN-001` | Security scanning against a production environment | Not executed. Production security testing is disabled by default and no production environment exists here. The refusal path is verified by SECG-016 and SECG-017; the permitted path is not exercised anywhere and is NOT VERIFIED. |
 | `SECN-002` | Browser-driven DOM XSS detection, from this suite | Not exercised here, and no longer unimplemented. This suite drives the engine directly and the engine holds no browser: SECX-001 still records DOM XSS as not testable by a response-only scan, which remains true of the path this suite measures. The browser-driven check lives in the worker, and its detection and precision against this same lab are SECW-013 and SECW-014. |
-| `SECN-003` | Detection rate against an application AIRA has not seen | Not measured, and not measurable here. Every flaw in the lab was written alongside the check that finds it. The rate in SECR-001 describes this lab and nothing else. |
-| `SECW-N001` | A worker-run scan against an authorized production environment | Not executed. Production security testing is off by default and no production environment exists here. The launcher refuses production without the permission and the guard refuses each request as well, but the permitted path is not exercised anywhere and is NOT VERIFIED. |
-| `SECW-N002` | The sweep that abandons a scan no worker reported, end to end | Not executed here. The sweep and both of its consequences are covered by nine unit tests (SecurityScanReaperTests, AbandonedSecurityScanTests) and were driven end to end against a running stack by stopping the worker and restarting it. What no automated test covers is that round trip itself: it needs a grace period to elapse, and a golden suite that waited out a timer would be one nobody runs. The wait, not the behaviour, is what is NOT VERIFIED here. |
-| `SECW-N003` | A schedule firing a security scan on its cron, end to end | Not executed here. SECW-016 covers what a security schedule stores and refuses, and the firing itself was driven against a running stack with a one-minute cron: the scan was queued, ran, completed with findings, and both scheduleFired and securityScanStarted were written to the trail naming the schedule. What no automated test covers is the wait, which is at least a minute of real time and would make this suite one nobody runs.
-
-Also NOT VERIFIED: that scheduling cannot be used to reach destructive or production scanning. Those are refused by the launcher reading permissions a background sweep does not hold, and no stock role holds project:write without security:scan, so the escalation has no path through the default role matrix to exercise. The refusals are unit tested (SecurityScheduleTests). |
+| `SECW-N002` | The sweep that abandons a scan no worker reported, end to end | Not executed here: this deployment does not say how long it waits before abandoning a scan nobody reported, so this suite does not know how long to wait for it. Set Security:StrandedAfterMinutes and QANXT_SECURITY_STRANDED_AFTER_MINUTES to 1, as ./scripts/verify-product does, to include it. The sweep itself is covered by nine unit tests (SecurityScanReaperTests, AbandonedSecurityScanTests). |
+| `SECW-N003` | A schedule firing a security scan on its cron, end to end | Not executed here: this deployment does not say how often it looks for schedules due to fire, so this suite does not know how long to wait. Set Scheduling:SweepIntervalSeconds and QANXT_SCHEDULING_SWEEP_SECONDS to 10, as ./scripts/verify-product does, to include it. SECW-016 covers what a security schedule stores and refuses. |
 
 ### Known limitations
 
@@ -195,6 +190,8 @@ Also NOT VERIFIED: that scheduling cannot be used to reach destructive or produc
 | `SECG-022` | PASS | The scope guard refuses a URL that is not absolute | 1 file(s) |
 | `SECG-023` | PASS | The scope guard refuses no HTTP method | 1 file(s) |
 | `SECG-024` | PASS | The scope guard allows the scan it was written to allow | 1 file(s) |
+| `SECG-025` | PASS | The scope guard allows a read against production once it is properly authorized | 1 file(s) |
+| `SECG-026` | PASS | A state-changing request against production is refused however well authorized it is | 1 file(s) |
 | `SECM-001` | PASS | The bola finding carries the CWE, OWASP category and severity it should | 1 file(s) |
 | `SECM-002` | PASS | The vertical finding carries the CWE, OWASP category and severity it should | 1 file(s) |
 | `SECM-003` | PASS | The readonly-write finding carries the CWE, OWASP category and severity it should | 1 file(s) |
@@ -229,9 +226,9 @@ Also NOT VERIFIED: that scheduling cannot be used to reach destructive or produc
 | `SECM-032` | PASS | The directory-listing finding carries the CWE, OWASP category and severity it should | 1 file(s) |
 | `SECM-033` | PASS | The source-map finding carries the CWE, OWASP category and severity it should | 1 file(s) |
 | `SECM-034` | PASS | The verbose-error finding carries the CWE, OWASP category and severity it should | 1 file(s) |
-| `SECN-001` | **NOT_VERIFIED** | Security scanning against a production environment | 0 file(s) |
+| `SECN-001` | PASS | A scan against an authorized production environment reads, and writes nothing at all | 1 file(s) |
 | `SECN-002` | **NOT_VERIFIED** | Browser-driven DOM XSS detection, from this suite | 0 file(s) |
-| `SECN-003` | **NOT_VERIFIED** | Detection rate against an application AIRA has not seen | 0 file(s) |
+| `SECN-003` | PASS | Detection rate against an application whose defects were specified before it was built | 1 file(s) |
 | `SECP-001` | PASS | The bola check reports nothing once the flaw is corrected | 1 file(s) |
 | `SECP-002` | PASS | The vertical check reports nothing once the flaw is corrected | 1 file(s) |
 | `SECP-003` | PASS | The readonly-write check reports nothing once the flaw is corrected | 1 file(s) |
@@ -342,11 +339,12 @@ Also NOT VERIFIED: that scheduling cannot be used to reach destructive or produc
 | `SECW-014` | PASS | The same page with the sink corrected produces no finding | 1 file(s) |
 | `SECW-015` | PASS | The browser-driven check counts as executed coverage, not as an untested area | 1 file(s) |
 | `SECW-016` | PASS | A security schedule names the application it scans, and refuses without one | 1 file(s) |
-| `SECW-N001` | **NOT_VERIFIED** | A worker-run scan against an authorized production environment | 0 file(s) |
+| `SECW-017` | PASS | A schedule cannot be used to reach destructive security testing, and stops itself trying | 1 file(s) |
+| `SECW-018` | PASS | A properly authorized production scan runs, and signing in to production is its own authorization | 1 file(s) |
 | `SECW-N002` | **NOT_VERIFIED** | The sweep that abandons a scan no worker reported, end to end | 0 file(s) |
 | `SECW-N003` | **NOT_VERIFIED** | A schedule firing a security scan on its cron, end to end | 0 file(s) |
 | `SECX-001` | PASS | DOM-based XSS is reported as not tested by a response-only scan, never as absent | 1 file(s) |
 
 ---
 
-Generated from `verification/reports/golden-results.jsonl` for run `SEC-FINAL-174844`. Every figure is derived from a recorded execution; nothing in this report is asserted.
+Generated from `verification/reports/golden-results.jsonl` for run `SEC-2026-12-10T10-02-57Z`. Every figure is derived from a recorded execution; nothing in this report is asserted.

@@ -1,0 +1,32 @@
+{
+  "testId": "SECW-014",
+  "suite": "Security scans QA NXT runs itself",
+  "runId": "SEC-2026-12-10T10-02-57Z",
+  "objective": "The same page with the sink corrected produces no finding",
+  "preconditions": [
+    "the xss lab with every fault off"
+  ],
+  "input": "The same scan, narrowed to xss.dom",
+  "expected": "No DomXSS finding. The corrected page writes the same value to textContent instead of innerHTML, and a check that reported one here would be keying on the sink being present rather than on it being reachable",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "no DomXSS finding from 9 request(s)",
+  "metrics": null,
+  "startedAt": "2026-12-10T10:07:29.588Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "f0dbe386",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "scan.json",
+      "path": "evidence/SECW-014/SEC-2026-12-10T10-02-57Z/scan.json",
+      "bytes": 90,
+      "sha256": "6bf8cd9fb336f04ae63ed5cc203b613c7698e45e3fbaa12816392d50bc14f6ae"
+    }
+  ]
+}

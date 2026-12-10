@@ -33,13 +33,32 @@ export GOLDEN_RUN_ID="${GOLDEN_RUN_ID:-SEC-$(date -u +%Y-%m-%dT%H-%M-%SZ)}"
 SUITES=(security-scan security-gate)
 $WITH_PLATFORM && SUITES+=(security-platform security-worker security)
 
+# The sweeps this suite measures, set short so they are measured rather than abstained from.
+#
+# `SECW-N002` — a scan no worker reports is abandoned rather than reading clean — reads the
+# grace it depends on and abstains when a deployment is set differently, which is honest but
+# meant it never ran here: this script set no intervals, so the check said "this deployment does
+# not say how long it waits" and the property went unverified every time. `verify-product` has
+# set them since defect 79 and the check runs there; the same reasoning applies to the script
+# whose own name is security.
+#
+# Exported twice on purpose, as in verify-product: once as configuration the API reads, once as
+# a value the suite reads so a check can say what it waited for.
+export Security__StrandedAfterMinutes=1          QANXT_SECURITY_STRANDED_AFTER_MINUTES=1
+export Security__SweepIntervalSeconds=10
+export Scheduling__SweepIntervalSeconds=10       QANXT_SCHEDULING_SWEEP_SECONDS=10
+
 if $WITH_PLATFORM; then
   section "Infrastructure"
   bash scripts/services-ctl.sh --with-database || fail "PostgreSQL and Redis did not start."
 
   section "QA NXT"
-  bash scripts/api-ctl.sh start && bash scripts/api-ctl.sh wait || fail "The API did not start."
-  bash scripts/worker-ctl.sh start || fail "The worker did not start."
+  # Restarted rather than started, for the reason verify-product gives: `start` is a no-op
+  # against an API that is already up, so an API left running from an earlier session keeps its
+  # own timings and the sweep checks above wait for sweeps that come an hour later. A
+  # verification run owns its own configuration.
+  bash scripts/api-ctl.sh restart && bash scripts/api-ctl.sh wait || fail "The API did not start."
+  bash scripts/worker-ctl.sh restart || fail "The worker did not start."
 fi
 
 section "Security lab"

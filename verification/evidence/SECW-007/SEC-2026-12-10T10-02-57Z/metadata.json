@@ -1,0 +1,32 @@
+{
+  "testId": "SECW-007",
+  "suite": "Security scans QA NXT runs itself",
+  "runId": "SEC-2026-12-10T10-02-57Z",
+  "objective": "A narrowed run reports partial coverage and does not pass the gate on that basis",
+  "preconditions": [
+    "an authorized, discovered application"
+  ],
+  "input": "A scan narrowed to one of the implied checks",
+  "expected": "The full implied set still travels as the configured set, so the coverage rule fails and the gate asks for review. Narrowing a run must cost coverage; if it narrowed the denominator too, running one check would report as complete",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "configured 10, asked for 1; gate review: 1 of 10 configured checks executed (10%; the policy requires 80%).",
+  "metrics": null,
+  "startedAt": "2026-12-10T10:07:09.042Z",
+  "durationMs": 2046,
+  "build": {
+    "commit": "f0dbe386",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "narrowed.json",
+      "path": "evidence/SECW-007/SEC-2026-12-10T10-02-57Z/narrowed.json",
+      "bytes": 1881,
+      "sha256": "532a199072ccf1be97eba4e0bc2f7d5280167b7f91a3c5ba3d14bfd48fcb666d"
+    }
+  ]
+}
