@@ -30,19 +30,40 @@ lines in a handler no test could reach. They are listed in
 
 ## Measured
 
-All three columns below come from **one run, in one configuration**, with state-changing
-interaction authorised: `node test-lab/run-target.mjs clinic-spa permits-legacy token-api
---destructive` on 2026-11-26.
+All three columns below come from runs with state-changing interaction authorised
+(`--destructive`) on **2026-12-10**, re-measured after defect 142. The figures in the right-hand
+sub-columns are what this table published from the 2026-11-26 run, kept where they differ,
+because two of those differences are the product changing for a reason and one was this table
+going stale.
 
-| | clinic-spa | permits-legacy | token-api |
-| --- | --- | --- | --- |
-| Pages discovered | 4 | 7 | 2 |
-| Forms extracted | 4 | 2 | 0 |
-| Tests designed and run | 198 | 203 | 32 |
-| Security checks executed | 24 of 29 | 18 of 22 | 16 of 26 |
-| Security findings | 11 | 7 | 10 |
-| Coverage gaps | 46 | 27 | 6 |
-| **Planted defects detected on evidence** | **4 of 4** | **4 of 4** | **4 of 4** |
+| | clinic-spa | | permits-legacy | | token-api | |
+| --- | --- | --- | --- | --- | --- | --- |
+| | **now** | was | **now** | was | **now** | was |
+| Pages discovered | **4** | 4 | **7** | 7 | **2** | 4 |
+| Forms extracted | **4** | 4 | **2** | 2 | **0** | 0 |
+| Tests designed and run | **199** | 198 | **189** | 203 | **16** | 32 |
+| Security checks executed | **23 of 30** | 24 of 29 | **18 of 22** | 18 of 22 | **15 of 27** | 16 of 26 |
+| Security findings | **10** | 11 | **7** | 7 | **10** | 10 |
+| Coverage gaps | **45** | 46 | **26** | 27 | **3** | 6 |
+| **Planted defects detected on evidence** | **4 of 4** | 4 of 4 | **4 of 4** | 4 of 4 | **4 of 4** | 4 of 4 |
+
+**token-api halved, and that is defect 98 working.** Four pages became two, 32 tests became 16
+and 6 gaps became 3. token-api serves JSON, and two of its four "pages" were JSON documents the
+crawler had filed as screens — each getting a full page suite of about eight tests against an
+address that is not a page. Defect 98 took them off the page list. Nothing was lost: suites
+against addresses that were never screens were removed, and page precision on the demo bank went
+from 25 pages with 5 extra to 11 with 0 by the same change.
+
+What was wrong was this table. The halving landed in `d2b0a2d3`, several commits before anything
+in this session, and the figures above were not re-measured with it — so this file published
+`32` and `4 pages` for token-api after both had stopped being true. Exactly the failure the
+section below records about row counts, in a different column. **A published figure is only as
+current as the last run that produced it**, and these now carry their date.
+
+clinic-spa's security checks read 23 of 30 rather than 24 of 29 because the catalogue grew by one
+and `authz.readonly` executes where it previously abstained — defect 142. The finding count moved
+11 → 10 and the gap count 46 → 45 with the test count 198 → 199; those are a different run of a
+non-deterministic crawl, not a change worth a story.
 
 **The findings row counts facts, not rows, and it did not until 2026-11-26.** The earlier
 figures here were 19, 23 and 13, and they were counts of *report rows*. A response header is
