@@ -269,7 +269,8 @@ function sameIdentity(a, b) {
 export async function checkVerticalEscalation(scanner, {
   baseUrl, path, privileged, lesser,
   witnessUrl = null, method = 'GET', body = null, contentType = 'application/json',
-  tokenField = null, tokenHeader = 'x-csrf-token', testId = 'SECA-VERT'
+  tokenField = null, tokenHeader = 'x-csrf-token', declaredRestrictedControl = null,
+  testId = 'SECA-VERT'
 }) {
   const url = at(baseUrl, `${path}`);
 
@@ -303,10 +304,12 @@ export async function checkVerticalEscalation(scanner, {
   // reads as ordinary by name — correctly, because stretching that word list to catch it
   // produced seven false positives on a freight platform — so nothing could reach this defect
   // until the interface was used as the evidence.
-  if (method !== 'GET' && witnessUrl) {
+  const declaredByTheScreen = declaresRestrictedBetween(declaredRestrictedControl, privileged, lesser);
+  if (method !== 'GET' && (witnessUrl || declaredByTheScreen)) {
     return await escalationOnAWrite(scanner, {
       baseUrl, path, url, witnessUrl, privileged, lesser,
-      method, body, contentType, tokenField, tokenHeader, testId
+      method, body, contentType, tokenField, tokenHeader, testId,
+      declaredControl: declaredByTheScreen ? declaredRestrictedControl : null
     });
   }
 
@@ -420,6 +423,68 @@ function mentionsEndpoint(markup, path) {
   return markup.includes(bare);
 }
 
+/**
+ * Whether one account label, as discovery recorded it, is this identity.
+ *
+ * Discovery labels the account it crawled as itself and decorates the primary one — the
+ * clinic run records `the primary account (dr.okafor)` beside `clinician nilsen` and
+ * `reception` — so an exact label match answers the extra accounts and nothing else. The
+ * username is matched as well, both bare and in the decorated form, because the two labels
+ * are written by different parts of the product and only the username is common to them.
+ */
+function labelIs(label, identity) {
+  if (typeof label !== 'string' || !identity) return false;
+  const seen = label.trim().toLowerCase();
+  if (seen === '') return false;
+  const own = typeof identity.label === 'string' ? identity.label.trim().toLowerCase() : '';
+  if (own !== '' && seen === own) return true;
+  const user = typeof identity.username === 'string' ? identity.username.trim().toLowerCase() : '';
+  if (user === '') return false;
+  return seen === user || seen.includes(`(${user})`);
+}
+
+/**
+ * Whether discovery's per-account reading declares this control restricted from the lesser of
+ * two named identities and offered to the privileged one.
+ *
+ * Stricter than `speaksAbout`, because the claim is stricter. `authz.readonly` asks only
+ * whether the application withheld the control from the account under test — a read-only
+ * account writing is the defect by itself. A vertical escalation is a comparison of two roles,
+ * so the reading has to put each of them on the side the finding says they are on.
+ */
+function declaresRestrictedBetween(evidence, privileged, lesser) {
+  const shown = evidence?.shownTo;
+  const withheld = evidence?.withheldFrom;
+  if (!Array.isArray(shown) || !Array.isArray(withheld)) return false;
+  if (shown.some(label => labelIs(label, lesser))) return false;
+  if (withheld.some(label => labelIs(label, privileged))) return false;
+  return shown.some(label => labelIs(label, privileged))
+      && withheld.some(label => labelIs(label, lesser));
+}
+
+/**
+ * Whether discovery's per-account reading is a statement about this identity.
+ *
+ * Three things have to hold, and the third is the one that was missing. It has to be a
+ * comparison at all (shown to somebody, withheld from somebody), the account under test has
+ * to be among those it was withheld from, and it must not also be among those it was shown
+ * to — a label in both lists is a reading that contradicts itself, and the safe reading of a
+ * contradiction is that nothing was established.
+ */
+function speaksAbout(evidence, identity) {
+  const shown = evidence?.shownTo;
+  const withheld = evidence?.withheldFrom;
+  if (!Array.isArray(shown) || !Array.isArray(withheld)) return false;
+  // Somebody has to have been shown it. A control withheld from every account discovery read
+  // is not a restriction the application declares against this one — it is a control that
+  // appears on nobody's copy of the screen, which is the no-witness case and reports at
+  // `likely` with its own wording. `withheld.length` needs no test of its own: an empty list
+  // cannot name the account.
+  if (shown.length === 0) return false;
+  if (shown.some(label => labelIs(label, identity))) return false;
+  return withheld.some(label => labelIs(label, identity));
+}
+
 export async function checkReadOnlyWrite(scanner, { baseUrl, path, writer, readonly, body,
     contentType = 'application/json', tokenField = null, witnessUrl = null,
     declaredRestrictedControl = null, testId = 'SECA-RO' }) {
@@ -452,7 +517,16 @@ export async function checkReadOnlyWrite(scanner, { baseUrl, path, writer, reado
   // Preferred over the fetch rather than added to it: a reading of the rendered screen is
   // strictly better evidence than a reading of the document that precedes it, and asking twice
   // would only invite the two to disagree.
-  if (declaredRestrictedControl?.shownTo?.length && declaredRestrictedControl.withheldFrom?.length) {
+  //
+  // And the reading has to be about *this* account. A set difference over the accounts
+  // discovery mapped says the control is restricted to somebody; it does not say it is
+  // restricted from the account this check is testing. Trusting the difference alone let the
+  // better evidence make the weaker claim: a control shown to the administrator and to the
+  // auditor and withheld from a clerk is a comparison, and reporting it against the auditor —
+  // who is shown the control on their own copy of the screen — is defect 121's false positive
+  // coming back through the new door. The fetched path had always asked this, per identity;
+  // the branch that replaced it did not.
+  if (speaksAbout(declaredRestrictedControl, readonly)) {
     declaredRestricted = {
       witnessUrl: declaredRestrictedControl.screenUrl ?? witnessUrl,
       shownTo: declaredRestrictedControl.shownTo.join(', '),
@@ -872,8 +946,33 @@ export function carriesData(response) {
  */
 async function escalationOnAWrite(scanner, {
   baseUrl, path, url, witnessUrl, privileged, lesser,
-  method, body, contentType, tokenField, tokenHeader, testId
+  method, body, contentType, tokenField, tokenHeader, testId, declaredControl = null
 }) {
+  // Discovery's reading of the rendered screen, where it speaks about these two accounts.
+  //
+  // The fetched comparison below can only see a screen *refused* to the lesser role. That is
+  // how UR_D02 was detected and it is a real shape, but it is not the only one: an application
+  // that serves the same screen to both roles and draws the privileged control for one of them
+  // is declaring the function restricted just as plainly, and two fetches of that screen come
+  // back identical. Discovery reads every page in a browser, for each account, so it holds the
+  // difference the fetch cannot see.
+  //
+  // Preferred over the fetch and not added to it, for the same reason `authz.readonly` prefers
+  // it: a reading of the rendered screen is strictly better evidence than a reading of the
+  // document before it, and asking twice only invites the two to disagree.
+  if (declaredControl) {
+    const declared = {
+      screenUrl: declaredControl.screenUrl ?? witnessUrl,
+      control: declaredControl.controlName,
+      shownTo: declaredControl.shownTo.join(', '),
+      withheldFrom: declaredControl.withheldFrom.join(', ')
+    };
+    return await theWriteBehindTheControl(scanner, {
+      baseUrl, path, url, privileged, lesser, method, body, contentType,
+      tokenField, tokenHeader, testId, declared, exchangesBefore: []
+    });
+  }
+
   const screen = at(baseUrl, `${witnessUrl}`);
 
   const shown = await scanner.request({
@@ -905,9 +1004,33 @@ async function escalationOnAWrite(scanner, {
     };
   }
 
-  // The application refuses the screen to this role. Now ask the endpoint behind it, in the
-  // shape the form itself submits — a body the endpoint would reject for its own reasons
-  // measures the body, not the permission.
+  // The application refuses the screen to this role. Both grounds now meet here.
+  return await theWriteBehindTheControl(scanner, {
+    baseUrl, path, url, privileged, lesser, method, body, contentType,
+    tokenField, tokenHeader, testId,
+    declared: {
+      screenUrl: witnessUrl,
+      refusedWith: hidden.status,
+      shownWith: shown.status
+    },
+    exchangesBefore: [shown, hidden]
+  });
+}
+
+/**
+ * The write behind a control the application declares restricted, and the verdict.
+ *
+ * Reached on either ground: the screen refused to the lesser role, or discovery's reading of
+ * the rendered screen for each account. What differs between them is only how the restriction
+ * was established, so the finding says which — a claim is never stronger than what founded it,
+ * and a reader who cannot tell the two apart cannot check either.
+ */
+async function theWriteBehindTheControl(scanner, {
+  baseUrl, path, url, privileged, lesser, method, body, contentType,
+  tokenField, tokenHeader, testId, declared, exchangesBefore
+}) {
+  // In the shape the form itself submits — a body the endpoint would reject for its own
+  // reasons measures the body, not the permission.
   const sent = tokenField && lesser.csrf
     ? { ...(body ?? {}), [tokenField]: lesser.csrf }
     : (body ?? {});
@@ -923,11 +1046,17 @@ async function escalationOnAWrite(scanner, {
   });
   if (!attempt.allowed) return { skipped: true, decision: attempt.decision, findings: [] };
 
+  const fromTheRenderedScreen = declared.control !== undefined;
+  const howItWasDeclared = fromTheRenderedScreen
+    ? `on ${declared.screenUrl}, as it renders for each account, the "${declared.control}" `
+      + `control is shown to ${declared.shownTo} and withheld from ${declared.withheldFrom}`
+    : `${declared.screenUrl} is refused to ${lesser.label} (${declared.refusedWith}) and shown `
+      + `to ${privileged.label} (${declared.shownWith})`;
+
   if (refusal(attempt, path).refused || attempt.status >= 400) {
     return { skipped: false, findings: [], ok: true,
-             detail: `${witnessUrl} is refused to ${lesser.label} (${hidden.status}) and so is `
-               + `${method} ${path} (${attempt.status}): the gate is on the endpoint, not only `
-               + 'in the interface' };
+             detail: `${howItWasDeclared}, and ${method} ${path} answered ${attempt.status} to `
+               + `${lesser.label}: the gate is on the endpoint, not only in the interface` };
   }
 
   return {
@@ -936,11 +1065,14 @@ async function escalationOnAWrite(scanner, {
       category: 'BrokenFunctionLevelAuthorization',
       title: `${lesser.label} can ${method} ${path}, a control only ${privileged.label} is offered`,
       endpoint: path, httpMethod: method, observedAsRole: lesser.label,
-      description: `The application refuses ${witnessUrl} to ${lesser.label} (${hidden.status}) `
-        + `and shows it to ${privileged.label} (${shown.status}), so it declares this function `
-        + `restricted in its own interface. The endpoint behind it answered ${attempt.status} `
-        + `to ${lesser.label} sending the request that screen's own form submits. The gate is `
-        + 'in the interface and not on the endpoint.',
+      description: `The application declares this function restricted in its own interface: `
+        + `${howItWasDeclared}. The endpoint behind it answered ${attempt.status} to `
+        + `${lesser.label} sending the request that screen's own form submits. The gate is `
+        + 'in the interface and not on the endpoint.'
+        + (fromTheRenderedScreen
+          ? ' Both readings were taken in a browser, on the same screen, so the difference is '
+            + 'the account and nothing else.'
+          : ''),
       impact: 'A lower-privileged account can perform a privileged function by calling the '
         + 'endpoint directly, without ever seeing the control.',
       remediation: 'Check the caller\'s role on the endpoint. Hiding a control is presentation, '
@@ -951,7 +1083,7 @@ async function escalationOnAWrite(scanner, {
       // Unambiguous: the restriction was observed in the application's own interface rather
       // than read from a word in the path.
       confidence: confidenceFrom({ reproduced: false, corroborated: true, unambiguous: true }),
-      exchanges: [shown, hidden, attempt]
+      exchanges: [...exchangesBefore, attempt]
     }]
   };
 }

@@ -6843,3 +6843,116 @@ Both were caught by checking the thing itself: `information_schema` for the colu
 the log for reachability. Neither was caught by an exit code, and the first house rule on
 `CLAUDE.md` is exactly this: **a pass means it ran, the expected behaviour was observed and there
 is evidence — never that the code exists.**
+
+## Defect 149 — the better evidence made the weaker claim, because nothing asked who it was about
+
+Found by reading, one commit after defect 148 landed, and that is the first thing to say about
+it: no measurement raised it, nothing went red, and every target still read the same. The whole
+point of this file is that measuring finds what reading does not, and the converse holds too.
+
+Defect 148 gave `authz.readonly` discovery's own per-account reading of a screen and had it
+prefer that reading over fetching the screen. The gate it used:
+
+```js
+if (declaredRestrictedControl?.shownTo?.length && declaredRestrictedControl.withheldFrom?.length)
+```
+
+That asks whether the reading is a *comparison*. It does not ask whether the comparison is about
+the account under test. A control shown to the administrator and to the auditor and withheld from
+a clerk satisfies it — and the check would then report `CWE-269` at **`confirmed`** against the
+auditor, whose own copy of the screen carries the control.
+
+That is defect 121's false positive arriving through better evidence. The three findings 121 was
+about — `/disputes`, `/payees` and `/password-reset` on the banking target — were killed by
+asking, per identity, whether *this* account is shown the control. The fetched path still asks it:
+`shownToReadonly` stands the claim down. The branch built to replace that path did not ask at all,
+so the stronger evidence was held to the weaker standard.
+
+The fix is three properties, and the account under test is the one that was missing:
+
+- somebody was shown the control — a control withheld from every account is not a restriction
+  against this one, it is a control on nobody's screen, which is the no-witness case;
+- the account under test is among those it was withheld from;
+- and it is not also among those it was shown to, because a reading that contradicts itself must
+  not be resolved in the direction of the finding.
+
+Labels are matched on the account's own label and on its username, bare and inside the decoration
+discovery writes for the primary account (`the primary account (dr.okafor)` beside `clinician
+nilsen` and `reception`) — the two labels are written by different parts of the product and only
+the username is common to both.
+
+**Six mutations, six caught**, including reverting the gate to the exact condition above, which
+fails two tests.
+
+### The fixture that was the defect
+
+The test that proved defect 148's branch asserted a `confirmed` finding with
+`withheldFrom: ['reception']` while the account under test was `auditor sima`. It passed. It was
+asserting a finding against an account the evidence never mentions, which is precisely the bug,
+and it was written by me an hour earlier as the *positive* case.
+
+Then the first three fixtures written for this fix all passed under every mutation, because each
+one failed the gate twice over: the account was in `shownTo` *and* absent from `withheldFrom`, so
+removing either guard changed nothing. Each property has to be the only thing standing between the
+fixture and the wrong answer, or the fixture is not testing it.
+
+That is the sixth, seventh and eighth weak fixture of mine caught by mutation and none by
+reading, and the shape has not varied once: **the failure case is easy, because the defect tells
+you what it looks like; the case that has to be chosen is the one I get wrong.**
+
+## Defect 150 — authz.vertical could only see a screen refused outright, and the fix is unproven live
+
+Same gap as defect 148, one check along, and the honest part of this entry is the last section.
+
+`authz.vertical` establishes that the application declares a function restricted by fetching the
+screen the control lives on as both identities and requiring it to be **refused** to the lesser
+one. That is how UR_D02 was detected on the university registry — `/grades/override` answers 200
+to a registrar and 403 to a lecturer — and it is a real shape. It is not the only one. An
+application that serves the same screen to both roles and draws the privileged control for only
+one of them is declaring the restriction just as plainly, and the check answered:
+
+> `/admin/panel` is shown to lecturer chen as well as to registrar dlamini (200 and 200), so the
+> application is not declaring this function restricted and a write reaching it is not an
+> escalation.
+
+That sentence is false about the application and true about what a fetch can see. On a
+client-rendered screen it is worse than false: both copies are a shell naming nothing at all.
+
+Discovery has held the reading that answers it since defect 147 — every page, in a real browser,
+for each account configured, with hidden and disabled controls not counted as offered. Defect 148
+carried it into `authz.readonly`. This carries it into `authz.vertical`, under a stricter
+condition, because the claim is stricter: `authz.readonly` needs only that the control was
+withheld from the account under test, since a read-only account writing is the defect by itself,
+while a vertical escalation is a comparison of two roles and the reading has to put **each** of
+them on the side the finding says they are on.
+
+The write-and-judge tail is now shared by both grounds and the finding states which one founded
+it. A claim is never stronger than what established it, and a reader who cannot tell two fetches
+from two browser readings cannot check either.
+
+**Five mutations on the pair gate, all caught**, including reverting it to accept any comparison.
+
+### What is not proven
+
+**No target in the lab can ask the question, so nothing here is a measured detection.** Two
+reasons, both structural:
+
+- the reading reaches an endpoint through the control that was seen to call it, recorded across a
+  **click**, so it exists only on a run with state-changing interaction authorized — on the lab
+  that is `clinic-spa` alone;
+- and `clinic-spa` configures no `privileged` role, so `authz.vertical` reports inconclusive there
+  before reaching any of this.
+
+`northwind-bank` does configure one, and its `/admin` is refused outright to the lesser account —
+so discovery never reads that screen as that account, the reading is not a comparison, and the
+fetched ground decides. That is the regression result and it is clean: **the same two `CWE-285`
+findings as before the change**, both `confirmed`, both on the planted admin endpoints
+(`/admin/adjust` and `/admin/freeze`), founded on the same fetched comparison and worded as such.
+Together with the two `CWE-269` findings the run reports exactly the four privilege findings it
+reported before.
+
+So the new path changed nothing anywhere it could be measured. What would prove it is a target
+with a screen served to both roles, the privileged control drawn for only one, the endpoint behind
+it reached by pressing that control, and a `privileged` role configured. Nothing in the lab has
+that shape. It is named as the next measurement in `docs/security/limitations.md` and must not be
+quoted as a capability until it is made.

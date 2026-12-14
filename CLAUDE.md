@@ -530,6 +530,28 @@ The regression it could only fail by causing did not happen: `northwind-bank` re
 two CWE-269 findings, both planted defects**, 11 of 34 unchanged, and defect 121's three false
 routes carry no privilege claim of any kind.
 
+**Then the same evidence was held to a weaker standard than the fetch it replaced.** A set
+difference over the accounts says the control is restricted to *somebody*; it does not say it is
+restricted from the account under test. A control shown to the administrator and to the auditor
+and withheld from a clerk satisfied the gate, so the auditor — who is shown the control — would
+have carried a `confirmed` CWE-269: defect 121's false positive arriving through better evidence.
+The fetched path had always asked this per identity. Found by reading, one commit after 148, with
+nothing red and every target unchanged. **Six mutations, six caught**, and the fixture that proved
+148 was itself the bug: it asserted a confirmed finding about `reception` while the account under
+test was `auditor sima`, and passed. Then the first three fixtures written for the fix passed
+under every mutation, because each failed the gate twice over. Defect 149.
+
+**`authz.vertical` now reads the same evidence, and that half is unproven live and must not be
+quoted.** The fetched comparison can only see a screen refused outright to the lesser role, which
+is how UR_D02 was found; a screen served to both roles with the privileged control drawn for one
+of them is the same declaration and was invisible. The branch is wired under a stricter condition
+— each identity on the side the finding says — with five mutations caught. What holds it is only
+fixtures: the reading reaches an endpoint through a control attributed across a *click*, which on
+the lab means `clinic-spa` alone, and clinic-spa configures no `privileged` role. On
+`northwind-bank`, which does, `/admin` is refused outright so the fetched ground decides and the
+run reports **the same four privilege findings as before**. The new path changed nothing anywhere
+it could be measured. Defect 150 names the target shape that would prove it.
+
 **Two silent no-ops came out of building it, both reported as success, and they are worth more
 than the feature.** A hand-written migration logged *"No migrations were applied. The database is
 already up to date"* and created nothing — `dotnet ef` is not installed here, and a migration is

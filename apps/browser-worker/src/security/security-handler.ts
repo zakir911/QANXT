@@ -784,6 +784,11 @@ export const RUNNERS: Record<string, CheckRunner> = {
       lesser: asActor(lesser),
       method: target.httpMethod ?? 'GET',
       witnessUrl: target.witnessUrl ?? null,
+      // And what discovery read on that screen, as each account. The fetched comparison can
+      // only see a screen refused outright to the lesser role; a screen served to both with
+      // the privileged control drawn for one of them is the same declaration and is invisible
+      // to it.
+      declaredRestrictedControl: target.declaredRestrictedControl ?? null,
       body: shape.body, contentType: shape.contentType, tokenField: shape.tokenField
     });
   },

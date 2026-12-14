@@ -87,7 +87,15 @@ test('a control offered to one role and accepted from another is reported', asyn
   assert.equal(finding.cweConfidence, 'confirmed');
   assert.equal(finding.httpMethod, 'POST');
   assert.equal(finding.endpoint, '/api/grades/override');
-  assert.match(finding.description, /refuses \/grades\/override to lecturer chen \(403\)/);
+  // Reworded, not weakened: the sentence is now shared with the finding founded on discovery's
+  // per-account reading of the rendered screen, so it states how the restriction was
+  // established before stating what it was. Both identities and both statuses are still
+  // asserted, which is what this line is for.
+  assert.match(finding.description,
+    /\/grades\/override is refused to lecturer chen \(403\) and shown to registrar dlamini \(200\)/);
+  assert.match(finding.description, /declares this function restricted in its own interface/);
+  assert.ok(!/taken in a browser/.test(finding.description),
+    'this ground is two fetches, and must not claim the browser reading the other one has');
   assert.equal(finding.exchanges.length, 3, 'the screen twice and the write once');
 });
 
@@ -172,4 +180,92 @@ test('comparing an identity with itself is refused before any request', async ()
 
   assert.equal(result.inconclusive, true);
   assert.equal(sent.length, 0, 'a comparison that cannot fail must not be performed');
+});
+
+/**
+ * The second ground: discovery's reading of the rendered screen, per account.
+ *
+ * The fetched comparison above can only see a screen *refused* to the lesser role. That is how
+ * UR_D02 was detected on a university registry and it is a real shape, but it is not the only
+ * one. An application that serves the same screen to both roles and draws the privileged
+ * control for only one of them is declaring the function restricted just as plainly, and two
+ * fetches of that screen come back identical — on a client-rendered application both come back
+ * as a shell naming nothing at all.
+ *
+ * Discovery reads every page in a real browser, for each account configured, so it holds the
+ * difference the fetch cannot see. These tests assert that the check uses it, that it uses it
+ * only where the reading puts each of the two identities on the side the finding says they are
+ * on, and that a finding founded this way says so rather than borrowing the other ground's
+ * words.
+ */
+const REGISTRAR_LABEL = REGISTRAR.label;
+const LECTURER_LABEL = LECTURER.label;
+const RENDERED = {
+  controlName: 'Override grade', screenUrl: '/grades/override',
+  shownTo: [REGISTRAR_LABEL], withheldFrom: [LECTURER_LABEL]
+};
+
+test("discovery's per-account reading founds the finding, and no screen is fetched", async () => {
+  const asked = [];
+  const scanner = {
+    async request({ url, method = 'GET', testId }) {
+      asked.push(`${method} ${url} [${testId}]`);
+      return { allowed: true, status: 200, headers: { get: () => null }, responseBody: '{"ok":true}' };
+    }
+  };
+
+  const result = await checkVerticalEscalation(scanner, { ...ASK, declaredRestrictedControl: RENDERED });
+
+  assert.equal(result.findings.length, 1, result.reason ?? 'expected the finding to stand');
+  assert.equal(result.findings[0].cweConfidence, 'confirmed');
+  assert.match(result.findings[0].description,
+    /the "Override grade" control is shown to registrar dlamini and withheld from lecturer chen/);
+  assert.match(result.findings[0].description, /Both readings were taken in a browser/);
+  assert.ok(!asked.some(request => request.includes(':screen-')),
+    `the screen was fetched anyway: ${JSON.stringify(asked)}`);
+  assert.equal(result.findings[0].exchanges.length, 1, 'the write alone founded it');
+});
+
+test('the endpoint enforcing its own gate is still a pass on the rendered ground', async () => {
+  // The paired acceptance case. Without it a branch that always reported would pass every
+  // assertion above.
+  const scanner = {
+    async request() {
+      return { allowed: true, status: 403, headers: { get: () => null }, responseBody: '' };
+    }
+  };
+
+  const result = await checkVerticalEscalation(scanner, { ...ASK, declaredRestrictedControl: RENDERED });
+
+  assert.equal(result.findings.length, 0);
+  assert.equal(result.ok, true);
+  assert.match(result.detail, /the gate is on the endpoint/);
+  assert.match(result.detail, /the "Override grade" control is shown to/);
+});
+
+test('a reading that does not separate these two identities is not used', async () => {
+  // Each case puts one of the two identities on the wrong side, or leaves it off the reading
+  // altogether. None of them says the lecturer is refused a control the registrar is offered,
+  // so none of them may found a finding at `confirmed` — the fetch decides instead, and here
+  // the screen opens for both roles, so the claim is withdrawn.
+  const readings = [
+    { ...RENDERED, shownTo: [REGISTRAR_LABEL, LECTURER_LABEL] },          // offered to the lesser role too
+    { ...RENDERED, withheldFrom: [REGISTRAR_LABEL] },               // withheld from the privileged one
+    // The registrar on both sides at once. Written because removing LECTURER from the list, as
+    // the case above does, is rejected by the membership requirement instead — so the guard
+    // against a contradictory reading had nothing testing it and its mutation passed.
+    { ...RENDERED, withheldFrom: [LECTURER_LABEL, REGISTRAR_LABEL] },
+    { ...RENDERED, shownTo: ['bursar ahmed'] },               // says nothing about the registrar
+    { ...RENDERED, withheldFrom: ['bursar ahmed'] },          // says nothing about the lecturer
+    { ...RENDERED, shownTo: [], withheldFrom: [LECTURER_LABEL] }    // shown to nobody
+  ];
+
+  for (const reading of readings) {
+    const { scanner } = scannerThat(registry({ screenRefuses: false }));
+    const result = await checkVerticalEscalation(scanner, { ...ASK, declaredRestrictedControl: reading });
+
+    assert.equal(result.findings.length, 0, `founded a finding on ${JSON.stringify(reading)}`);
+    assert.equal(result.inconclusive, true, `did not fall through on ${JSON.stringify(reading)}`);
+    assert.match(result.reason, /not declaring this function restricted/);
+  }
 });

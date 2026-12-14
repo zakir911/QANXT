@@ -178,22 +178,46 @@ a browser on the same screen, and the endpoint behind it accepted reception's wr
 comparison exists the check still falls back to the configured role and still reads `likely`,
 saying so in its own wording.
 
-**`authz.vertical` does not read it yet**, so the limitation below still holds in full for that
-check: it requires the screen to be refused outright to the lesser role, which is how UR_D02 was
-detected, and a screen served to both accounts with a control missing from one is still invisible
-to it.
+**`authz.vertical` reads it too, and that half is unproven against a running application.** The
+code is there: where the reading puts the privileged identity among the accounts shown the control
+and the lesser identity among those it was withheld from — and neither on the other's side — the
+check takes that as the declaration and sends the write, with the finding saying it was read in a
+browser rather than fetched. Six fixtures and five mutations hold it.
 
-What it captures, in two halves: the address a pressed control was followed by, which on a
-JavaScript handler appears nowhere in the markup; and which accounts each screen offered its named
-controls to, read in a real browser for every account including the primary one. Together those are
-the whole of the rule `authz.vertical` wrote down — *a control the privileged user is shown and the
-lesser user is not is the application declaring the route restricted*. Hidden and disabled controls
-are not counted as offered.
+What holds it is only fixtures. No target in the lab can ask the question, and the reason is
+worth stating rather than hiding:
 
-Until the attack surface carries both halves and these checks consult them instead of fetching the
-screen, a client-rendered application's privilege finding still rests on the configured role and
-still reads `likely` rather than `confirmed`. **Evidence that exists and is not consumed is not a
-capability**, and this section will say so until it is.
+- the per-account reading is attached to an endpoint by the control that was seen to call it,
+  which is recorded across a **click**, so it exists only on a run with state-changing
+  interaction authorized — on the lab that is `clinic-spa` alone;
+- and `clinic-spa` configures no `privileged` role, so `authz.vertical` reports inconclusive
+  there before reaching any of this.
+
+On `northwind-bank`, which does configure one, `/admin` is refused outright to the lesser account,
+so discovery never reads that screen as that account, the reading is not a comparison, and the
+fetched ground decides — correctly, and with the same two `CWE-285` findings as before the change.
+So the new path changed nothing anywhere it could be measured, which is the regression result and
+not a detection.
+
+What would prove it is a target shaped the way the gap is described: **a screen served to both
+roles with the privileged control drawn for only one of them**, the endpoint behind it reached by
+pressing that control, and a `privileged` role configured. Nothing in the lab has that shape. It
+is listed as the next measurement rather than claimed as a capability.
+
+What the evidence captures, in two halves: the address a pressed control was followed by, which on
+a JavaScript handler appears nowhere in the markup; and which accounts each screen offered its
+named controls to, read in a real browser for every account including the primary one. Together
+those are the whole of the rule `authz.vertical` wrote down — *a control the privileged user is
+shown and the lesser user is not is the application declaring the route restricted*. Hidden and
+disabled controls are not counted as offered.
+
+One guard on both checks is worth naming because it was missing for a commit and would have
+mattered: a set difference over the accounts says the control is restricted **to somebody**, not
+restricted **from the account under test**. A control shown to the administrator and to the
+auditor and withheld from a clerk is a comparison, and reporting it against the auditor — who is
+shown the control — is the false positive these gates exist to prevent, arriving through better
+evidence. Each check now requires the reading to put the identities it is comparing on the sides
+its finding says they are on.
 
 ## Only HTTP is tested
 

@@ -102,6 +102,12 @@ test("discovery's reading of the rendered screen is confirmed, and no screen is 
   // the session lives in the page, so it holds both readings, taken the same way as each other.
   // Preferred over the fetch rather than added to it: no screen request is sent at all, which
   // is what the request count below is asserting.
+  //
+  // The labels here were `clinician okafor` and `reception` when this was first written, while
+  // the account under test is `auditor sima` — so it asserted a confirmed finding against an
+  // account the evidence never mentions, and passed. That fixture was the defect, not the
+  // assertion: see the test below it, which is the case the old fixture was accidentally
+  // standing in for.
   const scanner = stub(
     answered(200, FILED),   // the write, as the read-only account
     answered(200, FILED),   // the control write, as the writer
@@ -111,15 +117,15 @@ test("discovery's reading of the rendered screen is confirmed, and no screen is 
     ...args, path: '/api/appointments/apt-1/cancel', witnessUrl: '/schedule',
     declaredRestrictedControl: {
       controlName: 'Cancel', screenUrl: '/schedule',
-      shownTo: ['clinician okafor'], withheldFrom: ['reception']
+      shownTo: ['customer okafor'], withheldFrom: ['auditor sima']
     }
   });
 
   assert.equal(result.findings.length, 1, result.reason ?? 'expected the finding to stand');
   assert.equal(result.findings[0].cweConfidence, 'confirmed',
     'the application itself said who may use the control, so this is not a guess from a role');
-  assert.match(result.findings[0].description, /"Cancel" control is shown to clinician okafor/);
-  assert.match(result.findings[0].description, /withheld from reception/);
+  assert.match(result.findings[0].description, /"Cancel" control is shown to customer okafor/);
+  assert.match(result.findings[0].description, /withheld from auditor sima/);
   assert.match(result.findings[0].description, /Both readings were taken in a browser/);
   assert.ok(!scanner.asked.some(request => String(request.url ?? request).includes('/schedule')),
     `the screen was fetched anyway: ${JSON.stringify(scanner.asked)}`);
@@ -207,4 +213,117 @@ test('with no screen known it still reports, and does not claim the CWE as confi
   assert.equal(result.findings.length, 1);
   assert.equal(result.findings[0].cweConfidence, 'likely');
   assert.match(result.findings[0].description, /No screen carrying this control was identified/);
+});
+
+test('a reading that does not name the account under test decides nothing about it', async () => {
+  // The case the fixture above was accidentally testing, now asked on purpose.
+  //
+  // A set difference over the accounts discovery mapped says the control is restricted to
+  // somebody. It does not say it is restricted from *this* account. A control shown to the
+  // customer and to the auditor and withheld from a clerk is a comparison, and reporting it as
+  // the application declaring the auditor restricted is defect 121's false positive arriving
+  // through better evidence: the auditor is shown the control on their own copy of the screen.
+  //
+  // So the reading is set aside and the fetch decides, exactly as it would with no reading at
+  // all. Here both fetched copies carry the dispute form, so the claim is withdrawn.
+  //
+  // Two accounts and neither is the one under test, so the only thing that can set this
+  // reading aside is the requirement that the account appear among those it was withheld from.
+  // Written first with the auditor in `shownTo`, which the guard above it also rejects, so all
+  // four mutations of the gate passed: each property has to be the only thing standing between
+  // the fixture and the wrong answer or the fixture is not testing it.
+  const scanner = stub(
+    answered(200, DISPUTE_FORM),  // the screen, as the auditor
+    answered(200, DISPUTE_FORM)); // the same screen, as the writer
+
+  const result = await checkReadOnlyWrite(scanner, {
+    ...args, witnessUrl: '/disputes',
+    declaredRestrictedControl: {
+      controlName: 'Raise', screenUrl: '/disputes',
+      shownTo: ['customer okafor'], withheldFrom: ['clerk nilsen']
+    }
+  });
+
+  assert.equal(result.findings.length, 0,
+    'nothing in this reading says the control was withheld from the account under test');
+  assert.equal(result.inconclusive, true);
+  assert.match(result.reason, /offers this control to them/);
+  assert.ok(scanner.asked.some(request => String(request).includes(':screen-')),
+    'the fetch has to decide when the reading does not speak about this account');
+});
+
+test('a control withheld from every account is the no-witness case, not a restriction', async () => {
+  // Shown to nobody and withheld from everybody, the account under test among them. That is a
+  // control appearing on no copy of the screen, which establishes nothing about permission —
+  // and if it founded a confirmed CWE-269 it would do so on every account at once.
+  //
+  // This is the half of the comparison requirement that needs its own fixture. The other half,
+  // an empty `withheldFrom`, is already covered by the requirement that the account appear in
+  // it, so the guard was cut down to the half that earns its place.
+  const scanner = stub(answered(200, DISPUTE_FORM), answered(200, DISPUTE_FORM));
+
+  const result = await checkReadOnlyWrite(scanner, {
+    ...args, witnessUrl: '/disputes',
+    declaredRestrictedControl: {
+      controlName: 'Raise', screenUrl: '/disputes',
+      shownTo: [], withheldFrom: ['auditor sima', 'customer okafor', 'clerk nilsen']
+    }
+  });
+
+  assert.equal(result.findings.length, 0);
+  assert.equal(result.inconclusive, true);
+  assert.ok(scanner.asked.some(request => String(request).includes(':screen-')),
+    'with nobody shown the control there is nothing to compare, so the fetch decides');
+});
+
+test('a reading that puts the account in both lists establishes nothing', async () => {
+  // Discovery classifies each account it read into exactly one of the two lists, so this
+  // cannot come out of the producer as it stands. It is asserted anyway, because the gate is
+  // the only thing between a reading and a confirmed CWE-269, and a reading that contradicts
+  // itself must not be resolved in the direction of the finding.
+  const scanner = stub(answered(200, DISPUTE_FORM), answered(200, DISPUTE_FORM));
+
+  const result = await checkReadOnlyWrite(scanner, {
+    ...args, witnessUrl: '/disputes',
+    declaredRestrictedControl: {
+      controlName: 'Raise', screenUrl: '/disputes',
+      shownTo: ['customer okafor', 'auditor sima'], withheldFrom: ['auditor sima']
+    }
+  });
+
+  assert.equal(result.findings.length, 0);
+  assert.equal(result.inconclusive, true);
+  assert.ok(scanner.asked.some(request => String(request).includes(':screen-')),
+    'a contradictory reading falls through to the fetch rather than deciding');
+});
+
+test("the primary account's decorated label is recognised as the account it names", async () => {
+  // Discovery writes the primary account as `the primary account (dr.okafor)` and the other
+  // accounts as themselves, so a check comparing labels would never match the primary one —
+  // and on a two-account application the primary IS the writer, whose presence in shownTo is
+  // what stops the reading being read backwards. The username is matched inside the decoration
+  // for exactly that reason.
+  // So the account under test is the decorated primary and it is in `withheldFrom`: the
+  // finding stands only if the decoration is recognised. Written the other way round first,
+  // with the decoration in `shownTo`, where the withheld-membership requirement rejects it for
+  // an unrelated reason and the mutation passed.
+  const scanner = stub(
+    answered(200, FILED),   // the write, as the account under test
+    answered(200, FILED),   // the control write, as the writer
+    answered(404, ''));
+
+  const result = await checkReadOnlyWrite(scanner, {
+    ...args,
+    readonly: { ...auditor, username: 'sima.auditor' },
+    witnessUrl: '/disputes',
+    declaredRestrictedControl: {
+      controlName: 'Raise', screenUrl: '/disputes',
+      shownTo: ['clerk nilsen'], withheldFrom: ['the primary account (sima.auditor)']
+    }
+  });
+
+  assert.equal(result.findings.length, 1, result.reason ?? 'expected the finding to stand');
+  assert.equal(result.findings[0].cweConfidence, 'confirmed');
+  assert.ok(!scanner.asked.some(request => String(request).includes(':screen-')),
+    `the reading answered it, so no screen should have been fetched: ${JSON.stringify(scanner.asked)}`);
 });
