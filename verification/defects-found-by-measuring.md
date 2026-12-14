@@ -7123,3 +7123,41 @@ like.
 
 **Not yet proven live.** The proof is the bank mapping `amount=1` rather than `amount=qanxt`,
 which needs a worker restart and a re-run; it is listed with the other live verifications.
+
+## Defect 155 — the third check in one family doing its own discovery by convention
+
+Fifth finding from reading the bank run. `auth.reset-reuse` appeared in the list of checks that
+did not execute, with this reason:
+
+> *"The reset token is not returned in the response, which is correct behaviour for a real
+> application. Reuse cannot be tested without the token, so this is reported as not testable by
+> this check rather than as a pass."*
+
+Honest in form and wrong in substance. The check posted JSON to a hard-coded
+`/api/password-reset` and read `resetToken` out of the answer. On a form-login application that
+address answers 404 or hands back HTML, so no reference was ever found — and the sentence
+describing that reports the **check's own convention** as the application behaving well.
+
+The bank plants a reusable reset token (NB_D22) and this check has never once been in a position
+to see it. Its sibling `auth.reset-predictable`, pointed at the same application in the same run,
+found the sequence `reset-1, reset-2, reset-3` — because defect 55 taught it to find the
+application's own reset form.
+
+**That is the fourth instance of one pattern**, after the lockout probe's control with no password
+(defect 101), the sign-out check reading its witness from a page that answers 302 empty (defect
+113), and `auth.session-lifetime` posting to `/api/session` (defect 109): a check doing its own
+discovery by convention instead of asking the engine, which establishes it.
+
+It now asks `findPasswordResetForm` for the application's own form, requests a reference twice,
+and takes the reference to be whatever differs between the two answers — the same reading
+`checkResetTokenPredictable` does across three requests, with two, because this check needs one
+reference rather than a sequence. A JSON field named for it still wins where there is one.
+
+Six tests, **five mutations, five caught**, including restoring the conventional address. The
+paired cases are the ones that keep it honest: a token refused the second time is a pass, and a
+reference the application never shows — correct behaviour, the link goes to the account's email —
+is *not testable* and explicitly not a pass.
+
+**Not yet proven live.** The engine is loaded by the worker at run time, so the bank re-run that
+proved 151, 152 and 154 was started before this change; it still lists `auth.reset-reuse` as not
+executed. The next run is where this is confirmed or not.

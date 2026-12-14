@@ -552,6 +552,36 @@ the lab means `clinic-spa` alone, and clinic-spa configures no `privileged` role
 run reports **the same four privilege findings as before**. The new path changed nothing anywhere
 it could be measured. Defect 150 names the target shape that would prove it.
 
+**Reading the demo bank's 28 findings one at a time found five more faults**, which is the
+exercise this file names as worth doing after every improvement and which found 108, 121 and 142
+before. All five were in what the product *published*, not in whether it detects:
+
+- **Five different weaknesses under one weakness id.** `checkSecurityHeaders` hard-coded
+  `CWE-1021`, clickjacking, for every header it reports, so a missing script-source policy,
+  unprevented MIME sniffing and referrer leakage all arrived as clickjacking. A CWE is how a
+  finding is routed, grouped and mapped to a compliance control. The lab's own ground truth
+  carried the same error, so the golden check had been passing by agreeing with it — the fourth
+  error found in my ground truth and the first in the direction that makes the product look right.
+  The check had no tests; eight mutations, eight caught. Defect 151.
+- **A finding that named an address it never requested.** `authz.bola` is handed whatever address
+  the crawl reached and probes the owner's declared resource, so a finding about
+  `/accounts/acc-1001` was filed against `/accounts/acc-2002`. It now names the route,
+  `/accounts/{id}`, which is also what the ground truth names. Defect 152.
+- **A 200 described as a refusal**, about the one screen that is public by design: `refusal`
+  reads a password field as "credentials please" and was never asked whether the sign-in page
+  itself was what was requested. Defect 153.
+- **The crawler typed a word into an amount field.** The bank's payment wizard mapped as
+  `?step=3&amount=qanxt`, which exists only because the bank accepts it; an application that
+  validates its amount never reaches step two and the run says nothing about why. Defect 154.
+- **The third check in one family doing its own discovery by convention**, after 101, 113 and 109:
+  `auth.reset-reuse` posted JSON to a hard-coded `/api/password-reset` and reported *"the reset
+  token is not returned in the response, which is correct behaviour for a real application"* — its
+  own convention, read as the application behaving well. Defect 155.
+
+151, 152 and 154 are **proved live**: the bank now reports `CWE-1021`, `CWE-200` and `CWE-693`
+twice across its four header findings, `CWE-639` on `/accounts/{id}`, and maps `amount=1`. Same
+28 findings otherwise, **11 of 34 unchanged**. 153 and 155 are fixture-proved and await the next run.
+
 **Two silent no-ops came out of building it, both reported as success, and they are worth more
 than the feature.** A hand-written migration logged *"No migrations were applied. The database is
 already up to date"* and created nothing — `dotnet ef` is not installed here, and a migration is

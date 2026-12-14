@@ -795,20 +795,77 @@ export async function checkResetTokenPredictable(scanner, {
   };
 }
 
-export async function checkResetTokenReuse(scanner, { baseUrl, requestPath = '/api/password-reset', confirmPath = '/api/password-reset/confirm', knownUser, testId = 'SECA-RESET' }) {
-  const issued = await scanner.request({
-    url: at(baseUrl, `${requestPath}`), method: 'POST', risk: SECURITY_RISK.STATE_CHANGING,
-    headers: { 'content-type': 'application/json' }, body: { username: knownUser },
-    as: 'unauthenticated', testId: `${testId}:request`, note: 'requesting a reset for a synthetic account'
-  });
-  if (!issued.allowed) return { skipped: true, decision: issued.decision, findings: [] };
+/**
+ * A reset reference, from whatever the application actually answered with.
+ *
+ * A JSON field named for it first, because an API that returns one says so plainly. Failing
+ * that, the value that differs between two requests for the same account — which is the only
+ * thing a reference can be, since everything structural in a rendered page is the same both
+ * times. The same reading `checkResetTokenPredictable` does across three requests, with two,
+ * because this check needs one reference rather than a sequence.
+ */
+function resetReferenceFrom(first, second) {
+  for (const response of [first, second]) {
+    const body = response?.responseBody;
+    if (body && typeof body === 'object') {
+      const declared = body.resetToken ?? body.token ?? null;
+      if (typeof declared === 'string' && declared !== '') return declared;
+    }
+  }
+  const before = tokensIn(first);
+  const after = [...tokensIn(second)].filter(token => !before.has(token));
+  return after[0] ?? null;
+}
 
-  const token = issued.responseBody?.resetToken ?? issued.responseBody?.token ?? null;
+export async function checkResetTokenReuse(scanner, { baseUrl, requestPath = null, confirmPath = '/api/password-reset/confirm', knownUser, testId = 'SECA-RESET' }) {
+  if (!knownUser) {
+    return { skipped: false, findings: [], inconclusive: true,
+             reason: 'A known account is needed to request a reset.' };
+  }
+
+  // The application's own reset form, rather than a guessed address.
+  //
+  // This posted JSON to `/api/password-reset` and read `resetToken` out of the answer. On every
+  // form-login application that address answers 404 or hands back HTML, so no reference was ever
+  // found and the check reported *"the reset token is not returned in the response, which is
+  // correct behaviour for a real application"* — its own convention, read as the application
+  // behaving well. The bank plants a reusable reset token (NB_D22) and this check has never once
+  // been in a position to see it.
+  //
+  // `checkResetTokenPredictable` was fixed for exactly this (defect 55) and `auth.session-lifetime`
+  // for exactly this (defect 109). This is the same fault in the third check of the same family,
+  // and it is the fourth time the pattern has been: a check doing its own sign-in or its own
+  // discovery by convention instead of asking the engine, which establishes it.
+  const form = requestPath !== null
+    ? { url: at(baseUrl, `${requestPath}`), method: 'POST', fields: { username: knownUser } }
+    : await scanner.findPasswordResetForm(baseUrl, knownUser);
+
+  if (form === null) {
+    return { skipped: false, findings: [], inconclusive: true,
+             reason: 'No password-reset form was found, so no reference could be requested. '
+               + 'Probing a conventional address instead would report on whatever is there.' };
+  }
+
+  const askForOne = (attempt) => scanner.request({
+    url: form.url, method: form.method, risk: SECURITY_RISK.STATE_CHANGING,
+    headers: form.headers ?? { 'content-type': 'application/x-www-form-urlencoded' },
+    body: form.body ?? new URLSearchParams(form.fields).toString(),
+    as: 'unauthenticated', testId: `${testId}:request-${attempt}`,
+    note: `requesting a reset reference, ${attempt} of 2, so the reference can be told from the page`
+  });
+
+  const issued = await askForOne(1);
+  if (!issued.allowed) return { skipped: true, decision: issued.decision, findings: [] };
+  const reissued = await askForOne(2);
+  if (!reissued.allowed) return { skipped: true, decision: reissued.decision, findings: [] };
+
+  const token = resetReferenceFrom(issued, reissued);
   if (!token) {
     return { skipped: false, findings: [], inconclusive: true,
-             reason: 'The reset token is not returned in the response, which is correct behaviour for a '
-               + 'real application. Reuse cannot be tested without the token, so this is reported as '
-               + 'not testable by this check rather than as a pass.' };
+             reason: 'Two reset requests disclosed no reference that differed between them, so either '
+               + 'the reference is never shown to the caller — which is correct behaviour — or it is '
+               + 'not in the response. Reuse cannot be tested without one, so this is reported as not '
+               + 'testable by this check rather than as a pass.' };
   }
 
   const first = await scanner.request({
