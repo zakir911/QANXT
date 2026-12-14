@@ -6776,3 +6776,70 @@ What is **not** done is carrying them into the attack surface and into `authz.re
 finding on clinic-spa still reads `likely` with *"No screen carrying this control was
 identified"*. The evidence now exists in the run; nothing reads it yet. That is named rather
 than claimed, and it is the remaining step.
+
+## Defect 148 — the authorization evidence existed and nothing read it
+
+The previous two entries captured both halves of the fact a screen can state about a write:
+which address a control calls (146) and which accounts the screen offers that control to (147).
+Neither was carried any further, so `authz.readonly` still fetched the witness screen, still
+found a shell on anything client-rendered, and still reported `likely` with *"No screen carrying
+this control was identified"*. **Evidence that exists and is not consumed is not a capability.**
+
+Wired through: discovery → ingest → two columns → the attack surface → the scan job → the worker
+→ the engine. `api_endpoints` gains the control whose press each address was first seen after;
+`application_pages` gains which named controls each account was shown there. The surface joins
+them and supplies a verdict **only where it is a comparison** — shown to at least one account and
+withheld from at least one other, both read in a real browser on the same screen.
+
+The engine prefers that reading over fetching the screen, and sends no screen request at all when
+it has one. Preferred rather than added to: a reading of the rendered screen is strictly better
+evidence than a reading of the document that precedes it, and asking twice only invites the two to
+disagree. Absence means nothing was read, never "not restricted" — the check falls back to the
+weaker evidence it had and says in its own wording which it used, so a claim is never stronger
+than what established it.
+
+**Measured on clinic-spa, `--destructive`, and the finding is what the work was for:**
+
+> `CWE-269` · **`confirmed`** · `POST /api/appointments/apt-1/cancel`
+>
+> reception holds a read-only role and POST …/cancel answered 200 — the same way it did for
+> clinician okafor. **The application declares this restricted in its own interface: on
+> `/schedule`, as it renders for each account, the "Cancel" control is shown to the primary
+> account (dr.okafor), clinician nilsen and withheld from reception** — and the endpoint that
+> control calls accepted the write anyway. Both readings were taken in a browser, on the same
+> screen, so the difference is the account and nothing else.
+
+Three accounts read, not two. `likely` → **`confirmed`** on a client-rendered application, which
+is the shape the check could never speak to before. clinic-spa stays at 4 of 4.
+
+**The regression it could only fail by causing did not happen.** `northwind-bank`, 1,073
+requests: **exactly two CWE-269 findings, both on planted defects** (NB_D18 and NB_D19, the admin
+adjust and freeze endpoints), both `confirmed`, and **11 of 34 unchanged**. `/disputes`, `/payees`
+and `/password-reset` — defect 121's three false findings — carry only input-validation,
+reset-predictability and anti-forgery findings between them, and no privilege claim of any kind.
+
+Three mutations on the engine branch, all caught. The one that matters is trusting *any* reading
+rather than only a comparison: one account shown and none withheld would read a control shown to
+everybody as restricted.
+
+**Two silent no-ops in one hour, both reported as success.** Worth more than the feature.
+
+| | what it reported | what was true |
+| --- | --- | --- |
+| my hand-written migration | *"No migrations were applied. The database is already up to date."* | the three columns did not exist |
+| the first clinic run | exit 0, `multi-target-result.json` written | the target was never reachable |
+
+`dotnet ef` is not installed in this container, so the migration was written by hand — and a
+migration is only a migration if it carries `[DbContext]` and `[Migration]`, which scaffolded ones
+get from their generated `.Designer.cs` partial. Without them `Database.Migrate()` logs that the
+database is up to date and does nothing. Had that line been believed, the whole chain above would
+have been wired to columns that do not exist and the run would have come back `likely` with no
+indication why.
+
+And `lab-ctl.sh start` does not manage clinic-spa, permits-legacy or token-api at all — they carry
+their own `start` in `target.json` — so a run that looked ordinary measured nothing.
+
+Both were caught by checking the thing itself: `information_schema` for the columns, the head of
+the log for reachability. Neither was caught by an exit code, and the first house rule on
+`CLAUDE.md` is exactly this: **a pass means it ran, the expected behaviour was observed and there
+is evidence — never that the code exists.**
