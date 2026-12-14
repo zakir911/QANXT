@@ -7035,3 +7035,45 @@ detections is being given the route it was written against rather than a neighbo
 Two tests, two mutations, both caught: the endpoint reverting to the target's address, and the
 concrete address being dropped from the evidence. A third test holds the paired case — an API
 endpoint that already carries `{id}` is reported as it stands.
+
+## Defect 153 — a 200 described as a refusal, about the one screen that is public by design
+
+Third finding from reading the bank run, and this one came from the abstention notes rather than
+the findings. `authz.vertical` recorded, against the bank's sign-in page:
+
+> *"http://127.0.0.1:4900/sign-in is refused to customer okafor (200) and shown to supervisor
+> vance (200), and POST http://127.0.0.1:4900/sign-in answered 401 to customer okafor: the gate is
+> on the endpoint, not only in the interface"*
+
+A 200 called a refusal, in a sentence that cannot be true, about the one screen in an application
+that is unauthenticated on purpose.
+
+`refusal` reads a body carrying a password input as the application asking for credentials, and it
+is right on every address but one. Meridian Freight is why that rule exists — it answers 302 with
+an empty body for every protected route, and before the rule the scan raised 67 phantom criticals
+— and the rule was simply never asked whether the *sign-in page itself* might be what was
+requested. The scan's surface includes that address, so every check that calls `refusal` was being
+told the sign-in page had been refused to whoever asked.
+
+Nothing was published: the POST was refused, the check passed, and the sentence went into a
+detail line. It is fixed because it is the shape this file keeps recording — a check reading its
+own premise as the application's answer.
+
+The test is the **last path segment, matched exactly** against a small set of spellings, with a
+file extension stripped. `/login` is the sign-in page; `/account/login-history` is a record of
+sign-ins that an application may well protect, and a substring test cannot tell those apart. One
+of the five mutations is exactly that substitution.
+
+**Five mutations, five caught**: the exception removed, a substring test in place of the segment,
+a trailing slash defeating it, an extension defeating it, and a sign-in body no longer counting as
+a refusal anywhere.
+
+### The fault it could have caused, asked before it shipped
+
+`authz.missing` reports when an anonymous caller was **not refused**, so making the sign-in page
+not-a-refusal is one step from publishing *"Protected data is served to an unauthenticated
+caller"* about a login form. Two guards hold it and both are now asserted in a test of their own:
+the page carries almost no visible text, so `carriesData` answers no (47 characters — "an
+application shell"), and discovery's credential-free probe from defect 108 stops a public page
+being marked as requiring authentication at all, so the address is normally not a target for that
+check.

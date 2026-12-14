@@ -67,6 +67,10 @@ export function refusal(response, requestedPath = '') {
   }
 
   if (looksLikeSignInPage(response?.responseBody)) {
+    // Unless the sign-in screen is what was asked for, in which case the form is the resource.
+    if (isTheSignInPage(requestedPath)) {
+      return { refused: false, how: `answered ${status} with the sign-in screen, which is what this address is` };
+    }
     return { refused: true, how: `answered ${status} with a sign-in form rather than the resource` };
   }
 
@@ -92,6 +96,41 @@ function samePath(location, requestedPath) {
 function looksLikeSignInPage(body) {
   if (typeof body !== 'string' || body === '') return false;
   return /<input[^>]+type=["\']?password/i.test(body);
+}
+
+/**
+ * Whether the address requested is the sign-in screen itself.
+ *
+ * A password field in a body means "credentials please" on every address but one: the sign-in
+ * page, where it means the page. The scan's own surface includes that address, so every check
+ * that calls `refusal` was told the sign-in page had been refused — and `authz.vertical`
+ * recorded, on the demo bank, *"http://127.0.0.1:4900/sign-in is refused to customer okafor
+ * (200) and shown to supervisor vance (200)"*. A 200 described as a refusal, about the one
+ * screen in an application that is unauthenticated by design.
+ *
+ * No finding came of it, because the POST was refused and the check passed. But it is the shape
+ * this file is full of: a check reading its own premise as the application's answer, with a
+ * sentence in the report that cannot be true.
+ *
+ * The last segment, matched exactly, rather than the whole path. `/login` is the sign-in page
+ * and `/account/login-history` is a record of sign-ins that an application may well protect, and
+ * a substring test cannot tell them apart.
+ */
+const SIGN_IN_SEGMENTS = new Set([
+  'signin', 'sign-in', 'sign_in', 'login', 'log-in', 'log_in', 'logon',
+  'auth', 'authenticate', 'session', 'sessions'
+]);
+
+function isTheSignInPage(requestedPath) {
+  if (typeof requestedPath !== 'string' || requestedPath === '') return false;
+  let pathname;
+  try {
+    pathname = new URL(requestedPath, 'http://placeholder.invalid').pathname;
+  } catch {
+    pathname = requestedPath.split('?')[0] ?? '';
+  }
+  const last = pathname.toLowerCase().replace(/\/+$/, '').split('/').pop() ?? '';
+  return SIGN_IN_SEGMENTS.has(last.replace(/\.(html?|php|aspx?|jsp)$/, ''));
 }
 
 /**
