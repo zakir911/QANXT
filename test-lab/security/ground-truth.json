@@ -311,9 +311,10 @@
           "type": "MissingSecurityHeader",
           "endpoint": "GET /weak",
           "severity": "medium",
-          "cwe": "CWE-1021",
+          "cwe": "CWE-693",
           "owaspWeb": "A05:2021",
-          "detectBy": "No Content-Security-Policy on an HTML response."
+          "detectBy": "No Content-Security-Policy on an HTML response.",
+          "cweWas": "CWE-1021, which is clickjacking and is this lab's own error. A CSP with frame-ancestors mitigates CWE-1021; its absence is not that weakness, which x-frame-options answers here. CWE-693, Protection Mechanism Failure, is the honest statement: no protection is configured and nothing narrower is established."
         },
         {
           "id": "VULN_WEAK_COOKIE",

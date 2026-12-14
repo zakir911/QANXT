@@ -22,14 +22,34 @@ import { at } from './target-url.mjs';
 import { findPersonalData } from './personal-data.mjs';
 import { plural } from './plural.mjs';
 
-/** Headers a browser-facing HTML response should carry, and what each one is for. */
+/**
+ * Headers a browser-facing HTML response should carry, what each one is for, and the weakness
+ * each absence actually is.
+ *
+ * Every one of these reported `CWE-1021`, *Improper Restriction of Rendered UI Layers or
+ * Frames*, which is clickjacking and is right for exactly one entry in this list. A missing
+ * referrer policy is not clickjacking; neither is an unset content-type-options header, and on
+ * the demo bank that produced four findings under one weakness id where there were four
+ * different weaknesses. Teams triage by CWE and map it to a compliance control, so one wrong id
+ * sends four findings to the wrong owner and reads as one clickjacking problem repeated.
+ *
+ * `CWE-693`, *Protection Mechanism Failure*, is used where the honest statement is that no
+ * protection is configured and nothing narrower is defensible. It is the parent of this whole
+ * family and saying so beats claiming a specific weakness the evidence does not establish.
+ */
 const EXPECTED_HEADERS = [
-  { name: 'content-security-policy', purpose: 'limits where scripts may come from' },
-  { name: 'x-content-type-options', purpose: 'stops content-type sniffing' },
-  { name: 'x-frame-options', purpose: 'stops the page being framed', alternative: 'a frame-ancestors directive in CSP' },
-  { name: 'referrer-policy', purpose: 'limits what is leaked in the Referer header' },
-  { name: 'strict-transport-security', purpose: 'pins HTTPS', httpsOnly: true },
-  { name: 'permissions-policy', purpose: 'limits access to device features', advisory: true }
+  { name: 'content-security-policy', purpose: 'limits where scripts may come from',
+    cwe: 'CWE-693' },
+  { name: 'x-content-type-options', purpose: 'stops content-type sniffing',
+    cwe: 'CWE-693' },
+  { name: 'x-frame-options', purpose: 'stops the page being framed',
+    alternative: 'a frame-ancestors directive in CSP', cwe: 'CWE-1021' },
+  { name: 'referrer-policy', purpose: 'limits what is leaked in the Referer header',
+    cwe: 'CWE-200' },
+  { name: 'strict-transport-security', purpose: 'pins HTTPS', httpsOnly: true,
+    cwe: 'CWE-319' },
+  { name: 'permissions-policy', purpose: 'limits access to device features', advisory: true,
+    cwe: 'CWE-693' }
 ];
 
 /**
@@ -87,7 +107,7 @@ export async function checkSecurityHeaders(scanner, url, testId = 'SECP-HEADERS'
       description: `The response carries no ${expected.name} header, which ${expected.purpose}.`,
       impact: 'A browser applies its own defaults, which are more permissive than an explicit policy.',
       remediation: `Set ${expected.name} on HTML responses.`,
-      cwe: 'CWE-1021', cweConfidence: 'potential',
+      cwe: expected.cwe, cweConfidence: 'potential',
       owaspWebCategory: 'A05:2021',
       // Deliberately modest. A missing header is not itself exploitable and reaches no data.
       severityFactors: new SeverityFactors('difficult', 'limited', 'none', 'none', 'public'),

@@ -6956,3 +6956,55 @@ with a screen served to both roles, the privileged control drawn for only one, t
 it reached by pressing that control, and a `privileged` role configured. Nothing in the lab has
 that shape. It is named as the next measurement in `docs/security/limitations.md` and must not be
 quoted as a capability until it is made.
+
+## Defect 151 — five different weaknesses reported under one weakness id, and the lab agreed with it
+
+Found by reading the demo bank's 28 findings one at a time, which is the exercise `CLAUDE.md`
+names as worth doing after every improvement, and which found defects 108, 121 and 142 before
+this.
+
+Four of the bank's findings read:
+
+| title | weakness reported |
+| --- | --- |
+| `content-security-policy is not set` | `CWE-1021` |
+| `x-content-type-options is not set` | `CWE-1021` |
+| `x-frame-options is not set` | `CWE-1021` |
+| `referrer-policy is not set` | `CWE-1021` |
+
+`CWE-1021` is *Improper Restriction of Rendered UI Layers or Frames* — clickjacking. It is right
+for exactly one of those four. The id was hard-coded in the finding `checkSecurityHeaders`
+builds, so every header it reports carried it, `strict-transport-security` included.
+
+It is not cosmetic. A CWE is how a finding is routed, grouped and mapped to a compliance control,
+so one wrong id sends three findings to the wrong owner and makes a report of four distinct
+configuration gaps read as one clickjacking problem repeated. The collapsing this product does
+well — *"the same thing is true at 34 other addresses"*, from defect 86 — makes it worse rather
+than better, because the four rows left standing are the ones a reader actually reads.
+
+Each header now carries the weakness its absence actually is: `x-frame-options` keeps `CWE-1021`,
+`referrer-policy` becomes `CWE-200`, `strict-transport-security` becomes `CWE-319`, and the
+content-security-policy and content-type-options headers become `CWE-693`, *Protection Mechanism
+Failure* — the honest statement where no protection is configured and nothing narrower is
+established by the evidence.
+
+**The check had no tests at all.** Five were written and **eight mutations run, eight caught**,
+including the one that restores the defect. Two of the eight are not about the CWE and are worth
+having on their own: a not-applicable header (HSTS over plain HTTP, the document headers on a JSON
+response) must be recorded as not applicable rather than as missing — on a lab served over HTTP
+that is every page — and `subject: header:<name>` is what collapses a hundred addresses into one
+row.
+
+### The lab's ground truth was wrong in the same direction
+
+`test-lab/security/ground-truth.json` named `CWE-1021` for `VULN_NO_CSP`, so the golden check
+`SECM-029` had been passing by agreeing with the product's error. The entry is corrected and
+carries the reason in the record itself: a CSP with `frame-ancestors` *mitigates* `CWE-1021`,
+which is presumably how the id got there, but the absence of a CSP is not that weakness —
+`x-frame-options` answers framing on this lab and keeps the id.
+
+That is the fourth error found in my own ground truth. The three before it (two route errors and
+a rule written against a field a screen does not have, in
+`verification/banking-target-measurement.md`) all made the product look worse than it is. This one
+made it look right when it was wrong, which is the more expensive direction: a check that agrees
+with the thing it is measuring cannot fail.
