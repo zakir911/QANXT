@@ -199,6 +199,8 @@ public sealed record DiscoveredPagePayload
     [JsonPropertyName("depth")] public int Depth { get; init; }
     [JsonPropertyName("parentNormalizedUrl")] public string? ParentNormalizedUrl { get; init; }
     [JsonPropertyName("requiresAuthentication")] public bool RequiresAuthentication { get; init; }
+    /// <summary>The account this screen was reached as, where only one account reached it.</summary>
+    [JsonPropertyName("reachedAs")] public string? ReachedAs { get; init; }
     [JsonPropertyName("httpStatus")] public int? HttpStatus { get; init; }
     [JsonPropertyName("loadTimeMs")] public int LoadTimeMs { get; init; }
     [JsonPropertyName("consoleErrorCount")] public int ConsoleErrorCount { get; init; }

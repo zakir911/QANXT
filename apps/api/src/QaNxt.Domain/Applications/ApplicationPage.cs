@@ -25,6 +25,22 @@ public class ApplicationPage : BaseEntity, ITenantOwned
     public ApplicationPage? ParentPage { get; set; }
 
     public bool RequiresAuthentication { get; set; }
+
+    /// <summary>
+    /// The account this screen was reached as, where only one account reached it.
+    /// </summary>
+    /// <remarks>
+    /// Discovery maps the application as more than one account, and a screen one role is shown
+    /// and another is refused is the point of doing so. The crawler had been setting this on
+    /// the page it emitted and the exploration log had been printing "each is recorded with
+    /// that account against it" — while it reached no contract, no column and no consumer. The
+    /// same false log line as defect 98.
+    ///
+    /// Null means the primary crawl reached it, which is every screen on an application with
+    /// one account configured.
+    /// </remarks>
+    public string? ReachedAsAccount { get; set; }
+
     public int? HttpStatus { get; set; }
     public int LoadTimeMs { get; set; }
     public int ElementCount { get; set; }

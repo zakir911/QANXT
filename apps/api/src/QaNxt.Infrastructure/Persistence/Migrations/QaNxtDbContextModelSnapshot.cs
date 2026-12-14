@@ -1935,6 +1935,11 @@ namespace QaNxt.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(8000)")
                         .HasColumnName("controls_offered_by_account_json");
 
+                    b.Property<string>("ReachedAsAccount")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("reached_as_account");
+
                     b.HasKey("Id")
                         .HasName("pk_application_pages");
 

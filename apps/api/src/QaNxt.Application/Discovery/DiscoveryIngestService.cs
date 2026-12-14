@@ -440,6 +440,11 @@ public sealed class DiscoveryIngestService : IDiscoveryIngestService
             page.Kind = payload.Kind;
             page.Depth = payload.Depth;
             page.RequiresAuthentication = payload.RequiresAuthentication;
+            // Masked like every other account label the ingest stores: a label is whatever the
+            // caller configured and can be a person's name.
+            page.ReachedAsAccount = payload.ReachedAs is { Length: > 0 }
+                ? Truncate(_masker.MaskText(payload.ReachedAs), 120)
+                : null;
             page.HttpStatus = payload.HttpStatus;
             page.LoadTimeMs = payload.LoadTimeMs;
             page.ElementCount = payload.Elements.Count;

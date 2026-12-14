@@ -56,6 +56,7 @@ public class ApplicationPageConfiguration : IEntityTypeConfiguration<Application
         // hundreds. Truncation at ingest keeps the comparison usable rather than complete, and
         // the ingest says so when it drops any.
         b.Property(x => x.ControlsOfferedByAccountJson).HasMaxLength(8000);
+        b.Property(x => x.ReachedAsAccount).HasMaxLength(120);
         // One node per normalized URL per application: re-discovery updates rather than duplicates.
         b.HasIndex(x => new { x.ApplicationId, x.NormalizedUrl }).IsUnique();
         b.HasOne(x => x.Application).WithMany(a => a.Pages)
