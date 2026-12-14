@@ -143,6 +143,71 @@ describe('filling a GET form so its wizard step can submit', () => {
       .toBe(true);
   });
 
+  test('a field the application calls an amount gets a number, type declared or not', async () => {
+    // The bank's payment wizard mapped as `?step=3&amount=qanxt&reference=`. That address
+    // exists only because the application accepts the word: one that validates its amount
+    // refuses the submission, step two is never reached, and the run says nothing about why.
+    // Seventeen of that target's thirty-four planted defects live behind those steps.
+    //
+    // Four spellings, because an application declares the kind of a field in four places and
+    // most declare it in none of them.
+    // One signal per field, so each is the only thing standing between the fixture and the
+    // wrong value. Written first with `amount` carrying a pattern and `qty` an inputmode,
+    // where the name alone already decided it — and the mutations removing the pattern and
+    // the inputmode both passed.
+    await page.setContent(`
+      <form method="get">
+        <input name="f1" required pattern="[0-9]+(\\.[0-9]{2})?">
+        <input name="f2" required inputmode="numeric">
+        <input name="f3" required placeholder="Amount in GBP">
+        <input name="line_total" required>
+        <label>Price (£)<input name="f5" required></label>
+        <button type="submit" data-testid="go">Continue</button>
+      </form>`);
+
+    await fill('[data-testid="go"]');
+
+    const values = await page.evaluate(() => Array.from(
+      document.querySelectorAll('input'), (i) => (i as HTMLInputElement).value));
+    expect(values).toEqual(['1', '1', '1', '1', '1']);
+    expect(await page.evaluate(() => (document.querySelector('form') as HTMLFormElement).checkValidity()))
+      .toBe(true);
+  });
+
+  test('a field that is only sometimes a number keeps the synthetic value', async () => {
+    // The paired case, and the one that keeps the list honest. A reference, a note and a
+    // payee name are text, and typing 1 into a reference field is no better than typing a
+    // word into an amount — it is the same mistake pointed the other way.
+    await page.setContent(`
+      <form method="get">
+        <input name="reference" required>
+        <input name="payee" required>
+        <input name="note" required>
+        <button type="submit" data-testid="go">Continue</button>
+      </form>`);
+
+    await fill('[data-testid="go"]');
+
+    const values = await page.evaluate(() => Array.from(
+      document.querySelectorAll('input'), (i) => (i as HTMLInputElement).value));
+    expect(values).toEqual(['qanxt', 'qanxt', 'qanxt']);
+  });
+
+  test('a field the application calls a date gets a date', async () => {
+    await page.setContent(`
+      <form method="get">
+        <input name="payment_date" required>
+        <input name="email_address" required>
+        <button type="submit" data-testid="go">Continue</button>
+      </form>`);
+
+    await fill('[data-testid="go"]');
+
+    const values = await page.evaluate(() => Array.from(
+      document.querySelectorAll('input'), (i) => (i as HTMLInputElement).value));
+    expect(values).toEqual(['2026-01-01', 'qanxt@example.invalid']);
+  });
+
   test('a disabled required control does not stop the rest being filled', async () => {
     await page.setContent(`
       <form method="get">

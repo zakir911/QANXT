@@ -623,16 +623,56 @@ export function fillRequiredControlsOfGetForm(control: Element): string[] {
       const real = Array.from(select.options).find(option => option.value !== '');
       if (!real) continue;
       select.value = real.value;
-    } else if (kind === 'number' || kind === 'range') {
+    } else {
+    // What the field is, where the application says so, and what it is called where it does
+    // not. `<input type="number">` is a declaration; a text input labelled "Amount (£)" is the
+    // same field with the declaration left out, and it is the ordinary case in finance.
+    //
+    // Measured on the bank's payment wizard, which mapped as
+    // `?step=3&amount=qanxt&reference=`. That address exists because the application accepts
+    // the word; one that validates its amount would have refused the submission, step two
+    // would never have been reached, and the run would have said nothing about why. Seventeen
+    // of that target's thirty-four planted defects live behind those steps, so the chain
+    // breaking silently is the whole wizard capability going quiet on a stricter application.
+    //
+    // Separators become spaces before the words are matched. `payment_date` and `line_total`
+    // are the ordinary spellings of a field name, and `_` is a word character — so a
+    // `\b`-bounded pattern matched neither, and both took the synthetic value while the test
+    // asserting otherwise failed. Caught by the fixtures rather than by reading them.
+    //
+    // The same word list the control plane already keeps in `LocalElementRules`, cut to what
+    // this function can act on. Narrow on purpose: a word that is only sometimes a number
+    // ("reference", "from", "to") is left to the synthetic value, because typing 1 into a
+    // reference field is no better than typing a word into an amount.
+    const declares = (attribute: string, pattern: RegExp) =>
+      pattern.test(element.getAttribute(attribute) ?? '');
+    const calledLike = (pattern: RegExp) => pattern.test([
+      element.getAttribute('name') ?? '',
+      element.getAttribute('id') ?? '',
+      element.getAttribute('placeholder') ?? '',
+      element.getAttribute('aria-label') ?? '',
+      (element.labels?.[0]?.textContent ?? '')
+    ].join(' ').toLowerCase().replace(/[^a-z0-9]+/g, ' '));
+
+    const wantsANumber = kind === 'number' || kind === 'range'
+      || declares('inputmode', /^(numeric|decimal)$/i)
+      || declares('pattern', /^\^?\[?(\\d|0-9)/)
+      || calledLike(/\b(amount|price|cost|total|balance|salary|fee|quantity|qty|count|units?)\b/);
+    const wantsADate = kind === 'date'
+      || calledLike(/\b(date|day|dob|birth|expiry|expires|due)\b/);
+    const wantsAnEmail = kind === 'email' || calledLike(/\b(e-?mail)\b/);
+
+    if (wantsANumber) {
       element.value = '1';
-    } else if (kind === 'date') {
+    } else if (wantsADate) {
       element.value = '2026-01-01';
-    } else if (kind === 'email') {
+    } else if (wantsAnEmail) {
       element.value = `${SYNTHETIC}@example.invalid`;
     } else if (kind === 'checkbox' || kind === 'radio') {
       (element as HTMLInputElement).checked = true;
     } else {
       element.value = SYNTHETIC;
+    }
     }
 
     filled.push(element.getAttribute('name') ?? element.getAttribute('id') ?? kind);

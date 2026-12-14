@@ -7077,3 +7077,49 @@ the page carries almost no visible text, so `carriesData` answers no (47 charact
 application shell"), and discovery's credential-free probe from defect 108 stops a public page
 being marked as requiring authentication at all, so the address is normally not a target for that
 check.
+
+## Defect 154 — the crawler typed a word into an amount field, and the wizard chain depended on the application accepting it
+
+Fourth finding from reading the bank run, and the first from an abstention note that looked like
+nothing. `authz.readonly` and `authz.vertical` both stood down on this witness address:
+
+> `http://127.0.0.1:4900/payments/transfer?step=3&amount=qanxt&reference=`
+
+`amount=qanxt`. The crawler fills the required controls of a GET form so a wizard step can submit
+— defect 139's fix, and the reason seventeen of the bank's thirty-four planted defects are
+reachable at all — and it chooses the value from the field's declared `type`. `type="number"` gets
+`1`; everything else gets the synthetic marker. The bank's amount field declares no type, as most
+do, so it got the word.
+
+That address exists only because the bank accepts it. An application that validates its amount
+refuses the submission, step two is never reached, step three never exists, and **the run says
+nothing about why** — the wizard capability goes quiet on exactly the applications that are built
+carefully. It is the same silence as defect 138, where the filler threw on a selector the page
+could not parse and the click did nothing.
+
+The fix is defect 140's lesson applied one layer down: the control plane already infers a field's
+kind from its label where the application declares none, and the crawler did not. It now reads
+four declarations and one convention — `type`, `inputmode`, `pattern`, the label, and the
+name/id/placeholder — against the word list `LocalElementRules` already keeps.
+
+Narrow on purpose. A word that is only sometimes a number — `reference`, `from`, `to` — keeps the
+synthetic value, because typing `1` into a reference field is the same mistake pointed the other
+way, and the paired test asserts exactly that.
+
+### Two things the fixtures caught and reading did not
+
+**`_` is a word character.** `payment_date` and `line_total` are the ordinary spellings of a field
+name, and a `\b`-bounded pattern matches neither. The first version of this fix left both taking
+the synthetic value. Separators are normalised to spaces before the words are matched.
+
+**Four signals, one fixture each.** Written first with `amount` carrying a `pattern` and `qty` an
+`inputmode`, where the *name* already decided the value — so the mutations removing the pattern
+and the inputmode both passed, and so did the one removing the placeholder, which no fixture
+used. Each signal now has a field whose name says nothing. **Eight mutations, eight caught.**
+
+That is the third time in two days that the case which has to be *chosen* was the one I got wrong,
+after defects 149 and 150. The failure case is easy, because the defect tells you what it looks
+like.
+
+**Not yet proven live.** The proof is the bank mapping `amount=1` rather than `amount=qanxt`,
+which needs a worker restart and a re-run; it is listed with the other live verifications.
