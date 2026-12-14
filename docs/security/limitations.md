@@ -171,8 +171,17 @@ Inconclusive, not clean — the distinction the report keeps. What it costs is t
 authorization defect where the page is served to everyone and a **control inside it** is withheld,
 on an application that renders in the client.
 
-Discovery now captures the evidence these two checks need, and **neither check reads it yet**, so
-the limitation above still holds in full on a client-rendered application.
+**`authz.readonly` now reads that evidence, and on a client-rendered application its finding can
+reach `confirmed`.** Measured on `clinic-spa`, whose `/schedule` answers a 244-byte shell: the
+`"Cancel"` control is shown to two clinicians and withheld from reception, both readings taken in
+a browser on the same screen, and the endpoint behind it accepted reception's write. Where no such
+comparison exists the check still falls back to the configured role and still reads `likely`,
+saying so in its own wording.
+
+**`authz.vertical` does not read it yet**, so the limitation below still holds in full for that
+check: it requires the screen to be refused outright to the lesser role, which is how UR_D02 was
+detected, and a screen served to both accounts with a control missing from one is still invisible
+to it.
 
 What it captures, in two halves: the address a pressed control was followed by, which on a
 JavaScript handler appears nowhere in the markup; and which accounts each screen offered its named

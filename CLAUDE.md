@@ -512,10 +512,32 @@ most needed for. The reason it gave was wrong: `navigateInApp` moves by the appl
 links and router, never by a document load, and this crawler had used it for in-app sessions all
 along, one file away.
 
-**What is still not done, and is not claimed:** neither half is carried into the attack surface or
-into `authz.readonly`, so the clinic finding still reads `likely` with *"No screen carrying this
-control was identified"*. The evidence is in the run and nothing consumes it. That is the next
-step, and `docs/security/limitations.md` says so rather than implying the capability is finished.
+**Both halves are now carried into `authz.readonly`, and clinic-spa's finding reads `confirmed`.**
+Discovery → ingest → two columns → the attack surface → the scan job → the worker → the engine.
+The surface supplies a verdict only where it is a *comparison* — shown to at least one account and
+withheld from at least one other, both read in a browser on the same screen — and the engine
+prefers it over fetching the screen, sending no screen request at all when it has one. Absence
+means nothing was read, never "not restricted": the check falls back to the weaker evidence and
+says which it used, so a claim is never stronger than what established it. Defect 148.
+
+> `CWE-269` · **`confirmed`** · `POST /api/appointments/apt-1/cancel` — *"The application declares
+> this restricted in its own interface: on `/schedule`, as it renders for each account, the
+> "Cancel" control is shown to the primary account (dr.okafor), clinician nilsen and withheld from
+> reception — and the endpoint that control calls accepted the write anyway. Both readings were
+> taken in a browser, on the same screen, so the difference is the account and nothing else."*
+
+The regression it could only fail by causing did not happen: `northwind-bank` reports **exactly
+two CWE-269 findings, both planted defects**, 11 of 34 unchanged, and defect 121's three false
+routes carry no privilege claim of any kind.
+
+**Two silent no-ops came out of building it, both reported as success, and they are worth more
+than the feature.** A hand-written migration logged *"No migrations were applied. The database is
+already up to date"* and created nothing — `dotnet ef` is not installed here, and a migration is
+only a migration if it carries `[DbContext]` and `[Migration]`, which scaffolded ones get from a
+generated Designer partial. And `lab-ctl.sh` does not manage clinic-spa, permits-legacy or
+token-api at all — they carry their own `start` in `target.json` — so a run that looked ordinary
+measured nothing and still wrote a result file. Both caught by checking the thing itself,
+`information_schema` and the head of the log, never by an exit code.
 
 **Five weak fixtures of mine in one day, every one found by mutation and none by reading** — two
 in 144, one in 146, two in 147. The shape never varied: the failure case is easy, because the
