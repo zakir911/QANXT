@@ -7008,3 +7008,30 @@ a rule written against a field a screen does not have, in
 `verification/banking-target-measurement.md`) all made the product look worse than it is. This one
 made it look right when it was wrong, which is the more expensive direction: a check that agrees
 with the thing it is measuring cannot fail.
+
+## Defect 152 — the object-level authorization finding named an address it never requested
+
+Second finding from the same exercise as defect 151: reading the bank's 28 findings one at a
+time. The row read
+
+> `CWE-639` · `/accounts/acc-2002` — *"customer brandt can read a resource owned by customer
+> okafor. customer okafor reads acc-1001 and receives 200, which is correct. customer brandt, who
+> does not own it, requests the same identifier and receives 200 with acc-1001 in the body."*
+
+The address and the evidence disagree. `checkBola` is handed whatever address the crawl reached —
+here `/accounts/acc-2002` — derives the route template from it, and interpolates **the owner's
+declared resource**, so every exchange in the finding went to `/accounts/acc-1001`. The address in
+the `endpoint` field was never requested by anything.
+
+A reader triaging that row opens `acc-2002`, finds the application behaving correctly, and has no
+way to tell whether the finding is wrong or they are. The defect is not in `acc-2002` either: it is
+in the lookup, and it belongs to every identifier the route takes.
+
+So the finding now names the route — `/accounts/{id}` — and the description carries the concrete
+address both requests actually went to, which is what a reader needs to repeat it. The bank's own
+ground truth for NB_D16 names `/accounts/{id}` as well, so the route-based join that scores
+detections is being given the route it was written against rather than a neighbour of it.
+
+Two tests, two mutations, both caught: the endpoint reverting to the target's address, and the
+concrete address being dropped from the evidence. A third test holds the paired case — an API
+endpoint that already carries `{id}` is reported as it stands.

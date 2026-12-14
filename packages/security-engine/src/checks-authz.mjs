@@ -230,10 +230,18 @@ export async function checkBola(scanner, {
     findings: [{
       category: 'BOLA',
       title: `${intruder.label} can read a resource owned by ${owner.label}`,
-      endpoint: path, httpMethod: 'GET', parameter: 'id', observedAsRole: intruder.label,
+      // The route, not the address the target happened to carry.
+      //
+      // This reported `path`, which on the demo bank is a literal account page the crawl
+      // reached — so a finding whose every exchange is against `/accounts/acc-1001` was filed
+      // against `/accounts/acc-2002`, an address that was never requested. A reader triaging it
+      // opens the wrong record and finds the application behaving correctly. The defect is in
+      // the lookup and belongs to every identifier the route takes, which is what the template
+      // says and what the bank's own ground truth names (`/accounts/{id}`).
+      endpoint: templated, httpMethod: 'GET', parameter: 'id', observedAsRole: intruder.label,
       description: `${owner.label} reads ${owner.resourceId} and receives ${control.status}, which is correct. `
         + `${intruder.label}, who does not own it, requests the same identifier and receives `
-        + `${attempt.status} with ${owner.resourceId} in the body.`,
+        + `${attempt.status} with ${owner.resourceId} in the body. Both requests went to ${url}.`,
       impact: 'Any authenticated user can read another user\'s data by changing an identifier in the URL.',
       remediation: 'Check ownership on every object lookup, not only on the collection that lists them.',
       cwe: 'CWE-639', cweConfidence: 'confirmed',

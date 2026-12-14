@@ -99,3 +99,43 @@ test('the owner being refused their own record withdraws the comparison', async 
   assert.equal(result.findings.length, 0);
   assert.equal(result.inconclusive, true);
 });
+
+test('the finding names the route it probed, not the address the target carried', async () => {
+  // The target the surface hands this check is whatever address the crawl reached — on the
+  // demo bank, `/accounts/acc-2002`. The owner's declared resource is `acc-1001`, so every
+  // exchange goes to `/accounts/acc-1001` and the finding used to be filed against
+  // `/accounts/acc-2002`, an address that was never requested. A reader triaging it opens the
+  // wrong record and finds the application behaving correctly.
+  //
+  // The defect is in the lookup and belongs to every identifier the route takes, which is also
+  // what the bank's ground truth names: `/accounts/{id}`.
+  const scanner = stub(answered(200, OKAFOR_ACCOUNT), answered(200, OKAFOR_ACCOUNT));
+
+  const result = await checkBola(scanner, {
+    baseUrl: 'http://bank.test', path: '/accounts/acc-2002',
+    owner: okafor, intruder: brandt
+  });
+
+  assert.equal(result.findings.length, 1, result.reason ?? 'expected the finding');
+  assert.equal(result.findings[0].endpoint, '/accounts/{id}');
+  assert.match(result.findings[0].description,
+    /Both requests went to http:\/\/bank\.test\/accounts\/acc-1001/,
+    'the concrete address stays in the evidence, where a reader can repeat it');
+  assert.ok(!scanner.asked.some(request => request.includes('acc-2002')),
+    'nothing was ever asked of the address the finding used to name');
+});
+
+test('a route that is already a template is reported as it stands', async () => {
+  // The paired acceptance case: an API endpoint carries `{id}` already, and templating it
+  // again must not change it.
+  const scanner = stub(answered(200, OKAFOR_ACCOUNT), answered(200, OKAFOR_ACCOUNT));
+
+  const result = await checkBola(scanner, {
+    baseUrl: 'http://bank.test', path: '/api/accounts/{id}',
+    owner: okafor, intruder: brandt
+  });
+
+  assert.equal(result.findings.length, 1, result.reason ?? 'expected the finding');
+  assert.equal(result.findings[0].endpoint, '/api/accounts/{id}');
+  assert.equal(scanner.asked[0], 'GET http://bank.test/api/accounts/acc-1001');
+});
