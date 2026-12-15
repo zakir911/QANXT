@@ -130,7 +130,28 @@ public static class DeterministicFailureClassifier
         // assertion that follows is what notices the page is empty. The causal link is
         // inferred rather than direct, so the confidence is a little lower and the wording
         // says which step made the call.
-        if (api.FailedDuringPrecedingStep.FirstOrDefault(c => c.IsServerError) is { } precedingServerError)
+        //
+        // Every one of them says "the page had nothing to render", and that claim is
+        // contradicted by a failing step which *measured the rendered page*. On the demo bank,
+        // "the page can be scrolled sideways by 313px in a 390px-wide window; the element
+        // reaching furthest is nav.nav" was classified ApplicationDefect at confidence 70
+        // thirty-four times and **AuthenticationIssue at confidence 85 four times** — the same
+        // sentence, and the wrong verdict was the more confident one. Those four executions
+        // happened to have a preceding step whose API call answered 401.
+        //
+        // A page that can be scrolled sideways by 313 pixels, with a named element reaching
+        // furthest, has rendered. So has one with an accessibility violation count, a colour
+        // contrast ratio or a measured load time. Those four assertions are the closed set that
+        // can only produce a verdict by measuring the page, and for them the preceding call is
+        // a fact about the application rather than an explanation of the failure.
+        //
+        // An AuthenticationIssue also carries IsLikelyApplicationDefect: false, so this did not
+        // merely mislabel a defect — it filed a real layout fault as something that is not the
+        // application's problem.
+        var measuredTheRenderedPage = MeasuresTheRenderedPage(input.FailingAction);
+
+        if (!measuredTheRenderedPage
+            && api.FailedDuringPrecedingStep.FirstOrDefault(c => c.IsServerError) is { } precedingServerError)
         {
             return new DeterministicVerdict(
                 FailureCategory.ApplicationDefect, 90,
@@ -145,7 +166,8 @@ public static class DeterministicFailureClassifier
                 IsLikelyApplicationDefect: true, IsHealable: false);
         }
 
-        if (api.FailedDuringPrecedingStep.FirstOrDefault(c => c.IsTransportFailure) is { } precedingTransport)
+        if (!measuredTheRenderedPage
+            && api.FailedDuringPrecedingStep.FirstOrDefault(c => c.IsTransportFailure) is { } precedingTransport)
         {
             return new DeterministicVerdict(
                 FailureCategory.NetworkIssue, 85,
@@ -158,7 +180,7 @@ public static class DeterministicFailureClassifier
                 IsLikelyApplicationDefect: false, IsHealable: false);
         }
 
-        if (!IsLocatorMiss(lowered)
+        if (!IsLocatorMiss(lowered) && !measuredTheRenderedPage
             && api.FailedDuringPrecedingStep.FirstOrDefault(c => c.IsAuthError) is { } precedingAuth)
         {
             return new DeterministicVerdict(
@@ -172,7 +194,7 @@ public static class DeterministicFailureClassifier
                 IsLikelyApplicationDefect: false, IsHealable: false);
         }
 
-        if (!IsLocatorMiss(lowered)
+        if (!IsLocatorMiss(lowered) && !measuredTheRenderedPage
             && api.FailedDuringPrecedingStep.FirstOrDefault(c => c.IsClientError) is { } precedingClient)
         {
             return new DeterministicVerdict(
@@ -240,7 +262,15 @@ public static class DeterministicFailureClassifier
         // 401 when nobody is; that answer is the sign-in page working, not a symptom. Left
         // ungated, this rule blamed the session for every failure on a signed-out page,
         // including a button that had simply been removed (BUG-0015).
-        if (input.AuthErrorCount > 0 && !IsLocatorMiss(lowered))
+        //
+        // And not when the failing step measured the rendered page, which is the same fault
+        // one step further out. This rule needs only *a* 401 somewhere in the execution, and on
+        // an application that polls its session that is every execution — so 313 pixels of
+        // sideways overflow, with the overflowing element named, was reported as "the session
+        // was not authorised" and marked not-the-application's-problem. The same sentence was
+        // correctly an ApplicationDefect in the thirty-four executions that happened to record
+        // no 401.
+        if (input.AuthErrorCount > 0 && !IsLocatorMiss(lowered) && !measuredTheRenderedPage)
         {
             return new DeterministicVerdict(
                 FailureCategory.AuthenticationIssue, 85,
@@ -414,6 +444,28 @@ public static class DeterministicFailureClassifier
     /// The action name is the reliable signal; the message patterns are a fallback for
     /// executions recorded before the engine reported one, and for assertions evaluated
     /// outside a step.</summary>
+    /// <summary>
+    /// True when the failing step could only reach a verdict by measuring the page in front of
+    /// it: how far it scrolls sideways, how many accessibility rules it breaks, how long it
+    /// took to paint, how far its colours differ from the baseline.
+    /// </summary>
+    /// <remarks>
+    /// Structured on the action the engine named, not on the prose of the message, for the
+    /// reason BUG-0012 already established: identifying an assertion by its wording drifts the
+    /// moment the wording changes.
+    ///
+    /// A closed set, deliberately. `assertText` failing with "expected the text X but found
+    /// nothing" genuinely can be a blank page caused by a refused call one step earlier, and
+    /// the rules above are right about it. These four cannot: a measurement is proof the page
+    /// was there to measure.
+    /// </remarks>
+    private static bool MeasuresTheRenderedPage(string? failingAction)
+        => failingAction is not null
+            && (failingAction.Equals("assertNoHorizontalScroll", StringComparison.OrdinalIgnoreCase)
+                || failingAction.Equals("assertLoadTimeUnder", StringComparison.OrdinalIgnoreCase)
+                || failingAction.Equals("checkAccessibility", StringComparison.OrdinalIgnoreCase)
+                || failingAction.Equals("checkVisual", StringComparison.OrdinalIgnoreCase));
+
     private static bool IsAssertionFailure(string? failingAction, string loweredMessage)
     {
         if (!string.IsNullOrEmpty(failingAction)

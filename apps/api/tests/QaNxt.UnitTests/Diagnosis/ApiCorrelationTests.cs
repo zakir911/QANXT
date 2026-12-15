@@ -450,4 +450,69 @@ public class ApiCorrelationTests
 
         verdict.Category.Should().Be(FailureCategory.AuthenticationIssue);
     }
+
+    // ---- A measurement of the rendered page is proof the page rendered -------
+    //
+    // Every preceding-step rule says "the page had nothing to render". On the demo bank, the
+    // sentence "the page can be scrolled sideways by 313px in a 390px-wide window; the element
+    // reaching furthest is nav.nav" was classified ApplicationDefect at confidence 70 thirty-four
+    // times and AuthenticationIssue at confidence 85 four times — the same sentence, and the
+    // wrong verdict was the more confident one, because those four executions happened to have a
+    // preceding step whose API call answered 401.
+    //
+    // An AuthenticationIssue carries IsLikelyApplicationDefect: false, so this did not merely
+    // mislabel a layout fault; it filed one as something that is not the application's problem.
+
+    private const string Overflow =
+        "The page can be scrolled sideways by 313px in a 390px-wide window; "
+        + "the element reaching furthest is nav.nav, whose right edge is at 703px.";
+
+    [Theory]
+    [InlineData("assertNoHorizontalScroll")]
+    [InlineData("assertLoadTimeUnder")]
+    [InlineData("checkAccessibility")]
+    [InlineData("checkVisual")]
+    public void A_step_that_measured_the_page_is_not_explained_by_a_refused_call_before_it(string action)
+    {
+        var correlation = ApiCorrelation.Build(Completion(
+            Call("GET", "http://bank/api/session", 401, actionOrder: 2)), failingActionOrder: 3);
+
+        var verdict = DeterministicFailureClassifier.Classify(Input(Overflow, action, correlation, authErrors: 1));
+
+        verdict.Category.Should().NotBe(FailureCategory.AuthenticationIssue);
+        verdict.LikelyCause.Should().NotContain("nothing to render");
+    }
+
+    [Fact]
+    public void A_step_that_measured_the_page_is_not_explained_by_a_server_error_before_it_either()
+    {
+        // The same guard, on the rule that reads as a success. This one would have called the
+        // overflow an ApplicationDefect, which is the right category for the wrong reason, and
+        // told the reader to take a 500 on /api/session to the team that owns that endpoint
+        // instead of looking at the layout.
+        var correlation = ApiCorrelation.Build(Completion(
+            Call("GET", "http://bank/api/session", 500, actionOrder: 2)), failingActionOrder: 3);
+
+        var verdict = DeterministicFailureClassifier.Classify(
+            Input(Overflow, "assertNoHorizontalScroll", correlation, serverErrors: 1));
+
+        verdict.LikelyCause.Should().NotContain("nothing to render");
+        verdict.Summary.Should().NotContain("The step before this one");
+    }
+
+    [Fact]
+    public void An_assertion_that_read_a_value_is_still_explained_by_the_call_before_it()
+    {
+        // The paired acceptance case, and the one the guard must not swallow. A click starts a
+        // fetch and moves on; the assertText that follows is exactly how an empty page is
+        // noticed, and a 401 one step earlier is the explanation rather than a coincidence.
+        var correlation = ApiCorrelation.Build(Completion(
+            Call("GET", "http://bank/api/accounts", 401, actionOrder: 2)), failingActionOrder: 3);
+
+        var verdict = DeterministicFailureClassifier.Classify(Input(
+            "Expected the text \"Everyday Current\" but found nothing.", "assertText", correlation, authErrors: 1));
+
+        verdict.Category.Should().Be(FailureCategory.AuthenticationIssue);
+        verdict.LikelyCause.Should().Contain("nothing to render");
+    }
 }

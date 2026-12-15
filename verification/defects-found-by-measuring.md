@@ -7247,3 +7247,46 @@ and the one that reports a correctly single-use reference as reusable.
 Still not a detection of NB_D22: the bank's confirm step answers 202 and the check now gets past
 it, so what happens on the second use is the next thing a run will say. That is the honest state
 and the next run is where it is settled.
+
+## Defect 158 — the same sentence classified two ways, and the wrong verdict was the confident one
+
+Found in the bank's failure list by grouping it by message and verdict, which is a thing worth
+doing on every run: one message with two verdicts is a classifier reading something that is not
+the failure.
+
+| verdict | confidence | count | message |
+| --- | --- | --- | --- |
+| `ApplicationDefect` | 70 | **34** | *"The page can be scrolled sideways by 313px in a 390px-wide window; the element reaching furthest is nav.nav…"* |
+| `AuthenticationIssue` | **85** | **4** | the same sentence, to the character |
+
+Same failing action (`assertNoHorizontalScroll`), same application, same screen width. The four
+differed only in having recorded a 401 somewhere in the execution — which on an application that
+polls its own session is a matter of timing.
+
+Two rules produce that verdict and both were wrong here:
+
+- the **preceding-step** rule, which says *"the session was not accepted, so the page had nothing
+  to render"*;
+- and the **count** rule, which needs only *a* 401 anywhere in the execution and says *"the
+  session was not authorised"*.
+
+A page that can be scrolled sideways by 313 pixels, with the overflowing element named, has
+rendered. So has one with a violation count, a contrast ratio or a measured load time. The four
+assertions that can only reach a verdict **by measuring the page** are a closed set, and for them a
+refused call is a fact about the application rather than an explanation of the failure.
+
+The cost is not a mislabel. `AuthenticationIssue` carries `IsLikelyApplicationDefect: false`, so
+four real layout faults were filed as *not the application's problem* — and the 34 identical ones
+beside them were filed correctly, which is how a reader would be led to trust the wrong four.
+
+The count rule's own comment already told this story one step in: *"Left ungated, this rule blamed
+the session for every failure on a signed-out page, including a button that had simply been
+removed (BUG-0015)."* The same rule, the same mistake, one radius further out.
+
+Gated on the action the engine named rather than on the prose of the message, for the reason
+BUG-0012 settled: identifying an assertion by its wording drifts the moment the wording changes.
+
+**Four mutations, four caught.** The paired acceptance case is the one that matters: an
+`assertText` that read a value is **still** explained by a 401 one step earlier, because a click
+starting a fetch and an assertion noticing the empty page is exactly the shape those rules exist
+for. Widening the guard to every assertion fails it.
