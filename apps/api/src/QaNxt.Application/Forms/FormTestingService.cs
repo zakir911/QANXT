@@ -348,6 +348,14 @@ public sealed class FormTestingService : IFormTestingService
             var signInNames = designPages.Where(p => p.Kind == PageKind.Login)
                 .SelectMany(p => p.Elements).Select(e => e.Name.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
             var paths = await NavigationPathsAsync(application.Id, designPages, ct);
+            // Why a page has no path, where the crawl's own record says: a click whose control
+            // was not named, or a click from the sign-in page.
+            var loginPageIds = designPages.Where(p => p.Kind == PageKind.Login).Select(p => p.Id).ToHashSet();
+            var clickedInto = await _db.PageTransitions.Where(t => t.ApplicationId == application.Id)
+                .Select(t => new { t.FromPageId, t.ToPageId, t.TriggerElementId }).ToListAsync(ct);
+            var clickedFromSignIn = clickedInto.Where(t => loginPageIds.Contains(t.FromPageId)).Select(t => t.ToPageId).ToHashSet();
+            var clickedUnnamed = clickedInto.Where(t => !loginPageIds.Contains(t.FromPageId) && t.TriggerElementId == null)
+                .Select(t => t.ToPageId).ToHashSet();
             // Read once for the whole application rather than per page: the file is the same
             // file, and re-reading it 137 times would be the only expensive thing about it.
             var businessRules = statedRules;
@@ -357,7 +365,11 @@ public sealed class FormTestingService : IFormTestingService
             {
                 var path = paths.TryGetValue(page.Id, out var found) ? found : Array.Empty<NavigationHop>();
                 var design = PageTestDesigner.Design(
-                    new PageDesignContext(page, path, hasSignIn, signInNames, profile, businessRules));
+                    new PageDesignContext(page, path, hasSignIn, signInNames, profile, businessRules,
+                        path.Count > 0 ? NoPathBecause.ReachedByAddress
+                            : clickedFromSignIn.Contains(page.Id) ? NoPathBecause.ClickedFromSignIn
+                            : clickedUnnamed.Contains(page.Id) ? NoPathBecause.ControlNotIdentified
+                            : NoPathBecause.ReachedByAddress));
                 var made = 0;
                 foreach (var designed in design.Tests)
                 {

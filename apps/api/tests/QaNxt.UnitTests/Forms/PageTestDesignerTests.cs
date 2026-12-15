@@ -296,6 +296,24 @@ public class PageTestDesignerTests
         design.Gaps.Should().Contain(gap => gap.Missing.Contains("the count under a filter"));
     }
 
+    [Theory]
+    [InlineData(NoPathBecause.ReachedByAddress, "by its address", "How discovery explores")]
+    [InlineData(NoPathBecause.ClickedFromSignIn, "by clicking from the sign-in page", "by hand")]
+    [InlineData(NoPathBecause.ControlNotIdentified, "shares its name with another control", "distinct accessible name")]
+    public void A_page_with_no_click_path_says_why_it_has_none(NoPathBecause why, string reason, string action)
+    {
+        // The demo bank's password reset was reached by clicking "Forgotten your password?" on
+        // the sign-in page, and its gap said it was reached "by its address … not by clicking".
+        var page = Page("/password-reset", "Reset your password", Element("Reset your password", ElementKind.Heading));
+
+        var gap = PageTestDesigner.Design(new PageDesignContext(page, Array.Empty<NavigationHop>(), true, NoSignInNames,
+                new TestingProfile(), null, why))
+            .Gaps.Single(g => g.Missing.EndsWith("navigation to the page"));
+
+        gap.Reason.Should().Contain(reason);
+        gap.Action.Should().Contain(action);
+    }
+
     [Fact]
     public void A_listing_with_no_filter_records_a_gap_rather_than_a_test_that_proves_nothing()
     {

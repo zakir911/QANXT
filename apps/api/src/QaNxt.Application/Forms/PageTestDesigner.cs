@@ -39,7 +39,23 @@ public sealed record PageDesignContext(
     /// <summary>Business rules the application's owner stated, already read into blocks. Empty
     /// when no rules file is configured, which is the normal case: everything else the designer
     /// emits asks a question the application answers about itself.</summary>
-    IReadOnlyList<BusinessRuleBlock>? BusinessRules = null);
+    IReadOnlyList<BusinessRuleBlock>? BusinessRules = null,
+    /// <summary>Why <see cref="Path"/> is empty, where something other than "discovery typed the
+    /// address" is known. Without it the gap said every page with no path was reached by its
+    /// address, which was false of a page clicked to from the sign-in page and of one whose
+    /// control could not be told apart from another of the same name.</summary>
+    NoPathBecause NoPath = NoPathBecause.ReachedByAddress);
+
+/// <summary>What discovery knows about how it reached a page it has no click path for.</summary>
+public enum NoPathBecause
+{
+    /// <summary>A listed route, the sitemap or the start page: nothing was clicked.</summary>
+    ReachedByAddress,
+    /// <summary>Clicked to from the sign-in page, which a signed-in test does not start on.</summary>
+    ClickedFromSignIn,
+    /// <summary>Clicked to, but the control pressed could not be told apart from another.</summary>
+    ControlNotIdentified
+}
 
 public sealed record PageDesign(IReadOnlyList<DesignedTest> Tests, IReadOnlyList<DesignedGap> Gaps);
 
@@ -193,9 +209,20 @@ public static class PageTestDesigner
             }
             else if (page.Kind != PageKind.Login)
             {
+                var (reason, action) = ctx.NoPath switch
+                {
+                    NoPathBecause.ClickedFromSignIn => (
+                        "Discovery reached this page by clicking from the sign-in page. Tests start signed in, so that path is not one they can take, and no path from inside the application was seen.",
+                        "Test the link from the sign-in page by hand, or, if users also reach this page from inside the application, discover again with navigation controls clicked."),
+                    NoPathBecause.ControlNotIdentified => (
+                        "Discovery reached this page by clicking, but the control it pressed shares its name with another control on the same page that leads somewhere else, so which one it was is not known.",
+                        "Give the control a test id or a distinct accessible name, and discover again."),
+                    _ => (
+                        "Discovery reached this page by its address (a listed route, the sitemap or the start page), not by clicking, so no click path is known.",
+                        "If users reach it through a menu, set \"How discovery explores\" to also click navigation controls and discover again.")
+                };
                 gaps.Add(new DesignedGap(TestCategory.Workflow, null, $"{name}: navigation to the page",
-                    "Discovery reached this page by its address (a listed route, the sitemap or the start page), not by clicking, so no click path is known.",
-                    "If users reach it through a menu, set \"How discovery explores\" to also click navigation controls and discover again.", CoverageGapStatus.PartiallyCovered));
+                    reason, action, CoverageGapStatus.PartiallyCovered));
             }
         }
 

@@ -7621,6 +7621,10 @@ fixture was added: with the label half of the detection deleted, every test stil
 every fixture's submitted name also said "filter". A field labelled Search and submitted as
 `needle` is what isolates it.
 
+**Proved live**: the next bank run stored `/transactions?q=qanxt-no-such-value-7f3a` — the first
+filter probe this product has ever stored, on any application — and `/transactions` no longer
+carries the "no text filter" gap.
+
 ## Defect 166 — a listing's rows were stored as one control, and the click path went with them
 
 The bank's gaps said *Make a payment* and *Everyday Current* were *"reached by its address (a listed
@@ -7678,3 +7682,77 @@ authenticated record download reaches the checks that ask about authorization ra
 
 **Five mutations, five caught**: the kind rule, the absent-type case, case-sensitivity
 (`Text/HTML; Charset=UTF-8` is HTML), the endpoint recording, and the status condition.
+
+**Proved live**: the three statement downloads are now GET endpoints typed
+`text/plain; charset=utf-8` and are absent from the page list, and the bank's design fell from 868
+tests to 768 with 168 below.
+
+## Defect 168 — defect 156 was fixed for pages and not for the forms on them
+
+The largest cluster in the bank's failure list: **72 of 157** failures read *"No element matched
+testId=adjust-account"*, `freeze-account`, `adjust-submit`, `adjust-delta`, `freeze-submit`. All
+on `/admin`, which only the supervisor is shown. Defect 156 made a screen only another account
+reached into a named gap instead of a page suite; the form designer was never told, so the two
+supervisor forms on that screen were still designed in full and executed as the customer.
+
+They were classified as test problems, so nothing false was filed against the application — but two
+of them were not: the visual check's `locator.screenshot: Timeout` and the accessibility check's
+*"No elements found for include"* were filed as **application defects**, which is defect 169.
+
+A form on such a screen now gets one gap naming the account, `NotCovered` rather than not
+applicable, with the same remedy as the page: configure that account as the execution identity.
+Read from the pages directly, not from the set the page designer is working on, because a
+regeneration of chosen forms designs no pages and whether a screen refuses the execution identity
+does not depend on what else is being designed. **Two mutations, two caught**, the paired test
+being the same form with no account, designed in full.
+
+**Proved live**: `/admin`'s two forms carry *"Discovery reached this form's screen (/admin) only as
+supervisor vance"* and **zero** tests.
+
+## Defect 169 — the browser reporting a refused page was counted as the page's script failing
+
+Behind two of those 72: `locator.screenshot: Timeout 15000ms exceeded` was classified
+**ApplicationDefect at 70** — *"The page did not finish rendering, and JavaScript errors were
+logged … the front end probably failed to render"* — and axe's refusal to scope to an element that
+is not there was **ApplicationDefect at 60**. The execution's only console line was Chromium's:
+
+> `Failed to load resource: the server responded with a status of 403 (Forbidden)`
+
+That is the browser reporting a response — a network event, already counted as one — not the page's
+script. The worker counted it as a console error, and both classifier rules that say "JavaScript
+errors" fire on any count above zero. A missing favicon produces the same line on many
+applications.
+
+Measured across every stored run before fixing: **622** application-defect verdicts sat beside
+console errors that were all this line, and about **22** of them — timeouts and non-assertion
+failures on the bank and freight — were classified as the application's *because* of it.
+
+Script errors are now counted without the browser's resource lines, in the worker and in the
+control plane with one shared rule, and re-analysis **recounts from the stored lines** rather than
+trusting the stored count, so an execution recorded before the fix reaches the verdict a fresh run
+would. An uncaught exception stays a script error whatever its words say. **Six mutations, six
+caught** across the two sides.
+
+## Defect 170 — re-analysis on the rules could never change an answer
+
+Found by the test for 169, which failed against a correct fix. Re-analysing a failure rebuilt the
+evidence, re-ran the classifier and wrote a new analysis — and on the rules path left the
+**failure's own category** as it was. That category is what reports and defect filing read. The
+model path had always written it back; the rules path, which is the only path an installation with
+no model provider has, never did. So re-analysis on an offline product produced a new opinion that
+nothing downstream saw.
+
+The rules path now writes the category and confidence back too. Caught by its own mutation.
+
+## Defect 171 — the gap said "by its address" about a page discovery had clicked to
+
+Named under 166 and then fixed, because a false sentence in a published gap is the same class as
+163 and 164. Every page without a click path read *"Discovery reached this page by its address (a
+listed route, the sitemap or the start page), not by clicking"*. The bank's `/password-reset` was
+reached by clicking *Forgotten your password?* on the sign-in page; a page whose control shares its
+name with another that leads elsewhere is clicked to as well, and 166 deliberately leaves those
+without a path.
+
+The service now reads the crawl's own transitions and the gap says which it was — typed, clicked
+from the sign-in page (which a signed-in test cannot start on), or clicked by a control that could
+not be told apart — each with the remedy that fits. Three cases, one mutation, caught.
