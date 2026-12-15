@@ -7819,3 +7819,11 @@ predicate and the tests by three loops that never asked it.
 One predicate now — whether the browser lets a person leave the field empty at all — guards the gap
 and all three loops. A select with an empty *Choose…* option is still tested by leaving it empty,
 which is the paired case. **Four mutations, four caught**, one per loop and one on the predicate.
+
+**172 and 173, proved live** on the next bank run: four pages — the transfer wizard's amount and
+confirm steps, the international quote and the transaction search — now say they were *"reached by
+filling in and submitting a form"*; no click path presses Continue, Get a quote or Search; and the
+Back path opens step two by its address and **passes**, where before it clicked *Manage payees* and
+failed. The test that confirmed *How much?* on step one's heading no longer exists. Same **12 of
+34**, the same twelve, with **73** failures. The scorer now lists NB_D13 as "surfaced as a gap"
+through the new gap's wording; gaps are not counted as detections, so that changes no headline.
