@@ -7358,3 +7358,21 @@ so `JSON.parse` threw and the source-map test passed with both required fields d
 root page was first in the surface fixture, so "the root" and "the first page" were the same item
 and the mutation replacing one with the other passed. A crawl records the page it landed on before
 the root it later finds, so those are the same item only by luck.
+
+### Proved through the real pipeline
+
+A `clinic-spa` run after the fix, with the API and worker restarted:
+
+- the scan configures **31 checks where it configured 30**, which is the check arriving on the
+  surface for the first time;
+- `passive.misconfiguration` **executes** and reports *"This application answered 200 to
+  /qanxt-this-address-has-never-existed-9f3a2b, an address that cannot exist, so a 200 from any of
+  these four probes says nothing about whether the file is there. Three of them are decided on
+  content as well, and none matched. Nothing is reported as reachable and nothing is reported as
+  clean."*;
+- the run's findings are **the same ten as before**, so nothing was lost and the four false ones
+  never appeared.
+
+The same ten also carry defect 151's corrected weakness ids on a second application —
+`CWE-1021` for `x-frame-options`, `CWE-200` for `referrer-policy`, `CWE-693` twice — where the
+earlier run on this target reported all four as `CWE-1021`.
