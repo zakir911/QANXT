@@ -7756,3 +7756,48 @@ without a path.
 The service now reads the crawl's own transitions and the gap says which it was — typed, clicked
 from the sign-in page (which a signed-in test cannot start on), or clicked by a control that could
 not be told apart — each with the remedy that fits. Three cases, one mutation, caught.
+
+## Defect 172 — a positional fallback clicked a different control, and an assertion passed on the wrong screen
+
+One navigation test failed on *"Expected the URL to contain /payments/transfer but it was /payees"*,
+which reads as the bank sending a customer to the wrong page. Replayed by hand in a real browser:
+
+```
+after "Make a payment"   /payments/transfer         payee select value ""
+after "Continue"         /payments/transfer         h1 "Who are you paying?"   (still step one)
+"Back" link present      0
+/html/body/main/p[2]/a   "Manage payees"
+```
+
+The test meant to press *Back* on step two. It was still on step one, so the test id, the role and
+the text all found nothing — and the last fallback, an XPath, matched what sits at that position on
+step one: *Manage payees*. A css or xpath fallback names a place in the document, not a control,
+and the resolver accepted whatever was there.
+
+The sibling test was worse, because it **passed**. *"Payment — amount … is reached through 'Make a
+payment' → 'Continue'"* confirms the heading *How much?* is shown; the heading's last fallback is
+`html > body > main > h1`, which on step one is *Who are you paying?*. The assertion that the right
+screen had been reached was satisfied by the wrong one.
+
+Where a descriptor says what its control is called — a role's name, a text, a label — a positional
+match now has to answer to that name, loosely enough that *Go back* still answers to *Back* so a
+renamed control can be healed, and not loosely enough to take *Manage payees* for it. A descriptor
+that names nothing keeps the positional match, because refusing there turns heals into failures with
+no evidence the element is wrong.
+
+**Five tests in a real browser, four mutations, four caught** — the fourth only after a fixture was
+added: every refusing fixture also carried a `text` fallback, so ignoring role names entirely changed
+nothing. A name stated only by role isolates it.
+
+## Defect 173 — a click path pressed a form's submit without filling the form
+
+The cause beneath 172. Discovery reaches step two of a wizard by filling step one and submitting it
+(defect 129, 154); the click path recorded that as a hop — *press Continue* — and replayed the press
+without the filling. The payee select is required and empty, so the press does nothing and every
+later assertion is made on the screen before.
+
+Every non-link control the bank's click paths used was a form's submit: `payee-next`, `amount-next`,
+`fx-quote`, `search-submit`. A path now stops at such a hop and starts after it, opening that page by
+its address; a page reached *only* by submitting gets a fourth reason in its gap — *"reached by
+filling in and submitting a form … the form's own tests drive the flow to this page with its fields
+filled"* — which is where the wizard prologue (defect 136) already does this properly.

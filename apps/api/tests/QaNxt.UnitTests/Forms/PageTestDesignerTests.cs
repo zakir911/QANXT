@@ -300,6 +300,7 @@ public class PageTestDesignerTests
     [InlineData(NoPathBecause.ReachedByAddress, "by its address", "How discovery explores")]
     [InlineData(NoPathBecause.ClickedFromSignIn, "by clicking from the sign-in page", "by hand")]
     [InlineData(NoPathBecause.ControlNotIdentified, "shares its name with another control", "distinct accessible name")]
+    [InlineData(NoPathBecause.ReachedBySubmittingAForm, "submitting a form", "drive the flow")]
     public void A_page_with_no_click_path_says_why_it_has_none(NoPathBecause why, string reason, string action)
     {
         // The demo bank's password reset was reached by clicking "Forgotten your password?" on

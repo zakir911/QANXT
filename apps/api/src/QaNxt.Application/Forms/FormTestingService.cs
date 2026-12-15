@@ -356,6 +356,11 @@ public sealed class FormTestingService : IFormTestingService
             var clickedFromSignIn = clickedInto.Where(t => loginPageIds.Contains(t.FromPageId)).Select(t => t.ToPageId).ToHashSet();
             var clickedUnnamed = clickedInto.Where(t => !loginPageIds.Contains(t.FromPageId) && t.TriggerElementId == null)
                 .Select(t => t.ToPageId).ToHashSet();
+            var submittedInto = await SubmitControlsAsync(
+                clickedInto.Where(t => t.TriggerElementId != null).Select(t => t.TriggerElementId!.Value), ct);
+            var reachedBySubmitting = clickedInto
+                .Where(t => t.TriggerElementId is { } trigger && submittedInto.Contains(trigger))
+                .Select(t => t.ToPageId).ToHashSet();
             // Read once for the whole application rather than per page: the file is the same
             // file, and re-reading it 137 times would be the only expensive thing about it.
             var businessRules = statedRules;
@@ -368,6 +373,7 @@ public sealed class FormTestingService : IFormTestingService
                     new PageDesignContext(page, path, hasSignIn, signInNames, profile, businessRules,
                         path.Count > 0 ? NoPathBecause.ReachedByAddress
                             : clickedFromSignIn.Contains(page.Id) ? NoPathBecause.ClickedFromSignIn
+                            : reachedBySubmitting.Contains(page.Id) ? NoPathBecause.ReachedBySubmittingAForm
                             : clickedUnnamed.Contains(page.Id) ? NoPathBecause.ControlNotIdentified
                             : NoPathBecause.ReachedByAddress));
                 var made = 0;
@@ -479,6 +485,7 @@ public sealed class FormTestingService : IFormTestingService
             .GroupBy(t => (t.FromPageId, t.ToPageId))
             .ToDictionary(g => g.Key, g => g.OrderByDescending(t => t.TimesObserved).First().Trigger);
         var byId = pages.ToDictionary(p => p.Id);
+        var submits = await SubmitControlsAsync(triggers.Values, ct);
 
         var paths = new Dictionary<Guid, IReadOnlyList<NavigationHop>>();
         foreach (var page in pages)
@@ -489,6 +496,11 @@ public sealed class FormTestingService : IFormTestingService
             while (hops.Count < 8 && parents.TryGetValue(current.Id, out var parentId) && byId.TryGetValue(parentId, out var parent)
                    && parent.Kind != PageKind.Login && seen.Add(parentId)
                    && triggers.TryGetValue((parentId, current.Id), out var triggerId)
+                   // A click path can press a button; it cannot fill the form behind it. The demo
+                   // bank's wizard paths pressed step one's Continue with the payee still unchosen,
+                   // the required field held the page where it was, and the next assertion was made
+                   // on the wrong screen. Where a hop is a form's submit, the path starts after it.
+                   && !submits.Contains(triggerId)
                    && parent.Elements.FirstOrDefault(e => e.Id == triggerId) is { } control && control.Name.Length > 0)
             {
                 hops.Insert(0, new NavigationHop(parent, control, current));
@@ -497,6 +509,22 @@ public sealed class FormTestingService : IFormTestingService
             paths[page.Id] = hops;
         }
         return paths;
+    }
+
+    /// <summary>Which of these controls submit a form: buttons inside one whose type is submit,
+    /// or unstated, which is what a button in a form defaults to.</summary>
+    private async Task<HashSet<Guid>> SubmitControlsAsync(IEnumerable<Guid> controlIds, CancellationToken ct)
+    {
+        var ids = controlIds.Distinct().ToList();
+        var buttons = await _db.ApplicationElements
+            .Where(e => ids.Contains(e.Id) && e.Kind == ElementKind.Button)
+            .Select(e => new { e.Id, e.Type, e.ParentSignature })
+            .ToListAsync(ct);
+        return buttons
+            .Where(b => (string.IsNullOrEmpty(b.Type) || b.Type.Equals("submit", StringComparison.OrdinalIgnoreCase))
+                        && b.ParentSignature is { } parent && parent.StartsWith("form", StringComparison.OrdinalIgnoreCase))
+            .Select(b => b.Id)
+            .ToHashSet();
     }
 
     private static string FormName(ApplicationForm form, DiscoveredFormModel model)

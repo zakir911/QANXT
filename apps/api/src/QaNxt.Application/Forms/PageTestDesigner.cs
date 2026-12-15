@@ -54,7 +54,9 @@ public enum NoPathBecause
     /// <summary>Clicked to from the sign-in page, which a signed-in test does not start on.</summary>
     ClickedFromSignIn,
     /// <summary>Clicked to, but the control pressed could not be told apart from another.</summary>
-    ControlNotIdentified
+    ControlNotIdentified,
+    /// <summary>Reached by submitting a form, which a click path cannot fill.</summary>
+    ReachedBySubmittingAForm
 }
 
 public sealed record PageDesign(IReadOnlyList<DesignedTest> Tests, IReadOnlyList<DesignedGap> Gaps);
@@ -214,6 +216,9 @@ public static class PageTestDesigner
                     NoPathBecause.ClickedFromSignIn => (
                         "Discovery reached this page by clicking from the sign-in page. Tests start signed in, so that path is not one they can take, and no path from inside the application was seen.",
                         "Test the link from the sign-in page by hand, or, if users also reach this page from inside the application, discover again with navigation controls clicked."),
+                    NoPathBecause.ReachedBySubmittingAForm => (
+                        "Discovery reached this page by filling in and submitting a form. A click path can press the button but cannot fill the form, so replaying it would test the screen before this one.",
+                        "The form's own tests drive the flow to this page with its fields filled; test the navigation here by hand if it matters on its own."),
                     NoPathBecause.ControlNotIdentified => (
                         "Discovery reached this page by clicking, but the control it pressed shares its name with another control on the same page that leads somewhere else, so which one it was is not known.",
                         "Give the control a test id or a distinct accessible name, and discover again."),
