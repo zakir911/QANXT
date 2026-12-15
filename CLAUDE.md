@@ -623,6 +623,26 @@ than an explanation. The count rule's own comment had told this story one radius
 Four mutations, four caught, and the paired case is the point: an `assertText` that read a value
 **is** still explained by a 401 one step earlier.
 
+**Defect 159 is the most uncomfortable entry in the record: a dead check hiding inside the guard
+built to catch dead checks.** `passive.misconfiguration` probes `/debug`, `/files`, `/app.js.map`
+and `/.env`. It reached no surface and **never ran on any application** — and
+`WhichSurfacesEachCheckReachesTests`, written after 54, 98, 106, 124 and 143 each cost a target to
+find, listed it as reaching nothing with the reason *"asked of a response's own headers rather than
+of a surface"*. True of `passive.cors`; false of this one, which issues four GET requests of its own
+and reads no header off anything. The guard's own comment says *"the list is short on purpose — a
+long one is the defect wearing a comment"*; a short one carried one.
+
+It was also unsound, so wiring it up alone would have made things worse. `status === 200` was the
+whole test, and its own comment admitted the cost: *"an application answering 200 with its index
+page for every unknown path would satisfy it"* — which is every SPA. Driven against `clinic-spa` in
+a real process it reported **four findings, all false**, including `CWE-538` *"An environment file
+is reachable"* with credentials as its impact. A **control** (one request to an address that cannot
+exist) and a **content test** per artefact now decide it. Measured against three running
+applications: clinic-spa **4 false → 0** with the reason stated, the security lab **2 planted → 2**
+now corroborated, the bank 0 → 0. Nine mutations, nine caught, two of them only after the fixture
+was rewritten — every wrong body in the first set was the application shell, so `JSON.parse` threw
+and the source-map test passed with both required fields deleted.
+
 **Two silent no-ops came out of building it, both reported as success, and they are worth more
 than the feature.** A hand-written migration logged *"No migrations were applied. The database is
 already up to date"* and created nothing — `dotnet ef` is not installed here, and a migration is
