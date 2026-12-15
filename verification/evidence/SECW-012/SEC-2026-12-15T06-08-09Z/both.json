@@ -1,0 +1,18 @@
+{
+  "before": {
+    "reference": "SCAN-20261215-E0B408",
+    "findings": 5,
+    "fingerprint": "DangerousCorsPolicy:high:/api/data|DirectoryListing:medium:/files|InsecureCookieAttributes:medium:/weak|MissingSecurityHeader:medium:/weak|SourceMapExposed:low:/app.js.map",
+    "gate": "review"
+  },
+  "after": {
+    "reference": "SCAN-20261215-E0B408",
+    "findings": 5,
+    "fingerprint": "DangerousCorsPolicy:high:/api/data|DirectoryListing:medium:/files|InsecureCookieAttributes:medium:/weak|MissingSecurityHeader:medium:/weak|SourceMapExposed:low:/app.js.map",
+    "gate": "review"
+  },
+  "later": {
+    "reference": "SCAN-20261215-679E3B",
+    "findings": 5
+  }
+}

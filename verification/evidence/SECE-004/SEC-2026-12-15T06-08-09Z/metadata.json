@@ -1,0 +1,34 @@
+{
+  "testId": "SECE-004",
+  "suite": "Security scanning",
+  "runId": "SEC-2026-12-15T06-08-09Z",
+  "objective": "Evidence is written in both raw and sanitized form, and hashed",
+  "preconditions": [
+    "a real finding from the detection scenarios"
+  ],
+  "input": "The excessive-data finding, whose response carries synthetic secrets",
+  "expected": "request, response, sanitized-request, sanitized-response, reproduction.md, metadata.json and sha256.txt, with the secrets present in the raw copy and absent from the sanitized one",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "6 file(s); the secret is present in the raw copy and absent in the sanitized one",
+  "metrics": {
+    "files": 6
+  },
+  "startedAt": "2026-12-15T06:09:40.371Z",
+  "durationMs": 14,
+  "build": {
+    "commit": "c09159b2",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "written.json",
+      "path": "evidence/SECE-004/SEC-2026-12-15T06-08-09Z/written.json",
+      "bytes": 241,
+      "sha256": "3af0d8035316995698e3ab2416ded3edfe955973dc268b9f027d59b5145237cb"
+    }
+  ]
+}

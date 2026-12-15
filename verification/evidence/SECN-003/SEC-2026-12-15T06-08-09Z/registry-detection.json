@@ -1,0 +1,90 @@
+{
+  "note": "Audited from test-lab/registry-records/run-result.json on this run, not re-measured. The target's defects were written into target.json before the application, which is what distinguishes this from SECR-001 — but it is not a blind test, and METHOD.md in that directory states why.",
+  "target": "Pellworth University Registry",
+  "ranAt": "2026-12-01T19:39:04.275Z",
+  "declared": 11,
+  "detectedOnEvidence": 10,
+  "missed": [
+    "UR_D11"
+  ],
+  "creditedWithoutEvidence": [],
+  "verdicts": [
+    {
+      "id": "UR_D01",
+      "class": "authorization",
+      "detected": true,
+      "route": "/api/students/%7Bid%7D",
+      "message": "student ahmed can read a resource owned by lecturer chen — parameter \"id\" — CWE-639"
+    },
+    {
+      "id": "UR_D02",
+      "class": "authorization",
+      "detected": true,
+      "route": "/api/grades/override",
+      "message": "lecturer chen can POST http://127.0.0.1:4800/api/grades/override, a control only registrar dlamini is offered — CWE-285"
+    },
+    {
+      "id": "UR_D03",
+      "class": "injection",
+      "detected": true,
+      "route": "/students",
+      "message": "'q' is reflected into HTML without encoding — parameter \"q\" — CWE-79"
+    },
+    {
+      "id": "UR_D04",
+      "class": "mass-assignment",
+      "detected": true,
+      "route": "/api/students/stu-1001",
+      "message": "A caller can set a privileged field on their own object (role, isAdmin, admin, permissions, scopes, tenantId, verified) — parameter \"role\" — CWE-915"
+    },
+    {
+      "id": "UR_D05",
+      "class": "cryptographic",
+      "detected": true,
+      "route": "/account/reset",
+      "message": "Password-reset references are issued in sequence — parameter \"token\" — CWE-340"
+    },
+    {
+      "id": "UR_D06",
+      "class": "misconfiguration",
+      "detected": true,
+      "route": "/students/{id}",
+      "message": "An unparseable identifier returns a stack trace — parameter \"id\" — CWE-209"
+    },
+    {
+      "id": "UR_D07",
+      "class": "authentication",
+      "detected": true,
+      "route": "/sign-in",
+      "message": "6 consecutive failed sign-ins were never throttled — CWE-307"
+    },
+    {
+      "id": "UR_D08",
+      "class": "session",
+      "detected": true,
+      "route": "/sign-out",
+      "message": "A session token still authenticates after sign-out — CWE-613"
+    },
+    {
+      "id": "UR_D09",
+      "class": "ssrf",
+      "detected": true,
+      "route": "/timetable/import",
+      "message": "'url' is fetched without validating the destination — parameter \"url\" — CWE-918"
+    },
+    {
+      "id": "UR_D10",
+      "class": "data-exposure",
+      "detected": true,
+      "route": "/api/students",
+      "message": "3 national insurance numbers appear in one response — CWE-359"
+    },
+    {
+      "id": "UR_D11",
+      "class": "calculation",
+      "detected": false,
+      "route": null,
+      "message": null
+    }
+  ]
+}

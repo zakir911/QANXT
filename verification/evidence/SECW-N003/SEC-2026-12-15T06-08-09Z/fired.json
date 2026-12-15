@@ -1,0 +1,22 @@
+{
+  "schedule": {
+    "id": "2312c091-35d8-4ab8-b78e-22f51fd5823b",
+    "cron": "* * * * *",
+    "nextRunAt": "2026-12-15T06:12:00+00:00"
+  },
+  "scan": {
+    "id": "b125cd71-3f35-4b57-a313-d8188db61834",
+    "reference": "SCAN-20261215-BE075A",
+    "statusWhenSeen": "queued",
+    "finalStatus": "completed",
+    "testsExecuted": 7
+  },
+  "audit": {
+    "scheduleFired": {
+      "summary": "Schedule 'Security scan every minute (verification)' queued security scan SCAN-20261215-BE075A against application 33a73c6c-4128-4780-8a58-640a94bc635b. Next run 2026-12-15 06:12:00Z."
+    },
+    "securityScanStarted": {
+      "summary": "Started security scan SCAN-20261215-BE075A against application 33a73c6c-4128-4780-8a58-640a94bc635b"
+    }
+  }
+}

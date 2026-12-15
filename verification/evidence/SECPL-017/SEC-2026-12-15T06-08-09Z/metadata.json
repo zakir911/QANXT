@@ -1,0 +1,34 @@
+{
+  "testId": "SECPL-017",
+  "suite": "Security scopes, scans and findings",
+  "runId": "SEC-2026-12-15T06-08-09Z",
+  "objective": "A trend carries the coverage each point was measured at",
+  "preconditions": [
+    "three scans recorded against the application"
+  ],
+  "input": "GET the application's security trend",
+  "expected": "One point per scan, each carrying the checks configured and executed. A chart that plots severity counts without the coverage draws a reassuring downward line every time somebody narrows a scope",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "5 point(s); 1 open; 1 open finding across 5 scans. This describes what those scans reached; areas they did not reach are untested, not clean",
+  "metrics": {
+    "points": 5
+  },
+  "startedAt": "2026-12-15T06:09:48.625Z",
+  "durationMs": 51,
+  "build": {
+    "commit": "c09159b2",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "trend.json",
+      "path": "evidence/SECPL-017/SEC-2026-12-15T06-08-09Z/trend.json",
+      "bytes": 2791,
+      "sha256": "9a414699551cb6c4b0d12307b6b94e742d00076f7e7fd3cd49024aa4c05bfdcf"
+    }
+  ]
+}

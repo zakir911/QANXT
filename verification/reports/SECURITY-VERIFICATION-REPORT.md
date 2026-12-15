@@ -1,8 +1,8 @@
 # QA NXT — security verification report
 
-**QA NXT's security testing did NOT behave as specified: 3 test(s) failed.**
+**QA NXT's security testing behaved as specified against its own lab in this run.**
 
-Run `SEC-2026-12-15T05-57-56Z` · 245 security test(s) · 241 passed, 3 failed, 1 not verified
+Run `SEC-2026-12-15T06-08-09Z` · 245 security test(s) · 244 passed, 0 failed, 1 not verified
 
 > What this report is, and is not
 > 
@@ -25,7 +25,7 @@ Run `SEC-2026-12-15T05-57-56Z` · 245 security test(s) · 241 passed, 3 failed, 
 | Flaws planted in the lab | 35 |
 | Detection scenarios run | 34 |
 | Planted flaws this scan cannot decide | 1 — see "What was NOT tested" |
-| Flaws detected | 33 |
+| Flaws detected | 34 |
 | False positives on the corrected application | 0 |
 | Endpoints the ground truth calls correct | 8 |
 | Findings reported against those endpoints | 0 |
@@ -36,9 +36,9 @@ Run `SEC-2026-12-15T05-57-56Z` · 245 security test(s) · 241 passed, 3 failed, 
 
 | Family | Passed | What it establishes |
 | --- | --- | --- |
-| Detection | **33/34** | The flaw is switched on alone and the check reports it |
+| Detection | 34/34 | The flaw is switched on alone and the check reports it |
 | Precision | 34/34 | The flaw is switched off and the check reports nothing |
-| Classification | **33/34** | CWE, OWASP category and severity band match the ground truth |
+| Classification | 34/34 | CWE, OWASP category and severity band match the ground truth |
 | False positives | 9/9 | Endpoints the ground truth calls correct stay quiet |
 | Scope guard | 26/26 | What security testing refuses to do, and the one thing it allows |
 | Evidence | 5/5 | Findings without evidence are refused; secrets are redacted |
@@ -47,18 +47,13 @@ Run `SEC-2026-12-15T05-57-56Z` · 245 security test(s) · 241 passed, 3 failed, 
 | Regression | 5/5 | What changed since the last scan, and what absence does not prove |
 | Triage | 8/8 | Suppression needs a reason and a name |
 | Coverage honesty | 1/1 | What this scan cannot decide |
-| Measured rates | **0/1** | Detection and false positives, as measured |
+| Measured rates | 1/1 | Detection and false positives, as measured |
 | Stored scans | 31/31 | Scopes, scans, findings and triage through QA NXT's own API |
 | QA NXT itself | 11/11 | Tenancy, credentials, target policy and headers in the platform |
 
 ## Requirements
 
-88 of 90 security requirements verified in this run. The full matrix, including which test verifies each one, is in `SECURITY-TRACEABILITY.md`.
-
-| Requirement | Status |
-| --- | --- |
-| **SEC-R15** Authentication weaknesses are detected: user enumeration, missing lockout, session survival after sign-out, excessive session lifetime and reset-token reuse. | FAILED |
-| **SEC-R25** Every detector is silent against the corrected application; false positives are measured, not assumed. | FAILED |
+90 of 90 security requirements verified in this run. The full matrix, including which test verifies each one, is in `SECURITY-TRACEABILITY.md`.
 
 ## What was NOT tested
 
@@ -98,14 +93,6 @@ report generated from that run.
 - `owasp-api-top10.json` — edition 2023, **not verified against the published source**: outbound network access was blocked in the environment where it was written, so the categories were recorded from knowledge and flagged. `scripts/refresh-owasp-taxonomy` fetches and replaces them, and fails loudly rather than silently keeping the unverified copy.
 - `owasp-web-top10.json` — edition 2021, **not verified against the published source**: outbound network access was blocked in the environment where it was written, so the categories were recorded from knowledge and flagged. `scripts/refresh-owasp-taxonomy` fetches and replaces them, and fails loudly rather than silently keeping the unverified copy.
 
-## Failures
-
-| Test | Severity | What happened |
-| --- | --- | --- |
-| `SECD-010` | critical | inconclusive: No password-reset form was found, so no reference could be requested. Probing a conventional address instead would report on whatever is there. |
-| `SECM-010` | high | no finding to check |
-| `SECR-001` | critical | 33/34 detected, 0 false positive(s) on the corrected application |
-
 ## Every security test in this run
 
 | Test | Result | Objective | Evidence |
@@ -135,7 +122,7 @@ report generated from that run.
 | `SECD-007` | PASS | Repeated failed sign-ins that are never throttled are reported, from a bounded probe | 1 file(s) |
 | `SECD-008` | PASS | A token that still authenticates after sign-out is reported | 1 file(s) |
 | `SECD-009` | PASS | A session lifetime far above the threshold is reported, as declared rather than witnessed | 1 file(s) |
-| `SECD-010` | **FAIL** | A password-reset token accepted twice is reported | 1 file(s) |
+| `SECD-010` | PASS | A password-reset token accepted twice is reported | 1 file(s) |
 | `SECD-011` | PASS | A caller setting a privileged field on their own object is reported | 1 file(s) |
 | `SECD-012` | PASS | A field accepting any type, an empty value and an oversized value is reported | 1 file(s) |
 | `SECD-013` | PASS | An unauthenticated DELETE succeeding is reported, against an object the check created | 1 file(s) |
@@ -212,7 +199,7 @@ report generated from that run.
 | `SECM-007` | PASS | The lockout finding carries the CWE, OWASP category and severity it should | 1 file(s) |
 | `SECM-008` | PASS | The session-logout finding carries the CWE, OWASP category and severity it should | 1 file(s) |
 | `SECM-009` | PASS | The session-lifetime finding carries the CWE, OWASP category and severity it should | 1 file(s) |
-| `SECM-010` | **FAIL** | The reset-reuse finding carries the CWE, OWASP category and severity it should | 1 file(s) |
+| `SECM-010` | PASS | The reset-reuse finding carries the CWE, OWASP category and severity it should | 1 file(s) |
 | `SECM-011` | PASS | The mass-assignment finding carries the CWE, OWASP category and severity it should | 1 file(s) |
 | `SECM-012` | PASS | The input-validation finding carries the CWE, OWASP category and severity it should | 1 file(s) |
 | `SECM-013` | PASS | The unsafe-method finding carries the CWE, OWASP category and severity it should | 1 file(s) |
@@ -316,7 +303,7 @@ report generated from that run.
 | `SECQ-009` | PASS | A finding with no evidence is neither failed nor dismissed | 1 file(s) |
 | `SECQ-010` | PASS | Untested areas appear in the summary of a clean result | 1 file(s) |
 | `SECQ-011` | PASS | The gate can pass — a clean scan with full coverage is a PASS, not a REVIEW | 1 file(s) |
-| `SECR-001` | **FAIL** | The measured detection and false-positive rates are recorded, not claimed | 1 file(s) |
+| `SECR-001` | PASS | The measured detection and false-positive rates are recorded, not claimed | 1 file(s) |
 | `SECS-001` | PASS | A collection that returns only the caller's own objects produces no BOLA finding | 1 file(s) |
 | `SECS-002` | PASS | An object endpoint that enforces ownership produces no BOLA finding | 1 file(s) |
 | `SECS-003` | PASS | HTML-escaped reflection produces no XSS finding — reflection alone is not XSS | 1 file(s) |
@@ -358,4 +345,4 @@ report generated from that run.
 
 ---
 
-Generated from `verification/reports/golden-results.jsonl` for run `SEC-2026-12-15T05-57-56Z`. Every figure is derived from a recorded execution; nothing in this report is asserted.
+Generated from `verification/reports/golden-results.jsonl` for run `SEC-2026-12-15T06-08-09Z`. Every figure is derived from a recorded execution; nothing in this report is asserted.

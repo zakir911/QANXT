@@ -1,0 +1,42 @@
+{
+  "testId": "SECW-018",
+  "suite": "Security scans QA NXT runs itself",
+  "runId": "SEC-2026-12-15T06-08-09Z",
+  "objective": "A properly authorized production scan runs, and signing in to production is its own authorization",
+  "preconditions": [
+    "an environment marked production and authorized for testing, with a written reason",
+    "a scope naming that environment and permitting production",
+    "the account holding security:production, which an organization admin does",
+    "an application whose sign-in the scan would otherwise use"
+  ],
+  "input": "The same production scan twice: once with signing in unauthorized, once with it authorized",
+  "expected": "Both run. With signing in unauthorized the sign-in is refused, so the scan holds no identity and says which areas it could not reach. With it authorized the sign-in goes through, more checks execute and fewer areas are left untested. Production scanning that can only ever be refused is a feature nobody has; production scanning that writes is one nobody should have; and before this, only the refusal had ever been exercised",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "both completed; reads only: 6 executed, 17 skipped, 46 untested, 16 refused. With signing in authorized: 8 executed, 15 skipped, 41 untested, 65 refused of 167 issued. Flag stored correctly",
+  "metrics": {
+    "executedWithout": 6,
+    "executedWith": 8,
+    "skippedWithout": 17,
+    "skippedWith": 15,
+    "refusedWithout": 16,
+    "refusedWith": 65
+  },
+  "startedAt": "2026-12-15T06:12:13.402Z",
+  "durationMs": 14192,
+  "build": {
+    "commit": "c09159b2",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "production.json",
+      "path": "evidence/SECW-018/SEC-2026-12-15T06-08-09Z/production.json",
+      "bytes": 15602,
+      "sha256": "65492b113a016643200ce06f1e6f3d26ab4605bf17bd10003ffc3514e1e78ad5"
+    }
+  ]
+}
