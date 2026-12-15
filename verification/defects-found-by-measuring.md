@@ -7376,3 +7376,40 @@ A `clinic-spa` run after the fix, with the API and worker restarted:
 The same ten also carry defect 151's corrected weakness ids on a second application —
 `CWE-1021` for `x-frame-options`, `CWE-200` for `referrer-policy`, `CWE-693` twice — where the
 earlier run on this target reported all four as `CWE-1021`.
+
+## Defect 160 — the same fault one radius wider, found by the run that was meant to prove the fix
+
+Defect 158 closed four assertions that can only reach a verdict by measuring the rendered page. The
+`clinic-spa` run started to prove it did not produce a single one of those four — that target is a
+four-page application with nothing that overflows — and instead showed the guard was too narrow:
+
+| verdict | confidence | count | failing action | message |
+| --- | --- | --- | --- | --- |
+| `AuthenticationIssue` | 85 | **3** | `assertHidden` | *"The element was expected to be hidden but was visible."* |
+| `AuthenticationIssue` | 85 | **2** | `assertNoServerError` | *"…uncaught script error: found.body"* |
+
+Both are the application doing something, and neither can be caused by a refused call one step
+earlier:
+
+- `assertHidden` **can only fail by finding a visible element**. Nothing a 401 does makes an element
+  appear; if anything it leaves less on the page, not more. On this target the failures are about a
+  control shown to an account that should not see it, which is the application's own fault — and
+  `AuthenticationIssue` carries `IsLikelyApplicationDefect: false`, so that is exactly the
+  conclusion the verdict denied.
+- `assertNoServerError` can only fail on something the application produced: a 5xx of its own, an
+  uncaught script error, or internal detail printed into the page. The first of those is better
+  explained by the server-error rules, which are ordered ahead of these.
+
+The line this draws is sharper than 158's and is the reason the set is still closed rather than
+"every assertion": **an assertion that failed because it found something proves the page was
+there; one that failed because it found nothing does not.** `assertText` reporting "expected the
+text X but found nothing" is the second kind, and its paired test still asserts that a 401 one step
+earlier **is** its explanation.
+
+Two mutations, two caught. Control plane 2234 unit tests.
+
+**158 itself is still not proved live.** The run that was supposed to prove it proved this instead,
+which is the better outcome but not the same one: no target in the lab produces an
+`assertNoHorizontalScroll` failure alongside a 401, and the bank — which produces thirty-eight of
+them — belongs to a tenant whose token the lab driver discards at the end of a run, so the
+re-analysis endpoint correctly refuses to touch its failures. The next bank run settles it.

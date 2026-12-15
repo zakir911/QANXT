@@ -456,15 +456,31 @@ public static class DeterministicFailureClassifier
     ///
     /// A closed set, deliberately. `assertText` failing with "expected the text X but found
     /// nothing" genuinely can be a blank page caused by a refused call one step earlier, and
-    /// the rules above are right about it. These four cannot: a measurement is proof the page
-    /// was there to measure.
+    /// the rules above are right about it. The line is between an assertion that failed
+    /// because it **found** something and one that failed because it found **nothing**: only
+    /// the first is proof the page was there.
+    ///
+    /// The set began as the four measurements and was widened by the run that measured them.
+    /// A `clinic-spa` run classified three failures of `assertHidden` — *"The element was
+    /// expected to be hidden but was visible"* — and two of `assertNoServerError` — *"uncaught
+    /// script error"* — as `AuthenticationIssue` at confidence 85, which also marks them
+    /// not-the-application's-problem. A refused call cannot make an element appear, and it
+    /// cannot make a page throw: both of those failures are the application doing something.
     /// </remarks>
     private static bool MeasuresTheRenderedPage(string? failingAction)
         => failingAction is not null
             && (failingAction.Equals("assertNoHorizontalScroll", StringComparison.OrdinalIgnoreCase)
                 || failingAction.Equals("assertLoadTimeUnder", StringComparison.OrdinalIgnoreCase)
                 || failingAction.Equals("checkAccessibility", StringComparison.OrdinalIgnoreCase)
-                || failingAction.Equals("checkVisual", StringComparison.OrdinalIgnoreCase));
+                || failingAction.Equals("checkVisual", StringComparison.OrdinalIgnoreCase)
+                // Can only fail by finding a visible element. Nothing a refused call does makes
+                // an element appear; if anything it leaves less on the page, not more.
+                || failingAction.Equals("assertHidden", StringComparison.OrdinalIgnoreCase)
+                // Can only fail on something the application produced: a 5xx of its own, an
+                // uncaught script error, or internal detail printed into the page. The
+                // server-error rules above are ordered first and are the right home for the
+                // first of those.
+                || failingAction.Equals("assertNoServerError", StringComparison.OrdinalIgnoreCase));
 
     private static bool IsAssertionFailure(string? failingAction, string loweredMessage)
     {

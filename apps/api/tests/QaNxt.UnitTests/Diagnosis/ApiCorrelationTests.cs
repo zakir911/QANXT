@@ -472,6 +472,12 @@ public class ApiCorrelationTests
     [InlineData("assertLoadTimeUnder")]
     [InlineData("checkAccessibility")]
     [InlineData("checkVisual")]
+    // Added by the run that measured the four above. A clinic-spa run classified three
+    // assertHidden failures — "The element was expected to be hidden but was visible" — and two
+    // assertNoServerError failures — "uncaught script error" — as AuthenticationIssue at 85. A
+    // refused call cannot make an element appear, and it cannot make a page throw.
+    [InlineData("assertHidden")]
+    [InlineData("assertNoServerError")]
     public void A_step_that_measured_the_page_is_not_explained_by_a_refused_call_before_it(string action)
     {
         var correlation = ApiCorrelation.Build(Completion(
@@ -498,6 +504,23 @@ public class ApiCorrelationTests
 
         verdict.LikelyCause.Should().NotContain("nothing to render");
         verdict.Summary.Should().NotContain("The step before this one");
+    }
+
+    [Fact]
+    public void An_element_that_was_found_visible_is_the_application_doing_something()
+    {
+        // The message matters as much as the action: this failure exists because the element
+        // was there. The verdict it used to carry marked it not-the-application's-problem.
+        var correlation = ApiCorrelation.Build(Completion(
+            Call("GET", "http://clinic/api/me", 401, actionOrder: 2)), failingActionOrder: 3);
+
+        var verdict = DeterministicFailureClassifier.Classify(Input(
+            "The element was expected to be hidden but was visible.", "assertHidden",
+            correlation, authErrors: 1));
+
+        verdict.Category.Should().NotBe(FailureCategory.AuthenticationIssue);
+        verdict.IsLikelyApplicationDefect.Should().BeTrue(
+            "an element the application drew for an account that should not see it is its own fault");
     }
 
     [Fact]
