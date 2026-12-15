@@ -7495,5 +7495,61 @@ Control plane **2236** unit tests, worker **1004 passed and 26 skipped of 1030**
 
 **What this does not do** is follow a value to a screen the form does not live on. A comment
 posted on one page and rendered in a moderation queue is still out of reach, and that is named
-rather than claimed. The live proof — a run in which the check stores a marker and reads it back —
-is the next measurement.
+rather than claimed.
+
+### Proved live
+
+The next `northwind-bank` run, API and worker restarted. Where it was dispatched 26 times and
+stored nothing, it now **executes three times** on this one application:
+
+| target | verdict |
+| --- | --- |
+| `/payees` | *stored value rendered **encoded*** — a real answer: the application escapes it |
+| `/disputes` | *stored value rendered absent* |
+| `/password-reset` | *stored value rendered absent* |
+
+The five page-route 404s are gone, because those pages are no longer offered the check. The
+abstentions that remain are each true: `/sign-in` answers 401 because a sign-in form is not a
+store, `/admin/freeze` and `/admin/adjust` answer 404 to a customer because the endpoint refuses
+that account, and `/payments/transfer` has no field. "Rendered absent" on `/disputes` is the named
+limit showing itself: a dispute is listed elsewhere than the form it was raised on.
+
+
+## Defect 163 — a published gap that the same design contradicted, on every form that validates in the browser
+
+Found by reading the bank's coverage gaps in the same way the findings and the failures were read.
+Fourteen forms carried this one:
+
+> `server-side validation` — *"The browser's own validation stops an invalid submission before it
+> reaches the server, so whether the server checks too cannot be seen from the page."* Action:
+> *"Add an API test that posts invalid values directly to the endpoint."*
+
+The same designs contain that exact test. The validation scenarios send each refused submission
+straight to the form's action and ask the server to refuse it too — `AssertServerEnforces`, which
+exists because three of freight's planted defects were rules checked in the browser and not behind
+it. The bank's own failure list shows it running: *"POST …/payees accepted the submission: it
+answered 201 with nothing that reads as a rejection."*
+
+So fourteen forms published a test of server-side validation **and** a claim that server-side
+validation was not covered — the coverage report understating the product on every form a team
+would most want it for.
+
+The cause is order. The gap is written by the API section, which looks at whether the browser
+validates; the server-enforcement steps are written later by the validation scenarios, which the
+API section cannot see. The gap was true of what the API section knew and false of the finished
+design.
+
+It is now reconciled when the design is finished: where any test asks the server directly, the gap
+is withdrawn, and where none does — nothing on the form for a scenario to refuse — it stands,
+because then it is true.
+
+**Two mutations, two caught**, and both needed their fixture fixed first, which is the part worth
+keeping:
+
+- the positive test used the plain `Registration()` fixture, which declares `NoValidate` and so
+  takes the other branch and never emits the gap. It asserted the absence of something that was
+  never there, and the mutation restoring the defect passed;
+- the paired test removed the form's action to make "nothing asks the server", which takes the
+  other branch too and never emits the gap at all. It failed, for a reason unrelated to the fix.
+
+Control plane **2238** unit tests.

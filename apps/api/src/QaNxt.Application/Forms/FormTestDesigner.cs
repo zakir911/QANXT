@@ -228,7 +228,31 @@ public static class FormTestDesigner
             return candidates.Count == 1 ? candidates[0] : null;
         }
 
-        public FormDesign Result() => new(_tests, _gaps, _human, _findings, _applicable);
+        public FormDesign Result()
+        {
+            // A gap is a statement that something is not covered, and it has to be true of the
+            // design it is published beside.
+            //
+            // The API section publishes "server-side validation" — *"the browser's own validation
+            // stops an invalid submission before it reaches the server, so whether the server
+            // checks too cannot be seen from the page"* — on every form that validates in the
+            // browser. The validation scenarios, written later, send the same refused submission
+            // straight to the form's action and ask the server to refuse it too
+            // (`AssertServerEnforces`), which is precisely the action that gap recommends: "add an
+            // API test that posts invalid values directly to the endpoint". On the demo bank,
+            // fourteen forms carried both: a test of the server's validation, and a published
+            // claim that it was not covered.
+            //
+            // So the gap is reconciled against what was actually designed, not against what the
+            // API section could see when it ran. Where a design asks the server directly, the gap
+            // is withdrawn; where it does not — no required field to refuse, no action
+            // discovered, a GET filter — the gap stands, because then it is true.
+            var asksTheServer = _tests.Any(t => t.Steps.Any(s => s.Action == BrowserActionType.AssertServerEnforces));
+            var gaps = asksTheServer
+                ? _gaps.Where(g => !(g.Category == TestCategory.Api && g.Missing == "server-side validation")).ToList()
+                : _gaps;
+            return new(_tests, gaps, _human, _findings, _applicable);
+        }
 
         /// <summary>Whether a submission can be expected to succeed. Not for a sign-in form
         /// with no credentials configured: there is no valid submission to make.</summary>

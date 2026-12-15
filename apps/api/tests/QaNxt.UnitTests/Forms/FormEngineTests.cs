@@ -849,6 +849,54 @@ public class FormEngineTests
                 "a form whose action was never discovered cannot be submitted directly");
     }
 
+    /// <summary>
+    /// A gap has to be true of the design it is published beside.
+    ///
+    /// Every form that validates in the browser carried a "server-side validation" gap —
+    /// "whether the server checks too cannot be seen from the page", recommending "an API test
+    /// that posts invalid values directly to the endpoint" — while the same design sent exactly
+    /// that request through AssertServerEnforces. On the demo bank, fourteen forms carried both
+    /// a test of the server's validation and a published claim that it was not covered.
+    /// </summary>
+    [Fact]
+    public void Server_side_validation_is_not_called_uncovered_where_the_design_checks_it()
+    {
+        // NoValidate false is the whole point: the gap is only emitted for a form the browser
+        // validates. Written first with the plain Registration() fixture, which declares
+        // NoValidate and so takes the other branch and never emits the gap — the test asserted
+        // the absence of something that was never there, and the mutation restoring the defect
+        // passed.
+        var posts = Design(Registration() with { NoValidate = false, HasFormElement = true });
+
+        posts.Tests.Should().Contain(t => t.Steps.Any(s => s.Action == BrowserActionType.AssertServerEnforces),
+            "this form posts, so its refusals are asked at the endpoint too");
+        posts.Gaps.Should().NotContain(g => g.Category == TestCategory.Api && g.Missing == "server-side validation",
+            "the design checks the server directly, so a gap saying it cannot is false");
+    }
+
+    [Fact]
+    public void Server_side_validation_stays_a_gap_where_nothing_asks_the_server()
+    {
+        // The paired case, and the reason the gap is reconciled rather than deleted. A form that
+        // posts to a known action but has nothing any scenario refuses — one optional note, no
+        // constraint — produces no AssertServerEnforces step, so for it the gap is true. A fix
+        // that removed the gap everywhere would pass the test above and fail here.
+        //
+        // Written first with the action removed, which takes the other branch of the API section
+        // entirely and never emits this gap at all — so it asserted nothing about the
+        // reconciliation, and failed for a reason unrelated to it.
+        var nothingToRefuse = Registration() with
+        {
+            NoValidate = false, HasFormElement = true,
+            Fields = new() { Field("note", "text") }
+        };
+        var design = Design(nothingToRefuse);
+
+        design.Tests.Should().NotContain(t => t.Steps.Any(s => s.Action == BrowserActionType.AssertServerEnforces));
+        design.Gaps.Should().Contain(g => g.Category == TestCategory.Api && g.Missing == "server-side validation",
+            "nothing in this design reaches the server, so saying so is the honest outcome");
+    }
+
     [Fact]
     public void A_limit_that_is_not_declared_is_reported_as_unknown_and_never_invented()
     {
