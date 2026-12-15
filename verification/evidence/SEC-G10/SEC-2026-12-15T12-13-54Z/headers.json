@@ -1,0 +1,12 @@
+{
+  "content-security-policy": "default-src 'none'; frame-ancestors 'none'",
+  "content-type": "application/json; charset=utf-8",
+  "date": "Tue, 15 Dec 2026 12:21:09 GMT",
+  "permissions-policy": "geolocation=(), microphone=(), camera=()",
+  "referrer-policy": "no-referrer",
+  "server": "Kestrel",
+  "transfer-encoding": "chunked",
+  "x-content-type-options": "nosniff",
+  "x-correlation-id": "f3f633b7021149798109d69a33014d8d",
+  "x-frame-options": "DENY"
+}

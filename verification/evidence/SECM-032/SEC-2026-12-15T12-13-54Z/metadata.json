@@ -1,0 +1,35 @@
+{
+  "testId": "SECM-032",
+  "suite": "Security scanning",
+  "runId": "SEC-2026-12-15T12-13-54Z",
+  "objective": "The directory-listing finding carries the CWE, OWASP category and severity it should",
+  "preconditions": [
+    "the detection scenario produced a finding"
+  ],
+  "input": "The finding produced by the detection scenario, compared against the lab ground truth",
+  "expected": "CWE CWE-548, OWASP A05:2021, severity Medium, and a severity derived from stored factors rather than assigned",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "CWE-548, A05:2021, Medium (11/19) — Medium (11/19): straightforward to exploit, limited impact, no account needed, reaches non-sensitive data, publicly reachable.",
+  "metrics": {
+    "score": 11,
+    "maxScore": 19
+  },
+  "startedAt": "2026-12-15T12:15:32.528Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "2d291c19",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "mapping.json",
+      "path": "evidence/SECM-032/SEC-2026-12-15T12-13-54Z/mapping.json",
+      "bytes": 874,
+      "sha256": "fd076a25e879c3f69284e5c1697746abce89f7ae316e2a3f47f6537aa022c4ec"
+    }
+  ]
+}
