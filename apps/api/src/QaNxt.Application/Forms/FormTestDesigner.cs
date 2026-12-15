@@ -1001,7 +1001,7 @@ public static class FormTestDesigner
                     From(SubmitStep(), Rejected("Confirm the submission was refused") ),
                     priority: TestPriority.High, coverage: required.Select(f => $"rule:{_ctx.FormId:N}/{f.Identity}/required")));
 
-            foreach (var field in required)
+            foreach (var field in required.Where(CanBeLeftEmpty))
             {
                 var fill = Omitting(field, Omit)!;
                 if (fill.Failure is not null) { FillGap(TestCategory.Negative, field, fill.Failure); continue; }
@@ -1041,7 +1041,7 @@ public static class FormTestDesigner
                 }
             }
 
-            foreach (var field in _fields.Where(f => f.Required && f.ControlType == "select" && f.Options.All(o => o.Value.Length > 0)))
+            foreach (var field in _fields.Where(f => f.Required && !CanBeLeftEmpty(f)))
             {
                 Gap(TestCategory.Negative, field.Identity, "an empty choice",
                     $"{field.DisplayName} always has an option selected, so leaving it empty cannot be tried in the browser.",
@@ -1052,6 +1052,17 @@ public static class FormTestDesigner
         /// <summary>The steps that leave one field out and press the control that should then
         /// refuse: the submit button, or for a field on an earlier wizard step, that step's
         /// "Next" — a wizard stops there, and filling the later steps would never happen.</summary>
+        /// <summary>Whether the browser lets a person leave this field empty at all.
+        ///
+        /// A required select whose every option carries a value always has one chosen, so a test
+        /// that "leaves it out" submits the default instead — and the demo bank's dispute form,
+        /// asked to refuse a submission without a transaction, accepted one with a transaction
+        /// in it, and that was filed as an application defect: "Expected the submission to be
+        /// refused, but it was accepted". The same design already published the gap saying this
+        /// cannot be tried in the browser. Every test that omits a field asks this first.</summary>
+        private static bool CanBeLeftEmpty(FormFieldModel field)
+            => !(field.ControlType == "select" && field.Options.Count > 0 && field.Options.All(o => o.Value.Length > 0));
+
         private Fill? Omitting(FormFieldModel field, string replacement)
         {
             var overrides = new Dictionary<string, string> { [field.Identity] = replacement };
@@ -2010,7 +2021,7 @@ public static class FormTestDesigner
 
             if (Wanted(TestCategory.ErrorHandling))
             {
-                foreach (var field in _fields.Where(f => f.Required && !IsConditional(f)))
+                foreach (var field in _fields.Where(f => f.Required && !IsConditional(f) && CanBeLeftEmpty(f)))
                 {
                     var fill = Omitting(field, Omit)!;
                     if (fill.Failure is not null) continue;
@@ -2334,7 +2345,7 @@ public static class FormTestDesigner
 
             if (_submit is not null)
             {
-                foreach (var field in _fields.Where(f => f.Required && !IsConditional(f)))
+                foreach (var field in _fields.Where(f => f.Required && !IsConditional(f) && CanBeLeftEmpty(f)))
                 {
                     var fill = Omitting(field, Omit)!;
                     if (fill.Failure is not null) continue;

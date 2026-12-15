@@ -971,6 +971,59 @@ public class FormEngineTests
         design.Gaps.Should().NotContain(g => g.Missing.EndsWith(": form-level tests"));
     }
 
+    /// <summary>The demo bank's dispute form: a required transaction select with no empty option,
+    /// and a required reason.</summary>
+    private static DiscoveredFormModel Dispute(bool withEmptyOption) => new()
+    {
+        Key = "dispute", Name = "Dispute a transaction", Action = "http://lab/disputes", Method = "post", HasCsrfToken = true,
+        NoValidate = false, HasFormElement = true, Locator = TestId("dispute-form"),
+        Fields = new()
+        {
+            Field("txn", "select", true, label: "Transaction", options: (withEmptyOption
+                    ? new List<FormOptionModel> { new() { Value = "", Label = "Choose a transaction" } }
+                    : new List<FormOptionModel>())
+                .Concat(new[]
+                {
+                    new FormOptionModel { Value = "t-1", Label = "Card — Fennwick Groceries" },
+                    new FormOptionModel { Value = "t-2", Label = "Rent — Marchmont Estates" }
+                }).ToList()),
+            Field("reason", "textarea", true, label: "Why are you disputing it?")
+        },
+        Buttons = new() { new FormButtonModel { Label = "Raise a dispute", Type = "submit", Role = "submit", Locator = TestId("dispute-submit") } }
+    };
+
+    /// <summary>
+    /// A field the browser never leaves empty is not tested by leaving it empty.
+    ///
+    /// The bank's dispute form was asked to refuse a submission without a transaction. The select
+    /// always has one chosen, so the browser sent the default, the bank accepted it, and the
+    /// result was filed as an application defect — beside a gap in the same design saying this
+    /// cannot be tried in the browser.
+    /// </summary>
+    [Fact]
+    public void A_select_with_no_empty_option_gets_the_gap_and_no_test_that_omits_it()
+    {
+        var design = Design(Dispute(withEmptyOption: false));
+
+        design.Tests.Where(t => t.FieldKey == "txn").Select(t => t.Technique)
+            .Should().NotContain(new[] { "required", "error-on-field", "error-associated" });
+        design.Gaps.Should().Contain(g => g.FieldKey == "txn" && g.Missing == "an empty choice");
+        // The other required field is still tested by leaving it out.
+        design.Tests.Should().Contain(t => t.FieldKey == "reason" && t.Technique == "required");
+    }
+
+    [Fact]
+    public void A_select_with_an_empty_option_is_still_tested_by_leaving_it_empty()
+    {
+        // The paired case: "Choose a transaction" with no value is how a person leaves it empty,
+        // so the three tests are right and the gap would be false.
+        var design = Design(Dispute(withEmptyOption: true));
+
+        design.Tests.Where(t => t.FieldKey == "txn").Select(t => t.Technique)
+            .Should().Contain(new[] { "required", "error-on-field", "error-associated" });
+        design.Gaps.Should().NotContain(g => g.FieldKey == "txn" && g.Missing == "an empty choice");
+    }
+
     [Fact]
     public void A_limit_that_is_not_declared_is_reported_as_unknown_and_never_invented()
     {

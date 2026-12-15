@@ -7801,3 +7801,21 @@ Every non-link control the bank's click paths used was a form's submit: `payee-n
 its address; a page reached *only* by submitting gets a fourth reason in its gap — *"reached by
 filling in and submitting a form … the form's own tests drive the flow to this page with its fields
 filled"* — which is where the wizard prologue (defect 136) already does this properly.
+
+## Defect 174 — a test that could not leave a field empty reported the application for accepting it
+
+Found by reading the 74 failures left after 168 to 172. *Dispute a transaction: refuses a submission
+without Transaction* failed with *"Expected the submission to be refused, but it was accepted"* and
+was filed as an **application defect**. The transaction select has no empty option, so the browser
+cannot leave it empty: the test "left it out", the browser sent the default transaction, and the
+bank correctly accepted a dispute that named one. Two sibling tests — the error shown on the field,
+and the error announced with it — failed looking for the field on the confirmation page the accepted
+submission led to.
+
+The same design published the gap that should have stopped all three: *"Transaction always has an
+option selected, so leaving it empty cannot be tried in the browser."* The gap was computed by one
+predicate and the tests by three loops that never asked it.
+
+One predicate now — whether the browser lets a person leave the field empty at all — guards the gap
+and all three loops. A select with an empty *Choose…* option is still tested by leaving it empty,
+which is the paired case. **Four mutations, four caught**, one per loop and one on the predicate.
