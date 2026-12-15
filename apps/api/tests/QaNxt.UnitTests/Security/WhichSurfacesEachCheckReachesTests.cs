@@ -53,9 +53,19 @@ public sealed class WhichSurfacesEachCheckReachesTests
             Guid.NewGuid(), pages.ToList(), new List<EndpointInput>(), new List<FormInput>(),
             null, new List<StateChangingLinkInput>());
 
+    /// <summary>
+    /// The checks a page of this shape is offered, which is what every frozen list below
+    /// describes.
+    ///
+    /// The application's root is in the surface alongside it, because one check — the probes
+    /// for files that should not be served — is attached once per application rather than
+    /// derived from a page's shape, and with a one-page surface that one page is where it
+    /// lands. Keeping a root here means each list below still says only "this is what a page
+    /// like this gets", which is the thing these tests exist to freeze.
+    /// </summary>
     private static string[] ChecksFor(string route, bool authenticated)
     {
-        var surface = Build(Page(route, authenticated));
+        var surface = Build(Page("/", authenticated), Page(route, authenticated));
         var item = surface.Items.Single(i => i.Identifier == route);
         return item.RelevantChecks.OrderBy(c => c, StringComparer.Ordinal).ToArray();
     }
@@ -211,7 +221,15 @@ public sealed class WhichSurfacesEachCheckReachesTests
         {
             // Asked of a response's own headers rather than of a surface: the scan reads
             // these off whatever it already fetched, so they are never offered as work.
-            SecurityChecks.Cors, SecurityChecks.Misconfiguration
+            //
+            // `Misconfiguration` was on this list and did not belong on it. The reason above
+            // is true of Cors and false of it: that check issues four GET requests of its own,
+            // to /debug, /files, /app.js.map and /.env, and reads no header off anything. So it
+            // reached no surface, never ran on any application, and the guard built to catch
+            // exactly that excused it with another check's reason — the dead check hiding
+            // inside its own detector. It is now attached once per application, to the root
+            // page, and is asserted below rather than excused here.
+            SecurityChecks.Cors
         };
 
         var unaccounted = SecurityChecks.All
@@ -228,10 +246,14 @@ public sealed class WhichSurfacesEachCheckReachesTests
     [Fact]
     public void No_check_is_unreachable_without_saying_so()
     {
+        // The application's own root among them, because one check is attached per application
+        // rather than per page shape and the root is where it lands. A page does reach it — that
+        // page — which is the question this test asks.
         var reachableFromAPage = new HashSet<string>(
             ChecksFor("/accounts/acc-1001", true)
                 .Concat(ChecksFor("/accounts/acc-1001", false))
-                .Concat(ChecksFor("/payees", true)));
+                .Concat(ChecksFor("/payees", true))
+                .Concat(Build(Page("/", true)).Items.Single(i => i.Identifier == "/").RelevantChecks));
 
         // Checks a page is never offered, each for a reason that holds. Forms, endpoints and
         // state-changing links carry the rest; this names only what no page can reach.
@@ -255,7 +277,7 @@ public sealed class WhichSurfacesEachCheckReachesTests
             SecurityChecks.SessionInvalidation, SecurityChecks.SessionLifetime,
             SecurityChecks.ResetTokenReuse, SecurityChecks.ResetTokenPredictable,
             // Asked of an API answer rather than a document.
-            SecurityChecks.Cors, SecurityChecks.Misconfiguration
+            SecurityChecks.Cors
         };
 
         var unaccounted = SecurityChecks.All
@@ -266,5 +288,39 @@ public sealed class WhichSurfacesEachCheckReachesTests
             "a check no page can reach, and that is not listed above with a reason, is the shape "
             + "of defects 54, 106 and 124: a working check nobody pointed at a surface, which "
             + "reads as coverage and finds nothing");
+    }
+
+    [Fact]
+    public void The_files_that_should_not_be_served_are_probed_once_per_application()
+    {
+        // Not per page. The four probes are about the application, so attaching them to every
+        // page would cost four requests per page and report the same fact once per address —
+        // the shape defect 86 was about.
+        // The root deliberately not first: a crawl records the page it landed on before the
+        // root it later found, and "the first page" and "the root" are the same item only by
+        // luck. Written the other way round first, where the mutation replacing the root test
+        // with a plain first-page index passed.
+        var surface = Build(Page("/accounts", true), Page("/", authenticated: true), Page("/payees", true));
+
+        var offered = surface.Items
+            .Where(i => i.RelevantChecks.Contains(SecurityChecks.Misconfiguration))
+            .ToArray();
+
+        offered.Should().ContainSingle("the probes are for the application, not for an address");
+        offered[0].Identifier.Should().Be("/", "the application's own root is where it belongs");
+        offered[0].Why.Should().Contain("probed once, from here");
+    }
+
+    [Fact]
+    public void An_application_with_no_root_page_still_gets_the_probes()
+    {
+        // A crawl that starts at /dashboard and never records / — which is every application
+        // whose sign-in redirects onward. Without the fallback the check would be dead again
+        // on exactly those, which is how it was dead in the first place.
+        var surface = Build(Page("/dashboard", true));
+
+        surface.Items.Where(i => i.RelevantChecks.Contains(SecurityChecks.Misconfiguration))
+            .Should().ContainSingle()
+            .Which.Identifier.Should().Be("/dashboard");
     }
 }

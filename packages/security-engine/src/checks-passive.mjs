@@ -521,6 +521,45 @@ export async function checkSensitiveData(scanner, url, testId = 'SECP-SENSITIVE'
   return { skipped: false, findings, observations };
 }
 
+/**
+ * Whether a response is the artefact the probe claims to have found.
+ *
+ * `status === 200` was the whole test, and the check's own comment admitted what that costs:
+ * "an application answering 200 with its index page for every unknown path would satisfy it".
+ * That application is every single-page application in the world. Measured against the
+ * `clinic-spa` lab target, which answers 200 with the same 244-byte shell to `/.env`, `/debug`,
+ * `/files`, `/app.js.map` — and to a path that has never existed:
+ *
+ *   CWE-489 /debug       A debug endpoint is reachable
+ *   CWE-548 /files       A directory listing is served
+ *   CWE-540 /app.js.map  A JavaScript source map is served
+ *   CWE-538 /.env        An environment file is reachable   <- impact: credentials
+ *
+ * Four findings, four false, and the last one tells a team their credentials are on the
+ * internet. So each probe now has to look like the thing it names, and a `.env` that is
+ * actually a JavaScript bundle is not a `.env`.
+ */
+const LOOKS_LIKE = {
+  // KEY=value lines, which is the whole format. Comments and blanks are allowed around them.
+  '/.env': body => {
+    const lines = String(body ?? '').split(/\r?\n/)
+      .map(line => line.trim())
+      .filter(line => line !== '' && !line.startsWith('#'));
+    return lines.length > 0 && lines.every(line => /^[A-Za-z_][A-Za-z0-9_.]*\s*=/.test(line));
+  },
+  // A source map is JSON carrying the two fields the format requires.
+  '/app.js.map': body => {
+    try {
+      const map = typeof body === 'string' ? JSON.parse(body) : body;
+      return map !== null && typeof map === 'object'
+        && 'version' in map && Array.isArray(map.sources);
+    } catch { return false; }
+  },
+  // A server's own index-of page says so, in every server that serves one.
+  '/files': body => /index of |<title>\s*directory listing|\[to parent directory\]/i
+    .test(String(body ?? ''))
+};
+
 /** Endpoints that should not be reachable, probed one at a time and only by GET. */
 export async function checkMisconfiguration(scanner, baseUrl, testId = 'SECP-MISCONFIG') {
   // Each probe carries its own factors. They were briefly shared, which made an exposed
@@ -544,32 +583,71 @@ export async function checkMisconfiguration(scanner, baseUrl, testId = 'SECP-MIS
   const findings = [];
   const observations = [];
 
+  // The control, asked first: a path that cannot exist on any application.
+  //
+  // An application that answers 200 to this answers 200 to everything, so none of the four
+  // probes below can establish anything about it from a status code, and saying so is the only
+  // honest outcome. The same shape as every comparison in this engine — establish what the
+  // ordinary answer is before reading an extraordinary one.
+  const absentPath = '/qanxt-this-address-has-never-existed-9f3a2b';
+  const control = await scanner.request({
+    url: at(baseUrl, absentPath), risk: SECURITY_RISK.PASSIVE, testId: `${testId}:control`,
+    note: 'a path that cannot exist, to learn what this application says about one'
+  });
+  const catchAll = control.allowed && control.status === 200;
+  observations.push({ path: absentPath, status: control.allowed ? control.status : null, control: true });
+
   for (const probe of probes) {
     const result = await scanner.request({
       url: at(baseUrl, `${probe.path}`), risk: SECURITY_RISK.PASSIVE, testId: `${testId}:${probe.path}`
     });
     if (!result.allowed) { observations.push({ path: probe.path, skipped: true, reason: result.decision.reason }); continue; }
 
-    const reachable = result.status === 200;
-    observations.push({ path: probe.path, status: result.status, reachable });
+    const answered200 = result.status === 200;
+    const looksRight = LOOKS_LIKE[probe.path] ? LOOKS_LIKE[probe.path](result.responseBody) : null;
+    // `looksRight === null` is `/debug`, which has no format of its own: a debug endpoint can
+    // answer anything at all. For that one the control is the whole evidence, so it is reported
+    // only where the application does not answer 200 to an address that cannot exist.
+    const reachable = answered200 && (looksRight === null ? !catchAll : looksRight);
+    observations.push({
+      path: probe.path, status: result.status, reachable,
+      ...(looksRight === null ? {} : { looksLikeTheArtefact: looksRight }),
+      ...(catchAll ? { applicationAnswers200ToAnyPath: true } : {})
+    });
     if (!reachable) continue;
 
     findings.push({
       category: probe.category,
       title: probe.title,
       endpoint: probe.path,
-      description: `GET ${probe.path} answered 200.`,
+      description: `GET ${probe.path} answered 200`
+        + (looksRight === true
+          ? ' and the body is in the format that name describes.'
+          : `, and a path that cannot exist answered ${control.allowed ? control.status : 'nothing'}, `
+            + 'so this is not an application that answers 200 to every address.'),
       impact: 'Information intended for developers is available to anyone who asks for it.',
       remediation: `Do not serve ${probe.path} outside development.`,
       cwe: probe.cwe, cweConfidence: 'confirmed',
       owaspWebCategory: 'A05:2021', owaspApiCategory: 'API8:2023',
       severityFactors: probe.factors(),
-      // The probe reads a status code and nothing else, so an application answering 200 with
-      // its index page for every unknown path would satisfy it. That is a real way for this
-      // check to be wrong, and Low says so rather than the report implying otherwise.
-      confidence: confidenceFrom({ reproduced: false, corroborated: false, unambiguous: false }),
+      // Corroborated where the body is the format the probe names — a `.env` that parses as
+      // KEY=value lines, a source map carrying `version` and `sources`. Status-and-control
+      // only where the artefact has no format of its own. Never unambiguous: whether the file
+      // was meant to be served is a question this check cannot answer.
+      confidence: confidenceFrom({
+        reproduced: false, corroborated: looksRight === true, unambiguous: false }),
       exchanges: [result]
     });
+  }
+
+  if (findings.length === 0 && catchAll) {
+    return {
+      skipped: false, findings: [], observations, inconclusive: true,
+      reason: `This application answered 200 to ${absentPath}, an address that cannot exist, so a `
+        + '200 from any of these four probes says nothing about whether the file is there. Three '
+        + 'of them are decided on content as well, and none matched. Nothing is reported as '
+        + 'reachable and nothing is reported as clean.'
+    };
   }
 
   return { skipped: false, findings, observations };

@@ -214,6 +214,16 @@ public static class SecurityAttackSurfaceBuilder
     /// </summary>
     public sealed record SignInInput(string Endpoint, DateTimeOffset LastSeenAt);
 
+    /// <summary>The application's own entry address: `/`, or a base URL with nothing after it.</summary>
+    private static bool IsApplicationRoot(string identifier)
+    {
+        if (string.IsNullOrWhiteSpace(identifier)) return false;
+        var path = Uri.TryCreate(identifier, UriKind.Absolute, out var absolute)
+            ? absolute.AbsolutePath
+            : identifier.Split('?')[0];
+        return path is "" or "/";
+    }
+
     public static SecurityAttackSurface Build(
         Guid applicationId,
         IReadOnlyCollection<PageInput> pages,
@@ -266,6 +276,35 @@ public static class SecurityAttackSurfaceBuilder
 
             if (at >= 0) items[at] = ChangesStateByASafeVerb(items[at]);
             else items.Add(ChangesStateByASafeVerb(FromEndpoint(endpoint)));
+        }
+
+        // The four files that should not be served, asked once for the whole application.
+        //
+        // `passive.misconfiguration` reached no surface and therefore never ran on anything.
+        // The guard built to catch exactly that (defects 54, 98, 106, 124, 143) listed it as
+        // reaching nothing with the reason "asked of a response's own headers rather than of a
+        // surface: the scan reads these off whatever it already fetched". That is true of
+        // `passive.cors` and false of this one — it issues four GET requests of its own, to
+        // `/debug`, `/files`, `/app.js.map` and `/.env`, and reads no header off anything. So
+        // the dead check was hiding inside the guard, excused by another check's reason.
+        //
+        // Attached to one item rather than every page, because the probes are about the
+        // application and not about an address: four requests per application, not four per
+        // page. The application's own root where there is one, the first page otherwise.
+        var rootAt = items.FindIndex(i => i.Kind == SecuritySurfaceKind.Page && IsApplicationRoot(i.Identifier));
+        if (rootAt < 0) rootAt = items.FindIndex(i => i.Kind == SecuritySurfaceKind.Page);
+        if (rootAt >= 0)
+        {
+            items[rootAt] = items[rootAt] with
+            {
+                RelevantChecks = items[rootAt].RelevantChecks
+                    .Concat(new[] { SecurityChecks.Misconfiguration })
+                    .Distinct(StringComparer.Ordinal)
+                    .OrderBy(check => check, StringComparer.Ordinal)
+                    .ToList(),
+                Why = $"{items[rootAt].Why}; and the application's files that should not be served "
+                    + "are probed once, from here"
+            };
         }
 
         // Only where the form declares a write, and only where no observed endpoint already

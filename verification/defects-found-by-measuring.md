@@ -7290,3 +7290,71 @@ BUG-0012 settled: identifying an assertion by its wording drifts the moment the 
 `assertText` that read a value is **still** explained by a 401 one step earlier, because a click
 starting a fetch and an assertion noticing the empty page is exactly the shape those rules exist
 for. Widening the guard to every assertion fails it.
+
+## Defect 159 — a dead check hiding inside the guard built to catch dead checks
+
+Found by reading the engine for another instance of defect 157's shape, and it is the most
+uncomfortable entry in this file: the mechanism that exists to prevent this class was the reason
+the instance survived.
+
+`passive.misconfiguration` probes four addresses that should not answer — `/debug`, `/files`,
+`/app.js.map`, `/.env`. Two faults, and either one alone would have been less bad than the pair.
+
+### It never ran on any application
+
+`SecurityChecks.All` carries it; the surface builder never offers it to anything; the dispatch
+table has a runner for it that is never invoked. A scan reports it as configured and it does not
+appear in any run's log, on any target.
+
+`WhichSurfacesEachCheckReachesTests` — defect 126, written to catch exactly this after 54, 98,
+106 and 124 each cost a target to find — **names it as reaching no surface, with a reason**:
+
+> *"Asked of a response's own headers rather than of a surface: the scan reads these off whatever
+> it already fetched, so they are never offered as work."*
+
+That is true of `passive.cors`, which reads CORS headers off a response. It is false of this one,
+which issues four GET requests of its own and reads no header off anything. The dead check was
+sitting on the exemption list of its own detector, excused by another check's reason. The guard's
+comment says *"the list is short on purpose — a long one is the defect wearing a comment"*; a
+short one carried one.
+
+### And it was unsound, so wiring it up alone would have made things worse
+
+`status === 200` was the whole test. The check's own comment admitted the cost — *"an application
+answering 200 with its index page for every unknown path would satisfy it"* — and that application
+is every single-page application. Driven against `clinic-spa` in a real process, which answers 200
+with the same 244-byte shell to every address:
+
+| | |
+| --- | --- |
+| `CWE-489` | A debug endpoint is reachable |
+| `CWE-548` | A directory listing is served |
+| `CWE-540` | A JavaScript source map is served |
+| `CWE-538` | **An environment file is reachable** — impact: credentials |
+
+Four findings, four false, the last one telling a team their secrets are on the internet. Fixing
+the wiring without fixing this would have shipped those to every SPA the product is pointed at.
+
+### What decides it now
+
+A **control**: one request to an address that cannot exist, asked once before the four probes. An
+application that answers it 200 answers everything 200, and the check says so instead of reporting.
+And **content**: `/.env` has to parse as `KEY=value` lines, `/app.js.map` as JSON carrying `version`
+and `sources`, `/files` has to be a server's own index-of page. `/debug` has no format of its own —
+a debug endpoint can answer anything — so there the control is the whole evidence and the finding
+stays `Low`; a content-backed one is corroborated and reads `Medium`.
+
+Measured three ways, in a real process against three running applications:
+
+| | before | after |
+| --- | --- | --- |
+| `clinic-spa` (SPA catch-all) | **4 findings, all false** | **0**, inconclusive with the reason |
+| security lab (two planted) | 2 findings | **2**, now corroborated on content |
+| `northwind-bank` (404s) | 0 | 0 |
+
+**Six mutations on the engine, six caught; three on the surface, three caught.** Two of the nine
+needed their fixture rewritten first: every wrong body in the first set was the application shell,
+so `JSON.parse` threw and the source-map test passed with both required fields deleted; and the
+root page was first in the surface fixture, so "the root" and "the first page" were the same item
+and the mutation replacing one with the other passed. A crawl records the page it landed on before
+the root it later finds, so those are the same item only by luck.
