@@ -117,7 +117,10 @@ public sealed record FormDesignContext(
     /// file, about this form's screen. The page designer turns each into a test; this designer
     /// only needs to know they exist, so that it does not tell the owner to record rules they
     /// have already recorded.</summary>
-    IReadOnlyList<string>? StatedRules = null);
+    IReadOnlyList<string>? StatedRules = null,
+    /// <summary>The account this form's screen was reached as, where only one account reached
+    /// it; null for every other form. See <see cref="FormTestDesigner.Design"/>.</summary>
+    string? ReachedAsAccount = null);
 
 /// <summary>What an <see cref="BrowserActionType.AssertHiddenMeansForbidden"/> step carries:
 /// the control this identity is not given, and the form to read the submission off.</summary>
@@ -151,6 +154,34 @@ public static class FormTestDesigner
 
     public static FormDesign Design(FormDesignContext ctx)
     {
+        // A form on a screen only another account was shown cannot be tested as the identity
+        // execution signs in as, which is refused that screen. The page designer learned this
+        // in defect 156 and the form designer was never told: the demo bank's two supervisor
+        // forms on /admin got 72 tests, every one of which failed on "No element matched
+        // testId=adjust-account" — a suite that could only report its own controls missing,
+        // counted as coverage. One named gap, carrying the account, says what is true.
+        if (ctx.ReachedAsAccount is { Length: > 0 } account)
+        {
+            return new FormDesign(
+                Array.Empty<DesignedTest>(),
+                new[]
+                {
+                    new DesignedGap(TestCategory.Functional, null, $"{ctx.FormName}: form-level tests",
+                        $"Discovery reached this form's screen ({ctx.Route}) only as {account}, and no other "
+                        + "account was shown it. Tests run as the identity configured for execution, which is "
+                        + "refused this screen, so a suite designed from this form's fields could only report "
+                        + "them missing.",
+                        $"Configure {account} as the execution identity to test this form, or confirm the "
+                        + "restriction is intended — the security scan already sends this form's request as "
+                        + "each account.", CoverageGapStatus.NotCovered)
+                },
+                Array.Empty<DesignedHumanTask>(),
+                Array.Empty<DesignedFinding>(),
+                // Applicable, not N/A: these checks do apply to this form, and another
+                // execution identity would answer them.
+                new HashSet<TestCategory> { TestCategory.Functional });
+        }
+
         var design = new Builder(ctx);
         design.Run();
         return design.Result();

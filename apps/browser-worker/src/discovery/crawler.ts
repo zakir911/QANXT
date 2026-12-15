@@ -1226,7 +1226,7 @@ export class Crawler {
         });
         httpStatus = response?.status();
         documentContentType = response?.headers()['content-type'];
-        if (response && isJsonContentType(documentContentType)) {
+        if (response && (isJsonContentType(documentContentType) || !isScreenContentType(documentContentType))) {
           documentBody = await response.text().catch(() => undefined);
           // Whether this request carried a session, read from the request itself rather
           // than assumed. allHeaders() includes what the browser adds at the network layer
@@ -1318,7 +1318,16 @@ export class Crawler {
       title: capture.title,
       // What the response was decides this, ahead of any guess from the URL or the text.
       // `/api/dashboard/{id}` is not a dashboard because "dashboard" appears in its path.
-      kind: isJsonContentType(documentContentType) ? 'document' : classifyPage(capture),
+      // A response that is not HTML is not a screen either, whatever the browser draws for
+      // it: a plain-text statement download was designed as a page, and its accessibility
+      // test failed on "Documents must have a <title>" and "<html> must have a lang
+      // attribute" — about the wrapper Chromium puts round a text file, filed as the
+      // application's fault.
+      // Only a successful one, though: an error answered in plain text — "Not Found" is how
+      // several frameworks say it — is the application's reply to a link it published, and a
+      // broken link has to stay on the page list for the report to be able to name it.
+      kind: isJsonContentType(documentContentType) || isFileServed(documentContentType, httpStatus)
+        ? 'document' : classifyPage(capture),
       depth: entry.depth,
       parentNormalizedUrl: entry.parentNormalizedUrl,
       requiresAuthentication: inferRequiresAuthentication(capture, authenticated),
@@ -2191,7 +2200,9 @@ export class Crawler {
     instanceId: string | undefined,
     requiresAuthentication: boolean
   ): ApiInstanceCandidate[] {
-    if (!isJsonContentType(contentType) || body === undefined) return [];
+    if (body === undefined) return [];
+    const json = isJsonContentType(contentType);
+    if (!json && !isFileServed(contentType, status)) return [];
 
     // A hypothesis that came back 404 is not an endpoint.
     //
@@ -2232,15 +2243,20 @@ export class Crawler {
         sampleUrl: url.slice(0, 2000),
         statusCode: status,
         durationMs: 0,
-        responseSample: this.masker.maskJson(body).slice(0, 4000),
+        responseSample: (json ? this.masker.maskJson(body) : this.masker.maskText(body)).slice(0, 4000),
         responseContentType: contentType,
         requiresAuthentication,
         triggeredByNormalizedUrl: visitKey(url),
         timesObserved: 1
       });
-      this.note(`${safeRoute(url)} answered JSON, so it is recorded as an endpoint rather than a page.`);
+      this.note(json
+        ? `${safeRoute(url)} answered JSON, so it is recorded as an endpoint rather than a page.`
+        : `${safeRoute(url)} answered ${mediaTypeOf(contentType)}, not a page, so it is recorded as an endpoint `
+          + 'rather than designed as a screen.');
     }
 
+    // Record addresses are only read out of JSON; a text or binary body names none this way.
+    if (!json) return [];
     if (status === undefined || status < 200 || status >= 300) return [];
 
     const ids = identifiersIn(body);
@@ -2507,6 +2523,30 @@ export function templateForInstance(url: string, id: string): string | null {
 export function apiSurfaceLooksUnwalked(htmlPages: number, endpoints: number): boolean {
   if (htmlPages < 20) return false;
   return endpoints <= Math.max(2, Math.floor(htmlPages / 25));
+}
+
+/**
+ * Whether a response is a screen: HTML, or a response that did not say what it is.
+ *
+ * Absence counts as a screen on purpose. A navigation inside a single-page application has no
+ * response of its own to read a type from, and treating "not known" as "not a page" would
+ * drop every screen such an application has.
+ */
+export function isScreenContentType(contentType: string | undefined): boolean {
+  if (contentType === undefined || contentType.trim() === '') return true;
+  const value = contentType.toLowerCase();
+  return value.includes('text/html') || value.includes('application/xhtml');
+}
+
+/** A successful response that is neither a screen nor JSON: a file the application served. */
+export function isFileServed(contentType: string | undefined, status: number | undefined): boolean {
+  return !isScreenContentType(contentType) && !isJsonContentType(contentType)
+    && status !== undefined && status >= 200 && status < 300;
+}
+
+/** The media type alone, for saying what a response was: "text/plain", not its parameters. */
+export function mediaTypeOf(contentType: string | undefined): string {
+  return (contentType ?? '').split(';')[0]!.trim().toLowerCase() || 'something other than a page';
 }
 
 export function isJsonContentType(contentType: string | undefined): boolean {

@@ -936,6 +936,41 @@ public class FormEngineTests
             "http://lab/registration", "/registration", form.Name, false, Array.Empty<CorrelatedEndpoint>(),
             new TestingProfile(), StatedRules: rules));
 
+    /// <summary>
+    /// A form on a screen only another account was shown is a gap, not a suite.
+    ///
+    /// The demo bank's /admin is shown to the supervisor alone. Defect 156 made its page tests a
+    /// gap; its two forms were still designed, as the customer execution signs in as, and 72
+    /// tests failed on "No element matched testId=adjust-account".
+    /// </summary>
+    [Fact]
+    public void A_form_only_another_account_reached_is_one_gap_naming_that_account()
+    {
+        var design = FormTestDesigner.Design(new FormDesignContext(Guid.Parse("11111111-1111-1111-1111-111111111111"),
+            Registration(), "http://lab/admin", "/admin", "Supervisor tools", true, Array.Empty<CorrelatedEndpoint>(),
+            new TestingProfile(), ReachedAsAccount: "supervisor vance"));
+
+        design.Tests.Should().BeEmpty("every one of them would run as an identity this screen refuses");
+        var gap = design.Gaps.Should().ContainSingle().Subject;
+        gap.Reason.Should().Contain("supervisor vance").And.Contain("/admin");
+        gap.Action.Should().Contain("supervisor vance");
+        gap.Status.Should().Be(CoverageGapStatus.NotCovered, "the checks apply; another identity would answer them");
+        design.Applicable.Should().Contain(TestCategory.Functional);
+    }
+
+    [Fact]
+    public void The_same_form_on_a_screen_every_account_reaches_is_designed_in_full()
+    {
+        // The paired case: the gap must turn on the account, not on the form. Without it a
+        // change that emptied every design would pass the test above.
+        var design = FormTestDesigner.Design(new FormDesignContext(Guid.Parse("11111111-1111-1111-1111-111111111111"),
+            Registration(), "http://lab/admin", "/admin", "Supervisor tools", true, Array.Empty<CorrelatedEndpoint>(),
+            new TestingProfile(), ReachedAsAccount: null));
+
+        design.Tests.Should().NotBeEmpty();
+        design.Gaps.Should().NotContain(g => g.Missing.EndsWith(": form-level tests"));
+    }
+
     [Fact]
     public void A_limit_that_is_not_declared_is_reported_as_unknown_and_never_invented()
     {

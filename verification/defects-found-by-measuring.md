@@ -7553,3 +7553,128 @@ keeping:
   other branch too and never emits the gap at all. It failed, for a reason unrelated to the fix.
 
 Control plane **2238** unit tests.
+
+**Proved live** on the next bank run: the server-side-validation gap went from **14 forms to 9**,
+and each of the nine has **zero** server-enforcement steps in its design, while every form with such
+a step (`/admin` 2, `/disputes` 2, `/password-reset` 1, `/payees` 3, `/sign-in` 2) carries no gap.
+
+## Defect 164 — the product asked the owner for rules the owner had already given it
+
+The same reading of the bank's gaps. The international payment form carried:
+
+> `business rules between fields beyond those named` — *"Rules such as 'business accounts need a
+> company number' exist in requirements, not in the page."* Action: *"Record the form's business
+> rules."* And a human task: *"Business correctness is defined by requirements the application does
+> not expose."*
+
+The bank's `business-rules.txt` states `FX_RATE_IS_PER_POUND` for that exact screen, and the page
+designer turns it into tests that run. The form designer never learned that: stated rules reached
+the page designer and nothing else, so a form on a screen with stated rules gave the same advice as
+a form on a screen with none, to an owner who had just taken it.
+
+The form design now receives the names of the stated rules for its screen — **only where the page
+designer will actually test them**: not the sign-in page, and not a screen only another account
+reached, which gets a gap instead of tests (defect 156). A regeneration of chosen forms designs no
+pages, so there the form keeps the plain advice: a gap that understates coverage is honest, one that
+overstates it is not. The gap stays, because a rule nobody wrote down is still a requirement the page
+does not show; it names what is covered and points at the rules file.
+
+**Two mutations, two caught** (ignore the stated rules; always take the stated branch). The first
+attempt at the first one did not compile — an array has no `Count` — and printed nothing, which
+reads exactly like a mutation that survived. Re-run so that it compiles; caught.
+
+**Proved live**: `/payments/transfer` now reads *"3 rules stated for this screen
+(PAYMENT_AMOUNT_MUST_BE_POSITIVE, PAYMENT_AMOUNT_IS_ACCEPTED_WHEN_VALID,
+PAYMENT_AMOUNT_IS_AT_MOST_TWO_DECIMALS) are tested by the page's own tests"*, `/payments/international`
+names `FX_RATE_IS_PER_POUND`, and the five forms on screens with no stated rule keep the original
+advice. Checked against the run's stored tests rather than taken on the wording: every rule named
+has tests in that run (4, 4, 4 and 2).
+
+## Defect 165 — the filter probe sent what a person reads instead of what the form sends
+
+`count-matches-filtered` exists because a count computed before filtering is only visible with a
+filter applied: it opens the listing with its search parameter set to a value nothing contains, and
+asks the page to stop advertising the whole population. **It had never been stored on any
+application, in any run** — not one test step in the database carries its probe value.
+
+It read the control's **accessible name**, both to decide a field was a filter and as the name of
+the query parameter to send. Those are different things and usually differ:
+
+- the bank's *"Search transactions"* box is labelled *"Description contains"* and submitted as `q`.
+  Not recognised; the page got a gap saying *"Discovery recorded no text filter on this listing"*,
+  on a page whose heading is the word Search;
+- freight's search boxes are labelled *"Search"* and submitted as `q`. Recognised — and probed as
+  `?Search=qanxt-no-such-value`, a parameter freight never reads. The page renders unfiltered, and
+  a count check on an unfiltered page is allowed to pass, so it would have passed having
+  established nothing.
+
+The unit test that defined the behaviour used `Element("q", TextInput)`: a field whose accessible
+name **is** its name attribute, which discovery never records for a labelled field. It passed on a
+shape production does not produce. The fixture is corrected to the recorded shape — label and
+submitted name — with the assertion unchanged, which is the line between correcting a fixture and
+editing a test to make it green.
+
+The design now carries the field's `name` attribute. Either name may say "this is a filter"; only
+the submitted one is sent, and a field with no name attribute is part of no query string, so it gets
+the gap rather than an invented parameter. **Four mutations, four caught**, the fourth only after a
+fixture was added: with the label half of the detection deleted, every test still passed, because
+every fixture's submitted name also said "filter". A field labelled Search and submitted as
+`needle` is what isolates it.
+
+## Defect 166 — a listing's rows were stored as one control, and the click path went with them
+
+The bank's gaps said *Make a payment* and *Everyday Current* were *"reached by its address (a listed
+route, the sitemap or the start page), not by clicking"*. The crawl had clicked both, from the
+overview; the transitions are in the database, from `/`, with no control attached.
+
+Two faults, one each.
+
+**Everyday Current was never recorded.** Ingest keyed an element by its strongest signal — a test id,
+else role and name — and the overview's account rows both carry `data-testid="account-link"`. The
+second row overwrote the first. That is not a quirk of this lab: a repeated test id is how rows are
+usually marked, and two "Edit" buttons share role and name the same way. Every listing on every
+application had its rows collapsed to the last one, and anything that needed the others — a click
+path, a locator, healing's history — did without.
+
+Where a key repeats on a page, copies are now told apart **by name, then by position** where the
+names repeat too. Position alone was the first version and was wrong: when *Everyday Current* is
+closed, *Reserve Saver* moves up into its row, and a positional identity hands it Everyday
+Current's record and history. The test for that failed against my own first fix, unmutated.
+
+**Make a payment was refused as ambiguous.** It appears in the header and again in the body, so the
+rule *"two controls with the same name cannot be told apart; better no path than a wrong one"*
+dropped it. Both carry the same address, so either is the true path. Same-named links with one
+address are now one path; same-named controls leading to different places are still none.
+
+**Seven tests, eight mutations, eight caught**, after one fixture was added: with the
+existing-records half of the repeat rule deleted, every test passed, because no fixture had two
+records stored and one row offered. A row disappearing is that case.
+
+## Defect 167 — a plain-text download was designed as a screen and failed accessibility for the browser's wrapper
+
+The bank's statement download, `/api/statements/{id}/download`, answers `text/plain`. Chromium draws
+a text file inside a document of its own making, so discovery filed it as a page and the page
+designer gave it the full suite: three screen sizes, colour, load time, accessibility. The
+accessibility test failed:
+
+> *"document-title (serious) Documents must have <title> element … html-has-lang (serious) <html>
+> element must have a lang attribute"*
+
+— about the wrapper the browser put round a file, recorded against the application.
+
+Defect 98 had already made this rule for JSON: a machine-readable response is kept off the page
+list and recorded as an endpoint. It now applies to any **successful** response that is neither
+HTML nor JSON. Two boundaries, each with its own test:
+
+- a response that does not say what it is stays a screen, because a navigation inside a single-page
+  application has no response of its own to read a type from;
+- an error answered in plain text stays a page. Several frameworks answer a missing route with
+  `text/plain` "Not Found", and a broken link the application published has to stay on the page list
+  for the report to name it. Without the status condition the change would have quietly deleted a
+  class of real finding.
+
+The download is recorded as a GET endpoint instead, with its type and a masked sample, so an
+authenticated record download reaches the checks that ask about authorization rather than none.
+
+**Five mutations, five caught**: the kind rule, the absent-type case, case-sensitivity
+(`Text/HTML; Charset=UTF-8` is HTML), the endpoint recording, and the status condition.

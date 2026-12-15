@@ -222,6 +222,14 @@ public sealed class FormTestingService : IFormTestingService
             .Where(p => p.Kind != PageKind.Login && string.IsNullOrEmpty(p.ReachedAsAccount))
             .Select(p => p.Route)
             .ToHashSet(StringComparer.Ordinal);
+        // Read from the pages themselves rather than from designPages, which is empty when only
+        // chosen forms are regenerated: whether a screen refuses the execution identity does not
+        // depend on what else is being designed.
+        var formPageIds = forms.Select(f => f.ApplicationPageId).Distinct().ToList();
+        var reachedOnlyAs = await _db.ApplicationPages
+            .Where(p => formPageIds.Contains(p.Id) && p.ReachedAsAccount != null)
+            .Select(p => new { p.Id, p.ReachedAsAccount })
+            .ToDictionaryAsync(p => p.Id, p => p.ReachedAsAccount!, ct);
         foreach (var form in forms)
         {
             var model = DiscoveredFormModel.FromJson(form.ModelJson);
@@ -239,7 +247,8 @@ public sealed class FormTestingService : IFormTestingService
                 chains.StepsLeadingTo.TryGetValue(form.Id, out var leadingTo) ? leadingTo : null,
                 routesWithRuleTests.Contains(form.Route)
                     ? BusinessRuleFile.For(statedRules, form.Route).Select(rule => rule.Id).ToList()
-                    : null));
+                    : null,
+                reachedOnlyAs.TryGetValue(form.ApplicationPageId, out var onlyAs) ? onlyAs : null));
 
             var formTests = 0;
             foreach (var designed in design.Tests)
