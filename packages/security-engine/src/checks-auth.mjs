@@ -837,22 +837,43 @@ export async function checkResetTokenReuse(scanner, { baseUrl, requestPath = nul
   // for exactly this (defect 109). This is the same fault in the third check of the same family,
   // and it is the fourth time the pattern has been: a check doing its own sign-in or its own
   // discovery by convention instead of asking the engine, which establishes it.
-  const form = requestPath !== null
+  //
+  // And where there is no form, the conventional JSON address, which is the other half of the
+  // same lesson. Removing the convention rather than adding the form to it traded one shape of
+  // application for the other: `verify-security` came back 241 passed and 3 failed, with the
+  // reset-reuse scenario reporting "no password-reset form was found" against the auth lab,
+  // whose reset is `POST /api/password-reset` with no HTML form anywhere — an API application,
+  // which is the shape the convention was right about. Both are tried now, and the result says
+  // which answered, because an address that was observed and one that was assumed are
+  // different evidence.
+  //
+  // Safe to fall back here in a way it is not in `checkResetTokenPredictable`: that check reads
+  // a *sequence* off whatever answers, so a guessed address makes its whole claim a guess. This
+  // one establishes everything from the application's own answers — a reference has to be
+  // issued, then accepted, then accepted again — so an address that does not answer simply
+  // yields no reference and says so.
+  const declaredOrFound = requestPath !== null
     ? { url: at(baseUrl, `${requestPath}`), method: 'POST', fields: { username: knownUser } }
     : await scanner.findPasswordResetForm(baseUrl, knownUser);
 
-  if (form === null) {
-    return { skipped: false, findings: [], inconclusive: true,
-             reason: 'No password-reset form was found, so no reference could be requested. '
-               + 'Probing a conventional address instead would report on whatever is there.' };
-  }
+  const CONVENTIONAL = '/api/password-reset';
+  const form = declaredOrFound ?? {
+    url: at(baseUrl, CONVENTIONAL), method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: { username: knownUser },
+    byConvention: true
+  };
+  const howItWasAddressed = form.byConvention
+    ? `no password-reset form was found, so the conventional ${CONVENTIONAL} was asked`
+    : "the application's own password-reset form was used";
 
   const askForOne = (attempt) => scanner.request({
     url: form.url, method: form.method, risk: SECURITY_RISK.STATE_CHANGING,
     headers: form.headers ?? { 'content-type': 'application/x-www-form-urlencoded' },
     body: form.body ?? new URLSearchParams(form.fields).toString(),
     as: 'unauthenticated', testId: `${testId}:request-${attempt}`,
-    note: `requesting a reset reference, ${attempt} of 2, so the reference can be told from the page`
+    note: `requesting a reset reference, ${attempt} of 2, so the reference can be told from the `
+      + `page (${howItWasAddressed})`
   });
 
   const issued = await askForOne(1);
@@ -863,7 +884,8 @@ export async function checkResetTokenReuse(scanner, { baseUrl, requestPath = nul
   const token = resetReferenceFrom(issued, reissued);
   if (!token) {
     return { skipped: false, findings: [], inconclusive: true,
-             reason: 'Two reset requests disclosed no reference that differed between them, so either '
+             reason: `${howItWasAddressed[0].toUpperCase()}${howItWasAddressed.slice(1)}, and two `
+               + 'reset requests disclosed no reference that differed between them, so either '
                + 'the reference is never shown to the caller — which is correct behaviour — or it is '
                + 'not in the response. Reuse cannot be tested without one, so this is reported as not '
                + 'testable by this check rather than as a pass.' };

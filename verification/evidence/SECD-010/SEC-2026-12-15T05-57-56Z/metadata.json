@@ -1,0 +1,36 @@
+{
+  "testId": "SECD-010",
+  "suite": "Security scanning",
+  "runId": "SEC-2026-12-15T05-57-56Z",
+  "objective": "A password-reset token accepted twice is reported",
+  "preconditions": [
+    "VULN_RESET_TOKEN_REUSE switched on and every other fault in the lab switched off",
+    "the lab audit agrees with the ground truth"
+  ],
+  "input": "Authentication: the reset-reuse check against the lab",
+  "expected": "Exactly one PasswordResetTokenReuse finding, carrying the exchanges that establish it",
+  "severity": "critical",
+  "result": "FAIL",
+  "detail": "inconclusive: No password-reset form was found, so no reference could be requested. Probing a conventional address instead would report on whatever is there.",
+  "metrics": {
+    "detected": 0,
+    "exchanges": 0
+  },
+  "startedAt": "2026-12-15T05:59:17.464Z",
+  "durationMs": 1,
+  "build": {
+    "commit": "a1b52296",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "vulnerable.json",
+      "path": "evidence/SECD-010/SEC-2026-12-15T05-57-56Z/vulnerable.json",
+      "bytes": 259,
+      "sha256": "4362ccb3aef0cb17d851bb73ca587923350f76dddc28aa27b157a50f45acacb8"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "id": "3ac6b966-e394-453d-9047-499528123d30",
+  "applicationId": "f8e5272a-6e13-4a33-ab0a-8d0e4c299d68",
+  "enabled": true,
+  "authorizationNote": "Authorized for automated security testing by the QA NXT verification suite, against a synthetic lab application containing no real data, for the duration of this run.",
+  "authorizedByUserId": "1cef619f-fcf3-46c9-b664-18137c474f65",
+  "authorizedAt": "2026-12-15T05:59:24.9758036+00:00",
+  "allowedDomains": "127.0.0.1",
+  "allowedApiDomains": "",
+  "allowedPaths": "",
+  "blockedPaths": "",
+  "maxRequestsPerSecond": 10,
+  "maxConcurrentRequests": 2,
+  "maxScanDurationMinutes": 10,
+  "allowActiveTesting": true,
+  "allowDestructiveTesting": false,
+  "allowProduction": false
+}

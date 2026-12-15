@@ -1,0 +1,32 @@
+{
+  "testId": "SECM-010",
+  "suite": "Security scanning",
+  "runId": "SEC-2026-12-15T05-57-56Z",
+  "objective": "The reset-reuse finding carries the CWE, OWASP category and severity it should",
+  "preconditions": [
+    "the detection scenario produced a finding"
+  ],
+  "input": "The finding produced by the detection scenario, compared against the lab ground truth",
+  "expected": "CWE CWE-640, OWASP A07:2021, severity High, and a severity derived from stored factors rather than assigned",
+  "severity": "high",
+  "result": "FAIL",
+  "detail": "no finding to check",
+  "metrics": null,
+  "startedAt": "2026-12-15T05:59:17.465Z",
+  "durationMs": 1,
+  "build": {
+    "commit": "a1b52296",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "mapping.json",
+      "path": "evidence/SECM-010/SEC-2026-12-15T05-57-56Z/mapping.json",
+      "bytes": 297,
+      "sha256": "a911ed4c7360c3732afde9a6ddeea0c414f2fd9be3bff6d2b17a795813ab670a"
+    }
+  ]
+}

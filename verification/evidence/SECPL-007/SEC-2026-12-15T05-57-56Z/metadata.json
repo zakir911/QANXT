@@ -1,0 +1,32 @@
+{
+  "testId": "SECPL-007",
+  "suite": "Security scopes, scans and findings",
+  "runId": "SEC-2026-12-15T05-57-56Z",
+  "objective": "A scan is recorded with its findings, and the first sighting is Potential, not Confirmed",
+  "preconditions": [
+    "an authorized scope"
+  ],
+  "input": "One scan carrying one BOLA finding with two exchanges",
+  "expected": "Stored, the finding status Potential. One scan is a detection; Confirmed is reserved for something reproduced",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "SCAN-20261215-8625E8: BOLA high potential",
+  "metrics": null,
+  "startedAt": "2026-12-15T05:59:25.098Z",
+  "durationMs": 417,
+  "build": {
+    "commit": "a1b52296",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "scan.json",
+      "path": "evidence/SECPL-007/SEC-2026-12-15T05-57-56Z/scan.json",
+      "bytes": 3715,
+      "sha256": "6f241b7690ec18772274779083b2e1b1d74a3bc80883bfc186a88540d02fc201"
+    }
+  ]
+}

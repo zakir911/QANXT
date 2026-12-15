@@ -35,9 +35,9 @@
 <body>
 <main>
   <h1>QA NXT — security verification</h1>
-  <p class="verdict">QA NXT's security testing behaved as specified against its own lab in this run.</p>
-  <p class="meta">Run <code>SEC-2026-12-10T10-12-22Z</code> · 245 security test(s) ·
-     244 passed, 0 failed, 1 not verified</p>
+  <p class="verdict">QA NXT's security testing did NOT behave as specified: 3 test(s) failed.</p>
+  <p class="meta">Run <code>SEC-2026-12-15T05-57-56Z</code> · 245 security test(s) ·
+     241 passed, 3 failed, 1 not verified</p>
 
   <div class="disclaimer">
     <p><strong>What this report is, and is not.</strong> It describes QA NXT's security
@@ -57,7 +57,7 @@
     <tr><td>Flaws planted in the lab</td><td>35</td></tr>
     <tr><td>Detection scenarios run</td><td>34</td></tr>
     <tr><td>Planted flaws this scan cannot decide</td><td>1 <span class="muted">— see below</span></td></tr>
-    <tr><td>Flaws detected</td><td class="ok">34</td></tr>
+    <tr><td>Flaws detected</td><td class="bad">33</td></tr>
     <tr><td>False positives on the corrected application</td><td class="ok">0</td></tr>
     <tr><td>Endpoints the ground truth calls correct</td><td>8</td></tr>
     <tr><td>Evidence files recorded</td><td>249</td></tr>
@@ -67,9 +67,9 @@
   <h2>Results by family</h2>
   <div class="scroll"><table>
     <tr><th>Family</th><th>Passed</th><th>What it establishes</th></tr>
-    <tr><td>Detection</td><td class="ok">34/34</td><td class="muted">The flaw is switched on alone and the check reports it</td></tr>
+    <tr><td>Detection</td><td class="bad">33/34</td><td class="muted">The flaw is switched on alone and the check reports it</td></tr>
 <tr><td>Precision</td><td class="ok">34/34</td><td class="muted">The flaw is switched off and the check reports nothing</td></tr>
-<tr><td>Classification</td><td class="ok">34/34</td><td class="muted">CWE, OWASP category and severity band match the ground truth</td></tr>
+<tr><td>Classification</td><td class="bad">33/34</td><td class="muted">CWE, OWASP category and severity band match the ground truth</td></tr>
 <tr><td>False positives</td><td class="ok">9/9</td><td class="muted">Endpoints the ground truth calls correct stay quiet</td></tr>
 <tr><td>Scope guard</td><td class="ok">26/26</td><td class="muted">What security testing refuses to do, and the one thing it allows</td></tr>
 <tr><td>Evidence</td><td class="ok">5/5</td><td class="muted">Findings without evidence are refused; secrets are redacted</td></tr>
@@ -78,7 +78,7 @@
 <tr><td>Regression</td><td class="ok">5/5</td><td class="muted">What changed since the last scan, and what absence does not prove</td></tr>
 <tr><td>Triage</td><td class="ok">8/8</td><td class="muted">Suppression needs a reason and a name</td></tr>
 <tr><td>Coverage honesty</td><td class="ok">1/1</td><td class="muted">What this scan cannot decide</td></tr>
-<tr><td>Measured rates</td><td class="ok">1/1</td><td class="muted">Detection and false positives, as measured</td></tr>
+<tr><td>Measured rates</td><td class="bad">0/1</td><td class="muted">Detection and false positives, as measured</td></tr>
 <tr><td>Stored scans</td><td class="ok">31/31</td><td class="muted">Scopes, scans, findings and triage through QA NXT's own API</td></tr>
 <tr><td>QA NXT itself</td><td class="ok">11/11</td><td class="muted">Tenancy, credentials, target policy and headers in the platform</td></tr>
   </table></div>
@@ -113,7 +113,10 @@
 
   <h3>The OWASP taxonomy</h3><ul><li><code>owasp-api-top10.json</code> — edition 2023, <strong>not verified against the published source</strong>: outbound network access was blocked where it was written, so the categories were recorded from knowledge and flagged. <code>scripts/refresh-owasp-taxonomy</code> replaces them and fails loudly rather than silently keeping the unverified copy.</li><li><code>owasp-web-top10.json</code> — edition 2021, <strong>not verified against the published source</strong>: outbound network access was blocked where it was written, so the categories were recorded from knowledge and flagged. <code>scripts/refresh-owasp-taxonomy</code> replaces them and fails loudly rather than silently keeping the unverified copy.</li></ul>
 
-  
+  <h2>Failures</h2><div class="scroll"><table>
+    <tr><th>Test</th><th>Severity</th><th>What happened</th></tr>
+    <tr><td><code>SECD-010</code></td><td>critical</td><td class="bad">inconclusive: No password-reset form was found, so no reference could be requested. Probing a conventional address instead would report on whatever is there.</td></tr><tr><td><code>SECM-010</code></td><td>high</td><td class="bad">no finding to check</td></tr><tr><td><code>SECR-001</code></td><td>critical</td><td class="bad">33/34 detected, 0 false positive(s) on the corrected application</td></tr>
+  </table></div>
 
   <h2>Every security test in this run</h2>
   <div class="scroll"><table>
@@ -143,7 +146,7 @@
 <tr><td><code>SECD-007</code></td><td class="ok">PASS</td><td>Repeated failed sign-ins that are never throttled are reported, from a bounded probe</td><td class="muted">1</td></tr>
 <tr><td><code>SECD-008</code></td><td class="ok">PASS</td><td>A token that still authenticates after sign-out is reported</td><td class="muted">1</td></tr>
 <tr><td><code>SECD-009</code></td><td class="ok">PASS</td><td>A session lifetime far above the threshold is reported, as declared rather than witnessed</td><td class="muted">1</td></tr>
-<tr><td><code>SECD-010</code></td><td class="ok">PASS</td><td>A password-reset token accepted twice is reported</td><td class="muted">1</td></tr>
+<tr><td><code>SECD-010</code></td><td class="bad">FAIL</td><td>A password-reset token accepted twice is reported</td><td class="muted">1</td></tr>
 <tr><td><code>SECD-011</code></td><td class="ok">PASS</td><td>A caller setting a privileged field on their own object is reported</td><td class="muted">1</td></tr>
 <tr><td><code>SECD-012</code></td><td class="ok">PASS</td><td>A field accepting any type, an empty value and an oversized value is reported</td><td class="muted">1</td></tr>
 <tr><td><code>SECD-013</code></td><td class="ok">PASS</td><td>An unauthenticated DELETE succeeding is reported, against an object the check created</td><td class="muted">1</td></tr>
@@ -220,7 +223,7 @@
 <tr><td><code>SECM-007</code></td><td class="ok">PASS</td><td>The lockout finding carries the CWE, OWASP category and severity it should</td><td class="muted">1</td></tr>
 <tr><td><code>SECM-008</code></td><td class="ok">PASS</td><td>The session-logout finding carries the CWE, OWASP category and severity it should</td><td class="muted">1</td></tr>
 <tr><td><code>SECM-009</code></td><td class="ok">PASS</td><td>The session-lifetime finding carries the CWE, OWASP category and severity it should</td><td class="muted">1</td></tr>
-<tr><td><code>SECM-010</code></td><td class="ok">PASS</td><td>The reset-reuse finding carries the CWE, OWASP category and severity it should</td><td class="muted">1</td></tr>
+<tr><td><code>SECM-010</code></td><td class="bad">FAIL</td><td>The reset-reuse finding carries the CWE, OWASP category and severity it should</td><td class="muted">1</td></tr>
 <tr><td><code>SECM-011</code></td><td class="ok">PASS</td><td>The mass-assignment finding carries the CWE, OWASP category and severity it should</td><td class="muted">1</td></tr>
 <tr><td><code>SECM-012</code></td><td class="ok">PASS</td><td>The input-validation finding carries the CWE, OWASP category and severity it should</td><td class="muted">1</td></tr>
 <tr><td><code>SECM-013</code></td><td class="ok">PASS</td><td>The unsafe-method finding carries the CWE, OWASP category and severity it should</td><td class="muted">1</td></tr>
@@ -324,7 +327,7 @@
 <tr><td><code>SECQ-009</code></td><td class="ok">PASS</td><td>A finding with no evidence is neither failed nor dismissed</td><td class="muted">1</td></tr>
 <tr><td><code>SECQ-010</code></td><td class="ok">PASS</td><td>Untested areas appear in the summary of a clean result</td><td class="muted">1</td></tr>
 <tr><td><code>SECQ-011</code></td><td class="ok">PASS</td><td>The gate can pass — a clean scan with full coverage is a PASS, not a REVIEW</td><td class="muted">1</td></tr>
-<tr><td><code>SECR-001</code></td><td class="ok">PASS</td><td>The measured detection and false-positive rates are recorded, not claimed</td><td class="muted">1</td></tr>
+<tr><td><code>SECR-001</code></td><td class="bad">FAIL</td><td>The measured detection and false-positive rates are recorded, not claimed</td><td class="muted">1</td></tr>
 <tr><td><code>SECS-001</code></td><td class="ok">PASS</td><td>A collection that returns only the caller's own objects produces no BOLA finding</td><td class="muted">1</td></tr>
 <tr><td><code>SECS-002</code></td><td class="ok">PASS</td><td>An object endpoint that enforces ownership produces no BOLA finding</td><td class="muted">1</td></tr>
 <tr><td><code>SECS-003</code></td><td class="ok">PASS</td><td>HTML-escaped reflection produces no XSS finding — reflection alone is not XSS</td><td class="muted">1</td></tr>
@@ -367,7 +370,7 @@
 
   <footer>
     Generated from <code>verification/reports/golden-results.jsonl</code> for run
-    <code>SEC-2026-12-10T10-12-22Z</code>. Every figure is derived from a recorded execution;
+    <code>SEC-2026-12-15T05-57-56Z</code>. Every figure is derived from a recorded execution;
     nothing in this report is asserted.
   </footer>
 </main>

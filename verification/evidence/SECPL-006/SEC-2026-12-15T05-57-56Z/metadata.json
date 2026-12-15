@@ -1,0 +1,32 @@
+{
+  "testId": "SECPL-006",
+  "suite": "Security scopes, scans and findings",
+  "runId": "SEC-2026-12-15T05-57-56Z",
+  "objective": "A finding with no evidence is refused rather than stored",
+  "preconditions": [
+    "an authorized scope"
+  ],
+  "input": "A scan whose finding declares zero exchanges",
+  "expected": "400, naming the finding. Filtering evidence-free findings out later means every list, count and report has to remember to — and one of them will not",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "400: ",
+  "metrics": null,
+  "startedAt": "2026-12-15T05:59:25.038Z",
+  "durationMs": 60,
+  "build": {
+    "commit": "a1b52296",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "response.json",
+      "path": "evidence/SECPL-006/SEC-2026-12-15T05-57-56Z/response.json",
+      "bytes": 385,
+      "sha256": "9cf1e3ae73d1ce10c1e0f72701f6c7aa6454ab3658ac7ba951efc3d8ce0aa684"
+    }
+  ]
+}

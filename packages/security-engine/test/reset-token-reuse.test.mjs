@@ -110,7 +110,15 @@ test('a JSON API that names its token is still read directly', async () => {
   assert.equal(result.findings.length, 1, result.reason ?? 'expected the reuse finding');
 });
 
-test('no reset form means no reference, stated as that', async () => {
+test('no reset form falls back to the conventional address, and says so', async () => {
+  // This test asserted that nothing was probed at all, which encoded the regression it was
+  // written alongside: removing the convention rather than adding the form to it traded the API
+  // shape for the form shape. `verify-security` came back 241 passed and 3 failed, with this
+  // check reporting "no password-reset form was found" against the auth lab, whose reset is
+  // `POST /api/password-reset` with no HTML form anywhere.
+  //
+  // So the conventional address is asked when there is no form, and the result names which was
+  // used — an address that was observed and one that was assumed are different evidence.
   const scanner = scannerThat([], null);
 
   const result = await checkResetTokenReuse(scanner, {
@@ -118,8 +126,26 @@ test('no reset form means no reference, stated as that', async () => {
   });
 
   assert.equal(result.inconclusive, true);
-  assert.match(result.reason, /No password-reset form was found/);
-  assert.equal(scanner.asked.length, 0, 'nothing is probed when there is nothing to probe');
+  assert.match(result.reason, /no password-reset form was found, so the conventional \/api\/password-reset was asked/i);
+  assert.ok(scanner.asked.some(request => request.includes('/api/password-reset')),
+    `the conventional address was not asked: ${JSON.stringify(scanner.asked)}`);
+});
+
+test('an API-shaped reset with no form is tested through the conventional address', async () => {
+  // The auth lab's own shape, and the case the regression lost: `POST /api/password-reset`
+  // answering with the token in its body, then a confirm that accepts it twice.
+  const scanner = scannerThat([
+    { allowed: true, status: 200, responseBody: { resetToken: 'rst_7c1' } },
+    { allowed: true, status: 200, responseBody: { resetToken: 'rst_7c1' } },
+    answered(200, 'ok'), answered(200, 'ok')
+  ], null);
+
+  const result = await checkResetTokenReuse(scanner, {
+    baseUrl: 'http://lab.test', confirmPath: '/api/password-reset/confirm', knownUser: 'alice'
+  });
+
+  assert.equal(result.findings.length, 1, result.reason ?? 'expected the reuse finding');
+  assert.equal(result.findings[0].cwe, 'CWE-640');
 });
 
 test('a token refused even once establishes nothing', async () => {

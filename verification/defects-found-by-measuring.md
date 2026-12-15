@@ -7413,3 +7413,40 @@ which is the better outcome but not the same one: no target in the lab produces 
 `assertNoHorizontalScroll` failure alongside a 401, and the bank — which produces thirty-eight of
 them — belongs to a tenant whose token the lab driver discards at the end of a run, so the
 re-analysis endpoint correctly refuses to touch its failures. The next bank run settles it.
+
+## Defect 161 — defect 155 traded one shape of application for the other, and the product's own verification caught it
+
+`./scripts/verify-security` came back **241 passed, 3 failed, 1 not verified**, down from 244/0/1,
+with the detection rate at **33 of 34**. All three failures were one cause, and the cause was mine:
+
+> `SECD-010` — *inconclusive: No password-reset form was found, so no reference could be requested.
+> Probing a conventional address instead would report on whatever is there.*
+
+`SECM-010` ("no finding to check") and `SECR-001` (the rate) are consequences of that one.
+
+Defect 155 was right that `auth.reset-reuse` should ask the application for its own reset form
+rather than posting JSON to a hard-coded `/api/password-reset`. It was wrong to **remove** the
+convention instead of adding the form to it. The security lab's reset is exactly
+`POST /api/password-reset` with no HTML form anywhere — an API application, which is the shape the
+convention was right about — so the fix gained the form case and lost the API case.
+
+Both are tried now: the application's own form first, the conventional address where there is none,
+and every exchange and abstention says **which**, because an address that was observed and one that
+was assumed are different evidence.
+
+Safe here in a way it is not in `checkResetTokenPredictable`, which is why that check still
+abstains: it reads a *sequence* off whatever answers, so a guessed address makes its whole claim a
+guess. This one establishes everything from the application's own answers — a reference has to be
+issued, then accepted, then accepted again — so an address that does not answer simply yields no
+reference.
+
+**The test I wrote beside defect 155 asserted the regression.** It said *"no reset form means no
+reference, stated as that"* and checked that nothing was probed at all. It passed, and it was
+wrong: it froze the loss as the intended behaviour. It is replaced by two — the fallback being
+asked and named, and an API-shaped reset being tested through it — rather than relaxed. Two
+mutations on the fallback, two caught.
+
+The lesson is the one this file keeps paying for from the other direction: **a convention replaced
+is not the same as a convention outgrown.** 109, 113 and 155 each removed a convention that was
+standing in for discovery; this is the first time removing one cost a capability that the
+convention was the only route to, and the product's own verification is what said so.

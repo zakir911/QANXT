@@ -14,9 +14,9 @@ One more thing verified by unit test rather than a golden one, and worth naming 
 
 The check-name agreement has four sides, and only three were held. The attack surface, the selector and the scan record share one C# constant, and SECPL-027 holds that against the engine's roster. The worker's runner map is the fourth: its keys are string literals and they are what a scan dispatches on. A name that drifts there is reported honestly — as a check that did not execute — which makes it worse rather than better, because coverage drops by one for ever and nothing fails. Three vitest tests in the worker now hold its runner list against the C# that defines the names, in both directions and on size; a one-character typo fails two of them.
 
-Checked against golden run `SEC-2026-12-10T10-12-22Z`.
+Checked against golden run `SEC-2026-12-15T05-57-56Z`.
 
-**90 of 90 requirements verified.**
+**88 of 90 requirements verified.** 2 unverified.
 
 | Requirement | Verified by | Status |
 | --- | --- | --- |
@@ -34,7 +34,7 @@ Checked against golden run `SEC-2026-12-10T10-12-22Z`.
 | **SEC-R12** Broken object level authorization is detected, with a control proving the owner can read what the intruder cannot. | SECD-001, SECP-001, SECM-001 | VERIFIED |
 | **SEC-R13** Broken function level authorization and privilege escalation are detected. | SECD-002, SECD-003, SECP-002, SECP-003 | VERIFIED |
 | **SEC-R14** Missing authorization and unverified tokens are detected. | SECD-004, SECD-005, SECP-004, SECP-005 | VERIFIED |
-| **SEC-R15** Authentication weaknesses are detected: user enumeration, missing lockout, session survival after sign-out, excessive session lifetime and reset-token reuse. | SECD-006, SECD-007, SECD-008, SECD-009, SECD-010 | VERIFIED |
+| **SEC-R15** Authentication weaknesses are detected: user enumeration, missing lockout, session survival after sign-out, excessive session lifetime and reset-token reuse. | SECD-006, SECD-007, SECD-008, SECD-009, **SECD-010 FAIL** | **FAILED** |
 | **SEC-R16** API security flaws are detected: mass assignment, missing input validation, unsafe methods, missing rate limiting and excessive data exposure. | SECD-011, SECD-012, SECD-013, SECD-014, SECD-015 | VERIFIED |
 | **SEC-R17** Reflected and stored XSS are detected, and reflection alone is never reported as XSS. | SECD-016, SECD-017, SECS-003, SECS-004 | VERIFIED |
 | **SEC-R18** SQL, NoSQL, command and template injection are detected by indicator, with nothing extracted or executed. | SECD-018, SECD-019, SECD-020, SECD-021 | VERIFIED |
@@ -44,7 +44,7 @@ Checked against golden run `SEC-2026-12-10T10-12-22Z`.
 | **SEC-R22** SSRF is detected without probing cloud metadata by default. | SECD-028, SECP-028, SECS-009 | VERIFIED |
 | **SEC-R23** Passive checks detect missing security headers, insecure cookie attributes, dangerous CORS, directory listings, exposed source maps and verbose errors. | SECD-029, SECD-030, SECD-031, SECD-032, SECD-033, SECD-034 | VERIFIED |
 | **SEC-R24** A permissive CORS policy without credentials is not reported as a vulnerability. | SECS-007 | VERIFIED |
-| **SEC-R25** Every detector is silent against the corrected application; false positives are measured, not assumed. | SECR-001, SECP-001, SECP-016, SECP-029 | VERIFIED |
+| **SEC-R25** Every detector is silent against the corrected application; false positives are measured, not assumed. | **SECR-001 FAIL**, SECP-001, SECP-016, SECP-029 | **FAILED** |
 | **SEC-R26** Endpoints that behave correctly produce no finding even while the rest of the application is vulnerable. | SECS-001, SECS-002, SECS-005, SECS-006, SECS-008 | VERIFIED |
 | **SEC-R27** Scan profiles bound what a scan will do, and each profile refuses the risk levels above it. | SECF-002, SECF-008, SECF-010, SECF-011 | VERIFIED |
 | **SEC-R28** What a scan was refused is recorded, so coverage can be read from what it did not do. | SECE-003, SECQ-005 | VERIFIED |
@@ -110,6 +110,11 @@ Checked against golden run `SEC-2026-12-10T10-12-22Z`.
 | **SEC-R88** Security testing against an environment declared production reads and writes nothing, and each rung of that is authorized separately: the scope guard permits a read only once production is authorized on the environment and the account carries the permission, it refuses every state-changing request however well authorized the caller is, and signing in to production is its own authorization because a sign-in is itself a POST. A scan that refused everything would be an outage and a scan that wrote would be dangerous, so both halves are measured rather than reasoned about. | SECG-025, SECG-026, SECN-001, SECW-018 | VERIFIED |
 | **SEC-R89** Work the platform started and cannot finish is reconciled rather than left to read as clean. A scan no worker ever reports is ended as abandoned with its reason naming the platform rather than the application, and its gate still reads NOT SCANNED — an authorized scan that never ran must never read as a clean one. A schedule fires a scan by itself and the audit trail says which schedule did, and a schedule cannot be used as a route to destructive testing: it refuses, disables itself, and records why. | SECW-N002, SECW-N003, SECW-017 | VERIFIED |
 | **SEC-R90** The detection rate is measured against an application whose defects were chosen and written down before a line of it existed, and the measurement is audited rather than quoted — the headline is recomputed from the per-defect verdicts, every claimed detection has to carry a route and a message, and the verdict list has to cover exactly the defects the ground truth declares. A rate measured against a lab whose flaws were written beside the checks that find them describes the lab, not the product. Browser-driven DOM XSS is the one detection this suite cannot exercise, because it drives the engine directly and the engine holds no browser: SECN-002 abstains and says so, and it is deliberately NOT named below — a requirement that cites an abstention as its evidence is claiming a property nothing established. | SECN-003 | VERIFIED |
+
+## Unverified
+
+- **SEC-R15** — FAILED. Failed: SECD-010.
+- **SEC-R25** — FAILED. Failed: SECR-001.
 
 ## Tests claimed by no requirement
 

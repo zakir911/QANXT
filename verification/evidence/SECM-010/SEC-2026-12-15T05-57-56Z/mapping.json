@@ -1,0 +1,12 @@
+{
+  "expected": {
+    "id": "VULN_RESET_TOKEN_REUSE",
+    "type": "PasswordResetTokenReuse",
+    "endpoint": "POST /api/password-reset/confirm",
+    "severity": "high",
+    "cwe": "CWE-640",
+    "owaspWeb": "A07:2021",
+    "detectBy": "The same reset token is accepted twice."
+  },
+  "got": null
+}
