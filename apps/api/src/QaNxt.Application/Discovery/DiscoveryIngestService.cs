@@ -489,13 +489,44 @@ public sealed class DiscoveryIngestService : IDiscoveryIngestService
 
         // An element's identity is its strongest stable signal. Without this, every crawl
         // would duplicate the whole page and healing would score against stale copies.
-        var byKey = existing.ToDictionary(ElementKey, StringComparer.Ordinal);
+        //
+        // A signal is only an identity where the page has one of it. Rows of a listing share
+        // their test id — every account on an overview carries data-testid="account-link" — and
+        // two "Edit" buttons share their role and name, so keying on the signal alone merged
+        // them into one record, the last row overwriting the others. The demo bank's
+        // "Everyday Current" link was never recorded; the transition discovery made by clicking
+        // it therefore had no control to name, and its page was published as reached only by
+        // its address.
+        // Told apart by name first, because a row is what it says — "Everyday Current" stays
+        // Everyday Current when the row above it is closed and it moves up — and by position only
+        // where the names repeat too, as two "Edit" buttons do. A key counts as repeated if this
+        // crawl offered it more than once or more than one record was stored under it; an
+        // existing record and the payload matching it are one element seen twice, not two.
+        static HashSet<string> Repeats(IEnumerable<string> fromCrawl, IEnumerable<string> fromStore)
+            => fromCrawl.GroupBy(key => key, StringComparer.Ordinal).Where(group => group.Count() > 1).Select(group => group.Key)
+                .Concat(fromStore.GroupBy(key => key, StringComparer.Ordinal).Where(group => group.Count() > 1).Select(group => group.Key))
+                .ToHashSet(StringComparer.Ordinal);
+
+        var repeated = Repeats(elements.Select(PayloadKey), existing.Select(ElementKey));
+        string Named(string key, string? name) => repeated.Contains(key) ? $"{key}|named:{name?.Trim()}" : key;
+        var repeatedNamed = Repeats(
+            elements.Select(e => Named(PayloadKey(e), e.AccessibleName)),
+            existing.Select(e => Named(ElementKey(e), e.AccessibleName)));
+        string Identity(string key, string? name, string? where)
+        {
+            var named = Named(key, name);
+            return repeatedNamed.Contains(named) ? $"{named}|at:{where}" : named;
+        }
+
+        var byKey = new Dictionary<string, ApplicationElement>(StringComparer.Ordinal);
+        foreach (var stored in existing)
+            byKey.TryAdd(Identity(ElementKey(stored), stored.AccessibleName, stored.CssSelector ?? stored.XPath), stored);
         var seen = new HashSet<string>(StringComparer.Ordinal);
 
         foreach (var payload in elements)
         {
-            var key = PayloadKey(payload);
-            seen.Add(key);
+            var key = Identity(PayloadKey(payload), payload.AccessibleName, payload.CssSelector ?? payload.Xpath);
+            if (!seen.Add(key)) continue;
 
             if (!byKey.TryGetValue(key, out var element))
             {
@@ -617,6 +648,25 @@ public sealed class DiscoveryIngestService : IDiscoveryIngestService
         }
     }
 
+    /// <summary>The href a stored control carries, or null for one that has none.</summary>
+    private static string? HrefOf(string? attributesJson)
+    {
+        if (string.IsNullOrWhiteSpace(attributesJson)) return null;
+        try
+        {
+            using var document = JsonDocument.Parse(attributesJson);
+            return document.RootElement.ValueKind == JsonValueKind.Object
+                   && document.RootElement.TryGetProperty("href", out var href)
+                   && href.ValueKind == JsonValueKind.String
+                ? href.GetString()?.Trim()
+                : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
     private static string ElementKey(ApplicationElement element)
         => Key(element.TestId, element.AriaRole, element.AccessibleName, element.Name, element.DomPath, element.TagName);
 
@@ -647,7 +697,7 @@ public sealed class DiscoveryIngestService : IDiscoveryIngestService
             .Where(e => fromIds.Contains(e.ApplicationPageId) && e.AccessibleName != null
                         && (e.Kind == ElementKind.Link || e.Kind == ElementKind.Button || e.Kind == ElementKind.Menu
                             || e.Kind == ElementKind.Tab || e.Kind == ElementKind.Navigation))
-            .Select(e => new { e.Id, e.ApplicationPageId, e.AccessibleName, e.Kind })
+            .Select(e => new { e.Id, e.ApplicationPageId, e.AccessibleName, e.Kind, e.AttributesJson, e.StabilityScore })
             .ToListAsync(ct);
         Guid? ControlFor(Guid pageId, string? name)
         {
@@ -655,7 +705,16 @@ public sealed class DiscoveryIngestService : IDiscoveryIngestService
             var matches = controls.Where(c => c.ApplicationPageId == pageId
                 && string.Equals(c.AccessibleName!.Trim(), name.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
             // Two controls with the same name cannot be told apart by it; better no path than a wrong one.
-            return matches.Count == 1 ? matches[0].Id : null;
+            if (matches.Count == 1) return matches[0].Id;
+            // Unless they cannot lead to different places: links that all carry the same address
+            // are the same path whichever is pressed. A navigation menu and a call to action
+            // repeating one of its items — "Make a payment" in the header and again on the
+            // overview — is the ordinary case, and refusing it published the page as reachable
+            // only by its address, which the crawl had just disproved by clicking.
+            var addresses = matches.Select(c => HrefOf(c.AttributesJson)).Distinct(StringComparer.Ordinal).ToList();
+            return matches.Count > 1 && addresses.Count == 1 && addresses[0] is { Length: > 0 }
+                ? matches.OrderByDescending(c => c.StabilityScore).First().Id
+                : null;
         }
 
         foreach (var payload in completion.Transitions)
