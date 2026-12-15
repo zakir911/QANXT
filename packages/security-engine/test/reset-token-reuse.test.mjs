@@ -74,7 +74,8 @@ test('a token refused the second time is a pass', async () => {
 
   assert.equal(result.findings.length, 0);
   assert.equal(result.ok, true);
-  assert.match(result.detail, /first 200, second 400/);
+  assert.match(result.detail, /accepted once \(200\) and the second use answered 400/);
+  assert.match(result.detail, /single-use/);
 });
 
 test('a reference the application never shows is not testable, and not a pass', async () => {
@@ -132,5 +133,45 @@ test('a token refused even once establishes nothing', async () => {
 
   assert.equal(result.findings.length, 0);
   assert.equal(result.inconclusive, true);
-  assert.match(result.reason, /not accepted even once \(404\)/);
+  assert.match(result.reason, /not accepted even once — it answered 404/);
+});
+
+test('a 202 on the confirm step is an acceptance, not a refusal', async () => {
+  // The bank's own answer, and what this check used to call a refusal. `status !== 200` read
+  // every other success as "the token was not accepted even once (202)" while the application
+  // had accepted it — so the one question this check exists to ask was never reached.
+  for (const accepted of [201, 202, 204]) {
+    const scanner = scannerThat([
+      answered(200, RESET_PAGE_1), answered(200, RESET_PAGE_2),
+      answered(accepted, ''), answered(accepted, '')
+    ]);
+
+    const result = await checkResetTokenReuse(scanner, {
+      baseUrl: 'http://bank.test', confirmPath: '/password-reset/confirm', knownUser: 'a.okafor'
+    });
+
+    assert.equal(result.findings.length, 1,
+      `${accepted}: ${result.reason ?? 'expected the reuse finding'}`);
+  }
+});
+
+test('a confirm that redirects back to its own form is a refusal', async () => {
+  // POST-redirect-GET is how a server-rendered application answers a write, and the redirect
+  // that means *refused* is the one back to the form the request came from. Reading that as
+  // acceptance would report every correctly single-use reference as reusable.
+  const toItself = {
+    allowed: true, status: 302, responseBody: '',
+    headers: { get: (name) => (name.toLowerCase() === 'location' ? '/password-reset/confirm' : null) }
+  };
+  const scanner = scannerThat([
+    answered(200, RESET_PAGE_1), answered(200, RESET_PAGE_2), toItself
+  ]);
+
+  const result = await checkResetTokenReuse(scanner, {
+    baseUrl: 'http://bank.test', confirmPath: '/password-reset/confirm', knownUser: 'a.okafor'
+  });
+
+  assert.equal(result.findings.length, 0);
+  assert.equal(result.inconclusive, true);
+  assert.match(result.reason, /not accepted even once/);
 });

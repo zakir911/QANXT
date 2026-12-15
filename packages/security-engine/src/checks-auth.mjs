@@ -24,6 +24,7 @@ import {
   dedupe, readSignOut, setCookieStringsFrom, SESSION_WITNESS_PATHS, SIGN_OUT_PATHS
 } from './engine.mjs';
 import { plural } from './plural.mjs';
+import { stateChangeAccepted } from './checks-request.mjs';
 
 /**
  * How many addresses the sign-out check will ask about before giving up on finding one that
@@ -874,9 +875,20 @@ export async function checkResetTokenReuse(scanner, { baseUrl, requestPath = nul
     as: 'unauthenticated', testId: `${testId}:first`, note: 'using the reset token once'
   });
   if (!first.allowed) return { skipped: true, decision: first.decision, findings: [] };
-  if (first.status !== 200) {
+
+  // Judged as a write, not as a read.
+  //
+  // `status !== 200` called every other success a refusal. On the demo bank the confirm step
+  // answered **202** and this check reported *"the token was not accepted even once (202)"* —
+  // the application had accepted it. A 201, a 204, and the POST-redirect-GET an application
+  // rendered on the server answers with are all acceptances too, and that whole question is
+  // already settled in `stateChangeAccepted`: it is the same function `checkReadOnlyWrite`
+  // uses, for the same reason, after reading both directions wrong once (FP_D11).
+  const used = stateChangeAccepted(first, confirmPath);
+  if (!used.accepted) {
     return { skipped: false, findings: [], inconclusive: true,
-             reason: `The token was not accepted even once (${first.status}).` };
+             reason: `The token was not accepted even once — it ${used.how}. A reference that is `
+               + 'refused on its first use cannot show anything about being reused.' };
   }
 
   const second = await scanner.request({
@@ -886,8 +898,11 @@ export async function checkResetTokenReuse(scanner, { baseUrl, requestPath = nul
   });
   if (!second.allowed) return { skipped: true, decision: second.decision, findings: [] };
 
-  if (second.status !== 200) {
-    return { skipped: false, findings: [], ok: true, detail: `first ${first.status}, second ${second.status}` };
+  const again = stateChangeAccepted(second, confirmPath);
+  if (!again.accepted) {
+    return { skipped: false, findings: [], ok: true,
+             detail: `the reference was accepted once (${first.status}) and the second use `
+               + `${again.how}: it is single-use` };
   }
 
   return {
@@ -896,7 +911,7 @@ export async function checkResetTokenReuse(scanner, { baseUrl, requestPath = nul
       category: 'PasswordResetTokenReuse',
       title: 'A password-reset token is accepted more than once',
       endpoint: confirmPath, httpMethod: 'POST', parameter: 'token', observedAsRole: 'unauthenticated',
-      description: `The same reset token was accepted twice, both times with ${second.status}. A reset `
+      description: `The same reset token was accepted twice — ${used.how}, then ${again.how}. A reset `
         + 'token is a single-use credential; one that survives its use is a standing key to the account.',
       impact: 'Anyone who obtains a used reset token can take the account over at any later time.',
       remediation: 'Invalidate the token on first use and give it a short expiry.',

@@ -7217,3 +7217,33 @@ account configured. The paired acceptance test asserts both `null` and `""`.
 reached a screen is the larger change — credentials per test case, a session per identity in the
 runner — and it is named rather than done. The security scan already reaches them as each account,
 which is where the bank's two planted administrative defects are found.
+
+## Defect 157 — a 202 called a refusal, found by the fix that made the question reachable
+
+Defect 155 made `auth.reset-reuse` ask the application for its own reset form instead of posting
+JSON to a convention. The next run proved it worked and found the fault behind it, which is the
+pattern this file keeps recording: the abstention moved from
+
+> *"The reset token is not returned in the response, which is correct behaviour for a real
+> application"* — the check's own convention, read as the application behaving well
+
+to
+
+> *"The token was not accepted even once (202)."*
+
+A 202 is an acceptance. The confirm step was judged by `first.status !== 200`, so every other
+success — 201, 204, and the POST-redirect-GET a server-rendered application answers a write with —
+read as a refusal, and the one question this check exists to ask was never reached.
+
+The product had already settled this exact question twice. `stateChangeAccepted` exists because
+`checkReadOnlyWrite` read it wrong **in both directions** on freight: a read-only account that
+successfully wrote was reported clean, and an endpoint refusing *both* accounts by re-showing its
+form founded a privilege finding on its 302. Both uses in this check now go through that function,
+so a redirect back to the form is a refusal and a redirect onward to a record is not.
+
+Eight tests, **three mutations, three caught**, including the one that restores `status === 200`
+and the one that reports a correctly single-use reference as reusable.
+
+Still not a detection of NB_D22: the bank's confirm step answers 202 and the check now gets past
+it, so what happens on the second use is the next thing a run will say. That is the honest state
+and the next run is where it is settled.
