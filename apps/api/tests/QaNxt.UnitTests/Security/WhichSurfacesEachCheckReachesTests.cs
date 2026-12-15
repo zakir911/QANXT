@@ -48,6 +48,12 @@ public sealed class WhichSurfacesEachCheckReachesTests
         => new(Guid.NewGuid(), route, $"https://app.test{route}", PageKind.Detail, authenticated,
                Seen, Array.Empty<ElementInput>(), $"https://app.test{route}");
 
+    /// <summary>A page carrying a text input, which is what a search box or a filter is.</summary>
+    private static PageInput PageWithAnInput(string route)
+        => new(Guid.NewGuid(), route, $"https://app.test{route}", PageKind.List, true,
+               Seen, new[] { new ElementInput(ElementKind.TextInput, "q", "text", "Search") },
+               $"https://app.test{route}");
+
     private static SecurityAttackSurface Build(params PageInput[] pages)
         => SecurityAttackSurfaceBuilder.Build(
             Guid.NewGuid(), pages.ToList(), new List<EndpointInput>(), new List<FormInput>(),
@@ -322,5 +328,48 @@ public sealed class WhichSurfacesEachCheckReachesTests
         surface.Items.Where(i => i.RelevantChecks.Contains(SecurityChecks.Misconfiguration))
             .Should().ContainSingle()
             .Which.Identifier.Should().Be("/dashboard");
+    }
+
+    [Fact]
+    public void A_page_with_an_input_is_offered_reflected_xss_and_not_stored()
+    {
+        // A reflected value comes back in the response to the request that carried it, so a page
+        // with an input is exactly the right surface for it. A *stored* value is written
+        // somewhere and rendered somewhere else, and a page is the somewhere else.
+        //
+        // This assignment made the stored check POST its marker to the page's own address. On
+        // the demo bank that is /payments, /statements, /transactions, /profile and /login, every
+        // one answering 404 to the write, every run — and across one container's runs the check
+        // was dispatched 26 times against four applications and stored nothing.
+        var surface = Build(Page("/", true), PageWithAnInput("/transactions"));
+        var page = surface.Items.Single(i => i.Identifier == "/transactions");
+
+        page.RelevantChecks.Should().Contain(SecurityChecks.ReflectedXss);
+        page.RelevantChecks.Should().NotContain(SecurityChecks.StoredXss,
+            "a page is where a stored value is read, and the write address is the form's action");
+    }
+
+    [Fact]
+    public void The_form_that_accepts_the_write_carries_stored_xss_and_names_the_screen_to_read()
+    {
+        // The paired case, and the one that keeps the check alive: the write address is the
+        // form's action, which reaches the surface as a declared endpoint, and it carries the
+        // page the form lives on as its witness — put there for authz.vertical and read here as
+        // the screen to look for the marker on.
+        var surface = SecurityAttackSurfaceBuilder.Build(
+            Guid.NewGuid(),
+            new[] { Page("/", true), Page("/statements", true) },
+            new List<EndpointInput>(),
+            new List<FormInput>
+            {
+                new(Guid.NewGuid(), "/transfers", "https://app.test/api/transfers", "post",
+                    "https://app.test/statements", true, true, Seen, null)
+            },
+            null, null);
+
+        var write = surface.Items.Single(i => i.Identifier.Contains("/api/transfers"));
+        write.RelevantChecks.Should().Contain(SecurityChecks.StoredXss);
+        write.WitnessIdentifier.Should().Be("https://app.test/statements",
+            "the marker is read back where a person would see it");
     }
 }

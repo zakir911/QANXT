@@ -7450,3 +7450,50 @@ The lesson is the one this file keeps paying for from the other direction: **a c
 is not the same as a convention outgrown.** 109, 113 and 155 each removed a convention that was
 standing in for discovery; this is the first time removing one cost a capability that the
 convention was the only route to, and the product's own verification is what said so.
+
+## Defect 162 — stored XSS is written in one place and read in another, and the check asked for one address
+
+Found by tallying a single abstention across every run in one container. `xss.stored` was
+dispatched **26 times against four applications and stored nothing**:
+
+| outcome | count |
+| --- | --- |
+| the write was refused | **21** — 17 of them a `404`, 3 a `400`, 1 a `500` |
+| no field to store a marker in | **5** |
+| a marker stored and read back | **0** |
+
+Every one reads as an honest abstention — *"The value could not be stored (404), so what happens
+on read is unknown"* — and 26 of them in a row is a check that has never run.
+
+The check passes in `verify-security`, and that is the tell rather than a comfort. The XSS lab
+serves `POST /profile` and `GET /profile`, its form's `action` equal to the page it is on, so the
+write address and the read address are the same there **by construction**. The check was built to
+that lab's shape, which is exactly what `SECN-003` warns about a rate measured against it.
+
+Two assignments were wrong, in opposite directions:
+
+- **A page carrying an input element got the check**, with the marker POSTed to the page's own
+  address. A page with an input is a search box or a filter; the write lives at the form's
+  `action`. On the demo bank that is `/payments`, `/statements`, `/transactions`, `/profile` and
+  `/login` — five pages, five 404s, every run. A page with an input keeps `xss.reflected`, which
+  *is* the right surface for it: a reflected value comes back in the response to the request that
+  carried it.
+- **An endpoint taking a body got the check with the read address equal to the write address.**
+  That is right for an API that stores and lists at one path, and wrong for the ordinary web case:
+  a reference typed on a transfer form is rendered on a statement.
+
+The read address was already on the surface and already correct — `WitnessUrl: form.PageUrl`, put
+there for `authz.vertical` so a privilege check could read the screen a control lives on. The
+stored-XSS dispatch now reads it: write to the form's action, look for the marker on the screen
+the form is on, and where there is no witness read the write address back, which is the API case
+and what it always did.
+
+**Four mutations, four caught**: one address for both, the write sent to the screen instead, the
+page getting the check back, and the write no longer naming the screen to read.
+
+Control plane **2236** unit tests, worker **1004 passed and 26 skipped of 1030**.
+
+**What this does not do** is follow a value to a screen the form does not live on. A comment
+posted on one page and rendered in a moderation queue is still out of reach, and that is named
+rather than claimed. The live proof — a run in which the check stores a marker and reads it back —
+is the next measurement.

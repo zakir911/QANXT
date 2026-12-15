@@ -510,8 +510,17 @@ public static class SecurityAttackSurfaceBuilder
 
         if (inputs.Count > 0)
         {
+            // Reflected, not stored.
+            //
+            // A reflected value comes back in the response to the request that carried it, so a
+            // page with an input is exactly the right surface for it. A *stored* value is written
+            // somewhere and rendered somewhere else, and a page is the somewhere else — this
+            // assignment made the check POST its marker to the page's own address. On the demo
+            // bank that is `/payments`, `/statements`, `/transactions`, `/profile` and `/login`,
+            // every one answering 404 to the write, every run. The write address is the form's
+            // `action`, which reaches the surface as a declared endpoint and carries the page as
+            // its witness.
             checks.Add(SecurityChecks.ReflectedXss);
-            checks.Add(SecurityChecks.StoredXss);
             reasons.Add($"{Say.Count(inputs.Count, "input element")}");
         }
         if (queryParameters.Count > 0)

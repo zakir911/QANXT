@@ -943,12 +943,27 @@ export const RUNNERS: Record<string, CheckRunner> = {
       baseUrl: context.baseUrl, path: target.identifier, parameter, identity: owner(context)
     });
   },
+  /**
+   * Stored XSS is written in one place and read in another.
+   *
+   * This asked for both at one address, and that is the shape of the lab rather than the shape
+   * of the flaw: the XSS lab serves `POST /profile` and `GET /profile`, so the check passed
+   * there and nowhere else. Across one container's runs it was dispatched 26 times against four
+   * applications and stored nothing — 21 write-refused, 17 of those a 404, and 5 with no field.
+   *
+   * A write lives at a form's `action`; the value is read back on the screen the form is on.
+   * The surface already carries that screen as the witness, put there for `authz.vertical`, so
+   * it is used here rather than guessed. Where there is no witness the write address is read
+   * back, which is the API case and what this always did.
+   */
   'xss.stored': async (scanner, target, context) => {
     const field = target.parameters[0];
     const a = owner(context);
     if (!field) return inconclusive('No field was discovered on this page to store a marker in.');
     return xss.checkStoredXss(scanner, {
-      baseUrl: context.baseUrl, writePath: target.identifier, readPath: target.identifier,
+      baseUrl: context.baseUrl,
+      writePath: target.identifier,
+      readPath: target.witnessUrl ?? target.identifier,
       field, actor: a ? asActor(a) : undefined
     });
   },

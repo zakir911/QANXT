@@ -253,3 +253,41 @@ describe('the request shape a check sends', () => {
     expect(shape.tokenField).toBeNull();
   });
 });
+
+describe('stored XSS is written in one place and read in another', () => {
+  /**
+   * The check asked for both at one address, and that is the shape of the lab rather than the
+   * shape of the flaw: the XSS lab serves `POST /profile` and `GET /profile`, so it passed there
+   * and nowhere else. Across one container's runs it was dispatched 26 times against four
+   * applications and stored nothing — 21 write-refused, 17 of those a 404, and 5 with no field.
+   */
+  test('the marker is read back on the screen the form lives on', async () => {
+    const scanner = quietScanner();
+
+    await RUNNERS['xss.stored']!(
+      scanner as never,
+      target({ identifier: '/transfers', httpMethod: 'POST', parameters: ['reference'],
+               witnessUrl: '/statements' }),
+      context([identity('customer okafor', 'owner')]));
+
+    const asked = scanner.sent.map(s => `${String(s.method ?? 'GET')} ${String(s.url)}`);
+    expect(asked.some(a => a === 'POST http://app.test/transfers')).toBe(true);
+    expect(asked.some(a => a === 'GET http://app.test/statements')).toBe(true);
+    expect(asked.some(a => a === 'GET http://app.test/transfers')).toBe(false);
+  });
+
+  test('with no screen recorded, the write address is read back', async () => {
+    // The API case, and what this always did: `POST /api/profile` then `GET /api/profile`. The
+    // paired case, because a fix that always used the witness would read nothing at all here.
+    const scanner = quietScanner();
+
+    await RUNNERS['xss.stored']!(
+      scanner as never,
+      target({ identifier: '/api/profile', httpMethod: 'POST', parameters: ['bio'] }),
+      context([identity('customer okafor', 'owner')]));
+
+    const asked = scanner.sent.map(s => `${String(s.method ?? 'GET')} ${String(s.url)}`);
+    expect(asked.some(a => a === 'POST http://app.test/api/profile')).toBe(true);
+    expect(asked.some(a => a === 'GET http://app.test/api/profile')).toBe(true);
+  });
+});
