@@ -578,9 +578,50 @@ before. All five were in what the product *published*, not in whether it detects
   token is not returned in the response, which is correct behaviour for a real application"* — its
   own convention, read as the application behaving well. Defect 155.
 
-151, 152 and 154 are **proved live**: the bank now reports `CWE-1021`, `CWE-200` and `CWE-693`
-twice across its four header findings, `CWE-639` on `/accounts/{id}`, and maps `amount=1`. Same
-28 findings otherwise, **11 of 34 unchanged**. 153 and 155 are fixture-proved and await the next run.
+**All five are proved live**, across two bank runs. The headers report `CWE-1021`, `CWE-200` and
+`CWE-693` twice; the BOLA finding reads `/accounts/{id}`; the wizard maps `amount=1`; and
+`authz.vertical`'s note on the sign-in page went from *"is refused to customer okafor (200) and
+shown to supervisor vance (200)"* to the correct *"is shown to customer okafor as well as to
+supervisor vance (200 and 200), so the application is not declaring this function restricted"*.
+Same 28 findings otherwise, **11 of 34 unchanged**.
+
+**Reading the same run's failure list found three more**, and the first two are the same lesson
+pointed at the test suite rather than the scan.
+
+**Defect 156 — a log line claimed a record that did not exist.** `71` of the bank's failures read
+*"No element matched testId=adjust-account"*. The crawl's own log says *"1 screen was reached as
+supervisor vance and by no other account in this run: /admin. **Each is recorded with that account
+against it**"* — and `reachedAs` reached no contract, no column and no consumer, the same false log
+line as defect 98. Nine screens reached only as a teller or a supervisor got full page suites
+designed from controls those accounts are shown, and execution signs in as the one identity
+configured for it, a customer, which is refused all of them. They were classified as test problems
+rather than filed against the application, so nothing false was reported — and the screens counted
+as covered while 71 report lines said nothing. The column now exists and a screen only another
+account reached is a **named gap carrying the account**, beside the branch that already does this
+for a JSON document. Proved live: 960 designed tests became **868**, with nine gaps naming
+`teller duarte` and `supervisor vance`. Testing those screens as that account is the larger change
+and is named rather than done.
+
+**Defect 157 — a 202 called a refusal**, found by the fix that made the question reachable.
+155's next run moved the abstention from *"the reset token is not returned in the response, which
+is correct behaviour for a real application"* to *"the token was not accepted even once (202)"*. A
+202 is an acceptance; `status !== 200` called every other success a refusal, the
+POST-redirect-GET an application rendered on the server included. Both uses now go through
+`stateChangeAccepted`, which exists because `checkReadOnlyWrite` read this wrong **in both
+directions** on freight.
+
+**Defect 158 — the same sentence classified two ways, and the wrong verdict was the confident
+one.** *"The page can be scrolled sideways by 313px in a 390px-wide window; the element reaching
+furthest is nav.nav"* was `ApplicationDefect` at confidence 70 **thirty-four times** and
+`AuthenticationIssue` at confidence 85 **four times** — same action, same screen, same application.
+The four had recorded a 401 somewhere in the execution, which on an application that polls its
+session is a matter of timing. `AuthenticationIssue` carries `IsLikelyApplicationDefect: false`, so
+four real layout faults were filed as not the application's problem next to 34 filed correctly. A
+page that can be scrolled sideways by 313 pixels has rendered, so the four assertions that reach a
+verdict only by *measuring* the page are a closed set for which a refused call is a fact rather
+than an explanation. The count rule's own comment had told this story one radius in (BUG-0015).
+Four mutations, four caught, and the paired case is the point: an `assertText` that read a value
+**is** still explained by a 401 one step earlier.
 
 **Two silent no-ops came out of building it, both reported as success, and they are worth more
 than the feature.** A hand-written migration logged *"No migrations were applied. The database is
