@@ -212,6 +212,16 @@ public sealed class FormTestingService : IFormTestingService
         var perForm = new List<FormGenerationSummary>();
         var designedKeys = new HashSet<string>(StringComparer.Ordinal);
 
+        var statedRules = BusinessRuleFile.Blocks(application.BusinessRules);
+        // A form may only say its screen's stated rules are tested where the page designer will
+        // actually test them: a page this run designs, not the sign-in page, and not one only
+        // another account reached, which gets a gap instead of tests. Where that is not known —
+        // a regeneration of chosen forms designs no pages — the form keeps the plain advice,
+        // because a gap that understates coverage is honest and one that overstates it is not.
+        var routesWithRuleTests = designPages
+            .Where(p => p.Kind != PageKind.Login && string.IsNullOrEmpty(p.ReachedAsAccount))
+            .Select(p => p.Route)
+            .ToHashSet(StringComparer.Ordinal);
         foreach (var form in forms)
         {
             var model = DiscoveredFormModel.FromJson(form.ModelJson);
@@ -226,7 +236,10 @@ public sealed class FormTestingService : IFormTestingService
                 endpoints.Where(e => e.TriggeredByPageId == form.ApplicationPageId).Select(e => new CorrelatedEndpoint(e.Method, e.UrlTemplate)).ToList(),
                 profile,
                 stateWordsByPage.TryGetValue(form.ApplicationPageId, out var words) ? words : Array.Empty<string>(),
-                chains.StepsLeadingTo.TryGetValue(form.Id, out var leadingTo) ? leadingTo : null));
+                chains.StepsLeadingTo.TryGetValue(form.Id, out var leadingTo) ? leadingTo : null,
+                routesWithRuleTests.Contains(form.Route)
+                    ? BusinessRuleFile.For(statedRules, form.Route).Select(rule => rule.Id).ToList()
+                    : null));
 
             var formTests = 0;
             foreach (var designed in design.Tests)
@@ -328,7 +341,7 @@ public sealed class FormTestingService : IFormTestingService
             var paths = await NavigationPathsAsync(application.Id, designPages, ct);
             // Read once for the whole application rather than per page: the file is the same
             // file, and re-reading it 137 times would be the only expensive thing about it.
-            var businessRules = BusinessRuleFile.Blocks(application.BusinessRules);
+            var businessRules = statedRules;
             var designedPageKeys = new HashSet<string>(StringComparer.Ordinal);
 
             foreach (var page in designPages.Where(p => p.Kind != PageKind.Login))
@@ -421,12 +434,13 @@ public sealed class FormTestingService : IFormTestingService
             .ToListAsync(ct);
         var ids = pages.Select(p => p.Id).ToList();
         var elements = await _db.ApplicationElements.Where(e => ids.Contains(e.ApplicationPageId) && e.PreferredLocatorJson != null)
-            .Select(e => new { e.Id, e.ApplicationPageId, e.Kind, e.AccessibleName, e.Text, e.Label, e.IsVisible, e.PreferredLocatorJson })
+            .Select(e => new { e.Id, e.ApplicationPageId, e.Kind, e.AccessibleName, e.Text, e.Label, e.Name, e.IsVisible, e.PreferredLocatorJson })
             .ToListAsync(ct);
         var byPage = elements.GroupBy(e => e.ApplicationPageId).ToDictionary(g => g.Key, g => g
             .Select(e => (e, locator: LocatorDescriptor.FromJson(e.PreferredLocatorJson)))
             .Where(x => x.locator is not null)
-            .Select(x => new DesignElement(x.e.Id, x.e.Kind, (x.e.AccessibleName ?? x.e.Text ?? x.e.Label ?? string.Empty).Trim(), x.e.IsVisible, x.locator!))
+            .Select(x => new DesignElement(x.e.Id, x.e.Kind, (x.e.AccessibleName ?? x.e.Text ?? x.e.Label ?? string.Empty).Trim(), x.e.IsVisible, x.locator!,
+                string.IsNullOrWhiteSpace(x.e.Name) ? null : x.e.Name.Trim()))
             .ToList());
         return pages.Select(p => new DesignPage(p.Id, p.Url, p.Route, p.Title, p.Kind, p.RequiresAuthentication, p.HttpStatus,
             byPage.TryGetValue(p.Id, out var list) ? list : new List<DesignElement>(), p.ReachedAsAccount)).ToList();

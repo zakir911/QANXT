@@ -17,7 +17,12 @@ public sealed record DesignPage(
     string? ReachedAsAccount = null);
 
 /// <summary>A discovered element with the locator discovery recorded for it.</summary>
-public sealed record DesignElement(Guid Id, ElementKind Kind, string Name, bool Visible, LocatorDescriptor Locator);
+/// <param name="Name">What a person reads: the accessible name, else the text, else the label.</param>
+/// <param name="FieldName">The control's own name attribute, which is what a form submits it
+/// under and so the only thing a query parameter can be called. Null for a control that has
+/// none, and for every element that is not a form control.</param>
+public sealed record DesignElement(Guid Id, ElementKind Kind, string Name, bool Visible, LocatorDescriptor Locator,
+    string? FieldName = null);
 
 /// <summary>One click on the way to a page: from which page, on which control.</summary>
 public sealed record NavigationHop(DesignPage From, DesignElement Control, DesignPage To);
@@ -310,17 +315,25 @@ public static class PageTestDesigner
             // the data: whatever the collection holds, a search for this token returns none
             // of it, and the page must then say zero rather than go on advertising the
             // whole population.
+            //
+            // The parameter is the field's name attribute, never what a person reads beside it.
+            // Reading the accessible name did both wrong things at once: a search box labelled
+            // "Description contains" and submitted as q was not recognised, and one labelled
+            // "Search" was, and was probed as ?Search=… — a parameter the application never
+            // reads, so the page rendered unfiltered and the test passed having established
+            // nothing. Either name may say "this is a filter"; only one can be sent.
             var filterField = page.Elements.FirstOrDefault(element =>
                 element.Visible
                 && element.Kind is ElementKind.TextInput
-                && !string.IsNullOrWhiteSpace(element.Name)
-                && LooksLikeAFilter(element.Name));
+                && !string.IsNullOrWhiteSpace(element.FieldName)
+                && (LooksLikeAFilter(element.FieldName!) || LooksLikeAFilter(element.Name)));
 
             if (filterField is not null)
             {
-                var probe = WithQuery(page.Url, filterField.Name, NoSuchValue);
+                var parameter = filterField.FieldName!.Trim();
+                var probe = WithQuery(page.Url, parameter, NoSuchValue);
                 tests.Add(Test(TestCategory.DataIntegrity, "count-matches-filtered",
-                    $"counts the rows it shows when \"{filterField.Name}\" matches nothing",
+                    $"counts the rows it shows when \"{parameter}\" matches nothing",
                     "A count the page states still matches the rows it renders once a filter has "
                     + "removed them all.",
                     "The page states no rows, or says so in words. It does not go on stating the "
@@ -340,11 +353,11 @@ public static class PageTestDesigner
             {
                 gaps.Add(new DesignedGap(TestCategory.DataIntegrity, null,
                     $"{name}: the count under a filter",
-                    "Discovery recorded no text filter on this listing, so there is no way from here "
+                    "Discovery recorded no text filter on this listing that is submitted under a name, so there is no way from here "
                     + "to put it in the one state where a count computed before filtering shows: the "
                     + "unfiltered page is allowed to state more rows than it renders, because that is "
                     + "what a pager is for.",
-                    "Add a test id to the listing's search field, or add a test by hand that applies a "
+                    "Give the listing's search field the name it is submitted under, or add a test by hand that applies a "
                     + "filter the application supports and then checks the count.",
                     CoverageGapStatus.PartiallyCovered));
             }

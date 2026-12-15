@@ -13,6 +13,12 @@ public class PageTestDesignerTests
     private static DesignElement Element(string name, ElementKind kind, bool visible = true)
         => new(Guid.NewGuid(), kind, name, visible, new LocatorDescriptor { Strategy = LocatorStrategy.Role, Value = kind == ElementKind.Heading ? "heading" : "link", Name = name });
 
+    /// <summary>A text field as discovery records it: what a person reads beside it, and the
+    /// name the form submits it under. The two are different things and usually differ.</summary>
+    private static DesignElement Field(string label, string? submittedAs)
+        => new(Guid.NewGuid(), ElementKind.TextInput, label, true,
+            new LocatorDescriptor { Strategy = LocatorStrategy.Label, Value = label }, submittedAs);
+
     private static DesignPage Page(string route, string title, params DesignElement[] elements)
         => new(Guid.NewGuid(), $"https://bank.test{route}", route, title, PageKind.Unknown, true, 200, elements);
 
@@ -212,9 +218,15 @@ public class PageTestDesignerTests
         // filtering — and it was only ever pointed at the unfiltered page, where the heading
         // and the rows legitimately disagree because of pagination. The one arrangement in
         // which the defect shows was never visited.
+        //
+        // The fixture was Element("q", TextInput): a field whose accessible name is its name
+        // attribute. Discovery never records that for a labelled field — freight's is
+        // accessible name "Search", name q — so the test passed on a shape production does not
+        // produce, while production probed ?Search=. Corrected to the recorded shape; the
+        // assertion is unchanged.
         var page = Page("/shipments", "Shipments",
             Element("Shipments", ElementKind.Heading),
-            Element("q", ElementKind.TextInput),
+            Field("Search", "q"),
             Element("Shipments", ElementKind.Table));
 
         var design = Design(page);
@@ -225,6 +237,63 @@ public class PageTestDesignerTests
             && step.Url != null && step.Url.Contains("q=qanxt-no-such-value"));
         filtered.Steps.Should().Contain(step =>
             step.Action == BrowserActionType.AssertDisplayedCountMatches);
+    }
+
+    [Fact]
+    public void The_filter_probe_sends_the_name_the_field_is_submitted_under_not_its_label()
+    {
+        // Freight's shape: labelled "Search", submitted as q. Probing ?Search= renders the page
+        // unfiltered, and the count check then passes having established nothing.
+        var page = Page("/shipments", "Shipments", Field("Search", "q"), Element("Shipments", ElementKind.Table));
+
+        var url = Design(page).Tests.Single(t => t.Technique == "count-matches-filtered")
+            .Steps.First(step => step.Action == BrowserActionType.Navigate).Url!;
+
+        url.Should().Contain("q=qanxt-no-such-value").And.NotContain("Search=");
+    }
+
+    [Fact]
+    public void A_search_field_whose_label_does_not_say_search_is_still_recognised_by_its_name()
+    {
+        // The demo bank's shape: "Search transactions" is a listing whose only text field is
+        // labelled "Description contains" and submitted as q. It got the gap — "no text filter
+        // on this listing" — on a page whose heading is the word Search.
+        var page = Page("/transactions", "Search transactions",
+            Field("Description contains", "q"), Element("Results", ElementKind.Table));
+
+        var design = Design(page);
+
+        design.Tests.Should().Contain(t => t.Technique == "count-matches-filtered");
+        design.Gaps.Should().NotContain(gap => gap.Missing.Contains("the count under a filter"));
+    }
+
+    [Fact]
+    public void A_field_whose_name_says_nothing_is_recognised_by_its_label_and_probed_by_its_name()
+    {
+        // Either name may say "this is a filter". A field labelled Search and submitted as
+        // needle is a filter that only its label declares; the probe still has to send needle.
+        // Without this case, a fix that read the name attribute alone would pass every other
+        // test here — it did, under mutation.
+        var page = Page("/shipments", "Shipments", Field("Search", "needle"), Element("Shipments", ElementKind.Table));
+
+        var url = Design(page).Tests.Single(t => t.Technique == "count-matches-filtered")
+            .Steps.First(step => step.Action == BrowserActionType.Navigate).Url!;
+
+        url.Should().Contain("needle=qanxt-no-such-value");
+    }
+
+    [Fact]
+    public void A_field_labelled_search_that_is_submitted_under_no_name_gets_the_gap_not_a_probe()
+    {
+        // The paired refusal. A field with no name attribute is not part of any query string a
+        // form sends, so there is no parameter to set; inventing one from the label is the
+        // defect this replaces.
+        var page = Page("/shipments", "Shipments", Field("Search", null), Element("Shipments", ElementKind.Table));
+
+        var design = Design(page);
+
+        design.Tests.Should().NotContain(t => t.Technique == "count-matches-filtered");
+        design.Gaps.Should().Contain(gap => gap.Missing.Contains("the count under a filter"));
     }
 
     [Fact]
@@ -247,7 +316,7 @@ public class PageTestDesignerTests
     {
         var page = Page("/customers/new", "New customer",
             Element("Customers", ElementKind.Table),
-            Element("contactEmail", ElementKind.TextInput));
+            Field("Contact e-mail", "contactEmail"));
 
         Design(page).Tests.Should().NotContain(t => t.Technique == "count-matches-filtered");
     }
@@ -258,7 +327,7 @@ public class PageTestDesignerTests
         // The page's discovered URL may already carry the parameter, and two copies of it
         // is a URL whose meaning depends on the server's parsing order.
         var page = PageAt("https://app.test/shipments?q=urgent&page=2", "/shipments", "Shipments",
-            Element("q", ElementKind.TextInput),
+            Field("Search", "q"),
             Element("Shipments", ElementKind.Table));
 
         var filtered = Design(page).Tests.Single(t => t.Technique == "count-matches-filtered");

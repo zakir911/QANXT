@@ -112,7 +112,12 @@ public sealed record FormDesignContext(
     /// of this form drives the wizard to it rather than opening its address directly, which
     /// on a server-held flow lands on whatever the application renders for someone who
     /// arrived with no state.</summary>
-    IReadOnlyList<WizardStep>? StepsToReachThisForm = null);
+    IReadOnlyList<WizardStep>? StepsToReachThisForm = null,
+    /// <summary>The names of the rules the owner stated, in the application's business rules
+    /// file, about this form's screen. The page designer turns each into a test; this designer
+    /// only needs to know they exist, so that it does not tell the owner to record rules they
+    /// have already recorded.</summary>
+    IReadOnlyList<string>? StatedRules = null);
 
 /// <summary>What an <see cref="BrowserActionType.AssertHiddenMeansForbidden"/> step carries:
 /// the control this identity is not given, and the form to read the submission off.</summary>
@@ -2830,12 +2835,30 @@ public static class FormTestDesigner
             }
             if (_fields.Count >= 2 && Wanted(TestCategory.Workflow))
             {
-                Gap(TestCategory.Workflow, null, "business rules between fields beyond those named",
-                    "Rules such as \"business accounts need a company number\" exist in requirements, not in the page; only rules visible in names or observed in behaviour were tested.",
-                    "Record the form's business rules, or import the manual tests that cover them.", CoverageGapStatus.HumanRequired);
-                Human(TestCategory.Workflow, "business-rules", "apply its business rules",
-                    "Business correctness is defined by requirements the application does not expose.",
-                    $"Walk through {Title} against its requirements.", "Every documented rule is enforced.");
+                // Rules the owner stated for this screen are tested, by the page designer, as
+                // tests of their own. Telling that owner to "record the form's business rules"
+                // was advice they had already taken; what is still true is that a rule nobody
+                // wrote down cannot be checked, so the gap stays and says which part is covered.
+                var stated = _ctx.StatedRules ?? Array.Empty<string>();
+                if (stated.Count == 0)
+                {
+                    Gap(TestCategory.Workflow, null, "business rules between fields beyond those named",
+                        "Rules such as \"business accounts need a company number\" exist in requirements, not in the page; only rules visible in names or observed in behaviour were tested.",
+                        "Record the form's business rules, or import the manual tests that cover them.", CoverageGapStatus.HumanRequired);
+                    Human(TestCategory.Workflow, "business-rules", "apply its business rules",
+                        "Business correctness is defined by requirements the application does not expose.",
+                        $"Walk through {Title} against its requirements.", "Every documented rule is enforced.");
+                }
+                else
+                {
+                    var named = string.Join(", ", stated);
+                    Gap(TestCategory.Workflow, null, "business rules between fields beyond those named",
+                        $"{Say.Count(stated.Count, "rule")} stated for this screen ({named}) {(stated.Count == 1 ? "is" : "are")} tested by the page's own tests; a rule nobody wrote down is still a requirement the page does not show.",
+                        "Add any further rules for this screen to the business rules file.", CoverageGapStatus.PartiallyCovered);
+                    Human(TestCategory.Workflow, "business-rules", "apply its business rules beyond those stated",
+                        $"The stated {(stated.Count == 1 ? "rule" : "rules")} ({named}) {(stated.Count == 1 ? "is" : "are")} tested; any other rule is defined by requirements the application does not expose.",
+                        $"Walk through {Title} against requirements not in the business rules file.", "Every documented rule is enforced.");
+                }
             }
         }
     }

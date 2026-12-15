@@ -897,6 +897,45 @@ public class FormEngineTests
             "nothing in this design reaches the server, so saying so is the honest outcome");
     }
 
+    /// <summary>
+    /// Advice the owner has already taken is not a gap.
+    ///
+    /// The demo bank states FX_RATE_IS_PER_POUND for /payments/international, and the page
+    /// designer tests it. The form on that same screen still published "Record the form's
+    /// business rules" and a human task saying business correctness "is defined by requirements
+    /// the application does not expose" — told to the owner who had just exposed one.
+    /// </summary>
+    [Fact]
+    public void A_form_whose_screen_has_stated_rules_names_them_rather_than_asking_for_them()
+    {
+        var design = DesignWithStatedRules(Registration(), "FX_RATE_IS_PER_POUND");
+
+        var gap = design.Gaps.Single(g => g.Category == TestCategory.Workflow && g.Missing.StartsWith("business rules"));
+        gap.Reason.Should().Contain("FX_RATE_IS_PER_POUND").And.Contain("is tested");
+        gap.Action.Should().NotContain("Record the form's business rules");
+        gap.Status.Should().Be(CoverageGapStatus.PartiallyCovered, "the stated part is covered and the unstated part is not");
+        design.HumanTasks.Single(t => t.Key.Contains("business-rules")).Reason.Should().Contain("FX_RATE_IS_PER_POUND");
+    }
+
+    [Fact]
+    public void A_form_with_no_stated_rules_still_asks_for_them()
+    {
+        // The paired case: with nothing stated, the original advice is exactly right, and a fix
+        // that softened the gap everywhere would pass the test above and fail here.
+        var design = DesignWithStatedRules(Registration());
+
+        var gap = design.Gaps.Single(g => g.Category == TestCategory.Workflow && g.Missing.StartsWith("business rules"));
+        gap.Action.Should().Contain("Record the form's business rules");
+        gap.Status.Should().Be(CoverageGapStatus.HumanRequired);
+        design.HumanTasks.Single(t => t.Key.Contains("business-rules")).Reason
+            .Should().Be("Business correctness is defined by requirements the application does not expose.");
+    }
+
+    private static FormDesign DesignWithStatedRules(DiscoveredFormModel form, params string[] rules)
+        => FormTestDesigner.Design(new FormDesignContext(Guid.Parse("11111111-1111-1111-1111-111111111111"), form,
+            "http://lab/registration", "/registration", form.Name, false, Array.Empty<CorrelatedEndpoint>(),
+            new TestingProfile(), StatedRules: rules));
+
     [Fact]
     public void A_limit_that_is_not_declared_is_reported_as_unknown_and_never_invented()
     {
