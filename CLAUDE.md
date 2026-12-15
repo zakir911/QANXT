@@ -325,8 +325,8 @@ before (BUG-0040) and was held by nothing but a comment; it is now four asserted
 each confirmed by a mutation. Defect 97 has the three-way trade and the flaky fixture that
 nearly shipped with it.
 
-Control plane: **2221 unit tests and 135 integration tests**, from 1839. Worker: **988 passed and 26
-skipped** of 1014, from 861. Security engine: **539**; the last coverage
+Control plane: **2266 unit tests and 135 integration tests**, from 1839. Worker: **1021 passed and 26
+skipped** of 1047, from 861. Security engine: **575**; the last coverage
 measurement, at 861, read **66.5% of lines and 85.6% of functions**, from 63.6% of lines, and
 coverage was re-measured at 878 tests and read **65.28% of lines and 83.74% of functions**, slightly below the earlier figure rather than above it. Two things the percentages do not say. The
 *decisions* already lived in pure classes that were well covered (the failure classifier at 72%, regression scoring
@@ -670,6 +670,39 @@ defect tells you what it looks like; the case that has to be *chosen*, the contr
 acceptance, is the one I got wrong. Among them a fixture that kept its session in a cookie while
 the test claimed to be about a session living in the page, so the branch under test was never
 exercised and the mutation passed. That pattern is worth more than any of the individual fixes.
+
+**Reading the bank's gaps and failure list again found eleven more, 164 to 174, and every one was
+the product misreporting rather than missing a detection** — the headline stayed **12 of 34**
+throughout, the same twelve each run. What changed is what a reader of the report is told: the
+bank's failures fell from **157 to 74**, and what remains reads as the application.
+
+- **Three published gaps contradicted their own design** (163 to 165's pattern): a form told to
+  "record its business rules" that the owner had already stated and the page tests check (164); a
+  filter probe that read what a person sees beside a field instead of the name the form sends it
+  under, so it had **never been stored on any application** — the bank's search went unrecognised
+  and freight's would have been probed as `?Search=`, which it ignores, and passed proving nothing
+  (165); and a gap saying a page was reached "by its address" when discovery had clicked to it (171).
+- **A listing's rows were stored as one control** (166): ingest keyed elements by test id alone,
+  and rows share theirs, so every row but the last vanished along with the click paths through
+  them. Told apart by name, then position — position alone was the first version and handed a
+  closed account's record to the row that moved up.
+- **Two kinds of screen were tested that could not be.** A plain-text download got a page suite and
+  failed accessibility for the wrapper Chromium draws round a text file (167); and the supervisor's
+  two forms on a screen only the supervisor is shown got **72** tests, run as the customer — the
+  form-side half of defect 156, which had only been fixed for pages (168).
+- **Two failures were blamed on the application by evidence that was not about it.** Chromium's
+  own *"Failed to load resource: 403"* was counted as a script error, so a screenshot timeout on a
+  refused screen read *"the front end probably failed to render"* (169); and re-analysis on the
+  rules path never wrote its verdict back, so on an offline installation it could not change an
+  answer (170).
+- **And the one most worth reading: a passing test that had checked the wrong screen** (172, 173). A
+  navigation path pressed a wizard's *Continue* without filling the form, stayed on step one, and
+  its *"How much?"* heading assertion passed on step one's heading through a positional fallback —
+  `main > h1` is a place, not a heading. Its sibling clicked *Manage payees* where *Back* should
+  have been and blamed the bank for the URL. A positional fallback must now answer to the name the
+  test expects, and a click path stops at a form's submit. Last, a test that could not leave a
+  select empty reported the bank for accepting the default — as an application defect, beside a gap
+  in the same design saying it could not be tried (174).
 
 `verification/defects-found-by-measuring.md` is the product's own defects, each with the
 evidence that established it.
