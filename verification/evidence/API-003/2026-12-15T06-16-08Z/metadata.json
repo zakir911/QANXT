@@ -1,0 +1,34 @@
+{
+  "testId": "API-003",
+  "suite": "API testing",
+  "runId": "2026-12-15T06-16-08Z",
+  "objective": "The request and the response are recorded as evidence, tagged with the step that made them",
+  "preconditions": [
+    "API-002 executed"
+  ],
+  "input": "A fresh run of TC-0002",
+  "expected": "Network events of type apiTest carrying method, URL, status, duration and the response body, each attributed to its step",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "2 exchange(s) recorded: step 1 POST /api/session → 200 in 2ms; step 2 GET /api/accounts → 200 in 1ms",
+  "metrics": {
+    "exchanges": 2
+  },
+  "startedAt": "2026-12-15T06:40:33.770Z",
+  "durationMs": 2048,
+  "build": {
+    "commit": "270d73ad",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "network.json",
+      "path": "evidence/API-003/2026-12-15T06-16-08Z/network.json",
+      "bytes": 2488,
+      "sha256": "911e18528c6c23595484d5d33d8730c62ba45d1c0a7593f54111ae1bc03059e9"
+    }
+  ]
+}

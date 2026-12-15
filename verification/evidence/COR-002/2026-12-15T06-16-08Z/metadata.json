@@ -1,0 +1,40 @@
+{
+  "testId": "COR-002",
+  "suite": "UI/API correlation",
+  "runId": "2026-12-15T06-16-08Z",
+  "objective": "A UI step that fails because its own API call returned 500 is diagnosed as that",
+  "preconditions": [
+    "FAULT_TRANSACTIONS_API_500 is enabled: sign-in works, the transactions call does not"
+  ],
+  "input": "The same journey while the call the account page makes answers 500",
+  "expected": "A diagnosis that names the endpoint and the status rather than counting errors somewhere in the execution. Whether the call is attributed to the failing step or to the one before it depends on when the page issues the fetch, and both are correct answers; what must not happen is a verdict that names neither",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "applicationDefect at 90%: \"The step before this one made an API call that returned 500.\" — 1 failed call(s) recorded",
+  "metrics": {
+    "confidence": 90
+  },
+  "startedAt": "2026-12-15T06:41:48.026Z",
+  "durationMs": 22113,
+  "build": {
+    "commit": "270d73ad",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "analysis.json",
+      "path": "evidence/COR-002/2026-12-15T06-16-08Z/analysis.json",
+      "bytes": 1833,
+      "sha256": "7310d64813b9ba4018b275b1f55e4b1cc9400d0b9f5d0643a86af1f371ef6754"
+    },
+    {
+      "file": "api-calls.json",
+      "path": "evidence/COR-002/2026-12-15T06-16-08Z/api-calls.json",
+      "bytes": 1581,
+      "sha256": "a18cf88f47f6d0413b2edf8a562eaa420e05c4a02f54cbacfd35ec31e7cd6f71"
+    }
+  ]
+}

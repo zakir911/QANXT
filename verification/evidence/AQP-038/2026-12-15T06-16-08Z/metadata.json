@@ -1,0 +1,32 @@
+{
+  "testId": "AQP-038",
+  "suite": "Autonomous policy",
+  "runId": "2026-12-15T06-16-08Z",
+  "objective": "A pass reports what it spent on models",
+  "preconditions": [
+    "passes have run against the lab"
+  ],
+  "input": "every decision recorded by the passes in this suite",
+  "expected": "The run carries an AI cost, zero or otherwise",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "0",
+  "metrics": null,
+  "startedAt": "2026-12-15T07:01:01.588Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "270d73ad",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "decisions.json",
+      "path": "evidence/AQP-038/2026-12-15T06-16-08Z/decisions.json",
+      "bytes": 7473,
+      "sha256": "b84504373373b4c528b0d76d378b39ea7644a8616e8f11fd7c134eb78c66414e"
+    }
+  ]
+}

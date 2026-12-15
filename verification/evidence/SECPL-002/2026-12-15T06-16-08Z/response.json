@@ -1,0 +1,14 @@
+{
+  "status": 400,
+  "body": {
+    "code": "validation_failed",
+    "title": "A security scope cannot be enabled without a written authorization. State who authorized security testing of this application, on whose behalf, and for what period.",
+    "status": 400,
+    "correlationId": "db19aafdf33f4f05b3cf7ffcf6b27e3f",
+    "errors": {
+      "authorizationNote": [
+        "Required to enable a security scope."
+      ]
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "id": "4c13fcd0-ee6e-4752-ab48-0f67d4f7f4bb",
+  "projectId": "167e427f-f10d-421c-8b60-a65265363c5f",
+  "name": "REL stranded",
+  "status": "passed",
+  "trigger": "manual",
+  "browser": "chromium",
+  "createdAt": "2026-12-15T06:57:04.292439+00:00",
+  "startedAt": "2026-12-15T06:57:04.303766+00:00",
+  "completedAt": "2026-12-15T06:57:05.192388+00:00",
+  "durationMs": 888,
+  "totalCount": 1,
+  "passedCount": 1,
+  "failedCount": 0,
+  "skippedCount": 0,
+  "blockedCount": 0,
+  "healedCount": 0,
+  "flakyCount": 0,
+  "qualityGatePassed": true,
+  "contractBreakingChangeCount": 0,
+  "contractPotentiallyBreakingChangeCount": 0
+}

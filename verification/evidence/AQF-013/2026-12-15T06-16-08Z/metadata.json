@@ -1,0 +1,44 @@
+{
+  "testId": "AQF-013",
+  "suite": "Autonomous fault handling",
+  "runId": "2026-12-15T06-16-08Z",
+  "objective": "A pass never invents a place it did not reach",
+  "preconditions": [
+    "a pass has run against a lab with no sign-in control"
+  ],
+  "input": "agent run 71aa1512-bac0-43e3-8d8a-56d7dbf599b5",
+  "expected": "Every finding names a route or an endpoint the crawl recorded",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "none, of 2 place(s) the crawl recorded",
+  "metrics": null,
+  "startedAt": "2026-12-15T07:05:58.586Z",
+  "durationMs": 4,
+  "build": {
+    "commit": "270d73ad",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "run.json",
+      "path": "evidence/AQF-013/2026-12-15T06-16-08Z/run.json",
+      "bytes": 1377,
+      "sha256": "2d9b635888619f01be20403d5cf060aaffd1c3e4af953b2e54caf1b76ea7fb9e"
+    },
+    {
+      "file": "decisions.json",
+      "path": "evidence/AQF-013/2026-12-15T06-16-08Z/decisions.json",
+      "bytes": 17366,
+      "sha256": "7cc9851cf97dfe1c1993e27b2ab3b4d2b30eae34cb861c387b43b8e8adceaa1a"
+    },
+    {
+      "file": "steps.json",
+      "path": "evidence/AQF-013/2026-12-15T06-16-08Z/steps.json",
+      "bytes": 14733,
+      "sha256": "1a46ceae54a9014df63f2a8d20a3b7cac619ef7f052290ffed9048cc8db71f08"
+    }
+  ]
+}

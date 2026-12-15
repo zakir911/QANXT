@@ -1,0 +1,14 @@
+{
+  "scopeWidened": 200,
+  "schedule": {
+    "id": "22a09d19-b368-4c61-81b7-01ef2e7e77fa",
+    "isEnabled": false,
+    "consecutiveFailureCount": 3,
+    "disabledReason": "Disabled after 3 consecutive failures. Last reason: This scope permits destructive testing and you do not hold security:scan:destructive. Both are required, and neither grants the other."
+  },
+  "scansTheScheduleStarted": [],
+  "audit": {
+    "action": "scheduleDisabledAutomatically",
+    "summary": "Disabled after 3 consecutive failures. Last reason: This scope permits destructive testing and you do not hold security:scan:destructive. Both are required, and neither grants the other."
+  }
+}

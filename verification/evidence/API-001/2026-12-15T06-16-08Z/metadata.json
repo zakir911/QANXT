@@ -1,0 +1,42 @@
+{
+  "testId": "API-001",
+  "suite": "API testing",
+  "runId": "2026-12-15T06-16-08Z",
+  "objective": "An API test is authored through the platform and stored as a test case",
+  "preconditions": [
+    "the lab bank is running",
+    "the project has an application and a QA environment"
+  ],
+  "input": "A two-request API test: sign in, then read the accounts it can see",
+  "expected": "A stored test case of kind \"api\" whose steps carry the request and whose assertions are all response assertions",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "stored as TC-0001 kind=api with 2 request(s) and 6 assertion(s)",
+  "metrics": {
+    "assertions": 6,
+    "steps": 2
+  },
+  "startedAt": "2026-12-15T06:40:31.467Z",
+  "durationMs": 71,
+  "build": {
+    "commit": "270d73ad",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "created.json",
+      "path": "evidence/API-001/2026-12-15T06-16-08Z/created.json",
+      "bytes": 435,
+      "sha256": "5035cdd99510d3e0d687db9da05584f83723393089fb8963b5f17102343f75f3"
+    },
+    {
+      "file": "stored-test-case.json",
+      "path": "evidence/API-001/2026-12-15T06-16-08Z/stored-test-case.json",
+      "bytes": 3592,
+      "sha256": "d56b8c1f0b401148fcc7815b11f2a748441d7e1feeac4db1d870a8542c5a0e5a"
+    }
+  ]
+}

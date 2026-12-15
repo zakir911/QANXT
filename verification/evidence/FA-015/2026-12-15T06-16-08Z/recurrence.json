@@ -1,0 +1,54 @@
+{
+  "first": {
+    "id": "2400023b-0a1b-4caf-b361-c21793785159",
+    "category": "applicationDefect",
+    "categoryConfidence": 95,
+    "rawMessage": "Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15040ms).",
+    "signature": "e7374f2c3636cb2349ef531afa4802b7ff43494efeee8b08b6d687a752978a6e",
+    "isNewFailure": true,
+    "isRegression": false,
+    "occurrenceCount": 1,
+    "firstSeenAt": "2026-12-15T06:35:25.88181+00:00",
+    "lastSeenAt": "2026-12-15T06:35:25.881811+00:00",
+    "analysis": {
+      "summary": "The step failed because the API call it made returned 500.",
+      "likelyCause": "GET /api/answer → 500 in 8ms — the fault is in the application or a service it depends on, not in the test.",
+      "evidence": "The failing step made 1 API call; GET /api/answer → 500 in 8ms. Engine message: Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15040ms).",
+      "suggestedAction": "Take this request to the team that owns the endpoint. Re-running will not help until the service is fixed.",
+      "category": "applicationDefect",
+      "confidence": 95,
+      "isLikelyApplicationDefect": true,
+      "isHealable": false,
+      "producedByAi": false,
+      "provider": "local",
+      "model": "qanxt-rules-v1",
+      "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"1755936c-b6af-477b-9b6e-0ed6d74dcf7a\", \"kind\": \"DomSnapshot\", \"name\": \"step-3-failure.html\"}, {\"id\": \"27b4b0cb-8dc4-42ca-854a-b432a21a9c50\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}, {\"id\": \"390092fc-8be2-4c39-bfd2-1ee6db221e7d\", \"kind\": \"Screenshot\", \"name\": \"step-3-failure.png\"}, {\"id\": \"3bc8d47d-ce7d-42b3-b755-11e6198ec22c\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"53256d09-3d49-4eb1-bc5c-d72267b38f1b\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"966cd512-d693-42e7-b198-c219ab940530\", \"kind\": \"ConsoleLog\", \"name\": \"execution.console.json\"}, {\"id\": \"fc520026-8a8d-414a-b38c-694e28840051\", \"kind\": \"Video\", \"name\": \"execution.webm\"}, {\"id\": \"fd3c29d3-8567-4c15-ac7a-a68242e30b4c\", \"kind\": \"AccessibilityTree\", \"name\": \"step-3-failure.a11y.json\"}], \"executionId\": \"0b3e08fe-965f-48b3-9542-02c9a5833b96\"}"
+    }
+  },
+  "second": {
+    "id": "61bb6373-9428-49a7-b0bc-fef251d57efd",
+    "category": "applicationDefect",
+    "categoryConfidence": 95,
+    "rawMessage": "Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15044ms).",
+    "signature": "e7374f2c3636cb2349ef531afa4802b7ff43494efeee8b08b6d687a752978a6e",
+    "isNewFailure": false,
+    "isRegression": false,
+    "occurrenceCount": 2,
+    "firstSeenAt": "2026-12-15T06:35:25.88181+00:00",
+    "lastSeenAt": "2026-12-15T06:35:44.05913+00:00",
+    "analysis": {
+      "summary": "The step failed because the API call it made returned 500.",
+      "likelyCause": "GET /api/answer → 500 in 9ms — the fault is in the application or a service it depends on, not in the test.",
+      "evidence": "The failing step made 1 API call; GET /api/answer → 500 in 9ms. Engine message: Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15044ms).",
+      "suggestedAction": "Take this request to the team that owns the endpoint. Re-running will not help until the service is fixed.",
+      "category": "applicationDefect",
+      "confidence": 95,
+      "isLikelyApplicationDefect": true,
+      "isHealable": false,
+      "producedByAi": false,
+      "provider": "local",
+      "model": "qanxt-rules-v1",
+      "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"0ec7f210-16cb-491f-8680-3ad434cbc4e0\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}, {\"id\": \"3f5aeb17-33ef-4fef-a050-9e25f3121b64\", \"kind\": \"ConsoleLog\", \"name\": \"execution.console.json\"}, {\"id\": \"40c3ce41-4051-4312-abc1-8099245add23\", \"kind\": \"Screenshot\", \"name\": \"step-3-failure.png\"}, {\"id\": \"4a57a0df-3dac-42d6-a5be-586cdeb851ef\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"5f3bdc3d-6f8c-4efc-8bd7-991b7771916d\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"cfb25c15-0f9a-42f8-b0ff-a20dbcd0229a\", \"kind\": \"AccessibilityTree\", \"name\": \"step-3-failure.a11y.json\"}, {\"id\": \"de95643d-eb7e-4edc-b2f9-99a1d04550a5\", \"kind\": \"DomSnapshot\", \"name\": \"step-3-failure.html\"}, {\"id\": \"ef402fec-57ac-403c-9c2b-cb700d0738b9\", \"kind\": \"Video\", \"name\": \"execution.webm\"}], \"executionId\": \"098fe607-82d9-44f9-9181-dee731d04bef\"}"
+    }
+  }
+}

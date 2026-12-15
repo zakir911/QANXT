@@ -1,0 +1,32 @@
+{
+  "testId": "HEAL-G08",
+  "suite": "Self-healing",
+  "runId": "2026-12-15T06-16-08Z",
+  "objective": "Raising the confidence threshold stops a heal that would otherwise be applied",
+  "preconditions": [
+    "the renamed-control scenario heals at a threshold of 75"
+  ],
+  "input": "The same project with healingConfidenceThreshold raised to 100",
+  "expected": "The heal is no longer applied and the run fails",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "at threshold 100: failed, 0 heal(s) applied, best candidate 79%",
+  "metrics": null,
+  "startedAt": "2026-12-15T06:40:15.229Z",
+  "durationMs": 16090,
+  "build": {
+    "commit": "270d73ad",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "threshold.json",
+      "path": "evidence/HEAL-G08/2026-12-15T06-16-08Z/threshold.json",
+      "bytes": 4819,
+      "sha256": "08a7724a809cb475e24b07476a9c8ae0cb1acd8c690fde0bfe1998828d976b33"
+    }
+  ]
+}

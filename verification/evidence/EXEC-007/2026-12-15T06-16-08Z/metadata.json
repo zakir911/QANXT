@@ -1,0 +1,34 @@
+{
+  "testId": "EXEC-007",
+  "suite": "Browser execution",
+  "runId": "2026-12-15T06-16-08Z",
+  "objective": "A visibility assertion is evaluated (assertVisible)",
+  "preconditions": [
+    "EXEC-001 executed"
+  ],
+  "input": "Step 6 of the vocabulary journey",
+  "expected": "The action is recorded as passed, with the locator it used and the page it ran on",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "assertVisible passed in 56ms on http://localhost:4300/login via testId=\"total-balance\"",
+  "metrics": {
+    "count": 3
+  },
+  "startedAt": "2026-12-15T06:25:27.065Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "270d73ad",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "EXEC-007-action.json",
+      "path": "evidence/EXEC-007/2026-12-15T06-16-08Z/EXEC-007-action.json",
+      "bytes": 2183,
+      "sha256": "3270c7a69898a006403e77c92a17a2aa1f1650271962c4d25a84a71d1968b500"
+    }
+  ]
+}

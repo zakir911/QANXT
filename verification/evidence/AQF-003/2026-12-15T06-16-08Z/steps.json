@@ -1,0 +1,341 @@
+[
+  {
+    "order": 1,
+    "phase": "exploring",
+    "succeeded": true,
+    "description": "Skipped Exploring: it ran before this pass stopped for a person.",
+    "rationale": "The pass resumed at Executing. Repeating an earlier phase would duplicate what it produced, and re-planning would ask somebody a question they have already answered.",
+    "startedAt": "2026-12-15T07:05:00.856288+00:00",
+    "durationMs": 0
+  },
+  {
+    "order": 1,
+    "phase": "exploring",
+    "succeeded": true,
+    "description": "Skipped exploration.",
+    "rationale": "Exploration was disabled for this pass, so the existing knowledge graph is used as it stands.",
+    "startedAt": "2026-12-15T07:04:45.207042+00:00",
+    "durationMs": 0
+  },
+  {
+    "order": 1,
+    "phase": "exploring",
+    "succeeded": true,
+    "description": "Skipped Exploring: it ran before this pass stopped for a person.",
+    "rationale": "The pass resumed at SecurityTesting. Repeating an earlier phase would duplicate what it produced, and re-planning would ask somebody a question they have already answered.",
+    "startedAt": "2026-12-15T07:04:55.782872+00:00",
+    "durationMs": 0
+  },
+  {
+    "order": 1,
+    "phase": "exploring",
+    "succeeded": true,
+    "description": "Skipped Exploring: it ran before this pass stopped for a person.",
+    "rationale": "The pass resumed at Generating. Repeating an earlier phase would duplicate what it produced, and re-planning would ask somebody a question they have already answered.",
+    "startedAt": "2026-12-15T07:04:50.27569+00:00",
+    "durationMs": 0
+  },
+  {
+    "order": 2,
+    "phase": "modelling",
+    "succeeded": true,
+    "description": "Read 1 page from the knowledge graph.",
+    "rationale": "The graph is the agent's whole picture of the application; it does not browse to form one.",
+    "startedAt": "2026-12-15T07:04:45.209814+00:00",
+    "durationMs": 12
+  },
+  {
+    "order": 2,
+    "phase": "modelling",
+    "succeeded": true,
+    "description": "Read 1 page from the knowledge graph.",
+    "rationale": "The graph is the agent's whole picture of the application; it does not browse to form one.",
+    "startedAt": "2026-12-15T07:04:55.786227+00:00",
+    "durationMs": 7
+  },
+  {
+    "order": 2,
+    "phase": "modelling",
+    "succeeded": true,
+    "description": "Read 1 page from the knowledge graph.",
+    "rationale": "The graph is the agent's whole picture of the application; it does not browse to form one.",
+    "startedAt": "2026-12-15T07:04:50.2803+00:00",
+    "durationMs": 11
+  },
+  {
+    "order": 2,
+    "phase": "modelling",
+    "succeeded": true,
+    "description": "Read 1 page from the knowledge graph.",
+    "rationale": "The graph is the agent's whole picture of the application; it does not browse to form one.",
+    "startedAt": "2026-12-15T07:05:00.85929+00:00",
+    "durationMs": 6
+  },
+  {
+    "order": 3,
+    "phase": "prioritizing",
+    "succeeded": true,
+    "description": "Scored 1 area and chose the top 1 to work on.",
+    "rationale": "Risk is scored deterministically from coverage, change, failure history and what a failure would cost, so the same application always produces the same ordering.",
+    "detail": "/login (48)",
+    "startedAt": "2026-12-15T07:04:45.225859+00:00",
+    "durationMs": 6
+  },
+  {
+    "order": 3,
+    "phase": "prioritizing",
+    "succeeded": true,
+    "description": "Scored 1 area and chose the top 1 to work on.",
+    "rationale": "Risk is scored deterministically from coverage, change, failure history and what a failure would cost, so the same application always produces the same ordering.",
+    "detail": "/login (26)",
+    "startedAt": "2026-12-15T07:04:55.796867+00:00",
+    "durationMs": 8
+  },
+  {
+    "order": 3,
+    "phase": "prioritizing",
+    "succeeded": true,
+    "description": "Scored 1 area and chose the top 1 to work on.",
+    "rationale": "Risk is scored deterministically from coverage, change, failure history and what a failure would cost, so the same application always produces the same ordering.",
+    "detail": "/login (26)",
+    "startedAt": "2026-12-15T07:05:00.868766+00:00",
+    "durationMs": 5
+  },
+  {
+    "order": 3,
+    "phase": "prioritizing",
+    "succeeded": true,
+    "description": "Scored 1 area and chose the top 1 to work on.",
+    "rationale": "Risk is scored deterministically from coverage, change, failure history and what a failure would cost, so the same application always produces the same ordering.",
+    "detail": "/login (48)",
+    "startedAt": "2026-12-15T07:04:50.296522+00:00",
+    "durationMs": 5
+  },
+  {
+    "order": 4,
+    "phase": "analysingGaps",
+    "succeeded": true,
+    "description": "Assessed 3 capabilities: 0 covered, 0 partial, 3 uncovered, 5 unknown.",
+    "rationale": "Coverage is compared against what discovery reached. Anything it did not reach is absent from this assessment rather than covered by it, and a dimension this pass cannot assess is reported unknown rather than as a gap.",
+    "detail": "3 capabilities assessed across 8 applicable dimensions: 0 covered, 0 partial, 3 not covered, 5 unknown. Coverage is measured against what discovery reached; anything it did not reach is absent from this report rather than covered by it.",
+    "startedAt": "2026-12-15T07:04:45.235453+00:00",
+    "durationMs": 10
+  },
+  {
+    "order": 4,
+    "phase": "analysingGaps",
+    "succeeded": true,
+    "description": "Skipped AnalysingGaps: it ran before this pass stopped for a person.",
+    "rationale": "The pass resumed at Generating. Repeating an earlier phase would duplicate what it produced, and re-planning would ask somebody a question they have already answered.",
+    "startedAt": "2026-12-15T07:04:50.303474+00:00",
+    "durationMs": 0
+  },
+  {
+    "order": 4,
+    "phase": "analysingGaps",
+    "succeeded": true,
+    "description": "Skipped AnalysingGaps: it ran before this pass stopped for a person.",
+    "rationale": "The pass resumed at SecurityTesting. Repeating an earlier phase would duplicate what it produced, and re-planning would ask somebody a question they have already answered.",
+    "startedAt": "2026-12-15T07:04:55.806514+00:00",
+    "durationMs": 0
+  },
+  {
+    "order": 4,
+    "phase": "analysingGaps",
+    "succeeded": true,
+    "description": "Skipped AnalysingGaps: it ran before this pass stopped for a person.",
+    "rationale": "The pass resumed at Executing. Repeating an earlier phase would duplicate what it produced, and re-planning would ask somebody a question they have already answered.",
+    "startedAt": "2026-12-15T07:05:00.875575+00:00",
+    "durationMs": 0
+  },
+  {
+    "order": 5,
+    "phase": "planning",
+    "succeeded": true,
+    "description": "Skipped Planning: it ran before this pass stopped for a person.",
+    "rationale": "The pass resumed at Executing. Repeating an earlier phase would duplicate what it produced, and re-planning would ask somebody a question they have already answered.",
+    "startedAt": "2026-12-15T07:05:00.876684+00:00",
+    "durationMs": 0
+  },
+  {
+    "order": 5,
+    "phase": "planning",
+    "succeeded": true,
+    "description": "Skipped Planning: it ran before this pass stopped for a person.",
+    "rationale": "The pass resumed at Generating. Repeating an earlier phase would duplicate what it produced, and re-planning would ask somebody a question they have already answered.",
+    "startedAt": "2026-12-15T07:04:50.304772+00:00",
+    "durationMs": 0
+  },
+  {
+    "order": 5,
+    "phase": "planning",
+    "succeeded": true,
+    "description": "Skipped Planning: it ran before this pass stopped for a person.",
+    "rationale": "The pass resumed at SecurityTesting. Repeating an earlier phase would duplicate what it produced, and re-planning would ask somebody a question they have already answered.",
+    "startedAt": "2026-12-15T07:04:55.807592+00:00",
+    "durationMs": 0
+  },
+  {
+    "order": 5,
+    "phase": "planning",
+    "succeeded": true,
+    "description": "Proposed 12 tests and stopped for approval.",
+    "rationale": "Nothing has been tested. A plan is a proposal, and this run requires a person to approve one before any of it runs.",
+    "startedAt": "2026-12-15T07:04:45.248394+00:00",
+    "durationMs": 14
+  },
+  {
+    "order": 6,
+    "phase": "generating",
+    "succeeded": true,
+    "description": "Skipped Generating: it ran before this pass stopped for a person.",
+    "rationale": "The pass resumed at SecurityTesting. Repeating an earlier phase would duplicate what it produced, and re-planning would ask somebody a question they have already answered.",
+    "startedAt": "2026-12-15T07:04:55.808731+00:00",
+    "durationMs": 0
+  },
+  {
+    "order": 6,
+    "phase": "generating",
+    "succeeded": true,
+    "description": "Generated 5 tests across 15 steps for 1 uncovered area.",
+    "rationale": "Produced by the built-in deterministic planner; no external model was used. 1 of the run's 6-test budget was held back for API testing, which this plan includes.",
+    "detail": "Generated 5 scenarios covering \"Release validation\" using QA NXT's built-in rules (no model provider configured). Nothing in the requirement matched any discovered screen or control, so this is a full sweep of all 1 page and the requirement did not narrow it. Terms looked for: release, validation.",
+    "startedAt": "2026-12-15T07:04:50.307716+00:00",
+    "durationMs": 422
+  },
+  {
+    "order": 6,
+    "phase": "generating",
+    "succeeded": true,
+    "description": "Skipped Generating: it ran before this pass stopped for a person.",
+    "rationale": "The pass resumed at Executing. Repeating an earlier phase would duplicate what it produced, and re-planning would ask somebody a question they have already answered.",
+    "startedAt": "2026-12-15T07:05:00.877468+00:00",
+    "durationMs": 0
+  },
+  {
+    "order": 7,
+    "phase": "generating",
+    "succeeded": true,
+    "description": "Skipped Generating: it ran before this pass stopped for a person.",
+    "rationale": "The pass resumed at Executing. Repeating an earlier phase would duplicate what it produced, and re-planning would ask somebody a question they have already answered.",
+    "startedAt": "2026-12-15T07:05:00.878087+00:00",
+    "durationMs": 0
+  },
+  {
+    "order": 7,
+    "phase": "generating",
+    "succeeded": true,
+    "description": "Generated 1 API test across 1 endpoint.",
+    "rationale": "The API testing engine authored them; the agent chose the endpoints and recorded why.",
+    "startedAt": "2026-12-15T07:04:50.732458+00:00",
+    "durationMs": 22
+  },
+  {
+    "order": 7,
+    "phase": "generating",
+    "succeeded": true,
+    "description": "Skipped Generating: it ran before this pass stopped for a person.",
+    "rationale": "The pass resumed at SecurityTesting. Repeating an earlier phase would duplicate what it produced, and re-planning would ask somebody a question they have already answered.",
+    "startedAt": "2026-12-15T07:04:55.809846+00:00",
+    "durationMs": 0
+  },
+  {
+    "order": 8,
+    "phase": "prioritizing",
+    "succeeded": true,
+    "description": "No regression selection in this plan.",
+    "rationale": "Nothing that already existed was selected for re-running.",
+    "startedAt": "2026-12-15T07:05:00.879339+00:00",
+    "durationMs": 2
+  },
+  {
+    "order": 8,
+    "phase": "prioritizing",
+    "succeeded": true,
+    "description": "No regression selection in this plan.",
+    "rationale": "Nothing that already existed was selected for re-running.",
+    "startedAt": "2026-12-15T07:04:50.758035+00:00",
+    "durationMs": 3
+  },
+  {
+    "order": 8,
+    "phase": "prioritizing",
+    "succeeded": true,
+    "description": "No regression selection in this plan.",
+    "rationale": "Nothing that already existed was selected for re-running.",
+    "startedAt": "2026-12-15T07:04:55.811765+00:00",
+    "durationMs": 3
+  },
+  {
+    "order": 9,
+    "phase": "securityTesting",
+    "succeeded": true,
+    "description": "Queued security scan SCAN-20261215-119E75 (22 checks).",
+    "rationale": "A queued scan is not a result. Its verdict appears when a worker reports.",
+    "startedAt": "2026-12-15T07:04:55.817709+00:00",
+    "durationMs": 15
+  },
+  {
+    "order": 9,
+    "phase": "securityTesting",
+    "succeeded": true,
+    "description": "Stopped to ask about whether to scan this application.",
+    "rationale": "Nothing was done. The pass resumes from here when the question is answered, and reports what it did not do if nobody answers.",
+    "startedAt": "2026-12-15T07:04:50.765085+00:00",
+    "durationMs": 11
+  },
+  {
+    "order": 9,
+    "phase": "securityTesting",
+    "succeeded": true,
+    "description": "Skipped SecurityTesting: it ran before this pass stopped for a person.",
+    "rationale": "The pass resumed at Executing. Repeating an earlier phase would duplicate what it produced, and re-planning would ask somebody a question they have already answered.",
+    "startedAt": "2026-12-15T07:05:00.882421+00:00",
+    "durationMs": 0
+  },
+  {
+    "order": 10,
+    "phase": "executing",
+    "succeeded": true,
+    "description": "Stopped to ask about whether to run 6 tests.",
+    "rationale": "Nothing was done. The pass resumes from here when the question is answered, and reports what it did not do if nobody answers.",
+    "startedAt": "2026-12-15T07:04:55.836659+00:00",
+    "durationMs": 8
+  },
+  {
+    "order": 10,
+    "phase": "executing",
+    "succeeded": true,
+    "description": "Ran 6 tests (0 generated, 0 API, 0 re-run): 5 passed, 1 failed, 0 blocked.",
+    "rationale": "A generated test that cannot pass on the application as it is now is worth knowing about before anyone relies on it.",
+    "startedAt": "2026-12-15T07:05:00.884119+00:00",
+    "durationMs": 3027
+  },
+  {
+    "order": 11,
+    "phase": "investigating",
+    "succeeded": true,
+    "description": "Investigated 1 failure.",
+    "rationale": "Each one is recorded as a proposal with its evidence. The agent raises no defects and changes no tests.",
+    "startedAt": "2026-12-15T07:05:03.915762+00:00",
+    "durationMs": 18
+  },
+  {
+    "order": 12,
+    "phase": "correlating",
+    "succeeded": true,
+    "description": "Nothing to correlate: one failure cannot share a cause with anything.",
+    "rationale": "Correlation groups failures that share a cause. With fewer than two there is nothing to group, which is not the same as having found no common cause.",
+    "startedAt": "2026-12-15T07:05:03.937322+00:00",
+    "durationMs": 4
+  },
+  {
+    "order": 13,
+    "phase": "proposing",
+    "succeeded": true,
+    "description": "Wrote up 6 proposals.",
+    "rationale": "The pass ends with a write-up rather than an action, because acting on these is a person's decision.",
+    "startedAt": "2026-12-15T07:05:03.945712+00:00",
+    "durationMs": 18
+  }
+]

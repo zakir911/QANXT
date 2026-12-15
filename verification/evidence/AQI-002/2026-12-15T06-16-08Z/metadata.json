@@ -1,0 +1,50 @@
+{
+  "testId": "AQI-002",
+  "suite": "Autonomous intelligence",
+  "runId": "2026-12-15T06-16-08Z",
+  "objective": "The second plan says its estimates rest on this application",
+  "preconditions": [
+    "two autonomous passes have run over the same application"
+  ],
+  "input": "agent runs 8813bb29-f7e8-4e30-aca6-2e17a8f925a9 and 8df7e263-b39c-4611-9a43-319257673ece",
+  "expected": "The summary names the application's own history",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "117 tests across 6 categories for \"Release validation\", 28 of which do not exist yet. Roughly 30 minutes — an estimate from how long these tests have taken on this application before. 4 areas are expl",
+  "metrics": null,
+  "startedAt": "2026-12-15T07:07:32.218Z",
+  "durationMs": 1,
+  "build": {
+    "commit": "270d73ad",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "first.json",
+      "path": "evidence/AQI-002/2026-12-15T06-16-08Z/first.json",
+      "bytes": 1379,
+      "sha256": "2891d5064951d380050808b98b99d758016415d4e09995b9ee63c66d36b09457"
+    },
+    {
+      "file": "second.json",
+      "path": "evidence/AQI-002/2026-12-15T06-16-08Z/second.json",
+      "bytes": 752,
+      "sha256": "78399faf3fb2c3197b8af4351420beec20641898605a533880b5ce82c1367681"
+    },
+    {
+      "file": "first-plan.json",
+      "path": "evidence/AQI-002/2026-12-15T06-16-08Z/first-plan.json",
+      "bytes": 4808,
+      "sha256": "82b4e50e0a9bebc366e7afebfe039e06b90d9cd3bbfbd4c9acba5b4b6453f317"
+    },
+    {
+      "file": "second-plan.json",
+      "path": "evidence/AQI-002/2026-12-15T06-16-08Z/second-plan.json",
+      "bytes": 4655,
+      "sha256": "28d59dec32c62e5173f8786d1f54b0f353b5418713d9e6fb024c6998575092b6"
+    }
+  ]
+}

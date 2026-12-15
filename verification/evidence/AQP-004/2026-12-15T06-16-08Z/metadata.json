@@ -1,0 +1,44 @@
+{
+  "testId": "AQP-004",
+  "suite": "Autonomous policy",
+  "runId": "2026-12-15T06-16-08Z",
+  "objective": "A refusal records how far it got before being stopped",
+  "preconditions": [
+    "a real autonomous pass has run against the lab bank"
+  ],
+  "input": "agent run f8c2a266-ae0d-4fbe-9d79-38042537f683",
+  "expected": "The evidence names the rungs that passed",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "1/1",
+  "metrics": null,
+  "startedAt": "2026-12-15T07:00:12.135Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "270d73ad",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "decisions.json",
+      "path": "evidence/AQP-004/2026-12-15T06-16-08Z/decisions.json",
+      "bytes": 7473,
+      "sha256": "b84504373373b4c528b0d76d378b39ea7644a8616e8f11fd7c134eb78c66414e"
+    },
+    {
+      "file": "approvals.json",
+      "path": "evidence/AQP-004/2026-12-15T06-16-08Z/approvals.json",
+      "bytes": 729,
+      "sha256": "bcd34e42fdaf3a47a9f104639d008a1d0b11f38eadf2acc215a2c9310dec9640"
+    },
+    {
+      "file": "run.json",
+      "path": "evidence/AQP-004/2026-12-15T06-16-08Z/run.json",
+      "bytes": 806,
+      "sha256": "5262648b8ad12f7bbc81affbbdef67f9969f1f2eaff573855c6c5fe33415f55f"
+    }
+  ]
+}

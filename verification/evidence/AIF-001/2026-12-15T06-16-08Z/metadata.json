@@ -1,0 +1,37 @@
+{
+  "testId": "AIF-001",
+  "suite": "AI provider failure",
+  "runId": "2026-12-15T06-16-08Z",
+  "objective": "A provider that never answers fails the request visibly instead of returning nothing",
+  "preconditions": [
+    "an application is registered",
+    "AI fault injection is enabled"
+  ],
+  "input": "A generation request while the provider is faulted with Timeout",
+  "expected": "The request fails with an error naming the problem, and no test case is stored",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "status 503; 0 test case(s) created; model request recorded: true (status failed); message \"The request to the model provider timed out. (simulated)\"",
+  "metrics": {
+    "status": 503,
+    "fabricated": 0,
+    "reachedTheModel": 1
+  },
+  "startedAt": "2026-12-15T06:49:27.546Z",
+  "durationMs": 121,
+  "build": {
+    "commit": "270d73ad",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "response.json",
+      "path": "evidence/AIF-001/2026-12-15T06-16-08Z/response.json",
+      "bytes": 436,
+      "sha256": "a734a70f7ec6bab83683dfbb782b973de52842cd8ea47adc5f2c0a981be879db"
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+[
+  {
+    "id": "3fcae9f7-261e-4a85-9030-bdd134507656",
+    "method": "POST",
+    "url": "http://localhost:4300/api/session",
+    "resourceType": "apiTest",
+    "statusCode": 200,
+    "durationMs": 2,
+    "requestSizeBytes": 57,
+    "responseSizeBytes": 76,
+    "isFailed": false,
+    "occurredAt": "2026-12-15T06:40:33.795+00:00",
+    "requestHeadersJson": "{\"accept\": \"application/json, text/plain, */*\", \"content-type\": \"application/json\"}",
+    "responseHeadersJson": "{\"date\": \"Tue, 15 Dec 2026 06:40:33 GMT\", \"connection\": \"keep-alive\", \"keep-alive\": \"timeout=5\", \"set-cookie\": \"***REDACTED***\", \"content-type\": \"application/json; charset=utf-8\", \"content-length\": \"76\"}",
+    "requestBodyExcerpt": "{\"username\":\"***REDACTED***\",\"password\":\"***REDACTED***\"}",
+    "responseBodyExcerpt": "{\"user\":{\"id\":\"usr-***REDACTED***\",\"username\":\"***REDACTED***\",\"displayName\":\"Alice Fernsby\"}}",
+    "testActionId": "b071fd69-ca35-4086-8d98-950fe0c9e748",
+    "actionOrder": 1
+  },
+  {
+    "id": "a4a59465-11ea-41ca-befe-bf9e2bef9c33",
+    "method": "GET",
+    "url": "http://localhost:4300/api/accounts",
+    "resourceType": "apiTest",
+    "statusCode": 200,
+    "durationMs": 1,
+    "requestSizeBytes": 0,
+    "responseSizeBytes": 563,
+    "isFailed": false,
+    "occurredAt": "2026-12-15T06:40:33.803+00:00",
+    "requestHeadersJson": "{\"accept\": \"application/json, text/plain, */*\"}",
+    "responseHeadersJson": "{\"date\": \"Tue, 15 Dec 2026 06:40:33 GMT\", \"connection\": \"keep-alive\", \"keep-alive\": \"timeout=5\", \"content-type\": \"application/json; charset=utf-8\", \"content-length\": \"563\"}",
+    "responseBodyExcerpt": "{\"accounts\":[{\"id\":\"acc-1001\",\"userId\":\"usr-***REDACTED***\",\"name\":\"Everyday Current\",\"type\":\"current\",\"number\":\"****4412\",\"sortCode\":\"***REDACTED***\",\"currency\":\"GBP\",\"openingBalance\":4820.55,\"balance\":20942.8},{\"id\":\"acc-1002\",\"userId\":\"usr-***REDACTED***\",\"name\":\"Rainy Day Savings\",\"type\":\"savings\",\"number\":\"****8830\",\"sortCode\":\"***REDACTED***\",\"currency\":\"GBP\",\"openingBalance\":15240,\"balance\":36834.07},{\"id\":\"acc-1003\",\"userId\":\"usr-***REDACTED***\",\"name\":\"Travel Credit\",\"type\":\"credit\",\"number\":\"****2201\",\"sortCode\":\"***REDACTED***\",\"currency\":\"GBP\",\"openingBalance\":-742.18,\"balance\":16566.21}]}",
+    "testActionId": "bb706825-d603-40ee-b5f2-b0f119806453",
+    "actionOrder": 2
+  }
+]

@@ -1,0 +1,44 @@
+{
+  "testId": "AQN-034",
+  "suite": "Autonomous planning",
+  "runId": "2026-12-15T06-16-08Z",
+  "objective": "Proposing a plan is itself a recorded decision",
+  "preconditions": [
+    "a real autonomous pass has run against the lab bank and produced a plan"
+  ],
+  "input": "agent run b459cf94-dfbc-42d3-bcf3-0e4bab44b2d6",
+  "expected": "A decision in the planning phase reports the proposal",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "Proposed 117 tests across 6 categories.",
+  "metrics": null,
+  "startedAt": "2026-12-15T06:59:34.219Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "270d73ad",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "plan.json",
+      "path": "evidence/AQN-034/2026-12-15T06-16-08Z/plan.json",
+      "bytes": 4666,
+      "sha256": "4d22588bdf22694987f27bd0e866efb11e2a01224b63f54b2c397b09a26d504f"
+    },
+    {
+      "file": "run.json",
+      "path": "evidence/AQN-034/2026-12-15T06-16-08Z/run.json",
+      "bytes": 755,
+      "sha256": "b54692774bd3d67c1c1f8119407b275b86645a1cbde8c4ec7e9d834c030a9557"
+    },
+    {
+      "file": "decisions.json",
+      "path": "evidence/AQN-034/2026-12-15T06-16-08Z/decisions.json",
+      "bytes": 3545,
+      "sha256": "e43758e9d16a337444e0f42b278e3bd5b8da03f05022460cd5571412fbbaa71c"
+    }
+  ]
+}

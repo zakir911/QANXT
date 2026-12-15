@@ -1,0 +1,37 @@
+{
+  "testId": "DISC-001",
+  "suite": "Discovery",
+  "runId": "2026-12-15T06-16-08Z",
+  "objective": "Discovery completes against a real single-page application",
+  "preconditions": [
+    "the lab banking application is running",
+    "no faults are enabled"
+  ],
+  "input": "POST /api/v1/discovery/runs for http://localhost:4300",
+  "expected": "The run reaches completed or partiallyCompleted and reports pages",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "status completed, 11 page(s) in 28s",
+  "metrics": {
+    "discoveryMs": 27750,
+    "pages": 11,
+    "elements": 259
+  },
+  "startedAt": "2026-12-15T06:23:10.971Z",
+  "durationMs": 1,
+  "build": {
+    "commit": "270d73ad",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "discovery-run.json",
+      "path": "evidence/DISC-001/2026-12-15T06-16-08Z/discovery-run.json",
+      "bytes": 11528,
+      "sha256": "27579cbbab00d0d57ba731e8932d7923c35d104348d6741ed6f844c8240ee54b"
+    }
+  ]
+}

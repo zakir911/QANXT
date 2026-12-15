@@ -222,10 +222,22 @@ test**, per defect 92. Defect 135. What it does not do is purge the queue, which
 than guessed at.
 
 **`./scripts/verify-product` is at 770 passed, 0 failed, 4 not verified of 774, overall PASS,
-and the certification reads CERTIFIED on 10 of 10 questions** (2026-12-10, 2808s, 1290
-artifacts). All eight gates pass: Functional, Discovery, AI, Self-healing, Security,
-Reliability, Failure detection, Evidence. `./scripts/verify-security` reads **244 passed, 0
-failed, 1 not verified of 245** with traceability at **90 of 90**.
+and the certification reads CERTIFIED on 10 of 10 questions** (re-measured 2026-12-15, 2758s,
+after the whole 149–161 chain). All eight gates pass: Functional, Discovery, AI, Self-healing,
+Security, Reliability, Failure detection, Evidence. `./scripts/verify-security` reads **244
+passed, 0 failed, 1 not verified of 245**, detection **34 of 34** with 0 false positives,
+traceability **90 of 90**, and all 18 constraints mapped to a requirement and to tests that
+passed.
+
+**That re-measurement is also where defect 161 came from, and it is the point of running it.**
+`verify-security` first came back **241 passed, 3 failed** with detection at 33 of 34, and all
+three failures were one cause and the cause was mine: defect 155 *removed* the conventional
+`/api/password-reset` rather than adding the application's own form to it, and the security lab's
+reset is exactly that address with no HTML form anywhere. The fix gained the form shape and lost
+the API shape. Both are tried now and the result says which answered. The test I wrote beside 155
+had asserted the regression — *"no reset form means no reference, stated as that"* — and passed,
+freezing the loss as intended behaviour. **A convention replaced is not the same as a convention
+outgrown.**
 
 Five of the nine earlier abstentions became passes because the work behind each was done, and
 each was checked against its own evidence line rather than taken on the count moving in a

@@ -1,0 +1,24 @@
+[
+  {
+    "id": "48db4c84-1360-425d-9d2b-7f0daa833bae",
+    "method": "GET",
+    "url": "http://localhost:4300/api/session",
+    "statusCode": 200,
+    "durationMs": 5,
+    "isFailed": false,
+    "resourceType": "fetch",
+    "testActionId": "e06afd2c-e184-4803-aca3-950c00a2b0d4",
+    "actionOrder": 1
+  },
+  {
+    "id": "19a91b7d-4e0f-434d-ae1e-8bdd4238155e",
+    "method": "GET",
+    "url": "http://localhost:4300/api/dashboard",
+    "statusCode": 200,
+    "durationMs": 2,
+    "isFailed": false,
+    "resourceType": "fetch",
+    "testActionId": "e3bbf44d-0f58-4e96-8feb-6729e679a36c",
+    "actionOrder": 2
+  }
+]

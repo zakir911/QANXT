@@ -1,0 +1,59 @@
+{
+  "fault": "FAULT_DECOY_CONTROL",
+  "policy": "auto",
+  "threshold": 85,
+  "bestConfidence": null,
+  "status": "failed",
+  "stepsPassed": 3,
+  "stepsTotal": 5,
+  "healingEvents": [],
+  "healed": [],
+  "clickAction": {
+    "id": "b1c469ff-30bb-4d92-8e39-356cf6361def",
+    "order": 4,
+    "action": "click",
+    "description": "Press login-submit",
+    "status": "failed",
+    "startedAt": "2026-12-15T06:37:49.192+00:00",
+    "durationMs": 15014,
+    "url": "http://localhost:4350/login",
+    "wasHealed": false,
+    "errorMessage": "testId=\"login-submit\" could not be used: No element matched testId=\"login-submit\".",
+    "locatorUsed": {
+      "strategy": "testId",
+      "value": "login-submit",
+      "exact": false,
+      "fallbacks": []
+    },
+    "locatorDescription": "testId=\"login-submit\"",
+    "locatorAlternativesJson": "[]"
+  },
+  "reachedWelcome": false,
+  "executionId": "64f1c4ce-2b76-4231-b301-30ac66672006",
+  "failure": {
+    "id": "3a22a544-d8d8-401f-9d68-c7b81aa92516",
+    "category": "locatorChange",
+    "categoryConfidence": 65,
+    "rawMessage": "testId=\"login-submit\" could not be used: No element matched testId=\"login-submit\".",
+    "signature": "ad3ac3a841eda7e82f1bab0579a0f840e385d9015b4e0938ad9571d847a1e428",
+    "isNewFailure": false,
+    "isRegression": false,
+    "occurrenceCount": 2,
+    "firstSeenAt": "2026-12-15T06:37:16.189163+00:00",
+    "lastSeenAt": "2026-12-15T06:38:04.456706+00:00",
+    "analysis": {
+      "summary": "Press login-submit could not find the element it needed.",
+      "likelyCause": "The element is absent from the page. Either the UI changed and the locator is stale, or an earlier step left the application somewhere other than the expected page.",
+      "evidence": "testId=\"login-submit\" could not be used: No element matched testId=\"login-submit\".",
+      "suggestedAction": "Compare the failure screenshot with the expected page. If the page is right but the element moved, update the locator; if the page is wrong, the failure is earlier in the journey.",
+      "category": "locatorChange",
+      "confidence": 65,
+      "isLikelyApplicationDefect": false,
+      "isHealable": true,
+      "producedByAi": false,
+      "provider": "local",
+      "model": "qanxt-rules-v1",
+      "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"14775371-55f0-426d-b900-aef015d921f8\", \"kind\": \"Screenshot\", \"name\": \"step-4-failure.png\"}, {\"id\": \"2d917801-b3ae-4642-97d0-0dc3ed326cbf\", \"kind\": \"Video\", \"name\": \"execution.webm\"}, {\"id\": \"3b16e07d-7cbe-4fca-b4b8-4de766bc99e0\", \"kind\": \"AccessibilityTree\", \"name\": \"step-4-failure.a11y.json\"}, {\"id\": \"3e45191d-68c9-47d2-bbac-3f22b2b71237\", \"kind\": \"DomSnapshot\", \"name\": \"step-4-failure.html\"}, {\"id\": \"4af7359f-42d3-4bc1-99a4-89313fab96f7\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"5ed21e77-7e71-4d30-9444-c84c9fbebcfe\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"cad272a7-d151-48c3-a6af-a26e5c549cb8\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}], \"executionId\": \"64f1c4ce-2b76-4231-b301-30ac66672006\"}"
+    }
+  }
+}

@@ -1,0 +1,443 @@
+[
+  {
+    "at": "2026-12-15T07:02:00.562459+00:00",
+    "kind": "phase",
+    "phase": "exploring",
+    "title": "Skipped exploration.",
+    "detail": "Exploration was disabled for this pass, so the existing knowledge graph is used as it stands."
+  },
+  {
+    "at": "2026-12-15T07:02:00.565198+00:00",
+    "kind": "phase",
+    "phase": "modelling",
+    "title": "Read 11 pages from the knowledge graph.",
+    "detail": "The graph is the agent's whole picture of the application; it does not browse to form one."
+  },
+  {
+    "at": "2026-12-15T07:02:00.574337+00:00",
+    "kind": "phase",
+    "phase": "prioritizing",
+    "title": "Scored 10 areas and chose the top 3 to work on.",
+    "detail": "Risk is scored deterministically from coverage, change, failure history and what a failure would cost, so the same application always produces the same ordering."
+  },
+  {
+    "at": "2026-12-15T07:02:00.576236+00:00",
+    "kind": "decision",
+    "phase": "prioritizing",
+    "title": "Left 1 page alone because a person excluded them.",
+    "detail": "An exclusion is honoured absolutely rather than weighed against a risk score. Somebody who writes 'never touch this' is not expressing a preference that a high enough number can outvote.",
+    "link": "decision:b2835171-fd9b-4ab6-b79a-ff15561fe218"
+  },
+  {
+    "at": "2026-12-15T07:02:00.607078+00:00",
+    "kind": "phase",
+    "phase": "analysingGaps",
+    "title": "Assessed 25 capabilities: 0 covered, 0 partial, 25 uncovered, 45 unknown.",
+    "detail": "Coverage is compared against what discovery reached. Anything it did not reach is absent from this assessment rather than covered by it, and a dimension this pass cannot assess is reported unknown rather than as a gap."
+  },
+  {
+    "at": "2026-12-15T07:02:00.635658+00:00",
+    "kind": "decision",
+    "phase": "analysingGaps",
+    "title": "Assessed 25 capabilities: 25 uncovered, 45 unknown.",
+    "detail": "25 capabilities assessed across 70 applicable dimensions: 0 covered, 0 partial, 25 not covered, 45 unknown. 3 of the capabilities with gaps were called business-critical by a person. Coverage is measured against what discovery reached; anything it did not reach is absent from this report rather than covered by it.",
+    "link": "decision:2b0a396a-d4e7-4a78-811d-0decdac7ca1c"
+  },
+  {
+    "at": "2026-12-15T07:02:00.64026+00:00",
+    "kind": "phase",
+    "phase": "planning",
+    "title": "Proposed 117 tests and stopped for approval.",
+    "detail": "Nothing has been tested. A plan is a proposal, and this run requires a person to approve one before any of it runs."
+  },
+  {
+    "at": "2026-12-15T07:02:00.652269+00:00",
+    "kind": "decision",
+    "phase": "planning",
+    "title": "Proposed 117 tests across 6 categories.",
+    "detail": "117 tests across 6 categories for \"Release validation\", 38 of which do not exist yet. Roughly 37 minutes — an estimate from defaults, because this application has no execution history yet. 4 areas are explicitly not covered; they are listed rather than left to be inferred from absence.",
+    "link": "decision:d363dc10-9d04-4809-a27d-bd1946b2eff3"
+  },
+  {
+    "at": "2026-12-15T07:02:02.085812+00:00",
+    "kind": "decision",
+    "phase": "planning",
+    "title": "The plan was approved by ag***@example.test.",
+    "detail": "Approved for the golden run.",
+    "link": "decision:1df149a0-b3db-4081-a161-f76d3c281445"
+  },
+  {
+    "at": "2026-12-15T07:02:05.660249+00:00",
+    "kind": "phase",
+    "phase": "exploring",
+    "title": "Skipped Exploring: it ran before this pass stopped for a person.",
+    "detail": "The pass resumed at Generating. Repeating an earlier phase would duplicate what it produced, and re-planning would ask somebody a question they have already answered."
+  },
+  {
+    "at": "2026-12-15T07:02:05.665105+00:00",
+    "kind": "phase",
+    "phase": "modelling",
+    "title": "Read 11 pages from the knowledge graph.",
+    "detail": "The graph is the agent's whole picture of the application; it does not browse to form one."
+  },
+  {
+    "at": "2026-12-15T07:02:05.676419+00:00",
+    "kind": "phase",
+    "phase": "prioritizing",
+    "title": "Scored 10 areas and chose the top 3 to work on.",
+    "detail": "Risk is scored deterministically from coverage, change, failure history and what a failure would cost, so the same application always produces the same ordering."
+  },
+  {
+    "at": "2026-12-15T07:02:05.701623+00:00",
+    "kind": "phase",
+    "phase": "analysingGaps",
+    "title": "Skipped AnalysingGaps: it ran before this pass stopped for a person.",
+    "detail": "The pass resumed at Generating. Repeating an earlier phase would duplicate what it produced, and re-planning would ask somebody a question they have already answered."
+  },
+  {
+    "at": "2026-12-15T07:02:05.702828+00:00",
+    "kind": "phase",
+    "phase": "planning",
+    "title": "Skipped Planning: it ran before this pass stopped for a person.",
+    "detail": "The pass resumed at Generating. Repeating an earlier phase would duplicate what it produced, and re-planning would ask somebody a question they have already answered."
+  },
+  {
+    "at": "2026-12-15T07:02:05.705577+00:00",
+    "kind": "phase",
+    "phase": "generating",
+    "title": "Generated 9 tests across 30 steps for 3 uncovered areas.",
+    "detail": "Produced by the built-in deterministic planner; no external model was used. 3 of the run's 12-test budget was held back for API testing, which this plan includes."
+  },
+  {
+    "at": "2026-12-15T07:02:06.092757+00:00",
+    "kind": "decision",
+    "phase": "generating",
+    "title": "No duplication check was possible for 9 new tests.",
+    "detail": "This application had no tests before this pass, so there is nothing the new ones could duplicate. That is an absence of anything to compare against, not a finding that they are all distinct.",
+    "link": "decision:214132b9-c0ce-44da-afa7-9b45d4b44d12"
+  },
+  {
+    "at": "2026-12-15T07:02:06.097655+00:00",
+    "kind": "phase",
+    "phase": "generating",
+    "title": "Generated 3 API tests across 3 endpoints.",
+    "detail": "The API testing engine authored them; the agent chose the endpoints and recorded why."
+  },
+  {
+    "at": "2026-12-15T07:02:06.140656+00:00",
+    "kind": "decision",
+    "phase": "generating",
+    "title": "Generated 3 API tests for 3 endpoints.",
+    "detail": "Endpoints discovered by the crawl, minus anything a person excluded. Mutating requests were left out.",
+    "link": "decision:8bba3e60-8b09-4532-bdb7-c9d3f8ead7f5"
+  },
+  {
+    "at": "2026-12-15T07:02:06.14672+00:00",
+    "kind": "phase",
+    "phase": "prioritizing",
+    "title": "No regression selection in this plan.",
+    "detail": "Nothing that already existed was selected for re-running."
+  },
+  {
+    "at": "2026-12-15T07:02:06.14866+00:00",
+    "kind": "decision",
+    "phase": "prioritizing",
+    "title": "Selected 0 of 0 existing tests to re-run.",
+    "detail": "The plan does not include regression, either because it was not proposed or because a person switched it off. Nothing that already existed was selected for re-running, and that was somebody's decision rather than the agent's.",
+    "link": "decision:09131222-8837-44de-ad67-a23016e66118"
+  },
+  {
+    "at": "2026-12-15T07:02:06.154278+00:00",
+    "kind": "phase",
+    "phase": "securityTesting",
+    "title": "Stopped to ask about whether to scan this application.",
+    "detail": "Nothing was done. The pass resumes from here when the question is answered, and reports what it did not do if nobody answers."
+  },
+  {
+    "at": "2026-12-15T07:02:06.158015+00:00",
+    "kind": "refusal",
+    "phase": "securityTesting",
+    "title": "Wanted to use security.scan.",
+    "detail": "'security.scan' is StateChanging and this run requires a person to approve actions at that level. The agent proposes it; it does not perform it.",
+    "link": "decision:31d4b5de-2c70-4c8d-a22f-7a1a53cfb417"
+  },
+  {
+    "at": "2026-12-15T07:02:06.161457+00:00",
+    "kind": "approval-requested",
+    "phase": "awaitingApproval",
+    "title": "Asked for approval to use security.scan",
+    "detail": "Scan 11 pages of this application within its authorized scope.",
+    "link": "approval:dede6305-d16d-493d-b45a-1e6ef99d842a"
+  },
+  {
+    "at": "2026-12-15T07:02:08.129381+00:00",
+    "kind": "approval-granted",
+    "phase": "awaitingApproval",
+    "title": "security.scan was granted by agentexec-cqd6wokfj9@example.test",
+    "detail": "Authorized for the golden test lab, which exists to be tested.",
+    "link": "approval:dede6305-d16d-493d-b45a-1e6ef99d842a"
+  },
+  {
+    "at": "2026-12-15T07:02:11.177598+00:00",
+    "kind": "phase",
+    "phase": "exploring",
+    "title": "Skipped Exploring: it ran before this pass stopped for a person.",
+    "detail": "The pass resumed at SecurityTesting. Repeating an earlier phase would duplicate what it produced, and re-planning would ask somebody a question they have already answered."
+  },
+  {
+    "at": "2026-12-15T07:02:11.18094+00:00",
+    "kind": "phase",
+    "phase": "modelling",
+    "title": "Read 11 pages from the knowledge graph.",
+    "detail": "The graph is the agent's whole picture of the application; it does not browse to form one."
+  },
+  {
+    "at": "2026-12-15T07:02:11.190793+00:00",
+    "kind": "phase",
+    "phase": "prioritizing",
+    "title": "Scored 10 areas and chose the top 3 to work on.",
+    "detail": "Risk is scored deterministically from coverage, change, failure history and what a failure would cost, so the same application always produces the same ordering."
+  },
+  {
+    "at": "2026-12-15T07:02:11.226413+00:00",
+    "kind": "phase",
+    "phase": "analysingGaps",
+    "title": "Skipped AnalysingGaps: it ran before this pass stopped for a person.",
+    "detail": "The pass resumed at SecurityTesting. Repeating an earlier phase would duplicate what it produced, and re-planning would ask somebody a question they have already answered."
+  },
+  {
+    "at": "2026-12-15T07:02:11.227435+00:00",
+    "kind": "phase",
+    "phase": "planning",
+    "title": "Skipped Planning: it ran before this pass stopped for a person.",
+    "detail": "The pass resumed at SecurityTesting. Repeating an earlier phase would duplicate what it produced, and re-planning would ask somebody a question they have already answered."
+  },
+  {
+    "at": "2026-12-15T07:02:11.228625+00:00",
+    "kind": "phase",
+    "phase": "generating",
+    "title": "Skipped Generating: it ran before this pass stopped for a person.",
+    "detail": "The pass resumed at SecurityTesting. Repeating an earlier phase would duplicate what it produced, and re-planning would ask somebody a question they have already answered."
+  },
+  {
+    "at": "2026-12-15T07:02:11.229867+00:00",
+    "kind": "phase",
+    "phase": "generating",
+    "title": "Skipped Generating: it ran before this pass stopped for a person.",
+    "detail": "The pass resumed at SecurityTesting. Repeating an earlier phase would duplicate what it produced, and re-planning would ask somebody a question they have already answered."
+  },
+  {
+    "at": "2026-12-15T07:02:11.231776+00:00",
+    "kind": "phase",
+    "phase": "prioritizing",
+    "title": "No regression selection in this plan.",
+    "detail": "Nothing that already existed was selected for re-running."
+  },
+  {
+    "at": "2026-12-15T07:02:11.23338+00:00",
+    "kind": "decision",
+    "phase": "prioritizing",
+    "title": "Selected 0 of 0 existing tests to re-run.",
+    "detail": "The plan does not include regression, either because it was not proposed or because a person switched it off. Nothing that already existed was selected for re-running, and that was somebody's decision rather than the agent's.",
+    "link": "decision:baa51499-caf4-4312-851e-d0e0d89f4410"
+  },
+  {
+    "at": "2026-12-15T07:02:11.237272+00:00",
+    "kind": "phase",
+    "phase": "securityTesting",
+    "title": "Queued security scan SCAN-20261215-32E8AB (31 checks).",
+    "detail": "A queued scan is not a result. Its verdict appears when a worker reports."
+  },
+  {
+    "at": "2026-12-15T07:02:11.257513+00:00",
+    "kind": "decision",
+    "phase": "securityTesting",
+    "title": "Queued security scan SCAN-20261215-32E8AB.",
+    "detail": "The application carries an enabled scope and the plan included security testing. The engine decides what may be sent; this pass only asked.",
+    "link": "decision:0d679e35-1de9-4ce1-b27d-7aef9cfad6d1"
+  },
+  {
+    "at": "2026-12-15T07:02:11.263145+00:00",
+    "kind": "phase",
+    "phase": "executing",
+    "title": "Stopped to ask about whether to run 12 tests.",
+    "detail": "Nothing was done. The pass resumes from here when the question is answered, and reports what it did not do if nobody answers."
+  },
+  {
+    "at": "2026-12-15T07:02:11.268336+00:00",
+    "kind": "refusal",
+    "phase": "executing",
+    "title": "Wanted to use test.execute.",
+    "detail": "'test.execute' is StateChanging and this run requires a person to approve actions at that level. The agent proposes it; it does not perform it.",
+    "link": "decision:f3b991e9-25e1-49bd-b41d-89ce2dbb1307"
+  },
+  {
+    "at": "2026-12-15T07:02:11.275865+00:00",
+    "kind": "approval-requested",
+    "phase": "awaitingApproval",
+    "title": "Asked for approval to use test.execute",
+    "detail": "Run 12 tests against this application.",
+    "link": "approval:ce023ffd-2232-4f97-b0e0-06717fd62245"
+  },
+  {
+    "at": "2026-12-15T07:02:14.176604+00:00",
+    "kind": "approval-granted",
+    "phase": "awaitingApproval",
+    "title": "test.execute was granted by agentexec-cqd6wokfj9@example.test",
+    "detail": "Authorized for the golden test lab, which exists to be tested.",
+    "link": "approval:ce023ffd-2232-4f97-b0e0-06717fd62245"
+  },
+  {
+    "at": "2026-12-15T07:02:16.286527+00:00",
+    "kind": "run",
+    "phase": "pending",
+    "title": "Pass started: Golden autonomous pass",
+    "detail": "Release validation"
+  },
+  {
+    "at": "2026-12-15T07:02:16.28783+00:00",
+    "kind": "phase",
+    "phase": "exploring",
+    "title": "Skipped Exploring: it ran before this pass stopped for a person.",
+    "detail": "The pass resumed at Executing. Repeating an earlier phase would duplicate what it produced, and re-planning would ask somebody a question they have already answered."
+  },
+  {
+    "at": "2026-12-15T07:02:16.291317+00:00",
+    "kind": "phase",
+    "phase": "modelling",
+    "title": "Read 11 pages from the knowledge graph.",
+    "detail": "The graph is the agent's whole picture of the application; it does not browse to form one."
+  },
+  {
+    "at": "2026-12-15T07:02:16.304548+00:00",
+    "kind": "phase",
+    "phase": "prioritizing",
+    "title": "Scored 10 areas and chose the top 3 to work on.",
+    "detail": "Risk is scored deterministically from coverage, change, failure history and what a failure would cost, so the same application always produces the same ordering."
+  },
+  {
+    "at": "2026-12-15T07:02:16.338317+00:00",
+    "kind": "phase",
+    "phase": "analysingGaps",
+    "title": "Skipped AnalysingGaps: it ran before this pass stopped for a person.",
+    "detail": "The pass resumed at Executing. Repeating an earlier phase would duplicate what it produced, and re-planning would ask somebody a question they have already answered."
+  },
+  {
+    "at": "2026-12-15T07:02:16.339268+00:00",
+    "kind": "phase",
+    "phase": "planning",
+    "title": "Skipped Planning: it ran before this pass stopped for a person.",
+    "detail": "The pass resumed at Executing. Repeating an earlier phase would duplicate what it produced, and re-planning would ask somebody a question they have already answered."
+  },
+  {
+    "at": "2026-12-15T07:02:16.339904+00:00",
+    "kind": "phase",
+    "phase": "generating",
+    "title": "Skipped Generating: it ran before this pass stopped for a person.",
+    "detail": "The pass resumed at Executing. Repeating an earlier phase would duplicate what it produced, and re-planning would ask somebody a question they have already answered."
+  },
+  {
+    "at": "2026-12-15T07:02:16.340518+00:00",
+    "kind": "phase",
+    "phase": "generating",
+    "title": "Skipped Generating: it ran before this pass stopped for a person.",
+    "detail": "The pass resumed at Executing. Repeating an earlier phase would duplicate what it produced, and re-planning would ask somebody a question they have already answered."
+  },
+  {
+    "at": "2026-12-15T07:02:16.341678+00:00",
+    "kind": "phase",
+    "phase": "prioritizing",
+    "title": "No regression selection in this plan.",
+    "detail": "Nothing that already existed was selected for re-running."
+  },
+  {
+    "at": "2026-12-15T07:02:16.344393+00:00",
+    "kind": "decision",
+    "phase": "prioritizing",
+    "title": "Selected 0 of 0 existing tests to re-run.",
+    "detail": "The plan does not include regression, either because it was not proposed or because a person switched it off. Nothing that already existed was selected for re-running, and that was somebody's decision rather than the agent's.",
+    "link": "decision:37638b9f-37a4-4981-8aaf-3d11b19ef74d"
+  },
+  {
+    "at": "2026-12-15T07:02:16.346269+00:00",
+    "kind": "phase",
+    "phase": "securityTesting",
+    "title": "Skipped SecurityTesting: it ran before this pass stopped for a person.",
+    "detail": "The pass resumed at Executing. Repeating an earlier phase would duplicate what it produced, and re-planning would ask somebody a question they have already answered."
+  },
+  {
+    "at": "2026-12-15T07:02:16.348045+00:00",
+    "kind": "phase",
+    "phase": "executing",
+    "title": "Ran 12 tests (0 generated, 0 API, 0 re-run): 12 passed, 0 failed, 0 blocked.",
+    "detail": "A generated test that cannot pass on the application as it is now is worth knowing about before anyone relies on it."
+  },
+  {
+    "at": "2026-12-15T07:02:16.393685+00:00",
+    "kind": "decision",
+    "phase": "executing",
+    "title": "Started a verification run against no named build.",
+    "detail": "Nobody said which build this pass is testing, so the run carries no build reference and does not appear in any release assessment. That is an absence of an assessment, not a passed one.",
+    "link": "decision:9c71a664-173f-4c67-bae5-69837723de26"
+  },
+  {
+    "at": "2026-12-15T07:02:34.423233+00:00",
+    "kind": "phase",
+    "phase": "investigating",
+    "title": "No failures to investigate.",
+    "detail": "Every generated test passed, so there was nothing to diagnose."
+  },
+  {
+    "at": "2026-12-15T07:02:34.488399+00:00",
+    "kind": "decision",
+    "phase": "investigating",
+    "title": "Observed 2 distinct error responses; 2 argue for something else to be looked at.",
+    "detail": "A fixed phase order makes a pass reproducible and also makes it blind. Evidence the run produced can argue for more work — and only for more. Nothing here widens what the policy permits or reaches outside the authorized scope.",
+    "link": "decision:7af8925e-0020-4122-8ed9-45041e822b69"
+  },
+  {
+    "at": "2026-12-15T07:02:34.496261+00:00",
+    "kind": "phase",
+    "phase": "correlating",
+    "title": "Nothing to correlate: every test passed.",
+    "detail": "Correlation groups failures that share a cause. With fewer than two there is nothing to group, which is not the same as having found no common cause."
+  },
+  {
+    "at": "2026-12-15T07:02:34.507104+00:00",
+    "kind": "decision",
+    "phase": "correlating",
+    "title": "Nothing to correlate: 0 failures.",
+    "detail": "Correlation groups failures that share a cause. With fewer than two there is nothing to group, which is not the same as having found no common cause.",
+    "link": "decision:fb0470fd-e97a-41a0-9f43-3c76b473ad17"
+  },
+  {
+    "at": "2026-12-15T07:02:34.515915+00:00",
+    "kind": "phase",
+    "phase": "proposing",
+    "title": "Wrote up 37 proposals.",
+    "detail": "The pass ends with a write-up rather than an action, because acting on these is a person's decision."
+  },
+  {
+    "at": "2026-12-15T07:02:34.536162+00:00",
+    "kind": "decision",
+    "phase": "proposing",
+    "title": "No candidate for the permanent suite.",
+    "detail": "Nothing this pass could see qualifies as a candidate: there is no confirmed security finding for this application and no journey the platform has observed end to end. An empty candidate list is not a finding that the suite is complete.",
+    "link": "decision:31560562-765e-4b28-9232-4fa4b9b10d65"
+  },
+  {
+    "at": "2026-12-15T07:02:34.564391+00:00",
+    "kind": "decision",
+    "phase": "proposing",
+    "title": "Release assessment: NeedsReview.",
+    "detail": "NEEDS REVIEW. 12 tests executed. No security scan covers this pass. Nothing here blocks on its own; a person decides.",
+    "link": "decision:fda3ce61-7d65-4711-8e87-484bf03e9b40"
+  },
+  {
+    "at": "2026-12-15T07:02:34.573739+00:00",
+    "kind": "run",
+    "phase": "done",
+    "title": "Pass completed",
+    "detail": "The pass completed its plan."
+  }
+]

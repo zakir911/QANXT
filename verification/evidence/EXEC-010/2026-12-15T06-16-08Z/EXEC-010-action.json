@@ -1,0 +1,18 @@
+{
+  "id": "5775358e-3de9-4ca1-9f64-11a6492b2ea3",
+  "order": 20,
+  "action": "assertText",
+  "description": "page-title reads \"Statements\"",
+  "status": "passed",
+  "startedAt": "2026-12-15T06:25:25.344+00:00",
+  "durationMs": 25,
+  "url": "http://localhost:4300/statements",
+  "wasHealed": false,
+  "locatorUsed": {
+    "strategy": "testId",
+    "value": "page-title",
+    "exact": false,
+    "fallbacks": []
+  },
+  "locatorDescription": "testId=\"page-title\""
+}

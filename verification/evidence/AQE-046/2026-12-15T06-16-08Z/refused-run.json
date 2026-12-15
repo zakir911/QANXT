@@ -1,0 +1,22 @@
+{
+  "id": "c231c68a-851e-41bc-bf05-afc5892d838a",
+  "projectId": "149a6d4c-bcf6-4d0d-bfd9-3ba0745cb155",
+  "applicationId": "99f13c50-b21e-4689-8e5b-225a1c827d9c",
+  "applicationName": "AgentRefused application",
+  "name": "Golden autonomous pass",
+  "objective": "Release validation",
+  "status": "stopped",
+  "phase": "done",
+  "createdAt": "2026-12-15T07:02:58.082108+00:00",
+  "startedAt": "2026-12-15T07:03:04.698763+00:00",
+  "completedAt": "2026-12-15T07:03:07.147113+00:00",
+  "pagesConsidered": 6,
+  "areasAssessed": 6,
+  "testsGenerated": 6,
+  "testsExecuted": 0,
+  "failuresInvestigated": 0,
+  "proposalsMade": 0,
+  "aiCostUsd": 0,
+  "stopReason": "security.scan was refused by agentrefused-3o4s06ki82@example.test: Refused by the golden suite to exercise the refusal path.. The pass stopped without performing it, and nothing it would have established is known.",
+  "testSuiteId": "cab45913-b15d-4e86-b3fe-1a1f519e8422"
+}

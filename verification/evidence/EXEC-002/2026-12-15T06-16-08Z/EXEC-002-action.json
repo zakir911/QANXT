@@ -1,0 +1,26 @@
+{
+  "action": {
+    "id": "4e071bb5-210f-44e8-a85c-943e68fb89f0",
+    "order": 1,
+    "action": "navigate",
+    "description": "Go to http://localhost:4300/login",
+    "status": "passed",
+    "startedAt": "2026-12-15T06:25:23.271+00:00",
+    "durationMs": 42,
+    "url": "about:blank",
+    "wasHealed": false
+  },
+  "allOfThisType": [
+    {
+      "id": "4e071bb5-210f-44e8-a85c-943e68fb89f0",
+      "order": 1,
+      "action": "navigate",
+      "description": "Go to http://localhost:4300/login",
+      "status": "passed",
+      "startedAt": "2026-12-15T06:25:23.271+00:00",
+      "durationMs": 42,
+      "url": "about:blank",
+      "wasHealed": false
+    }
+  ]
+}

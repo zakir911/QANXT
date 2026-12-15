@@ -1,0 +1,42 @@
+{
+  "id": "DET-004",
+  "case": "http-403",
+  "expectation": "fails",
+  "status": "failed",
+  "stepsPassed": 3,
+  "stepsTotal": 4,
+  "failure": {
+    "id": "c39e0540-b14c-43ab-b0b5-97f67caae2db",
+    "category": "authenticationIssue",
+    "categoryConfidence": 90,
+    "rawMessage": "Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15002ms).",
+    "signature": "afad2d37be1267cf9cecf1e024070c9f86283b50a9e10ee346d80b7b77a11557",
+    "isNewFailure": true,
+    "isRegression": false,
+    "occurrenceCount": 1,
+    "firstSeenAt": "2026-12-15T06:29:53.088019+00:00",
+    "lastSeenAt": "2026-12-15T06:29:53.088019+00:00",
+    "analysis": {
+      "summary": "The step failed because the API call it made was refused with 403.",
+      "likelyCause": "GET /api/answer → 403 in 10ms — the session was not accepted, or the account lacks a permission this endpoint requires.",
+      "evidence": "GET /api/answer → 403 in 10ms. Engine message: Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15002ms).",
+      "suggestedAction": "Check the test account's permissions and this environment's session lifetime.",
+      "category": "authenticationIssue",
+      "confidence": 90,
+      "isLikelyApplicationDefect": false,
+      "isHealable": false,
+      "producedByAi": false,
+      "provider": "local",
+      "model": "qanxt-rules-v1",
+      "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"01e0f461-911b-4464-853d-4e91502863b3\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}, {\"id\": \"1357e099-2b38-4189-bd9d-80446f461a72\", \"kind\": \"ConsoleLog\", \"name\": \"execution.console.json\"}, {\"id\": \"53c394e9-f8ef-43cf-a5e6-3879d844a5ae\", \"kind\": \"DomSnapshot\", \"name\": \"step-4-failure.html\"}, {\"id\": \"8c3c7122-a7d0-4411-9879-19fd5effa718\", \"kind\": \"Video\", \"name\": \"execution.webm\"}, {\"id\": \"9153d78a-6d8e-4e30-9f2e-dc80f61165ee\", \"kind\": \"AccessibilityTree\", \"name\": \"step-4-failure.a11y.json\"}, {\"id\": \"aeeda0b4-3860-41fe-bbe8-0be4374722c1\", \"kind\": \"Screenshot\", \"name\": \"step-4-failure.png\"}, {\"id\": \"da30a020-c040-41fa-8dce-ae759bfb906c\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"eae96915-3e6b-45ba-9504-d7d7b9aee177\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}], \"executionId\": \"00fe5a62-19b3-4791-bb01-b8c566de3c2c\"}"
+    }
+  },
+  "failingStep": {
+    "order": 4,
+    "action": "assertText",
+    "error": "Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15002ms)."
+  },
+  "consoleErrors": 1,
+  "networkErrors": 1,
+  "screenshots": 2
+}

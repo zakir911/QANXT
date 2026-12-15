@@ -1,0 +1,57 @@
+{
+  "holds": {
+    "status": "passed",
+    "assertion": {
+      "id": "c38de65a-def1-4071-81ea-62c416865463",
+      "order": 5,
+      "action": "assertUrl",
+      "description": "The address contains \"/dashboard\"",
+      "status": "passed",
+      "startedAt": "2026-12-15T06:26:51.275+00:00",
+      "durationMs": 31,
+      "url": "http://localhost:4300/dashboard",
+      "wasHealed": false
+    }
+  },
+  "breaks": {
+    "status": "failed",
+    "assertion": {
+      "id": "0528015a-8029-4edb-9f34-1750522045bf",
+      "order": 5,
+      "action": "assertUrl",
+      "description": "The address contains \"/nowhere-at-all\"",
+      "status": "failed",
+      "startedAt": "2026-12-15T06:26:53.307+00:00",
+      "durationMs": 15012,
+      "url": "http://localhost:4300/dashboard",
+      "wasHealed": false,
+      "errorMessage": "Expected the URL to contain \"/nowhere-at-all\" but it was \"http://localhost:4300/dashboard\"."
+    },
+    "failure": {
+      "id": "d02b6003-db3f-44aa-8e97-66de6bd0ea88",
+      "category": "applicationDefect",
+      "categoryConfidence": 80,
+      "rawMessage": "Expected the URL to contain \"/nowhere-at-all\" but it was \"http://localhost:4300/dashboard\".",
+      "signature": "06e34cb76cb34e6887f5f240eacb2dc0d0e39f46ea9cfca281118630c901de6b",
+      "isNewFailure": true,
+      "isRegression": false,
+      "occurrenceCount": 1,
+      "firstSeenAt": "2026-12-15T06:27:10.349262+00:00",
+      "lastSeenAt": "2026-12-15T06:27:10.349262+00:00",
+      "analysis": {
+        "summary": "The API answered correctly and the page showed something else.",
+        "likelyCause": "Every API call the failing step made succeeded (POST /api/session → 200 in 8ms; GET /api/dashboard → 200 in 5ms), so the data was right and what was rendered from it was not. The defect is in the front end rather than the service.",
+        "evidence": "2 API calls during the failing step, all successful. Engine message: Expected the URL to contain \"/nowhere-at-all\" but it was \"http://localhost:4300/dashboard\".",
+        "suggestedAction": "Compare the response body in the network evidence with what the failure screenshot shows. Start with the rendering, not the endpoint.",
+        "category": "applicationDefect",
+        "confidence": 80,
+        "isLikelyApplicationDefect": true,
+        "isHealable": false,
+        "producedByAi": false,
+        "provider": "local",
+        "model": "qanxt-rules-v1",
+        "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"0f5d3cff-bafd-4fd0-b224-ced33e207b4c\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"52fafbac-69d5-4115-a406-81ba6d18ab51\", \"kind\": \"ConsoleLog\", \"name\": \"execution.console.json\"}, {\"id\": \"69ac27e5-279d-45c1-8010-b4add5932625\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}, {\"id\": \"73e90d07-41f1-4563-83b9-c2397bfd62d4\", \"kind\": \"AccessibilityTree\", \"name\": \"step-5-failure.a11y.json\"}, {\"id\": \"89f6d495-5ed4-4a8e-a6c7-80f7cae13ad8\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"b374e243-245e-4abf-bc86-68cc9b7b5691\", \"kind\": \"Screenshot\", \"name\": \"step-5-failure.png\"}, {\"id\": \"efad5673-f202-4501-8261-5fef1d9c40d7\", \"kind\": \"DomSnapshot\", \"name\": \"step-5-failure.html\"}, {\"id\": \"f3841853-f372-4d52-bfd7-cea073ba27d6\", \"kind\": \"Video\", \"name\": \"execution.webm\"}], \"executionId\": \"fa98e2e3-4109-4629-8124-8ab31e822981\"}"
+      }
+    }
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "case": "http-400",
+  "lab": "applicationError",
+  "accept": [
+    "applicationDefect"
+  ],
+  "actual": "applicationDefect",
+  "failure": {
+    "id": "dcb90090-5005-480c-b622-fffcd4820dea",
+    "category": "applicationDefect",
+    "categoryConfidence": 85,
+    "rawMessage": "Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15080ms).",
+    "signature": "d67cfd841b0c094515182180423ef1c7b09996a0c9aa3d8e2bb3de99746009da",
+    "isNewFailure": true,
+    "isRegression": false,
+    "occurrenceCount": 1,
+    "firstSeenAt": "2026-12-15T06:32:24.839392+00:00",
+    "lastSeenAt": "2026-12-15T06:32:24.839393+00:00",
+    "analysis": {
+      "summary": "The step failed because the API call it made was rejected with 400.",
+      "likelyCause": "GET /api/answer → 400 in 13ms — either the request the application sent was wrong, or the data the test used is not acceptable to this endpoint.",
+      "evidence": "GET /api/answer → 400 in 13ms. Engine message: Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15080ms).",
+      "suggestedAction": "Read the request in the network evidence. A 4xx here is usually the application sending something the service will not accept.",
+      "category": "applicationDefect",
+      "confidence": 85,
+      "isLikelyApplicationDefect": true,
+      "isHealable": false,
+      "producedByAi": false,
+      "provider": "local",
+      "model": "qanxt-rules-v1",
+      "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"0bc8c3a5-c4ad-40d4-ba83-79d1c3ad7cd6\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"14a3649a-d6f0-4a10-b028-1c4978394d3a\", \"kind\": \"DomSnapshot\", \"name\": \"step-3-failure.html\"}, {\"id\": \"2875b257-6ac5-4eb8-9a28-9c510c7654cc\", \"kind\": \"AccessibilityTree\", \"name\": \"step-3-failure.a11y.json\"}, {\"id\": \"4104f445-1da4-466b-86d0-d8c690edb5ff\", \"kind\": \"Video\", \"name\": \"execution.webm\"}, {\"id\": \"6c69d77b-8192-41aa-a3be-38efda6dddbd\", \"kind\": \"ConsoleLog\", \"name\": \"execution.console.json\"}, {\"id\": \"7178b694-2e9b-4c5e-a840-a4e13c6f3aac\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}, {\"id\": \"a9a22f13-4cea-422d-8b73-69facbbcdb08\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"f1137a70-be44-4eae-883d-043134e521eb\", \"kind\": \"Screenshot\", \"name\": \"step-3-failure.png\"}], \"executionId\": \"bfe2d47d-c187-4efe-9682-a4fdfcab1fd2\"}"
+    }
+  }
+}

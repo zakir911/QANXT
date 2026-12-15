@@ -1,0 +1,43 @@
+{
+  "testId": "CIS-009",
+  "suite": "CI simulation",
+  "runId": "2026-12-15T06-16-08Z",
+  "objective": "The same environment runs once somebody has authorized it in writing",
+  "preconditions": [
+    "the platform is running",
+    "the lab bank is running",
+    "the CLI is built"
+  ],
+  "input": "test-lab/ci-simulation/pipeline.sh — scenario \"production-authorized\"",
+  "expected": "Exit 0, and the run recording which environment the evidence came from",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "exit 0; the run recorded environment prod",
+  "metrics": {
+    "qanxtExit": 0,
+    "pipelineExit": 0
+  },
+  "startedAt": "2026-12-15T06:44:01.611Z",
+  "durationMs": 3269,
+  "build": {
+    "commit": "270d73ad",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "pipeline.log",
+      "path": "evidence/CIS-009/2026-12-15T06-16-08Z/pipeline.log",
+      "bytes": 1079,
+      "sha256": "b237617310da3fd828d957dafffeb5ab0a0838ef6ad02096f43fe5ddff2a7b1f"
+    },
+    {
+      "file": "report.json",
+      "path": "evidence/CIS-009/2026-12-15T06-16-08Z/report.json",
+      "bytes": 2071,
+      "sha256": "acf222667b4c96ef30127b27c4d7fbc788bbf183df2cf38ef1cf9caf4dc8b5ea"
+    }
+  ]
+}

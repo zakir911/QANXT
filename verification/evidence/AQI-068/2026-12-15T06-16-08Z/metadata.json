@@ -1,0 +1,38 @@
+{
+  "testId": "AQI-068",
+  "suite": "Autonomous intelligence",
+  "runId": "2026-12-15T06-16-08Z",
+  "objective": "A limit the platform cannot meet is stated, not worked around",
+  "preconditions": [
+    "a pass has run end to end over an application"
+  ],
+  "input": "agent run 8813bb29-f7e8-4e30-aca6-2e17a8f925a9",
+  "expected": "The journey promotion bar and why no journey can reach it are recorded",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "A journey needs 3 observations to be proposed, and the platform records only that a journey was observed, not how many times. No journey can reach the bar on this path un",
+  "metrics": null,
+  "startedAt": "2026-12-15T07:08:40.389Z",
+  "durationMs": 1,
+  "build": {
+    "commit": "270d73ad",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "decisions.json",
+      "path": "evidence/AQI-068/2026-12-15T06-16-08Z/decisions.json",
+      "bytes": 18378,
+      "sha256": "bb08c4702f6c39ed9f66d7749c0fef317114c4147ffcf05c557e0673e0993ad9"
+    },
+    {
+      "file": "findings.json",
+      "path": "evidence/AQI-068/2026-12-15T06-16-08Z/findings.json",
+      "bytes": 21679,
+      "sha256": "b45486103316fdf1b4202db11079042e417c847c3e289ad7213d53de321a4648"
+    }
+  ]
+}

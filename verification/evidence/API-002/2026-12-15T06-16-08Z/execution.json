@@ -1,0 +1,102 @@
+{
+  "id": "d3f331f5-93b5-414a-95a9-88dfa4cecc51",
+  "testRunId": "bc4d021e-141d-4255-bc9b-cc4563e690d8",
+  "testCaseId": "9437c8db-b8b6-4a9f-a1d8-4d53c13e1c6f",
+  "reference": "TC-0002",
+  "name": "Accounts endpoint answers for a signed-in session",
+  "objective": "",
+  "expectedResults": "",
+  "status": "passed",
+  "startedAt": "2026-12-15T06:40:31.744891+00:00",
+  "completedAt": "2026-12-15T06:40:31.777+00:00",
+  "durationMs": 30,
+  "attempt": 1,
+  "testCaseVersion": 1,
+  "browser": "chromium",
+  "browserVersion": "153.0.8010.12",
+  "workerId": "worker-local-1",
+  "correlationId": "a13c355807624f809ae7c62b44f33e19",
+  "stepsTotal": 2,
+  "stepsPassed": 2,
+  "stepsFailed": 0,
+  "stepsHealed": 0,
+  "consoleErrorCount": 0,
+  "networkErrorCount": 0,
+  "actions": [
+    {
+      "id": "336a692d-8cd8-4d5e-9d33-296bc29a92bd",
+      "order": 1,
+      "action": "apiRequest",
+      "description": "Sign in through the API — 200 in 4ms",
+      "status": "passed",
+      "startedAt": "2026-12-15T06:40:31.752+00:00",
+      "durationMs": 7,
+      "url": "http://localhost:4300/api/session",
+      "wasHealed": false
+    },
+    {
+      "id": "b2991ec4-89f5-4b6e-a26b-5ba8d38b9bff",
+      "order": 2,
+      "action": "apiRequest",
+      "description": "Read the accounts that session can see — 200 in 2ms",
+      "status": "passed",
+      "startedAt": "2026-12-15T06:40:31.764+00:00",
+      "durationMs": 3,
+      "url": "http://localhost:4300/api/accounts",
+      "wasHealed": false
+    }
+  ],
+  "artifacts": [
+    {
+      "id": "0aef4238-6f66-42b8-bbdd-4dad4b95fb1d",
+      "kind": "other",
+      "name": "step-1-request.http.json",
+      "contentType": "application/json",
+      "sizeBytes": 772,
+      "isMasked": true,
+      "testActionId": "336a692d-8cd8-4d5e-9d33-296bc29a92bd"
+    },
+    {
+      "id": "65f6c74c-d840-4e0e-9d2b-2e1a95a5a538",
+      "kind": "other",
+      "name": "step-2-request.http.json",
+      "contentType": "application/json",
+      "sizeBytes": 1203,
+      "isMasked": true,
+      "testActionId": "b2991ec4-89f5-4b6e-a26b-5ba8d38b9bff"
+    },
+    {
+      "id": "b5b538c0-63d6-4409-aed0-150bcf20d8f7",
+      "kind": "networkLog",
+      "name": "execution.network.json",
+      "contentType": "application/json",
+      "sizeBytes": 2286,
+      "isMasked": true
+    }
+  ],
+  "apiCalls": [
+    {
+      "id": "bc596875-01c0-483b-9464-6411a842b0b4",
+      "method": "POST",
+      "url": "http://localhost:4300/api/session",
+      "statusCode": 200,
+      "durationMs": 4,
+      "isFailed": false,
+      "resourceType": "apiTest",
+      "testActionId": "336a692d-8cd8-4d5e-9d33-296bc29a92bd",
+      "actionOrder": 1
+    },
+    {
+      "id": "e66f03ac-275a-43de-b454-d0e28374b834",
+      "method": "GET",
+      "url": "http://localhost:4300/api/accounts",
+      "statusCode": 200,
+      "durationMs": 2,
+      "isFailed": false,
+      "resourceType": "apiTest",
+      "testActionId": "b2991ec4-89f5-4b6e-a26b-5ba8d38b9bff",
+      "actionOrder": 2
+    }
+  ],
+  "healingEvents": []
+}

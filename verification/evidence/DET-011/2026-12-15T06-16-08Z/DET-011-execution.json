@@ -1,0 +1,42 @@
+{
+  "id": "DET-011",
+  "case": "missing-element",
+  "expectation": "fails",
+  "status": "failed",
+  "stepsPassed": 3,
+  "stepsTotal": 4,
+  "failure": {
+    "id": "f07e8248-1c88-4fa2-b75f-8aecf9453ec3",
+    "category": "locatorChange",
+    "categoryConfidence": 90,
+    "rawMessage": "testId=\"outcome\" could not be used: No element matched testId=\"outcome\".",
+    "signature": "b5650220a67a02f10d8957f99fde55cbe9046405afae9256bde96259e4c38a05",
+    "isNewFailure": true,
+    "isRegression": false,
+    "occurrenceCount": 1,
+    "firstSeenAt": "2026-12-15T06:32:00.234819+00:00",
+    "lastSeenAt": "2026-12-15T06:32:00.234819+00:00",
+    "analysis": {
+      "summary": "The element this step targets has changed.",
+      "likelyCause": "The stored locator no longer matches, but a closely resembling element was found (95% similarity). The markup changed, not the behaviour.",
+      "evidence": "A healing candidate scored 95% against the element's recorded signals.",
+      "suggestedAction": "Review and approve the healing proposal to update the locator.",
+      "category": "locatorChange",
+      "confidence": 90,
+      "isLikelyApplicationDefect": false,
+      "isHealable": true,
+      "producedByAi": false,
+      "provider": "local",
+      "model": "qanxt-rules-v1",
+      "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"06790e77-4f2d-47ec-8bc1-679dc37791fc\", \"kind\": \"Screenshot\", \"name\": \"step-4-failure.png\"}, {\"id\": \"3410fb71-1fa0-4e54-94d6-949e77653d1e\", \"kind\": \"Video\", \"name\": \"execution.webm\"}, {\"id\": \"36919af5-a664-497c-8cd2-d70ed4e9741f\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}, {\"id\": \"55bbb4b2-4333-488c-86d4-9786c803adec\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"836d8c1d-5e0d-433c-8abf-e068d642a33f\", \"kind\": \"AccessibilityTree\", \"name\": \"step-4-failure.a11y.json\"}, {\"id\": \"84ae673a-5610-46e6-9303-0f41826bcc9b\", \"kind\": \"DomSnapshot\", \"name\": \"step-4-failure.html\"}, {\"id\": \"d1d4881d-e005-4f35-8b79-8a30d537962a\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}], \"executionId\": \"b8069a02-c67d-42d4-b06d-3bda57e9c6a6\"}"
+    }
+  },
+  "failingStep": {
+    "order": 4,
+    "action": "assertText",
+    "error": "testId=\"outcome\" could not be used: No element matched testId=\"outcome\"."
+  },
+  "consoleErrors": 0,
+  "networkErrors": 0,
+  "screenshots": 2
+}

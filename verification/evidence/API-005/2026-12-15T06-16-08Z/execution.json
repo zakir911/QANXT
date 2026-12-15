@@ -1,0 +1,107 @@
+{
+  "id": "e705aa62-55a2-404e-a424-34fd79b1f61f",
+  "testRunId": "f02ef546-a842-41fd-abb6-1dfb166e7bd5",
+  "testCaseId": "9437c8db-b8b6-4a9f-a1d8-4d53c13e1c6f",
+  "reference": "TC-0002",
+  "name": "Accounts endpoint answers for a signed-in session",
+  "objective": "",
+  "expectedResults": "",
+  "status": "failed",
+  "startedAt": "2026-12-15T06:40:37.905236+00:00",
+  "completedAt": "2026-12-15T06:40:37.934+00:00",
+  "durationMs": 25,
+  "attempt": 1,
+  "testCaseVersion": 1,
+  "browser": "chromium",
+  "browserVersion": "153.0.8010.12",
+  "workerId": "worker-local-1",
+  "correlationId": "dcdc4a36ef1d4b0ea3677ffb9e8a2456",
+  "stepsTotal": 2,
+  "stepsPassed": 0,
+  "stepsFailed": 1,
+  "stepsHealed": 0,
+  "consoleErrorCount": 0,
+  "networkErrorCount": 1,
+  "errorMessage": "POST http://localhost:4300/api/session returned 500 Internal Server Error.",
+  "actions": [
+    {
+      "id": "3fe8a42c-c31d-498b-8d3e-aada25b18ad8",
+      "order": 1,
+      "action": "apiRequest",
+      "description": "Sign in through the API",
+      "status": "failed",
+      "startedAt": "2026-12-15T06:40:37.914+00:00",
+      "durationMs": 4,
+      "url": "http://localhost:4300/api/session",
+      "wasHealed": false,
+      "errorMessage": "POST http://localhost:4300/api/session returned 500 Internal Server Error."
+    }
+  ],
+  "artifacts": [
+    {
+      "id": "14811b6c-c939-4f4d-8706-8e77402110c2",
+      "kind": "trace",
+      "name": "trace.zip",
+      "contentType": "application/zip",
+      "sizeBytes": 999,
+      "isMasked": false
+    },
+    {
+      "id": "4f47c8af-32b9-4151-99b7-0d2208e9b2a4",
+      "kind": "networkLog",
+      "name": "execution.network.json",
+      "contentType": "application/json",
+      "sizeBytes": 874,
+      "isMasked": true
+    },
+    {
+      "id": "732e8a94-3ba4-44b4-b2af-4854ccec57e3",
+      "kind": "other",
+      "name": "step-1-request.http.json",
+      "contentType": "application/json",
+      "sizeBytes": 736,
+      "isMasked": true,
+      "testActionId": "3fe8a42c-c31d-498b-8d3e-aada25b18ad8"
+    }
+  ],
+  "apiCalls": [
+    {
+      "id": "4d10c728-15cc-464b-aeff-02a92039cce9",
+      "method": "POST",
+      "url": "http://localhost:4300/api/session",
+      "statusCode": 500,
+      "durationMs": 1,
+      "isFailed": true,
+      "resourceType": "apiTest",
+      "testActionId": "3fe8a42c-c31d-498b-8d3e-aada25b18ad8",
+      "actionOrder": 1
+    }
+  ],
+  "failure": {
+    "id": "8f36ebd2-5321-4a99-89ad-cbd6d5757ec9",
+    "category": "applicationDefect",
+    "categoryConfidence": 95,
+    "rawMessage": "POST http://localhost:4300/api/session returned 500 Internal Server Error.",
+    "signature": "9d3c3bca338ca4d86ac4043d9b0d6f3784848ae80cd4e05bb680cd1d6dd50b51",
+    "isNewFailure": true,
+    "isRegression": true,
+    "occurrenceCount": 1,
+    "firstSeenAt": "2026-12-15T06:40:37.965515+00:00",
+    "lastSeenAt": "2026-12-15T06:40:37.965516+00:00",
+    "analysis": {
+      "summary": "The step failed because the API call it made returned 500.",
+      "likelyCause": "POST /api/session → 500 in 1ms — the fault is in the application or a service it depends on, not in the test.",
+      "evidence": "The failing step made 1 API call; POST /api/session → 500 in 1ms. Engine message: POST http://localhost:4300/api/session returned 500 Internal Server Error.",
+      "suggestedAction": "Take this request to the team that owns the endpoint. Re-running will not help until the service is fixed.",
+      "category": "applicationDefect",
+      "confidence": 95,
+      "isLikelyApplicationDefect": true,
+      "isHealable": false,
+      "producedByAi": false,
+      "provider": "local",
+      "model": "qanxt-rules-v1",
+      "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"14811b6c-c939-4f4d-8706-8e77402110c2\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"4f47c8af-32b9-4151-99b7-0d2208e9b2a4\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"732e8a94-3ba4-44b4-b2af-4854ccec57e3\", \"kind\": \"Other\", \"name\": \"step-1-request.http.json\"}], \"executionId\": \"e705aa62-55a2-404e-a424-34fd79b1f61f\"}"
+    }
+  },
+  "healingEvents": []
+}

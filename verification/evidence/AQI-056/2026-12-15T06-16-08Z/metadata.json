@@ -1,0 +1,32 @@
+{
+  "testId": "AQI-056",
+  "suite": "Autonomous intelligence",
+  "runId": "2026-12-15T06-16-08Z",
+  "objective": "A scan the pass queued counts towards its own release assessment",
+  "preconditions": [
+    "a pass has run and its tests have executed"
+  ],
+  "input": "agent run 8813bb29-f7e8-4e30-aca6-2e17a8f925a9",
+  "expected": "The security section of the build the pass tested is not NOT SCANNED",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "scanned true, 1 scan(s) cover build golden-mxocz72u; verdict needsReview",
+  "metrics": null,
+  "startedAt": "2026-12-15T07:08:40.359Z",
+  "durationMs": 8,
+  "build": {
+    "commit": "270d73ad",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "release.json",
+      "path": "evidence/AQI-056/2026-12-15T06-16-08Z/release.json",
+      "bytes": 59245,
+      "sha256": "b7b5e27bc7474342bf2979934396d79aa3f1b6b86d323d27a63380ada0dd2a8d"
+    }
+  ]
+}
