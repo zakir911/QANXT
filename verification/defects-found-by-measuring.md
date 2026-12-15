@@ -7161,3 +7161,59 @@ is *not testable* and explicitly not a pass.
 **Not yet proven live.** The engine is loaded by the worker at run time, so the bank re-run that
 proved 151, 152 and 154 was started before this change; it still lists `auth.reset-reuse` as not
 executed. The next run is where this is confirmed or not.
+
+## Defect 156 — a log line claimed a record that did not exist, and 71 failures came of it
+
+Found in the demo bank's failure list, which is the other half of the exercise that found 151 to
+155: read what the product published, line by line, and ask whether each line could be true.
+
+**47 + 16 + 5 + 3 = 71** of that run's failures read:
+
+> `testId="adjust-account" could not be used: No element matched testId="adjust-account" (or 3
+> declared fallbacks).`
+
+They are classified as test problems rather than filed against the application, so the exclusion
+list that defect 94 covers was doing its job and nothing false was reported. The screens still
+counted as covered, and seventy-one lines of a report said nothing about the application.
+
+The cause is in the crawl's own log:
+
+> *"1 screen was reached as supervisor vance and by no other account in this run: /admin. **Each
+> is recorded with that account against it**, because which role can open a screen is part of
+> what the screen is."*
+
+`discovered.reachedAs = identity.label` was set on the page the crawler emitted and reached no
+contract, no column and no consumer. The sentence was false every time it printed — the same
+fault as defect 98, where the exploration log's *"it is recorded as an endpoint rather than a
+page"* was also false every time, for the same reason: the claim was written next to code that
+did not make it true.
+
+Nine screens on the bank were reached only as `teller duarte` or `supervisor vance`. Each got a
+full page suite designed from controls those accounts are shown; execution signs in as the one
+identity configured for it, which is a customer, and is refused every one of them.
+
+### Two halves
+
+**The log line is now true.** `reachedAs` reaches the completion payload, the ingest masks it like
+every other account label, and `application_pages.reached_as_account` carries it. The migration is
+hand-written and carries `[DbContext]` and `[Migration]` — the two attributes whose absence made
+the last hand-written one a silent no-op.
+
+**And a screen only another account reached is a gap, not a suite.** The branch sits beside the
+one that already exists for a JSON document, which is the same shape: record the reason, design
+nothing. `NotCovered` rather than `Unsupported`, and the distinction is the point — these checks
+*do* apply to this screen, and a different execution identity would answer them, where a document
+has no layout to ask about at all. The gap names the account and says what to do:
+
+> `/admin: page-level tests` — *"Discovery reached this screen only as supervisor vance, and no
+> other account was shown it. Tests run as the identity configured for execution, which is refused
+> this screen, so a suite designed from its controls could only report them missing."*
+
+**Four mutations, four caught**, including the one that matters most: reading an empty string as
+an account, which would empty every page suite the product makes on every application with one
+account configured. The paired acceptance test asserts both `null` and `""`.
+
+**What this does not do** is test those screens. Executing the functional suite as the account that
+reached a screen is the larger change — credentials per test case, a session per identity in the
+runner — and it is named rather than done. The security scan already reaches them as each account,
+which is where the bank's two planted administrative defects are found.

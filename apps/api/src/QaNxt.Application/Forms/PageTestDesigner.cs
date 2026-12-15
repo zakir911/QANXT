@@ -10,7 +10,11 @@ namespace QaNxt.Application.Forms;
 /// <summary>A discovered page, as the page designer needs it.</summary>
 public sealed record DesignPage(
     Guid Id, string Url, string Route, string Title, PageKind Kind, bool RequiresAuthentication, int? HttpStatus,
-    IReadOnlyList<DesignElement> Elements);
+    IReadOnlyList<DesignElement> Elements,
+    /// <summary>The account this screen was reached as, where only one account reached it;
+    /// null when the primary crawl reached it, which is every screen on an application with
+    /// one account configured.</summary>
+    string? ReachedAsAccount = null);
 
 /// <summary>A discovered element with the locator discovery recorded for it.</summary>
 public sealed record DesignElement(Guid Id, ElementKind Kind, string Name, bool Visible, LocatorDescriptor Locator);
@@ -88,6 +92,37 @@ public static class PageTestDesigner
                 + "answering with the wrong content type.", CoverageGapStatus.Unsupported));
             return new PageDesign(tests, gaps);
         }
+
+        // A screen only another account reached is a gap, not a suite.
+        //
+        // Discovery maps the application as more than one account, and a screen one role is
+        // shown and another is refused is the point of doing so. Execution signs in as the one
+        // identity configured for it, so a suite designed from an administrator's screen runs
+        // as whoever that is and reports every control on it missing.
+        //
+        // Measured on the demo bank: nine screens were reached only as `teller duarte` or
+        // `supervisor vance`, and 71 of that run's failures read "No element matched
+        // testId=adjust-account". They are classified as test problems rather than filed
+        // against the application, so nothing false was reported — but the screens counted as
+        // covered and 71 lines of a report said nothing about the application at all. A named
+        // gap is worth more than a suite that can only fail.
+        //
+        // Not Unsupported, like the document above, but NotCovered: these checks do apply to
+        // this screen and a different execution identity would answer them. The security scan
+        // already reaches it as each account, which is where the bank's two planted
+        // administrative defects are found.
+        if (page.ReachedAsAccount is { Length: > 0 } account)
+        {
+            gaps.Add(new DesignedGap(TestCategory.Functional, null, $"{page.Route}: page-level tests",
+                $"Discovery reached this screen only as {account}, and no other account was shown "
+                + "it. Tests run as the identity configured for execution, which is refused this "
+                + "screen, so a suite designed from its controls could only report them missing.",
+                $"Configure {account} as the execution identity to test this screen, or confirm "
+                + "the restriction is intended — the security scan already compares what each "
+                + "account is shown.", CoverageGapStatus.NotCovered));
+            return new PageDesign(tests, gaps);
+        }
+
         var name = PageName(page);
         var landmarks = Landmarks(page, ctx.SignInPageNames);
         var open = new DesignedStep(BrowserActionType.Navigate, $"Open {name}", Url: page.Url);

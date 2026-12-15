@@ -28,6 +28,56 @@ public class PageTestDesignerTests
         => PageTestDesigner.Design(new PageDesignContext(page, path ?? Array.Empty<NavigationHop>(), signIn, NoSignInNames,
             profile ?? new TestingProfile(), BusinessRuleFile.Blocks(businessRules)));
 
+    /// <summary>A page discovery reached only as another account.</summary>
+    private static DesignPage PageReachedAs(string account, string route, string title, params DesignElement[] elements)
+        => new(Guid.NewGuid(), $"https://bank.test{route}", route, title, PageKind.Unknown, true, 200, elements, account);
+
+    [Fact]
+    public void A_screen_only_another_account_reached_is_a_named_gap_and_not_a_suite()
+    {
+        // Discovery maps the application as more than one account, and execution signs in as
+        // the one identity configured for it. A suite designed from an administrator's screen
+        // therefore runs as whoever that is and reports every control on it missing: on the
+        // demo bank, 71 of one run's failures read "No element matched testId=adjust-account"
+        // against nine screens reached only as a teller or a supervisor.
+        //
+        // They were classified as test problems rather than filed against the application, so
+        // nothing false was reported — and the screens still counted as covered while 71 lines
+        // of the report said nothing about the application.
+        var page = PageReachedAs("supervisor vance", "/admin", "Administration",
+            Element("Adjust balance", ElementKind.Button), Element("Freeze account", ElementKind.Button));
+
+        var design = Design(page);
+
+        design.Tests.Should().BeEmpty("a suite designed from controls the execution identity is refused can only fail");
+        var gap = design.Gaps.Should().ContainSingle().Subject;
+        gap.Missing.Should().Be("/admin: page-level tests");
+        gap.Reason.Should().Contain("supervisor vance");
+        gap.Action.Should().Contain("supervisor vance");
+        // NotCovered rather than Unsupported: these checks do apply to this screen, and a
+        // different execution identity would answer them. The document branch above is the
+        // Unsupported case, where the checks have nothing to ask about at all.
+        gap.Status.Should().Be(CoverageGapStatus.NotCovered);
+    }
+
+    [Fact]
+    public void A_screen_the_primary_crawl_reached_is_designed_exactly_as_before()
+    {
+        // The paired acceptance case, and the one that matters: every screen on an application
+        // with one account configured carries no account against it, and a branch that read an
+        // empty string as an account would silently empty every suite the product makes.
+        foreach (var reached in new string?[] { null, "" })
+        {
+            var page = new DesignPage(Guid.NewGuid(), "https://bank.test/accounts", "/accounts", "Accounts",
+                PageKind.Unknown, true, 200, new[] { Element("My accounts", ElementKind.Heading) }, reached);
+
+            var design = Design(page);
+
+            design.Tests.Should().NotBeEmpty($"reachedAs={reached ?? "null"} means the primary crawl reached it");
+            design.Gaps.Should().NotContain(g => g.Missing == "/accounts: page-level tests");
+        }
+    }
+
     [Fact]
     public void A_page_with_no_form_still_gets_tests_that_open_it_and_check_its_content()
     {

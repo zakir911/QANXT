@@ -417,7 +417,7 @@ public sealed class FormTestingService : IFormTestingService
     {
         var pages = await _db.ApplicationPages.Where(p => p.ApplicationId == applicationId)
             .OrderBy(p => p.Depth).ThenBy(p => p.Route)
-            .Select(p => new { p.Id, p.Url, p.Route, p.Title, p.Kind, p.RequiresAuthentication, p.HttpStatus })
+            .Select(p => new { p.Id, p.Url, p.Route, p.Title, p.Kind, p.RequiresAuthentication, p.HttpStatus, p.ReachedAsAccount })
             .ToListAsync(ct);
         var ids = pages.Select(p => p.Id).ToList();
         var elements = await _db.ApplicationElements.Where(e => ids.Contains(e.ApplicationPageId) && e.PreferredLocatorJson != null)
@@ -429,7 +429,7 @@ public sealed class FormTestingService : IFormTestingService
             .Select(x => new DesignElement(x.e.Id, x.e.Kind, (x.e.AccessibleName ?? x.e.Text ?? x.e.Label ?? string.Empty).Trim(), x.e.IsVisible, x.locator!))
             .ToList());
         return pages.Select(p => new DesignPage(p.Id, p.Url, p.Route, p.Title, p.Kind, p.RequiresAuthentication, p.HttpStatus,
-            byPage.TryGetValue(p.Id, out var list) ? list : new List<DesignElement>())).ToList();
+            byPage.TryGetValue(p.Id, out var list) ? list : new List<DesignElement>(), p.ReachedAsAccount)).ToList();
     }
 
     /// <summary>For each page, the clicks discovery made to reach it from the first page it
