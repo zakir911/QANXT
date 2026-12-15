@@ -11,6 +11,7 @@ using QaNxt.Domain.Enums;
 using QaNxt.Domain.Projects;
 using QaNxt.Domain.Testing;
 using QaNxt.Infrastructure.Persistence;
+using QaNxt.Domain.Evidence;
 using Xunit;
 
 namespace QaNxt.UnitTests.Diagnosis;
@@ -151,6 +152,21 @@ public class FailureAnalysisServiceTests
                     OrganizationId = OrgId, TestRunId = Run.Id, TestCaseId = TestCase.Id,
                     Status = ExecutionStatus.Passed, Browser = BrowserType.Chromium,
                     CompletedAt = Now.AddDays(-1)
+                });
+                Db.SaveChanges();
+            }
+            return this;
+        }
+
+        /// <summary>A stored console line, as the worker sends them with the evidence.</summary>
+        public Harness WithConsoleLine(Guid executionId, string level, string message)
+        {
+            using (_tenant.EnterSystemContext("seed"))
+            {
+                Db.ConsoleEvents.Add(new ConsoleEvent
+                {
+                    OrganizationId = OrgId, TestExecutionId = executionId, Level = level,
+                    Message = message, OccurredAt = Now
                 });
                 Db.SaveChanges();
             }
@@ -542,6 +558,59 @@ public class FailureAnalysisServiceTests
         after.Signature.Should().Be(signatureBefore);
         harness.Db.FailureAnalyses.AsNoTracking().Count(a => a.FailureId == failure.Id).Should().Be(1);
     }
+
+    /// <summary>
+    /// The browser reporting a response is not the page's script failing.
+    ///
+    /// The demo bank's supervisor screen, refused to a customer, logged one console line —
+    /// Chromium's "Failed to load resource: the server responded with a status of 403" — and
+    /// the screenshot step's timeout was then filed as an application defect: "the page did not
+    /// finish rendering, and JavaScript errors were logged". No script ran. The stored count
+    /// carries that line for every execution recorded before the fix, so re-analysis recounts
+    /// from the stored lines rather than trusting it.
+    /// </summary>
+    [Fact]
+    public async Task A_timeout_beside_only_a_failed_resource_line_is_a_timing_issue_on_reanalysis()
+    {
+        var harness = new Harness();
+        var execution = harness.NewExecution();
+        execution.ConsoleErrorCount = 1;   // as stored before the fix
+        harness.WithConsoleLine(execution.Id, "error",
+            "Failed to load resource: the server responded with a status of 403 (Forbidden)");
+        var failure = await harness.Record(execution,
+            Completion("locator.screenshot: Timeout 15000ms exceeded.", consoleErrors: 1));
+
+        await harness.Service.ReanalyseAsync(failure.Id);
+
+        harness.Db.Failures.AsNoTracking().First(f => f.Id == failure.Id).Category
+            .Should().Be(FailureCategory.TimingIssue);
+    }
+
+    [Fact]
+    public async Task A_timeout_beside_an_uncaught_exception_is_still_the_application_s_on_reanalysis()
+    {
+        // The paired case: the rule being narrowed is right when a script really did fail.
+        var harness = new Harness();
+        var execution = harness.NewExecution();
+        execution.ConsoleErrorCount = 1;
+        harness.WithConsoleLine(execution.Id, "pageerror", "TypeError: Cannot read properties of undefined (reading 'total')");
+        var failure = await harness.Record(execution,
+            Completion("locator.screenshot: Timeout 15000ms exceeded.", consoleErrors: 1));
+
+        await harness.Service.ReanalyseAsync(failure.Id);
+
+        harness.Db.Failures.AsNoTracking().First(f => f.Id == failure.Id).Category
+            .Should().Be(FailureCategory.ApplicationDefect);
+    }
+
+    [Theory]
+    [InlineData("error", "Failed to load resource: the server responded with a status of 404 (Not Found)", false)]
+    [InlineData("error", "  failed to load resource: net::ERR_CONNECTION_REFUSED", false)]
+    [InlineData("error", "Uncaught (in promise) Error: payment failed", true)]
+    [InlineData("pageerror", "Failed to load resource: thrown by the application itself", true)]
+    [InlineData("warn", "Something deprecated", false)]
+    public void Which_console_lines_are_script_errors(string level, string message, bool expected)
+        => ConsoleLines.IsScriptError(level, message).Should().Be(expected);
 
     // ---- limits ---------------------------------------------------------------------
 

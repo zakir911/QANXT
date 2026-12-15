@@ -144,7 +144,7 @@ public sealed class FailureAnalysisService : IFailureAnalysisService
         // given before the link existed.
         var deterministic = DeterministicFailureClassifier.Classify(new ClassificationInput(
             execution.Status, failure.RawMessage, false, null,
-            execution.ConsoleErrorCount,
+            completion.ConsoleErrorCount,
             ServerErrorCount: completion.NetworkEvents.Count(n => n.StatusCode >= 500),
             AuthErrorCount: completion.NetworkEvents.Count(n => n.StatusCode is 401 or 403),
             NetworkFailureCount: completion.NetworkEvents.Count(n => n.IsFailed && n.StatusCode is null),
@@ -194,6 +194,13 @@ public sealed class FailureAnalysisService : IFailureAnalysisService
                 Model = DeterministicModel,
                 CreatedAt = _clock.UtcNow
             };
+
+            // The failure's own category is what reports and defect filing read. The model path
+            // below always wrote it back; this one did not, so a re-analysis on the rules — the
+            // only path an offline installation has — produced a new analysis and left the old
+            // verdict standing on the failure, and re-analysing could never change an answer.
+            failure.Category = deterministic.Category;
+            failure.CategoryConfidence = deterministic.Confidence;
         }
         else
         {
@@ -332,7 +339,7 @@ public sealed class FailureAnalysisService : IFailureAnalysisService
                 errorMessage = _masker.MaskText(a.ErrorMessage ?? string.Empty)
             }).Take(40),
             consoleErrors = completion.ConsoleEvents
-                .Where(e => e.Level is "error" or "pageerror")
+                .Where(e => ConsoleLines.IsScriptError(e.Level, e.Message))
                 .Take(10)
                 .Select(e => new { e.Level, message = _masker.MaskText(e.Message) }),
             networkFailures = completion.NetworkEvents
@@ -434,7 +441,11 @@ public sealed class FailureAnalysisService : IFailureAnalysisService
             Status = execution.Status,
             ErrorMessage = execution.ErrorMessage,
             ErrorStack = execution.ErrorStack,
-            ConsoleErrorCount = execution.ConsoleErrorCount,
+            // Recounted from the stored lines rather than read from the stored count, so that
+            // re-analysing an execution recorded before the count stopped including the
+            // browser's own "Failed to load resource" lines reaches the same verdict a fresh
+            // run would.
+            ConsoleErrorCount = console.Count(e => ConsoleLines.IsScriptError(e.Level, e.Message)),
             NetworkErrorCount = execution.NetworkErrorCount,
             Actions = actions.Select(a => new ActionResultPayload
             {
@@ -482,4 +493,18 @@ public sealed class FailureAnalysisService : IFailureAnalysisService
     }
 
     private static string Truncate(string value, int max) => value.Length <= max ? value : value[..max];
+}
+
+/// <summary>Which console lines are the page's own script failing.</summary>
+public static class ConsoleLines
+{
+    /// <summary>An error or uncaught exception, excluding Chromium's "Failed to load resource"
+    /// line, which reports a response — a network event, counted as one — rather than anything
+    /// the page's script did. Kept in step with the worker's <c>isScriptError</c>.</summary>
+    public static bool IsScriptError(string? level, string? message)
+    {
+        if (level is not ("error" or "pageerror")) return false;
+        return !(level == "error"
+                 && (message ?? string.Empty).TrimStart().StartsWith("Failed to load resource:", StringComparison.OrdinalIgnoreCase));
+    }
 }

@@ -305,13 +305,31 @@ export class EvidenceCollector {
   getConsoleEvents(): ConsoleEventReport[] { return this.consoleEvents; }
   getNetworkEvents(): NetworkEventReport[] { return this.networkEvents; }
 
+  /**
+   * Errors the page's own script raised or logged — not the browser reporting a response.
+   *
+   * Chromium writes "Failed to load resource: the server responded with a status of 403" to the
+   * console for every failed subresource and refused page, at level error. It is kept as
+   * evidence, but it is a network event, already counted as one, and counting it here as well
+   * let the classifier say "uncaught JavaScript errors were recorded — the front end probably
+   * failed to render" about a page that ran no script at all: the demo bank's supervisor screen,
+   * refused to a customer, had its screenshot timeout filed as an application defect on the
+   * strength of that one line. A missing favicon produces the same line on many applications.
+   */
   countConsoleErrors(): number {
-    return this.consoleEvents.filter(e => e.level === 'error' || e.level === 'pageerror').length;
+    return this.consoleEvents.filter(e => isScriptError(e.level, e.message)).length;
   }
 
   countNetworkErrors(): number {
     return this.networkEvents.filter(e => e.isFailed).length;
   }
+}
+
+/** Whether a console line is the page's script failing rather than the browser reporting a
+ *  response. See {@link EvidenceCollector.countConsoleErrors}. */
+export function isScriptError(level: string, message: string): boolean {
+  if (level !== 'error' && level !== 'pageerror') return false;
+  return !(level === 'error' && /^Failed to load resource:/i.test(message.trim()));
 }
 
 /** Stops video and registers the file Playwright wrote for it. */
