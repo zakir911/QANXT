@@ -338,10 +338,23 @@ export function ErrorNotice(
 ) {
   const message = error instanceof Error ? error.message : String(error);
   const correlationId = (error as { correlationId?: string }).correlationId;
+  // What the API says is wrong with each field. The headline alone — "The registration details
+  // are not valid." — names no field and no rule, so a person typing a nine-character password
+  // under a hint asking for twelve was told only that something was wrong. Every form in the
+  // console shows its errors through here, so every one of them had the same gap.
+  const fieldErrors = (error as { fieldErrors?: Record<string, string[]> }).fieldErrors;
+  const reasons = fieldErrors
+    ? [...new Set(Object.values(fieldErrors).flat().filter(reason => reason.trim().length > 0))]
+    : [];
 
   return (
     <div role="alert" className="rounded-lg border border-bad/25 bg-bad-light px-4 py-3">
       <p className="text-sm font-semibold text-bad">{message}</p>
+      {reasons.length > 0 && (
+        <ul className="mt-1 list-disc pl-5 text-sm text-bad">
+          {reasons.map(reason => <li key={reason}>{reason}</li>)}
+        </ul>
+      )}
       {correlationId && (
         <p className="mt-1 text-xs text-bad/80 font-mono">Reference: {correlationId}</p>
       )}

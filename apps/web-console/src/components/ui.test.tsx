@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { EmptyState, FilterNote, Metric, StatusBadge, useMetricFilter } from './ui';
+import { EmptyState, ErrorNotice, FilterNote, Metric, StatusBadge, useMetricFilter } from './ui';
+import { ApiError } from '../api/client';
 
 function Tiles() {
   const filter = useMetricFilter<'failed'>();
@@ -120,5 +121,43 @@ describe('an empty state shows an empty exhibit', () => {
   test('the words still carry the meaning on their own', () => {
     render(<EmptyState title="Nothing yet" description="Run discovery to fill this." />);
     expect(screen.getByRole('heading', { name: 'Nothing yet' })).toBeInTheDocument();
+  });
+});
+
+describe('an error the API explains', () => {
+  test('shows what is wrong with each field, not only that something is', () => {
+    // A nine-character password under a hint asking for twelve, refused with only the headline
+    // "The registration details are not valid." — the reason was in the response and dropped.
+    const error = new ApiError('The registration details are not valid.', 400, 'validation', 'ref-1',
+      { password: ['The password must be at least 12 characters.'] });
+
+    render(<ErrorNotice error={error} />);
+
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveTextContent('The registration details are not valid.');
+    expect(alert).toHaveTextContent('The password must be at least 12 characters.');
+    expect(alert).toHaveTextContent('Reference: ref-1');
+  });
+
+  test('lists every field it names, once each', () => {
+    const error = new ApiError('The registration details are not valid.', 400, 'validation', undefined, {
+      email: ['A valid email address is required.'],
+      password: ['The password must contain both letters and digits.'],
+      confirm: ['The password must contain both letters and digits.']
+    });
+
+    render(<ErrorNotice error={error} />);
+
+    expect(screen.getAllByRole('listitem').map(item => item.textContent)).toEqual([
+      'A valid email address is required.',
+      'The password must contain both letters and digits.'
+    ]);
+  });
+
+  test('an error with no field detail shows only its headline', () => {
+    render(<ErrorNotice error={new Error('The server could not be reached.')} />);
+
+    expect(screen.getByRole('alert')).toHaveTextContent('The server could not be reached.');
+    expect(screen.queryAllByRole('listitem')).toHaveLength(0);
   });
 });
