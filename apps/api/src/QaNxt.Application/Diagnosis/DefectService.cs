@@ -197,7 +197,12 @@ public sealed class DefectService : IDefectService
             var rules = Regex.Matches(failure.RawMessage, @"\b([a-z]+(?:-[a-z]+)+)\b").Select(m => m.Groups[1].Value).Distinct().OrderBy(r => r).Take(5);
             var ruleList = Regex.Matches(failure.RawMessage, @"([a-z]+(?:-[a-z]+)+) \((critical|serious|moderate|minor)\)").Select(m => m.Groups[1].Value).Distinct().ToList();
             var elements = Regex.Match(failure.RawMessage, @"and (\d+) other element").Success ? int.Parse(Regex.Match(failure.RawMessage, @"and (\d+) other element").Groups[1].Value) + 1 : (int?)null;
-            key = $"a11y|{place}|{string.Join(',', rules)}";
+            // Keyed by the page the rules were broken on, not by which test looked. A page's
+            // own test and a form's test on that page scan the same markup: keyed on the form,
+            // IdentitySense's settings screen became two identical bugs; keyed on the
+            // application, three different pages became one bug titled after the first.
+            // Record ids are folded, so every verification detail page is one place.
+            key = $"a11y|{testCase.ApplicationId?.ToString("N") ?? "project"}|{PageKey(action.Url) ?? place}|{string.Join(',', rules)}";
             symptom = ruleList.Count == 0 ? "has accessibility violations"
                 : $"breaks the accessibility rule{(ruleList.Count > 1 ? "s" : string.Empty)} {string.Join(", ", ruleList)}{(elements is null ? string.Empty : $" on {elements} element{(elements == 1 ? string.Empty : "s")}")}";
         }
@@ -302,6 +307,13 @@ public sealed class DefectService : IDefectService
     }
 
     private static string? PagePath(string? url) => Uri.TryCreate(url, UriKind.Absolute, out var uri) ? $"Page {uri.AbsolutePath}" : null;
+
+    /// <summary>The page an address is, with record ids folded so every instance of one screen
+    /// is one place.</summary>
+    internal static string? PageKey(string? url)
+        => Uri.TryCreate(url, UriKind.Absolute, out var uri)
+            ? Regex.Replace(uri.AbsolutePath.TrimEnd('/').ToLowerInvariant(), @"/\d+|/[0-9a-f]{8,}(-[0-9a-f]{4,})*", "/{id}") is { Length: > 0 } p ? p : "/"
+            : null;
 
     private static bool ElementCheck(BrowserActionType action) => action is BrowserActionType.AssertVisible or BrowserActionType.AssertHidden
         or BrowserActionType.AssertValue or BrowserActionType.AssertFocused or BrowserActionType.AssertErrorAssociated

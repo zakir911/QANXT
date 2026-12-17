@@ -454,6 +454,8 @@ public static class PageTestDesigner
     /// <summary>Up to three things that identify the page: its headings first, then named
     /// navigation, tabs and buttons, leaving out anything that reads like data or a greeting
     /// and anything the sign-in page shows too.</summary>
+    private static readonly Regex RunTogether = new(@"[a-z]{3}[A-Z][a-z]");
+
     private static IReadOnlyList<DesignElement> Landmarks(DesignPage page, IReadOnlySet<string> signInNames)
     {
         static int Rank(ElementKind kind) => kind switch
@@ -464,6 +466,11 @@ public static class PageTestDesigner
         return page.Elements
             .Where(e => e.Visible && Rank(e.Kind) < 9)
             .Where(e => e.Name.Length is >= 3 and <= 60 && !Volatile.IsMatch(e.Name) && !signInNames.Contains(e.Name.Trim()))
+            // "Live MonitorLive": a heading and the status badge inside it, their text run
+            // together because nothing separates them. The badge changes with the page's
+            // state, so the joined name stops matching and the test reports the page broken.
+            // A lowercase run meeting a capital with no space between is that join.
+            .Where(e => !RunTogether.IsMatch(e.Name))
             .GroupBy(e => e.Name.Trim(), StringComparer.OrdinalIgnoreCase)
             .Where(g => g.Count() == 1) // a name used twice on the page cannot be pointed at
             .Select(g => g.First())

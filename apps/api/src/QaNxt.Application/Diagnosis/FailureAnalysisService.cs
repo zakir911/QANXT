@@ -112,7 +112,9 @@ public sealed class FailureAnalysisService : IFailureAnalysisService
             AuthErrorCount: completion.NetworkEvents.Count(n => n.StatusCode is 401 or 403),
             NetworkFailureCount: completion.NetworkEvents.Count(n => n.IsFailed && n.StatusCode is null),
             FailingAction: failedAction?.Action,
-            Api: correlation));
+            Api: correlation,
+            TestCutTheNetwork: TestCutTheNetwork(completion, failedAction?.Order),
+            EarlierStepsOnThePagePassed: EarlierStepsPassed(completion, failedAction?.Order)));
 
         failure.Category = deterministic.Category;
         failure.CategoryConfidence = deterministic.Confidence;
@@ -149,7 +151,9 @@ public sealed class FailureAnalysisService : IFailureAnalysisService
             AuthErrorCount: completion.NetworkEvents.Count(n => n.StatusCode is 401 or 403),
             NetworkFailureCount: completion.NetworkEvents.Count(n => n.IsFailed && n.StatusCode is null),
             FailingAction: failedOnReanalysis?.Action,
-            Api: ApiCorrelation.Build(completion, failedOnReanalysis?.Order)));
+            Api: ApiCorrelation.Build(completion, failedOnReanalysis?.Order),
+            TestCutTheNetwork: TestCutTheNetwork(completion, failedOnReanalysis?.Order),
+            EarlierStepsOnThePagePassed: EarlierStepsPassed(completion, failedOnReanalysis?.Order)));
 
         if (failure.Analysis is not null) _db.FailureAnalyses.Remove(failure.Analysis);
         await _db.SaveChangesAsync(ct);
@@ -412,6 +416,17 @@ public sealed class FailureAnalysisService : IFailureAnalysisService
             .Select(a => (Guid?)a.Id)
             .FirstOrDefaultAsync(ct);
     }
+
+    /// <summary>Whether the test disconnected the network itself before the failing step.</summary>
+    internal static bool TestCutTheNetwork(ExecutionCompletionPayload completion, int? failingOrder)
+        => completion.Actions.Any(a => a.Order < (failingOrder ?? int.MaxValue)
+            && a.Action.Equals("setOffline", StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Whether a step other than opening the page passed before the failing one.</summary>
+    internal static bool EarlierStepsPassed(ExecutionCompletionPayload completion, int? failingOrder)
+        => completion.Actions.Any(a => a.Order < (failingOrder ?? int.MaxValue)
+            && a.Status is ExecutionStatus.Passed or ExecutionStatus.Healed
+            && !a.Action.Equals("navigate", StringComparison.OrdinalIgnoreCase));
 
     private async Task<bool> HasPassedBeforeAsync(Guid testCaseId, Guid currentExecutionId, CancellationToken ct)
         => await _db.TestExecutions.AnyAsync(

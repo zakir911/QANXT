@@ -662,4 +662,49 @@ public class DefectServiceTests
         var harness = new Harness();
         (await harness.Service.FailureReportAsync(Guid.NewGuid())).IsSuccess.Should().BeFalse();
     }
+
+    // ---- accessibility: one page, one finding ----------------------------------------
+
+    private const string Contrast = "1 violation(s) against wcag2a, wcag2aa: 1 serious. color-contrast (serious) Elements must meet minimum color contrast ratio thresholds at .tab and 3 other elements";
+
+    [Fact]
+    public async Task A_pages_own_test_and_a_forms_test_on_that_page_are_one_accessibility_bug()
+    {
+        // IdentitySense's settings screen: BUG-07 from the page's scan, BUG-08 from the form's,
+        // identical violations, filed twice.
+        var harness = new Harness();
+        var form = harness.NewForm("Settings", "https://freight.test/settings");
+        var pageScan = await harness.Service.CorrelateAsync(harness.NewFailure(harness.NewTest("TC-1"), FailureCategory.ApplicationDefect,
+            Contrast, BrowserActionType.CheckAccessibility, "https://freight.test/settings"));
+        var formScan = await harness.Service.CorrelateAsync(harness.NewFailure(harness.NewTest("TC-2", form), FailureCategory.ApplicationDefect,
+            Contrast, BrowserActionType.CheckAccessibility, "https://freight.test/settings"));
+
+        formScan!.Id.Should().Be(pageScan!.Id);
+    }
+
+    [Fact]
+    public async Task The_same_rule_on_two_different_pages_is_two_bugs()
+    {
+        // The paired case. Keyed on the application, BUG-01 held the dashboard, the logs and the
+        // verifications list under a title naming only the first.
+        var harness = new Harness();
+        var dashboard = await harness.Service.CorrelateAsync(harness.NewFailure(harness.NewTest("TC-1"), FailureCategory.ApplicationDefect,
+            Contrast, BrowserActionType.CheckAccessibility, "https://freight.test/"));
+        var logs = await harness.Service.CorrelateAsync(harness.NewFailure(harness.NewTest("TC-2"), FailureCategory.ApplicationDefect,
+            Contrast, BrowserActionType.CheckAccessibility, "https://freight.test/logs"));
+
+        logs!.Id.Should().NotBe(dashboard!.Id);
+    }
+
+    [Fact]
+    public async Task Every_record_of_one_screen_is_one_place()
+    {
+        var harness = new Harness();
+        var first = await harness.Service.CorrelateAsync(harness.NewFailure(harness.NewTest("TC-1"), FailureCategory.ApplicationDefect,
+            Contrast, BrowserActionType.CheckAccessibility, "https://freight.test/verifications/280314301107?sessionId=a"));
+        var second = await harness.Service.CorrelateAsync(harness.NewFailure(harness.NewTest("TC-2"), FailureCategory.ApplicationDefect,
+            Contrast, BrowserActionType.CheckAccessibility, "https://freight.test/verifications/520266463893?sessionId=b"));
+
+        second!.Id.Should().Be(first!.Id);
+    }
 }

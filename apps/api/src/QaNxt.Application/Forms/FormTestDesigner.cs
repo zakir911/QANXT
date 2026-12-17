@@ -1912,8 +1912,7 @@ public static class FormTestDesigner
         private string? EndpointPath()
         {
             if (_form.Action is { Length: > 0 } action && Uri.TryCreate(action, UriKind.Absolute, out var uri)) return uri.AbsolutePath;
-            var writes = _ctx.Endpoints
-                .Where(e => !string.Equals(e.Method, "GET", StringComparison.OrdinalIgnoreCase))
+            var writes = WritesThisFormCouldMake()
                 .Select(e => e.Path)
                 .Distinct(StringComparer.Ordinal)
                 .ToList();
@@ -1923,11 +1922,30 @@ public static class FormTestDesigner
         /// <summary>The write endpoints correlated to this form's page, for a gap that has to
         /// say what the choice was between.</summary>
         private IReadOnlyList<string> EndpointCandidates()
-            => _ctx.Endpoints
-                .Where(e => !string.Equals(e.Method, "GET", StringComparison.OrdinalIgnoreCase))
+            => WritesThisFormCouldMake()
                 .Select(e => $"{e.Method} {e.Path}")
                 .Distinct(StringComparer.Ordinal)
                 .ToList();
+
+        /// <summary>The write calls seen on this form's page that submitting it could be.
+        ///
+        /// A sign-in page often ends any old session as it loads. IdentitySense's did — a POST
+        /// to /auth/logout — and that was the one write discovery saw there, so the sign-in
+        /// form was tested for submitting to logout and reported as "sends the wrong requests"
+        /// when it correctly posted to /auth/login and was answered 200. Ending a session is
+        /// never what submitting a form means, unless the form is the one that signs out.</summary>
+        private IEnumerable<CorrelatedEndpoint> WritesThisFormCouldMake()
+            => _ctx.Endpoints
+                .Where(e => !string.Equals(e.Method, "GET", StringComparison.OrdinalIgnoreCase))
+                .Where(e => !EndsASession(e.Path) || IsASignOutForm());
+
+        private static readonly Regex SessionEnd = new(@"(^|/)(log-?out|sign-?out|log-?off|sign-?off|end-?session)(/|$|\?)", RegexOptions.IgnoreCase);
+
+        private static bool EndsASession(string path) => SessionEnd.IsMatch(path);
+
+        private bool IsASignOutForm()
+            => SessionEnd.IsMatch("/" + (_submit?.Label ?? string.Empty).Replace(' ', '-'))
+               || SessionEnd.IsMatch("/" + (_ctx.FormName ?? string.Empty).Replace(' ', '-'));
 
         /// <summary>Which verb the submission is expected to use, or null when it cannot be known.
         ///
@@ -1953,7 +1971,7 @@ public static class FormTestDesigner
             // No form element: a pseudo-form, certainly scripted. An endpoint discovery
             // actually observed is evidence; "POST" would only have been a guess.
             if (!_form.HasFormElement)
-                return _ctx.Endpoints.FirstOrDefault(e => !string.Equals(e.Method, "GET", StringComparison.OrdinalIgnoreCase))?.Method.ToUpperInvariant();
+                return WritesThisFormCouldMake().FirstOrDefault()?.Method.ToUpperInvariant();
             return null;
         }
 

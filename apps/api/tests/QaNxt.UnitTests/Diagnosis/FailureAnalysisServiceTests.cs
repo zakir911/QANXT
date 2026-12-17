@@ -612,6 +612,28 @@ public class FailureAnalysisServiceTests
     public void Which_console_lines_are_script_errors(string level, string message, bool expected)
         => ConsoleLines.IsScriptError(level, message).Should().Be(expected);
 
+    [Fact]
+    public async Task A_test_that_disconnected_the_network_itself_is_not_blamed_on_the_environment()
+    {
+        // IdentitySense's "tells the user when the network is down" was filed under "whoever runs
+        // the test environment: it was unavailable" — for a network the test switched off.
+        var harness = new Harness();
+        var offline = new ActionResultPayload { Order = 3, Action = "setOffline", Description = "Disconnect the network", Status = ExecutionStatus.Passed };
+        var assertion = new ActionResultPayload { Order = 5, Action = "assertRejected", Description = "Confirm the failure was reported", Status = ExecutionStatus.Failed,
+            ErrorMessage = "Expected the submission to be refused with a reason, but nothing told the user what was wrong." };
+        var dropped = new NetworkEventPayload { Method = "POST", Url = "http://app/api/settings", IsFailed = true, ActionOrder = 4 };
+
+        var failure = await harness.Record(harness.NewExecution(), Completion(assertion.ErrorMessage,
+            actions: new() { offline, assertion }, network: new() { dropped }));
+
+        failure.Category.Should().Be(FailureCategory.ApplicationDefect);
+
+        // Paired: the same failure with no disconnect step is still the network.
+        var unexplained = await harness.Record(harness.NewExecution(), Completion(assertion.ErrorMessage,
+            actions: new() { assertion }, network: new() { dropped }));
+        unexplained.Category.Should().Be(FailureCategory.NetworkIssue);
+    }
+
     // ---- limits ---------------------------------------------------------------------
 
     [Fact]

@@ -1,5 +1,6 @@
 using QaNxt.Application.Diagnosis;
 using QaNxt.Domain.Enums;
+using QaNxt.Application.Testing;
 using FluentAssertions;
 
 namespace QaNxt.UnitTests.Diagnosis;
@@ -137,5 +138,89 @@ public class DeterministicFailureClassifierTests
 
         verdict.Category.Should().Be(FailureCategory.EnvironmentDefect);
         verdict.IsLikelyApplicationDefect.Should().BeFalse();
+    }
+
+    // ---- The IdentitySense run: verdicts a team was shown and could not trust ----------
+
+    private const string Ambiguous = "css=div > div:nth-of-type(1) > input could not be used: css=div > div:nth-of-type(1) > input matched 2 elements. Narrow the locator, or set \"nth\" to choose one deliberately.";
+
+    private static ApiCorrelation EveryCallSucceeded()
+        => ApiCorrelation.Build(new ExecutionCompletionPayload
+        {
+            NetworkEvents = new() { new NetworkEventPayload { Method = "GET", Url = "http://app/api/settings", StatusCode = 200, ActionOrder = 2 } }
+        }, 2);
+
+    [Fact]
+    public void A_locator_matching_two_elements_is_the_test_even_when_every_api_call_succeeded()
+    {
+        // Filed as an 80% application defect — "the API answered correctly and the page showed
+        // something else" — while the same message on 87 other tests was a test defect.
+        var verdict = DeterministicFailureClassifier.Classify(Input(Ambiguous, failingAction: "assertVisible") with { Api = EveryCallSucceeded() });
+
+        verdict.Category.Should().Be(FailureCategory.TestDefect);
+        verdict.IsLikelyApplicationDefect.Should().BeFalse();
+    }
+
+    [Fact]
+    public void An_assertion_that_read_a_wrong_value_with_every_call_succeeding_is_still_the_front_end()
+    {
+        // The paired case: the rule the ambiguity check now outranks is right for a real assertion.
+        var verdict = DeterministicFailureClassifier.Classify(
+            Input("Expected the text to be \"£12.00\" but it read \"£0.00\".", failingAction: "assertText") with { Api = EveryCallSucceeded() });
+
+        verdict.Category.Should().Be(FailureCategory.ApplicationDefect);
+    }
+
+    [Fact]
+    public void An_accessibility_violation_is_not_a_network_problem_because_a_background_request_failed()
+    {
+        var verdict = DeterministicFailureClassifier.Classify(Input(
+            "2 violation(s) against wcag2a: 2 critical. button-name (critical) Buttons must have discernible text",
+            failingAction: "checkAccessibility", networkFailures: 3));
+
+        verdict.Category.Should().Be(FailureCategory.ApplicationDefect);
+    }
+
+    [Fact]
+    public void A_missing_element_on_a_page_already_used_is_not_a_network_problem()
+    {
+        // "Live Monitor": two headings on the page were found, the third was not, and a live
+        // feed's request had been cut — reported as "the application could not be reached".
+        var verdict = DeterministicFailureClassifier.Classify(Input(
+            "role=heading name=\"Live MonitorLive\" could not be used: No element matched role=heading name=\"Live MonitorLive\" (or 2 declared fallbacks).",
+            failingAction: "assertVisible", networkFailures: 2) with { EarlierStepsOnThePagePassed = true });
+
+        verdict.Category.Should().NotBe(FailureCategory.NetworkIssue);
+    }
+
+    [Fact]
+    public void A_missing_element_on_a_page_that_never_got_going_can_still_be_the_network()
+    {
+        // The paired case: nothing on the page had worked yet, so a failed request may well be why.
+        var verdict = DeterministicFailureClassifier.Classify(Input(
+            "No element matched role=heading name=\"Dashboard\".", failingAction: "assertVisible", networkFailures: 2));
+
+        verdict.Category.Should().Be(FailureCategory.NetworkIssue);
+    }
+
+    [Fact]
+    public void A_test_that_cut_its_own_network_reports_the_application_saying_nothing()
+    {
+        var verdict = DeterministicFailureClassifier.Classify(Input(
+            "Expected the submission to be refused with a reason, but nothing told the user what was wrong: the form is still shown; no error message is shown.",
+            failingAction: "assertRejected", networkFailures: 1) with { TestCutTheNetwork = true });
+
+        verdict.Category.Should().Be(FailureCategory.ApplicationDefect);
+        verdict.Summary.Should().Contain("network was down");
+    }
+
+    [Fact]
+    public void The_same_failure_without_the_test_cutting_the_network_is_still_the_environment()
+    {
+        var verdict = DeterministicFailureClassifier.Classify(Input(
+            "Expected the submission to be refused with a reason, but nothing told the user what was wrong.",
+            failingAction: "assertRejected", networkFailures: 1));
+
+        verdict.Category.Should().Be(FailureCategory.NetworkIssue);
     }
 }

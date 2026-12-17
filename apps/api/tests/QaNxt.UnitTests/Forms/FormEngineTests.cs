@@ -1024,6 +1024,54 @@ public class FormEngineTests
         design.Gaps.Should().NotContain(g => g.FieldKey == "txn" && g.Missing == "an empty choice");
     }
 
+    /// <summary>IdentitySense's sign-in form: scripted, no action, and a page that ends any old
+    /// session as it loads.</summary>
+    private static DiscoveredFormModel ScriptedForm(string name, string submit) => new()
+    {
+        Key = name, Name = name, Action = null, Method = "get", HasFormElement = false, HasCsrfToken = false,
+        NoValidate = false, Locator = TestId($"{name}-form"),
+        Fields = new() { Field("username", "text", true), Field("password", "password", true) },
+        Buttons = new() { new FormButtonModel { Label = submit, Type = "submit", Role = "submit", Locator = TestId($"{name}-submit") } }
+    };
+
+    private static IEnumerable<string> EndpointTestUrls(FormDesign design)
+        => design.Tests.Where(t => t.Technique == "valid-reaches-endpoint")
+            .SelectMany(t => t.Steps).Where(s => s.Action == BrowserActionType.AssertRequests).Select(s => s.Value ?? string.Empty);
+
+    [Fact]
+    public void A_sign_in_form_is_never_tested_for_submitting_to_logout()
+    {
+        // Reported as "Sign In To Your Account: sends the wrong requests" — the form posted to
+        // /auth/login and was answered 200; the test expected /auth/logout.
+        var design = Design(ScriptedForm("sign-in", "Sign In"), credentials: true,
+            endpoints: new[] { new CorrelatedEndpoint("POST", "/idsenseapi/api/v1/admin/auth/logout") });
+
+        EndpointTestUrls(design).Should().NotContain(v => v.Contains("logout"));
+    }
+
+    [Fact]
+    public void A_sign_in_form_with_both_calls_seen_is_tested_against_login()
+    {
+        var design = Design(ScriptedForm("sign-in", "Sign In"), credentials: true, endpoints: new[]
+        {
+            new CorrelatedEndpoint("POST", "/idsenseapi/api/v1/admin/auth/logout"),
+            new CorrelatedEndpoint("POST", "/idsenseapi/api/v1/admin/auth/login")
+        });
+
+        EndpointTestUrls(design).Should().ContainSingle(v => v.Contains("/auth/login"));
+    }
+
+    [Fact]
+    public void A_sign_out_form_is_still_tested_against_logout()
+    {
+        // The paired case: the exclusion is about what a form means, not about the word.
+        var signOut = ScriptedForm("sign-out", "Sign out") with { Fields = new() { Field("reason", "text") } };
+        var design = Design(signOut, credentials: true,
+            endpoints: new[] { new CorrelatedEndpoint("POST", "/api/auth/logout") });
+
+        EndpointTestUrls(design).Should().Contain(v => v.Contains("/api/auth/logout"));
+    }
+
     [Fact]
     public void A_limit_that_is_not_declared_is_reported_as_unknown_and_never_invented()
     {

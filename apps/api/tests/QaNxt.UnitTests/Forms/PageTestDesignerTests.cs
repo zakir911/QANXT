@@ -316,6 +316,24 @@ public class PageTestDesignerTests
     }
 
     [Fact]
+    public void A_heading_run_together_with_its_badge_is_not_used_as_a_landmark()
+    {
+        // IdentitySense's monitor page: "Live Monitor" with a "Live" badge inside the heading,
+        // recorded as "Live MonitorLive" and then not found when the badge changed.
+        var page = Page("/monitor", "Live monitor",
+            Element("Live MonitorLive", ElementKind.Heading),
+            Element("Recent Completions", ElementKind.Heading),
+            Element("GitHub", ElementKind.Heading));
+
+        var shown = Design(page).Tests.SelectMany(t => t.Steps)
+            .Where(s => s.Action == BrowserActionType.AssertVisible).Select(s => s.Target?.Name).ToList();
+
+        shown.Should().NotContain("Live MonitorLive");
+        shown.Should().Contain("Recent Completions");
+        shown.Should().Contain("GitHub", "a brand name written in two capitals is not a join");
+    }
+
+    [Fact]
     public void A_listing_with_no_filter_records_a_gap_rather_than_a_test_that_proves_nothing()
     {
         // A field that is not a filter produces a URL the application ignores, the page

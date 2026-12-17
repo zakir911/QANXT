@@ -20,7 +20,16 @@ public sealed record ClassificationInput(
     /// <summary>What the API was doing when this step failed. Absent for an execution
     /// recorded before the evidence carried the link between a request and the step that
     /// made it.</summary>
-    ApiCorrelation? Api = null);
+    ApiCorrelation? Api = null,
+    /// <summary>The test disconnected the network itself, before the failing step, to ask how
+    /// the application behaves offline. Every network failure after that is the test's doing,
+    /// so none of it can explain the failure — and blaming "the test environment" for a test
+    /// that cut its own connection on purpose was the verdict on a real finding.</summary>
+    bool TestCutTheNetwork = false,
+    /// <summary>A step after the first navigation passed before the failing one, so the page
+    /// had loaded and was usable. A request failing somewhere in the background — a live feed
+    /// closed when the page was left — then does not explain one element not being found.</summary>
+    bool EarlierStepsOnThePagePassed = false);
 
 public sealed record DeterministicVerdict(
     FailureCategory Category,
@@ -59,6 +68,39 @@ public static class DeterministicFailureClassifier
                 IsLikelyApplicationDefect: false, IsHealable: false);
         }
 
+        // A locator that matched several elements found the page rendered and the element
+        // there more than once. Nothing the application or the network did can make that the
+        // application's fault, so it is decided first: ranked below the API rules it was filed
+        // as "the API answered correctly and the page showed something else" at 80% — an
+        // application defect — while the same message on 87 other tests of the same form was a
+        // test defect. One cause, two verdicts, and the wrong one in the bug list.
+        if (IsAmbiguousLocator(lowered))
+        {
+            return new DeterministicVerdict(
+                FailureCategory.TestDefect, 90,
+                "The test could not tell which element it meant.",
+                "The test's locator matches more than one element on this page, so it refused to guess. "
+                + "This is a fault in the test, not in the application.",
+                message,
+                "Regenerate the tests after discovering the application again, or give the field a test id or a label.",
+                IsLikelyApplicationDefect: false, IsHealable: false);
+        }
+
+        // The test took the network down itself and then asked whether the application said so.
+        // An assertion failing here is the application saying nothing — the finding the test
+        // exists for — not the environment being unavailable.
+        if (input.TestCutTheNetwork && IsAssertionFailure(input.FailingAction, lowered))
+        {
+            return new DeterministicVerdict(
+                FailureCategory.ApplicationDefect, 75,
+                "The application did not tell the user the network was down.",
+                "The test disconnected the network on purpose and then submitted. The application gave no "
+                + "visible sign that the submission failed, so a user would believe it went through.",
+                message,
+                "Show an error when a request cannot reach the server, and keep what the user typed.",
+                IsLikelyApplicationDefect: true, IsHealable: false);
+        }
+
         // ---- What the API was doing when this step failed ------------------
         //
         // These run before the counts below because they are the stronger statement. "The
@@ -83,7 +125,8 @@ public static class DeterministicFailureClassifier
                 IsLikelyApplicationDefect: true, IsHealable: false);
         }
 
-        if (api.FailedDuringFailingStep.FirstOrDefault(c => c.IsTransportFailure) is { } transportFailure)
+        if (!input.TestCutTheNetwork
+            && api.FailedDuringFailingStep.FirstOrDefault(c => c.IsTransportFailure) is { } transportFailure)
         {
             return new DeterministicVerdict(
                 FailureCategory.NetworkIssue, 90,
@@ -246,7 +289,15 @@ public static class DeterministicFailureClassifier
         // message with nothing network-ish in it, while the network log holds the actual
         // cause — and the platform was reporting an application defect for a connection
         // that never completed (BUG-0012).
-        if (input.NetworkFailureCount > 0)
+        // Not when the failing step measured the page (an accessibility violation or an
+        // overflow is in what rendered, whatever a background request did), not when the test
+        // cut the network itself, and not for a missing element on a page earlier steps had
+        // already used. Each of those was reported as "the application could not be reached"
+        // on a run against an application that had been reached and was being read.
+        if (input.NetworkFailureCount > 0
+            && !measuredTheRenderedPage
+            && !input.TestCutTheNetwork
+            && !(IsLocatorMiss(lowered) && input.EarlierStepsOnThePagePassed))
         {
             return new DeterministicVerdict(
                 FailureCategory.NetworkIssue, 85,
@@ -293,17 +344,6 @@ public static class DeterministicFailureClassifier
                     ? "Review and approve the healing proposal to update the locator."
                     : "Review the healing proposal carefully — at this confidence it is a suggestion, not a certainty.",
                 IsLikelyApplicationDefect: false, IsHealable: true);
-        }
-
-        if (lowered.Contains("matched") && lowered.Contains("elements"))
-        {
-            return new DeterministicVerdict(
-                FailureCategory.TestDefect, 85,
-                "The step's locator matched more than one element.",
-                "The locator is ambiguous on this page, so the engine refused to guess which element was meant.",
-                message,
-                "Narrow the locator — scope it to a container, or set an explicit index.",
-                IsLikelyApplicationDefect: false, IsHealable: false);
         }
 
         // The worker refuses to invent a selection. An option the test was built from and the
@@ -484,6 +524,11 @@ public static class DeterministicFailureClassifier
 
     private static bool IsAssertionFailure(string? failingAction, string loweredMessage)
     {
+        // A check that measured the rendered page and found a violation is an assertion that did
+        // not hold, whatever its action is called; "checkAccessibility" does not start with
+        // "assert", and without this an accessibility violation was classified Unknown.
+        if (MeasuresTheRenderedPage(failingAction)) return true;
+
         if (!string.IsNullOrEmpty(failingAction)
             && failingAction.StartsWith("assert", StringComparison.OrdinalIgnoreCase))
         {
@@ -504,6 +549,10 @@ public static class DeterministicFailureClassifier
     ///
     /// This is the most specific statement available about the step that actually failed,
     /// which is why it outranks counts of responses recorded anywhere in the execution.</summary>
+    /// <summary>"matched 2 elements" — the engine's refusal to choose between several.</summary>
+    private static bool IsAmbiguousLocator(string loweredMessage)
+        => System.Text.RegularExpressions.Regex.IsMatch(loweredMessage, @"\bmatched \d+ elements\b");
+
     private static bool IsLocatorMiss(string loweredMessage)
         => loweredMessage.Contains("no element matched")
             || loweredMessage.Contains("waiting for locator")
