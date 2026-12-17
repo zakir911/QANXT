@@ -678,6 +678,33 @@ public class FailureAnalysisServiceTests
         unexplained.Category.Should().Be(FailureCategory.NetworkIssue);
     }
 
+    [Fact]
+    public async Task A_session_the_test_ended_itself_does_not_explain_the_application_crashing()
+    {
+        // clinic-spa's "copes with the session disappearing" cleared the session, searched, and
+        // the page threw "found.body.map is not a function". Filed as an authentication issue,
+        // not the application's problem, on the strength of the 401 the test asked for.
+        var harness = new Harness();
+        const string message = "Expected the application to handle this without an error, but uncaught script error: found.body.map is not a function.";
+        var refused = new NetworkEventPayload { Method = "GET", Url = "http://app/api/patients?q=x", StatusCode = 401, ActionOrder = 5 };
+
+        var ended = harness.NewExecution();
+        harness.WithStoredStep(ended.Id, 1, BrowserActionType.Navigate, ExecutionStatus.Passed)
+            .WithStoredStep(ended.Id, 3, BrowserActionType.ClearCookies, ExecutionStatus.Passed)
+            .WithStoredStep(ended.Id, 4, BrowserActionType.Click, ExecutionStatus.Passed)
+            .WithStoredStep(ended.Id, 5, BrowserActionType.AssertNoServerError, ExecutionStatus.Failed, message);
+        var failure = await harness.Record(ended, Completion(message, network: new() { refused }, consoleErrors: 1));
+        failure.Category.Should().Be(FailureCategory.ApplicationDefect);
+
+        // Paired: the same 401 with no step ending the session is still the session.
+        var kept = harness.NewExecution();
+        harness.WithStoredStep(kept.Id, 1, BrowserActionType.Navigate, ExecutionStatus.Passed)
+            .WithStoredStep(kept.Id, 4, BrowserActionType.Click, ExecutionStatus.Passed)
+            .WithStoredStep(kept.Id, 5, BrowserActionType.AssertNoServerError, ExecutionStatus.Failed, message);
+        var unexplained = await harness.Record(kept, Completion(message, network: new() { refused }, consoleErrors: 1));
+        unexplained.Category.Should().Be(FailureCategory.AuthenticationIssue);
+    }
+
     // ---- limits ---------------------------------------------------------------------
 
     [Fact]

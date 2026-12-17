@@ -26,6 +26,10 @@ public sealed record ClassificationInput(
     /// so none of it can explain the failure — and blaming "the test environment" for a test
     /// that cut its own connection on purpose was the verdict on a real finding.</summary>
     bool TestCutTheNetwork = false,
+    /// <summary>The test ended its own session, before the failing step, to ask how the
+    /// application behaves when a user is signed out under it. A 401 after that is what the
+    /// test asked for, so it cannot explain the failure either.</summary>
+    bool TestEndedTheSession = false,
     /// <summary>A step after the first navigation passed before the failing one, so the page
     /// had loaded and was usable. A request failing somewhere in the background — a live feed
     /// closed when the page was left — then does not explain one element not being found.</summary>
@@ -98,6 +102,22 @@ public static class DeterministicFailureClassifier
                 + "visible sign that the submission failed, so a user would believe it went through.",
                 message,
                 "Show an error when a request cannot reach the server, and keep what the user typed.",
+                IsLikelyApplicationDefect: true, IsHealable: false);
+        }
+
+        // The same, for a session the test ended itself: the 401 is the question, and an
+        // assertion failing after it is the application's answer to it.
+        if (input.TestEndedTheSession && IsAssertionFailure(input.FailingAction, lowered))
+        {
+            return new DeterministicVerdict(
+                FailureCategory.ApplicationDefect, 75,
+                "The application did not cope with the user's session ending.",
+                "The test ended the session on purpose and carried on, as a user whose sign-in "
+                + "expired would. The refusal that followed was expected; what the application did "
+                + "with it was not.",
+                message,
+                "When a request is refused because the session ended, send the user to sign in "
+                + "again rather than failing on the response.",
                 IsLikelyApplicationDefect: true, IsHealable: false);
         }
 

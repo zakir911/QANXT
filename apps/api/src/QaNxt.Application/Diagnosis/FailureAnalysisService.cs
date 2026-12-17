@@ -120,6 +120,7 @@ public sealed class FailureAnalysisService : IFailureAnalysisService
             FailingAction: failedAction?.Action,
             Api: correlation,
             TestCutTheNetwork: TestCutTheNetwork(steps, failedAction?.Order),
+            TestEndedTheSession: TestEndedTheSession(steps, failedAction?.Order),
             EarlierStepsOnThePagePassed: EarlierStepsPassed(steps, failedAction?.Order)));
 
         failure.Category = deterministic.Category;
@@ -159,6 +160,7 @@ public sealed class FailureAnalysisService : IFailureAnalysisService
             FailingAction: failedOnReanalysis?.Action,
             Api: ApiCorrelation.Build(completion, failedOnReanalysis?.Order),
             TestCutTheNetwork: TestCutTheNetwork(completion.Actions, failedOnReanalysis?.Order),
+            TestEndedTheSession: TestEndedTheSession(completion.Actions, failedOnReanalysis?.Order),
             EarlierStepsOnThePagePassed: EarlierStepsPassed(completion.Actions, failedOnReanalysis?.Order)));
 
         if (failure.Analysis is not null) _db.FailureAnalyses.Remove(failure.Analysis);
@@ -427,6 +429,11 @@ public sealed class FailureAnalysisService : IFailureAnalysisService
     internal static bool TestCutTheNetwork(IEnumerable<ActionResultPayload> steps, int? failingOrder)
         => steps.Any(a => a.Order < (failingOrder ?? int.MaxValue)
             && a.Action.Equals("setOffline", StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Whether the test cleared its own session before the failing step.</summary>
+    internal static bool TestEndedTheSession(IEnumerable<ActionResultPayload> steps, int? failingOrder)
+        => steps.Any(a => a.Order < (failingOrder ?? int.MaxValue)
+            && a.Action.Equals("clearCookies", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Whether a step other than opening the page passed before the failing one.</summary>
     internal static bool EarlierStepsPassed(IEnumerable<ActionResultPayload> steps, int? failingOrder)
