@@ -157,6 +157,40 @@ public class RepeatedControlsTests
         db.PageTransitions.Single().TriggerElementId.Should().BeNull();
     }
 
+    [Fact]
+    public async Task A_search_form_that_submits_to_its_own_page_is_one_form_not_two()
+    {
+        // clinic-spa's "Find a patient" submits by GET to its own page, so discovery reaches
+        // /patients and /patients?q= and finds the same form on both. Stored twice, the whole
+        // Patients suite was designed twice and every bug it found was filed twice.
+        var (service, db, runId) = Create();
+        var search = SearchForm("q");
+
+        await service.CompleteAsync(runId, Crawl(new[]
+        {
+            WithForms(Page("http://127.0.0.1:4900/patients?q=", "/patients"), search),
+            WithForms(Page("http://127.0.0.1:4900/patients", "/patients"), search)
+        }));
+
+        db.ApplicationForms.Where(f => f.IsPresent).Select(f => f.PageUrl)
+            .Should().Equal("http://127.0.0.1:4900/patients");
+    }
+
+    [Fact]
+    public async Task Different_forms_on_two_addresses_of_one_route_are_both_kept()
+    {
+        // Paired: the same route offering two differently shaped forms is two forms.
+        var (service, db, runId) = Create();
+
+        await service.CompleteAsync(runId, Crawl(new[]
+        {
+            WithForms(Page("http://127.0.0.1:4900/patients?q=", "/patients"), SearchForm("name")),
+            WithForms(Page("http://127.0.0.1:4900/patients", "/patients"), SearchForm("q"))
+        }));
+
+        db.ApplicationForms.Count(f => f.IsPresent).Should().Be(2);
+    }
+
     // ---- harness ----------------------------------------------------------------
 
     private static DiscoveredElementPayload Link(string name, string href, string testId, string css)
@@ -178,6 +212,16 @@ public class RepeatedControlsTests
             Url = url, NormalizedUrl = url, Route = route, Title = route, Kind = PageKind.Unknown,
             HttpStatus = 200, Elements = elements.ToList()
         };
+
+    private static QaNxt.Application.Forms.DiscoveredFormModel SearchForm(string field)
+        => new()
+        {
+            Key = "search", Name = "Find a patient", Method = "get",
+            Fields = new() { new QaNxt.Application.Forms.FormFieldModel { Key = field, Name = field, Label = "Find a patient" } }
+        };
+
+    private static DiscoveredPagePayload WithForms(DiscoveredPagePayload page, params QaNxt.Application.Forms.DiscoveredFormModel[] forms)
+        => page with { Forms = forms.ToList() };
 
     private static DiscoveredPagePayload OverviewWith(params DiscoveredElementPayload[] elements)
         => Page(Overview, "/", elements);

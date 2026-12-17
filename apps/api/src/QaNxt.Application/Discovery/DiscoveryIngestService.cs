@@ -469,10 +469,32 @@ public sealed class DiscoveryIngestService : IDiscoveryIngestService
             if (page.Id != parentId) page.ParentPageId = parentId;
         }
 
+        // One form is one record, however many addresses show it. A search form that submits
+        // by GET to its own page is reached at /patients and /patients?q=; stored at both, its
+        // whole suite was designed twice and every bug it found was filed twice. The same route,
+        // form key and shape is the same form, kept at the shortest address that showed it.
+        var formHome = new Dictionary<(string Route, string Key, string Hash), string>();
+        foreach (var payload in completion.Pages)
+        {
+            foreach (var model in payload.Forms)
+            {
+                var id = (payload.Route ?? string.Empty, FormKeyOf(model), Forms.FormShape.Hash(model));
+                if (!formHome.TryGetValue(id, out var home)
+                    || payload.NormalizedUrl.Length < home.Length
+                    || (payload.NormalizedUrl.Length == home.Length && string.CompareOrdinal(payload.NormalizedUrl, home) < 0))
+                {
+                    formHome[id] = payload.NormalizedUrl;
+                }
+            }
+        }
+
         foreach (var payload in completion.Pages)
         {
             await UpsertElementsAsync(run, existing[payload.NormalizedUrl], payload.Elements, now, ct);
-            await UpsertFormsAsync(run, applicationId, existing[payload.NormalizedUrl], payload.Forms, now, ct);
+            var ownForms = payload.Forms
+                .Where(m => formHome[(payload.Route ?? string.Empty, FormKeyOf(m), Forms.FormShape.Hash(m))] == payload.NormalizedUrl)
+                .ToList();
+            await UpsertFormsAsync(run, applicationId, existing[payload.NormalizedUrl], ownForms, now, ct);
         }
 
         await _db.SaveChangesAsync(ct);
@@ -599,7 +621,7 @@ public sealed class DiscoveryIngestService : IDiscoveryIngestService
 
         foreach (var model in forms)
         {
-            var key = Truncate(string.IsNullOrWhiteSpace(model.Key) ? "form" : model.Key, 200);
+            var key = FormKeyOf(model);
             if (!seen.Add(key)) continue;
 
             if (!byKey.TryGetValue(key, out var form))
@@ -647,6 +669,9 @@ public sealed class DiscoveryIngestService : IDiscoveryIngestService
             }
         }
     }
+
+    private static string FormKeyOf(Forms.DiscoveredFormModel model)
+        => Truncate(string.IsNullOrWhiteSpace(model.Key) ? "form" : model.Key, 200);
 
     /// <summary>The href a stored control carries, or null for one that has none.</summary>
     private static string? HrefOf(string? attributesJson)
