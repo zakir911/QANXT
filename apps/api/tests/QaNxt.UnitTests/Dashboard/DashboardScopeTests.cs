@@ -132,4 +132,70 @@ public class DashboardScopeTests
         view.Summary.TotalProjects.Should().Be(1);
         view.Summary.TotalApplications.Should().Be(0);
     }
+    [Fact]
+    public async Task The_failed_count_says_whose_problem_each_failure_is()
+    {
+        // The dashboard said "Failed 15" for a run whose 15 were 9 the application's, 4 the
+        // test's and 2 the environment's, which is the "110 failed beside 6 bugs" confusion the
+        // run page already answers. Same rule, read from the same place.
+        var harness = Create();
+        var projectId = await harness.ProjectAsync("Clinic", applications: 1);
+        var testCase = new Domain.Testing.TestCase { OrganizationId = OrgId, ProjectId = projectId, Reference = "T-1", Name = "t", Tags = string.Empty };
+        var run = new Domain.Testing.TestRun { OrganizationId = OrgId, ProjectId = projectId, Name = "r", Status = Domain.Enums.ExecutionStatus.Failed };
+        await harness.SeedAsync(testCase);
+        await harness.SeedAsync(run);
+
+        async Task FailedWith(Domain.Enums.FailureCategory? category)
+        {
+            var execution = new Domain.Testing.TestExecution
+            {
+                OrganizationId = OrgId, TestRunId = run.Id, TestCaseId = testCase.Id,
+                Status = Domain.Enums.ExecutionStatus.Failed, CompletedAt = Noon.AddHours(-1)
+            };
+            await harness.SeedAsync(execution);
+            if (category is { } c)
+            {
+                await harness.SeedAsync(new Domain.Diagnosis.Failure
+                {
+                    OrganizationId = OrgId, ProjectId = projectId, TestExecutionId = execution.Id,
+                    TestCaseId = testCase.Id, RawMessage = "m", Signature = Guid.NewGuid().ToString(),
+                    Category = c, FirstSeenAt = Noon, LastSeenAt = Noon
+                });
+            }
+        }
+
+        await FailedWith(Domain.Enums.FailureCategory.ApplicationDefect);
+        await FailedWith(Domain.Enums.FailureCategory.ApplicationDefect);
+        await FailedWith(Domain.Enums.FailureCategory.LocatorChange);
+        await FailedWith(Domain.Enums.FailureCategory.NetworkIssue);
+        await FailedWith(Domain.Enums.FailureCategory.AuthenticationIssue);
+
+        var view = await harness.Service.GetAsync(projectId, windowDays: 30);
+
+        view.Summary.Failed.Should().Be(5);
+        view.Summary.ApplicationFailures.Should().Be(2);
+        view.Summary.TestProblems.Should().Be(1);
+        view.Summary.EnvironmentProblems.Should().Be(2);
+    }
+    [Fact]
+    public async Task Bugs_waiting_for_a_person_to_confirm_them_are_counted_apart_from_open_ones()
+    {
+        // A run filed 8 bugs as proposed and the dashboard said "Open defects 0" and "Defects:
+        // none open", with nothing anywhere saying 8 were waiting on a person.
+        var harness = Create();
+        var projectId = await harness.ProjectAsync("Clinic", applications: 1);
+        foreach (var status in new[] { Domain.Enums.DefectStatus.Proposed, Domain.Enums.DefectStatus.Proposed,
+                     Domain.Enums.DefectStatus.Open, Domain.Enums.DefectStatus.Rejected })
+        {
+            await harness.SeedAsync(new Domain.Diagnosis.Defect
+            {
+                OrganizationId = OrgId, ProjectId = projectId, Title = "t", Status = status
+            });
+        }
+
+        var view = await harness.Service.GetAsync(projectId, windowDays: 30);
+
+        view.Summary.OpenDefects.Should().Be(1);
+        view.Summary.ProposedDefects.Should().Be(2);
+    }
 }

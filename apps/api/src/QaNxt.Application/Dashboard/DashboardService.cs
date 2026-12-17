@@ -16,7 +16,17 @@ public sealed record DashboardSummary(
     int Passed, int Failed, int Skipped, int Blocked, int Healed, int Flaky,
     decimal PassRatePercent, decimal FailureRatePercent, int AverageDurationMs,
     int NewFailures, int OpenDefects, int PendingHealingProposals,
-    int RegressionRiskScore, string RegressionRiskRationale);
+    int RegressionRiskScore, string RegressionRiskRationale,
+    /// <summary>
+    /// <see cref="Failed"/> split by whose problem each failure is, by the rule the run page,
+    /// its downloads and its report read (<see cref="Diagnosis.FailureKinds"/>). A bare "Failed
+    /// 15" beside "Open defects 8" left a reader to guess where the other seven went.
+    /// </summary>
+    int ApplicationFailures = 0, int TestProblems = 0, int EnvironmentProblems = 0,
+    /// <summary>Bugs filed by a run and waiting for a person to confirm or reject them. Not
+    /// open until confirmed, by design; but a dashboard reading "Open defects 0" with eight of
+    /// these waiting told nobody there was anything to review.</summary>
+    int ProposedDefects = 0);
 
 public sealed record TrendPoint(DateOnly Date, int Passed, int Failed, int Healed, int Flaky, decimal PassRatePercent);
 
@@ -121,6 +131,7 @@ public sealed class DashboardService : IDashboardService
         var newFailures = await failures.CountAsync(f => f.IsNewFailure, ct);
         var openDefects = await defects.CountAsync(d =>
             d.Status == DefectStatus.Open || d.Status == DefectStatus.Triaged || d.Status == DefectStatus.InProgress, ct);
+        var proposedDefects = await defects.CountAsync(d => d.Status == DefectStatus.Proposed, ct);
         var pendingHealing = await healing.CountAsync(h => h.Outcome == HealingOutcome.Proposed, ct);
 
         // What this view covers. Scoped the same way everything else here is: one project
@@ -132,6 +143,13 @@ public sealed class DashboardService : IDashboardService
             ? await _db.Applications.CountAsync(ct)
             : await _db.Applications.CountAsync(a => a.ProjectId == projectId, ct);
 
+        var failedCategories = await executions
+            .Where(e => e.Status == ExecutionStatus.Failed || e.Status == ExecutionStatus.Error)
+            .Select(e => _db.Failures.Where(f => f.TestExecutionId == e.Id)
+                .Select(f => (FailureCategory?)f.Category).FirstOrDefault())
+            .ToListAsync(ct);
+        int OfKind(string kind) => failedCategories.Count(c => Diagnosis.FailureKinds.KindOf(c) == kind);
+
         var (riskScore, rationale) = ComputeRegressionRisk(passRate, failed, newFailures, flaky, verdicts);
 
         return new DashboardView(
@@ -140,7 +158,9 @@ public sealed class DashboardService : IDashboardService
                 totalTests, enabledTests, statuses.Count, passed, failed, skipped, blocked, healed, flaky,
                 passRate, failureRate,
                 statuses.Count == 0 ? 0 : (int)statuses.Average(s => s.DurationMs),
-                newFailures, openDefects, pendingHealing, riskScore, rationale),
+                newFailures, openDefects, pendingHealing, riskScore, rationale,
+                OfKind(Diagnosis.FailureKinds.Application), OfKind(Diagnosis.FailureKinds.Test),
+                OfKind(Diagnosis.FailureKinds.Environment), proposedDefects),
             await BuildTrendAsync(statuses, window),
             await TopFailingAsync(projectId, since, ct),
             await TopUnstableAsync(testCases, ct),
