@@ -1,5 +1,5 @@
 import { describe, expect, test, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -204,6 +204,45 @@ describe('SecurityPage', () => {
     // Two points, one flagged. A falling bar that nobody marks is the failure mode.
     expect(screen.getByText('not comparable')).toBeInTheDocument();
     expect(screen.getByText(/1\/5 checks/)).toBeInTheDocument();
+  });
+
+  test('the page opens with one verdict, and a zero from a partial scan says so beside it', async () => {
+    renderPage({
+      trend: trend({ openNow: 0, openCritical: 0, openHigh: 0 }),
+      findings: [],
+      scans: [{ ...SCAN, findings: [], checksConfigured: Array.from({ length: 32 }, (_, i) => `c${i}`),
+        checksExecuted: ['c0', 'c1', 'c2', 'c3', 'c4'] }]
+    });
+
+    expect(await screen.findByTestId('security-verdict'))
+      .toHaveTextContent('Not enough was tested to call this clean: only 5 of 32 checks ran.');
+    expect(screen.getByText('5 of 32')).toBeInTheDocument();
+    expect(screen.getByText('27 did not run — reasons below')).toBeInTheDocument();
+    expect(screen.getAllByText('of the 5 checks that ran')).toHaveLength(3);
+  });
+
+  test('why checks did not run is grouped by what fixes it, with every line still there', async () => {
+    const untestedAreas = [
+      'injection.sql on /search: Refused by the scope guard: The scope does not permit active testing..',
+      'injection.xss on /search: Refused by the scope guard: The scope does not permit active testing..',
+      'authz.bola on /orders/{id}: Not evaluated: the owning and intruding identities are the same one.'
+    ];
+    renderPage({ scans: [{ ...SCAN, untestedAreas, checksConfigured: ['a', 'b', 'c', 'd', 'e'], checksExecuted: ['a'] }] });
+
+    const table = await screen.findByTestId('security-untested');
+    expect(screen.getByRole('heading', { name: 'Why 4 checks did not run' })).toBeInTheDocument();
+    expect(within(table).getByText('The authorization does not permit active testing')).toBeInTheDocument();
+    expect(within(table).getByText('Needs test accounts to sign in with')).toBeInTheDocument();
+    expect(within(table).getByText(/Edit the authorization and permit active testing/)).toBeInTheDocument();
+    expect(within(table).getAllByRole('listitem')).toHaveLength(3);
+  });
+
+  test("the gate's untested list is not printed twice as one paragraph", async () => {
+    renderPage({ scans: [{ ...SCAN, gate: { ...SCAN.gate,
+      summary: 'NEEDS REVIEW. 1 open finding(s). Untested: injection.sql on /search: refused; b: c.' } }] });
+
+    const summary = await screen.findByTestId('security-gate-summary');
+    expect(summary).toHaveTextContent(/^NEEDS REVIEW\. 1 open finding\(s\)\. What was not tested is listed by cause on this page\.$/);
   });
 
   test('the gate shows every rule, including the one that failed', async () => {

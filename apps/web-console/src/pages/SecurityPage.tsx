@@ -6,6 +6,12 @@ import { useProject } from '../lib/project';
 import { Card, EmptyState, ErrorNotice, FilterNote, Metric, PageHeader, Pagination, Spinner, StatusBadge, TableSearch, useMetricFilter, useTableView } from '../components/ui';
 import { formatRelative, plural } from '../lib/format';
 import SecurityScopeEditor, { type SecurityScopeRecord } from './SecurityScopeEditor';
+import { gateSummaryWithoutUntested, groupUntested, securityVerdict, type SecurityVerdict } from '../lib/untested';
+
+const VERDICT_TONE: Record<SecurityVerdict['tone'], string> = {
+  bad: 'text-bad', warn: 'text-warn', good: 'text-good', neutral: 'text-ink'
+};
+
 
 // The editor round-trips the whole record, so the full shape lives with it rather than
 // being partially restated here. This used to list only the six fields the read-only view
@@ -30,6 +36,8 @@ interface Scan {
   testsExecuted: number; testsSkipped: number;
   startedAt: string; findings: Finding[]; gate: Gate;
   errorMessage?: string | null;
+  /** One line per check and address the scan could not decide, with the reason. */
+  untestedAreas?: string[] | null; checksExecuted?: string[] | null; checksConfigured?: string[] | null;
 }
 
 interface TrendPoint {
@@ -222,6 +230,115 @@ export default function SecurityPage() {
   const maxSeverityTotal = useMemo(() => Math.max(
     1, ...(trend?.points ?? []).map(p => p.critical + p.high + p.medium + p.low)), [trend]);
 
+  const authorizationPanel = (
+    <>
+          {/* ---- Authorization, first, because nothing else matters without it ---- */}
+          <Card
+            title="Authorization"
+            description="What a named person has allowed QA NXT to test here"
+            actions={mayAuthorize ? (
+              <button
+                type="button"
+                className={scopeQuery.data ? 'btn-secondary btn-sm' : 'btn-primary btn-sm'}
+                onClick={() => setEditingScope(open => !open)}
+                data-testid="scope-edit"
+              >
+                {editingScope
+                  ? 'Close'
+                  : scopeQuery.data ? 'Edit authorization' : 'Authorize this application'}
+              </button>
+            ) : undefined}
+          >
+            {scopeQuery.isLoading && <Spinner label="Loading the scope" />}
+            {scopeQuery.isError && (
+              <EmptyState
+                title="This application has not been authorized for security testing"
+                description={
+                  'There is no security scope. That is not a configuration gap to fill in casually: '
+                  + 'a scope records that a named person authorized testing of this application, and '
+                  + 'until somebody writes one, nothing here can be scanned.'
+                  + (mayAuthorize
+                    ? ' Use "Authorize this application" to write one.'
+                    : ' Writing one needs the security:authorize permission, which this account'
+                      + ' does not have. A project administrator can do it.')
+                }
+              />
+            )}
+            {scopeQuery.data && (
+              <p className="text-sm text-ink" data-testid="security-scope-line">
+                {scopeQuery.data.enabled ? 'Authorized' : 'Authorization disabled'}
+                {scopeQuery.data.authorizedAt ? ` ${formatRelative(scopeQuery.data.authorizedAt)}` : ''}
+                {' · '}{scopeQuery.data.allowedDomains || 'no hosts allowed'}
+                {' · '}active testing {scopeQuery.data.allowActiveTesting ? 'permitted' : 'not permitted'}
+                {' · '}destructive {scopeQuery.data.allowDestructiveTesting ? 'permitted' : 'not permitted'}
+                {' · '}production {scopeQuery.data.allowProduction ? 'permitted' : 'not permitted'}
+              </p>
+            )}
+            {scopeQuery.data && (
+              <details className="mt-2 text-sm">
+              <summary className="cursor-pointer text-ink-muted">Show the full authorization</summary>
+              <dl className="grid gap-3 sm:grid-cols-2 [&_dt]:text-xs [&_dt]:font-medium [&_dt]:text-ink-subtle [&_dd]:text-sm [&_dd]:text-ink [&_dd]:mb-2" data-testid="security-scope">
+                <dt>Status</dt>
+                <dd><StatusBadge status={scopeQuery.data.enabled ? 'enabled' : 'disabled'} /></dd>
+                <dt>Authorization</dt>
+                <dd>{scopeQuery.data.authorizationNote ?? <span className="text-ink-muted">none</span>}</dd>
+                <dt>Authorized</dt>
+                <dd>
+                  {scopeQuery.data.authorizedAt
+                    ? formatRelative(scopeQuery.data.authorizedAt)
+                    : <span className="text-ink-muted">never</span>}
+                </dd>
+                <dt>Hosts</dt>
+                <dd>{scopeQuery.data.allowedDomains
+                  || <span className="text-ink-muted">none — an empty allowlist permits nothing</span>}</dd>
+                <dt>Active testing</dt>
+                <dd>{scopeQuery.data.allowActiveTesting ? 'permitted' : 'not permitted'}</dd>
+                <dt>Destructive</dt>
+                <dd>{scopeQuery.data.allowDestructiveTesting
+                  ? <StatusBadge status="permitted" /> : 'not permitted'}</dd>
+                <dt>Production</dt>
+                <dd>{scopeQuery.data.allowProduction
+                  ? <StatusBadge status="permitted" /> : 'not permitted'}</dd>
+              </dl>
+              </details>
+            )}
+          </Card>
+
+          {mayAuthorize && (
+            <SecurityScopeEditor
+              applicationId={selected}
+              applicationName={applications.find(a => a.id === selected)?.name ?? 'this application'}
+              // Offered as a starting point, not applied silently: the host the application
+              // already points at is almost always the one being authorized, and making the
+              // user retype it invites a typo that would quietly permit nothing.
+              suggestedHost={hostOf(applications.find(a => a.id === selected)?.baseUrl)}
+              existing={scopeQuery.data ?? null}
+              open={editingScope}
+              onClose={() => setEditingScope(false)}
+            />
+          )}
+
+    </>
+  );
+
+  // What the latest scan that reported actually ran, and the verdict that follows from it. A
+  // queued or abandoned scan has no result, so it neither replaces the last one nor reads as one.
+  const reported = scansQuery.data?.find(scan => scan.status === 'completed');
+  const latestPoint = trend?.points.find(p => p.scanId === reported?.id);
+  const checksConfigured = reported?.checksConfigured?.length ?? latestPoint?.checksConfigured ?? 0;
+  const checksRun = reported?.checksExecuted?.length ?? latestPoint?.checksExecuted ?? 0;
+  const coverageEnough = reported?.gate.rules.find(r => r.name === 'Enough of the configured checks executed')?.passed ?? false;
+  const scanned = Boolean(reported);
+  const verdict = securityVerdict({
+    scanned, checksRun, checksConfigured, coverageEnough,
+    open: trend?.openNow ?? 0, critical: trend?.openCritical ?? 0, high: trend?.openHigh ?? 0
+  });
+  const untestedGroups = groupUntested(reported?.untestedAreas ?? []);
+  // A zero from a partial scan is a zero from the part that ran. Said beside the zero, because
+  // "Critical 0" on its own was read as "no critical problems".
+  const zeroHint = (value: number | undefined) =>
+    scanned && value === 0 && !coverageEnough ? `of the ${checksRun} checks that ran` : undefined;
+
   if (!mayRead) {
     return (
       <>
@@ -265,96 +382,45 @@ export default function SecurityPage() {
 
       {selected && (
         <>
-          {/* ---- Authorization, first, because nothing else matters without it ---- */}
+          {/* The authorization comes first only when it is what stops everything. */}
+          {(scopeQuery.isError || scopeQuery.isLoading || editingScope) && authorizationPanel}
+
+          {/* ---- The verdict, first: one sentence, then what it rests on ---------- */}
           <Card
-            title="Authorization"
-            description="Nothing can be security tested without a written authorization against this application"
-            actions={mayAuthorize ? (
+            title="Where this application stands"
+            description={reported ? `From ${reported.reference}, ${reported.profile} profile, ${formatRelative(reported.startedAt)}` : undefined}
+            actions={mayScan ? (
               <button
                 type="button"
-                className={scopeQuery.data ? 'btn-secondary btn-sm' : 'btn-primary btn-sm'}
-                onClick={() => setEditingScope(open => !open)}
-                data-testid="scope-edit"
+                className="btn btn-primary"
+                onClick={() => startScan.mutate()}
+                disabled={startScan.isPending || queuedStatus === 'queued'}
+                data-testid="security-start-scan"
               >
-                {editingScope
-                  ? 'Close'
-                  : scopeQuery.data ? 'Edit authorization' : 'Authorize this application'}
+                {startScan.isPending ? 'Queueing…' : 'Scan this application'}
               </button>
             ) : undefined}
           >
-            {scopeQuery.isLoading && <Spinner label="Loading the scope" />}
-            {scopeQuery.isError && (
-              <EmptyState
-                title="This application has not been authorized for security testing"
-                description={
-                  'There is no security scope. That is not a configuration gap to fill in casually: '
-                  + 'a scope records that a named person authorized testing of this application, and '
-                  + 'until somebody writes one, nothing here can be scanned.'
-                  + (mayAuthorize
-                    ? ' Use "Authorize this application" to write one.'
-                    : ' Writing one needs the security:authorize permission, which this account'
-                      + ' does not have. A project administrator can do it.')
-                }
-              />
-            )}
-            {scopeQuery.data && (
-              <dl className="grid gap-3 sm:grid-cols-2 [&_dt]:text-xs [&_dt]:font-medium [&_dt]:text-ink-subtle [&_dd]:text-sm [&_dd]:text-ink [&_dd]:mb-2" data-testid="security-scope">
-                <dt>Status</dt>
-                <dd><StatusBadge status={scopeQuery.data.enabled ? 'enabled' : 'disabled'} /></dd>
-                <dt>Authorization</dt>
-                <dd>{scopeQuery.data.authorizationNote ?? <span className="text-ink-muted">none</span>}</dd>
-                <dt>Authorized</dt>
-                <dd>
-                  {scopeQuery.data.authorizedAt
-                    ? formatRelative(scopeQuery.data.authorizedAt)
-                    : <span className="text-ink-muted">never</span>}
-                </dd>
-                <dt>Hosts</dt>
-                <dd>{scopeQuery.data.allowedDomains
-                  || <span className="text-ink-muted">none — an empty allowlist permits nothing</span>}</dd>
-                <dt>Active testing</dt>
-                <dd>{scopeQuery.data.allowActiveTesting ? 'permitted' : 'not permitted'}</dd>
-                <dt>Destructive</dt>
-                <dd>{scopeQuery.data.allowDestructiveTesting
-                  ? <StatusBadge status="permitted" /> : 'not permitted'}</dd>
-                <dt>Production</dt>
-                <dd>{scopeQuery.data.allowProduction
-                  ? <StatusBadge status="permitted" /> : 'not permitted'}</dd>
-              </dl>
-            )}
-          </Card>
-
-          {mayAuthorize && (
-            <SecurityScopeEditor
-              applicationId={selected}
-              applicationName={applications.find(a => a.id === selected)?.name ?? 'this application'}
-              // Offered as a starting point, not applied silently: the host the application
-              // already points at is almost always the one being authorized, and making the
-              // user retype it invites a typo that would quietly permit nothing.
-              suggestedHost={hostOf(applications.find(a => a.id === selected)?.baseUrl)}
-              existing={scopeQuery.data ?? null}
-              open={editingScope}
-              onClose={() => setEditingScope(false)}
-            />
-          )}
-
-          {/* ---- Running one ------------------------------------------------- */}
-          {mayScan && (
-            <Card
-              title="Run a scan"
-              description="QA NXT queues the scan, a worker issues the requests, and the result appears here when it reports"
-              actions={
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  onClick={() => startScan.mutate()}
-                  disabled={startScan.isPending || queuedStatus === 'queued'}
-                  data-testid="security-start-scan"
-                >
-                  {startScan.isPending ? 'Queueing…' : 'Scan this application'}
-                </button>
-              }
-            >
+            <p className={`text-base font-medium ${VERDICT_TONE[verdict.tone]}`} data-testid="security-verdict">{verdict.headline}</p>
+            <div className="grid gap-3 sm:grid-cols-4 mt-4">
+              <Metric label="Checks that ran" value={reported ? `${checksRun} of ${checksConfigured}` : '—'}
+                      tone={reported && !coverageEnough ? 'warn' : 'neutral'}
+                      hint={reported && checksConfigured > checksRun ? `${checksConfigured - checksRun} did not run — reasons below` : undefined} />
+              <Metric label="Open findings" value={trend?.openNow ?? '—'}
+                      tone={(trend?.openNow ?? 0) > 0 ? 'warn' : 'neutral'}
+                      hint={zeroHint(trend?.openNow)}
+                      onClick={() => severity.set(null)} active={severity.filter === null} />
+              <Metric label="Critical" value={trend?.openCritical ?? '—'}
+                      tone={(trend?.openCritical ?? 0) > 0 ? 'bad' : 'neutral'}
+                      hint={zeroHint(trend?.openCritical)}
+                      onClick={() => severity.toggle('critical')} active={severity.is('critical')} />
+              <Metric label="High" value={trend?.openHigh ?? '—'}
+                      tone={(trend?.openHigh ?? 0) > 0 ? 'bad' : 'neutral'}
+                      hint={zeroHint(trend?.openHigh)}
+                      onClick={() => severity.toggle('high')} active={severity.is('high')} />
+            </div>
+            {mayScan && (
+              <div className="mt-4">
               {startScan.isError && (
                 <p className="text-sm text-bad" data-testid="security-start-refused">
                   {startScan.error instanceof ApiError
@@ -394,193 +460,52 @@ export default function SecurityPage() {
                 </div>
               )}
 
-              {!started && !startScan.isError && (
-                <p className="text-sm text-ink-muted">
-                  A scan needs an enabled scope carrying a written authorization, and a surface for
-                  discovery to have walked. Either one missing is a refusal with the reason, not a
-                  scan that runs and finds nothing.
-                </p>
-              )}
-            </Card>
-          )}
+              </div>
+            )}
+          </Card>
 
-          {/* ---- Where things stand ------------------------------------------ */}
-          <div className="grid gap-3 sm:grid-cols-4 my-4">
-            <Metric label="Open findings" value={trend?.openNow ?? '—'}
-                    tone={(trend?.openNow ?? 0) > 0 ? 'warn' : 'neutral'}
-                    onClick={() => severity.set(null)} active={severity.filter === null} />
-            <Metric label="Critical" value={trend?.openCritical ?? '—'}
-                    tone={(trend?.openCritical ?? 0) > 0 ? 'bad' : 'neutral'}
-                    onClick={() => severity.toggle('critical')} active={severity.is('critical')} />
-            <Metric label="High" value={trend?.openHigh ?? '—'}
-                    tone={(trend?.openHigh ?? 0) > 0 ? 'bad' : 'neutral'}
-                    onClick={() => severity.toggle('high')} active={severity.is('high')} />
-            <Metric
-              label="Median days to resolution"
-              value={trend?.medianDaysToResolution?.toFixed(1) ?? '—'}
-              hint={trend?.medianDaysToResolution == null
-                ? `${trend?.resolvedCount ?? 0} resolved — too few for a median that would mean anything`
-                : `over ${plural(trend?.resolvedCount, 'resolved finding')}`}
-            />
-          </div>
-
-          {/* The sentence that must never be replaced by a green tick. */}
-          {trend && (
-            <p className="text-sm text-ink-muted mb-4" data-testid="security-summary">{trend.summary}</p>
-          )}
-
-          {/* ---- The gate on the most recent scan ---------------------------- */}
-          {latestScan && (
+          {/* ---- Why the rest did not run, grouped by what fixes it ----------------- */}
+          {untestedGroups.length > 0 && (
             <Card
-              title={`Latest scan — ${latestScan.reference}`}
-              description={`${latestScan.profile} profile, ${formatRelative(latestScan.startedAt)}`}
+              title={checksConfigured > checksRun
+                ? `Why ${plural(checksConfigured - checksRun, 'check')} did not run`
+                : 'What these checks could not decide'}
+              description="Grouped by cause, with what would fix it. Open a row for every check and address."
             >
-              <p>
-                <StatusBadge status={latestScan.gate.outcome} />{' '}
-                <span data-testid="security-gate-summary">{latestScan.gate.summary}</span>
-              </p>
-              <ul className="space-y-2 mt-3">
-                {latestScan.gate.rules.map(rule => (
-                  <li key={rule.name} className="flex flex-wrap items-baseline gap-2">
-                    <StatusBadge status={!rule.measured ? 'not measured' : rule.passed ? 'passed' : 'failed'} />
-                    <span className="text-sm text-ink">{rule.name}</span>
-                    <span className="w-full text-xs text-ink-muted">{rule.explanation}</span>
-                  </li>
-                ))}
-              </ul>
+              <div className="table-wrap">
+              <table className="table" data-testid="security-untested">
+                <thead><tr><th>Why</th><th>Checks</th><th>How to fix it</th></tr></thead>
+                <tbody>
+                  {untestedGroups.map(group => (
+                    <tr key={group.key}>
+                      <td className="align-top">
+                        <details>
+                          <summary className="cursor-pointer font-medium text-ink">{group.title}</summary>
+                          <ul className="mt-2 space-y-1 text-xs text-ink-muted">
+                            {group.lines.map((line, i) => (
+                              <li key={i}>
+                                {line.check && <code className="font-mono">{line.check}</code>}
+                                {line.target && <> on <code className="font-mono">{line.target}</code></>}
+                                {line.check || line.target ? ': ' : ''}{line.note}
+                              </li>
+                            ))}
+                          </ul>
+                        </details>
+                      </td>
+                      <td className="align-top tabular-nums" title={group.checks.join(', ')}>
+                        {group.checks.length}
+                        {group.lines.length > group.checks.length && (
+                          <span className="block text-xs text-ink-subtle">{plural(group.lines.length, 'place')}</span>
+                        )}
+                      </td>
+                      <td className="align-top text-sm text-ink-muted">{group.fix}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              </div>
             </Card>
           )}
-
-          {/* ---- The trend, with its line broken where it has to be ---------- */}
-          <Card
-            title="Trend"
-            description="Each point carries the coverage it was measured at. A point the API flagged as not comparable is drawn hollow: narrowing a scan makes findings fall, and a line that slopes down for that reason is worse than no line."
-          >
-            {trendQuery.isLoading && <Spinner label="Loading the trend" />}
-            {(trend?.points.length ?? 0) === 0 && !trendQuery.isLoading && (
-              <EmptyState
-                title="Nothing has been scanned"
-                description="This is not a clean result. No security scan has been recorded for this application, so nothing is known about it from QA NXT."
-              />
-            )}
-            {(trend?.points.length ?? 0) > 0 && (
-              <ol
-                className="flex items-end gap-3 overflow-x-auto h-48 pt-2"
-                data-testid="security-trend"
-              >
-                {trend!.points.map(point => {
-                  const total = point.critical + point.high + point.medium + point.low;
-                  const height = Math.round((total / maxSeverityTotal) * 100);
-                  return (
-                    <li
-                      key={point.scanId}
-                      className="flex h-full min-w-[5.5rem] flex-col justify-end gap-1"
-                      title={point.notComparableBecause ?? point.reference}
-                    >
-                      <div
-                        // Hollow rather than filled where the scan is not comparable to the one
-                        // before it. The eye reads a solid falling bar as progress, and this is
-                        // exactly the case where it would not be.
-                        className={
-                          point.comparableToPrevious
-                            ? 'w-full rounded-t bg-brand'
-                            : 'w-full rounded-t border-2 border-dashed border-warn bg-transparent'
-                        }
-                        style={{ height: `${Math.max(height, 3)}%` }}
-                        aria-hidden
-                      />
-                      <strong className="text-sm text-ink">{total}</strong>
-                      <span className="text-xs text-ink-muted">
-                        {point.checksExecuted}/{point.checksConfigured} checks
-                      </span>
-                      <span className="text-xs text-ink-subtle">{formatRelative(point.at)}</span>
-                      {!point.comparableToPrevious && (
-                        <span className="text-xs font-semibold text-warn">not comparable</span>
-                      )}
-                    </li>
-                  );
-                })}
-              </ol>
-            )}
-          </Card>
-
-          {/* ---- What is being tested, and what is not ------------------------ */}
-          <Card
-            title="Attack surface"
-            description="What discovery walked, what each part of it implies, and — first — what this does not cover"
-          >
-            {surfaceQuery.isLoading && <Spinner label="Loading the surface" />}
-            {surfaceQuery.data && (
-              <>
-                <p className="text-sm text-ink" data-testid="security-surface-summary">
-                  {surfaceQuery.data.summary}
-                </p>
-
-                {/* The caveats come before the list, deliberately. A reader who takes the
-                    items as complete will treat everywhere else as safe, and nothing here
-                    has looked at anywhere else. */}
-                {surfaceQuery.data.caveats.length > 0 && (
-                  <ul className="mt-3 space-y-1" data-testid="security-surface-caveats">
-                    {surfaceQuery.data.caveats.map(caveat => (
-                      <li key={caveat} className="text-sm text-warn flex gap-2">
-                        <span aria-hidden>•</span><span>{caveat}</span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-
-                {surfaceQuery.data.items.length > 0 && (
-                  <>
-                  <div className="mt-4">
-                    <TableSearch
-                      id="security-surface-search"
-                      value={surfaceView.query}
-                      onChange={surfaceView.setQuery}
-                      placeholder="Search the surface by address"
-                      resultLabel={surfaceView.query ? `${surfaceView.matchCount.toLocaleString()} of ${surfaceQuery.data.items.length.toLocaleString()} match` : undefined}
-                    />
-                  </div>
-                  <table className="table mt-3" data-testid="security-surface">
-                    <thead>
-                      <tr>
-                        <th>Where</th>
-                        <th>Why it is here</th>
-                        <th>Checks it implies</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {surfaceView.visible.map(item => (
-                        <tr key={item.id}>
-                          <td>
-                            <code className="font-mono text-xs">
-                              {item.httpMethod ? `${item.httpMethod} ` : ''}{item.identifier}
-                            </code>
-                            {item.requiresAuthentication ? (
-                              <span className="block text-xs text-ink-muted">needs a session</span>
-                            ) : null}
-                          </td>
-                          {/* Stated so a reader can disagree with it. A surface nobody can
-                              argue with is one nobody checks. */}
-                          <td className="text-sm text-ink-muted">{item.why}</td>
-                          <td className="text-xs font-mono text-ink-muted">
-                            {item.relevantChecks.join(', ')}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                  <Pagination
-                    page={surfaceView.page} pageCount={surfaceView.pageCount}
-                    from={surfaceView.from} to={surfaceView.to}
-                    matchCount={surfaceView.matchCount}
-                    total={surfaceQuery.data.items.length}
-                    onPage={surfaceView.setPage} noun="addresses"
-                  />
-                  </>
-                )}
-              </>
-            )}
-          </Card>
 
           {/* ---- Findings ---------------------------------------------------- */}
           <Card
@@ -687,6 +612,166 @@ export default function SecurityPage() {
               </>
             )}
           </Card>
+
+          {scopeQuery.data && !scopeQuery.isError && !editingScope && authorizationPanel}
+
+          {/* ---- How the verdict was reached, folded ------------------------- */}
+          {latestScan && (
+            <details className="card mb-4 px-5 py-3" data-testid="security-gate">
+              <summary className="cursor-pointer text-sm font-medium text-ink">
+                How the result was decided: {latestScan.gate.rules.filter(r => r.measured && r.passed).length} of {latestScan.gate.rules.length} rules passed on {latestScan.reference}
+              </summary>
+              <p className="mt-3 text-sm">
+                <StatusBadge status={latestScan.gate.outcome} />{' '}
+                <span data-testid="security-gate-summary">{gateSummaryWithoutUntested(latestScan.gate.summary)}</span>
+              </p>
+              <ul className="space-y-2 mt-3">
+                {latestScan.gate.rules.map(rule => (
+                  <li key={rule.name} className="flex flex-wrap items-baseline gap-2">
+                    <StatusBadge status={!rule.measured ? 'not measured' : rule.passed ? 'passed' : 'failed'} />
+                    <span className="text-sm text-ink">{rule.name}</span>
+                    <span className="w-full text-xs text-ink-muted">{rule.explanation}</span>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+
+          {/* ---- The trend, with its line broken where it has to be ---------- */}
+          <details className="card mb-4 px-5 py-3">
+            <summary className="cursor-pointer text-sm font-medium text-ink">
+              Trend across {plural(trend?.points.length ?? 0, 'scan')}
+            </summary>
+            {trend && (
+              <p className="mt-3 text-sm text-ink-muted" data-testid="security-summary">{trend.summary}</p>
+            )}
+            <p className="mt-2 text-xs text-ink-subtle">A scan not comparable to the one before it (it ran fewer checks, or a narrower scope) is drawn hollow, because fewer findings from less testing is not progress.</p>
+            {trendQuery.isLoading && <Spinner label="Loading the trend" />}
+            {(trend?.points.length ?? 0) === 0 && !trendQuery.isLoading && (
+              <EmptyState
+                title="Nothing has been scanned"
+                description="This is not a clean result. No security scan has been recorded for this application, so nothing is known about it from QA NXT."
+              />
+            )}
+            {(trend?.points.length ?? 0) > 0 && (
+              <ol
+                className="flex items-end gap-3 overflow-x-auto h-48 pt-2"
+                data-testid="security-trend"
+              >
+                {trend!.points.map(point => {
+                  const total = point.critical + point.high + point.medium + point.low;
+                  const height = Math.round((total / maxSeverityTotal) * 100);
+                  return (
+                    <li
+                      key={point.scanId}
+                      className="flex h-full min-w-[5.5rem] flex-col justify-end gap-1"
+                      title={point.notComparableBecause ?? point.reference}
+                    >
+                      <div
+                        // Hollow rather than filled where the scan is not comparable to the one
+                        // before it. The eye reads a solid falling bar as progress, and this is
+                        // exactly the case where it would not be.
+                        className={
+                          point.comparableToPrevious
+                            ? 'w-full rounded-t bg-brand'
+                            : 'w-full rounded-t border-2 border-dashed border-warn bg-transparent'
+                        }
+                        style={{ height: `${Math.max(height, 3)}%` }}
+                        aria-hidden
+                      />
+                      <strong className="text-sm text-ink">{total}</strong>
+                      <span className="text-xs text-ink-muted">
+                        {point.checksExecuted}/{point.checksConfigured} checks
+                      </span>
+                      <span className="text-xs text-ink-subtle">{formatRelative(point.at)}</span>
+                      {!point.comparableToPrevious && (
+                        <span className="text-xs font-semibold text-warn">not comparable</span>
+                      )}
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
+          </details>
+
+          {/* ---- What is being tested, and what is not ------------------------ */}
+          <details className="card mb-4 px-5 py-3">
+            <summary className="cursor-pointer text-sm font-medium text-ink">
+              What was in scope to test: {plural(surfaceQuery.data?.items.length ?? 0, 'address', 'addresses')}
+            </summary>
+            <div className="mt-3" />
+            {surfaceQuery.isLoading && <Spinner label="Loading the surface" />}
+            {surfaceQuery.data && (
+              <>
+                <p className="text-sm text-ink" data-testid="security-surface-summary">
+                  {surfaceQuery.data.summary}
+                </p>
+
+                {/* The caveats come before the list, deliberately. A reader who takes the
+                    items as complete will treat everywhere else as safe, and nothing here
+                    has looked at anywhere else. */}
+                {surfaceQuery.data.caveats.length > 0 && (
+                  <ul className="mt-3 space-y-1" data-testid="security-surface-caveats">
+                    {surfaceQuery.data.caveats.map(caveat => (
+                      <li key={caveat} className="text-sm text-warn flex gap-2">
+                        <span aria-hidden>•</span><span>{caveat}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+
+                {surfaceQuery.data.items.length > 0 && (
+                  <>
+                  <div className="mt-4">
+                    <TableSearch
+                      id="security-surface-search"
+                      value={surfaceView.query}
+                      onChange={surfaceView.setQuery}
+                      placeholder="Search the surface by address"
+                      resultLabel={surfaceView.query ? `${surfaceView.matchCount.toLocaleString()} of ${surfaceQuery.data.items.length.toLocaleString()} match` : undefined}
+                    />
+                  </div>
+                  <table className="table mt-3" data-testid="security-surface">
+                    <thead>
+                      <tr>
+                        <th>Where</th>
+                        <th>Why it is here</th>
+                        <th>Checks it implies</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {surfaceView.visible.map(item => (
+                        <tr key={item.id}>
+                          <td>
+                            <code className="font-mono text-xs">
+                              {item.httpMethod ? `${item.httpMethod} ` : ''}{item.identifier}
+                            </code>
+                            {item.requiresAuthentication ? (
+                              <span className="block text-xs text-ink-muted">needs a session</span>
+                            ) : null}
+                          </td>
+                          {/* Stated so a reader can disagree with it. A surface nobody can
+                              argue with is one nobody checks. */}
+                          <td className="text-sm text-ink-muted">{item.why}</td>
+                          <td className="text-xs font-mono text-ink-muted">
+                            {item.relevantChecks.join(', ')}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  <Pagination
+                    page={surfaceView.page} pageCount={surfaceView.pageCount}
+                    from={surfaceView.from} to={surfaceView.to}
+                    matchCount={surfaceView.matchCount}
+                    total={surfaceQuery.data.items.length}
+                    onPage={surfaceView.setPage} noun="addresses"
+                  />
+                  </>
+                )}
+              </>
+            )}
+          </details>
 
           {triaging && (
             <TriageDialog
