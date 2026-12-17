@@ -54,7 +54,7 @@ public class RunBugReportRendererTests
 
         html.Should().Contain("BUG-01").And.Contain("DEF-0001").And.Contain("Enter &quot;17&quot; in Age").And.Contain("← fails here")
             .And.Contain("Steps to reproduce").And.Contain("Where to look").And.Contain("Verify the fix")
-            .And.Contain("Failures that are not product bugs").And.Contain("TC-0009");
+            .And.Contain("Not bugs in the application (1 failed test)").And.Contain("TC-0009");
         html.Should().Contain("data:image/png;base64,");
         html.Should().Contain("What the page showed").And.Contain("at handler (server.js:10:5)");
         html.Should().NotContain("src=\"http", "nothing is loaded from outside the file");
@@ -171,5 +171,41 @@ public class RunBugReportRendererTests
             Method = "POST", Url = "http://app.test/api", RequestBodyExcerpt = "{\"csrfToken\":\"abc123\",\"name\":\"x\"}"
         })!;
         json.Should().NotContain("abc123").And.Contain("\"name\":\"x\"");
+    }
+
+    [Fact]
+    public async Task The_report_opens_with_what_to_fix_and_never_adds_failures_that_were_not_the_application()
+    {
+        var report = Report();
+        var suggestion = report.Bugs[0] with
+        {
+            Key = "BUG-02", Title = "Contrast is low in the footer", Severity = "Trivial", Category = "Accessibility",
+            AffectedTests = Array.Empty<ReportAffectedTest>()
+        };
+        var unsure = report.Bugs[0] with { Key = "BUG-03", Title = "Saving shows no confirmation", Confidence = 55 };
+        var others = Enumerable.Range(1, 87).Select(i => new ReportOtherFailure($"TC-{i:0000}", $"Settings test {i}", "Test defect",
+            "The test could not tell which of 4 matching elements to use.", "QA", Guid.NewGuid())).ToList();
+        report = report with
+        {
+            Run = report.Run with { Total = 120, Passed = 10, Failed = 110 },
+            Bugs = new[] { report.Bugs[0], suggestion, unsure }, NotProductBugs = others
+        };
+
+        var html = await RunBugReportRenderer.HtmlAsync(report, Read);
+        var lede = System.Text.RegularExpressions.Regex.Match(html, "<p class=\"lede\">(.*?)</p>").Groups[1].Value;
+        lede.Should().StartWith("1 bug to fix and 2 findings worth checking");
+        lede.Should().Contain("87 failed for reasons that are not the application").And.NotContain("110");
+
+        html.Should().Contain("Bugs to fix (1)").And.Contain("Worth checking (2)");
+        html.IndexOf("Bugs to fix (1)").Should().BeLessThan(html.IndexOf("About this run"), "the verdict comes before the run's particulars");
+        var fixTable = html[html.IndexOf("Bugs to fix (1)")..html.IndexOf("Worth checking (2)")];
+        fixTable.Should().Contain("BUG-01").And.NotContain("BUG-02").And.NotContain("BUG-03");
+        html.Should().Contain("<article class=\"bug check\" id=\"BUG-02\">").And.Contain("<article class=\"bug check\" id=\"BUG-03\">")
+            .And.Contain("<article class=\"bug\" id=\"BUG-01\">");
+
+        var first = html[html.IndexOf("<article class=\"bug\" id=\"BUG-01\">")..];
+        first.IndexOf("<h3>Expected</h3>").Should().BeLessThan(first.IndexOf("Steps to reproduce"), "what is wrong is said before how to get there");
+        first.IndexOf("<details class=\"evidence\">").Should().BeLessThan(first.IndexOf("API exchange"), "request bodies are folded away");
+        first.IndexOf("<details class=\"evidence\">").Should().BeLessThan(first.IndexOf("What the page showed"));
     }
 }

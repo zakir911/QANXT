@@ -58,34 +58,33 @@ public static class RunBugReportRenderer
             .Append("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">")
             .Append($"<title>Bug report — {E(run.Name)}</title><style>{Css}</style></head><body><main>");
 
+        // The verdict first: what to fix, what to look at, and what was not the application.
+        // A reader who stops after this block knows what the run found.
+        var toFix = report.Bugs.Where(b => !WorthCheckingOnly(b)).ToList();
+        var toCheck = report.Bugs.Where(WorthCheckingOnly).ToList();
+        var couldNotRun = report.NotProductBugs.Count;
         html.Append("<header class=\"top\"><p class=\"eyebrow\">QA NXT bug report</p>")
             .Append($"<h1>{E(run.Name)}</h1>")
             .Append($"<p class=\"lede\">{E(Headline(report))}</p>")
+            .Append("<div class=\"tiles\">")
+            .Append(Tile("Bugs to fix", toFix.Count, toFix.Count > 0 ? "bad" : "good"))
+            .Append(Tile("Worth checking", toCheck.Count, toCheck.Count > 0 ? "warn" : null))
+            .Append(Tile("Tests passed", run.Passed, "good"))
+            .Append(Tile("Failed because of the application", Math.Max(0, run.Failed - couldNotRun), run.Failed - couldNotRun > 0 ? "bad" : null))
+            .Append(Tile("Failed, not the application", couldNotRun, null))
+            .Append(Tile("Not run", run.Skipped + run.Blocked, null))
+            .Append("</div>")
             .Append("<p class=\"notice\">Screenshots and snapshots show the application as the test saw it. If the application displays personal or customer data, share this report the way you would share that data.</p></header>");
 
-        // The run, at a glance.
-        html.Append("<section class=\"run\"><h2>Test run</h2><dl class=\"grid\">");
-        Row(html, "Project", run.Project);
-        foreach (var app in run.Applications) Row(html, "Application", $"{app.Name} — {app.BaseUrl}");
-        Row(html, "Environment", run.Environment is null ? null : $"{run.Environment}{(run.EnvironmentUrl is null ? string.Empty : " — " + run.EnvironmentUrl)}");
-        Row(html, "Browser", $"{run.Browser}{(run.BrowserVersion is null ? string.Empty : " " + run.BrowserVersion)}");
-        Row(html, "Started", Time(run.StartedAt));
-        Row(html, "Finished", Time(run.CompletedAt));
-        Row(html, "Duration", Duration(run.DurationMs));
-        Row(html, "Trigger", run.Trigger);
-        Row(html, "Commit", run.CommitSha is null ? null : $"{run.CommitSha}{(run.Branch is null ? string.Empty : " on " + run.Branch)}");
-        Row(html, "CI build", run.BuildId);
-        Row(html, "Application build", run.ApplicationBuild);
-        Row(html, "Run ID", run.Id.ToString());
-        html.Append("</dl>");
-        html.Append("<div class=\"tiles\">")
-            .Append(Tile("Tests", run.Total, null)).Append(Tile("Passed", run.Passed, "good"))
-            .Append(Tile("Failed", run.Failed, run.Failed > 0 ? "bad" : null)).Append(Tile("Skipped", run.Skipped, null))
-            .Append(Tile("Bugs", report.Bugs.Count, report.Bugs.Count > 0 ? "bad" : "good")).Append("</div>");
-        if (run.ConsoleUrl is not null) html.Append($"<p class=\"muted\">Open this run in QA NXT: <a href=\"{A(run.ConsoleUrl)}\">{E(run.ConsoleUrl)}</a></p>");
-        html.Append("</section>");
+        if (report.Bugs.Count == 0)
+            html.Append("<section><h2>Bugs found</h2><p>None. No test in this run failed because of the application.</p></section>");
+        if (toFix.Count > 0)
+            BugIndex(html, report, toFix, "Bugs to fix", "Each of these is the application behaving differently from what it should, seen by a test that ran and kept its evidence.");
+        if (toCheck.Count > 0)
+            BugIndex(html, report, toCheck, "Worth checking",
+                "Real findings that are minor, or that the engine is less sure of. Read the evidence before filing them: some are improvements rather than faults.");
 
-        // Which kinds of testing passed and which failed, before any detail.
+        // Which kinds of testing passed and which failed.
         if (report.ByTestingType is { Count: > 0 } types)
         {
             html.Append("<section><h2>Results by testing type</h2><table class=\"types\"><thead><tr><th>Testing type</th><th>Result</th><th>Tests</th><th>Passed</th><th>Failed</th><th>Not run</th><th>Bugs</th></tr></thead><tbody>");
@@ -100,26 +99,30 @@ public static class RunBugReportRenderer
             html.Append("</section>");
         }
 
-        if (report.Bugs.Count > 0)
-        {
-            html.Append("<section><h2>Bugs found</h2><table class=\"index\"><thead><tr><th>Bug</th><th>Severity</th><th>Testing type</th><th>Title</th><th>Where</th><th>Tests</th></tr></thead><tbody>");
-            foreach (var bug in report.Bugs)
-                html.Append($"<tr><td><a href=\"#{bug.Key}\">{bug.Key}</a>{(bug.DefectReference is null ? string.Empty : $"<br><span class=\"muted\">{bug.DefectReference}</span>")}</td>")
-                    .Append($"<td>{Badge(bug.Severity)}</td><td><span class=\"type\"{(report.Bugs.First(b => b.Category == bug.Category) == bug ? $" id=\"type-{Anchor(bug.Category ?? "other")}\"" : string.Empty)}>{E(bug.Category ?? "Other")}</span></td><td>{E(bug.Title)}</td><td>{E(bug.Form ?? bug.PageUrl ?? string.Empty)}{(bug.Field is null ? string.Empty : $" · <code>{E(bug.Field)}</code>")}</td>")
-                    .Append($"<td>{bug.AffectedTests.Count}</td></tr>");
-            html.Append("</tbody></table></section>");
-        }
-        else
-        {
-            html.Append("<section><h2>Bugs found</h2><p>None. No test in this run failed because of the application.</p></section>");
-        }
+        // The run's particulars, for whoever needs them, folded away from whoever does not.
+        html.Append("<details class=\"about\"><summary>About this run: project, environment, browser, commit</summary><dl class=\"grid\">");
+        Row(html, "Project", run.Project);
+        foreach (var app in run.Applications) Row(html, "Application", $"{app.Name} — {app.BaseUrl}");
+        Row(html, "Environment", run.Environment is null ? null : $"{run.Environment}{(run.EnvironmentUrl is null ? string.Empty : " — " + run.EnvironmentUrl)}");
+        Row(html, "Browser", $"{run.Browser}{(run.BrowserVersion is null ? string.Empty : " " + run.BrowserVersion)}");
+        Row(html, "Started", Time(run.StartedAt));
+        Row(html, "Finished", Time(run.CompletedAt));
+        Row(html, "Duration", Duration(run.DurationMs));
+        Row(html, "Trigger", run.Trigger);
+        Row(html, "Commit", run.CommitSha is null ? null : $"{run.CommitSha}{(run.Branch is null ? string.Empty : " on " + run.Branch)}");
+        Row(html, "CI build", run.BuildId);
+        Row(html, "Application build", run.ApplicationBuild);
+        Row(html, "Run ID", run.Id.ToString());
+        html.Append("</dl>");
+        if (run.ConsoleUrl is not null) html.Append($"<p class=\"muted\">Open this run in QA NXT: <a href=\"{A(run.ConsoleUrl)}\">{E(run.ConsoleUrl)}</a></p>");
+        html.Append("</details>");
 
         foreach (var bug in report.Bugs) Bug(html, bug, imageSource, attachmentHref);
 
         if (report.NotProductBugs.Count > 0)
         {
-            html.Append("<section class=\"aside\"><h2>Failures that are not product bugs</h2>")
-                .Append("<p>These tests failed for reasons other than the application's behaviour. They are listed so the totals add up; none needs a code change in the application. Failures with the same cause are shown once.</p>")
+            html.Append($"<section class=\"aside\" id=\"not-bugs\"><h2>Not bugs in the application ({Say.Count(report.NotProductBugs.Count, "failed test")})</h2>")
+                .Append("<p>These tests failed without saying anything about the application: the test itself needs fixing, the environment was not usable, or a person already decided it is not a defect. None needs a code change in the application. Failures with the same cause are shown once.</p>")
                 .Append("<table class=\"others\"><thead><tr><th>Why they failed</th><th>Tests</th><th>Who acts</th></tr></thead><tbody>");
             foreach (var group in GroupOthers(report.NotProductBugs))
             {
@@ -153,26 +156,24 @@ public static class RunBugReportRenderer
 
     private static void Bug(StringBuilder html, ReportBug bug, Func<ReportArtifact, string?> imageSource, Func<ReportArtifact, string?> attachmentHref)
     {
-        html.Append($"<article class=\"bug\" id=\"{bug.Key}\"><header><p class=\"eyebrow\">{bug.Key}{(bug.DefectReference is null ? string.Empty : $" · {bug.DefectReference} ({E(bug.DefectStatus ?? string.Empty)})")}</p>")
-            .Append($"<h2>{E(bug.Title)}</h2><p>{Badge(bug.Severity)} <span class=\"tag\">Priority {E(bug.Priority)}</span>")
+        // What is wrong, where, and how to see it come first; the evidence a developer opens
+        // when they start fixing is folded underneath, so twenty bugs are not two hundred
+        // screens of request bodies.
+        var checkOnly = WorthCheckingOnly(bug);
+        html.Append($"<article class=\"bug{(checkOnly ? " check" : string.Empty)}\" id=\"{bug.Key}\"><header><p class=\"eyebrow\">{bug.Key}{(bug.DefectReference is null ? string.Empty : $" · {bug.DefectReference} ({E(bug.DefectStatus ?? string.Empty)})")}{(checkOnly ? " · worth checking" : string.Empty)}</p>")
+            .Append($"<h2>{E(bug.Title)}</h2><p class=\"meta\">{Badge(bug.Severity)} <span class=\"tag\">Priority {E(bug.Priority)}</span>")
             .Append($" <span class=\"type\" title=\"The kind of testing that found this\">Testing type: {E(bug.Category ?? "Other")}</span>")
-            .Append($" <span class=\"tag\">{E(bug.Classification)}{(bug.Confidence > 0 ? $" · {bug.Confidence}% confidence" : string.Empty)}</span></p></header>");
+            .Append($" <span class=\"tag\">{E(bug.Classification)}{(bug.Confidence > 0 ? $" · {bug.Confidence}% confidence" : string.Empty)}</span>")
+            .Append(bug.PageUrl is null ? string.Empty : $" <span class=\"muted\">on</span> <a href=\"{A(bug.PageUrl)}\">{E(PathOf(bug.PageUrl))}</a>")
+            .Append("</p></header>");
 
         html.Append($"<p class=\"summary\">{E(bug.Summary)}</p>");
+        html.Append("<div class=\"compare\"><div><h3>Expected</h3><p>").Append(E(bug.Expected)).Append("</p></div>")
+            .Append("<div class=\"actual\"><h3>Actual</h3><p>").Append(E(bug.Actual)).Append("</p></div></div>");
+        if (bug.TechnicalDetail is { Length: > 0 } detail)
+            html.Append("<details class=\"technical\"><summary>Technical detail</summary><pre>").Append(E(detail)).Append("</pre></details>");
 
-        html.Append("<dl class=\"grid\">");
-        Row(html, "Application", bug.Application);
-        Row(html, "Page", bug.PageUrl, link: true);
-        Row(html, "Form", bug.Form);
-        Row(html, "Field", bug.Field);
-        Row(html, "Endpoint", bug.Endpoint);
-        Row(html, "Browser", $"{bug.Browser}{(bug.BrowserVersion is null ? string.Empty : " " + bug.BrowserVersion)}");
-        Row(html, "Viewport", bug.Viewport);
-        Row(html, "First seen", Time(bug.FirstSeenAt));
-        Row(html, "Times seen", bug.Occurrences?.ToString());
-        Row(html, "Regression test", bug.RegressionTest);
-        html.Append("</dl>");
-
+        html.Append($"<div class=\"hint\"><h3>Where to look</h3><p>{E(bug.WhereToLook)}</p></div>");
         html.Append("<h3>Steps to reproduce</h3><ol class=\"steps\">");
         foreach (var step in bug.Steps)
         {
@@ -193,14 +194,6 @@ public static class RunBugReportRenderer
             html.Append("</tbody></table>");
         }
 
-        html.Append("<div class=\"compare\"><div><h3>Expected</h3><p>").Append(E(bug.Expected)).Append("</p></div>")
-            .Append("<div class=\"actual\"><h3>Actual</h3><p>").Append(E(bug.Actual)).Append("</p></div></div>");
-        if (bug.TechnicalDetail is { Length: > 0 } detail)
-            html.Append("<details class=\"technical\"><summary>Technical detail</summary><pre>").Append(E(detail)).Append("</pre></details>");
-
-        html.Append($"<div class=\"hint\"><h3>Where to look</h3><p>{E(bug.WhereToLook)}</p></div>");
-        if (bug.PageText is not null) html.Append("<h3>What the page showed</h3><pre class=\"page\">").Append(E(bug.PageText)).Append("</pre>");
-
         if (bug.Screenshots.Count > 0)
         {
             html.Append("<h3>Screenshots</h3><div class=\"shots\">");
@@ -214,6 +207,31 @@ public static class RunBugReportRenderer
             html.Append("</div>");
         }
 
+        html.Append($"<div class=\"verify\"><h3>Verify the fix</h3><p>{E(bug.VerifyTheFix)}</p></div>");
+
+        // Everything else, one click away.
+        var evidence = new List<string>();
+        if (bug.Exchanges.Count > 0) evidence.Add(Say.Count(bug.Exchanges.Count, "request"));
+        if (bug.Console.Count > 0) evidence.Add(Say.Count(bug.Console.Count, "console line"));
+        if (bug.Accessibility.Count > 0) evidence.Add(Say.Count(bug.Accessibility.Count, "accessibility rule"));
+        if (bug.AffectedTests.Count > 0) evidence.Add(Say.Count(bug.AffectedTests.Count, "affected test"));
+        if (bug.Attachments.Count > 0) evidence.Add(Say.Count(bug.Attachments.Count, "file"));
+        if (bug.PageText is not null) evidence.Add("page text");
+        html.Append($"<details class=\"evidence\"><summary>Evidence and details{(evidence.Count == 0 ? string.Empty : ": " + E(string.Join(", ", evidence)))}</summary>");
+        html.Append("<dl class=\"grid\">");
+        Row(html, "Application", bug.Application);
+        Row(html, "Page", bug.PageUrl, link: true);
+        Row(html, "Form", bug.Form);
+        Row(html, "Field", bug.Field);
+        Row(html, "Endpoint", bug.Endpoint);
+        Row(html, "Browser", $"{bug.Browser}{(bug.BrowserVersion is null ? string.Empty : " " + bug.BrowserVersion)}");
+        Row(html, "Viewport", bug.Viewport);
+        Row(html, "First seen", Time(bug.FirstSeenAt));
+        Row(html, "Times seen", bug.Occurrences?.ToString());
+        Row(html, "Regression test", bug.RegressionTest);
+        html.Append("</dl>");
+
+        if (bug.PageText is not null) html.Append("<h3>What the page showed</h3><pre class=\"page\">").Append(E(bug.PageText)).Append("</pre>");
         if (bug.Exchanges.Count > 0)
         {
             html.Append("<h3>API exchange</h3>");
@@ -262,7 +280,7 @@ public static class RunBugReportRenderer
 
         if (bug.Attachments.Count > 0)
         {
-            html.Append("<h3>More evidence</h3><ul>");
+            html.Append("<h3>Files</h3><ul>");
             foreach (var attachment in bug.Attachments)
             {
                 var href = attachmentHref(attachment);
@@ -273,8 +291,7 @@ public static class RunBugReportRenderer
             html.Append("</ul>");
         }
         if (bug.ExecutionUrl is not null) html.Append($"<p class=\"muted\">The full execution in QA NXT: <a href=\"{A(bug.ExecutionUrl)}\">{E(bug.ExecutionUrl)}</a></p>");
-
-        html.Append($"<div class=\"verify\"><h3>Verify the fix</h3><p>{E(bug.VerifyTheFix)}</p></div></article>");
+        html.Append("</details></article>");
     }
 
     // ---- Markdown -------------------------------------------------------------------------
@@ -380,7 +397,7 @@ public static class RunBugReportRenderer
 
         if (report.NotProductBugs.Count > 0)
         {
-            md.AppendLine("## Failures that are not product bugs").AppendLine();
+            md.AppendLine($"## Not bugs in the application ({Say.Count(report.NotProductBugs.Count, "failed test")})").AppendLine();
             foreach (var group in GroupOthers(report.NotProductBugs))
             {
                 var first = group.First();
@@ -491,17 +508,48 @@ public static class RunBugReportRenderer
             .Select(g => g.OrderBy(o => o.Reference, StringComparer.Ordinal).ToList())
             .OrderByDescending(g => g.Count).ToList();
 
+    /// <summary>One sentence a manager can stop at. It never adds failures that were not the
+    /// application to the ones that were: "110 failed" beside "6 bugs" was read as a broken
+    /// application when 87 of the 110 were one test that could not find its field.</summary>
     private static string Headline(RunBugReport report)
     {
         var run = report.Run;
-        var bugs = report.Bugs.Count == 0 ? "no bugs" : report.Bugs.Count == 1 ? "1 bug" : $"{report.Bugs.Count} bugs";
-        var failing = report.Bugs.Sum(b => b.AffectedTests.Count);
-        return $"{run.Total} tests ran: {run.Passed} passed, {run.Failed} failed, {run.Skipped} skipped. "
-            + $"The failures come down to {bugs}"
-            + (report.Bugs.Count > 0 ? $" ({failing} failing test{(failing == 1 ? string.Empty : "s")})" : string.Empty)
-            + (report.NotProductBugs.Count > 0 ? $", plus {report.NotProductBugs.Count} failure{(report.NotProductBugs.Count == 1 ? string.Empty : "s")} that {(report.NotProductBugs.Count == 1 ? "is" : "are")} not the application's fault" : string.Empty)
-            + ".";
+        var toFix = report.Bugs.Count(b => !WorthCheckingOnly(b));
+        var toCheck = report.Bugs.Count - toFix;
+        var others = report.NotProductBugs.Count;
+        // The same figure as the "failed because of the application" tile, so the two agree.
+        var failing = Math.Max(0, run.Failed - others);
+        var verdict = report.Bugs.Count == 0
+            ? "No bugs in the application were found."
+            : $"{Say.Count(toFix, "bug")} to fix" + (toCheck > 0 ? $" and {Say.Count(toCheck, "finding")} worth checking" : string.Empty)
+              + (failing > 0 ? $", shown by {Say.Count(failing, "failing test")}." : ".");
+        return $"{verdict} {run.Total} tests: {run.Passed} passed"
+            + (others > 0 ? $", {others} failed for reasons that are not the application (listed at the end)" : string.Empty)
+            + (run.Skipped + run.Blocked > 0 ? $", {run.Skipped + run.Blocked} not run" : string.Empty) + ".";
     }
+
+    /// <summary>A finding that is real but minor, or that the engine is less sure of: an
+    /// accessibility improvement of moderate impact, or a verdict below 70% confidence. It is
+    /// listed apart so a developer is not sent to fix a suggestion as if it were a fault.</summary>
+    internal static bool WorthCheckingOnly(ReportBug bug)
+        => bug.Severity is "Trivial" or "Informational" or "Low" || bug.Confidence is > 0 and < 70;
+
+    private static void BugIndex(StringBuilder html, RunBugReport report, IReadOnlyList<ReportBug> bugs, string heading, string explanation)
+    {
+        html.Append($"<section><h2>{E(heading)} ({bugs.Count})</h2><p class=\"muted\">{E(explanation)}</p>")
+            .Append("<table class=\"index\"><thead><tr><th>Bug</th><th>Severity</th><th>What is wrong</th><th>Where</th><th>Testing type</th><th>Tests</th></tr></thead><tbody>");
+        foreach (var bug in bugs)
+            html.Append($"<tr><td><a href=\"#{bug.Key}\">{bug.Key}</a>{(bug.DefectReference is null ? string.Empty : $"<br><span class=\"muted\">{bug.DefectReference}</span>")}</td>")
+                .Append($"<td>{Badge(bug.Severity)}</td><td><a href=\"#{bug.Key}\" class=\"plain\">{E(bug.Title)}</a></td><td>{E(bug.Form ?? PathOf(bug.PageUrl) ?? string.Empty)}{(bug.Field is null ? string.Empty : $" · <code>{E(bug.Field)}</code>")}</td>")
+                .Append($"<td><span class=\"type\"{(report.Bugs.First(b => b.Category == bug.Category) == bug ? $" id=\"type-{Anchor(bug.Category ?? "other")}\"" : string.Empty)}>{E(bug.Category ?? "Other")}</span></td>")
+                .Append($"<td>{bug.AffectedTests.Count}</td></tr>");
+        html.Append("</tbody></table></section>");
+    }
+
+    /// <summary>The path of an address, which is what a developer recognises; the host is the
+    /// same for every row.</summary>
+    private static string? PathOf(string? url)
+        => url is not null && Uri.TryCreate(url, UriKind.Absolute, out var uri) ? uri.PathAndQuery : url;
 
     private static void Row(StringBuilder html, string label, string? value, bool link = false)
     {
@@ -581,25 +629,25 @@ h1{font-size:28px;margin:4px 0 8px}h2{font-size:21px;margin:0 0 12px}h3{font-siz
 section,article{margin-top:28px}.top{border-bottom:1px solid var(--line);padding-bottom:18px}
 dl.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px 24px;margin:0}dl.grid div{min-width:0}dt{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}dd{margin:0;overflow-wrap:anywhere}
 .tiles{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}.tile{border:1px solid var(--line);border-radius:10px;padding:10px 16px;min-width:110px;color:var(--muted);font-size:13px}.tile span{display:block;font-size:24px;font-weight:700;color:var(--ink)}
-.tile.bad span{color:var(--bad)}.tile.good span{color:var(--good)}
+.tile.bad span{color:var(--bad)}.tile.good span{color:var(--good)}.tile.warn span{color:var(--warn)}
 table{width:100%;border-collapse:collapse;margin:6px 0;font-size:14px}th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}th{background:var(--soft);font-weight:600}
-.bug{border:1px solid var(--line);border-radius:14px;padding:22px 24px;page-break-before:always}.bug header{margin-bottom:10px}.summary{font-size:16px}
-.sev{display:inline-block;border-radius:999px;padding:1px 10px;font-size:12px;font-weight:700;text-transform:uppercase}.sev-blocker,.sev-critical{background:var(--bad);color:#fff}.sev-major{background:var(--warn-bg);color:var(--warn)}.sev-minor,.sev-trivial,.sev-low,.sev-informational{background:var(--soft);color:var(--muted)}.sev-high{background:var(--bad);color:#fff}.sev-medium{background:var(--warn-bg);color:var(--warn)}
+.bug{border:1px solid var(--line);border-radius:6px;padding:20px 22px}.bug.check{border-left:4px solid var(--warn)}.bug header{margin-bottom:6px}.bug h2{margin-bottom:6px}.meta{margin:0}.summary{font-size:16px;margin:10px 0}a.plain{color:inherit;word-break:normal}
+.sev{display:inline-block;border-radius:4px;padding:1px 10px;font-size:12px;font-weight:700;text-transform:uppercase}.sev-blocker,.sev-critical{background:var(--bad);color:#fff}.sev-major{background:var(--warn-bg);color:var(--warn)}.sev-minor,.sev-trivial,.sev-low,.sev-informational{background:var(--soft);color:var(--muted)}.sev-high{background:var(--bad);color:#fff}.sev-medium{background:var(--warn-bg);color:var(--warn)}
 .type{display:inline-block;border-radius:6px;padding:1px 8px;font-size:12px;font-weight:600;background:#eef1ff;color:var(--brand)}.verdict{font-weight:700;color:var(--muted)}.verdict.good{color:var(--good)}.verdict.bad{color:var(--bad)}
-.tag{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:0 10px;font-size:12px;color:var(--muted);margin:2px 0}
+.tag{display:inline-block;border:1px solid var(--line);border-radius:4px;padding:0 10px;font-size:12px;color:var(--muted);margin:2px 0}
 ol.steps{padding-left:22px}ol.steps li{margin:4px 0}ol.steps li.failed{background:var(--bad-bg);border-radius:6px;padding:4px 8px}ol.steps li.unreached,ol.steps li.failed-later{color:var(--muted)}
 .kind{font-size:11px;font-weight:700;text-transform:uppercase;color:var(--brand)}.error{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;color:var(--bad);margin-top:4px;white-space:pre-wrap}
 .compare{display:grid;grid-template-columns:1fr 1fr;gap:14px}.compare>div{background:var(--good-bg);border-radius:10px;padding:2px 14px}.compare>.actual{background:var(--bad-bg)}
 .hint{background:var(--warn-bg);border-radius:10px;padding:2px 14px;margin-top:14px}.verify{background:var(--soft);border-radius:10px;padding:2px 14px;margin-top:18px}
 .shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}figure{margin:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--soft)}figure img{display:block;width:100%;height:auto}figcaption{padding:6px 10px;font-size:13px;color:var(--muted)}.missing{padding:30px 10px;text-align:center;color:var(--muted)}
 pre{background:#0f1420;color:#e6e9ef;border-radius:8px;padding:12px 14px;overflow-x:auto;font-size:12.5px;line-height:1.45;white-space:pre-wrap;word-break:break-word;max-height:420px}
-details{border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:8px 0}summary{cursor:pointer}.label{margin:8px 0 4px;font-size:12px;color:var(--muted);text-transform:uppercase}
+details{border:1px solid var(--line);border-radius:6px;padding:8px 12px;margin:8px 0}summary{cursor:pointer}details.evidence,details.about{background:var(--soft);margin-top:16px}details.evidence>summary,details.about>summary{font-weight:600}details[open].evidence{background:var(--bg)}.label{margin:8px 0 4px;font-size:12px;color:var(--muted);text-transform:uppercase}
 code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em}.muted{color:var(--muted)}.bad{color:var(--bad)}.good{color:var(--good)}
 .affected th:nth-child(1){width:28%}.affected th:nth-child(2){width:18%}pre.page{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
 .notice{margin:10px 0 0;font-size:13px;color:var(--warn);background:var(--warn-bg);border-radius:8px;padding:6px 10px;display:inline-block}
 .others td:first-child{width:45%}
 .aside{border-top:1px solid var(--line);padding-top:18px}footer{margin-top:40px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px}
 @media (max-width:720px){.compare{grid-template-columns:1fr}.bug{padding:16px}}
-@media print{main{max-width:none;padding:0}pre{max-height:none}details{break-inside:avoid}details:not([open])>*:not(summary){display:none}a{color:inherit}}
+@media print{main{max-width:none;padding:0}.bug{page-break-before:always}pre{max-height:none}details{break-inside:avoid}details:not([open])>*:not(summary){display:none}a{color:inherit}}
 """;
 }
