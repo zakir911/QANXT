@@ -6,7 +6,7 @@ import { Permissions, useAuth } from '../lib/auth';
 import { useProject } from '../lib/project';
 import { Card, EmptyState, ErrorNotice, Metric, PageHeader, Spinner, StatusBadge } from '../components/ui';
 import { ApplicationPicker, CATEGORY_LABEL, categoryLabel, useApplications, useSelectedApplication, type FormSummary } from '../lib/quality';
-import { plural } from '../lib/format';
+import { humanize, plural } from '../lib/format';
 
 interface RepositoryItem {
   id: string; reference: string; name: string; category?: string | null; technique?: string | null; lifecycle: string;
@@ -204,11 +204,13 @@ export default function RepositoryPage() {
                   <tr key={item.id} data-selected={selected.has(item.id)}>
                     <td><input type="checkbox" aria-label={`Select ${item.reference}`} checked={selected.has(item.id)}
                       onChange={() => { const next = new Set(selected); if (next.has(item.id)) next.delete(item.id); else next.add(item.id); setSelected(next); }} /></td>
-                    <td><Link className="text-brand underline" to={`/tests/${item.id}`}>{item.reference}</Link> <span className="text-xs">{item.name}</span></td>
+                    {/* The name is what a reader scans for; without a floor it was squeezed to a
+                        dozen characters a line while the short enum columns took the width. */}
+                    <td className="min-w-[18rem]"><Link className="text-brand underline" to={`/tests/${item.id}`}>{item.reference}</Link> <span className="text-xs">{item.name}</span></td>
                     <td className="text-xs">{item.category ? categoryLabel(item.category.charAt(0).toLowerCase() + item.category.slice(1)) : '—'}{item.technique ? <span className="block text-ink-muted">{item.technique}</span> : null}</td>
                     <td className="text-xs">{item.lifecycle}</td>
                     <td className="text-xs">{item.automation === 'HumanVerification' ? 'Human' : item.automation}</td>
-                    <td className="text-xs">{item.source}</td>
+                    <td className="text-xs">{humanize(item.source)}</td>
                     <td>{item.version}</td>
                     <td>{item.lastStatus ? <StatusBadge status={String(item.lastStatus)} /> : <span className="text-xs text-ink-muted">not run</span>}</td>
                     <td className="text-xs">{item.passCount}/{item.executionCount}</td>
