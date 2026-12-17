@@ -124,11 +124,45 @@ export function extractForms(maxFields: number): RawForm[] {
   };
 
   /** A locator for the control, best first, with the rest as fallbacks. */
+  /** Whether a css selector picks out exactly this element and nothing else on the page. */
+  const pinsDown = (selector: string, element: Element): boolean => {
+    try {
+      const found = document.querySelectorAll(selector);
+      return found.length === 1 && found[0] === element;
+    } catch {
+      return false;
+    }
+  };
+
+  /**
+   * A structural path that matches this element alone. It grows upward until it does, and is
+   * anchored at the body when it reaches it.
+   *
+   * It used to stop at six levels whatever it matched. A settings screen built from repeated
+   * cards — the same nesting in each — gave every card's input the same six-level path, the
+   * test refused to choose ("matched 2 elements"), and 87 of one form's tests never touched it.
+   */
+  const uniquePath = (element: Element): string => {
+    const path: string[] = [];
+    let node: Element | null = element;
+    while (node && node !== document.body && path.length < 25) {
+      const parent: Element | null = node.parentElement;
+      const tag = node.tagName.toLowerCase();
+      const siblings = parent ? Array.from(parent.children).filter(c => c.tagName === node!.tagName) : [];
+      path.unshift(siblings.length > 1 ? `${tag}:nth-of-type(${siblings.indexOf(node) + 1})` : tag);
+      if (path.length >= 2 && pinsDown(path.join(' > '), element)) return path.join(' > ');
+      node = parent;
+    }
+    return node === document.body ? `body > ${path.join(' > ')}` : path.join(' > ');
+  };
+
   const locatorOf = (element: Element, label: string | null, labelUnique: boolean): LocatorDescriptor => {
     const candidates: LocatorDescriptor[] = [];
     const testId = testIdOf(element);
-    if (testId) candidates.push({ strategy: 'testId', value: testId });
-    if (element.id && /^[A-Za-z][\w-]*$/.test(element.id)) candidates.push({ strategy: 'css', value: `#${element.id}` });
+    if (testId && document.querySelectorAll(TEST_ID_ATTRIBUTES.map(a => `[${a}="${cssEscape(testId)}"]`).join(', ')).length <= 1) {
+      candidates.push({ strategy: 'testId', value: testId });
+    }
+    if (element.id && /^[A-Za-z][\w-]*$/.test(element.id) && pinsDown(`#${element.id}`, element)) candidates.push({ strategy: 'css', value: `#${element.id}` });
     if (label && labelUnique) candidates.push({ strategy: 'label', value: label, exact: true });
     const name = element.getAttribute('name');
     const form = element.closest('form');
@@ -136,20 +170,12 @@ export function extractForms(maxFields: number): RawForm[] {
       const scope = form?.id && /^[A-Za-z][\w-]*$/.test(form.id) ? `form#${form.id} ` : '';
       const type = element.getAttribute('type');
       const suffix = type === 'radio' ? `[value="${cssEscape((element as HTMLInputElement).value)}"]` : '';
-      candidates.push({ strategy: 'css', value: `${scope}[name="${cssEscape(name)}"]${suffix}` });
+      const byName = `${scope}[name="${cssEscape(name)}"]${suffix}`;
+      // Two forms on one page can both have a field called "email"; a name that is not unique
+      // here is not an address for this control.
+      if (pinsDown(byName, element)) candidates.push({ strategy: 'css', value: byName });
     }
-    if (candidates.length === 0) {
-      const path: string[] = [];
-      let node: Element | null = element;
-      while (node && node !== document.body && path.length < 6) {
-        const parent: Element | null = node.parentElement;
-        const tag = node.tagName.toLowerCase();
-        const siblings = parent ? Array.from(parent.children).filter(c => c.tagName === node!.tagName) : [];
-        path.unshift(siblings.length > 1 ? `${tag}:nth-of-type(${siblings.indexOf(node) + 1})` : tag);
-        node = parent;
-      }
-      candidates.push({ strategy: 'css', value: path.join(' > ') });
-    }
+    if (candidates.length === 0) candidates.push({ strategy: 'css', value: uniquePath(element) });
     const [primary, ...fallbacks] = candidates;
     return fallbacks.length > 0 ? { ...primary!, fallbacks } : primary!;
   };
@@ -281,9 +307,21 @@ export function extractForms(maxFields: number): RawForm[] {
       const label = (button.getAttribute('aria-label') ?? (textOf(button) || (button as HTMLInputElement).value || '')).trim();
       const type = (button.getAttribute('type') ?? (button.tagName === 'BUTTON' && hasFormElement ? 'submit' : 'button')).toLowerCase();
       const testId = testIdOf(button);
+      // A button's name is only an address if no other button on the page shares it. The
+      // settings screen had six "More info" buttons; the role-and-name locator matched all six
+      // and the test refused to press any of them. Where the name repeats, the button is found
+      // by where it is, keeping the name as the check that it is still the same control.
+      const sameName = label
+        ? Array.from(document.querySelectorAll('button, [role="button"], input[type="submit"], input[type="button"]'))
+            .filter(other => ((other.getAttribute('aria-label') ?? (textOf(other) || (other as HTMLInputElement).value || '')).trim()) === label).length
+        : 0;
+      const byName: LocatorDescriptor | null = label ? { strategy: 'role', value: 'button', name: label } : null;
+      const byPlace: LocatorDescriptor = { strategy: 'css', value: uniquePath(button) };
       const locator: LocatorDescriptor = testId
-        ? { strategy: 'testId', value: testId, fallbacks: label ? [{ strategy: 'role', value: 'button', name: label }] : [] }
-        : label ? { strategy: 'role', value: 'button', name: label } : { strategy: 'css', value: `${form?.id ? `form#${cssEscape(form.id)} ` : ''}[type="${type}"]` };
+        ? { strategy: 'testId', value: testId, fallbacks: byName && sameName <= 1 ? [byName] : [byPlace] }
+        : byName && sameName <= 1 ? byName
+          : byName ? { ...byPlace, fallbacks: [] }
+          : { strategy: 'css', value: `${form?.id ? `form#${cssEscape(form.id)} ` : ''}[type="${type}"]` };
       return {
         label, type, testId, role: buttonRole(label, type),
         visible: isVisible(button),
