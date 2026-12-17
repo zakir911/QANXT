@@ -7827,3 +7827,48 @@ Back path opens step two by its address and **passes**, where before it clicked 
 failed. The test that confirmed *How much?* on step one's heading no longer exists. Same **12 of
 34**, the same twelve, with **73** failures. The scorer now lists NB_D13 as "surfaced as a gap"
 through the new gap's wording; gaps are not counted as detections, so that changes no headline.
+
+## Defects 175 to 182 — what a first real user read wrong, and why it was the product's fault
+
+The first run by somebody outside this project, against their own admin console, came back with
+**110 failed and 6 defects**, and a report that read as a broken application. Read one failure at a
+time, it was not one. Of the eight bugs filed, three were real (low contrast, three places), one was
+real and filed twice (unlabelled switches), and **three were the product's own mistakes**. 87 of the
+110 failures were one cause. Every fault below was in what the product said, not in what it tested,
+and each made the application look worse than it is.
+
+- **175 — the console dropped the reason a form was refused**: field errors never reached the screen.
+- **176 — an ambiguous locator was filed as an application defect.** A Settings form whose fields
+  carry no name, id or label got the same CSS path for every field, so 87 tests stopped at *"matched
+  4 elements"*. That is the test failing to pick a field, never the application. The classifier now
+  calls it a test problem before any other rule runs, and the form extractor gives every field and
+  button a path that matches it alone, growing it upward until unique. The shallow fixture first
+  written for it let a mutation through; a field nested seven levels deep caught it.
+- **177 — signing in was tested against the sign-out endpoint.** The form designer took every write
+  a page could make as the form's own, and the header carried a log-out link, so the sign-in form's
+  request test asserted a request to `/logout`. A session-ending address is now only a form's own
+  when the form is a sign-out form.
+- **178 — "Live MonitorLive" was reported as a missing heading.** A heading with a badge run into it
+  was read as one word; a landmark that reads as two words run together is no longer used.
+- **179 — accessibility findings were blamed on the network and filed once per page visit.** A check
+  that measures the rendered page has rendered, so a refused request elsewhere does not explain it;
+  and the same rule on the same page from two tests is one bug.
+- **180 — a test that cut the network was told the environment had failed.** An offline test fails
+  when the application says nothing about being offline; that is an application finding.
+- **181 — counts added failures the application did not cause to the ones it did.** The run list,
+  run page, pass rate and HTML report now split *failed because of the application* from *could not
+  run as written* and *the environment*, count distinct bugs, and leave tests that could not run out
+  of the pass rate. The **6** beside Defects was the sidebar's workflow step number; it reads *Step 6*.
+- **182 — the security page read 0 / 0 / 0 as clean when 5 of 32 checks had run**, and its gate
+  sentence carried every untested check-and-address line as one paragraph. It now opens with one
+  sentence (*"Not enough was tested to call this clean: only 5 of 32 checks ran"*), says *"of the 5
+  checks that ran"* beside each zero, and groups untested lines by cause with what fixes each. On the
+  access-control lab's latest scan the page went from 4,487px to 1,596px, no sideways scroll at 390px.
+
+**Proved live on clinic-spa** (`--destructive`, as defect 81 requires): **4 of 4**, unchanged. Its 18
+failures now read **9 the application, 4 test problems, 5 environment**, with **8 distinct bugs**,
+where the run page used to say only *18 failed*.
+
+Mutations across the round: **27 caught**, one only after its fixture was fixed. The pattern from 144
+to 147 held again: the case that had to be chosen (a field deep enough, a finding at 55% confidence)
+was the one I got wrong first.
