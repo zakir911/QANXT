@@ -12,6 +12,7 @@ interface TestRunSummary {
   totalCount: number; passedCount: number; failedCount: number; skippedCount: number;
   blockedCount: number; healedCount: number; flakyCount: number;
   qualityGatePassed?: boolean; ciBuildId?: string; ciBranch?: string;
+  applicationFailureCount: number; testProblemCount: number; environmentProblemCount: number; bugCount: number;
 }
 
 type RunState = 'inProgress' | 'passed' | 'failed' | 'other';
@@ -86,13 +87,14 @@ export default function TestRunsPage() {
           <table className="table">
             <thead>
               <tr>
-                <th>Run</th><th>Status</th><th>Results</th><th>Pass rate</th>
+                <th>Run</th><th>Status</th><th>Results</th><th>Bugs</th><th>Pass rate</th>
                 <th>Gate</th><th>Duration</th><th>Started</th>
               </tr>
             </thead>
             <tbody>
               {runs.filter(run => state.filter === null || stateOf(run.status) === state.filter).map(run => {
-                const verdicts = run.passedCount + run.failedCount + run.healedCount;
+                // Tests that could not run say nothing about the application and stay out of the rate.
+                const verdicts = run.passedCount + run.applicationFailureCount + run.healedCount;
                 const passRate = verdicts === 0 ? null : (run.passedCount + run.healedCount) * 100 / verdicts;
                 return (
                   <tr key={run.id}>
@@ -109,11 +111,23 @@ export default function TestRunsPage() {
                     <td><StatusBadge status={run.status} /></td>
                     <td className="text-xs tabular-nums whitespace-nowrap">
                       <span className="text-good">{run.passedCount} passed</span>
-                      {run.failedCount > 0 && <span className="text-bad"> · {run.failedCount} failed</span>}
+                      {run.applicationFailureCount > 0 && <span className="text-bad"> · {run.applicationFailureCount} failed</span>}
                       {run.healedCount > 0 && <span className="text-info"> · {run.healedCount} healed</span>}
-                      {run.blockedCount > 0 && <span className="text-warn"> · {run.blockedCount} blocked</span>}
+                      {run.testProblemCount + run.environmentProblemCount + run.blockedCount > 0 && (
+                        <span className="text-warn" title="Tests that could not run as written or could not reach the application. Not bugs in the application.">
+                          {' · '}{run.testProblemCount + run.environmentProblemCount + run.blockedCount} could not run
+                        </span>
+                      )}
                     </td>
-                    <td className="tabular-nums">{passRate === null ? '—' : formatPercent(passRate)}</td>
+                    <td className="tabular-nums">
+                      {run.bugCount > 0
+                        ? <Link to={`/runs/${run.id}`} className="font-medium text-bad hover:underline">{run.bugCount}</Link>
+                        : <span className="text-ink-subtle">0</span>}
+                    </td>
+                    <td className="tabular-nums" title={passRate === null ? undefined : `${run.passedCount + run.healedCount} of ${verdicts} that ran`}>
+                      {passRate === null ? '—' : formatPercent(passRate)}
+                      {passRate !== null && <div className="text-xs text-ink-subtle">{run.passedCount + run.healedCount} of {verdicts}</div>}
+                    </td>
                     <td>
                       {run.qualityGatePassed === undefined || run.qualityGatePassed === null
                         ? <span className="text-xs text-ink-subtle">—</span>

@@ -62,7 +62,7 @@ public sealed class TestRunsController : ApiControllerBase
     /// <summary>The executions in a run, with their verdicts.</summary>
     [HttpGet("{id:guid}/executions")]
     public async Task<IActionResult> GetExecutions(Guid id, CancellationToken ct)
-        => Ok(await _db.TestExecutions
+        => Ok((await _db.TestExecutions
             .Where(e => e.TestRunId == id)
             .OrderBy(e => e.TestCase!.Reference)
             .Select(e => new
@@ -86,9 +86,22 @@ public sealed class TestRunsController : ApiControllerBase
                     .Select(f => (int?)f.CategoryConfidence).FirstOrDefault(),
                 failureSummary = _db.Failures
                     .Where(f => f.TestExecutionId == e.Id && f.Analysis != null)
-                    .Select(f => f.Analysis!.Summary).FirstOrDefault()
+                    .Select(f => f.Analysis!.Summary).FirstOrDefault(),
+                defectId = _db.Failures.Where(f => f.TestExecutionId == e.Id).Select(f => f.DefectId).FirstOrDefault(),
+                defectTitle = _db.Failures.Where(f => f.TestExecutionId == e.Id && f.DefectId != null)
+                    .Select(f => _db.Defects.Where(d => d.Id == f.DefectId).Select(d => d.Title).FirstOrDefault()).FirstOrDefault()
             })
-            .ToListAsync(ct));
+            .ToListAsync(ct))
+            // Whose problem a failure is, by the same rule the run's counts and bug list use.
+            .Select(e => new
+            {
+                e.Id, e.TestCaseId, e.reference, e.name, e.suite, e.status, e.StartedAt, e.CompletedAt, e.DurationMs, e.Attempt,
+                e.StepsTotal, e.StepsPassed, e.StepsFailed, e.StepsHealed, e.ConsoleErrorCount, e.NetworkErrorCount,
+                e.ErrorMessage, e.WorkerId, e.browser, e.BrowserVersion, e.CorrelationId, e.priority, e.kind,
+                e.failureCategory, e.failureConfidence, e.failureSummary, e.defectId, e.defectTitle,
+                failureKind = e.status == QaNxt.Domain.Enums.ExecutionStatus.Failed
+                    ? QaNxt.Application.Diagnosis.FailureKinds.KindOf(e.failureCategory) : null
+            }));
 
     /// <summary>The evaluated quality gate for a run, rule by rule.</summary>
     [HttpGet("{id:guid}/quality-gate")]

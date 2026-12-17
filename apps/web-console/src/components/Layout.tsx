@@ -122,11 +122,12 @@ function NavRow({ item, collapsed, onNavigate, height = 'h-9' }: {
           <Icon size={16} strokeWidth={1.5} aria-hidden />
         </span>
         {!collapsed && <span className="truncate">{item.label}</span>}
+        {/* The workflow step, written as one. A bare number in a box where a count usually
+            sits was read as a count: "Defects 6" was taken for six defects on a run that had
+            eight. */}
         {!collapsed && item.step !== undefined && (
-          <span aria-hidden
-                className="ml-auto inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-sm
-                           bg-surface-sunken text-[10px] font-medium text-ink-subtle">
-            {item.step}
+          <span aria-hidden className="ml-auto shrink-0 text-[10px] font-medium uppercase tracking-normal text-ink-subtle">
+            Step {item.step}
           </span>
         )}
       </NavLink>

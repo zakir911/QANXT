@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '../api/client';
 import { Permissions, useAuth } from '../lib/auth';
@@ -40,7 +40,9 @@ export default function DefectsPage() {
   const queryClient = useQueryClient();
   const [status, setStatus] = useState('');
   const group = useMetricFilter<DefectGroup>();
-  const [open, setOpen] = useState<string | null>(null);
+  // A run's failed test links here with ?id=, so the bug it was filed under opens directly.
+  const [searchParams] = useSearchParams();
+  const [open, setOpen] = useState<string | null>(searchParams.get('id'));
   const [error, setError] = useState<unknown>(null);
 
   const { data: defects = [], isLoading } = useQuery({

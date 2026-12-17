@@ -40,7 +40,12 @@ public sealed record TestRunSummary(
     int ContractBreakingChangeCount = 0,
     int ContractPotentiallyBreakingChangeCount = 0,
     /// <summary>The security scan started with this run, whose findings are in its bug report.</summary>
-    Guid? SecurityScanId = null);
+    Guid? SecurityScanId = null,
+    /// <summary>Failed tests split by whose problem the failure is. "110 failed" beside "8
+    /// bugs" left a team to discover that 87 of the 110 were one test problem; these say it.</summary>
+    int ApplicationFailureCount = 0, int TestProblemCount = 0, int EnvironmentProblemCount = 0,
+    /// <summary>Distinct bugs the run's failures were filed under.</summary>
+    int BugCount = 0);
 
 public interface ITestRunService
 {
@@ -335,7 +340,7 @@ public sealed class TestRunService : ITestRunService
         var query = _db.TestRuns.AsQueryable();
         if (projectId is not null) query = query.Where(r => r.ProjectId == projectId);
 
-        return await query
+        var runs = await query
             .OrderByDescending(r => r.CreatedAt)
             .Take(Math.Clamp(limit, 1, 200))
             .Select(r => new TestRunSummary(
@@ -346,9 +351,39 @@ public sealed class TestRunService : ITestRunService
                 _db.Environments.Where(e => e.Id == r.EnvironmentId).Select(e => e.Key).FirstOrDefault(),
                 _db.Environments.Where(e => e.Id == r.EnvironmentId).Select(e => e.Name).FirstOrDefault(),
                 r.ContractCheckedAt, r.ContractBreakingChangeCount,
-                r.ContractPotentiallyBreakingChangeCount, r.SecurityScanId))
+                r.ContractPotentiallyBreakingChangeCount, r.SecurityScanId, 0, 0, 0, 0))
             .ToListAsync(ct);
+        var counts = await FailureCountsAsync(runs.Select(r => r.Id).ToList(), ct);
+        return runs.Select(r => WithCounts(r, counts)).ToList();
     }
+
+    private sealed record RunFailureCounts(int Application, int Test, int Environment, int Bugs);
+
+    /// <summary>For each run: its failed tests split by whose problem each is, and the bugs
+    /// they were filed under. Read in two queries for any number of runs.</summary>
+    private async Task<Dictionary<Guid, RunFailureCounts>> FailureCountsAsync(IReadOnlyList<Guid> runIds, CancellationToken ct)
+    {
+        if (runIds.Count == 0) return new();
+        var failed = await _db.TestExecutions
+            .Where(e => runIds.Contains(e.TestRunId) && e.Status == ExecutionStatus.Failed)
+            .Select(e => new
+            {
+                e.TestRunId,
+                Category = _db.Failures.Where(f => f.TestExecutionId == e.Id).Select(f => (FailureCategory?)f.Category).FirstOrDefault(),
+                DefectId = _db.Failures.Where(f => f.TestExecutionId == e.Id).Select(f => f.DefectId).FirstOrDefault()
+            })
+            .ToListAsync(ct);
+        return failed.GroupBy(f => f.TestRunId).ToDictionary(g => g.Key, g => new RunFailureCounts(
+            g.Count(f => Diagnosis.FailureKinds.KindOf(f.Category) == Diagnosis.FailureKinds.Application),
+            g.Count(f => Diagnosis.FailureKinds.KindOf(f.Category) == Diagnosis.FailureKinds.Test),
+            g.Count(f => Diagnosis.FailureKinds.KindOf(f.Category) == Diagnosis.FailureKinds.Environment),
+            g.Where(f => f.DefectId != null).Select(f => f.DefectId).Distinct().Count()));
+    }
+
+    private static TestRunSummary WithCounts(TestRunSummary run, IReadOnlyDictionary<Guid, RunFailureCounts> counts)
+        => counts.TryGetValue(run.Id, out var c)
+            ? run with { ApplicationFailureCount = c.Application, TestProblemCount = c.Test, EnvironmentProblemCount = c.Environment, BugCount = c.Bugs }
+            : run;
 
     public async Task<Result<TestRunSummary>> GetAsync(Guid id, CancellationToken ct = default)
     {
@@ -359,7 +394,8 @@ public sealed class TestRunService : ITestRunService
             ? null
             : await _db.Environments.FirstOrDefaultAsync(e => e.Id == run.EnvironmentId, ct);
 
-        return Result<TestRunSummary>.Success(Map(run, environment));
+        var counts = await FailureCountsAsync(new[] { run.Id }, ct);
+        return Result<TestRunSummary>.Success(WithCounts(Map(run, environment), counts));
     }
 
     public async Task<Result> CancelAsync(Guid id, CancellationToken ct = default)

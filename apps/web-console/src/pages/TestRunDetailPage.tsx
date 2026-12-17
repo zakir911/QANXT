@@ -9,6 +9,7 @@ import { formatDuration, formatPercent, formatRelative, humanize } from '../lib/
 import { Icon } from '../components/Icon';
 import { useSetBreadcrumbName } from '../lib/breadcrumb';
 import { SkeletonTable } from '../components/feedback';
+import { downloadCsv, toCsv } from '../lib/csv';
 
 interface TestRunSummary {
   id: string; name: string; status: string; browser: string; trigger: string;
@@ -16,10 +17,21 @@ interface TestRunSummary {
   totalCount: number; passedCount: number; failedCount: number; skippedCount: number;
   blockedCount: number; healedCount: number; flakyCount: number; qualityGatePassed?: boolean;
   securityScanId?: string | null;
+  /** Failed tests split by whose problem the failure is, and the bugs they were filed under. */
+  applicationFailureCount: number; testProblemCount: number; environmentProblemCount: number; bugCount: number;
 }
 
-type Verdict = 'passed' | 'failed' | 'notRun' | 'healed';
-const VERDICT_LABEL: Record<Verdict, string> = { passed: 'Passed', failed: 'Failed', notRun: 'Not run (skipped or blocked)', healed: 'Healed' };
+type Verdict = 'passed' | 'failed' | 'notRun' | 'healed' | 'application' | 'test' | 'environment' | 'bugs';
+const VERDICT_LABEL: Record<Verdict, string> = {
+  passed: 'Passed', failed: 'Failed', notRun: 'Not run (skipped or blocked)', healed: 'Healed',
+  application: 'Failed because of the application', test: 'Could not run as written (a test problem)',
+  environment: 'Could not run (the environment)', bugs: 'Filed as a bug'
+};
+const KIND_LABEL: Record<string, string> = { application: 'Application', test: 'Test problem', environment: 'Environment' };
+const KIND_HINT: Record<string, string> = {
+  test: 'The test itself could not run as written. Not a bug in the application.',
+  environment: 'The application could not be reached or used as configured. Not a bug in the application.'
+};
 const VERDICT_OF: Record<string, Verdict | undefined> = {
   passed: 'passed', flaky: 'passed', failed: 'failed', error: 'failed', timedOut: 'failed',
   skipped: 'notRun', blocked: 'notRun', cancelled: 'notRun', healed: 'healed'
@@ -31,6 +43,17 @@ interface ExecutionRow {
   stepsTotal: number; stepsPassed: number; stepsFailed: number; stepsHealed: number;
   consoleErrorCount: number; networkErrorCount: number; errorMessage?: string;
   workerId?: string; browser: string; priority: string;
+  /** "application", "test" or "environment" for a failed test; null otherwise. */
+  failureKind?: string | null; failureSummary?: string | null; defectId?: string | null; defectTitle?: string | null;
+}
+
+/** Whether a row belongs under a tile, so the tiles, the table and the downloads agree. */
+function belongsTo(execution: ExecutionRow, verdict: Verdict | null): boolean {
+  if (verdict === null) return true;
+  if (verdict === 'application' || verdict === 'test' || verdict === 'environment')
+    return VERDICT_OF[execution.status] === 'failed' && (execution.failureKind ?? 'application') === verdict;
+  if (verdict === 'bugs') return Boolean(execution.defectId);
+  return VERDICT_OF[execution.status] === verdict;
 }
 
 interface QualityGateResult {
@@ -119,9 +142,27 @@ export default function TestRunDetailPage() {
   );
   if (!run) return null;
 
-  const verdicts = run.passedCount + run.failedCount + run.healedCount;
+  // A test that could not run as written says nothing about the application, so it is not in
+  // the pass rate either way: 110 failures of which 87 were one locator the test got wrong
+  // read as a broken application.
+  const verdicts = run.passedCount + run.applicationFailureCount + run.healedCount;
   const passRate = verdicts === 0 ? null : (run.passedCount + run.healedCount) * 100 / verdicts;
   const finished = executions.filter(e => !['queued', 'pending', 'running'].includes(e.status)).length;
+  const couldNotRun = run.testProblemCount + run.environmentProblemCount;
+
+  const notRunOrCouldNot = (e: ExecutionRow) => belongsTo(e, 'notRun') || belongsTo(e, 'test') || belongsTo(e, 'environment');
+  const passedOrHealed = (e: ExecutionRow) => belongsTo(e, 'passed') || belongsTo(e, 'healed');
+  const exportRows = (include: (e: ExecutionRow) => boolean, label: string) => {
+    const rows = executions.filter(include);
+    const csv = toCsv(
+      ['Test', 'Name', 'Result', 'Whose problem', 'Bug', 'What happened', 'Steps passed', 'Steps', 'Duration (ms)', 'Browser', 'Priority'],
+      rows.map(e => [e.reference, e.name, humanize(e.status),
+        VERDICT_OF[e.status] === 'failed' ? KIND_LABEL[e.failureKind ?? 'application'] : '',
+        e.defectTitle ?? '', e.failureSummary ?? e.errorMessage ?? '',
+        e.stepsPassed, e.stepsTotal, e.durationMs, e.browser, e.priority]));
+    const safe = run.name.replace(/[^\w.-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'run';
+    downloadCsv(`${safe}-${label}.csv`, csv);
+  };
 
   return (
     <>
@@ -155,16 +196,54 @@ export default function TestRunDetailPage() {
         </div>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6 mb-4">
+      {/* Whose problem each failure is, said by the tiles themselves. "110 failed" beside "8
+          bugs" left a team to discover that 87 of the 110 were one problem in the test. Red is
+          kept for failures the application caused; a test that could not run as written is
+          amber with its reason, as DESIGN.md asks of anything that did not run. */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 mb-2">
         <Metric label="Total" value={run.totalCount} onClick={() => verdict.set(null)} active={verdict.filter === null} />
-        <Metric label="Passed" value={run.passedCount} tone={run.passedCount > 0 ? 'good' : 'neutral'} onClick={() => verdict.toggle('passed')} active={verdict.is('passed')} />
-        <Metric label="Failed" value={run.failedCount} tone={run.failedCount > 0 ? 'bad' : 'neutral'} onClick={() => verdict.toggle('failed')} active={verdict.is('failed')} />
-        <Metric label="Not run" value={run.skippedCount + run.blockedCount} onClick={() => verdict.toggle('notRun')} active={verdict.is('notRun')} />
-        <Metric label="Healed" value={run.healedCount} tone={run.healedCount > 0 ? 'info' : 'neutral'} onClick={() => verdict.toggle('healed')} active={verdict.is('healed')} />
+        <Metric label="Passed" value={run.passedCount} tone="good" onClick={() => verdict.toggle('passed')} active={verdict.is('passed')} />
+        <Metric label="Failed: the application" value={run.applicationFailureCount} tone="bad"
+                hint="behaviour the application got wrong"
+                onClick={() => verdict.toggle('application')} active={verdict.is('application')} />
+        <Metric label="Bugs" value={run.bugCount} tone="bad"
+                hint={run.applicationFailureCount > run.bugCount ? 'failures grouped by cause' : undefined}
+                onClick={() => verdict.toggle('bugs')} active={verdict.is('bugs')} />
+        <Metric label="Could not run: test problem" value={run.testProblemCount} tone="warn"
+                hint="not a bug in the application"
+                onClick={() => verdict.toggle('test')} active={verdict.is('test')} />
+        <Metric label="Could not run: environment" value={run.environmentProblemCount} tone="warn"
+                hint="not a bug in the application"
+                onClick={() => verdict.toggle('environment')} active={verdict.is('environment')} />
+        <Metric label="Not run" value={run.skippedCount + run.blockedCount} tone="warn"
+                hint="skipped or blocked"
+                onClick={() => verdict.toggle('notRun')} active={verdict.is('notRun')} />
         <Metric label="Pass rate" value={passRate === null ? '—' : formatPercent(passRate)}
                 tone={passRate === null ? 'neutral' : passRate >= 95 ? 'good' : passRate >= 80 ? 'warn' : 'bad'}
-                hint={isActive ? 'still running' : formatDuration(run.durationMs)} />
+                hint={verdicts === 0 ? (isActive ? 'still running' : formatDuration(run.durationMs))
+                  : `${run.passedCount + run.healedCount} of ${verdicts} that ran${run.healedCount > 0 ? `, ${run.healedCount} healed` : ''}`} />
       </div>
+      {!isActive && couldNotRun > 0 && (
+        <p className="mb-4 text-sm text-ink-muted">
+          {couldNotRun} of the {run.failedCount} failed tests could not run as written, so they say nothing about the
+          application yet. They are listed under the amber tiles with the reason for each.
+        </p>
+      )}
+
+      {!isActive && executions.length > 0 && (
+        <div className="mb-4 flex flex-wrap items-center gap-2 text-sm" role="group" aria-label="Download results">
+          <span className="text-ink-muted">Download (CSV, opens in Excel):</span>
+          <button type="button" className="btn-secondary btn-sm" onClick={() => exportRows(() => true, 'all')}>All ({executions.length})</button>
+          <button type="button" className="btn-secondary btn-sm" disabled={run.passedCount + run.healedCount === 0}
+                  onClick={() => exportRows(passedOrHealed, 'passed')}>Passed ({executions.filter(passedOrHealed).length})</button>
+          <button type="button" className="btn-secondary btn-sm" disabled={run.applicationFailureCount === 0}
+                  onClick={() => exportRows(e => belongsTo(e, 'application'), 'failed')}>Failed: the application ({executions.filter(e => belongsTo(e, 'application')).length})</button>
+          <button type="button" className="btn-secondary btn-sm" disabled={couldNotRun + run.skippedCount + run.blockedCount === 0}
+                  onClick={() => exportRows(notRunOrCouldNot, 'not-run')}>Not run or could not run ({executions.filter(notRunOrCouldNot).length})</button>
+          <button type="button" className="btn-secondary btn-sm" disabled={run.bugCount === 0}
+                  onClick={() => exportRows(e => belongsTo(e, 'bugs'), 'bugs')}>Bugs ({executions.filter(e => belongsTo(e, 'bugs')).length} tests)</button>
+        </div>
+      )}
 
       {gate && (
         <Card
@@ -216,7 +295,7 @@ export default function TestRunDetailPage() {
             </tr>
           </thead>
           <tbody>
-            {executions.filter(e => verdict.filter === null || VERDICT_OF[e.status] === verdict.filter).map(execution => (
+            {executions.filter(e => belongsTo(e, verdict.filter)).map(execution => (
               <tr key={execution.id}>
                 <td>
                   <Link to={`/executions/${execution.id}`} className="font-medium text-brand hover:underline">
@@ -230,7 +309,16 @@ export default function TestRunDetailPage() {
                     <div className="mt-1 text-xs text-brand">→ {liveStep[execution.id]}</div>
                   )}
                 </td>
-                <td><StatusBadge status={execution.status} /></td>
+                <td>
+                  <StatusBadge status={execution.status} />
+                  {VERDICT_OF[execution.status] === 'failed' && execution.failureKind && execution.failureKind !== 'application' && (
+                    <div className="mt-1 text-xs text-warn" title={KIND_HINT[execution.failureKind]}>{KIND_LABEL[execution.failureKind]}</div>
+                  )}
+                  {execution.defectId && (
+                    <Link to={`/defects?id=${execution.defectId}`} className="mt-1 block text-xs text-bad hover:underline"
+                          title={execution.defectTitle ?? undefined}>bug</Link>
+                  )}
+                </td>
                 <td className="text-xs tabular-nums whitespace-nowrap">
                   {execution.stepsPassed}/{execution.stepsTotal}
                   {execution.stepsHealed > 0 && <span className="text-info"> · {execution.stepsHealed} healed</span>}
@@ -249,7 +337,9 @@ export default function TestRunDetailPage() {
                   )}
                 </td>
                 <td className="text-xs text-ink-muted max-w-sm">
-                  <span className="line-clamp-2">{execution.errorMessage ?? '—'}</span>
+                  <span className="line-clamp-2" title={execution.errorMessage ?? undefined}>
+                    {execution.failureSummary ?? execution.errorMessage ?? '—'}
+                  </span>
                 </td>
               </tr>
             ))}
