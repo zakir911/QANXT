@@ -20,3 +20,10 @@
 - **Why:** outside-voice finding 9 in the CEO review (D28, 2026-10-17). The false-failure rate counts only defects the lead rejects, so the person being measured controls it, and nothing measures escapes.
 - **When to build:** after the first signed HFCB pack, once there is a release whose production defects can be compared with the pack's not-run list.
 - **Design notes:** compare a later release's defects with the previous pack's not-run reasons per form and field; surface "not run in two consecutive packs" as a warning on the sign-off page.
+
+## `.env.example` clears the worker's browser path
+
+- **From:** /qa of the console, 2026-12-17. Deferred.
+- **What:** `.env.example` ships `PLAYWRIGHT_BROWSERS_PATH=` empty. `scripts/setup.sh` copies it to `.env`, and `worker-ctl.sh` sources `.env`, so the empty value overrides a container's own setting and discovery maps 0 pages with "the browser Playwright needs is not installed".
+- **Why deferred:** changing the default affects every install; the right default (unset vs a path) is a decision.
+- **Fix when:** next change to setup; likely omit the line, or only export it when non-empty.
