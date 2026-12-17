@@ -189,6 +189,23 @@ public class FailureAnalysisServiceTests
             return this;
         }
 
+        /// <summary>A stored action row of a given kind, as the worker streams them.</summary>
+        public Harness WithStoredStep(Guid executionId, int order, BrowserActionType action,
+            ExecutionStatus status, string? message = null)
+        {
+            using (_tenant.EnterSystemContext("seed"))
+            {
+                Db.TestActions.Add(new TestAction
+                {
+                    OrganizationId = OrgId, TestExecutionId = executionId, Order = order,
+                    Action = action, Description = $"step {order}",
+                    Status = status, ErrorMessage = message
+                });
+                Db.SaveChanges();
+            }
+            return this;
+        }
+
         public Task<Failure> Record(TestExecution execution, ExecutionCompletionPayload completion)
             => Service.RecordFailureAsync(execution, Run, completion, CancellationToken.None);
     }
@@ -631,6 +648,33 @@ public class FailureAnalysisServiceTests
         // Paired: the same failure with no disconnect step is still the network.
         var unexplained = await harness.Record(harness.NewExecution(), Completion(assertion.ErrorMessage,
             actions: new() { assertion }, network: new() { dropped }));
+        unexplained.Category.Should().Be(FailureCategory.NetworkIssue);
+    }
+
+    [Fact]
+    public async Task A_network_the_test_cut_is_seen_in_the_stored_steps_when_the_completion_carries_none()
+    {
+        // Live, the worker streams its steps and the completion's list arrives empty, so a check
+        // that read only the completion never saw the disconnect: "tells the user when the
+        // network is down" was still filed as the environment's network on clinic-spa.
+        var harness = new Harness();
+        const string message = "Expected the submission to be refused with a reason, but nothing told the user what was wrong.";
+        var dropped = new NetworkEventPayload { Method = "GET", Url = "http://app/api/patients", IsFailed = true, ActionOrder = 4 };
+
+        var cut = harness.NewExecution();
+        harness.WithStoredStep(cut.Id, 1, BrowserActionType.Navigate, ExecutionStatus.Passed)
+            .WithStoredStep(cut.Id, 3, BrowserActionType.SetOffline, ExecutionStatus.Passed)
+            .WithStoredStep(cut.Id, 4, BrowserActionType.Click, ExecutionStatus.Passed)
+            .WithStoredStep(cut.Id, 5, BrowserActionType.AssertFormRejected, ExecutionStatus.Failed, message);
+        var failure = await harness.Record(cut, Completion(message, network: new() { dropped }));
+        failure.Category.Should().Be(FailureCategory.ApplicationDefect);
+
+        // Paired: the same stored steps with no disconnect are still the network.
+        var uncut = harness.NewExecution();
+        harness.WithStoredStep(uncut.Id, 1, BrowserActionType.Navigate, ExecutionStatus.Passed)
+            .WithStoredStep(uncut.Id, 4, BrowserActionType.Click, ExecutionStatus.Passed)
+            .WithStoredStep(uncut.Id, 5, BrowserActionType.AssertFormRejected, ExecutionStatus.Failed, message);
+        var unexplained = await harness.Record(uncut, Completion(message, network: new() { dropped }));
         unexplained.Category.Should().Be(FailureCategory.NetworkIssue);
     }
 

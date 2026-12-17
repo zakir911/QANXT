@@ -102,6 +102,12 @@ public sealed class FailureAnalysisService : IFailureAnalysisService
 
         var correlation = ApiCorrelation.Build(completion, failedAction?.Order);
 
+        // Whether the test cut the network, and whether earlier steps passed, are questions
+        // about the steps before the failing one; live they are stored rows, not payload.
+        var steps = completion.Actions.Count > 0
+            ? completion.Actions
+            : (await ReconstructCompletionAsync(execution, ct)).Actions;
+
         var deterministic = DeterministicFailureClassifier.Classify(new ClassificationInput(
             Status: completion.Status,
             ErrorMessage: rawMessage,
@@ -113,8 +119,8 @@ public sealed class FailureAnalysisService : IFailureAnalysisService
             NetworkFailureCount: completion.NetworkEvents.Count(n => n.IsFailed && n.StatusCode is null),
             FailingAction: failedAction?.Action,
             Api: correlation,
-            TestCutTheNetwork: TestCutTheNetwork(completion, failedAction?.Order),
-            EarlierStepsOnThePagePassed: EarlierStepsPassed(completion, failedAction?.Order)));
+            TestCutTheNetwork: TestCutTheNetwork(steps, failedAction?.Order),
+            EarlierStepsOnThePagePassed: EarlierStepsPassed(steps, failedAction?.Order)));
 
         failure.Category = deterministic.Category;
         failure.CategoryConfidence = deterministic.Confidence;
@@ -152,8 +158,8 @@ public sealed class FailureAnalysisService : IFailureAnalysisService
             NetworkFailureCount: completion.NetworkEvents.Count(n => n.IsFailed && n.StatusCode is null),
             FailingAction: failedOnReanalysis?.Action,
             Api: ApiCorrelation.Build(completion, failedOnReanalysis?.Order),
-            TestCutTheNetwork: TestCutTheNetwork(completion, failedOnReanalysis?.Order),
-            EarlierStepsOnThePagePassed: EarlierStepsPassed(completion, failedOnReanalysis?.Order)));
+            TestCutTheNetwork: TestCutTheNetwork(completion.Actions, failedOnReanalysis?.Order),
+            EarlierStepsOnThePagePassed: EarlierStepsPassed(completion.Actions, failedOnReanalysis?.Order)));
 
         if (failure.Analysis is not null) _db.FailureAnalyses.Remove(failure.Analysis);
         await _db.SaveChangesAsync(ct);
@@ -418,13 +424,13 @@ public sealed class FailureAnalysisService : IFailureAnalysisService
     }
 
     /// <summary>Whether the test disconnected the network itself before the failing step.</summary>
-    internal static bool TestCutTheNetwork(ExecutionCompletionPayload completion, int? failingOrder)
-        => completion.Actions.Any(a => a.Order < (failingOrder ?? int.MaxValue)
+    internal static bool TestCutTheNetwork(IEnumerable<ActionResultPayload> steps, int? failingOrder)
+        => steps.Any(a => a.Order < (failingOrder ?? int.MaxValue)
             && a.Action.Equals("setOffline", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Whether a step other than opening the page passed before the failing one.</summary>
-    internal static bool EarlierStepsPassed(ExecutionCompletionPayload completion, int? failingOrder)
-        => completion.Actions.Any(a => a.Order < (failingOrder ?? int.MaxValue)
+    internal static bool EarlierStepsPassed(IEnumerable<ActionResultPayload> steps, int? failingOrder)
+        => steps.Any(a => a.Order < (failingOrder ?? int.MaxValue)
             && a.Status is ExecutionStatus.Passed or ExecutionStatus.Healed
             && !a.Action.Equals("navigate", StringComparison.OrdinalIgnoreCase));
 
