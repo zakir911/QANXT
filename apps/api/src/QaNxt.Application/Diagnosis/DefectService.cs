@@ -142,13 +142,22 @@ public sealed class DefectService : IDefectService
                 Title = Truncate($"{(form is not null ? form.Name + ": " : PagePath(action?.Url) is { } path ? path + ": " : string.Empty)}{symptom}", 300),
                 Description = Truncate($"Proposed from failing test {testCase.Reference} ({testCase.Name}). "
                     + $"{(testCase.Objective.Length > 0 ? "It checks: " + testCase.Objective + " " : string.Empty)}"
-                    + "Every test that fails with the same symptom in the same place is attached to this defect.", 8000),
+                    + "Every test that fails with the same symptom in the same place is attached to this defect."
+                    + FixAdvice(failure.RawMessage)
+                    + $"\n\nTechnical detail (the engine's own message):\n{failure.RawMessage}", 8000),
                 StepsToReproduce = Truncate(string.Join("\n", steps.Select((s, i) => $"{i + 1}. {s}")), 8000),
                 ExpectedBehaviour = Truncate(testCase.ExpectedResults, 4000),
-                ActualBehaviour = Truncate(failure.RawMessage, 4000),
+                // What happened, in a sentence; the engine's exact message is in the description.
+                ActualBehaviour = Truncate(Reporting.PlainLanguage.Actual(action?.Action, failure.RawMessage), 4000),
                 // A server crash is at least major whatever test reached it: the input that
                 // found it is incidental, the failure is not.
-                Severity = serverError is null ? SeverityOf(testCase) : (DefectSeverity)Math.Min((int)SeverityOf(testCase), (int)DefectSeverity.Major),
+                // An accessibility finding is as serious as the scanner says it is, not as the test
+                // that found it was prioritised: text a little short of the contrast ratio is not
+                // "Major" because the check that measured it was high priority.
+                Severity = serverError is not null ? (DefectSeverity)Math.Min((int)SeverityOf(testCase), (int)DefectSeverity.Major)
+                    : action?.Action == BrowserActionType.CheckAccessibility && Reporting.PlainLanguage.AccessibilityFindings(failure.RawMessage) is { Count: > 0 } a11y
+                        ? Reporting.PlainLanguage.AccessibilitySeverity(a11y)
+                    : SeverityOf(testCase),
                 Status = DefectStatus.Proposed,
                 Confidence = failure.CategoryConfidence,
                 ProposedByAi = false,
@@ -203,7 +212,9 @@ public sealed class DefectService : IDefectService
             // application, three different pages became one bug titled after the first.
             // Record ids are folded, so every verification detail page is one place.
             key = $"a11y|{testCase.ApplicationId?.ToString("N") ?? "project"}|{PageKey(action.Url) ?? place}|{string.Join(',', rules)}";
-            symptom = ruleList.Count == 0 ? "has accessibility violations"
+            var findings = Reporting.PlainLanguage.AccessibilityFindings(failure.RawMessage);
+            symptom = findings.Count > 0 ? Reporting.PlainLanguage.AccessibilityTitle(findings)
+                : ruleList.Count == 0 ? "has accessibility problems"
                 : $"breaks the accessibility rule{(ruleList.Count > 1 ? "s" : string.Empty)} {string.Join(", ", ruleList)}{(elements is null ? string.Empty : $" on {elements} element{(elements == 1 ? string.Empty : "s")}")}";
         }
         else if (action is not null)
@@ -304,6 +315,14 @@ public sealed class DefectService : IDefectService
         var end = message.IndexOfAny(new[] { '.', '\n' });
         var sentence = end > 0 ? message[..end] : message;
         return sentence.Length > 160 ? sentence[..160] : sentence;
+    }
+
+    /// <summary>How to fix each accessibility rule broken, as lines for the description.</summary>
+    private static string FixAdvice(string raw)
+    {
+        var findings = Reporting.PlainLanguage.AccessibilityFindings(raw);
+        return findings.Count == 0 ? string.Empty
+            : "\n\nHow to fix:\n" + string.Join("\n", findings.Select(f => $"- {char.ToUpperInvariant(f.Plain[0])}{f.Plain[1..]}: {f.Fix}"));
     }
 
     private static string? PagePath(string? url) => Uri.TryCreate(url, UriKind.Absolute, out var uri) ? $"Page {uri.AbsolutePath}" : null;

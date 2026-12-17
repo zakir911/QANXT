@@ -707,4 +707,19 @@ public class DefectServiceTests
 
         second!.Id.Should().Be(first!.Id);
     }
+
+    [Fact]
+    public async Task An_accessibility_bug_is_titled_in_words_and_rated_by_its_impact()
+    {
+        // "Page /IDSenseAdmin/: breaks the accessibility rule color-contrast on 20 elements",
+        // Major, with the selectors as the actual behaviour.
+        var harness = new Harness();
+        var defect = await harness.Service.CorrelateAsync(harness.NewFailure(harness.NewTest("TC-1"), FailureCategory.ApplicationDefect,
+            Contrast, BrowserActionType.CheckAccessibility, "https://freight.test/settings"));
+
+        defect!.Title.Should().Be("Page /settings: text is too faint to read against its background (4 elements)");
+        defect.Severity.Should().Be(DefectSeverity.Minor);
+        defect.ActualBehaviour.Should().NotContain(".tab").And.Contain("too faint to read");
+        defect.Description.Should().Contain("Technical detail").And.Contain(".tab").And.Contain("How to fix");
+    }
 }

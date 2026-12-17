@@ -58,7 +58,10 @@ public sealed record ReportBug(
     IReadOnlyList<ReportArtifact> Attachments,
     IReadOnlyList<ReportAffectedTest> AffectedTests,
     string VerifyTheFix,
-    Guid ExecutionId, string? ExecutionUrl);
+    Guid ExecutionId, string? ExecutionUrl,
+    /// <summary>The engine's exact message, where <see cref="Actual"/> had to translate it:
+    /// selectors and rule ids, for the developer who goes looking.</summary>
+    string? TechnicalDetail = null);
 
 public sealed record ReportStep(int Order, string Description, string? Url, string Status, string? Error, bool IsCheck);
 

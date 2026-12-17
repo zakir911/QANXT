@@ -88,4 +88,15 @@ describe('a field with nothing of its own to be found by', () => {
     // The paired case: a name the page uses once is still the address.
     expect(forms[0]!.buttons.find(b => b.label === 'Save')!.locator).toMatchObject({ strategy: 'role', name: 'Save' });
   });
+
+  test('an unlabelled field is named from the text beside it, not "field-0"', async () => {
+    await page.setContent(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Settings</title></head><body>
+      <form><div><span>Liveliness Threshold</span><input type="range" min="50" max="100"></div><button type="submit">Save</button></form></body></html>`);
+    const forms = await page.evaluate(extractForms) as RawForm[];
+    const field = forms[0]!.fields[0]!;
+
+    expect(field.accessibleName).toBe('Liveliness Threshold (slider)');
+    expect(field.hasAssociatedLabel).toBe(false);
+    expect(field.label).toBeNull();
+  });
 });

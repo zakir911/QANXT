@@ -195,6 +195,8 @@ public static class RunBugReportRenderer
 
         html.Append("<div class=\"compare\"><div><h3>Expected</h3><p>").Append(E(bug.Expected)).Append("</p></div>")
             .Append("<div class=\"actual\"><h3>Actual</h3><p>").Append(E(bug.Actual)).Append("</p></div></div>");
+        if (bug.TechnicalDetail is { Length: > 0 } detail)
+            html.Append("<details class=\"technical\"><summary>Technical detail</summary><pre>").Append(E(detail)).Append("</pre></details>");
 
         html.Append($"<div class=\"hint\"><h3>Where to look</h3><p>{E(bug.WhereToLook)}</p></div>");
         if (bug.PageText is not null) html.Append("<h3>What the page showed</h3><pre class=\"page\">").Append(E(bug.PageText)).Append("</pre>");
@@ -330,6 +332,8 @@ public static class RunBugReportRenderer
             }
             md.AppendLine().AppendLine("### Expected").AppendLine().AppendLine(bug.Expected);
             md.AppendLine().AppendLine("### Actual").AppendLine().AppendLine(bug.Actual);
+            if (bug.TechnicalDetail is { Length: > 0 } detail)
+                md.AppendLine().AppendLine("<details><summary>Technical detail</summary>").AppendLine().AppendLine("```").AppendLine(detail).AppendLine("```").AppendLine("</details>");
             md.AppendLine().AppendLine("### Where to look").AppendLine().AppendLine(bug.WhereToLook);
             if (bug.PageText is not null) md.AppendLine().AppendLine("### What the page showed").AppendLine().AppendLine("```").AppendLine(bug.PageText).AppendLine("```");
             if (bug.Screenshots.Count > 0)

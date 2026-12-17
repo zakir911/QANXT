@@ -124,6 +124,23 @@ export function extractForms(maxFields: number): RawForm[] {
   };
 
   /** A locator for the control, best first, with the rest as fallbacks. */
+  /**
+   * A name for a field that has none, from the text beside it: "Liveliness Threshold (slider)"
+   * rather than "field-0" in every test name and report line. Only a display name — the field is
+   * still reported as having no label, which is an accessibility finding in its own right.
+   */
+  const describedNear = (control: Element, controlType: string): string | null => {
+    let node: Element | null = control.parentElement;
+    for (let depth = 0; node && depth < 4; depth++, node = node.parentElement) {
+      const text = Array.from(node.querySelectorAll('h1, h2, h3, h4, h5, h6, label, legend, span, p, div'))
+        .filter(el => !el.contains(control) && !el.querySelector('input, select, textarea, button'))
+        .map(el => (el.textContent ?? '').replace(/\s+/g, ' ').trim())
+        .find(t => t.length >= 2 && t.length <= 60 && /[a-z]/i.test(t) && !/^\d+(\.\d+)?\s*%?$/.test(t));
+      if (text) return `${text} (${controlType === 'range' ? 'slider' : `unlabelled ${controlType === 'text' ? 'text' : controlType} field`})`;
+    }
+    return null;
+  };
+
   /** Whether a css selector picks out exactly this element and nothing else on the page. */
   const pinsDown = (selector: string, element: Element): boolean => {
     try {
@@ -272,7 +289,8 @@ export function extractForms(maxFields: number): RawForm[] {
         testId: controlType === 'radio' ? null : testIdOf(control),
         label: labelText,
         hasAssociatedLabel: controlType === 'radio' ? Boolean(legendText) : label.associated,
-        accessibleName: labelText ?? control.getAttribute('placeholder') ?? control.getAttribute('title'),
+        accessibleName: labelText ?? control.getAttribute('placeholder') ?? control.getAttribute('title')
+          ?? control.getAttribute('aria-label') ?? describedNear(control, controlType),
         placeholder: control.getAttribute('placeholder'),
         tagName: control.tagName.toLowerCase(),
         controlType,

@@ -213,7 +213,7 @@ public sealed class RunBugReportService : IRunBugReportService
             {
                 var f = failureByExecution.GetValueOrDefault(e2.Id);
                 return new ReportAffectedTest(e2.TestCase!.Reference, e2.TestCase.Name, e2.TestCase.FieldKey, e2.TestCase.Technique,
-                    Masked(f?.RawMessage ?? e2.ErrorMessage ?? string.Empty), Data(e2.TestCase.TestDataJson), e2.Id);
+                    PlainLanguage.Actual(failing?.Action, Masked(f?.RawMessage ?? e2.ErrorMessage ?? string.Empty)), Data(e2.TestCase.TestDataJson), e2.Id);
             }).ToList();
 
             var screenshots = Screenshots(artifacts.GetValueOrDefault(execution.Id), failing, testCase.Reference, primary: true);
@@ -231,7 +231,10 @@ public sealed class RunBugReportService : IRunBugReportService
             var showsError = executionNetwork.Any(n => n.StatusCode >= 500)
                 || failing?.Action is BrowserActionType.AssertNoServerError or BrowserActionType.AssertFormAccepted;
             var pageText = showsError ? await PageTextAsync(artifacts.GetValueOrDefault(execution.Id), failing, ct) : null;
-            var actual = Masked(failure?.RawMessage ?? failing?.ErrorMessage ?? execution.ErrorMessage ?? "The test failed.");
+            var engineMessage = Masked(failure?.RawMessage ?? failing?.ErrorMessage ?? execution.ErrorMessage ?? "The test failed.");
+            // What happened, in a sentence a developer or tester can act on; the engine's own
+            // message, with its selectors and rule ids, goes under technical detail.
+            var actual = PlainLanguage.Actual(failing?.Action, engineMessage);
             var category = testCase.Category is { } c ? TestingTaxonomy.All.FirstOrDefault(t => t.Category == c)?.Name : null;
             var title = defect?.Title ?? $"{(form is null ? string.Empty : form.Name + ": ")}{FirstSentence(actual)}";
             var refs = string.Join(", ", affected.Select(a => a.Reference));
@@ -259,7 +262,7 @@ public sealed class RunBugReportService : IRunBugReportService
                 Actual: actual,
                 FailingStep: failingStep,
                 PageText: pageText,
-                WhereToLook: WhereToLook(failing, failure, testCase, form?.Name, serverError, actual),
+                WhereToLook: WhereToLook(failing, failure, testCase, form?.Name, serverError, engineMessage),
                 Exchanges: exchanges,
                 Curl: Curl(serverError ?? executionNetwork.FirstOrDefault(n => n.Method != "GET" && n.ResourceType is "xhr" or "fetch" or "document")
                     ?? executionNetwork.LastOrDefault(n => n.Method == "GET" && n.ResourceType == "document" && n.Url.Contains('?'))),
@@ -273,6 +276,7 @@ public sealed class RunBugReportService : IRunBugReportService
                 VerifyTheFix: $"Re-run {refs} in QA NXT — open this run and choose Run failed, or run {(affected.Count > 1 ? "the tests" : "the test")} on {(affected.Count > 1 ? "their" : "its")} own. "
                     + "Each passes when the fix is in, and fails again with this report's symptom if it is not."
                     + (regression is null ? string.Empty : $" Regression test {regression} guards against it coming back."),
+                TechnicalDetail: actual == engineMessage ? null : engineMessage,
                 ExecutionId: execution.Id,
                 ExecutionUrl: _consoleUrl is null ? null : $"{_consoleUrl}/executions/{execution.Id}");
             bugs.Add((bug, (int)severity, affected.Count));
@@ -725,7 +729,13 @@ public sealed class RunBugReportService : IRunBugReportService
                     "The form carries no anti-forgery token. Add a per-session token as a hidden field and verify it on the server (CWE-352).",
                 BrowserActionType.AssertPresent => "An element the test expects is missing from the page.",
                 BrowserActionType.AssertValue => $"The value of {field} was lost. For a multi-step form, check that each step's answers are kept when the user goes back.",
-                BrowserActionType.AssertHidden or BrowserActionType.AssertVisible => $"The visibility of {field} does not follow the answer that controls it. Check the show/hide logic for it.",
+                // Only a test about a field that appears on an answer is about show/hide logic.
+                // A page's own heading not being there is a different thing, and telling a
+                // developer to check show/hide logic for "Live Monitor" sent them the wrong way.
+                BrowserActionType.AssertHidden or BrowserActionType.AssertVisible when testCase.Category == TestCategory.Dynamic =>
+                    $"The visibility of {field} does not follow the answer that controls it. Check the show/hide logic for it.",
+                BrowserActionType.AssertHidden => "Something the test expected to be hidden is shown.",
+                BrowserActionType.AssertVisible => "Something the test expected on this page is not there: it was removed, renamed, or had not loaded when the test looked. Compare the screenshot with the page as it should be.",
                 BrowserActionType.AssertFocused => "Keyboard focus does not move in the expected order. Check the DOM order and any tabindex values.",
                 BrowserActionType.AssertLoadTimeUnder => "The page loaded more slowly than its budget. The request timings are under API exchange.",
                 BrowserActionType.AssertNoServerError => "The page showed an error or an uncaught script error. See Console below.",
