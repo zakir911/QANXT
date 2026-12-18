@@ -27,3 +27,9 @@
 - **What:** `.env.example` ships `PLAYWRIGHT_BROWSERS_PATH=` empty. `scripts/setup.sh` copies it to `.env`, and `worker-ctl.sh` sources `.env`, so the empty value overrides a container's own setting and discovery maps 0 pages with "the browser Playwright needs is not installed".
 - **Why deferred:** changing the default affects every install; the right default (unset vs a path) is a decision.
 - **Fix when:** next change to setup; likely omit the line, or only export it when non-empty.
+
+## Signed-out checks on an application that signs in with HTTP Basic
+
+- **From:** /qa, 2026-12-18 (ISSUE-008). Deferred.
+- **What:** "is not shown to a signed-out visitor" tests are now blocked on Basic-auth applications, because a browser cannot sign out of Basic. The question should be answered by a request sent without credentials, which the discovery and security probes already make per address.
+- **When:** next work on the page-suite designer's signed-out tests.
