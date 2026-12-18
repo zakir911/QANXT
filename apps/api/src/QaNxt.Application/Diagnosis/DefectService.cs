@@ -112,7 +112,7 @@ public sealed class DefectService : IDefectService
         var serverError = await _db.NetworkEvents
             .Where(n => n.TestExecutionId == failure.TestExecutionId && n.StatusCode >= 500)
             .OrderBy(n => n.OccurredAt).FirstOrDefaultAsync(ct);
-        var (signature, symptom, sharedComponent) = Signature(failure, testCase, action, serverError);
+        var (signature, symptom, sharedComponent) = SignatureAndComponent(failure, testCase, action, serverError);
 
         var defect = await _db.Defects.FirstOrDefaultAsync(d => d.ProjectId == failure.ProjectId && d.Signature == signature
             && d.Status != DefectStatus.Rejected && d.Status != DefectStatus.Duplicate, ct);
@@ -190,7 +190,16 @@ public sealed class DefectService : IDefectService
 
     /// <summary>What makes two failures the same problem. The symptom and where it happened;
     /// never which test noticed.</summary>
-    private static (string Signature, string Symptom, string? SharedComponent) Signature(Failure failure, TestCase testCase, TestAction? action,
+    private static (string Signature, string Symptom) Signature(Failure failure, TestCase testCase, TestAction? action,
+        Domain.Evidence.NetworkEvent? serverError)
+    {
+        var (signature, symptom, _) = SignatureAndComponent(failure, testCase, action, serverError);
+        return (signature, symptom);
+    }
+
+    /// <summary>The signature and symptom, and the shared component an accessibility finding is
+    /// keyed on when it is keyed on one.</summary>
+    private static (string Signature, string Symptom, string? SharedComponent) SignatureAndComponent(Failure failure, TestCase testCase, TestAction? action,
         Domain.Evidence.NetworkEvent? serverError)
     {
         string key;
