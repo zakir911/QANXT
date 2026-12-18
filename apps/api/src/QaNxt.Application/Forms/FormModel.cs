@@ -84,9 +84,37 @@ public sealed record FormFieldModel
     [JsonPropertyName("locator")] public LocatorDescriptor Locator { get; init; } = new();
 
     /// <summary>The name a person reads: the label, else the accessible name, else the
-    /// placeholder, else the control's name.</summary>
+    /// placeholder, else the control's name, else what kind of control it is and where.</summary>
+    /// <remarks>
+    /// The last resort used to be the key, and a field with no label, name, id or test id has the
+    /// key discovery invents for it: "field-0". Ninety test names on IdentitySense's settings
+    /// screen read "handles emoji in field-0", which tells a reader nothing. A blank label is
+    /// skipped like a missing one, since an empty string is not a name either.
+    /// </remarks>
     [JsonIgnore]
-    public string DisplayName => Label ?? AccessibleName ?? Placeholder ?? Name ?? Key;
+    public string DisplayName => FirstNamed(Label, AccessibleName, Placeholder, Name) ?? Unnamed();
+
+    private static string? FirstNamed(params string?[] candidates)
+        => candidates.Select(c => c?.Trim()).FirstOrDefault(c => !string.IsNullOrEmpty(c));
+
+    private string Unnamed()
+    {
+        var match = System.Text.RegularExpressions.Regex.Match(Key, @"^field-(\d+)$");
+        if (!match.Success) return Key;
+        var kind = ControlType switch
+        {
+            "range" => "slider",
+            "checkbox" => "checkbox",
+            "select" or "combobox" => "drop-down",
+            "textarea" => "text area",
+            "text" or "" => "text field",
+            _ => $"{ControlType} field"
+        };
+        var place = int.Parse(match.Groups[1].Value) + 1;
+        return string.IsNullOrWhiteSpace(GroupLabel)
+            ? $"unlabelled {kind} (control {place})"
+            : $"unlabelled {kind} in {GroupLabel.Trim()} (control {place})";
+    }
 
     /// <summary>The identity used in coverage keys and test data.</summary>
     [JsonIgnore]

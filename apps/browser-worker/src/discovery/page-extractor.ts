@@ -218,28 +218,33 @@ export function extractPage(maxElements: number): RawPageCapture {
     return 'unknown';
   };
 
-  /** Shortest stable CSS path; a last-resort locator, never the preferred one. */
+  /**
+   * A last-resort CSS path that can only ever match this element; never the preferred locator.
+   *
+   * It stopped at six levels and added a position only where a tag had same-tag siblings, so
+   * on a screen built from repeated cards several controls shared one path, and a test using it
+   * refused to choose ("matched 2 elements"). Every step now carries its position and the path is
+   * anchored at the nearest ancestor whose id is unique on the page, or at the body: such a path
+   * matches at most one element whatever else the page draws later.
+   */
+  const uniqueId = (node: Element): boolean => {
+    try { return document.querySelectorAll(`#${CSS.escape(node.id)}`).length === 1; } catch { return false; }
+  };
   const cssPathOf = (element: Element): string => {
-    if (element.id) return `#${CSS.escape(element.id)}`;
+    if (element.id && uniqueId(element)) return `#${CSS.escape(element.id)}`;
 
     const parts: string[] = [];
     let current: Element | null = element;
-    let depth = 0;
-
-    while (current && current.nodeType === Node.ELEMENT_NODE && depth < 6) {
-      let part = current.tagName.toLowerCase();
-      if (current.id) { parts.unshift(`#${CSS.escape(current.id)}`); break; }
-
-      const parent: Element | null = current.parentElement;
-      if (parent) {
-        const siblings = Array.from(parent.children).filter(c => c.tagName === current!.tagName);
-        if (siblings.length > 1) part += `:nth-of-type(${siblings.indexOf(current) + 1})`;
+    while (current && current !== document.body && current.nodeType === Node.ELEMENT_NODE && parts.length < 40) {
+      if (current !== element && current.id && uniqueId(current)) {
+        return `#${CSS.escape(current.id)} > ${parts.join(' > ')}`;
       }
-      parts.unshift(part);
+      const parent: Element | null = current.parentElement;
+      const siblings = parent ? Array.from(parent.children).filter(c => c.tagName === current!.tagName) : [current];
+      parts.unshift(`${current.tagName.toLowerCase()}:nth-of-type(${siblings.indexOf(current) + 1})`);
       current = parent;
-      depth++;
     }
-    return parts.join(' > ');
+    return `body > ${parts.join(' > ')}`;
   };
 
   const xpathOf = (element: Element): string => {

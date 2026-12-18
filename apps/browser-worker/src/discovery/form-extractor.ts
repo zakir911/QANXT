@@ -152,25 +152,34 @@ export function extractForms(maxFields: number): RawForm[] {
   };
 
   /**
-   * A structural path that matches this element alone. It grows upward until it does, and is
-   * anchored at the body when it reaches it.
+   * A structural path that matches this element alone, now and on the next visit.
    *
-   * It used to stop at six levels whatever it matched. A settings screen built from repeated
-   * cards — the same nesting in each — gave every card's input the same six-level path, the
-   * test refused to choose ("matched 2 elements"), and 87 of one form's tests never touched it.
+   * It used to stop at six levels whatever it matched, and then at the shortest path that was
+   * unique at the moment discovery looked. Both failed on IdentitySense's settings screen, which
+   * is built from repeated cards: the short path was unique while one card was drawn and matched
+   * two once the rest had rendered, so every test of the form refused to choose ("matched 2
+   * elements") and about ninety never touched it.
+   *
+   * So every step carries its position, even where it has no same-tag siblings today, and the
+   * path is anchored at the nearest ancestor with an id of its own, or at the body. A
+   * child-combinator path with a position at every step can match at most one element, whatever
+   * else the page draws later. If the layout itself changes it matches none, which a test reports
+   * as the page having changed rather than silently picking the wrong field.
    */
   const uniquePath = (element: Element): string => {
     const path: string[] = [];
     let node: Element | null = element;
-    while (node && node !== document.body && path.length < 25) {
+    while (node && node !== document.body && path.length < 40) {
       const parent: Element | null = node.parentElement;
+      if (node !== element && node.id && /^[A-Za-z][\w-]*$/.test(node.id) && pinsDown(`#${node.id}`, node)) {
+        return `#${node.id} > ${path.join(' > ')}`;
+      }
       const tag = node.tagName.toLowerCase();
-      const siblings = parent ? Array.from(parent.children).filter(c => c.tagName === node!.tagName) : [];
-      path.unshift(siblings.length > 1 ? `${tag}:nth-of-type(${siblings.indexOf(node) + 1})` : tag);
-      if (path.length >= 2 && pinsDown(path.join(' > '), element)) return path.join(' > ');
+      const siblings = parent ? Array.from(parent.children).filter(c => c.tagName === node!.tagName) : [node];
+      path.unshift(`${tag}:nth-of-type(${siblings.indexOf(node) + 1})`);
       node = parent;
     }
-    return node === document.body ? `body > ${path.join(' > ')}` : path.join(' > ');
+    return `body > ${path.join(' > ')}`;
   };
 
   const locatorOf = (element: Element, label: string | null, labelUnique: boolean): LocatorDescriptor => {

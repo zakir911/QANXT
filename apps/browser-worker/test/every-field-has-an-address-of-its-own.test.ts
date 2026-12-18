@@ -54,6 +54,18 @@ describe('a field with nothing of its own to be found by', () => {
     expect(new Set(locators.map(l => l.value)).size).toBe(3);
   });
 
+  test('a path taken while one card is drawn still finds one field once the rest have rendered', async () => {
+    // The shortest path unique at discovery time was the address, so a screen that drew its
+    // cards one after another gave a path that matched two by the time a test ran.
+    const [locator] = await locatorsOf(`<form><div id="cards">${card('Liveliness')}</div><button>Save</button></form>`);
+    expect(locator).toBeDefined();
+
+    await page.evaluate(html => document.getElementById('cards')!.insertAdjacentHTML('beforeend', html), card('Pass') + card('Fail'));
+
+    expect(await matches(locator!)).toBe(1);
+    expect(await page.locator(locator!.value).evaluate(el => el.closest('section')!.textContent)).toBe('Liveliness');
+  });
+
   test('a name two forms share is not used as the address', async () => {
     const locators = await locatorsOf(`<form><input name="email"><button>Sign up</button></form>
       <form><input name="email"><button>Subscribe</button></form>`);
