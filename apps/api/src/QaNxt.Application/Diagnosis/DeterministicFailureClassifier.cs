@@ -274,7 +274,14 @@ public static class DeterministicFailureClassifier
         // The interesting negative. The data arrived correctly and the page still showed
         // something else, which points at the front end rather than the service — and
         // saves whoever reads this from starting with the API.
-        if (api.EveryCallAroundTheFailingStepSucceeded && IsAssertionFailure(input.FailingAction, lowered))
+        //
+        // Not when the step found nothing to read. "No element matched" says the element is not
+        // there, which is the locator rule's question, not "the page showed something else".
+        // IdentitySense's missing "Live Monitor" heading was a locator change on the test that
+        // opened the page and an application defect on the test that clicked to it, only
+        // because the clicks had made API calls that succeeded: one failure, two verdicts.
+        if (api.EveryCallAroundTheFailingStepSucceeded && IsAssertionFailure(input.FailingAction, lowered)
+            && !IsLocatorMiss(lowered))
         {
             var behind = api.CallsBehindTheNegative;
             var whose = api.DuringFailingStep.Count > 0 ? "the failing step" : "the step before it";

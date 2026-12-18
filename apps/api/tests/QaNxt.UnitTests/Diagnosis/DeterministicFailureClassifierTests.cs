@@ -162,6 +162,21 @@ public class DeterministicFailureClassifierTests
     }
 
     [Fact]
+    public void A_missing_element_gets_one_verdict_whether_or_not_the_steps_before_it_called_an_api()
+    {
+        // TC-0181 opened the monitor page and TC-0182 clicked to it; both failed on the same
+        // missing heading. The first was "the page changed", the second an 80% application defect
+        // filed as a Major bug, because only the clicks had made API calls, all successful.
+        const string missing = "role=heading name=\"Live MonitorLive\" could not be used: No element matched role=heading name=\"Live MonitorLive\" (or 2 declared fallbacks).";
+        var opened = DeterministicFailureClassifier.Classify(Input(missing, failingAction: "assertVisible"));
+        var clicked = DeterministicFailureClassifier.Classify(Input(missing, failingAction: "assertVisible") with { Api = EveryCallSucceeded() });
+
+        clicked.Category.Should().Be(opened.Category);
+        clicked.Category.Should().Be(FailureCategory.LocatorChange);
+        clicked.IsLikelyApplicationDefect.Should().BeFalse();
+    }
+
+    [Fact]
     public void An_assertion_that_read_a_wrong_value_with_every_call_succeeding_is_still_the_front_end()
     {
         // The paired case: the rule the ambiguity check now outranks is right for a real assertion.

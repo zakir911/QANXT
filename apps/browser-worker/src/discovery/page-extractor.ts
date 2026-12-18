@@ -96,6 +96,35 @@ export function extractPage(maxElements: number): RawPageCapture {
   };
 
   /**
+   * An element's name from its content, the way a browser computes it: a child that is not laid
+   * out inline is set apart by spaces, and hidden content is left out.
+   *
+   * textContent glues every piece of text together, so IdentitySense's heading
+   * <h1>Live Monitor<span class="badge">Live</span></h1> was recorded as "Live MonitorLive" — a
+   * name no browser gives it — and the tests looking for that heading failed on a page that
+   * showed it, filed as a Major bug.
+   */
+  const nameFromContent = (element: Element): string => {
+    const parts: string[] = [];
+    const walk = (node: Node) => {
+      if (node.nodeType === Node.TEXT_NODE) { parts.push(node.textContent ?? ''); return; }
+      if (node.nodeType !== Node.ELEMENT_NODE) return;
+      const child = node as Element;
+      if (child.getAttribute('aria-hidden') === 'true') return;
+      const style = getComputedStyle(child);
+      if (style.display === 'none' || style.visibility === 'hidden') return;
+      const label = child !== element ? child.getAttribute('aria-label')?.trim() : null;
+      const apart = child !== element && style.display !== 'inline' && style.display !== 'contents';
+      if (apart) parts.push(' ');
+      if (label) parts.push(label);
+      else child.childNodes.forEach(walk);
+      if (apart) parts.push(' ');
+    };
+    walk(element);
+    return parts.join('').replace(/\s+/g, ' ').trim().slice(0, 300);
+  };
+
+  /**
    * Approximates the accessible name the way assistive technology computes it:
    * aria-label, then aria-labelledby, then an associated <label>, then the element's
    * own text, then placeholder/title/alt.
@@ -128,7 +157,7 @@ export function extractPage(maxElements: number): RawPageCapture {
       if (labelText) return labelText;
     }
 
-    const own = textOf(element);
+    const own = nameFromContent(element);
     if (own) return own;
 
     const alt = element.getAttribute('alt');
