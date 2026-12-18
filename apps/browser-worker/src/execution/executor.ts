@@ -2,7 +2,7 @@ import { mkdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { BrowserContext, Page } from 'playwright';
 import type {
-  AccessibilityResult, VisualComparison,
+  AccessibilityResult, AuthConfig, VisualComparison,
   ActionResultReport, ExecutionCompletionReport, ExecutionJob, ExecutionStatus,
   ExecutionStepPlan, HealingEventReport, LocatorDescriptor
 } from '@qa-nxt/shared-types';
@@ -200,6 +200,7 @@ export class TestExecutor {
         navigateInApp: inApp ? async (p, url, timeoutMs) => { await navigateInApp(p, url, timeoutMs); } : undefined,
         defaultTimeoutMs: job.defaultTimeoutMs,
         allowScriptExecution: job.allowScriptExecution,
+        credentialsOutliveTheSession: credentialsSentOnEveryRequest(job.auth),
         allowedHosts: job.allowedHosts,
         allowPrivateNetworks: job.allowPrivateNetworks,
         baseUrl: job.baseUrl,
@@ -927,4 +928,19 @@ function startsAtLoginPage(steps: ExecutionJob['steps'], loginUrl: string): bool
   } catch {
     return false;
   }
+}
+
+/**
+ * Why this application's sign-in cannot be cleared from inside the browser, or undefined
+ * when it can. Both strategies here send their credentials on every request rather than
+ * keeping them in a cookie or storage, which is what clearing the session reaches.
+ */
+export function credentialsSentOnEveryRequest(auth: AuthConfig | undefined): string | undefined {
+  if (auth?.strategy === 'basicAuth' && auth.username && auth.password) {
+    return 'it signs in with HTTP Basic authentication, which the browser keeps sending once it has been accepted.';
+  }
+  if (auth?.strategy === 'bearerToken' && auth.bearerToken) {
+    return 'it is signed in by a bearer token sent as a header with every request.';
+  }
+  return undefined;
 }

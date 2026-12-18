@@ -45,6 +45,11 @@ export interface ActionContext {
   navigateInApp?: (page: Page, url: string, timeoutMs: number) => Promise<void>;
   /** Set when a step cleared the session: from then on pages are loaded, signed out. */
   sessionCleared?: boolean;
+  /**
+   * Why clearing the session cannot sign this browser out, when it cannot: the credentials
+   * go with every request (HTTP Basic, a fixed bearer header) rather than in a cookie.
+   */
+  credentialsOutliveTheSession?: string;
   /** How long the last in-app navigation took, which stands in for the load time. */
   lastInAppNavigationMs?: number;
   /** Resolves a value that is entirely one ${secret:...} or ${data:...} reference. */
@@ -250,6 +255,16 @@ export async function runAction(
     }
 
     case 'clearCookies':
+      // A browser cannot sign out of credentials it sends with every request. Chromium caches
+      // Basic credentials for the origin: clearing cookies, dropping the context's credentials
+      // and stripping the header all left permits-legacy signed in, and six "not shown to a
+      // signed-out visitor" tests were filed as a Critical bug for a page it refuses (401)
+      // to anyone signed out. The question cannot be asked here, so it is not answered.
+      if (context.credentialsOutliveTheSession) {
+        throw new PreconditionNotMetError(
+          `This test needs a signed-out visitor, and the browser cannot become one: ${context.credentialsOutliveTheSession} `
+          + 'Whether the application refuses a visitor without credentials is a question for a request sent without them.');
+      }
       // "Clear the session": many applications keep their sign-in token in storage rather
       // than a cookie, and clearing cookies alone leaves them signed in.
       await page.context().clearCookies();
