@@ -120,15 +120,27 @@ public sealed class DashboardService : IDashboardService
         var skipped = statuses.Count(s => s.Status == ExecutionStatus.Skipped);
         var blocked = statuses.Count(s => s.Status == ExecutionStatus.Blocked);
 
+        var failedCategories = await executions
+            .Where(e => e.Status == ExecutionStatus.Failed || e.Status == ExecutionStatus.Error)
+            .Select(e => _db.Failures.Where(f => f.TestExecutionId == e.Id)
+                .Select(f => (FailureCategory?)f.Category).FirstOrDefault())
+            .ToListAsync(ct);
+        int OfKind(string kind) => failedCategories.Count(c => Diagnosis.FailureKinds.KindOf(c) == kind);
+
+        var applicationFailures = OfKind(Diagnosis.FailureKinds.Application);
+
         // Blocked and skipped executions never reached a verdict, so including them in the
-        // pass rate would make an unreachable environment look like a quality problem.
-        var verdicts = passed + failed + healed;
+        // pass rate would make an unreachable environment look like a quality problem. A test
+        // that failed as a test or environment problem did not reach one about the application
+        // either: counting it put this rate at 90.9% beside the run page's 94.4% for one run.
+        var verdicts = passed + applicationFailures + healed;
         var passRate = verdicts == 0 ? 0m : Math.Round((passed + healed) * 100m / verdicts, 1);
-        var failureRate = verdicts == 0 ? 0m : Math.Round(failed * 100m / verdicts, 1);
+        var failureRate = verdicts == 0 ? 0m : Math.Round(applicationFailures * 100m / verdicts, 1);
 
         var totalTests = await testCases.CountAsync(ct);
         var enabledTests = await testCases.CountAsync(tc => tc.IsEnabled, ct);
-        var newFailures = await failures.CountAsync(f => f.IsNewFailure, ct);
+        var notTheApplication = Diagnosis.FailureKinds.NotTheApplication;
+        var newFailures = await failures.CountAsync(f => f.IsNewFailure && !notTheApplication.Contains(f.Category), ct);
         var openDefects = await defects.CountAsync(d =>
             d.Status == DefectStatus.Open || d.Status == DefectStatus.Triaged || d.Status == DefectStatus.InProgress, ct);
         var proposedDefects = await defects.CountAsync(d => d.Status == DefectStatus.Proposed, ct);
@@ -143,14 +155,7 @@ public sealed class DashboardService : IDashboardService
             ? await _db.Applications.CountAsync(ct)
             : await _db.Applications.CountAsync(a => a.ProjectId == projectId, ct);
 
-        var failedCategories = await executions
-            .Where(e => e.Status == ExecutionStatus.Failed || e.Status == ExecutionStatus.Error)
-            .Select(e => _db.Failures.Where(f => f.TestExecutionId == e.Id)
-                .Select(f => (FailureCategory?)f.Category).FirstOrDefault())
-            .ToListAsync(ct);
-        int OfKind(string kind) => failedCategories.Count(c => Diagnosis.FailureKinds.KindOf(c) == kind);
-
-        var (riskScore, rationale) = ComputeRegressionRisk(passRate, failed, newFailures, flaky, verdicts);
+        var (riskScore, rationale) = ComputeRegressionRisk(passRate, applicationFailures, newFailures, flaky, verdicts);
 
         return new DashboardView(
             new DashboardSummary(
@@ -159,7 +164,7 @@ public sealed class DashboardService : IDashboardService
                 passRate, failureRate,
                 statuses.Count == 0 ? 0 : (int)statuses.Average(s => s.DurationMs),
                 newFailures, openDefects, pendingHealing, riskScore, rationale,
-                OfKind(Diagnosis.FailureKinds.Application), OfKind(Diagnosis.FailureKinds.Test),
+                applicationFailures, OfKind(Diagnosis.FailureKinds.Test),
                 OfKind(Diagnosis.FailureKinds.Environment), proposedDefects),
             await BuildTrendAsync(statuses, window),
             await TopFailingAsync(projectId, since, ct),

@@ -198,4 +198,47 @@ public class DashboardScopeTests
         view.Summary.OpenDefects.Should().Be(1);
         view.Summary.ProposedDefects.Should().Be(2);
     }
+    [Fact]
+    public async Task Tests_that_could_not_run_stay_out_of_the_pass_rate_and_the_new_failure_count()
+    {
+        // One clinic run read 90.9% (169 of 186) on the dashboard and 94.4% (169 of 179) on its
+        // own run page, and "Failed: the application 10" carried the hint "17 new". The run page
+        // leaves a test that could not run out of the rate; the dashboard now does the same.
+        var harness = Create();
+        var projectId = await harness.ProjectAsync("Clinic", applications: 1);
+        var testCase = new Domain.Testing.TestCase { OrganizationId = OrgId, ProjectId = projectId, Reference = "T-1", Name = "t", Tags = string.Empty };
+        var run = new Domain.Testing.TestRun { OrganizationId = OrgId, ProjectId = projectId, Name = "r", Status = Domain.Enums.ExecutionStatus.Failed };
+        await harness.SeedAsync(testCase);
+        await harness.SeedAsync(run);
+
+        async Task Ran(Domain.Enums.ExecutionStatus status, Domain.Enums.FailureCategory? category = null)
+        {
+            var execution = new Domain.Testing.TestExecution
+            {
+                OrganizationId = OrgId, TestRunId = run.Id, TestCaseId = testCase.Id,
+                Status = status, CompletedAt = Noon.AddHours(-1)
+            };
+            await harness.SeedAsync(execution);
+            if (category is { } c)
+            {
+                await harness.SeedAsync(new Domain.Diagnosis.Failure
+                {
+                    OrganizationId = OrgId, ProjectId = projectId, TestExecutionId = execution.Id,
+                    TestCaseId = testCase.Id, RawMessage = "m", Signature = Guid.NewGuid().ToString(),
+                    Category = c, IsNewFailure = true, FirstSeenAt = Noon, LastSeenAt = Noon
+                });
+            }
+        }
+
+        await Ran(Domain.Enums.ExecutionStatus.Passed);
+        await Ran(Domain.Enums.ExecutionStatus.Passed);
+        await Ran(Domain.Enums.ExecutionStatus.Failed, Domain.Enums.FailureCategory.ApplicationDefect);
+        await Ran(Domain.Enums.ExecutionStatus.Failed, Domain.Enums.FailureCategory.NetworkIssue);
+        await Ran(Domain.Enums.ExecutionStatus.Failed, Domain.Enums.FailureCategory.LocatorChange);
+
+        var view = await harness.Service.GetAsync(projectId, windowDays: 30);
+
+        view.Summary.PassRatePercent.Should().Be(66.7m, "2 passed of the 3 that reached a verdict");
+        view.Summary.NewFailures.Should().Be(1, "only one new failure was the application's");
+    }
 }

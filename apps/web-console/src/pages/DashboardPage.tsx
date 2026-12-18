@@ -244,7 +244,7 @@ export default function DashboardPage() {
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 mb-4">
             <Metric label="Pass rate" onClick={() => navigate('/runs')} value={formatPercent(summary.passRatePercent)}
                     tone={summary.passRatePercent >= 95 ? 'good' : summary.passRatePercent >= 80 ? 'warn' : 'bad'}
-                    hint={`${formatCount(summary.passed + summary.healed)} of ${formatCount(summary.passed + summary.failed + summary.healed)} verdicts`} />
+                    hint={`${formatCount(summary.passed + summary.healed)} of ${formatCount(summary.passed + summary.applicationFailures + summary.healed)} that ran`} />
             {/* Red only for what the application got wrong, the same split the run page makes:
                 a bare "Failed 15" beside 8 open defects left the reader to find the other 7. */}
             <Metric label="Failed: the application" onClick={() => navigate('/failures')} value={summary.applicationFailures}
