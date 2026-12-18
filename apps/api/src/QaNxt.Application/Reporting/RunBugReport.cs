@@ -24,7 +24,7 @@ public sealed record RunBugReport(
 public sealed record ReportTypeResult(string TestingType, int Tests, int Passed, int Failed, int Skipped, int Bugs, string Verdict);
 
 public sealed record ReportSecurityScan(string Reference, string Status, string Profile, int ChecksExecuted, int ChecksSkipped,
-    int RequestsBlocked, int Findings, string? Note);
+    int RequestsBlocked, int Findings, string? Note, string? RefusalExplanation = null);
 
 public sealed record ReportRun(
     Guid Id, string Name, string Project, string? Environment, string? EnvironmentUrl,

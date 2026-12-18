@@ -361,7 +361,9 @@ public sealed class SecurityScanLauncher : ISecurityScanLauncher
             + (narrowed
                 ? " This is a narrowed run, so it will report as partial coverage and cannot pass the "
                   + "gate on that basis."
-                : " Every check the discovered surface implies is running.")
+                : ScopeRefusals.BeforeLaunch(request.Profile, scope.AllowActiveTesting) is { } refusal
+                    ? " " + refusal
+                    : " Every check the discovered surface implies is running.")
             + $" {Say.Count(surface.Value.Caveats.Count, "caveat")} apply to that surface, the first being that it "
             + "describes what discovery walked rather than the application."));
     }

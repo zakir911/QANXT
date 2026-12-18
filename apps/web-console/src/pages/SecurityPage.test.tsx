@@ -237,6 +237,19 @@ describe('SecurityPage', () => {
     expect(within(table).getAllByRole('listitem')).toHaveLength(3);
   });
 
+  test('requests the scope refused are explained up top with the change that allows them', async () => {
+    const refusalExplanation = '38 requests were refused by this application\'s security scope: 38 because the scope '
+      + 'does not permit active testing. To run them, open Security, choose Edit authorization and tick Active testing.';
+    renderPage({ scans: [{ ...SCAN, requestsBlocked: 38, refusalExplanation }] });
+    expect(await screen.findByTestId('security-refusals')).toHaveTextContent(refusalExplanation);
+  });
+
+  test('a scan the scope refused nothing in has no refusal line', async () => {
+    renderPage();
+    await screen.findByTestId('security-verdict');
+    expect(screen.queryByTestId('security-refusals')).not.toBeInTheDocument();
+  });
+
   test("the gate's untested list is not printed twice as one paragraph", async () => {
     renderPage({ scans: [{ ...SCAN, gate: { ...SCAN.gate,
       summary: 'NEEDS REVIEW. 1 open finding(s). Untested: injection.sql on /search: refused; b: c.' } }] });

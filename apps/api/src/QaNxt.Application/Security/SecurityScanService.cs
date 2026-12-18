@@ -124,7 +124,10 @@ public sealed record SecurityScanSummary(
     /// <summary>Which checks ran, by id.</summary>
     IReadOnlyList<string>? ChecksExecuted = null,
     /// <summary>Which checks the profile and scope selected, by id.</summary>
-    IReadOnlyList<string>? ChecksConfigured = null);
+    IReadOnlyList<string>? ChecksConfigured = null,
+    /// <summary>Why the scope refused requests, in words, with what to change; null when it
+    /// refused none.</summary>
+    string? RefusalExplanation = null);
 
 public sealed record TriageFindingRequest(
     SecurityFindingStatus Status, string? Justification);
@@ -953,7 +956,20 @@ public sealed class SecurityScanService : ISecurityScanService
             scan.Profile, scan.Status, scan.AuthorizationNote,
             scan.RequestsIssued, scan.RequestsBlocked, scan.TestsExecuted, scan.TestsSkipped,
             scan.StartedAt, scan.CompletedAt, scan.DurationMs, summaries, gate, scan.ErrorMessage,
-            snapshot.Untested, snapshot.Executed, snapshot.Configured);
+            snapshot.Untested, snapshot.Executed, snapshot.Configured,
+            await RefusalExplanationAsync(_db, scan, ct));
+    }
+
+    /// <summary>The scope's refusals for one scan, explained. Shared with the run report.</summary>
+    internal static async Task<string?> RefusalExplanationAsync(IQaNxtDbContext db, SecurityScan scan, CancellationToken ct)
+    {
+        if (scan.RequestsBlocked == 0) return null;
+        var byReason = await db.SecurityBlockedRequests.Where(b => b.SecurityScanId == scan.Id)
+            .GroupBy(b => b.Reason).Select(g => new { g.Key, Count = g.Count() }).ToListAsync(ct);
+        var counts = byReason.ToDictionary(r => r.Key, r => r.Count);
+        if (counts.Values.Sum() == 0)
+            return $"{scan.RequestsBlocked} requests were refused by this application's security scope; the reasons were not recorded.";
+        return ScopeRefusals.Explain(counts, scan.TestsSkipped);
     }
 
     private (string[] Configured, string[] Executed, string[] Untested) ReadSnapshot(string? json)

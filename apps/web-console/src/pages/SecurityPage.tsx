@@ -63,6 +63,8 @@ interface Scan {
   errorMessage?: string | null;
   /** One line per check and address the scan could not decide, with the reason. */
   untestedAreas?: string[] | null; checksExecuted?: string[] | null; checksConfigured?: string[] | null;
+  /** Why the scope refused requests and what to change, or null when it refused none. */
+  refusalExplanation?: string | null;
 }
 
 interface TrendPoint {
@@ -496,6 +498,9 @@ export default function SecurityPage() {
                     tone={(reported?.requestsBlocked ?? 0) > 0 ? 'warn' : 'neutral'}
                     hint={reported ? `${reported.requestsIssued.toLocaleString()} sent` : undefined} />
           </div>
+          {reported?.refusalExplanation && (
+            <p className="mb-4 text-sm text-warn" data-testid="security-refusals">{reported.refusalExplanation}</p>
+          )}
           {reported && !coverageEnough && (
             <p className="mb-4 text-sm text-ink-muted">
               Only {checksRun} of the {checksConfigured} checks this scan was configured with ran, so the counts above are

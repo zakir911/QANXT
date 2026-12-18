@@ -14,7 +14,7 @@ public class RunBugReportRendererTests
     private static ReportArtifact Shot(string name, string caption) =>
         new(Guid.NewGuid(), "screenshot", name, "image/png", Png.Length, caption, $"key/{name}");
 
-    private static RunBugReport Report(string actual = "Expected the submission to be refused, but it was accepted.",
+    internal static RunBugReport Report(string actual = "Expected the submission to be refused, but it was accepted.",
         string? pageUrl = "http://app.test/register", string? response = "{\"ok\":true}")
     {
         var run = new ReportRun(Guid.NewGuid(), "Nightly regression", "Retail", "Staging", "http://app.test",

@@ -300,7 +300,8 @@ public sealed class RunBugReportService : IRunBugReportService
                 security = new ReportSecurityScan(scan.Reference, scan.Status, scan.Profile.ToString(), scan.TestsExecuted, scan.TestsSkipped,
                     scan.RequestsBlocked, findings.Count,
                     !finished ? "The security scan had not finished when this report was made; download it again once it has to include everything it finds."
-                        : scan.ErrorMessage);
+                        : scan.ErrorMessage,
+                    await Security.SecurityScanService.RefusalExplanationAsync(_db, scan, ct));
                 foreach (var item in findings.Where(x => x.Severity != Domain.Security.SecuritySeverity.Informational || x.f.Status == Domain.Security.SecurityFindingStatus.Confirmed))
                     bugs.Add((SecurityBug(item.f, item.Severity, item.WasNew, item.WasRegression, scan), SecurityRank(item.Severity), 1));
             }
@@ -347,7 +348,10 @@ public sealed class RunBugReportService : IRunBugReportService
         if (security is not null)
             byType.Add(new ReportTypeResult("Security scan", security.ChecksExecuted + security.ChecksSkipped, security.Findings == 0 ? security.ChecksExecuted : security.ChecksExecuted - security.Findings,
                 security.Findings, security.ChecksSkipped, ordered.Count(b => b.Category == "Security scan"),
-                security.Note is not null && security.Status != "completed" ? "In progress" : security.Findings > 0 ? "Failed" : "Passed"));
+                security.Note is not null && security.Status != "completed" ? "In progress" : security.Findings > 0 ? "Failed"
+                    // Five checks of thirty-two finding nothing is not a pass: most of the
+                    // application was never examined (IdentitySense, SCAN-20261218-D592DD).
+                    : security.ChecksSkipped > 0 ? "Partly run" : "Passed"));
 
         return Result<RunBugReport>.Success(new RunBugReport(reportRun, ordered, others, flaky, skipped, _clock.UtcNow, byType, security));
     }
