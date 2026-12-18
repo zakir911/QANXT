@@ -6,6 +6,7 @@ import { contextAuthOptions } from '../src/browser/authenticator.js';
 import { PreconditionNotMetError, runAction, type ActionContext } from '../src/execution/action-runner.js';
 import { credentialsSentOnEveryRequest } from '../src/execution/executor.js';
 import { Logger } from '../src/util/logger.js';
+import { SecretMasker } from '../src/security/masker.js';
 
 /**
  * "Sign out by clearing the session", on an application that signs in with HTTP Basic.
@@ -89,6 +90,13 @@ describe('a session a browser cannot clear', () => {
       await context.close();
     }
   }, 60_000);
+
+  test('the reason survives the secret masker, so the person reading it can', () => {
+    // The first wording read "HTTP Basic ***REDACTED***" on the live run: "Basic <word>" is
+    // the shape of a credential, and the masker is right to treat it as one.
+    const why = credentialsSentOnEveryRequest({ strategy: 'basicAuth', username: 'clerk', password: 'pw' } as never)!;
+    expect(new SecretMasker().maskText(why)).toBe(why);
+  });
 
   test('a bearer token sent as a fixed header cannot be cleared either', () => {
     expect(credentialsSentOnEveryRequest({ strategy: 'bearerToken', bearerToken: 't' } as never)).toBeDefined();

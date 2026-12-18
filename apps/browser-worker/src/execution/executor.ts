@@ -937,7 +937,7 @@ function startsAtLoginPage(steps: ExecutionJob['steps'], loginUrl: string): bool
  */
 export function credentialsSentOnEveryRequest(auth: AuthConfig | undefined): string | undefined {
   if (auth?.strategy === 'basicAuth' && auth.username && auth.password) {
-    return 'it signs in with HTTP Basic authentication, which the browser keeps sending once it has been accepted.';
+    return 'it signs in through the browser\'s own credentials prompt (HTTP Basic), which the browser keeps answering once it has been accepted.';
   }
   if (auth?.strategy === 'bearerToken' && auth.bearerToken) {
     return 'it is signed in by a bearer token sent as a header with every request.';
