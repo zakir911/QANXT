@@ -349,6 +349,90 @@ describe('SecurityPage', () => {
     expect(screen.queryByTestId('security-start-scan')).not.toBeInTheDocument();
   });
 
+  test('opening a finding shows what was found, why it matters, how to fix it and how to see it again', async () => {
+    const user = userEvent.setup();
+    renderPage({ findings: [{
+      ...FINDING, httpMethod: 'GET', testId: 'authz.bola',
+      description: 'alice read account 2002, which belongs to bob.',
+      impact: 'Any customer can read any other customer\'s account.',
+      remediation: 'Check the owner of the record against the caller on every read.',
+      reproductionSteps: '1. Sign in as alice\n2. GET /api/accounts/2002 → 200',
+      severityExplanation: 'High (14/19): straightforward to exploit.'
+    }] });
+
+    const title = await screen.findByRole('button', { name: FINDING.title });
+    expect(title).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByTestId('security-finding-details')).not.toBeInTheDocument();
+
+    await user.click(title);
+
+    const details = screen.getByTestId('security-finding-details');
+    expect(title).toHaveAttribute('aria-expanded', 'true');
+    expect(within(details).getByText('What was found').nextSibling).toHaveTextContent('alice read account 2002');
+    expect(within(details).getByText('Why it matters').nextSibling).toHaveTextContent('Any customer can read');
+    expect(within(details).getByText('How to fix it').nextSibling).toHaveTextContent('Check the owner');
+    expect(within(details).getByText('Why this severity').nextSibling).toHaveTextContent('High (14/19)');
+    expect(within(details).getByText(/GET \/api\/accounts\/2002/)).toBeInTheDocument();
+    expect(within(details).getByText('authz.bola')).toBeInTheDocument();
+
+    await user.click(title);
+    expect(screen.queryByTestId('security-finding-details')).not.toBeInTheDocument();
+  });
+
+  test('a finding recorded with no description says so rather than opening blank', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(await screen.findByRole('button', { name: FINDING.title }));
+    expect(screen.getByTestId('security-finding-details')).toHaveTextContent(/recorded without a description/);
+  });
+
+  test('the severity tiles count open findings and press through to them', async () => {
+    const user = userEvent.setup();
+    const medium = { ...FINDING, id: 'f2', reference: 'SF-2', severity: 'medium', title: 'referrer-policy is not set' };
+    const low = { ...FINDING, id: 'f3', reference: 'SF-3', severity: 'informational', title: 'server banner disclosed' };
+    const resolved = { ...FINDING, id: 'f4', reference: 'SF-4', severity: 'high', status: 'resolved', title: 'an old fixed flaw' };
+    renderPage({ findings: [FINDING, medium, low, resolved] });
+
+    const tiles = await screen.findByTestId('security-tiles');
+    const tile = (label: string) => within(tiles).getByText(label).closest('button')!;
+    await waitFor(() => expect(tile('Open findings')).toHaveTextContent('3'));
+    expect(tile('High')).toHaveTextContent('1');
+    expect(tile('Medium')).toHaveTextContent('1');
+    expect(tile('Low or informational')).toHaveTextContent('1');
+
+    const table = screen.getByTestId('security-findings');
+    expect(within(table).queryByText('an old fixed flaw')).not.toBeInTheDocument();
+
+    await user.click(tile('Medium'));
+    expect(within(table).getByText('referrer-policy is not set')).toBeInTheDocument();
+    expect(within(table).queryByText(FINDING.title)).not.toBeInTheDocument();
+
+    await user.click(tile('Medium'));
+    await user.selectOptions(screen.getByLabelText('Status'), '');
+    expect(within(screen.getByTestId('security-findings')).getByText('an old fixed flaw')).toBeInTheDocument();
+  });
+
+  test('the findings can be downloaded as a spreadsheet with their explanation in it', async () => {
+    const user = userEvent.setup();
+    const saved: string[] = [];
+    // jsdom's Blob has no text(); FileReader is the reading it does implement.
+    const createObjectURL = vi.fn((blob: Blob) => {
+      const reader = new FileReader();
+      reader.onload = () => saved.push(String(reader.result));
+      reader.readAsText(blob);
+      return 'blob:x';
+    });
+    Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() });
+    renderPage({ findings: [{ ...FINDING, remediation: 'Check the owner on every read.' }] });
+
+    await user.click(await screen.findByRole('button', { name: 'Every finding (1)' }));
+
+    await waitFor(() => expect(saved).toHaveLength(1));
+    expect(saved[0]).toContain('How to fix it');
+    expect(saved[0]).toContain('Check the owner on every read.');
+    expect(saved[0]).toContain(FINDING.title);
+  });
+
   test('a reader without security:triage is not offered the button at all', async () => {
     permissions.current = new Set(['security:read']);
     renderPage();

@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, apiRequest } from '../api/client';
 import { Permissions, useAuth } from '../lib/auth';
 import { useProject } from '../lib/project';
 import { Card, EmptyState, ErrorNotice, FilterNote, Metric, PageHeader, Pagination, Spinner, StatusBadge, TableSearch, useMetricFilter, useTableView } from '../components/ui';
-import { formatRelative, plural } from '../lib/format';
+import { formatRelative, humanize, plural } from '../lib/format';
+import { Icon } from '../components/Icon';
+import { downloadCsv, toCsv } from '../lib/csv';
 import SecurityScopeEditor, { type SecurityScopeRecord } from './SecurityScopeEditor';
 import { gateSummaryWithoutUntested, groupUntested, securityVerdict, type SecurityVerdict } from '../lib/untested';
 
@@ -25,6 +27,29 @@ interface Finding {
   endpoint?: string | null; parameter?: string | null; observedAsRole?: string | null;
   firstSeenAt: string; lastSeenAt: string;
   isNew: boolean; isRegression: boolean; dispositionNote?: string | null;
+  owaspApiCategory?: string | null; httpMethod?: string | null; testId?: string | null;
+  /** What was seen, why it matters, how to see it again and how to fix it. */
+  description?: string | null; impact?: string | null;
+  remediation?: string | null; reproductionSteps?: string | null;
+  severityExplanation?: string | null;
+}
+
+/** A finding nobody has set aside: what the tiles count and the table shows by default. */
+const SET_ASIDE = new Set(['falsePositive', 'accepted', 'resolved']);
+const isOpen = (finding: Finding) => !SET_ASIDE.has(finding.status);
+
+type SeverityTile = 'critical' | 'high' | 'medium' | 'low' | 'new';
+const TILE_LABEL: Record<SeverityTile, string> = {
+  critical: 'Critical severity', high: 'High severity', medium: 'Medium severity',
+  low: 'Low or informational severity', new: 'New in the latest scan'
+};
+
+/** Whether a finding belongs under a tile, so the tiles, the table and the download agree. */
+function underTile(finding: Finding, tile: SeverityTile | null, newInLatest: Set<string>): boolean {
+  if (tile === null) return true;
+  if (tile === 'new') return newInLatest.has(finding.id);
+  const severity = finding.severity.toLowerCase();
+  return tile === 'low' ? severity === 'low' || severity === 'informational' : severity === tile;
 }
 
 interface GateRule { name: string; passed: boolean; measured: boolean; explanation: string }
@@ -92,12 +117,15 @@ interface StartedScan {
  * incomparable are drawn hollow with the reason beside them.
  */
 export default function SecurityPage() {
-  const severity = useMetricFilter<'critical' | 'high'>();
+  const severity = useMetricFilter<SeverityTile>();
   const { can } = useAuth();
   const { projectId } = useProject();
   const queryClient = useQueryClient();
   const [applicationId, setApplicationId] = useState('');
-  const [statusFilter, setStatusFilter] = useState('');
+  // Open findings by default: the ones a person has set aside are a decision already taken,
+  // and are one choice away rather than mixed into the list somebody is working through.
+  const [statusFilter, setStatusFilter] = useState('open');
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [triaging, setTriaging] = useState<Finding | null>(null);
 
   const [started, setStarted] = useState<StartedScan | null>(null);
@@ -142,23 +170,37 @@ export default function SecurityPage() {
     enabled: mayRead && Boolean(selected)
   });
 
+  // Every finding, filtered here rather than by the API, so the tiles count the same list the
+  // table shows: a tile reading "High 3" above a table filtered to resolved findings showing
+  // none was two numbers about one thing that disagreed.
   const findingsQuery = useQuery({
-    queryKey: ['security-findings', selected, statusFilter],
-    queryFn: () => {
-      const query = new URLSearchParams({ applicationId: selected });
-      if (statusFilter) query.set('status', statusFilter);
-      return apiRequest<Finding[]>(`/api/v1/security/findings?${query}`);
-    },
+    queryKey: ['security-findings', selected],
+    queryFn: () => apiRequest<Finding[]>(
+      `/api/v1/security/findings?${new URLSearchParams({ applicationId: selected })}`),
     enabled: mayRead && Boolean(selected)
   });
+  const allFindings = findingsQuery.data ?? [];
+  const openFindings = allFindings.filter(isOpen);
 
-  // 249 findings rendered at once on a real scan. The severity cards narrow it; a search
-  // over title and endpoint is what finds the one somebody is asking about.
-  const matchingFindings = (findingsQuery.data ?? []).filter(
-    finding => severity.filter === null || finding.severity.toLowerCase() === severity.filter);
+  const latestScanFindings = scansQuery.data?.find(scan => scan.status === 'completed')?.findings ?? [];
+  const newInLatest = useMemo(
+    () => new Set(latestScanFindings.filter(f => f.isNew).map(f => f.id)), [latestScanFindings]);
+
+  const byStatus = (finding: Finding) =>
+    statusFilter === '' ? true : statusFilter === 'open' ? isOpen(finding) : finding.status === statusFilter;
+  // 249 findings rendered at once on a real scan. The tiles narrow it; a search over title
+  // and address is what finds the one somebody is asking about.
+  const matchingFindings = allFindings.filter(
+    finding => byStatus(finding) && underTile(finding, severity.filter, newInLatest));
   const findingView = useTableView(
-    matchingFindings, f => [f.title, f.endpoint, f.category, f.severity], 50);
+    matchingFindings, f => [f.reference, f.title, f.endpoint, f.category, f.severity, f.cwe], 50);
   useEffect(() => { findingView.resetPage(); }, [severity.filter, statusFilter, selected]);
+
+  const toggleDetails = (id: string) => setExpanded(previous => {
+    const next = new Set(previous);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    return next;
+  });
 
   // The attack surface is the other long table here: 249 rows of every address a check could
   // be pointed at, which is the list a reader scans to ask "did it look at this screen?".
@@ -339,6 +381,20 @@ export default function SecurityPage() {
   const zeroHint = (value: number | undefined) =>
     scanned && value === 0 && !coverageEnough ? `of the ${checksRun} checks that ran` : undefined;
 
+  const exportFindings = (rows: Finding[], label: string) => {
+    const csv = toCsv(
+      ['Reference', 'Finding', 'Severity', 'Why this severity', 'Confidence', 'Status', 'Category', 'Weakness (CWE)',
+        'OWASP', 'Method', 'Address', 'Field', 'Signed in as', 'What was found', 'Why it matters', 'How to fix it',
+        'How to see it again', 'Check', 'First seen', 'Last seen', 'Triage note'],
+      rows.map(f => [f.reference, f.title, humanize(f.severity), f.severityExplanation ?? '', humanize(f.confidence),
+        humanize(f.status), humanize(f.category), f.cwe ?? '', [f.owaspWebCategory, f.owaspApiCategory].filter(Boolean).join(' / '),
+        f.httpMethod ?? '', f.endpoint ?? '', f.parameter ?? '', f.observedAsRole ?? '', f.description ?? '', f.impact ?? '',
+        f.remediation ?? '', f.reproductionSteps ?? '', f.testId ?? '', f.firstSeenAt, f.lastSeenAt, f.dispositionNote ?? '']));
+    const name = applications.find(app => app.id === selected)?.name ?? 'application';
+    const safe = name.replace(/[^\w.-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'application';
+    downloadCsv(`${safe}-security-findings-${label}.csv`, csv);
+  };
+
   if (!mayRead) {
     return (
       <>
@@ -385,42 +441,70 @@ export default function SecurityPage() {
           {/* The authorization comes first only when it is what stops everything. */}
           {(scopeQuery.isError || scopeQuery.isLoading || editingScope) && authorizationPanel}
 
-          {/* ---- The verdict, first: one sentence, then what it rests on ---------- */}
-          <Card
-            title="Where this application stands"
-            description={reported ? `From ${reported.reference}, ${reported.profile} profile, ${formatRelative(reported.startedAt)}` : undefined}
-            actions={mayScan ? (
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={() => startScan.mutate()}
-                disabled={startScan.isPending || queuedStatus === 'queued'}
-                data-testid="security-start-scan"
-              >
-                {startScan.isPending ? 'Queueing…' : 'Scan this application'}
-              </button>
-            ) : undefined}
-          >
-            <p className={`text-base font-medium ${VERDICT_TONE[verdict.tone]}`} data-testid="security-verdict">{verdict.headline}</p>
-            <div className="grid gap-3 sm:grid-cols-4 mt-4">
-              <Metric label="Checks that ran" value={reported ? `${checksRun} of ${checksConfigured}` : '—'}
-                      tone={reported && !coverageEnough ? 'warn' : 'neutral'}
-                      hint={reported && checksConfigured > checksRun ? `${checksConfigured - checksRun} did not run — reasons below` : undefined} />
-              <Metric label="Open findings" value={trend?.openNow ?? '—'}
-                      tone={(trend?.openNow ?? 0) > 0 ? 'warn' : 'neutral'}
-                      hint={zeroHint(trend?.openNow)}
-                      onClick={() => severity.set(null)} active={severity.filter === null} />
-              <Metric label="Critical" value={trend?.openCritical ?? '—'}
-                      tone={(trend?.openCritical ?? 0) > 0 ? 'bad' : 'neutral'}
-                      hint={zeroHint(trend?.openCritical)}
-                      onClick={() => severity.toggle('critical')} active={severity.is('critical')} />
-              <Metric label="High" value={trend?.openHigh ?? '—'}
-                      tone={(trend?.openHigh ?? 0) > 0 ? 'bad' : 'neutral'}
-                      hint={zeroHint(trend?.openHigh)}
-                      onClick={() => severity.toggle('high')} active={severity.is('high')} />
+          {/* ---- The verdict, first: one sentence, then the tiles it rests on ----- */}
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className={`text-base font-medium ${VERDICT_TONE[verdict.tone]}`} data-testid="security-verdict">{verdict.headline}</p>
+              <p className="text-sm text-ink-muted">
+                {reported
+                  ? `From ${reported.reference}, ${reported.profile} profile, ${formatRelative(reported.startedAt)}`
+                  : 'No scan of this application has reported yet.'}
+              </p>
             </div>
-            {mayScan && (
-              <div className="mt-4">
+            <div className="flex items-center gap-2">
+              {reported && <StatusBadge status={reported.gate.outcome} title="What the security gate decided" />}
+              {mayScan && (
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() => startScan.mutate()}
+                  disabled={startScan.isPending || queuedStatus === 'queued'}
+                  data-testid="security-start-scan"
+                >
+                  {startScan.isPending ? 'Queueing…' : 'Scan this application'}
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* The same shape as a test run: every tile is a count you can press to see the
+              findings behind it, and the coverage sits beside the findings because a zero
+              from five checks out of thirty-two is not the zero it looks like. */}
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 mb-2" data-testid="security-tiles">
+            <Metric label="Open findings" value={findingsQuery.data ? openFindings.length : '—'}
+                    tone={openFindings.length > 0 ? 'bad' : 'neutral'}
+                    hint={zeroHint(findingsQuery.data ? openFindings.length : undefined)}
+                    onClick={() => severity.set(null)} active={severity.filter === null} />
+            <Metric label="Critical" value={findingsQuery.data ? openFindings.filter(f => underTile(f, 'critical', newInLatest)).length : '—'}
+                    tone="bad" hint={zeroHint(findingsQuery.data ? openFindings.filter(f => underTile(f, 'critical', newInLatest)).length : undefined)}
+                    onClick={() => severity.toggle('critical')} active={severity.is('critical')} />
+            <Metric label="High" value={findingsQuery.data ? openFindings.filter(f => underTile(f, 'high', newInLatest)).length : '—'}
+                    tone="bad" hint={zeroHint(findingsQuery.data ? openFindings.filter(f => underTile(f, 'high', newInLatest)).length : undefined)}
+                    onClick={() => severity.toggle('high')} active={severity.is('high')} />
+            <Metric label="Medium" value={findingsQuery.data ? openFindings.filter(f => underTile(f, 'medium', newInLatest)).length : '—'}
+                    onClick={() => severity.toggle('medium')} active={severity.is('medium')} />
+            <Metric label="Low or informational" value={findingsQuery.data ? openFindings.filter(f => underTile(f, 'low', newInLatest)).length : '—'}
+                    onClick={() => severity.toggle('low')} active={severity.is('low')} />
+            <Metric label="New in the latest scan" value={reported ? newInLatest.size : '—'}
+                    hint={reported && latestScanFindings.some(f => f.isRegression)
+                      ? `${latestScanFindings.filter(f => f.isRegression).length} came back after being fixed` : undefined}
+                    onClick={() => severity.toggle('new')} active={severity.is('new')} />
+            <Metric label="Checks that ran" value={reported ? `${checksRun} of ${checksConfigured}` : '—'}
+                    tone={reported && !coverageEnough ? 'warn' : 'neutral'}
+                    hint={reported && checksConfigured > checksRun ? `${checksConfigured - checksRun} did not run — reasons below` : undefined} />
+            <Metric label="Requests the authorization refused" value={reported ? reported.requestsBlocked : '—'}
+                    tone={(reported?.requestsBlocked ?? 0) > 0 ? 'warn' : 'neutral'}
+                    hint={reported ? `${reported.requestsIssued.toLocaleString()} sent` : undefined} />
+          </div>
+          {reported && !coverageEnough && (
+            <p className="mb-4 text-sm text-ink-muted">
+              Only {checksRun} of the {checksConfigured} checks this scan was configured with ran, so the counts above are
+              from that part. The rest are listed below by what stopped them, with what would fix it.
+            </p>
+          )}
+
+          {mayScan && (startScan.isError || started) && (
+            <div className="mb-4">
               {startScan.isError && (
                 <p className="text-sm text-bad" data-testid="security-start-refused">
                   {startScan.error instanceof ApiError
@@ -442,9 +526,8 @@ export default function SecurityPage() {
                         ?? 'No worker reported this scan, so the platform stopped waiting for it.'}
                     </p>
                   ) : queuedStatus === 'queued' || !queuedStatus ? (
-                    // The whole point of this branch. A queued scan has issued no requests, and
-                    // a screen that showed it beside a green tick would be reporting a build as
-                    // tested at the moment nothing had been tested.
+                    // A queued scan has issued no requests, and a screen that showed it beside a
+                    // green tick would be reporting a build as tested when nothing had been.
                     <p className="mt-2 text-sm text-ink-muted" data-testid="security-queued-note">
                       <StatusBadge status="queued" />{' '}
                       {started.reference} has not run yet. Nothing about this application&rsquo;s
@@ -459,8 +542,156 @@ export default function SecurityPage() {
                   )}
                 </div>
               )}
+            </div>
+          )}
 
+          {allFindings.length > 0 && (
+            <div className="mb-4 flex flex-wrap items-center gap-2 text-sm" role="group" aria-label="Download findings">
+              <span className="text-ink-muted">Download (CSV, opens in Excel):</span>
+              <button type="button" className="btn-secondary btn-sm"
+                      onClick={() => exportFindings(allFindings, 'all')}>Every finding ({allFindings.length})</button>
+              <button type="button" className="btn-secondary btn-sm" disabled={openFindings.length === 0}
+                      onClick={() => exportFindings(openFindings, 'open')}>Open ({openFindings.length})</button>
+              {matchingFindings.length !== allFindings.length && matchingFindings.length !== openFindings.length && (
+                <button type="button" className="btn-secondary btn-sm"
+                        onClick={() => exportFindings(matchingFindings, 'shown')}>As shown ({matchingFindings.length})</button>
+              )}
+            </div>
+          )}
+
+          {/* ---- Findings ---------------------------------------------------- */}
+          <Card
+            title="Findings"
+            description="Open a finding to see what was found, why it matters, how to see it again and how to fix it"
+            actions={
+              <select
+                className="input w-auto"
+                value={statusFilter}
+                onChange={event => setStatusFilter(event.target.value)}
+                aria-label="Status"
+              >
+                <option value="open">Open (not set aside)</option>
+                <option value="">Every status</option>
+                <option value="potential">Potential</option>
+                <option value="confirmed">Confirmed</option>
+                <option value="needsReview">Needs review</option>
+                <option value="regressed">Regressed</option>
+                <option value="falsePositive">False positive</option>
+                <option value="accepted">Accepted</option>
+                <option value="resolved">Resolved</option>
+              </select>
+            }
+          >
+            {findingsQuery.isLoading && <Spinner label="Loading findings" />}
+            {findingsQuery.isError && <ErrorNotice error={findingsQuery.error} />}
+            {findingsQuery.data && matchingFindings.length === 0 && (
+              <EmptyState
+                title={allFindings.length > 0 ? 'No findings match these filters' : 'No stored findings'}
+                description={
+                  allFindings.length > 0
+                    ? `${plural(allFindings.length, 'finding')} are stored for this application; clear the tile or change the status to see them.`
+                    : (trend?.points.length ?? 0) === 0
+                      ? 'Nothing has been scanned, so this says nothing about the application.'
+                      : 'Within the scope and coverage of the scans recorded here, no findings are '
+                        + 'stored. This is not a statement that the application is secure, and areas '
+                        + 'those scans did not reach are untested rather than clean.'
+                }
+              />
+            )}
+            <FilterNote label={severity.filter === null ? null : TILE_LABEL[severity.filter]} onClear={() => severity.set(null)} />
+            {matchingFindings.length > 0 && (
+              <>
+              <div className="mt-3">
+                <TableSearch
+                  id="security-finding-search"
+                  value={findingView.query}
+                  onChange={findingView.setQuery}
+                  placeholder="Search findings by title, address or weakness"
+                  resultLabel={findingView.query ? `${findingView.matchCount.toLocaleString()} of ${matchingFindings.length.toLocaleString()} match` : undefined}
+                />
               </div>
+              <div className="table-wrap mt-3">
+              <table className="table" data-testid="security-findings">
+                <thead>
+                  <tr>
+                    <th>Finding</th><th>Severity</th><th>Where</th>
+                    <th>Status</th><th>Last seen</th><th />
+                  </tr>
+                </thead>
+                <tbody>
+                  {findingView.visible.map(finding => {
+                    const open = expanded.has(finding.id);
+                    return (
+                    <Fragment key={finding.id}>
+                    <tr>
+                      <td>
+                        <button
+                          type="button"
+                          className="text-left font-medium text-brand hover:underline"
+                          onClick={() => toggleDetails(finding.id)}
+                          aria-expanded={open}
+                          aria-controls={`finding-${finding.id}`}
+                        >
+                          {finding.title}
+                        </button>
+                        <div className="text-xs text-ink-subtle mt-0.5">
+                          <span className="font-mono">{finding.reference}</span>
+                          {' · '}{humanize(finding.category)}
+                          {finding.cwe && <> · <span className="font-mono">{finding.cwe}</span></>}
+                          {newInLatest.has(finding.id) && <> · new</>}
+                        </div>
+                        {finding.isRegression && <div className="mt-1"><StatusBadge status="regression" /></div>}
+                      </td>
+                      <td>
+                        <StatusBadge status={finding.severity} title={finding.severityExplanation ?? undefined} />
+                        <div className="mt-1 text-xs text-ink-muted">{humanize(finding.confidence)} confidence</div>
+                      </td>
+                      <td className="text-xs text-ink-muted max-w-xs">
+                        <code className="font-mono break-all">{finding.httpMethod ? `${finding.httpMethod} ` : ''}{finding.endpoint ?? '—'}</code>
+                        {finding.parameter && <div>{/header/i.test(finding.category) ? 'header' : 'field'} <code className="font-mono">{finding.parameter}</code></div>}
+                        {finding.observedAsRole && (
+                          <div>{/^(unauthenticated|anonymous)$/i.test(finding.observedAsRole) ? 'not signed in' : `signed in as ${finding.observedAsRole}`}</div>
+                        )}
+                      </td>
+                      <td>
+                        <StatusBadge status={finding.status} />
+                        {finding.dispositionNote && (
+                          <div className="text-xs text-ink-muted line-clamp-2" title={finding.dispositionNote}>{finding.dispositionNote}</div>
+                        )}
+                      </td>
+                      <td className="text-xs text-ink-muted whitespace-nowrap">{formatRelative(finding.lastSeenAt)}</td>
+                      <td>
+                        {mayTriage && (
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-secondary"
+                            onClick={() => setTriaging(finding)}
+                          >
+                            Triage
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                    {open && (
+                      <tr id={`finding-${finding.id}`} className="bg-surface-sunken">
+                        <td colSpan={6}>
+                          <FindingDetails finding={finding} />
+                        </td>
+                      </tr>
+                    )}
+                    </Fragment>
+                    );
+                  })}
+                </tbody>
+              </table>
+              </div>
+              <Pagination
+                page={findingView.page} pageCount={findingView.pageCount}
+                from={findingView.from} to={findingView.to}
+                matchCount={findingView.matchCount} total={matchingFindings.length}
+                onPage={findingView.setPage} noun="findings"
+              />
+              </>
             )}
           </Card>
 
@@ -507,135 +738,36 @@ export default function SecurityPage() {
             </Card>
           )}
 
-          {/* ---- Findings ---------------------------------------------------- */}
-          <Card
-            title="Findings"
-            actions={
-              <select
-                className="input w-auto"
-                value={statusFilter}
-                onChange={event => setStatusFilter(event.target.value)}
-                aria-label="Status"
-              >
-                <option value="">Every status</option>
-                <option value="potential">Potential</option>
-                <option value="confirmed">Confirmed</option>
-                <option value="needsReview">Needs review</option>
-                <option value="regressed">Regressed</option>
-                <option value="falsePositive">False positive</option>
-                <option value="accepted">Accepted</option>
-                <option value="resolved">Resolved</option>
-              </select>
-            }
-          >
-            {findingsQuery.isLoading && <Spinner label="Loading findings" />}
-            {findingsQuery.isError && <ErrorNotice error={findingsQuery.error} />}
-            {findingsQuery.data?.length === 0 && (
-              <EmptyState
-                title={statusFilter ? 'No findings with that status' : 'No stored findings'}
-                description={
-                  (trend?.points.length ?? 0) === 0
-                    ? 'Nothing has been scanned, so this says nothing about the application.'
-                    : 'Within the scope and coverage of the scans recorded here, no findings are '
-                      + 'stored. This is not a statement that the application is secure, and areas '
-                      + 'those scans did not reach are untested rather than clean.'
-                }
-              />
-            )}
-            <FilterNote label={severity.filter === null ? null : `${severity.filter[0]!.toUpperCase()}${severity.filter.slice(1)} severity`} onClear={() => severity.set(null)} />
-            {(findingsQuery.data?.length ?? 0) > 0 && (
-              <>
-              <div className="mt-3">
-                <TableSearch
-                  id="security-finding-search"
-                  value={findingView.query}
-                  onChange={findingView.setQuery}
-                  placeholder="Search findings by title or address"
-                  resultLabel={findingView.query ? `${findingView.matchCount.toLocaleString()} of ${matchingFindings.length.toLocaleString()} match` : undefined}
-                />
-              </div>
-              <div className="table-wrap mt-3">
-              <table className="table" data-testid="security-findings">
-                <thead>
-                  <tr>
-                    <th>Severity</th><th>Finding</th><th>Where</th>
-                    <th>Status</th><th>Last seen</th><th />
-                  </tr>
-                </thead>
-                <tbody>
-                  {findingView.visible.map(finding => (
-                    <tr key={finding.id}>
-                      <td>
-                        <StatusBadge status={finding.severity}
-                                     title={`${finding.confidence} confidence`} />
-                      </td>
-                      <td>
-                        <strong>{finding.category}</strong>
-                        {finding.cwe && <span className="text-xs text-ink-muted"> {finding.cwe}</span>}
-                        {finding.isRegression && <> <StatusBadge status="regression" /></>}
-                        <div className="text-xs text-ink-muted">{finding.title}</div>
-                      </td>
-                      <td className="text-xs text-ink-muted">
-                        {finding.endpoint}
-                        {finding.parameter && <> · {finding.parameter}</>}
-                        {finding.observedAsRole && <> · as {finding.observedAsRole}</>}
-                      </td>
-                      <td>
-                        <StatusBadge status={finding.status} />
-                        {finding.dispositionNote && (
-                          <div className="text-xs text-ink-muted">{finding.dispositionNote}</div>
-                        )}
-                      </td>
-                      <td className="text-xs text-ink-muted">{formatRelative(finding.lastSeenAt)}</td>
-                      <td>
-                        {mayTriage && (
-                          <button
-                            type="button"
-                            className="btn btn-sm btn-secondary"
-                            onClick={() => setTriaging(finding)}
-                          >
-                            Triage
-                          </button>
-                        )}
-                      </td>
-                    </tr>
+          {/* ---- The gate, drawn the way a test run draws its quality gate --------- */}
+          {latestScan && (
+            <Card
+              title="Security gate"
+              description={`How ${latestScan.reference} was judged: ${latestScan.gate.rules.filter(r => r.measured && r.passed).length} of ${latestScan.gate.rules.length} rules passed`}
+              actions={<StatusBadge status={latestScan.gate.outcome} />}
+            >
+              <div data-testid="security-gate">
+                <p className="text-sm text-ink" data-testid="security-gate-summary">{gateSummaryWithoutUntested(latestScan.gate.summary)}</p>
+                <ul className="space-y-2 mt-3">
+                  {latestScan.gate.rules.map(rule => (
+                    <li key={rule.name} className="flex items-start gap-2.5">
+                      <span className={`mt-0.5 ${!rule.measured ? 'text-warn' : rule.passed ? 'text-good' : 'text-bad'}`} aria-hidden="true">
+                        <Icon name={!rule.measured ? 'warning' : rule.passed ? 'check' : 'cross'} />
+                      </span>
+                      <div>
+                        <div className="text-sm font-medium text-ink">
+                          {rule.name}
+                          {!rule.measured && <span className="ml-1.5 badge bg-warn-light text-warn">not measured</span>}
+                        </div>
+                        <p className="text-xs text-ink-muted">{rule.explanation}</p>
+                      </div>
+                    </li>
                   ))}
-                </tbody>
-              </table>
+                </ul>
               </div>
-              <Pagination
-                page={findingView.page} pageCount={findingView.pageCount}
-                from={findingView.from} to={findingView.to}
-                matchCount={findingView.matchCount} total={findingsQuery.data?.length ?? 0}
-                onPage={findingView.setPage} noun="findings"
-              />
-              </>
-            )}
-          </Card>
+            </Card>
+          )}
 
           {scopeQuery.data && !scopeQuery.isError && !editingScope && authorizationPanel}
-
-          {/* ---- How the verdict was reached, folded ------------------------- */}
-          {latestScan && (
-            <details className="card mb-4 px-5 py-3" data-testid="security-gate">
-              <summary className="cursor-pointer text-sm font-medium text-ink">
-                How the result was decided: {latestScan.gate.rules.filter(r => r.measured && r.passed).length} of {latestScan.gate.rules.length} rules passed on {latestScan.reference}
-              </summary>
-              <p className="mt-3 text-sm">
-                <StatusBadge status={latestScan.gate.outcome} />{' '}
-                <span data-testid="security-gate-summary">{gateSummaryWithoutUntested(latestScan.gate.summary)}</span>
-              </p>
-              <ul className="space-y-2 mt-3">
-                {latestScan.gate.rules.map(rule => (
-                  <li key={rule.name} className="flex flex-wrap items-baseline gap-2">
-                    <StatusBadge status={!rule.measured ? 'not measured' : rule.passed ? 'passed' : 'failed'} />
-                    <span className="text-sm text-ink">{rule.name}</span>
-                    <span className="w-full text-xs text-ink-muted">{rule.explanation}</span>
-                  </li>
-                ))}
-              </ul>
-            </details>
-          )}
 
           {/* ---- The trend, with its line broken where it has to be ---------- */}
           <details className="card mb-4 px-5 py-3">
@@ -786,6 +918,51 @@ export default function SecurityPage() {
         </>
       )}
     </>
+  );
+}
+
+/**
+ * Everything known about one finding, in the order somebody acting on it needs it: what was
+ * seen, why it matters, how to fix it, then how to see it again. A finding that showed only a
+ * title and an address left the reader to open the bug report to learn what was wrong.
+ */
+function FindingDetails({ finding }: { finding: Finding }) {
+  const section = (title: string, body: string | null | undefined) => body ? (
+    <div>
+      <dt className="text-xs font-medium text-ink-subtle">{title}</dt>
+      <dd className="mt-0.5 text-sm text-ink whitespace-pre-line">{body}</dd>
+    </div>
+  ) : null;
+  const classification = [
+    finding.cwe, finding.owaspWebCategory && `OWASP ${finding.owaspWebCategory}`,
+    finding.owaspApiCategory && `OWASP API ${finding.owaspApiCategory}`
+  ].filter(Boolean).join(' · ');
+  const nothing = !finding.description && !finding.impact && !finding.remediation && !finding.reproductionSteps;
+  return (
+    <dl className="grid gap-4 py-2 md:grid-cols-2" data-testid="security-finding-details">
+      {section('What was found', finding.description)}
+      {section('Why it matters', finding.impact)}
+      {section('How to fix it', finding.remediation)}
+      {section('Why this severity', finding.severityExplanation)}
+      {finding.reproductionSteps && (
+        <div className="md:col-span-2">
+          <dt className="text-xs font-medium text-ink-subtle">How to see it again</dt>
+          <dd className="mt-0.5">
+            <pre className="whitespace-pre-wrap break-all font-mono text-xs text-ink bg-surface border border-line rounded-md p-3">{finding.reproductionSteps}</pre>
+          </dd>
+        </div>
+      )}
+      {nothing && (
+        <p className="text-sm text-ink-muted md:col-span-2">
+          This finding was recorded without a description. Its check and address are below; the bug report carries the rest.
+        </p>
+      )}
+      <div className="md:col-span-2 text-xs text-ink-muted">
+        {classification && <>{classification} · </>}
+        {finding.testId && <>check <code className="font-mono">{finding.testId}</code> · </>}
+        first seen {formatRelative(finding.firstSeenAt)}, last seen {formatRelative(finding.lastSeenAt)}
+      </div>
+    </dl>
   );
 }
 

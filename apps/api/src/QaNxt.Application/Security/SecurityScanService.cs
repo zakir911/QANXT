@@ -93,7 +93,16 @@ public sealed record SecurityFindingSummary(
     DateTimeOffset FirstSeenAt, DateTimeOffset LastSeenAt,
     DateTimeOffset? ResolvedAt, DateTimeOffset? RegressedAt,
     string? DispositionNote, Guid? DispositionByUserId,
-    bool IsNew, bool IsRegression, string? EvidencePath);
+    bool IsNew, bool IsRegression, string? EvidencePath,
+    // What a reader needs to act on a finding without opening the bug report: what was seen,
+    // why it matters, how to see it again and how to fix it. All four were stored on every
+    // finding and none was returned, so the Security page could show a title and an address
+    // and nothing that explained either.
+    string? HttpMethod = null, string? TestId = null,
+    string? Description = null, string? Impact = null,
+    string? Remediation = null, string? ReproductionSteps = null,
+    /// <summary>The one-line reason for the severity, from the factors that produced it.</summary>
+    string? SeverityExplanation = null);
 
 public sealed record SecurityScanSummary(
     Guid Id, string Reference, Guid ApplicationId, Guid ProjectId, Guid? EnvironmentId,
@@ -982,5 +991,29 @@ public sealed class SecurityScanService : ISecurityScanService
         f.Id, f.Reference, f.Fingerprint, f.Category, f.Title, f.Severity, f.Confidence, f.Status,
         f.Cwe, f.OwaspWebCategory, f.OwaspApiCategory, f.Endpoint, f.Parameter, f.ObservedAsRole,
         f.FirstSeenAt, f.LastSeenAt, f.ResolvedAt, f.RegressedAt,
-        f.DispositionNote, f.DispositionByUserId, isNew, isRegression, f.EvidencePath);
+        f.DispositionNote, f.DispositionByUserId, isNew, isRegression, f.EvidencePath,
+        f.HttpMethod, f.TestId, f.Description, f.Impact, f.Remediation, f.ReproductionSteps,
+        SeverityExplanationOf(f.SeverityFactorsJson));
+
+    /// <summary>
+    /// The factors' own sentence ("High (14/19): straightforward to exploit, ..."), or null when
+    /// none was recorded or it will not parse. A finding never fails to list because of it.
+    /// </summary>
+    public static string? SeverityExplanationOf(string? factorsJson)
+    {
+        if (string.IsNullOrWhiteSpace(factorsJson)) return null;
+        try
+        {
+            using var document = System.Text.Json.JsonDocument.Parse(factorsJson);
+            return document.RootElement.ValueKind == System.Text.Json.JsonValueKind.Object
+                && document.RootElement.TryGetProperty("explanation", out var value)
+                && value.ValueKind == System.Text.Json.JsonValueKind.String
+                ? value.GetString()
+                : null;
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return null;
+        }
+    }
 }

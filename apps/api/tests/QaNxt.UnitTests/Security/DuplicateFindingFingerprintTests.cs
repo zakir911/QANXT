@@ -136,6 +136,49 @@ public class DuplicateFindingFingerprintTests
         sighting.Confidence.Should().Be(SecurityConfidence.High);
     }
 
+    /// <summary>
+    /// The finding list carries what a reader needs to act on a finding: what was seen, why it
+    /// matters, how to see it again, how to fix it, and why it got its severity. All of it was
+    /// stored and none of it was returned, so the Security page showed a title and an address
+    /// and a user reading it could not tell what was wrong or what to do.
+    /// </summary>
+    [Fact]
+    public async Task A_listed_finding_carries_what_was_seen_why_it_matters_and_how_to_fix_it()
+    {
+        var (service, _, projectId) = Create();
+        var report = ReportWithTwoDistinct(projectId) with
+        {
+            Findings = new[]
+            {
+                Header("passive.headers") with
+                {
+                    SeverityFactorsJson = "{\"score\": 8, \"explanation\": \"Medium (8/19): difficult to exploit.\"}"
+                }
+            }
+        };
+        (await service.RecordScanAsync(report)).IsSuccess.Should().BeTrue();
+
+        var finding = (await service.ListFindingsAsync(AppId, status: null)).Single();
+
+        finding.Description.Should().Be("The response carries no content-security-policy header.");
+        finding.Impact.Should().Be("A browser applies its own defaults.");
+        finding.Remediation.Should().Be("Set the header on HTML responses.");
+        finding.ReproductionSteps.Should().Be("GET the endpoint and read the response headers.");
+        finding.HttpMethod.Should().Be("GET");
+        finding.TestId.Should().Be("passive.headers");
+        finding.SeverityExplanation.Should().Be("Medium (8/19): difficult to exploit.");
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("not json")]
+    [InlineData("[1,2]")]
+    [InlineData("{\"score\": 8}")]
+    [InlineData("{\"explanation\": 3}")]
+    public void A_severity_explanation_that_cannot_be_read_is_absent_rather_than_an_error(string? json)
+        => SecurityScanService.SeverityExplanationOf(json).Should().BeNull();
+
     /// <summary>The same flaw reported at Medium then Critical by two checks in one scan.</summary>
     private static RecordSecurityScanRequest ReportWithEscalatingDuplicate(Guid projectId) => new(
         ApplicationId: AppId, ProjectId: projectId, EnvironmentId: null,
