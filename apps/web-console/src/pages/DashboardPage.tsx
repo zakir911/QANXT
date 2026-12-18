@@ -262,7 +262,9 @@ export default function DashboardPage() {
                     hint={`avg ${formatDuration(summary.averageDurationMs)}`} />
             <Metric label="Blocked" onClick={() => navigate('/runs')} value={summary.blocked} tone={summary.blocked > 0 ? 'warn' : 'neutral'}
                     hint="preconditions not met" />
-            <Metric label="Could not run" onClick={() => navigate('/failures')}
+            {/* Not "Could not run": the runs list uses that phrase for blocked tests too, and one
+                run read "8 could not run" there beside "Could not run 0" here. */}
+            <Metric label="Failed: test or environment" onClick={() => navigate('/failures')}
                     value={summary.testProblems + summary.environmentProblems}
                     tone={summary.testProblems + summary.environmentProblems > 0 ? 'warn' : 'neutral'}
                     hint={`${summary.testProblems} test, ${summary.environmentProblems} environment; not bugs`} />
