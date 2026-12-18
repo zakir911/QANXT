@@ -74,6 +74,7 @@ public static class RunBugReportRenderer
             .Append(Tile("Failed, not the application", couldNotRun, null))
             .Append(Tile("Not run", run.Skipped + run.Blocked, null))
             .Append("</div>")
+            .Append(run.DesignAgeNote is null ? string.Empty : $"<p class=\"notice stale\">{E(run.DesignAgeNote)}</p>")
             .Append("<p class=\"notice\">Screenshots and snapshots show the application as the test saw it. If the application displays personal or customer data, share this report the way you would share that data.</p></header>");
 
         if (report.Bugs.Count == 0)

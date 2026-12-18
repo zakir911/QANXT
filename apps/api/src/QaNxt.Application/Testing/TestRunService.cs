@@ -45,7 +45,10 @@ public sealed record TestRunSummary(
     /// bugs" left a team to discover that 87 of the 110 were one test problem; these say it.</summary>
     int ApplicationFailureCount = 0, int TestProblemCount = 0, int EnvironmentProblemCount = 0,
     /// <summary>Distinct bugs the run's failures were filed under.</summary>
-    int BugCount = 0);
+    int BugCount = 0,
+    /// <summary>How many tests in the run were designed before this build of QA NXT, and a
+    /// sentence saying what that means. Null when none were. See <see cref="DesignAge"/>.</summary>
+    int DesignedBeforeUpdateCount = 0, string? DesignAgeNote = null);
 
 public interface ITestRunService
 {
@@ -351,7 +354,7 @@ public sealed class TestRunService : ITestRunService
                 _db.Environments.Where(e => e.Id == r.EnvironmentId).Select(e => e.Key).FirstOrDefault(),
                 _db.Environments.Where(e => e.Id == r.EnvironmentId).Select(e => e.Name).FirstOrDefault(),
                 r.ContractCheckedAt, r.ContractBreakingChangeCount,
-                r.ContractPotentiallyBreakingChangeCount, r.SecurityScanId, 0, 0, 0, 0))
+                r.ContractPotentiallyBreakingChangeCount, r.SecurityScanId, 0, 0, 0, 0, 0, null))
             .ToListAsync(ct);
         var counts = await FailureCountsAsync(runs.Select(r => r.Id).ToList(), ct);
         return runs.Select(r => WithCounts(r, counts)).ToList();
@@ -395,7 +398,11 @@ public sealed class TestRunService : ITestRunService
             : await _db.Environments.FirstOrDefaultAsync(e => e.Id == run.EnvironmentId, ct);
 
         var counts = await FailureCountsAsync(new[] { run.Id }, ct);
-        return Result<TestRunSummary>.Success(WithCounts(Map(run, environment), counts));
+        var age = await DesignAge.ForRunAsync(_db, run.Id, ct);
+        return Result<TestRunSummary>.Success(WithCounts(Map(run, environment), counts) with
+        {
+            DesignedBeforeUpdateCount = age.DesignedBeforeUpdate, DesignAgeNote = age.Note
+        });
     }
 
     public async Task<Result> CancelAsync(Guid id, CancellationToken ct = default)

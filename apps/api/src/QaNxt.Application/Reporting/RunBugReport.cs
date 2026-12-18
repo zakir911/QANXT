@@ -31,7 +31,9 @@ public sealed record ReportRun(
     IReadOnlyList<ReportApplication> Applications, string Trigger, string Browser, string? BrowserVersion,
     DateTimeOffset? StartedAt, DateTimeOffset? CompletedAt, int DurationMs, string Status,
     int Total, int Passed, int Failed, int Skipped, int Blocked,
-    string? CommitSha, string? Branch, string? BuildId, string? ApplicationBuild, string? ConsoleUrl);
+    string? CommitSha, string? Branch, string? BuildId, string? ApplicationBuild, string? ConsoleUrl,
+    /// <summary>Said when tests in the run were designed before this build of QA NXT.</summary>
+    string? DesignAgeNote = null);
 
 public sealed record ReportApplication(string Name, string BaseUrl);
 

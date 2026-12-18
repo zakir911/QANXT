@@ -329,7 +329,8 @@ public sealed class RunBugReportService : IRunBugReportService
             failedExecutions.Count, latest.Count(e => e.Status is ExecutionStatus.Skipped or ExecutionStatus.Cancelled),
             latest.Count(e => e.Status == ExecutionStatus.Blocked),
             run.CiCommitSha, run.CiBranch, run.CiBuildId, run.ApplicationBuildRef,
-            _consoleUrl is null ? null : $"{_consoleUrl}/runs/{run.Id}");
+            _consoleUrl is null ? null : $"{_consoleUrl}/runs/{run.Id}",
+            (await Testing.DesignAge.ForRunAsync(_db, run.Id, ct)).Note);
 
         // Pass and fail by testing type, from the latest attempt of every test.
         var byType = latest.GroupBy(e => e.TestCase?.Category is { } c ? TestingTaxonomy.All.FirstOrDefault(t => t.Category == c)?.Name ?? c.ToString() : "Recorded and imported tests")

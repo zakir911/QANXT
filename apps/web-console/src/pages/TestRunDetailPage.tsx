@@ -19,6 +19,8 @@ interface TestRunSummary {
   securityScanId?: string | null;
   /** Failed tests split by whose problem the failure is, and the bugs they were filed under. */
   applicationFailureCount: number; testProblemCount: number; environmentProblemCount: number; bugCount: number;
+  /** Said when tests in this run were designed before QA NXT was last updated. */
+  designAgeNote?: string | null;
 }
 
 type Verdict = 'passed' | 'failed' | 'notRun' | 'healed' | 'application' | 'test' | 'environment' | 'bugs';
@@ -182,6 +184,14 @@ export default function TestRunDetailPage() {
           </div>
         }
       />
+
+      {/* Re-running a test re-runs what was designed when it was designed. Without this, a run
+          after an update re-files bugs the update fixed, and reads as the fixes not working. */}
+      {run.designAgeNote && (
+        <p className="mb-4 rounded-md border border-warn bg-warn-light px-3 py-2 text-sm text-warn" data-testid="run-design-age">
+          {run.designAgeNote}
+        </p>
+      )}
 
       {isActive && (
         <div className="mb-4">
