@@ -128,6 +128,48 @@ public class PageTestDesignerTests
     }
 
     [Fact]
+    public void A_journey_that_ends_on_one_record_is_held_to_the_screen_and_not_to_that_record()
+    {
+        // IdentitySense: "View" on the first row of a live list of recent verifications. The test
+        // demanded /verifications/554376799327, a newer record arrived above it, the journey
+        // opened that one, and the application was reported wrong for showing it.
+        var home = Page("/IDSenseAdmin/", "Dashboard", Element("View", ElementKind.Button));
+        var record = Page("/IDSenseAdmin/verifications/554376799327", "Verification",
+            Element("Verification details", ElementKind.Heading));
+        var e2e = Design(record, new[] { new NavigationHop(home, home.Elements[0], record) })
+            .Tests.Single(t => t.Technique == "navigation");
+
+        var address = e2e.Steps.Single(s => s.Action == BrowserActionType.AssertUrl);
+        address.Expected.Should().Be("/IDSenseAdmin/verifications/{id}");
+        address.Description.Should().Be("Confirm the address is /IDSenseAdmin/verifications/{id}");
+        e2e.Steps.Should().Contain(s => s.Action == BrowserActionType.AssertVisible && s.Target!.Name == "Verification details",
+            "what every record's screen shows is still checked");
+        e2e.Expected.Should().Contain("/IDSenseAdmin/verifications/{id}");
+    }
+
+    [Fact]
+    public void Opening_the_record_by_its_address_still_checks_that_record()
+    {
+        // The paired case: a test that opens the address itself asked for that record, and the
+        // shape would let a redirect to a different one pass.
+        var record = Page("/IDSenseAdmin/verifications/554376799327", "Verification",
+            Element("Verification details", ElementKind.Heading));
+        Design(record).Tests.Single(t => t.Technique == "page-opens").Steps
+            .Single(s => s.Action == BrowserActionType.AssertUrl).Expected
+            .Should().Be("/IDSenseAdmin/verifications/554376799327");
+    }
+
+    [Theory]
+    [InlineData("/verifications/554376799327", "/verifications/{id}")]
+    [InlineData("/orders/INV-1042/edit", "/orders/{id}/edit")]
+    [InlineData("/a/3f2504e0-4f89-11d3-9a0c-0305e82c3301", "/a/{id}")]
+    [InlineData("/payments/step/2", null)]
+    [InlineData("/api/v1/accounts", null)]
+    [InlineData("/reports/2", null)]
+    public void A_segment_names_a_record_only_when_it_looks_like_one(string path, string? shape)
+        => PageTestDesigner.RecordShape(path).Should().Be(shape);
+
+    [Fact]
     public void A_page_reached_only_by_its_address_says_so_as_a_gap_instead_of_inventing_a_path()
     {
         var design = Design(Page("/reports", "Reports", Element("Reports", ElementKind.Heading)));

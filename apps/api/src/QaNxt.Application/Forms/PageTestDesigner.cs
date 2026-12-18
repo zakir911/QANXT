@@ -201,12 +201,25 @@ public static class PageTestDesigner
                 var steps = new List<DesignedStep> { new(BrowserActionType.Navigate, $"Open {PageName(start)}", Url: start.Url) };
                 foreach (var hop in ctx.Path)
                     steps.Add(new(BrowserActionType.Click, $"Press \"{hop.Control.Name}\" on {PageName(hop.From)}", hop.Control.Locator));
-                steps.Add(atRoute);
-                steps.AddRange(landmarks.Select(l => new DesignedStep(BrowserActionType.AssertVisible, $"Confirm \"{l.Name}\" is shown", l.Locator)));
+                // A journey that ends on one record's screen opens whichever record its last
+                // control leads to on the day, and on a live list that is not the one discovery
+                // saw. IdentitySense's "View" on the first row of recent verifications led to a
+                // newer record than the one recorded, and the test reported the application wrong.
+                // So the journey is held to the screen's shape, not to one record.
+                var shape = RecordShape(UrlFragment(page));
+                steps.Add(shape is null ? atRoute
+                    : new DesignedStep(BrowserActionType.AssertUrl, $"Confirm the address is {shape}", Expected: shape));
+                // And a landmark that names the record ("Verification 554376799327") belongs to
+                // that record, not to the screen.
+                var recordIds = UrlFragment(page).Split('/').Where(segment => RecordSegment.IsMatch(segment)).ToList();
+                steps.AddRange(landmarks
+                    .Where(l => !recordIds.Any(id => l.Name.Contains(id, StringComparison.OrdinalIgnoreCase)))
+                    .Select(l => new DesignedStep(BrowserActionType.AssertVisible, $"Confirm \"{l.Name}\" is shown", l.Locator)));
                 var route = string.Join(" → ", ctx.Path.Select(h => $"\"{h.Control.Name}\""));
                 tests.Add(Test(TestCategory.Workflow, "navigation", $"is reached from {PageName(start)} through {route}",
                     $"A user reaches {name} by clicking through the application, as discovery did, rather than by typing its address.",
-                    $"Each control is there and leads on; {name} opens at {page.Route}.",
+                    shape is null ? $"Each control is there and leads on; {name} opens at {page.Route}."
+                        : $"Each control is there and leads on to a record's screen at {shape}.",
                     steps, TestPriority.High, $"{signedIn}The journey starts on {PageName(start)}."));
             }
             else if (page.Kind != PageKind.Login)
@@ -488,6 +501,29 @@ public static class PageTestDesigner
 
     /// <summary>The part of the address the test checks: the path, which survives a query
     /// string or fragment the application adds.</summary>
+    /// <summary>
+    /// The address with each segment that names one record replaced by {id}, or null when no
+    /// segment does. A segment names a record when it is a number of three or more digits, a
+    /// GUID, a long hex string, or a short prefix joined to a number (INV-1042, acc_9001).
+    /// Short numbers are left alone: "/step/2" and "/v1" are places, not records.
+    /// </summary>
+    public static string? RecordShape(string path)
+    {
+        var segments = path.Split('/');
+        var changed = false;
+        for (var i = 0; i < segments.Length; i++)
+        {
+            if (!RecordSegment.IsMatch(segments[i])) continue;
+            segments[i] = "{id}";
+            changed = true;
+        }
+        return changed ? string.Join('/', segments) : null;
+    }
+
+    private static readonly Regex RecordSegment = new(
+        @"^(\d{3,}|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|[0-9a-fA-F]{16,}|[A-Za-z]{1,6}[-_]\d{2,})$",
+        RegexOptions.Compiled);
+
     private static string UrlFragment(DesignPage page)
         => Uri.TryCreate(page.Url, UriKind.Absolute, out var uri) && uri.AbsolutePath.Length > 1 ? uri.AbsolutePath : page.Route;
 

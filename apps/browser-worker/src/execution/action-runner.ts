@@ -388,12 +388,20 @@ async function runAssertionAction(
 
   switch (action.action) {
     case 'assertUrl': {
+      // A segment written {like-this} stands for any one segment: "/verifications/{id}" is the
+      // screen of whichever record the journey opened. A navigation test into a live list pressed
+      // the first row's View and demanded the record that happened to be first at discovery, and
+      // reported the application wrong when a newer one had arrived above it.
+      const shaped = urlShapePattern(expected);
       await page.waitForFunction(
-        (substring: string) => location.href.includes(substring),
-        expected,
+        ([substring, pattern]: [string, string | null]) =>
+          pattern === null ? location.href.includes(substring) : new RegExp(pattern).test(location.href),
+        [expected, shaped] as [string, string | null],
         { timeout }
       ).catch(() => {
-        throw new ActionError(`Expected the URL to contain "${expected}" but it was "${page.url()}".`, false);
+        throw new ActionError(shaped === null
+          ? `Expected the URL to contain "${expected}" but it was "${page.url()}".`
+          : `Expected the URL to have the shape "${expected}" but it was "${page.url()}".`, false);
       });
       return;
     }
@@ -850,4 +858,14 @@ async function explainSelectFailure(
     + `test was designed and is not there now is usually a record another test in this run `
     + `acted on; nothing here establishes anything about the application. ${message}`
   );
+}
+
+/**
+ * The regular expression an address shape stands for, or null when the expected value names no
+ * placeholder and is matched as plain text. Each {placeholder} matches one path segment.
+ */
+export function urlShapePattern(expected: string): string | null {
+  if (!/\{[A-Za-z][\w-]*\}/.test(expected)) return null;
+  const parts = expected.split(/\{[A-Za-z][\w-]*\}/).map(part => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  return parts.join('[^/?#]+') + '(?=$|[/?#])';
 }
