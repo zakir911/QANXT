@@ -112,7 +112,7 @@ public sealed class DefectService : IDefectService
         var serverError = await _db.NetworkEvents
             .Where(n => n.TestExecutionId == failure.TestExecutionId && n.StatusCode >= 500)
             .OrderBy(n => n.OccurredAt).FirstOrDefaultAsync(ct);
-        var (signature, symptom) = Signature(failure, testCase, action, serverError);
+        var (signature, symptom, sharedComponent) = Signature(failure, testCase, action, serverError);
 
         var defect = await _db.Defects.FirstOrDefaultAsync(d => d.ProjectId == failure.ProjectId && d.Signature == signature
             && d.Status != DefectStatus.Rejected && d.Status != DefectStatus.Duplicate, ct);
@@ -163,6 +163,21 @@ public sealed class DefectService : IDefectService
             await _audit.LogAsync(AuditAction.DefectCreated, nameof(Defect), defect.Id,
                 $"Defect proposed from {testCase.Reference}: {defect.Title}", projectId: failure.ProjectId, ct: ct);
         }
+        else if (sharedComponent is not null && action is not null)
+        {
+            // A component's problem is titled after the page it was first seen on until a second
+            // page shows the same component failing the same rule. Then it is no page's problem,
+            // and a title naming only the first page would hide the rest (the complaint about
+            // BUG-01), so it is retitled for the component with the number of pages drawing it.
+            var actionIds = await _db.Failures.Where(f => f.DefectId == defect.Id && f.TestActionId != null)
+                .Select(f => f.TestActionId!.Value).ToListAsync(ct);
+            var pages = await _db.TestActions.Where(a => actionIds.Contains(a.Id)).Select(a => a.Url).ToListAsync(ct);
+            var keys = pages.Append(action.Url).Select(PageKey).Where(k => k is not null).Distinct().ToList();
+            if (keys.Count > 1)
+            {
+                defect.Title = Truncate($"Across pages: {Regex.Replace(symptom, @"\s*\(\d+ elements?\)", string.Empty)}, in a component shared by {keys.Count} pages ({sharedComponent})", 300);
+            }
+        }
 
         failure.DefectId = defect.Id;
         defect.OccurrenceCount += 1;
@@ -175,11 +190,12 @@ public sealed class DefectService : IDefectService
 
     /// <summary>What makes two failures the same problem. The symptom and where it happened;
     /// never which test noticed.</summary>
-    private static (string Signature, string Symptom) Signature(Failure failure, TestCase testCase, TestAction? action,
+    private static (string Signature, string Symptom, string? SharedComponent) Signature(Failure failure, TestCase testCase, TestAction? action,
         Domain.Evidence.NetworkEvent? serverError)
     {
         string key;
         string symptom;
+        string? sharedComponent = null;
         var place = testCase.ApplicationFormId?.ToString("N") ?? testCase.ApplicationId?.ToString("N") ?? "project";
 
         if (serverError is not null)
@@ -205,7 +221,16 @@ public sealed class DefectService : IDefectService
             // IdentitySense's settings screen became two identical bugs; keyed on the
             // application, three different pages became one bug titled after the first.
             // Record ids are folded, so every verification detail page is one place.
-            key = $"a11y|{testCase.ApplicationId?.ToString("N") ?? "project"}|{PageKey(action.Url) ?? place}|{string.Join(',', rules)}";
+            //
+            // Except where the page breaks one rule and names a shared component as where it
+            // starts. IdentitySense's tab bar was too faint on five pages, and keyed by page that
+            // was five Minor bugs with one fix between them. A component is told apart by its
+            // classes and role, never its position, so the same tab bar is one place however
+            // many pages draw it, and a page whose problem starts somewhere else stays its own.
+            sharedComponent = ruleList.Count == 1 ? SharedComponent(failure.RawMessage) : null;
+            key = sharedComponent is null
+                ? $"a11y|{testCase.ApplicationId?.ToString("N") ?? "project"}|{PageKey(action.Url) ?? place}|{string.Join(',', rules)}"
+                : $"a11y-component|{testCase.ApplicationId?.ToString("N") ?? "project"}|{sharedComponent}|{ruleList[0]}";
             var findings = Reporting.PlainLanguage.AccessibilityFindings(failure.RawMessage);
             symptom = findings.Count > 0 ? Reporting.PlainLanguage.AccessibilityTitle(findings)
                 : ruleList.Count == 0 ? "has accessibility problems"
@@ -259,7 +284,7 @@ public sealed class DefectService : IDefectService
             symptom = FirstSentence(failure.RawMessage);
         }
         var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key))).ToLowerInvariant();
-        return (hash, symptom);
+        return (hash, symptom, sharedComponent);
     }
 
     /// <summary>
@@ -320,6 +345,29 @@ public sealed class DefectService : IDefectService
     }
 
     private static string? PagePath(string? url) => Uri.TryCreate(url, UriKind.Absolute, out var uri) ? $"Page {uri.AbsolutePath}" : null;
+
+    /// <summary>
+    /// The shared component an accessibility finding names first, written so that the same
+    /// component reads the same on every page, or null when it names nothing shared.
+    ///
+    /// The scanner reports "at .py-1\.5.hover\:text-foreground[role="tab"]:nth-child(2) and 3 other
+    /// elements" on one page and ".hover\:text-foreground.py-1\.5[role="tab"]:nth-child(1)" on
+    /// another: the same tab, in a different position, its classes in a different order. The last
+    /// part of the path is kept, positions are dropped and its classes and attributes sorted. A
+    /// bare tag or an id is not a shared component, so it yields null and the page stays the key.
+    /// </summary>
+    public static string? SharedComponent(string message)
+    {
+        var at = Regex.Match(message, @"\(\w+\) [^;]*? at (.+?)(?: and \d+ other elements?)?(?: — |;|$)");
+        if (!at.Success) return null;
+        var last = Regex.Split(at.Groups[1].Value.Trim(), @"\s*>\s*|\s+(?![^\[]*\])").LastOrDefault(p => p.Length > 0);
+        if (last is null) return null;
+        var withoutPosition = Regex.Replace(last, @":(nth-child|nth-of-type|first-child|last-child)(\([^)]*\))?", string.Empty);
+        var parts = Regex.Matches(withoutPosition, @"\.(?:\\.|[^.\[#:])+|\[[^\]]+\]").Select(m => m.Value).ToList();
+        if (parts.Count == 0 || withoutPosition.Contains('#')) return null;
+        var tag = Regex.Match(withoutPosition, @"^[a-z][a-z0-9-]*").Value;
+        return tag + string.Join(string.Empty, parts.OrderBy(p => p, StringComparer.Ordinal));
+    }
 
     /// <summary>The page an address is, with record ids folded so every instance of one screen
     /// is one place.</summary>

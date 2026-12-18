@@ -346,6 +346,80 @@ public class DefectServiceTests
         defects[0].Title.Should().Contain("/api/orders");
     }
 
+    // ---- one component, many pages ---------------------------------------------------
+
+    private static string ContrastMessage(string target, int others)
+        => "1 violation(s) against wcag2a, wcag2aa, wcag21aa: 1 serious. 1 at serious or worse: color-contrast (serious) "
+           + $"Elements must meet minimum color contrast ratio thresholds at {target}{(others > 0 ? $" and {others} other elements" : string.Empty)}"
+           + " — https://dequeuniversity.com/rules/axe/4.13/color-contrast?application=axeAPI.";
+
+    [Fact]
+    public async Task One_faint_component_on_five_pages_is_one_bug()
+    {
+        // IdentitySense: the tab bar was too faint on five pages, filed as five Minor bugs with
+        // one fix. The scanner named it in a different position and class order on each page.
+        var harness = new Harness();
+        var pages = new (string Url, string Target, int Others)[]
+        {
+            ("https://ids.test/admin/verifications?status=failed", ".py-1\\.5.hover\\:text-foreground[role=\"tab\"]:nth-child(1)", 9),
+            ("https://ids.test/admin/", ".hover\\:text-foreground.py-1\\.5[role=\"tab\"]:nth-child(1)", 19),
+            ("https://ids.test/admin/logs", ".py-1\\.5.hover\\:text-foreground[role=\"tab\"]:nth-child(2)", 3),
+            ("https://ids.test/admin/magic-link", ".py-1\\.5.hover\\:text-foreground[role=\"tab\"]", 3),
+            ("https://ids.test/admin/monitor", "div > .py-1\\.5.hover\\:text-foreground[role=\"tab\"]:nth-child(3)", 4),
+        };
+        foreach (var (url, target, others) in pages)
+            await harness.Service.CorrelateAsync(harness.NewFailure(harness.NewTest(url), FailureCategory.ApplicationDefect,
+                message: ContrastMessage(target, others), actionType: BrowserActionType.CheckAccessibility, actionUrl: url));
+
+        var defect = harness.Db.Defects.AsNoTracking().Should().ContainSingle().Subject;
+        defect.AffectedTestCount.Should().Be(5);
+        defect.OccurrenceCount.Should().Be(5);
+        defect.Title.Should().Be("Across pages: text is too faint to read against its background, in a component shared by 5 pages (.hover\\:text-foreground.py-1\\.5[role=\"tab\"])");
+        defect.Title.Should().NotContain("/admin/verifications", "no single page leads a bug that five pages share");
+    }
+
+    [Fact]
+    public async Task Pages_whose_faint_text_starts_somewhere_else_stay_their_own_bugs()
+    {
+        // The paired case: different components are different fixes, and a finding that names
+        // only a tag or an id says nothing shared.
+        var harness = new Harness();
+        var pages = new (string Url, string Target)[]
+        {
+            ("https://ids.test/admin/verifications/1", ".bg-pink-100"),
+            ("https://ids.test/admin/api-keys", ".bg-warning-soft"),
+            ("https://ids.test/admin/a", "#total"),
+            ("https://ids.test/admin/b", "#total"),
+        };
+        foreach (var (url, target) in pages)
+            await harness.Service.CorrelateAsync(harness.NewFailure(harness.NewTest(url), FailureCategory.ApplicationDefect,
+                message: ContrastMessage(target, 0), actionType: BrowserActionType.CheckAccessibility, actionUrl: url));
+
+        harness.Db.Defects.AsNoTracking().Should().HaveCount(4);
+    }
+
+    [Fact]
+    public async Task A_page_breaking_several_rules_is_still_that_pages_bug()
+    {
+        // Settings broke three rules at once; one shared component does not explain the page.
+        var harness = new Harness();
+        const string several = "3 violation(s) against wcag2a: 2 critical, 1 serious. button-name (critical) Buttons must have discernible text at .peer.w-11 and 4 other elements — https://x; "
+            + "color-contrast (serious) Elements must meet minimum color contrast ratio thresholds at .font-medium.text-foreground and 3 other elements — https://x; label (critical) Form elements must have labels at input — https://x.";
+        foreach (var url in new[] { "https://ids.test/admin/settings", "https://ids.test/admin/settings2" })
+            await harness.Service.CorrelateAsync(harness.NewFailure(harness.NewTest(url), FailureCategory.ApplicationDefect,
+                message: several, actionType: BrowserActionType.CheckAccessibility, actionUrl: url));
+
+        harness.Db.Defects.AsNoTracking().Should().HaveCount(2);
+    }
+
+    [Theory]
+    [InlineData(".py-1\\.5.hover\\:text-foreground[role=\"tab\"]:nth-child(2)", ".hover\\:text-foreground.py-1\\.5[role=\"tab\"]")]
+    [InlineData("main > div:nth-of-type(2) > button.btn.primary", "button.btn.primary")]
+    [InlineData("#total", null)]
+    [InlineData("td", null)]
+    public void A_component_is_named_without_its_position(string target, string? expected)
+        => DefectService.SharedComponent(ContrastMessage(target, 2)).Should().Be(expected);
+
     [Fact]
     public async Task The_same_crash_at_different_record_ids_is_still_one_defect()
     {
@@ -686,12 +760,14 @@ public class DefectServiceTests
     public async Task The_same_rule_on_two_different_pages_is_two_bugs()
     {
         // The paired case. Keyed on the application, BUG-01 held the dashboard, the logs and the
-        // verifications list under a title naming only the first.
+        // verifications list under a title naming only the first. The logs page's faint text
+        // starts at a different element, so it is a different fix; the same element on two pages
+        // is one bug, titled for both (One_faint_component_on_five_pages_is_one_bug).
         var harness = new Harness();
         var dashboard = await harness.Service.CorrelateAsync(harness.NewFailure(harness.NewTest("TC-1"), FailureCategory.ApplicationDefect,
             Contrast, BrowserActionType.CheckAccessibility, "https://freight.test/"));
         var logs = await harness.Service.CorrelateAsync(harness.NewFailure(harness.NewTest("TC-2"), FailureCategory.ApplicationDefect,
-            Contrast, BrowserActionType.CheckAccessibility, "https://freight.test/logs"));
+            Contrast.Replace(".tab and", ".log-row and"), BrowserActionType.CheckAccessibility, "https://freight.test/logs"));
 
         logs!.Id.Should().NotBe(dashboard!.Id);
     }
