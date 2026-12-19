@@ -150,6 +150,30 @@ public sealed record StateForbidsStep(
 /// verification task. There is no cap on the number of tests; the form decides it.</summary>
 public static class FormTestDesigner
 {
+    private static readonly Regex SavesWords = new(
+        @"^(save|submit|update|apply|send|create|add|confirm|sign ?in|log ?in|register|sign ?up|done|ok|finish|place|pay|book|request|search|go)\b",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    private static readonly Regex NeverSaves = new(
+        @"^(more info|info|help|details|learn more|show|hide|toggle|expand|collapse|open|menu|edit|delete|remove|copy|close|cancel|reset|clear|back|previous|ⓘ|\?|i)$|^(more|show|hide|view|toggle|learn)\b",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    /// <summary>
+    /// The control that saves a form drawn without a form element, where no button says it
+    /// submits. IdentitySense's settings screen is a set of fields with a "More info" icon
+    /// beside each one and "Save Changes" at the bottom; taking the first visible button
+    /// pressed "More info", nothing was sent, and 25 tests reported the application as
+    /// refusing a valid submission. A button that says it saves is taken first; a button
+    /// that only opens, explains or toggles something, or has no words at all, never is;
+    /// failing both, the last remaining button, because a form's action follows its fields.
+    /// </summary>
+    public static FormButtonModel? SaveControl(IReadOnlyList<FormButtonModel> buttons)
+    {
+        var candidates = buttons.Where(b => b.Role == "other" && b.Visible && !b.Disabled).ToList();
+        return candidates.FirstOrDefault(b => SavesWords.IsMatch(b.Label.Trim()))
+            ?? candidates.LastOrDefault(b => b.Label.Trim().Length > 1 && !NeverSaves.IsMatch(b.Label.Trim()));
+    }
+
+
     private const string Omit = "\u0000omit";
 
     public static FormDesign Design(FormDesignContext ctx)
@@ -222,7 +246,7 @@ public static class FormTestDesigner
                 .Select(f => f.ControlType == "radio" && f.Locator.Nth is null ? f with { Locator = f.Locator with { Nth = 0 } } : f)
                 .ToList();
             _submit = _form.Buttons.FirstOrDefault(b => b.Role == "submit")
-                   ?? _form.Buttons.FirstOrDefault(b => b.Role == "other" && b.Visible)
+                   ?? SaveControl(_form.Buttons)
                    // A one-page form's "Continue" is its submit control, whatever an older
                    // discovery labelled it.
                    ?? (_form.IsMultiStep ? null : _form.Buttons.FirstOrDefault(b => b.Role == "next" && b.Type == "submit"));
