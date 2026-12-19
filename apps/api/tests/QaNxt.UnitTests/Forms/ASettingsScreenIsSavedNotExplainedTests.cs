@@ -69,4 +69,27 @@ public class ASettingsScreenIsSavedNotExplainedTests
         happy.Steps.Should().Contain(s => s.Action == BrowserActionType.Click && s.Description.Contains("Save Changes"));
         design.Tests.SelectMany(t => t.Steps).Should().NotContain(s => s.Action == BrowserActionType.Click && s.Description.Contains("More info"));
     }
+
+    [Fact]
+    public void The_tab_order_check_lets_buttons_sit_between_fields()
+    {
+        // The same screen: a switch and a "More info" button between Pass and Fail Threshold.
+        FormFieldModel Text(string label) => new()
+        {
+            Key = label, Name = label, Label = label, ControlType = "text", HasAssociatedLabel = true,
+            Locator = new LocatorDescriptor { Strategy = LocatorStrategy.Label, Value = label }
+        };
+        var form = new DiscoveredFormModel
+        {
+            Key = "settings", Name = "Settings", Method = "get", HasFormElement = false,
+            Locator = new LocatorDescriptor { Strategy = LocatorStrategy.Css, Value = "main" },
+            Fields = new() { Text("Pass Threshold"), Text("Fail Threshold") },
+            Buttons = new() { Button("More info"), Button("Save Changes") }
+        };
+        var design = FormTestDesigner.Design(new FormDesignContext(Guid.NewGuid(), form, "https://app.test/settings", "/settings",
+            form.Name, false, Array.Empty<CorrelatedEndpoint>(), new TestingProfile()));
+
+        var order = design.Tests.Should().ContainSingle(t => t.Technique == "tab-order").Subject;
+        order.Steps.Where(s => s.Action == BrowserActionType.AssertFocused).Should().OnlyContain(s => s.Value == "tab-until");
+    }
 }

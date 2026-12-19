@@ -2427,7 +2427,9 @@ public static class FormTestDesigner
                     steps.Add(i == 1
                         ? new(BrowserActionType.Press, $"Press Tab in {chain[0].DisplayName}", chain[0].Locator, "Tab")
                         : new(BrowserActionType.Press, "Press Tab", Value: "Tab"));
-                    steps.Add(new(BrowserActionType.AssertFocused, $"Confirm focus moved to {chain[i].DisplayName}", chain[i].Locator));
+                    // Buttons and switches between two fields are passed over: one Tab from a
+                    // field straight to the next is not what a page owes its keyboard users.
+                    steps.Add(new(BrowserActionType.AssertFocused, $"Confirm Tab reaches {chain[i].DisplayName} next among the fields", chain[i].Locator, "tab-until"));
                 }
                 Add(Test(TestCategory.Accessibility, "tab-order", "moves keyboard focus through its fields in order",
                     "Tab moves through the form's fields in the order they are shown.", "Focus reaches each field in turn.",

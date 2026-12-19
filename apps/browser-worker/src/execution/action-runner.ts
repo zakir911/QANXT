@@ -8,7 +8,7 @@ import { VisualError, runVisualStep, type BaselineStore } from './visual-runner.
 import { buildLocator, resolveLocator } from '../browser/locator-resolver.js';
 import { isUrlAllowed } from '../security/url-guard.js';
 import {
-  OracleError, assertErrorAssociated, assertFieldInvalid, assertFieldValid, assertFocused,
+  OracleError, assertErrorAssociated, assertFieldInvalid, assertFieldValid, assertFocused, assertFocusReaches,
   assertFormAccepted, assertFormRejected, assertLoadTimeUnder, assertNoHorizontalScroll,
   assertNoMarkupInjection, assertNoServerError, assertNotColourOnly, assertRequests,
   assertSavedValuesReadBack, assertServerEnforces, assertStepCarriesAnswers,
@@ -562,7 +562,10 @@ async function runFormOracle(
       case 'assertErrorAssociated':
         return await assertErrorAssociated(page, await locate(page, target, timeout), oracleTimeout);
       case 'assertFocused':
-        return await assertFocused(await locate(page, target, timeout), Math.min(timeout, 3_000));
+        // "tab-until": the field comes next among the fields, whatever controls sit between.
+        return action.value === 'tab-until'
+          ? await assertFocusReaches(await locate(page, target, timeout), Math.min(timeout, 3_000))
+          : await assertFocused(await locate(page, target, timeout), Math.min(timeout, 3_000));
       case 'assertNoServerError':
         return await assertNoServerError(page, observationsOf(context));
       case 'assertRequests':

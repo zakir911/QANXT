@@ -573,6 +573,52 @@ export async function assertFocused(field: Locator, timeoutMs: number): Promise<
   }
 }
 
+/**
+ * Tab reaches this field next among the form's fields, passing over any buttons, links or
+ * switches that sit between them.
+ *
+ * IdentitySense's settings screen has a "Face Match Auto-Pass" switch and a "More info" button
+ * between its threshold fields. The check demanded that one Tab move from one field straight to
+ * the next, found focus on the button, and reported a keyboard defect for focus behaving exactly
+ * as it should. A control between two fields is part of the page; another *field* reached first,
+ * or the field never reached, is the defect.
+ */
+export const TAB_PASSES = 8;
+export async function assertFocusReaches(field: Locator, timeoutMs: number): Promise<void> {
+  const page = field.page();
+  const isTarget = () => field.first().evaluate((el: Element) => document.activeElement === el).catch(() => false);
+  const describeActive = () => page.evaluate(() => {
+    const el = document.activeElement as HTMLElement | null;
+    if (!el || el === document.body) return { kind: 'nothing', field: false, name: 'nothing' };
+    const tag = el.tagName.toLowerCase();
+    const type = ((el as HTMLInputElement).type ?? '').toLowerCase();
+    const role = (el.getAttribute('role') ?? '').toLowerCase();
+    // What may sit between two fields: something pressed or toggled rather than typed into.
+    const between = tag === 'button' || tag === 'a' || tag === 'summary'
+      || ['button', 'submit', 'reset', 'checkbox', 'radio', 'image'].includes(type)
+      || ['button', 'switch', 'link', 'tab', 'checkbox', 'radio', 'menuitem'].includes(role);
+    const typed = !between && (tag === 'input' || tag === 'select' || tag === 'textarea'
+      || el.isContentEditable || ['textbox', 'combobox', 'slider', 'spinbutton', 'searchbox'].includes(role));
+    const label = el.getAttribute('aria-label') ?? (el as HTMLInputElement).labels?.[0]?.textContent?.trim()
+      ?? (el as HTMLInputElement).name ?? el.textContent?.trim().slice(0, 40) ?? '';
+    return { kind: tag, field: typed, name: `${tag}${el.id ? `#${el.id}` : ''}${label ? ` "${label}"` : ''}` };
+  });
+
+  if (await poll(Math.min(timeoutMs, 1_000), isTarget, v => v)) return;
+  const passed: string[] = [];
+  for (let press = 0; press < TAB_PASSES; press++) {
+    const active = await describeActive();
+    if (active.field) {
+      throw new OracleError(`Expected Tab to reach this field next, but it reached another field first: ${active.name}.`);
+    }
+    passed.push(active.name);
+    await page.keyboard.press('Tab');
+    if (await poll(300, isTarget, v => v)) return;
+  }
+  throw new OracleError(`Expected Tab to reach this field, but ${TAB_PASSES} more presses did not get there `
+    + `(it passed ${passed.slice(0, 4).join(', ')}${passed.length > 4 ? ', …' : ''}).`);
+}
+
 const STACK_TRACE = [
   /\bat [\w$.<>]+ \([^)]*:\d+:\d+\)/, /Traceback \(most recent call last\)/, /SQLSTATE\[/i, /You have an error in your SQL syntax/i,
   /\bORA-\d{5}\b/, /System\.\w+Exception/, /NullReferenceException/, /Stack ?trace:/i, /Fatal error: Uncaught/
