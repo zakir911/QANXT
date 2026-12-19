@@ -110,4 +110,38 @@ public class ASettingsScreenIsSavedNotExplainedTests
         var order = design.Tests.Should().ContainSingle(t => t.Technique == "tab-order").Subject;
         order.Steps.Where(s => s.Action == BrowserActionType.AssertFocused).Should().OnlyContain(s => s.Value == "tab-until");
     }
+
+    /// <summary>The third IdentitySense report: a threshold drawn as a slider with a plain text
+    /// box beside it got "QA NXT test" typed into the box, so the valid submission was not
+    /// valid. The box now gets a number the slider itself accepts.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_text_box_beside_a_slider_is_given_a_number_the_slider_accepts(bool sliderFirst)
+    {
+        var slider = new FormFieldModel { Key = "threshold-range", Name = "thresholdRange", Label = "Face match threshold",
+            ControlType = "range", Constraints = new() { ["min"] = "50", ["max"] = "100", ["step"] = "1" },
+            Locator = new LocatorDescriptor { Strategy = LocatorStrategy.Css, Value = "#threshold-range" } };
+        var box = new FormFieldModel { Key = "threshold", Name = "threshold", Label = "Face match threshold value",
+            ControlType = "text", HasAssociatedLabel = true,
+            Locator = new LocatorDescriptor { Strategy = LocatorStrategy.Label, Value = "Face match threshold value" } };
+        var other = new FormFieldModel { Key = "org", Name = "organisation", Label = "Organisation", ControlType = "text",
+            HasAssociatedLabel = true, Locator = new LocatorDescriptor { Strategy = LocatorStrategy.Label, Value = "Organisation" } };
+        var form = new DiscoveredFormModel
+        {
+            Key = "settings", Name = "Settings", Action = null, Method = "get", HasFormElement = false, HasCsrfToken = false,
+            NoValidate = false, Locator = new LocatorDescriptor { Strategy = LocatorStrategy.Css, Value = "main" },
+            Fields = sliderFirst ? new() { other, slider, box } : new() { box, slider, other },
+            Buttons = new() { Button("Save Changes") }
+        };
+        var design = FormTestDesigner.Design(new FormDesignContext(Guid.NewGuid(), form, "https://app.test/settings", "/settings",
+            form.Name, false, Array.Empty<CorrelatedEndpoint>(), new TestingProfile()));
+
+        var happy = design.Tests.Should().ContainSingle(t => t.Technique == "happy-path").Subject;
+        var typed = happy.Steps.Single(s => s.Action == BrowserActionType.Fill && s.Target?.Value == "Face match threshold value");
+        decimal.Parse(typed.Value!, System.Globalization.CultureInfo.InvariantCulture).Should().BeInRange(50, 100);
+        // The paired case: a text box with no slider beside it is still filled as text.
+        happy.Steps.Single(s => s.Action == BrowserActionType.Fill && s.Target?.Value == "Organisation")
+            .Value.Should().NotMatchRegex(@"^\d+$");
+    }
 }

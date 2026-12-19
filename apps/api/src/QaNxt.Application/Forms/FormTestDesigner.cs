@@ -890,8 +890,48 @@ public static class FormTestDesigner
                 case "range":
                     return ValueSynthesizer.Synthesis.Cannot("A slider cannot be typed into.");
                 default:
+                    if (SliderBeside(field) is { } slider) return ValueSynthesizer.Valid(slider);
                     return ValueSynthesizer.Valid(field);
             }
+        }
+
+        /// <summary>
+        /// The slider a plain text box stands beside, when the box is that slider's typed value.
+        ///
+        /// Settings screens draw a threshold as a slider with a box showing its number, and the
+        /// box is usually an untyped input. Filled as free text it got "QA NXT test" in a
+        /// percentage, so the valid submission was invalid. A text box next to a slider in the
+        /// same group, either side, is filled with a number the slider itself would accept.
+        /// </summary>
+        private FormFieldModel? SliderBeside(FormFieldModel field)
+        {
+            if (field.ControlType != "text") return null;
+            var all = _form.Fields;
+            var index = all.FindIndex(f => f.Identity == field.Identity);
+            if (index < 0) return null;
+            foreach (var neighbour in new[] { index - 1, index + 1 })
+            {
+                if (neighbour < 0 || neighbour >= all.Count) continue;
+                var candidate = all[neighbour];
+                if (candidate.ControlType == "range" && candidate.Group == field.Group
+                    && (SharesAWord(candidate, field) || decimal.TryParse(field.DefaultValue, System.Globalization.NumberStyles.Float,
+                        System.Globalization.CultureInfo.InvariantCulture, out _)))
+                    return candidate;
+            }
+            return null;
+        }
+
+        // Adjacent is not enough on its own: a slider sits between two fields, and the one that is
+        // its value is the one named like it ("threshold" beside "thresholdRange") or already
+        // holding its number.
+        private static bool SharesAWord(FormFieldModel a, FormFieldModel b)
+        {
+            static HashSet<string> Words(FormFieldModel f) => System.Text.RegularExpressions.Regex
+                .Split(System.Text.RegularExpressions.Regex.Replace($"{f.Label} {f.Name} {f.Key} {f.ElementId}", "([a-z])([A-Z])", "$1 $2"), @"[^A-Za-z]+")
+                .Where(w => w.Length >= 4).Select(w => w.ToLowerInvariant())
+                .Where(w => w is not ("value" or "input" or "field" or "range" or "slider"))
+                .ToHashSet();
+            return Words(a).Overlaps(Words(b));
         }
 
         /// <summary>
