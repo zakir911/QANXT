@@ -111,13 +111,15 @@ public class DefectServiceTests
         }
 
         public TestCase NewTest(string reference, Guid? formId = null,
-            TestPriority priority = TestPriority.High, string? fieldKey = null)
+            TestPriority priority = TestPriority.High, string? fieldKey = null,
+            string? generationKey = null, TestCategory category = TestCategory.Functional)
         {
             var testCase = new TestCase
             {
                 OrganizationId = OrgId, ProjectId = Project.Id, ApplicationId = Application.Id,
                 ApplicationFormId = formId, Reference = reference, Name = reference,
                 Tags = string.Empty, Priority = priority, FieldKey = fieldKey,
+                GenerationKey = generationKey, Category = category,
                 ExpectedResults = "The form refuses it.", Objective = "Check the rule."
             };
             using (_tenant.EnterSystemContext("seed"))
@@ -152,11 +154,11 @@ public class DefectServiceTests
         public Failure NewFailure(TestCase testCase, FailureCategory category,
             string message = "The form accepted an invalid amount.",
             BrowserActionType? actionType = null, string? actionUrl = null,
-            (string Method, string Url, int Status)? serverError = null)
+            (string Method, string Url, int Status)? serverError = null, Guid? runId = null)
         {
             var execution = new TestExecution
             {
-                OrganizationId = OrgId, TestRunId = Guid.NewGuid(), TestCaseId = testCase.Id,
+                OrganizationId = OrgId, TestRunId = runId ?? Guid.NewGuid(), TestCaseId = testCase.Id,
                 Status = ExecutionStatus.Failed, Browser = BrowserType.Chromium
             };
             Guid? actionId = null;
@@ -201,6 +203,112 @@ public class DefectServiceTests
             }
             return failure;
         }
+
+        public void NewExecution(TestCase testCase, Guid runId, ExecutionStatus status, int attempt = 1)
+        {
+            using (_tenant.EnterSystemContext("seed"))
+            {
+                Db.TestExecutions.Add(new TestExecution
+                {
+                    OrganizationId = OrgId, TestRunId = runId, TestCaseId = testCase.Id,
+                    Status = status, Browser = BrowserType.Chromium, Attempt = attempt
+                });
+                Db.SaveChanges();
+            }
+        }
+    }
+
+    // ---- control first ---------------------------------------------------------------
+
+    private static string Key(Guid form, string technique) => $"form:{form:N}|functional|{technique}";
+
+    /// <summary>
+    /// Measured on a customer's settings screen: the happy path pressed a switch instead of
+    /// Save, failed, and twenty-three tests behind it were filed as one bug the application did
+    /// not have. A form's other tests judge it by what a submission does, so while its own valid
+    /// submission fails they could not be checked.
+    /// </summary>
+    [Fact]
+    public async Task A_form_test_is_not_filed_when_the_forms_own_valid_submission_failed_first()
+    {
+        var harness = new Harness();
+        var form = harness.NewForm();
+        var run = Guid.NewGuid();
+        var control = harness.NewTest("T-HAPPY", form, generationKey: Key(form, "happy-path"));
+        harness.NewExecution(control, run, ExecutionStatus.Failed);
+        var dependent = harness.NewTest("T-REQ", form, generationKey: Key(form, "required|amount"),
+            category: TestCategory.Validation);
+
+        var failure = harness.NewFailure(dependent, FailureCategory.ApplicationDefect, runId: run,
+            actionType: BrowserActionType.AssertFormRejected);
+        var defect = await harness.Service.CorrelateAsync(failure);
+
+        defect.Should().BeNull();
+        harness.Db.Defects.AsNoTracking().Should().BeEmpty();
+        harness.Db.Failures.AsNoTracking().Single(f => f.Id == failure.Id).Category
+            .Should().Be(FailureCategory.TestDefect);
+    }
+
+    /// <summary>The paired acceptance: the same failure with the control passing is a defect.
+    /// Without it the hold-back could swallow everything and the test above would still pass.</summary>
+    [Fact]
+    public async Task The_same_failure_is_filed_when_the_valid_submission_passed()
+    {
+        var harness = new Harness();
+        var form = harness.NewForm();
+        var run = Guid.NewGuid();
+        var control = harness.NewTest("T-HAPPY", form, generationKey: Key(form, "happy-path"));
+        harness.NewExecution(control, run, ExecutionStatus.Failed, attempt: 1);
+        harness.NewExecution(control, run, ExecutionStatus.Passed, attempt: 2);
+        var dependent = harness.NewTest("T-REQ", form, generationKey: Key(form, "required|amount"),
+            category: TestCategory.Validation);
+
+        var failure = harness.NewFailure(dependent, FailureCategory.ApplicationDefect, runId: run,
+            actionType: BrowserActionType.AssertFormRejected);
+
+        (await harness.Service.CorrelateAsync(failure)).Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task A_check_of_how_the_form_looks_stands_on_its_own()
+    {
+        var harness = new Harness();
+        var form = harness.NewForm();
+        var run = Guid.NewGuid();
+        var control = harness.NewTest("T-HAPPY", form, generationKey: Key(form, "happy-path"));
+        harness.NewExecution(control, run, ExecutionStatus.Failed);
+        var a11y = harness.NewTest("T-A11Y", form, generationKey: Key(form, "axe"),
+            category: TestCategory.Accessibility);
+
+        var failure = harness.NewFailure(a11y, FailureCategory.ApplicationDefect, runId: run,
+            actionType: BrowserActionType.CheckAccessibility, message: "Contrast is too low.");
+
+        (await harness.Service.CorrelateAsync(failure)).Should().NotBeNull();
+    }
+
+    /// <summary>Order of completion is not order of design: a dependent test can finish and be
+    /// filed before the valid submission fails. The control's failure takes it back.</summary>
+    [Fact]
+    public async Task A_dependent_filed_before_the_control_failed_is_taken_back()
+    {
+        var harness = new Harness();
+        var form = harness.NewForm();
+        var run = Guid.NewGuid();
+        var dependent = harness.NewTest("T-REQ", form, generationKey: Key(form, "required|amount"),
+            category: TestCategory.Validation);
+        var early = harness.NewFailure(dependent, FailureCategory.ApplicationDefect, runId: run,
+            actionType: BrowserActionType.AssertFormRejected);
+        (await harness.Service.CorrelateAsync(early)).Should().NotBeNull();
+
+        var control = harness.NewTest("T-HAPPY", form, generationKey: Key(form, "happy-path"));
+        var controlFailure = harness.NewFailure(control, FailureCategory.ApplicationDefect, runId: run,
+            actionType: BrowserActionType.AssertText, message: "Expected a confirmation.");
+        var controlDefect = await harness.Service.CorrelateAsync(controlFailure);
+
+        controlDefect.Should().NotBeNull("the valid submission failing is itself the thing to look at");
+        var defects = harness.Db.Defects.AsNoTracking().ToList();
+        defects.Should().ContainSingle().Which.Id.Should().Be(controlDefect!.Id);
+        harness.Db.Failures.AsNoTracking().Single(f => f.Id == early.Id).DefectId.Should().BeNull();
     }
 
     // ---- what must never become a defect -------------------------------------------

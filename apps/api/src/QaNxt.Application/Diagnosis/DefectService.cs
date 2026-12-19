@@ -95,6 +95,25 @@ public sealed class DefectService : IDefectService
         if (NotDefects.Contains(failure.Category)) return null;
         if (failure.Category != FailureCategory.ApplicationDefect && !oracle) return null;
 
+        // Control first. A form's other tests judge the application by what a submission does,
+        // so they mean something only once a valid submission is known to work. When the form's
+        // own valid submission failed in this run, every such failure is "could not be checked",
+        // not a defect: measured on a settings screen, the happy path pressed the wrong control
+        // and twenty-three tests behind it were filed as one bug the application never had.
+        var runId = await _db.TestExecutions.Where(e => e.Id == failure.TestExecutionId)
+            .Select(e => (Guid?)e.TestRunId).FirstOrDefaultAsync(ct);
+        if (runId is { } run && IsControl(testCase))
+        {
+            await HoldBackDependentsAsync(testCase, run, ct);
+        }
+        else if (runId is { } run2 && DependsOnControl(testCase)
+                 && await ControlFailedAsync(testCase, run2, ct) is { } control)
+        {
+            await HoldBackAsync(failure, control, ct);
+            await _db.SaveChangesAsync(ct);
+            return null;
+        }
+
         // A check about the form's own elements that fails because the test is no longer on
         // the form's page — a back button that returned somewhere else, a redirect after
         // sign-in — says where the test ended up, not what the form does.
@@ -186,6 +205,97 @@ public sealed class DefectService : IDefectService
         defect.AffectedTestCount = await _db.Failures.Where(f => f.DefectId == defect.Id).Select(f => f.TestCaseId).Distinct().CountAsync(ct);
         await _db.SaveChangesAsync(ct);
         return defect;
+    }
+
+    private const string ControlTechnique = "|happy-path";
+
+    /// <summary>The test that establishes a form works at all: its complete valid submission.</summary>
+    public static bool IsControl(TestCase testCase)
+        => testCase.ApplicationFormId is not null
+           && testCase.GenerationKey is { } key && key.EndsWith(ControlTechnique, StringComparison.Ordinal);
+
+    /// <summary>
+    /// Whether a form test's verdict rests on a valid submission working. Checks of what the
+    /// form looks like (accessibility, visual, layout, timing, that it renders) are answered by
+    /// reading the page and stand on their own; everything that submits, or compares against
+    /// what a submission should do, does not.
+    /// </summary>
+    public static bool DependsOnControl(TestCase testCase)
+        => testCase.ApplicationFormId is not null && !IsControl(testCase)
+           && testCase.Category is not (TestCategory.Accessibility or TestCategory.Visual or TestCategory.Responsive
+               or TestCategory.Performance or TestCategory.Usability or TestCategory.Smoke);
+
+    /// <summary>The form's control test, when its latest attempt in this run did not pass.</summary>
+    private async Task<TestCase?> ControlFailedAsync(TestCase testCase, Guid runId, CancellationToken ct)
+    {
+        var controls = await _db.TestCases
+            .Where(tc => tc.ApplicationFormId == testCase.ApplicationFormId && tc.GenerationKey != null
+                         && tc.GenerationKey.EndsWith(ControlTechnique))
+            .ToListAsync(ct);
+        foreach (var control in controls)
+        {
+            var latest = await _db.TestExecutions
+                .Where(e => e.TestRunId == runId && e.TestCaseId == control.Id)
+                .OrderByDescending(e => e.Attempt).FirstOrDefaultAsync(ct);
+            if (latest?.Status is ExecutionStatus.Failed or ExecutionStatus.Error or ExecutionStatus.Blocked)
+                return control;
+        }
+        return null;
+    }
+
+    private async Task HoldBackAsync(Failure failure, TestCase control, CancellationToken ct)
+    {
+        failure.Category = FailureCategory.TestDefect;
+        failure.CategoryConfidence = 70;
+        var analysis = await _db.FailureAnalyses.FirstOrDefaultAsync(a => a.FailureId == failure.Id, ct);
+        if (analysis is not null)
+        {
+            analysis.Category = FailureCategory.TestDefect;
+            analysis.Confidence = 70;
+            analysis.IsLikelyApplicationDefect = false;
+            analysis.Summary = "Could not be checked: this form's own valid submission failed in this run.";
+            analysis.LikelyCause = $"{control.Reference} ({control.Name}) did not pass, so a valid submission is not known "
+                + "to work here. What this test expected depends on that, so its failure says nothing reliable about the application.";
+            analysis.SuggestedAction = $"Look at {control.Reference} first. If it is a real problem it is the bug; "
+                + "if it is the test (wrong button, wrong data), correct it and run again.";
+        }
+    }
+
+    /// <summary>The control failed after other tests on its form were already filed: take those
+    /// back, and drop a proposed defect that has nothing left behind it.</summary>
+    private async Task HoldBackDependentsAsync(TestCase control, Guid runId, CancellationToken ct)
+    {
+        if (await ControlFailedAsync(control, runId, ct) is null) return;
+        var filed = await (from f in _db.Failures
+                           join e in _db.TestExecutions on f.TestExecutionId equals e.Id
+                           join tc in _db.TestCases on f.TestCaseId equals tc.Id
+                           where e.TestRunId == runId && f.DefectId != null
+                                 && tc.ApplicationFormId == control.ApplicationFormId && tc.Id != control.Id
+                           select new { Failure = f, Test = tc }).ToListAsync(ct);
+        var touched = new HashSet<Guid>();
+        foreach (var item in filed.Where(x => DependsOnControl(x.Test)))
+        {
+            touched.Add(item.Failure.DefectId!.Value);
+            item.Failure.DefectId = null;
+            await HoldBackAsync(item.Failure, control, ct);
+        }
+        await _db.SaveChangesAsync(ct);
+        foreach (var defectId in touched)
+        {
+            var defect = await _db.Defects.FirstOrDefaultAsync(d => d.Id == defectId, ct);
+            if (defect is null) continue;
+            var remaining = await _db.Failures.Where(f => f.DefectId == defectId).Select(f => f.TestCaseId).ToListAsync(ct);
+            if (remaining.Count == 0 && defect.Status == DefectStatus.Proposed)
+            {
+                _db.Defects.Remove(defect);
+            }
+            else
+            {
+                defect.OccurrenceCount = remaining.Count;
+                defect.AffectedTestCount = remaining.Distinct().Count();
+            }
+        }
+        await _db.SaveChangesAsync(ct);
     }
 
     /// <summary>What makes two failures the same problem. The symptom and where it happened;
