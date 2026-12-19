@@ -403,6 +403,36 @@ shows version history and compares versions; and **imports manual tests** from C
 JSON or structured text. An imported test whose steps are all understood becomes an automated
 draft; anything else becomes a human verification task with its steps intact.
 
+### Tell it what it cannot see
+
+Discovery sees a form; it cannot know which of its buttons saves, what a valid value looks
+like for a field specific to your market, what the screen says once a save worked, or which
+button sends real money. On the **Testing** page, step 2, the box *What QA NXT should know
+about this application* takes one fact per line:
+
+```
+save with: Save Changes
+saved when: Settings saved
+value for Aadhaar number: 234123412346
+never press: Delete account
+```
+
+- `save with:` — the button pressed to submit a form, ahead of QA NXT's own choice.
+- `saved when:` — text the screen shows once a save worked; the valid-submission test checks it.
+- `value for <field>:` — a valid value, by the field's label as the screen shows it. Used ahead of
+  anything QA NXT would make up.
+- `never press:` — a button no test may press, matched by its whole label ("Delete" does not
+  forbid "Delete filter").
+
+A line QA NXT does not understand is refused when you save, with its line number. Generate the
+tests again after changing it.
+
+Two things it also remembers on its own. A bug you mark **Rejected** is not proposed again for
+the same symptom in the same place; its count keeps going up so you can see it still happens,
+and reopening it brings it back. And when a form's own valid-submission test fails, the form's
+other tests that depend on a working submission are reported as *could not be checked* rather
+than as bugs, with the valid-submission test named as the one to look at first.
+
 ### Tell it your business rules
 
 Everything above asks a question the application answers about itself: does this total equal the

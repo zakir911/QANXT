@@ -12,6 +12,13 @@ import {
 import { plural } from '../lib/format';
 import { Icon } from '../components/Icon';
 
+const KNOWLEDGE_EXAMPLE = [
+  'save with: Save Changes',
+  'saved when: Settings saved',
+  'value for Aadhaar number: 234123412346',
+  'never press: Delete account',
+].join('\n');
+
 interface GenerationResult {
   testSuiteId: string; testSuiteName: string; forms: number; testsCreated: number; testsUpdated: number;
   testsUnchanged: number; testsDeprecated: number; testsLeftAsEdited: number; gaps: number; humanTasks: number;
@@ -289,6 +296,18 @@ export default function TestingPage() {
               </div>
             ))}
           </fieldset>
+
+          <div className="mt-4">
+            <label htmlFor="application-knowledge" className="label">What QA NXT should know about this application</label>
+            <p id="application-knowledge-help" className="text-xs text-ink-muted mb-1">
+              One fact per line. Each one stops a false bug: the button that saves when it is not obvious, the text a save shows,
+              a valid value for a field, and buttons that must never be pressed. A line QA NXT does not understand is reported when you save.
+            </p>
+            <textarea id="application-knowledge" data-testid="application-knowledge" className="input w-full font-mono text-xs" rows={6}
+              aria-describedby="application-knowledge-help" spellCheck={false}
+              placeholder={KNOWLEDGE_EXAMPLE}
+              value={draft.knowledge ?? ''} onChange={e => setDraft({ ...draft, knowledge: e.target.value })} />
+          </div>
 
           <details className="mt-4">
             <summary className="text-sm font-medium cursor-pointer">Advanced: browsers, screen sizes, time budgets and coverage weights</summary>

@@ -91,6 +91,18 @@ describe('TestingPage', () => {
     expect([...saved.categories].sort()).toEqual(['accessibility', 'functional', 'negative', 'security', 'smoke']);
   });
 
+  test('what the owner writes about the application is saved with the configuration', async () => {
+    renderPage();
+    await screen.findByText(/Test categories \(6 of 6\)/);
+    const box = screen.getByLabelText('What QA NXT should know about this application');
+    fireEvent.change(box, { target: { value: 'save with: Save Changes\nnever press: Delete account' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save configuration' }));
+
+    await waitFor(() => expect(apiRequest).toHaveBeenCalledWith('/api/v1/applications/app-1/testing-profile', expect.objectContaining({ method: 'PUT' })));
+    const saved = apiRequest.mock.calls.find(([, options]) => options?.method === 'PUT')![1].body;
+    expect(saved.knowledge).toBe('save with: Save Changes\nnever press: Delete account');
+  });
+
   test('the discovered forms are listed with their fields', async () => {
     renderPage();
     expect(await screen.findByText('Create an account')).toBeInTheDocument();

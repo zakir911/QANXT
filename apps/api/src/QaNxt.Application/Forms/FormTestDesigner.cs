@@ -223,6 +223,7 @@ public static class FormTestDesigner
         private string? _chainRefusal;
         private readonly DiscoveredFormModel _form;
         private readonly TestingProfile _profile;
+        private readonly ApplicationKnowledge _known;
         private readonly List<DesignedTest> _tests = new();
         private readonly List<DesignedGap> _gaps = new();
         private readonly List<DesignedHumanTask> _human = new();
@@ -241,14 +242,19 @@ public static class FormTestDesigner
         public Builder(FormDesignContext ctx)
         {
             _ctx = ctx;
-            _form = ctx.Form;
             _profile = ctx.Profile;
+            _known = _profile.Known();
+            // A button the owner said must never be pressed is removed before anything is
+            // designed, so no test can press it however it is chosen.
+            _form = _known.NeverPress.Count == 0 ? ctx.Form
+                : ctx.Form with { Buttons = ctx.Form.Buttons.Where(b => !_known.Forbids(b.Label)).ToList() };
             // A radio group's locator names every option in it; anything that targets the group
             // as one field (an assertion, a focus check) targets its first option.
             _fields = _form.Fields.Where(f => !f.ReadOnly && !f.Disabled)
                 .Select(f => f.ControlType == "radio" && f.Locator.Nth is null ? f with { Locator = f.Locator with { Nth = 0 } } : f)
                 .ToList();
-            _submit = _form.Buttons.FirstOrDefault(b => b.Role == "submit")
+            _submit = _form.Buttons.FirstOrDefault(b => b.Visible && _known.SaveLabels.Any(l => string.Equals(l.Trim(), b.Label?.Trim(), StringComparison.OrdinalIgnoreCase)))
+                   ?? _form.Buttons.FirstOrDefault(b => b.Role == "submit")
                    ?? SaveControl(_form.Buttons)
                    // A one-page form's "Continue" is its submit control, whatever an older
                    // discovery labelled it.
@@ -737,6 +743,14 @@ public static class FormTestDesigner
             : new(BrowserActionType.AssertNoServerError,
                 $"{why} — a filter re-renders its own page, so acceptance here means the "
                 + "application handled it without erroring");
+        /// <summary>The text the owner said the screen shows once a save worked, checked after a
+        /// valid submission. Acceptance is otherwise read from how the page behaves, which is
+        /// a guess on a screen that saves in place.</summary>
+        private IEnumerable<DesignedStep> SavedWhen()
+            => _known.SavedWhen.Select(text => new DesignedStep(BrowserActionType.AssertText,
+                $"Confirm the screen says \"{text}\", which the owner said it shows once a save worked",
+                new LocatorDescriptor { Strategy = LocatorStrategy.Css, Value = "body" }, Expected: text));
+
         private DesignedStep NoServerError() => new(BrowserActionType.AssertNoServerError, "Confirm the application handled it without a server error or leaked detail");
 
         private static bool Mentions(FormFieldModel field, params string[] terms)
@@ -830,6 +844,10 @@ public static class FormTestDesigner
                 return ValueSynthesizer.Synthesis.Of(_ctx.HasCredentials ? "${secret:app_password}" : "Not-the-Passw0rd!");
             if (_credentialForm && _usernameField is not null && field.Identity == _usernameField.Identity)
                 return ValueSynthesizer.Synthesis.Of(_ctx.HasCredentials ? "${secret:app_username}" : "qa-nxt-unknown-user");
+
+            // The owner's own value for this field, ahead of anything synthesised: they know
+            // what a valid id number or account code looks like in this application.
+            if (_known.ValueFor(field) is { } known) return ValueSynthesizer.Synthesis.Of(known);
 
             switch (field.ControlType)
             {
@@ -985,7 +1003,9 @@ public static class FormTestDesigner
             var steps = Reach();
             foreach (var field in _fields.Where(f => f.Visible && f.ControlType != "radio"))
                 steps.Add(new(BrowserActionType.AssertVisible, $"Confirm {field.DisplayName} is shown", field.Locator));
-            if (_submit is not null && _submit.Visible)
+            // A save control disabled until something changes is the normal shape of a settings
+            // screen, and asserting it enabled on arrival reported that design as a bug.
+            if (_submit is not null && _submit.Visible && !_submit.Disabled)
                 steps.Add(new(BrowserActionType.AssertEnabled, $"Confirm \"{_submit.Label}\" can be pressed", _submit.Locator));
             if (steps.Count == 1) steps.Add(new(BrowserActionType.AssertVisible, "Confirm the form is shown", _form.Locator));
             Add(Test(TestCategory.Smoke, "renders", "renders with its fields and an enabled submit control",
@@ -1019,7 +1039,7 @@ public static class FormTestDesigner
             Add(Test(TestCategory.Functional, "happy-path", "accepts a complete valid submission",
                 "A submission with every field validly completed is accepted.",
                 "The form is accepted: a confirmation is shown or the application moves on, with no error.",
-                Reach().Concat(full.Steps).Append(SubmitStep()).Append(Accepted("Confirm the submission was accepted")).Append(NoServerError()).ToList(),
+                Reach().Concat(full.Steps).Append(SubmitStep()).Append(Accepted("Confirm the submission was accepted")).Concat(SavedWhen()).Append(NoServerError()).ToList(),
                 priority: priority, data: full.Data, coverage: _fields.Select(f => $"field:{_ctx.FormId:N}/{f.Identity}")));
 
             // Not on a sign-in form whose credential fields are not marked required: the

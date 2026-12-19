@@ -39,6 +39,13 @@ public sealed record TestingProfile
     /// <summary>How much each category counts towards a form's coverage score, keyed by the
     /// category's name as it travels on the wire ("functional"). A category absent from the
     /// map weighs 1; a weight of 0 excludes it from the score.</summary>
+    /// <summary>What the owner told QA NXT about the application before a run, in the plain-line
+    /// format <see cref="ApplicationKnowledge"/> reads. Kept with the testing settings because it
+    /// is read where they are: when tests are designed.</summary>
+    [JsonPropertyName("knowledge")] public string? Knowledge { get; init; }
+
+    public ApplicationKnowledge Known() => ApplicationKnowledge.Parse(Knowledge);
+
     [JsonPropertyName("weights")] public Dictionary<string, int> Weights { get; init; } = DefaultWeights();
 
     public static readonly IReadOnlyList<TestCategory> AllCategories = Enum.GetValues<TestCategory>();
@@ -127,6 +134,8 @@ public sealed record TestingProfile
         if (SubmitBudgetMs is < 100 or > 120_000) problems.Add("The submission budget must be between 100 ms and 120 s.");
         if (VisualThresholdPercent is < 0 or > 100) problems.Add("The visual threshold is a percentage between 0 and 100.");
         if (Weights.Values.Any(w => w is < 0 or > 10)) problems.Add("Category weights must be between 0 and 10.");
+        if (Knowledge is { Length: > 20_000 }) problems.Add("What QA NXT should know is limited to 20,000 characters.");
+        problems.AddRange(Known().Problems);
         return problems;
     }
 }

@@ -33,6 +33,8 @@ export interface TestingProfile {
   allowSafeSecurityProbes: boolean;
   visualThresholdPercent: number;
   weights: Record<string, number>;
+  /** What the owner told QA NXT about the application, one fact per line. */
+  knowledge?: string | null;
 }
 
 export interface FormSummary {
