@@ -155,6 +155,10 @@ public sealed class FormTestingService : IFormTestingService
         // Only whether credentials exist is needed here; their values go no further than this line.
         var credentials = await _applications.ResolveCredentialsAsync(application, ct);
         var hasCredentials = !string.IsNullOrEmpty(credentials.Username) && !string.IsNullOrEmpty(credentials.Password);
+        // The further accounts a test can sign in as. A screen only one of them reached is tested
+        // as that account; one reached by an account no longer configured keeps its gap.
+        var runnableAccounts = Testing.ExecutionIdentity.ConfiguredAccounts(credentials);
+        bool CanRunAs(string? account) => account is { Length: > 0 } && runnableAccounts.Contains(account.Trim());
         var pageIds = forms.Select(f => f.ApplicationPageId).Distinct().ToList();
         var endpoints = await _db.ApiEndpoints.Where(e => e.ApplicationId == application.Id && e.TriggeredByPageId != null && pageIds.Contains(e.TriggeredByPageId.Value))
             .Select(e => new { e.TriggeredByPageId, e.Method, e.UrlTemplate }).ToListAsync(ct);
@@ -219,7 +223,7 @@ public sealed class FormTestingService : IFormTestingService
         // a regeneration of chosen forms designs no pages — the form keeps the plain advice,
         // because a gap that understates coverage is honest and one that overstates it is not.
         var routesWithRuleTests = designPages
-            .Where(p => p.Kind != PageKind.Login && string.IsNullOrEmpty(p.ReachedAsAccount))
+            .Where(p => p.Kind != PageKind.Login && (string.IsNullOrEmpty(p.ReachedAsAccount) || CanRunAs(p.ReachedAsAccount)))
             .Select(p => p.Route)
             .ToHashSet(StringComparer.Ordinal);
         // Read from the pages themselves rather than from designPages, which is empty when only
@@ -248,7 +252,8 @@ public sealed class FormTestingService : IFormTestingService
                 routesWithRuleTests.Contains(form.Route)
                     ? BusinessRuleFile.For(statedRules, form.Route).Select(rule => rule.Id).ToList()
                     : null,
-                reachedOnlyAs.TryGetValue(form.ApplicationPageId, out var onlyAs) ? onlyAs : null));
+                reachedOnlyAs.TryGetValue(form.ApplicationPageId, out var onlyAs) ? onlyAs : null,
+                CanRunAs(onlyAs)));
 
             var formTests = 0;
             foreach (var designed in design.Tests)
@@ -375,7 +380,8 @@ public sealed class FormTestingService : IFormTestingService
                             : clickedFromSignIn.Contains(page.Id) ? NoPathBecause.ClickedFromSignIn
                             : reachedBySubmitting.Contains(page.Id) ? NoPathBecause.ReachedBySubmittingAForm
                             : clickedUnnamed.Contains(page.Id) ? NoPathBecause.ControlNotIdentified
-                            : NoPathBecause.ReachedByAddress));
+                            : NoPathBecause.ReachedByAddress,
+                        CanRunAs(page.ReachedAsAccount)));
                 var made = 0;
                 foreach (var designed in design.Tests)
                 {
@@ -696,6 +702,7 @@ public sealed class FormTestingService : IFormTestingService
         testCase.Risk = designed.Risk;
         testCase.Category = designed.Category;
         testCase.Technique = Truncate(designed.Technique, 120);
+        testCase.RunAsAccount = designed.RunAsAccount is null ? null : Truncate(designed.RunAsAccount, 120);
         testCase.FieldKey = designed.FieldKey is null ? null : Truncate(designed.FieldKey, 200);
         testCase.Tags = Truncate(string.Join(',', designed.Tags.Distinct()), 500);
         testCase.CoverageKeysJson = JsonSerializer.Serialize(designed.CoverageKeys);

@@ -60,6 +60,7 @@ public class TestCaseConfiguration : IEntityTypeConfiguration<TestCase>
         b.Property(x => x.Technique).HasMaxLength(120);
         b.Property(x => x.FieldKey).HasMaxLength(200);
         b.Property(x => x.GenerationKey).HasMaxLength(400);
+        b.Property(x => x.RunAsAccount).HasMaxLength(120);
         b.Property(x => x.EvidenceRequirements).HasMaxLength(1000);
         b.Property(x => x.CoverageKeysJson).HasColumnType("jsonb");
         b.Property(x => x.TestDataJson).HasColumnType("jsonb");

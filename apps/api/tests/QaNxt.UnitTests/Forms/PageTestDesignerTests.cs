@@ -66,6 +66,32 @@ public class PageTestDesignerTests
         gap.Status.Should().Be(CoverageGapStatus.NotCovered);
     }
 
+    /// <summary>Once the account that reached it is configured, the same screen gets its suite,
+    /// and every test in it signs in as that account.</summary>
+    [Fact]
+    public void A_screen_only_another_configured_account_reached_is_tested_as_that_account()
+    {
+        var page = PageReachedAs("supervisor vance", "/admin", "Administration",
+            Element("Adjust balance", ElementKind.Button), Element("Freeze account", ElementKind.Button));
+
+        var design = PageTestDesigner.Design(new PageDesignContext(page, Array.Empty<NavigationHop>(), true, NoSignInNames,
+            new TestingProfile(), RunAsReachedAccount: true));
+
+        design.Tests.Should().NotBeEmpty();
+        design.Tests.Should().OnlyContain(t => t.RunAsAccount == "supervisor vance");
+        design.Gaps.Should().NotContain(g => g.Missing == "/admin: page-level tests");
+    }
+
+    [Fact]
+    public void A_screen_the_primary_crawl_reached_runs_as_the_primary_account_whatever_is_configured()
+    {
+        var page = new DesignPage(Guid.NewGuid(), "https://bank.test/accounts", "/accounts", "Accounts",
+            PageKind.Unknown, true, 200, new[] { Element("My accounts", ElementKind.Heading) }, null);
+        PageTestDesigner.Design(new PageDesignContext(page, Array.Empty<NavigationHop>(), true, NoSignInNames,
+                new TestingProfile(), RunAsReachedAccount: true))
+            .Tests.Should().NotBeEmpty().And.OnlyContain(t => t.RunAsAccount == null);
+    }
+
     [Fact]
     public void A_screen_the_primary_crawl_reached_is_designed_exactly_as_before()
     {

@@ -959,6 +959,17 @@ public class FormEngineTests
     }
 
     [Fact]
+    public void A_form_only_a_configured_account_reached_is_designed_and_runs_as_that_account()
+    {
+        var design = FormTestDesigner.Design(new FormDesignContext(Guid.Parse("11111111-1111-1111-1111-111111111111"),
+            Registration(), "http://lab/admin", "/admin", "Supervisor tools", true, Array.Empty<CorrelatedEndpoint>(),
+            new TestingProfile(), ReachedAsAccount: "supervisor vance", RunAsReachedAccount: true));
+
+        design.Tests.Should().NotBeEmpty().And.OnlyContain(t => t.RunAsAccount == "supervisor vance");
+        design.Gaps.Should().NotContain(g => g.Missing.EndsWith(": form-level tests"));
+    }
+
+    [Fact]
     public void The_same_form_on_a_screen_every_account_reaches_is_designed_in_full()
     {
         // The paired case: the gap must turn on the account, not on the form. Without it a

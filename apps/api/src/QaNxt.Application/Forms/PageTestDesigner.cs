@@ -44,7 +44,10 @@ public sealed record PageDesignContext(
     /// address" is known. Without it the gap said every page with no path was reached by its
     /// address, which was false of a page clicked to from the sign-in page and of one whose
     /// control could not be told apart from another of the same name.</summary>
-    NoPathBecause NoPath = NoPathBecause.ReachedByAddress);
+    NoPathBecause NoPath = NoPathBecause.ReachedByAddress,
+    /// <summary>Whether the account that alone reached this page is configured, so its tests
+    /// can sign in as it rather than becoming a gap.</summary>
+    bool RunAsReachedAccount = false);
 
 /// <summary>What discovery knows about how it reached a page it has no click path for.</summary>
 public enum NoPathBecause
@@ -80,6 +83,14 @@ public static class PageTestDesigner
         RegexOptions.IgnoreCase);
 
     public static PageDesign Design(PageDesignContext ctx)
+    {
+        var design = DesignAsAnyone(ctx);
+        return ctx.Page.ReachedAsAccount is { Length: > 0 } account && ctx.RunAsReachedAccount
+            ? design with { Tests = design.Tests.Select(t => t with { RunAsAccount = account }).ToList() }
+            : design;
+    }
+
+    private static PageDesign DesignAsAnyone(PageDesignContext ctx)
     {
         var tests = new List<DesignedTest>();
         var gaps = new List<DesignedGap>();
@@ -134,13 +145,13 @@ public static class PageTestDesigner
         // this screen and a different execution identity would answer them. The security scan
         // already reaches it as each account, which is where the bank's two planted
         // administrative defects are found.
-        if (page.ReachedAsAccount is { Length: > 0 } account)
+        if (page.ReachedAsAccount is { Length: > 0 } account && !ctx.RunAsReachedAccount)
         {
             gaps.Add(new DesignedGap(TestCategory.Functional, null, $"{page.Route}: page-level tests",
                 $"Discovery reached this screen only as {account}, and no other account was shown "
                 + "it. Tests run as the identity configured for execution, which is refused this "
                 + "screen, so a suite designed from its controls could only report them missing.",
-                $"Configure {account} as the execution identity to test this screen, or confirm "
+                $"Add {account} as one of the application's sign-in accounts and generate again to test this screen as them, or confirm "
                 + "the restriction is intended — the security scan already compares what each "
                 + "account is shown.", CoverageGapStatus.NotCovered));
             return new PageDesign(tests, gaps);

@@ -525,6 +525,12 @@ public sealed class TestRunService : ITestRunService
             fingerprintsByApplication[fingerprintApplicationId] = fingerprintIndex;
         }
 
+        // A test of a screen only another account reaches signs in as that account.
+        if (ExecutionIdentity.For(credentials, testCase.RunAsAccount) is not { } signInAs)
+            return Error.Validation($"{testCase.Reference} runs as {testCase.RunAsAccount}, and that account is no longer "
+                + "configured for this application. Add it back under the application's sign-in accounts, or regenerate the tests.");
+        credentials = signInAs;
+
         var secrets = ResolveSecrets(environment, credentials, dataFields);
         var data = ResolveData(dataFields);
         var fingerprints = ResolveFingerprints(steps, fingerprintIndex);

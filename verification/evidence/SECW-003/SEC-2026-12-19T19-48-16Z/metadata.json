@@ -1,0 +1,41 @@
+{
+  "testId": "SECW-003",
+  "suite": "Security scans QA NXT runs itself",
+  "runId": "SEC-2026-12-19T19-48-16Z",
+  "objective": "Starting a scan queues a job and records a scan that has not run yet",
+  "preconditions": [
+    "an authorized, discovered application"
+  ],
+  "input": "POST /api/v1/security/scans/start with no narrowing",
+  "expected": "202 with the queue and job it was placed on, and a stored scan whose gate says NOT SCANNED rather than reporting a clean result it has no basis for",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "202; 5 target(s), 11 of 11 check(s); stored status queued",
+  "metrics": {
+    "targets": 5,
+    "checks": 11
+  },
+  "startedAt": "2026-12-19T19:49:42.571Z",
+  "durationMs": 32,
+  "build": {
+    "commit": "ef57762e4",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "started.json",
+      "path": "evidence/SECW-003/SEC-2026-12-19T19-48-16Z/started.json",
+      "bytes": 494,
+      "sha256": "a7d5e0f632a3133b49b6e83dd2930bd2a67ba77b53f891905df850fcd1526d40"
+    },
+    {
+      "file": "queued.json",
+      "path": "evidence/SECW-003/SEC-2026-12-19T19-48-16Z/queued.json",
+      "bytes": 198,
+      "sha256": "56747ded2b2ce8e242d2d5b12edf5bcbcb9c403954ff10ec6e7e8a228cc24fa9"
+    }
+  ]
+}

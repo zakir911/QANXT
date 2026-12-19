@@ -65,6 +65,10 @@ public class TestCase : BaseEntity, ITenantOwned, IAuditable, ISoftDeletable
     /// <summary>A generated test's stable identity. Regenerating updates the test with the
     /// same key rather than adding a duplicate, so its history survives re-discovery.</summary>
     public string? GenerationKey { get; set; }
+    /// <summary>The configured account this test signs in as, when it is not the primary one:
+    /// a screen discovery reached only as that account is tested as that account, because the
+    /// primary account is refused it. Null for almost every test.</summary>
+    public string? RunAsAccount { get; set; }
     /// <summary>The defect this regression test was made from.</summary>
     public Guid? SourceDefectId { get; set; }
 

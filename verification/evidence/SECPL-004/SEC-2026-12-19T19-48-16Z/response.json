@@ -1,0 +1,9 @@
+{
+  "status": 403,
+  "body": {
+    "code": "security_policy",
+    "title": "Destructive security testing cannot be authorized against a production environment. These two permissions are never held together, whatever the pressure to.",
+    "status": 403,
+    "correlationId": "c51a2eceb3b04e5eb278ae7e52942d6a"
+  }
+}

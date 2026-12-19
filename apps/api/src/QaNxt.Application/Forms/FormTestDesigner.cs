@@ -65,6 +65,8 @@ public sealed record DesignedTest
     public IReadOnlyDictionary<string, string> TestData { get; init; } = new Dictionary<string, string>();
     public string EvidenceRequirements { get; init; } = "Screenshot on failure, network log, console log.";
     public IReadOnlyList<string> Tags { get; init; } = Array.Empty<string>();
+    /// <summary>The configured account the test signs in as; null for the primary one.</summary>
+    public string? RunAsAccount { get; init; }
 }
 
 public sealed record DesignedGap(
@@ -120,7 +122,10 @@ public sealed record FormDesignContext(
     IReadOnlyList<string>? StatedRules = null,
     /// <summary>The account this form's screen was reached as, where only one account reached
     /// it; null for every other form. See <see cref="FormTestDesigner.Design"/>.</summary>
-    string? ReachedAsAccount = null);
+    string? ReachedAsAccount = null,
+    /// <summary>Whether <see cref="ReachedAsAccount"/> is configured, so its tests can sign in as
+    /// it. Then the form is designed normally and every test carries the account.</summary>
+    bool RunAsReachedAccount = false);
 
 /// <summary>What an <see cref="BrowserActionType.AssertHiddenMeansForbidden"/> step carries:
 /// the control this identity is not given, and the form to read the submission off.</summary>
@@ -181,13 +186,21 @@ public static class FormTestDesigner
 
     public static FormDesign Design(FormDesignContext ctx)
     {
+        var design = DesignAsAnyone(ctx);
+        return ctx.ReachedAsAccount is { Length: > 0 } account && ctx.RunAsReachedAccount
+            ? design with { Tests = design.Tests.Select(t => t with { RunAsAccount = account }).ToList() }
+            : design;
+    }
+
+    private static FormDesign DesignAsAnyone(FormDesignContext ctx)
+    {
         // A form on a screen only another account was shown cannot be tested as the identity
         // execution signs in as, which is refused that screen. The page designer learned this
         // in defect 156 and the form designer was never told: the demo bank's two supervisor
         // forms on /admin got 72 tests, every one of which failed on "No element matched
         // testId=adjust-account" — a suite that could only report its own controls missing,
         // counted as coverage. One named gap, carrying the account, says what is true.
-        if (ctx.ReachedAsAccount is { Length: > 0 } account)
+        if (ctx.ReachedAsAccount is { Length: > 0 } account && !ctx.RunAsReachedAccount)
         {
             return new FormDesign(
                 Array.Empty<DesignedTest>(),
@@ -198,7 +211,7 @@ public static class FormTestDesigner
                         + "account was shown it. Tests run as the identity configured for execution, which is "
                         + "refused this screen, so a suite designed from this form's fields could only report "
                         + "them missing.",
-                        $"Configure {account} as the execution identity to test this form, or confirm the "
+                        $"Add {account} as one of the application's sign-in accounts and generate again to test this form as them, or confirm the "
                         + "restriction is intended — the security scan already sends this form's request as "
                         + "each account.", CoverageGapStatus.NotCovered)
                 },

@@ -5370,6 +5370,11 @@ namespace QaNxt.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(400)")
                         .HasColumnName("generation_key");
 
+                    b.Property<string>("RunAsAccount")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("run_as_account");
+
                     b.Property<int>("HealCount")
                         .HasColumnType("integer")
                         .HasColumnName("heal_count");
