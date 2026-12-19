@@ -466,11 +466,25 @@ export async function checkRateLimit(scanner, { baseUrl, path, attempts = 15, ac
     return { skipped: false, findings: [], ok: true, detail: `429 at request ${limited + 1} of ${attempts}` };
   }
 
+  // An endpoint that refused every request had nothing to give: IdentitySense's admin API
+  // answered a signed-out caller and was reported as unlimited. Whether a refusal is limited
+  // says nothing about scraping or enumeration, so no conclusion is drawn either way.
+  if (statuses.every(s => s === 401 || s === 403 || s === 404 || s === 405)) {
+    return {
+      skipped: false, findings: [], inconclusive: true,
+      reason: `Not evaluated: all ${attempts} requests were refused (${[...new Set(statuses)].join('/')}), `
+        + 'so there was nothing a rate limit would protect. Run the scan with a signed-in account to ask it.'
+    };
+  }
+
   return {
     skipped: false,
     findings: [{
       category: 'NoRateLimit',
-      title: `${attempts} requests in quick succession were never rate limited`,
+      title: `No rate limit seen within ${attempts} requests`,
+      // A limit is applied by one piece of middleware or a gateway, so endpoints without one
+      // are one finding listing them, not one per endpoint.
+      subject: 'rate-limit',
       endpoint: path, httpMethod: 'GET', observedAsRole: actor?.label ?? 'unauthenticated',
       description: `${attempts} requests were answered ${[...new Set(statuses)].join('/')} with no 429 and no `
         + `Retry-After. Exactly ${attempts} requests were sent, at the rate the scan's scope permits.`,

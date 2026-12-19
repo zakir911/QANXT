@@ -232,6 +232,29 @@ test('an endpoint that never slows down is a finding', async () => {
   assert.equal(scanner.sent.length, 15);
 });
 
+test('a limit not seen within the burst is one fact for the whole application', async () => {
+  const result = await checkRateLimit(stub({}, { status: 200 }), { baseUrl: at, path: '/api/orders', attempts: 15, actor });
+  const [finding] = result.findings;
+  assert.equal(finding.title, 'No rate limit seen within 15 requests');
+  assert.equal(finding.subject, 'rate-limit');
+});
+
+test('an endpoint that refused every request is not called unlimited', async () => {
+  // IdentitySense: four admin API addresses answered a signed-out caller and were each reported.
+  for (const status of [401, 403]) {
+    const result = await checkRateLimit(stub({}, { status }), { baseUrl: at, path: '/api/admin/logs', attempts: 15 });
+    assert.equal(result.findings.length, 0);
+    assert.equal(result.inconclusive, true);
+    assert.match(result.reason, /all 15 requests were refused/);
+  }
+});
+
+test('one answered request among the refusals is enough to ask the question', async () => {
+  const answers = { '1': { status: 200 } };
+  const result = await checkRateLimit(stub(answers, { status: 401 }), { baseUrl: at, path: '/api/orders', attempts: 15, actor });
+  assert.equal(result.findings.length, 1);
+});
+
 test('a 429 anywhere in the burst is clean, and the report says where', async () => {
   const answers = {};
   for (let i = 1; i <= 15; i += 1) answers[String(i)] = { status: i >= 6 ? 429 : 200 };

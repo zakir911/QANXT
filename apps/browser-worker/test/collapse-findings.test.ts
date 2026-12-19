@@ -176,3 +176,20 @@ describe('alsoSeenAt', () => {
     expect(sentence).toContain('1 other address');
   });
 });
+
+describe('a missing rate limit', () => {
+  test('four endpoints without one are one finding naming all four', async () => {
+    // IdentitySense: four admin API addresses, four Medium rows, one gateway setting.
+    const { api: { checkRateLimit } } = await import('@qa-nxt/security-engine');
+    const scanner = { request: async () => ({ allowed: true, status: 200, headers: {}, body: '' }) };
+    const findings: SecurityFinding[] = [];
+    for (const path of ['/api/admin/logs', '/api/admin/total', '/api/admin/reports', '/api/admin/links'])
+      findings.push(...(await checkRateLimit(scanner as never, { baseUrl: 'https://app.test', path, attempts: 3 })).findings);
+
+    const collapsed = collapseFindings(findings);
+    expect(findings).toHaveLength(4);
+    expect(collapsed).toHaveLength(1);
+    expect(collapsed[0]!.occurrences).toBe(4);
+    expect(collapsed[0]!.seenAt).toEqual(['/api/admin/logs', '/api/admin/total', '/api/admin/reports', '/api/admin/links']);
+  });
+});
