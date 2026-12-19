@@ -111,6 +111,29 @@ public class ASecurityScanCanBeHandedToDevelopersTests
     }
 
     [Fact]
+    public void Addresses_that_answered_with_no_sign_in_are_listed_for_a_person_to_check()
+    {
+        const string reason = ": Inconclusive: Answered without credentials: 200 to a request carrying no sign-in at all. Whether that is data anyone can read";
+        var html = SecurityScanReport.Html(Scan(Array.Empty<SecurityFindingSummary>(), untested: new[]
+        {
+            "authz.token on https://app.test/api/admin/logs" + reason,
+            "authz.token on https://app.test/api/admin/logs" + reason,
+            "authz.token on https://app.test/api/admin/reports" + reason,
+            "authz.bola on /orders/{id}: Not evaluated: no second identity."
+        }), "App", null, At);
+
+        html.Should().Contain("Worth checking by hand (2)")
+            .And.Contain("<li><code>https://app.test/api/admin/logs</code></li>")
+            .And.Contain("<li><code>https://app.test/api/admin/reports</code></li>");
+        html.IndexOf("Worth checking by hand", StringComparison.Ordinal).Should().BeLessThan(html.IndexOf("What this scan could not test", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_scan_with_nothing_answering_unsigned_has_no_such_section()
+        => SecurityScanReport.Html(Scan(Array.Empty<SecurityFindingSummary>(), untested: new[] { "authz.bola on /a: Not evaluated: x." }), "App", null, At)
+            .Should().NotContain("Worth checking by hand");
+
+    [Fact]
     public void A_scan_that_has_not_reported_says_so()
         => SecurityScanReport.Headline(0, 0, 32, "running").Should().Be("This scan has not reported, so it says nothing about the application yet.");
 

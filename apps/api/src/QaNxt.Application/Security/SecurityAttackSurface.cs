@@ -326,9 +326,14 @@ public static class SecurityAttackSurfaceBuilder
         // already covers it. POST, because that is what a sign-in is, and that verb is what
         // makes the write checks apply to it as well as the authentication ones.
         var signInEndpoint = SignInEndpoint(signIn);
+        // A sign-in configured as a page's address is that page, already on the surface with
+        // the authentication checks: adding it again as an endpoint listed every one of those
+        // checks twice, once under the route and once under the full address.
         if (signInEndpoint is not null
             && !endpoints.Concat(declared).Any(seen =>
                 string.Equals(NormalizeTemplate(seen.UrlTemplate), NormalizeTemplate(signInEndpoint.UrlTemplate),
+                    StringComparison.OrdinalIgnoreCase))
+            && !pages.Any(page => string.Equals(page.Route.TrimEnd('/'), PathOf(signInEndpoint.UrlTemplate).TrimEnd('/'),
                     StringComparison.OrdinalIgnoreCase)))
         {
             items.Add(FromEndpoint(signInEndpoint));
@@ -1009,9 +1014,56 @@ public static class SecurityAttackSurfaceBuilder
         + @"|[0-9a-fA-F]{16,}|[A-Za-z]{1,6}[-_]\d+|[A-Za-z]{0,4}\d{2,}[A-Za-z0-9]*)$",
         RegexOptions.Compiled);
 
-    private static bool IsAuthenticationish(string? value)
-        => value is not null
-           && Authenticationish.Any(word => value.Contains(word, StringComparison.OrdinalIgnoreCase));
+    /// <summary>
+    /// Whether an address's own path says it signs in, resets a password or holds a session.
+    ///
+    /// Matched as whole words of the path, never of the query string, and never on a sign-out.
+    /// It was a substring match, so IdentitySense's <c>getsessionimages/{guid}</c> and a report
+    /// filtered by <c>?include_session_id=</c> read as sessions and <c>auth/logout</c> as a
+    /// sign-in, and each was offered lockout, enumeration and password-reset probes that could
+    /// only abstain — thirty lines of a report saying nothing.
+    /// </summary>
+    internal static bool IsAuthenticationish(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return false;
+        var words = PathWords(PathOf(value));
+        if (words.Overlaps(SignOutWords)) return false;
+        return words.Overlaps(Authenticationish) || words.Overlaps(AuthenticationishCompounds);
+    }
+
+    private static readonly string[] SignOutWords = { "logout", "signout", "logoff", "sign-out", "log-out" };
+    private static readonly string[] AuthenticationishCompounds =
+        { "authenticate", "authentication", "logon", "signon", "oauth", "sso", "passwordreset", "resetpassword",
+          "forgotpassword", "changepassword", "twofactor", "2fa" };
+
+    /// <summary>The path of an address or template, without scheme, host or query.</summary>
+    private static string PathOf(string value)
+    {
+        // Only an http address is read as one: on Linux "/api/x?y" parses as an absolute file
+        // URI whose path swallows the query, escaped, so the query's words were read as path.
+        var path = Uri.TryCreate(value, UriKind.Absolute, out var absolute)
+                   && (absolute.Scheme == Uri.UriSchemeHttp || absolute.Scheme == Uri.UriSchemeHttps)
+            ? absolute.AbsolutePath
+            : value;
+        var query = path.IndexOfAny(new[] { '?', '#' });
+        return query < 0 ? path : path[..query];
+    }
+
+    /// <summary>"/api/auth/sign-in.aspx" gives auth, sign-in, sign, in; "/forgotPassword" gives
+    /// forgotpassword, forgot, password.</summary>
+    private static HashSet<string> PathWords(string path)
+    {
+        var words = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var raw in path.Split('/', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var segment = Regex.Replace(raw, @"\.(aspx?|php|jsp|html?|do|action)$", "", RegexOptions.IgnoreCase);
+            words.Add(segment.ToLowerInvariant());
+            words.Add(segment.Replace("-", "").Replace("_", "").ToLowerInvariant());
+            foreach (var part in Regex.Split(Regex.Replace(segment, "([a-z0-9])([A-Z])", "$1 $2"), @"[\s\-_.]+"))
+                if (part.Length > 0) words.Add(part.ToLowerInvariant());
+        }
+        return words;
+    }
 
     private static List<string> QueryParameters(string? sampleUrl)
     {

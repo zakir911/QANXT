@@ -701,8 +701,22 @@ const PERSONAL_PARAMETER_NAMES = [
   'nino', 'nationalinsurance', 'nationalinsurancenumber',
   'passport', 'passportnumber', 'taxid', 'tin',
   'iban', 'cardnumber', 'pan', 'creditcard',
-  'postcode', 'zipcode', 'homeaddress', 'streetaddress'
+  'postcode', 'zipcode', 'homeaddress', 'streetaddress',
+  // A person's name, spelled out: a bare "name" is too common to count on its own, and is
+  // treated as personal only when its value reads as a person's full name (see below).
+  'fullname', 'firstname', 'lastname', 'surname', 'middlename', 'givenname', 'familyname',
+  'customername', 'applicantname', 'holdername', 'accountholdername',
+  // Identity documents. An identity-verification product's own links carried
+  // id_number=<12-digit Aadhaar>&name=<full name>, and none of these was on the list.
+  'idnumber', 'idno', 'nationalid', 'nationalidnumber', 'identitynumber', 'documentnumber',
+  'aadhaar', 'aadhar', 'aadhaarnumber', 'aadharnumber', 'aadhaarno', 'pannumber', 'pancard',
+  'voterid', 'drivinglicence', 'drivinglicense', 'licencenumber', 'licensenumber'
 ];
+
+/** A value that reads as a person's full name: two or more words of letters, capitalised. */
+const PERSON_NAME_VALUE = /^\p{Lu}[\p{L}'.-]+(?:\s+\p{Lu}?[\p{L}'.-]+)+$/u;
+/** Names too common to count by themselves, counted when the value is a person's full name. */
+const NAME_ONLY_BY_VALUE = new Set(['name', 'user', 'customer', 'applicant', 'holder']);
 
 /** Input types whose author has declared the field holds personal contact data. */
 const PERSONAL_INPUT_TYPES = new Set(['email', 'tel']);
@@ -776,8 +790,12 @@ export async function checkPersonalDataInUrl(scanner, url, testId = 'SECP-PII-UR
 
   // 1. The address under test.
   const query = [...new URL(url).searchParams.keys()];
-  const leaking = query.map(name => ({ name, matched: personalParameterName(name) }))
-    .filter(p => p.matched !== null);
+  const params = new URL(url).searchParams;
+  const leaking = query.map(name => ({
+    name,
+    matched: personalParameterName(name)
+      ?? (NAME_ONLY_BY_VALUE.has(normaliseName(name)) && PERSON_NAME_VALUE.test((params.get(name) ?? '').trim()) ? 'name' : null)
+  })).filter(p => p.matched !== null);
 
   for (const parameter of leaking) {
     const value = new URL(url).searchParams.get(parameter.name) ?? '';

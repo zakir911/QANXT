@@ -141,3 +141,26 @@ test('a refused request is a refusal, not a clean page', async () => {
   assert.equal(result.skipped, true);
   assert.deepEqual(result.findings, []);
 });
+
+// The third IdentitySense scan crawled /magic-link/new?id_number=<12 digits>&name=<full name>
+// and reported nothing: neither name was on the list.
+test('an identity number and a full name in the address are findings', async () => {
+  const result = await run({ url: 'http://app.test/magic-link/new?id_number=280314301107&name=Asha%20Kulkarni' });
+
+  assert.deepEqual(result.findings.map(f => f.parameter).sort(), ['id_number', 'name']);
+  const serialised = JSON.stringify(result.findings.map(f => ({ t: f.title, d: f.description })));
+  assert.equal(serialised.includes('Kulkarni') || serialised.includes('280314301107'), false, 'the values are never written into the finding');
+});
+
+test('a bare name parameter stays quiet when its value is not a person\'s full name', async () => {
+  for (const value of ['widgets', 'report-2026', 'asha', '']) {
+    const result = await run({ url: `http://app.test/search?name=${encodeURIComponent(value)}` });
+    assert.deepEqual(result.findings, [], `name=${value} must not be a finding`);
+  }
+});
+
+test('identity document names are recognised whatever the spelling', () => {
+  for (const name of ['id_number', 'idNumber', 'aadhaar_no', 'Aadhaar', 'nationalId', 'voter_id', 'pan_number']) {
+    assert.notEqual(personalParameterName(name), null, `${name} must be treated as personal`);
+  }
+});

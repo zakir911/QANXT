@@ -644,8 +644,15 @@ export async function evaluateAssertion(
     switch (assertion.type) {
       case 'urlEquals':
         return page.url() === expected ? null : `Expected the URL to be "${expected}" but it was "${page.url()}".`;
-      case 'urlContains':
+      case 'urlContains': {
+        // The designer's "Confirm the address is /verifications/{id}" arrives here as an
+        // assertion, so the shape the assertUrl action honours has to hold here too.
+        const shaped = urlShapePattern(expected);
+        if (shaped !== null) {
+          return new RegExp(shaped).test(page.url()) ? null : `Expected the URL to have the shape "${expected}" but it was "${page.url()}".`;
+        }
         return page.url().includes(expected) ? null : `Expected the URL to contain "${expected}" but it was "${page.url()}".`;
+      }
       case 'visible': {
         const locator = await locate(page, target, timeout);
         return await locator.isVisible() ? null : 'The element was expected to be visible but was not.';

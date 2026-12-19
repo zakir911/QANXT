@@ -15,9 +15,9 @@ namespace QaNxt.UnitTests.Forms;
 /// </summary>
 public class ASettingsScreenIsSavedNotExplainedTests
 {
-    private static FormButtonModel Button(string label, string role = "other", bool visible = true) => new()
+    private static FormButtonModel Button(string label, string role = "other", bool visible = true, bool disabled = false) => new()
     {
-        Label = label, Type = "button", Role = role, Visible = visible,
+        Label = label, Type = "button", Role = role, Visible = visible, Disabled = disabled,
         Locator = new LocatorDescriptor { Strategy = LocatorStrategy.Role, Value = "button", Name = label }
     };
 
@@ -44,9 +44,27 @@ public class ASettingsScreenIsSavedNotExplainedTests
         => FormTestDesigner.SaveControl(new[] { Button("More info"), Button("Help"), Button(""), Button("Toggle") }).Should().BeNull();
 
     [Fact]
-    public void A_hidden_or_disabled_save_button_is_not_pressed()
+    public void A_hidden_save_button_is_not_pressed()
         => FormTestDesigner.SaveControl(new[] { Button("Save", visible: false), Button("Continue later") })!
             .Label.Should().Be("Continue later");
+
+    /// <summary>The third IdentitySense report: "Save Changes" is disabled until a field changes,
+    /// was passed over, and the last button left was a switch named "on".</summary>
+    [Fact]
+    public void A_save_button_disabled_until_something_changes_is_still_the_save_button()
+        => FormTestDesigner.SaveControl(new[] { Button("More info"), Button("on"), Button("Save Changes", disabled: true) })!
+            .Label.Should().Be("Save Changes");
+
+    [Theory]
+    [InlineData("on")]
+    [InlineData("off")]
+    [InlineData("Yes")]
+    public void A_switch_named_by_its_state_is_never_taken_for_the_save_button(string label)
+        => FormTestDesigner.SaveControl(new[] { Button("More info"), Button(label) }).Should().BeNull();
+
+    [Fact]
+    public void A_disabled_button_that_does_not_say_it_saves_is_still_passed_over()
+        => FormTestDesigner.SaveControl(new[] { Button("Proceed", disabled: true), Button("Preview") })!.Label.Should().Be("Preview");
 
     [Fact]
     public void The_designed_happy_path_presses_save_changes()

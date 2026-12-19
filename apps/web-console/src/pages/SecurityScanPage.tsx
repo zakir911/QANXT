@@ -11,7 +11,7 @@ import { useSetBreadcrumbName } from '../lib/breadcrumb';
 import { gateSummaryWithoutUntested, groupUntested, securityVerdict } from '../lib/untested';
 import {
   type AppSummary, type Finding, type Scan, type SeverityTile,
-  FindingDetails, TILE_LABEL, TriageDialog, VERDICT_TONE, downloadFindingsCsv, gateLabel, isOpen, underTile
+  FindingDetails, TILE_LABEL, TriageDialog, VERDICT_TONE, answeredWithoutCredentials, downloadFindingsCsv, gateLabel, isOpen, underTile
 } from './securityShared';
 
 /**
@@ -128,6 +128,7 @@ export default function SecurityScanPage() {
     open: openFindings.length, critical: count('critical'), high: count('high')
   });
   const untestedGroups = groupUntested(scan.untestedAreas ?? []);
+  const openToAnyone = answeredWithoutCredentials(scan.untestedAreas ?? []);
   // A zero from a partial scan is a zero from the part that ran, said beside the zero.
   const zeroHint = (value: number) => reported && value === 0 && !coverageEnough ? `of the ${checksRun} checks that ran` : undefined;
   const regressions = findings.filter(f => f.isRegression).length;
@@ -208,6 +209,19 @@ export default function SecurityScanPage() {
           </div>
           {scan.refusalExplanation && (
             <p className="mb-4 text-sm text-warn" data-testid="security-refusals">{scan.refusalExplanation}</p>
+          )}
+
+          {openToAnyone.length > 0 && (
+            <div className="mb-4 rounded-md border border-warn bg-warn-light px-4 py-3" data-testid="security-check-by-hand">
+              <p className="text-sm font-medium text-warn">Worth checking by hand: {plural(openToAnyone.length, 'address', 'addresses')} answered with no sign-in at all</p>
+              <p className="mt-1 text-sm text-ink">
+                Open each in a private browser window. Real data means it is open to anyone and comes before everything else here;
+                an error or the sign-in page means the application refuses with a 200 status.
+              </p>
+              <ul className="mt-2 space-y-0.5 text-xs">
+                {openToAnyone.map(place => <li key={place}><code className="font-mono break-all">{place}</code></li>)}
+              </ul>
+            </div>
           )}
 
           <Card

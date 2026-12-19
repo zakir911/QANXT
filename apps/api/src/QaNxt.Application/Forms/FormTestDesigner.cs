@@ -154,7 +154,7 @@ public static class FormTestDesigner
         @"^(save|submit|update|apply|send|create|add|confirm|sign ?in|log ?in|register|sign ?up|done|ok|finish|place|pay|book|request|search|go)\b",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
     private static readonly Regex NeverSaves = new(
-        @"^(more info|info|help|details|learn more|show|hide|toggle|expand|collapse|open|menu|edit|delete|remove|copy|close|cancel|reset|clear|back|previous|ⓘ|\?|i)$|^(more|show|hide|view|toggle|learn)\b",
+        @"^(more info|info|help|details|learn more|show|hide|toggle|expand|collapse|open|menu|edit|delete|remove|copy|close|cancel|reset|clear|back|previous|on|off|yes|no|ⓘ|\?|i)$|^(more|show|hide|view|toggle|learn)\b",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     /// <summary>
@@ -168,9 +168,12 @@ public static class FormTestDesigner
     /// </summary>
     public static FormButtonModel? SaveControl(IReadOnlyList<FormButtonModel> buttons)
     {
+        // A save button that says so is taken even while disabled: "Save Changes" is commonly
+        // disabled until a field changes, which is exactly what the test does before pressing it.
+        var saying = buttons.FirstOrDefault(b => b.Role == "other" && b.Visible && SavesWords.IsMatch(b.Label.Trim()));
+        if (saying is not null) return saying;
         var candidates = buttons.Where(b => b.Role == "other" && b.Visible && !b.Disabled).ToList();
-        return candidates.FirstOrDefault(b => SavesWords.IsMatch(b.Label.Trim()))
-            ?? candidates.LastOrDefault(b => b.Label.Trim().Length > 1 && !NeverSaves.IsMatch(b.Label.Trim()));
+        return candidates.LastOrDefault(b => b.Label.Trim().Length > 1 && !NeverSaves.IsMatch(b.Label.Trim()));
     }
 
 

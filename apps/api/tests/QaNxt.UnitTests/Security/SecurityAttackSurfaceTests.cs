@@ -530,6 +530,72 @@ public class SecurityAttackSurfaceTests
             signIn,
             (stateChangingLinks ?? Array.Empty<StateChangingLinkInput>()).ToList());
 
+    // -----------------------------------------------------------------------
+    // Which addresses are authentication
+    // -----------------------------------------------------------------------
+
+    /// <summary>
+    /// Measured on a customer's identity application: an admin endpoint serving session
+    /// images, `/getsessionimages/{guid}`, was given the lockout, enumeration and reset
+    /// checks because "session" appears inside a word in its path, and so was every address
+    /// carrying `?include_session_id=`. The scan then reported nineteen checks it could not
+    /// run against endpoints that have nothing to do with signing in. The rule now reads
+    /// whole path words, never the query.
+    /// </summary>
+    [Theory]
+    [InlineData("/api/v1/admin/getsessionimages/{guid}")]
+    [InlineData("/api/v1/admin/getuserreports?include_session_id=true")]
+    [InlineData("/api/reports/authors")]
+    [InlineData("/api/auth/logout")]
+    [InlineData("/account/sign-out")]
+    public void An_address_that_only_mentions_signing_in_gets_no_authentication_checks(string template)
+    {
+        Build(endpoints: new[] { Endpoint("GET", template) })
+            .Items.Should().ContainSingle()
+            .Which.RelevantChecks.Should().NotContain(SecurityChecks.AccountLockout)
+            .And.NotContain(SecurityChecks.UserEnumeration);
+    }
+
+    [Theory]
+    [InlineData("/login")]
+    [InlineData("/api/auth/login")]
+    [InlineData("/api/session")]
+    [InlineData("/forgotPassword")]
+    [InlineData("/password-reset.aspx")]
+    [InlineData("/oauth/token")]
+    public void An_address_that_is_authentication_still_gets_the_checks(string template)
+    {
+        Build(endpoints: new[] { Endpoint("POST", template) })
+            .Items.Should().ContainSingle()
+            .Which.RelevantChecks.Should().Contain(SecurityChecks.AccountLockout)
+            .And.Contain(SecurityChecks.UserEnumeration);
+    }
+
+    /// <summary>A sign-in configured as the address of a page discovery already mapped is
+    /// that page. Adding it again listed every authentication check twice in the report.</summary>
+    [Fact]
+    public void A_sign_in_that_is_a_mapped_page_is_not_added_a_second_time()
+    {
+        var surface = Build(
+            pages: new[] { Page("/login", PageKind.Login, authenticated: false) },
+            signIn: SignIn("https://app.test/login"));
+
+        surface.Items.Should().ContainSingle()
+            .Which.RelevantChecks.Should().Contain(SecurityChecks.AccountLockout);
+    }
+
+    /// <summary>The paired case: a sign-in no page carries is still added, which is what
+    /// the configured sign-in exists for.</summary>
+    [Fact]
+    public void A_sign_in_at_an_address_no_page_has_is_still_added()
+    {
+        var surface = Build(
+            pages: new[] { Page("/login", PageKind.Login, authenticated: false) },
+            signIn: SignIn("https://app.test/api/auth/token"));
+
+        surface.Items.Should().HaveCount(2);
+    }
+
     private static SecurityAttackSurfaceBuilder.SignInInput SignIn(string endpoint)
         => new(endpoint, Seen);
 

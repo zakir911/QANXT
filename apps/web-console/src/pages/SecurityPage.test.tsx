@@ -579,4 +579,20 @@ describe('SecurityScanPage: one scan', () => {
     expect(screen.getByText(/Access control lab · Standard profile · started .* · took 1m 35s/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/security');
   });
+
+  test('addresses that answered with no sign-in are listed for a person to check, once each', async () => {
+    const line = (url: string) => `authz.token on ${url}: Inconclusive: Answered without credentials: 200 to a request carrying no sign-in at all.`;
+    renderScan({ scan: { ...SCAN, untestedAreas: [line('https://app.test/api/admin/logs'), line('https://app.test/api/admin/logs'),
+      'authz.bola on /orders/{id}: Not evaluated: no second identity.'] } });
+
+    const box = await screen.findByTestId('security-check-by-hand');
+    expect(box).toHaveTextContent('1 address answered with no sign-in at all');
+    expect(within(box).getAllByRole('listitem')).toHaveLength(1);
+  });
+
+  test('a scan where nothing answered unsigned has no such box', async () => {
+    renderScan();
+    await screen.findByTestId('security-verdict');
+    expect(screen.queryByTestId('security-check-by-hand')).not.toBeInTheDocument();
+  });
 });

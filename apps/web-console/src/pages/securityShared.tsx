@@ -103,6 +103,16 @@ export interface StartedScan {
 }
 
 
+/** The addresses a check found answering a request that carried no sign-in, once each. */
+export function answeredWithoutCredentials(untested: string[]): string[] {
+  const places = untested.filter(line => line.includes('Answered without credentials:')).map(line => {
+    const head = line.slice(0, line.indexOf(': '));
+    const on = head.indexOf(' on ');
+    return on < 0 ? head : head.slice(on + 4);
+  });
+  return [...new Set(places)];
+}
+
 /** The gate's outcome as a person would say it. */
 export function gateLabel(outcome: string | undefined): string {
   switch ((outcome ?? '').toLowerCase()) {

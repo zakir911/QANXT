@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import type { BrowserContext, Page } from 'playwright';
 import { BrowserPool } from '../src/browser/browser-pool.js';
-import { ActionError, runAction, urlShapePattern, type ActionContext } from '../src/execution/action-runner.js';
+import { ActionError, evaluateAssertion, runAction, urlShapePattern, type ActionContext } from '../src/execution/action-runner.js';
 import { Logger } from '../src/util/logger.js';
 
 /**
@@ -60,5 +60,29 @@ describe('an address shape', () => {
     await at('https://example.test/IDSenseAdmin/verifications/554376799327');
     await expect(assertUrl('/IDSenseAdmin/verifications/554376799327')).resolves.toBeUndefined();
     await expect(assertUrl('/IDSenseAdmin/verifications/1')).rejects.toThrow(/to contain/);
+  });
+
+  // The third IdentitySense report: the designer's "Confirm the address is …" step becomes a
+  // urlContains assertion on its way to the worker, and that path compared the text literally,
+  // so the shape the action path had learned was lost and BUG-04 came back on the new build.
+  const urlContains = (expected: string) =>
+    evaluateAssertion(page, { type: 'urlContains', expected, description: 'Confirm the address' } as never, ctx);
+
+  test('the same shape holds when the check arrives as an assertion', async () => {
+    await at('https://example.test/IDSenseAdmin/verifications/280314301107?sessionId=d03&filter=all');
+    expect((await urlContains('/IDSenseAdmin/verifications/{id}')).failure).toBeNull();
+  });
+
+  test('as an assertion, a different screen still fails and says it was a shape', async () => {
+    await at('https://example.test/IDSenseAdmin/monitor/280314301107');
+    expect((await urlContains('/IDSenseAdmin/verifications/{id}')).failure).toMatch(/have the shape "\/IDSenseAdmin\/verifications\/\{id\}"/);
+    await at('https://example.test/IDSenseAdmin/verifications');
+    expect((await urlContains('/IDSenseAdmin/verifications/{id}')).failure).not.toBeNull();
+  });
+
+  test('an address with no shape in it is still compared as text', async () => {
+    await at('https://example.test/IDSenseAdmin/logs');
+    expect((await urlContains('/IDSenseAdmin/logs')).failure).toBeNull();
+    expect((await urlContains('/IDSenseAdmin/settings')).failure).toMatch(/contain "\/IDSenseAdmin\/settings"/);
   });
 });

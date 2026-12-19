@@ -207,6 +207,8 @@ export function extractForms(maxFields: number): RawForm[] {
   };
 
   const GROUP = '[data-step], [role="tabpanel"], fieldset';
+  /** A button whose words say it saves or submits what the fields hold. */
+  const SAVING = /^(save|submit|update|apply|send|create|add|confirm|done|finish|publish|sign ?in|log ?in|register|sign ?up)\b/i;
   /** Steps or sections: the outermost fieldsets or marked steps inside the form that hold
    * controls. A radio group's fieldset inside a step belongs to that step. */
   const groupsOf = (root: Element): Element[] =>
@@ -328,10 +330,35 @@ export function extractForms(maxFields: number): RawForm[] {
       fields.push(field);
     });
 
-    const buttonElements = Array.from(root.querySelectorAll('button, input[type="submit"], input[type="button"], input[type="reset"], [role="button"]'))
+    const BUTTONS = 'button, input[type="submit"], input[type="button"], input[type="reset"], [role="button"]';
+    // A switch, tab, checkbox or menu item drawn as a <button> is a control that changes a
+    // setting or a view, not an action of the form. IdentitySense's switches are
+    // <button role="switch" value="on"> with no text; read as buttons they were all named
+    // "on", and the settings form's tests pressed one instead of saving.
+    const isControl = (button: Element) =>
+      /^(switch|tab|checkbox|radio|menuitem|menuitemcheckbox|menuitemradio|option|slider)$/i.test(button.getAttribute('role') ?? '')
+      || button.hasAttribute('aria-pressed');
+    const labelOf = (button: Element) => (button.getAttribute('aria-label')
+      ?? (textOf(button) || (button.tagName === 'INPUT' ? (button as HTMLInputElement).value : '') || '')).trim();
+    let buttonElements = Array.from(root.querySelectorAll(BUTTONS))
+      .filter(button => !isControl(button))
       .filter(button => !hasFormElement || (button as HTMLButtonElement).form === form || button.getAttribute('role') === 'button');
-    const buttons: RawFormButton[] = buttonElements.slice(0, 20).map(button => {
-      const label = (button.getAttribute('aria-label') ?? (textOf(button) || (button as HTMLInputElement).value || '')).trim();
+    // A form drawn without a form element is gathered from the smallest box holding its
+    // fields, and its save button often sits outside that box: below a tab panel, in a
+    // footer. Where the box has no button that says it saves, the nearest enclosing element
+    // that does is searched, and only its saving buttons are taken.
+    if (!hasFormElement && !buttonElements.some(b => SAVING.test(labelOf(b)))) {
+      for (let outer = root.parentElement; outer; outer = outer.parentElement) {
+        const saving = Array.from(outer.querySelectorAll(BUTTONS))
+          .filter(b => !root.contains(b) && !isControl(b) && SAVING.test(labelOf(b)));
+        if (saving.length > 0) { buttonElements = [...buttonElements, ...saving]; break; }
+        if (outer === document.body) break;
+      }
+    }
+    // Saving buttons first, so the cap never cuts the one that matters.
+    buttonElements = [...buttonElements.filter(b => SAVING.test(labelOf(b))), ...buttonElements.filter(b => !SAVING.test(labelOf(b)))];
+    const buttons: RawFormButton[] = buttonElements.slice(0, 30).map(button => {
+      const label = labelOf(button);
       const type = (button.getAttribute('type') ?? (button.tagName === 'BUTTON' && hasFormElement ? 'submit' : 'button')).toLowerCase();
       const testId = testIdOf(button);
       // A button's name is only an address if no other button on the page shares it. The

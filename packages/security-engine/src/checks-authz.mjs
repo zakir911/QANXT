@@ -878,9 +878,12 @@ export async function checkTokenVerification(scanner, { baseUrl, path, forgedTok
   // in particular, the forged token proved nothing.
   if (!refusal(anonymous, path).refused) {
     return { skipped: false, findings: [], inconclusive: true,
-             reason: `The endpoint answers ${anonymous.status} with no credentials at all, so accepting `
-               + 'a forged token says nothing about token verification. It is a missing-authorization '
-               + 'finding instead, which is reported separately.' };
+             // "Answered without credentials:" is read by the report and the Security page,
+             // which list these addresses for a person to check by hand.
+             reason: `Answered without credentials: ${anonymous.status} to a request carrying no sign-in at all. `
+               + 'Whether that is data anyone can read or a refusal sent with a 200 needs a person to look: '
+               + 'open the address in a private browser window. A forged token proves nothing here, and '
+               + 'deciding missing authorization needs a signed-in account to compare against.' };
   }
   if (refusal(forged, path).refused) {
     return { skipped: false, findings: [], ok: true,

@@ -66,6 +66,18 @@ public static class SecurityScanReport
         }
         html.Append("</section>");
 
+        // ---- Worth checking by hand ----
+        var open200 = AnsweredWithoutCredentials(scan.UntestedAreas ?? Array.Empty<string>());
+        if (open200.Count > 0)
+        {
+            html.Append($"<section class=\"check\"><h2>Worth checking by hand ({open200.Count})</h2>")
+                .Append("<p>These addresses answered a request that carried no sign-in at all. If any of them shows real data in a private browser window, "
+                    + "it is open to anyone and should be fixed before anything else here. If it shows an error or the sign-in page, the application "
+                    + "is refusing with a 200 status, which is harmless but hides refusals from monitoring.</p><ul class=\"untested\">");
+            foreach (var place in open200) html.Append($"<li><code>{E(place)}</code></li>");
+            html.Append("</ul></section>");
+        }
+
         // ---- About ----
         html.Append("<details class=\"about\"><summary>About this scan</summary><dl class=\"grid\">")
             .Append(Def("Application", applicationUrl is null ? applicationName : $"{applicationName} — {applicationUrl}"))
@@ -152,6 +164,17 @@ public static class SecurityScanReport
             .Select(g => (g.Key, (IReadOnlyList<string>)g.Select(x => x.Place).Where(p => p.Length > 0).ToList()))
             .ToList();
 
+    /// <summary>The addresses a check found answering with no sign-in, once each.</summary>
+    public static IReadOnlyList<string> AnsweredWithoutCredentials(IEnumerable<string> untested)
+        => untested.Where(line => line.Contains("Answered without credentials:", StringComparison.Ordinal))
+            .Select(line =>
+            {
+                var head = line[..line.IndexOf(": ", StringComparison.Ordinal)];
+                var on = head.IndexOf(" on ", StringComparison.Ordinal);
+                return on < 0 ? head : head[(on + 4)..];
+            })
+            .Distinct(StringComparer.Ordinal).ToList();
+
     private static bool IsOpen(SecurityFindingSummary f)
         => f.Status is not (SecurityFindingStatus.FalsePositive or SecurityFindingStatus.Accepted or SecurityFindingStatus.Resolved);
 
@@ -210,7 +233,7 @@ code{font-family:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;font-size
 details.about{border:1px solid var(--line);border-radius:8px;padding:8px 14px;background:var(--soft)}summary{cursor:pointer;font-weight:600}
 dl.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px 16px}dt{font-size:12px;color:var(--muted)}dd{margin:0}
 ul.rules li.good{color:var(--good)}ul.rules li.bad{color:var(--bad)}ul.rules li.warn{color:var(--warn)}ul.untested li{font-size:13px;margin:4px 0;word-break:break-word}td details summary{font-weight:400}
-.aside{border-top:1px solid var(--line);padding-top:18px}footer{margin-top:40px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px}
+.check{border:1px solid var(--warn);background:var(--warn-bg);border-radius:10px;padding:12px 18px}.aside{border-top:1px solid var(--line);padding-top:18px}footer{margin-top:40px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px}
 @media print{main{max-width:none;padding:0}.finding{page-break-inside:avoid}a{color:inherit}}
 """;
 }
