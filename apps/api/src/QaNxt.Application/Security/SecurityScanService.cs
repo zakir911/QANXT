@@ -129,6 +129,8 @@ public sealed record SecurityScanSummary(
     /// refused none.</summary>
     string? RefusalExplanation = null);
 
+public sealed record SecurityScanReportFile(byte[] Content, string ContentType, string FileName);
+
 public sealed record TriageFindingRequest(
     SecurityFindingStatus Status, string? Justification);
 
@@ -154,6 +156,9 @@ public interface ISecurityScanService
     Task<IReadOnlyList<SecurityScanSummary>> ListScansAsync(
         Guid? applicationId, int take, CancellationToken ct = default);
     Task<Result<SecurityScanSummary>> GetScanAsync(Guid id, CancellationToken ct = default);
+
+    /// <summary>One scan as a self-contained HTML report a developer can read top to bottom.</summary>
+    Task<Result<SecurityScanReportFile>> GetScanReportAsync(Guid id, CancellationToken ct = default);
 
     Task<IReadOnlyList<SecurityFindingSummary>> ListFindingsAsync(
         Guid? applicationId, SecurityFindingStatus? status, CancellationToken ct = default);
@@ -782,6 +787,17 @@ public sealed class SecurityScanService : ISecurityScanService
         return scan is null
             ? Result<SecurityScanSummary>.Failure(Error.NotFound("The security scan"))
             : Result<SecurityScanSummary>.Success(await BuildScanSummaryAsync(scan, ct));
+    }
+
+    public async Task<Result<SecurityScanReportFile>> GetScanReportAsync(Guid id, CancellationToken ct = default)
+    {
+        var found = await GetScanAsync(id, ct);
+        if (!found.IsSuccess) return Result<SecurityScanReportFile>.Failure(found.Error!);
+        var scan = found.Value!;
+        var application = await _db.Applications.AsNoTracking().FirstOrDefaultAsync(a => a.Id == scan.ApplicationId, ct);
+        var html = SecurityScanReport.Html(scan, application?.Name ?? "Unnamed application", application?.BaseUrl, DateTimeOffset.UtcNow);
+        return Result<SecurityScanReportFile>.Success(new SecurityScanReportFile(
+            System.Text.Encoding.UTF8.GetBytes(html), "text/html; charset=utf-8", SecurityScanReport.FileName(scan)));
     }
 
     public async Task<IReadOnlyList<SecurityFindingSummary>> ListFindingsAsync(

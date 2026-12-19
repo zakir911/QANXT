@@ -125,6 +125,17 @@ public sealed class SecurityController : ApiControllerBase
     public async Task<IActionResult> GetScan(Guid id, CancellationToken ct)
         => FromResult(await _security.GetScanAsync(id, ct));
 
+    /// <summary>One scan as a self-contained HTML report: every finding with what was seen, why
+    /// it matters, how to fix it and how to see it again, and what the scan did not test.</summary>
+    [HttpGet("scans/{id:guid}/report")]
+    public async Task<IActionResult> GetScanReport(Guid id, CancellationToken ct)
+    {
+        var report = await _security.GetScanReportAsync(id, ct);
+        return report.IsSuccess
+            ? File(report.Value!.Content, report.Value.ContentType, report.Value.FileName)
+            : FromResult(report);
+    }
+
     /// <summary>How an application's security posture has moved across its recorded scans.</summary>
     /// <remarks>
     /// Every point carries the coverage it was measured at, and a point measured at materially

@@ -20,6 +20,7 @@ import InsightsPage from './pages/InsightsPage';
 import SchedulesPage from './pages/SchedulesPage';
 import AuditPage from './pages/AuditPage';
 import SecurityPage from './pages/SecurityPage';
+import SecurityScanPage from './pages/SecurityScanPage';
 import VerificationPage from './pages/VerificationPage';
 import ReportsPage from './pages/ReportsPage';
 import SettingsPage from './pages/SettingsPage';
@@ -75,6 +76,7 @@ export default function App() {
         <Route path="insights" element={<InsightsPage />} />
         <Route path="schedules" element={<SchedulesPage />} />
         <Route path="security" element={<SecurityPage />} />
+        <Route path="security/scans/:scanId" element={<SecurityScanPage />} />
         <Route path="audit" element={<AuditPage />} />
         <Route path="verification" element={<VerificationPage />} />
         <Route path="reports" element={<ReportsPage />} />

@@ -1,150 +1,61 @@
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, apiRequest } from '../api/client';
 import { Permissions, useAuth } from '../lib/auth';
 import { useProject } from '../lib/project';
-import { Card, EmptyState, ErrorNotice, FilterNote, Metric, PageHeader, Pagination, Spinner, StatusBadge, TableSearch, useMetricFilter, useTableView } from '../components/ui';
-import { formatRelative, humanize, plural } from '../lib/format';
-import { Icon } from '../components/Icon';
-import { downloadCsv, toCsv } from '../lib/csv';
-import SecurityScopeEditor, { type SecurityScopeRecord } from './SecurityScopeEditor';
-import { gateSummaryWithoutUntested, groupUntested, securityVerdict, type SecurityVerdict } from '../lib/untested';
+import { Card, EmptyState, FilterNote, Metric, PageHeader, Pagination, Spinner, StatusBadge, TableSearch, useMetricFilter, useTableView } from '../components/ui';
+import { formatDuration, formatRelative, humanize, plural } from '../lib/format';
+import SecurityScopeEditor from './SecurityScopeEditor';
+import { securityVerdict } from '../lib/untested';
+import {
+  type AppSummary, type Finding, type Scan, type SecurityScope, type StartedScan, type Surface, type Trend,
+  VERDICT_TONE, gateLabel, hostOf, isOpen, severityCounts
+} from './securityShared';
 
-const VERDICT_TONE: Record<SecurityVerdict['tone'], string> = {
-  bad: 'text-bad', warn: 'text-warn', good: 'text-good', neutral: 'text-ink'
+type ScanFilter = 'review' | 'partial' | 'notReported';
+const SCAN_FILTER_LABEL: Record<ScanFilter, string> = {
+  review: 'Scans whose gate did not pass', partial: 'Scans that ran only part of their checks', notReported: 'Scans with no result'
 };
 
-
-// The editor round-trips the whole record, so the full shape lives with it rather than
-// being partially restated here. This used to list only the six fields the read-only view
-// displayed, which is why nothing could edit it.
-type SecurityScope = SecurityScopeRecord;
-
-interface Finding {
-  id: string; reference: string; category: string; title: string;
-  severity: string; confidence: string; status: string;
-  cwe?: string | null; owaspWebCategory?: string | null;
-  endpoint?: string | null; parameter?: string | null; observedAsRole?: string | null;
-  firstSeenAt: string; lastSeenAt: string;
-  isNew: boolean; isRegression: boolean; dispositionNote?: string | null;
-  owaspApiCategory?: string | null; httpMethod?: string | null; testId?: string | null;
-  /** What was seen, why it matters, how to see it again and how to fix it. */
-  description?: string | null; impact?: string | null;
-  remediation?: string | null; reproductionSteps?: string | null;
-  severityExplanation?: string | null;
-}
-
-/** A finding nobody has set aside: what the tiles count and the table shows by default. */
-const SET_ASIDE = new Set(['falsePositive', 'accepted', 'resolved']);
-const isOpen = (finding: Finding) => !SET_ASIDE.has(finding.status);
-
-type SeverityTile = 'critical' | 'high' | 'medium' | 'low' | 'new';
-const TILE_LABEL: Record<SeverityTile, string> = {
-  critical: 'Critical severity', high: 'High severity', medium: 'Medium severity',
-  low: 'Low or informational severity', new: 'New in the latest scan'
-};
-
-/** Whether a finding belongs under a tile, so the tiles, the table and the download agree. */
-function underTile(finding: Finding, tile: SeverityTile | null, newInLatest: Set<string>): boolean {
-  if (tile === null) return true;
-  if (tile === 'new') return newInLatest.has(finding.id);
-  const severity = finding.severity.toLowerCase();
-  return tile === 'low' ? severity === 'low' || severity === 'informational' : severity === tile;
-}
-
-interface GateRule { name: string; passed: boolean; measured: boolean; explanation: string }
-interface Gate { outcome: string; summary: string; blocked: boolean; rules: GateRule[]; reasons: string[] }
-
-interface Scan {
-  id: string; reference: string; profile: string; status: string;
-  requestsIssued: number; requestsBlocked: number;
-  testsExecuted: number; testsSkipped: number;
-  startedAt: string; findings: Finding[]; gate: Gate;
-  errorMessage?: string | null;
-  /** One line per check and address the scan could not decide, with the reason. */
-  untestedAreas?: string[] | null; checksExecuted?: string[] | null; checksConfigured?: string[] | null;
-  /** Why the scope refused requests and what to change, or null when it refused none. */
-  refusalExplanation?: string | null;
-}
-
-interface TrendPoint {
-  scanId: string; reference: string; at: string; profile: string;
-  critical: number; high: number; medium: number; low: number; informational: number;
-  newFindings: number; regressions: number;
-  checksConfigured: number; checksExecuted: number;
-  requestsIssued: number; requestsBlocked: number;
-  comparableToPrevious: boolean; notComparableBecause?: string | null;
-}
-
-interface Trend {
-  applicationId: string; points: TrendPoint[];
-  openNow: number; openCritical: number; openHigh: number;
-  medianDaysToResolution?: number | null; resolvedCount: number;
-  summary: string;
-}
-
-interface AppSummary { id: string; name: string; baseUrl?: string }
-
-interface SurfaceItem {
-  kind: string; id: string; identifier: string; httpMethod?: string | null;
-  requiresAuthentication: boolean; changesState: boolean; acceptsInput: boolean;
-  acceptsFileUpload: boolean; carriesObjectIdentifier: boolean; carriesUrlParameter: boolean;
-  parameters: string[]; relevantChecks: string[]; why: string;
-}
-
-interface Surface {
-  applicationId: string; items: SurfaceItem[];
-  pagesInGraph: number; endpointsInGraph: number; graphLastSeenAt?: string | null;
-  caveats: string[]; checksImplied: string[]; summary: string;
-}
-
-interface StartedScan {
-  securityScanId: string; reference: string; queue: string; jobId: string;
-  targets: number; checksToRun: number; checksConfigured: number; summary: string;
-}
+const checksOf = (scan: Scan) => ({
+  run: scan.checksExecuted?.length ?? scan.testsExecuted,
+  configured: scan.checksConfigured?.length ?? scan.testsExecuted + scan.testsSkipped
+});
+const isPartial = (scan: Scan) => scan.status === 'completed' && checksOf(scan).run < checksOf(scan).configured;
+const scanFilterOf = (scan: Scan, filter: ScanFilter) =>
+  filter === 'notReported' ? scan.status !== 'completed'
+    : filter === 'partial' ? isPartial(scan)
+      : scan.status === 'completed' && scan.gate.outcome.toLowerCase() !== 'pass';
 
 /**
- * Security findings, and the coverage that decides what they mean.
+ * Every security scan of an application, the way Test runs lists every run: the figures, then
+ * one row per scan, and a scan opens on its own page with its findings and its report.
  *
- * Two decisions shape this page, and both are about what it refuses to show.
- *
- * It never renders an empty findings list as a clean result. An application nobody has
- * scanned and an application scanned thoroughly with nothing found produce the same empty
- * table, and a screen that draws them the same way is the single most misleading thing a
- * security tool can put in front of somebody. The empty state says which of the two it is.
- *
- * The trend breaks its line where the scans are not comparable, rather than sloping down.
- * Narrowing a scope makes findings fall, and a chart that rewards that is worse than no
- * chart. Each point carries the coverage it was measured at, and the ones the API flagged as
- * incomparable are drawn hollow with the reason beside them.
+ * Two decisions shape it, and both are about what it refuses to show. An application nobody
+ * has scanned and one scanned thoroughly with nothing found must never read the same, so the
+ * empty state says which it is. And the trend breaks its line where scans are not comparable,
+ * because narrowing a scope makes findings fall and a chart that rewards that is worse than none.
  */
 export default function SecurityPage() {
-  const severity = useMetricFilter<SeverityTile>();
+  const filter = useMetricFilter<ScanFilter>();
   const { can } = useAuth();
   const { projectId } = useProject();
   const queryClient = useQueryClient();
   const [applicationId, setApplicationId] = useState('');
-  // Open findings by default: the ones a person has set aside are a decision already taken,
-  // and are one choice away rather than mixed into the list somebody is working through.
-  const [statusFilter, setStatusFilter] = useState('open');
-  const [expanded, setExpanded] = useState<Set<string>>(new Set());
-  const [triaging, setTriaging] = useState<Finding | null>(null);
-
   const [started, setStarted] = useState<StartedScan | null>(null);
   const [editingScope, setEditingScope] = useState(false);
+  const [showAuthorization, setShowAuthorization] = useState(false);
 
   const mayRead = can(Permissions.securityRead);
-  const mayTriage = can(Permissions.securityTriage);
   const mayScan = can(Permissions.securityScan);
   const mayAuthorize = can(Permissions.securityAuthorize);
 
   const { data: applications = [] } = useQuery({
     queryKey: ['applications', projectId],
-    queryFn: () => apiRequest<AppSummary[]>(
-      `/api/v1/applications?projectId=${projectId}`),
+    queryFn: () => apiRequest<AppSummary[]>(`/api/v1/applications?projectId=${projectId}`),
     enabled: mayRead && Boolean(projectId)
   });
-
   const selected = applicationId || applications[0]?.id || '';
 
   const scopeQuery = useQuery({
@@ -153,124 +64,70 @@ export default function SecurityPage() {
     enabled: mayRead && Boolean(selected),
     retry: false
   });
-
   const trendQuery = useQuery({
     queryKey: ['security-trend', selected],
     queryFn: () => apiRequest<Trend>(`/api/v1/security/applications/${selected}/trend`),
     enabled: mayRead && Boolean(selected)
   });
-
   const surfaceQuery = useQuery({
     queryKey: ['security-surface', selected],
     queryFn: () => apiRequest<Surface>(`/api/v1/security/applications/${selected}/surface`),
     enabled: mayRead && Boolean(selected)
   });
-
   const scansQuery = useQuery({
     queryKey: ['security-scans', selected],
-    queryFn: () => apiRequest<Scan[]>(`/api/v1/security/scans?applicationId=${selected}&take=10`),
+    queryFn: () => apiRequest<Scan[]>(`/api/v1/security/scans?applicationId=${selected}&take=50`),
     enabled: mayRead && Boolean(selected)
   });
-
-  // Every finding, filtered here rather than by the API, so the tiles count the same list the
-  // table shows: a tile reading "High 3" above a table filtered to resolved findings showing
-  // none was two numbers about one thing that disagreed.
+  // Every open finding of the application, across scans, so the tile agrees with the trend.
   const findingsQuery = useQuery({
     queryKey: ['security-findings', selected],
-    queryFn: () => apiRequest<Finding[]>(
-      `/api/v1/security/findings?${new URLSearchParams({ applicationId: selected })}`),
+    queryFn: () => apiRequest<Finding[]>(`/api/v1/security/findings?${new URLSearchParams({ applicationId: selected })}`),
     enabled: mayRead && Boolean(selected)
   });
-  const allFindings = findingsQuery.data ?? [];
-  const openFindings = allFindings.filter(isOpen);
 
-  const latestScanFindings = scansQuery.data?.find(scan => scan.status === 'completed')?.findings ?? [];
-  const newInLatest = useMemo(
-    () => new Set(latestScanFindings.filter(f => f.isNew).map(f => f.id)), [latestScanFindings]);
-
-  const byStatus = (finding: Finding) =>
-    statusFilter === '' ? true : statusFilter === 'open' ? isOpen(finding) : finding.status === statusFilter;
-  // 249 findings rendered at once on a real scan. The tiles narrow it; a search over title
-  // and address is what finds the one somebody is asking about.
-  const matchingFindings = allFindings.filter(
-    finding => byStatus(finding) && underTile(finding, severity.filter, newInLatest));
-  const findingView = useTableView(
-    matchingFindings, f => [f.reference, f.title, f.endpoint, f.category, f.severity, f.cwe], 50);
-  useEffect(() => { findingView.resetPage(); }, [severity.filter, statusFilter, selected]);
-
-  const toggleDetails = (id: string) => setExpanded(previous => {
-    const next = new Set(previous);
-    if (next.has(id)) next.delete(id); else next.add(id);
-    return next;
-  });
-
-  // The attack surface is the other long table here: 249 rows of every address a check could
-  // be pointed at, which is the list a reader scans to ask "did it look at this screen?".
-  // Searchable by address for exactly that question.
-  const surfaceView = useTableView(
-    surfaceQuery.data?.items ?? [], i => [i.identifier, i.why, i.kind], 50);
+  const scans = scansQuery.data ?? [];
+  const shownScans = scans.filter(scan => filter.filter === null || scanFilterOf(scan, filter.filter));
+  const scanView = useTableView(shownScans, s => [s.reference, s.profile, s.status, s.gate.outcome], 25);
+  useEffect(() => { scanView.resetPage(); }, [filter.filter, selected]);
+  const surfaceView = useTableView(surfaceQuery.data?.items ?? [], i => [i.identifier, i.why, i.kind], 50);
 
   /**
-   * Asking QA NXT to scan this application.
-   *
-   * The refusals are the useful part of this control, so they are shown as the API worded them
-   * rather than as "something went wrong": "nobody has authorized this", "discovery has not
-   * walked it" and "you do not hold security:scan:destructive" each tell somebody what to do
-   * next, and a generic failure tells them to ask an engineer.
+   * Asking QA NXT to scan this application. The refusals are the useful part, so they are shown
+   * as the API worded them: "nobody has authorized this" tells somebody what to do next.
    */
   const startScan = useMutation({
-    mutationFn: () => apiRequest<StartedScan>('/api/v1/security/scans/start', {
-      method: 'POST', body: { applicationId: selected }
-    }),
+    mutationFn: () => apiRequest<StartedScan>('/api/v1/security/scans/start', { method: 'POST', body: { applicationId: selected } }),
     onSuccess: scan => {
       setStarted(scan);
       queryClient.invalidateQueries({ queryKey: ['security-scans'] });
     }
   });
 
-  // The queued scan, watched until a worker reports it. Polling stops the moment it is no
-  // longer queued, and the interval is generous: a security scan is not a progress bar.
+  // The queued scan, watched until a worker reports it.
   const queuedScan = useQuery({
     queryKey: ['security-scan', started?.securityScanId],
     queryFn: () => apiRequest<Scan>(`/api/v1/security/scans/${started!.securityScanId}`),
     enabled: Boolean(started?.securityScanId),
-    refetchInterval: query =>
-      (query.state.data as Scan | undefined)?.status === 'queued' ? 4000 : false
+    refetchInterval: query => (query.state.data as Scan | undefined)?.status === 'queued' ? 4000 : false
   });
-
   const queuedStatus = queuedScan.data?.status;
 
   useEffect(() => {
     if (!queuedStatus || queuedStatus === 'queued') return;
-    // It has reported. Everything on this page is now out of date.
     queryClient.invalidateQueries({ queryKey: ['security-scans'] });
     queryClient.invalidateQueries({ queryKey: ['security-findings'] });
     queryClient.invalidateQueries({ queryKey: ['security-trend'] });
   }, [queuedStatus, queryClient]);
 
-  // Selecting a different application drops the watch: the scan belongs to the old one, and
-  // leaving its banner up would attach a result to an application it says nothing about.
+  // A different application drops the watch: the scan belongs to the old one.
   useEffect(() => {
     setStarted(null);
     startScan.reset();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selected]);
 
-  const triage = useMutation({
-    mutationFn: ({ id, status, justification }: { id: string; status: string; justification: string }) =>
-      apiRequest<Finding>(`/api/v1/security/findings/${id}/triage`, {
-        method: 'POST', body: { status, justification }
-      }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['security-findings'] });
-      queryClient.invalidateQueries({ queryKey: ['security-trend'] });
-      setTriaging(null);
-    }
-  });
-
-  const latestScan = scansQuery.data?.[0];
   const trend = trendQuery.data;
-
   const maxSeverityTotal = useMemo(() => Math.max(
     1, ...(trend?.points ?? []).map(p => p.critical + p.high + p.medium + p.low)), [trend]);
 
@@ -365,37 +222,18 @@ export default function SecurityPage() {
     </>
   );
 
-  // What the latest scan that reported actually ran, and the verdict that follows from it. A
-  // queued or abandoned scan has no result, so it neither replaces the last one nor reads as one.
-  const reported = scansQuery.data?.find(scan => scan.status === 'completed');
-  const latestPoint = trend?.points.find(p => p.scanId === reported?.id);
-  const checksConfigured = reported?.checksConfigured?.length ?? latestPoint?.checksConfigured ?? 0;
-  const checksRun = reported?.checksExecuted?.length ?? latestPoint?.checksExecuted ?? 0;
+  // The latest scan that reported decides the verdict; a queued or abandoned one has no result.
+  const reported = scans.find(scan => scan.status === 'completed');
+  const latest = reported ? checksOf(reported) : { run: 0, configured: 0 };
   const coverageEnough = reported?.gate.rules.find(r => r.name === 'Enough of the configured checks executed')?.passed ?? false;
-  const scanned = Boolean(reported);
+  const openFindings = (findingsQuery.data ?? []).filter(isOpen);
+  const criticalAndHigh = openFindings.filter(f => ['critical', 'high'].includes(f.severity.toLowerCase())).length;
   const verdict = securityVerdict({
-    scanned, checksRun, checksConfigured, coverageEnough,
-    open: trend?.openNow ?? 0, critical: trend?.openCritical ?? 0, high: trend?.openHigh ?? 0
+    scanned: Boolean(reported), checksRun: latest.run, checksConfigured: latest.configured, coverageEnough,
+    open: trend?.openNow ?? openFindings.length, critical: trend?.openCritical ?? 0, high: trend?.openHigh ?? 0
   });
-  const untestedGroups = groupUntested(reported?.untestedAreas ?? []);
-  // A zero from a partial scan is a zero from the part that ran. Said beside the zero, because
-  // "Critical 0" on its own was read as "no critical problems".
   const zeroHint = (value: number | undefined) =>
-    scanned && value === 0 && !coverageEnough ? `of the ${checksRun} checks that ran` : undefined;
-
-  const exportFindings = (rows: Finding[], label: string) => {
-    const csv = toCsv(
-      ['Reference', 'Finding', 'Severity', 'Why this severity', 'Confidence', 'Status', 'Category', 'Weakness (CWE)',
-        'OWASP', 'Method', 'Address', 'Field', 'Signed in as', 'What was found', 'Why it matters', 'How to fix it',
-        'How to see it again', 'Check', 'First seen', 'Last seen', 'Triage note'],
-      rows.map(f => [f.reference, f.title, humanize(f.severity), f.severityExplanation ?? '', humanize(f.confidence),
-        humanize(f.status), humanize(f.category), f.cwe ?? '', [f.owaspWebCategory, f.owaspApiCategory].filter(Boolean).join(' / '),
-        f.httpMethod ?? '', f.endpoint ?? '', f.parameter ?? '', f.observedAsRole ?? '', f.description ?? '', f.impact ?? '',
-        f.remediation ?? '', f.reproductionSteps ?? '', f.testId ?? '', f.firstSeenAt, f.lastSeenAt, f.dispositionNote ?? '']));
-    const name = applications.find(app => app.id === selected)?.name ?? 'application';
-    const safe = name.replace(/[^\w.-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'application';
-    downloadCsv(`${safe}-security-findings-${label}.csv`, csv);
-  };
+    reported && value === 0 && !coverageEnough ? `of the ${latest.run} checks that ran` : undefined;
 
   if (!mayRead) {
     return (
@@ -417,132 +255,61 @@ export default function SecurityPage() {
     <>
       <PageHeader
         title="Security"
-        description="Findings, the coverage behind them, and what has not been tested"
+        description="Every security scan, what it found and what it could not test"
         actions={
-          <select
-            className="input w-auto"
-            value={selected}
-            onChange={event => setApplicationId(event.target.value)}
-            aria-label="Application"
-            data-testid="security-application"
-          >
-            {applications.map(app => <option key={app.id} value={app.id}>{app.name}</option>)}
-          </select>
+          <div className="flex flex-wrap items-center gap-2">
+            <select className="input w-auto" value={selected} onChange={event => setApplicationId(event.target.value)}
+                    aria-label="Application" data-testid="security-application">
+              {applications.map(app => <option key={app.id} value={app.id}>{app.name}</option>)}
+            </select>
+            {selected && (
+              <button type="button" className="btn-secondary" data-testid="security-authorization"
+                      aria-expanded={showAuthorization} onClick={() => setShowAuthorization(open => !open)}>
+                Authorization
+              </button>
+            )}
+            {selected && mayScan && (
+              <button type="button" className="btn-primary" onClick={() => startScan.mutate()}
+                      disabled={startScan.isPending || queuedStatus === 'queued'} data-testid="security-start-scan">
+                {startScan.isPending ? 'Queueing…' : 'Scan this application'}
+              </button>
+            )}
+          </div>
         }
       />
 
-      {!selected && (
-        <EmptyState
-          title="No applications"
-          description="Register an application before it can be security tested"
-        />
-      )}
+      {!selected && <EmptyState title="No applications" description="Register an application before it can be security tested" />}
 
       {selected && (
         <>
-          {/* The authorization comes first only when it is what stops everything. */}
-          {(scopeQuery.isError || scopeQuery.isLoading || editingScope) && authorizationPanel}
-
-          {/* ---- The verdict, first: one sentence, then the tiles it rests on ----- */}
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p className={`text-base font-medium ${VERDICT_TONE[verdict.tone]}`} data-testid="security-verdict">{verdict.headline}</p>
-              <p className="text-sm text-ink-muted">
-                {reported
-                  ? `From ${reported.reference}, ${reported.profile} profile, ${formatRelative(reported.startedAt)}`
-                  : 'No scan of this application has reported yet.'}
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              {reported && <StatusBadge status={reported.gate.outcome} title="What the security gate decided" />}
-              {mayScan && (
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  onClick={() => startScan.mutate()}
-                  disabled={startScan.isPending || queuedStatus === 'queued'}
-                  data-testid="security-start-scan"
-                >
-                  {startScan.isPending ? 'Queueing…' : 'Scan this application'}
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* The same shape as a test run: every tile is a count you can press to see the
-              findings behind it, and the coverage sits beside the findings because a zero
-              from five checks out of thirty-two is not the zero it looks like. */}
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 mb-2" data-testid="security-tiles">
-            <Metric label="Open findings" value={findingsQuery.data ? openFindings.length : '—'}
-                    tone={openFindings.length > 0 ? 'bad' : 'neutral'}
-                    hint={zeroHint(findingsQuery.data ? openFindings.length : undefined)}
-                    onClick={() => severity.set(null)} active={severity.filter === null} />
-            <Metric label="Critical" value={findingsQuery.data ? openFindings.filter(f => underTile(f, 'critical', newInLatest)).length : '—'}
-                    tone="bad" hint={zeroHint(findingsQuery.data ? openFindings.filter(f => underTile(f, 'critical', newInLatest)).length : undefined)}
-                    onClick={() => severity.toggle('critical')} active={severity.is('critical')} />
-            <Metric label="High" value={findingsQuery.data ? openFindings.filter(f => underTile(f, 'high', newInLatest)).length : '—'}
-                    tone="bad" hint={zeroHint(findingsQuery.data ? openFindings.filter(f => underTile(f, 'high', newInLatest)).length : undefined)}
-                    onClick={() => severity.toggle('high')} active={severity.is('high')} />
-            <Metric label="Medium" value={findingsQuery.data ? openFindings.filter(f => underTile(f, 'medium', newInLatest)).length : '—'}
-                    onClick={() => severity.toggle('medium')} active={severity.is('medium')} />
-            <Metric label="Low or informational" value={findingsQuery.data ? openFindings.filter(f => underTile(f, 'low', newInLatest)).length : '—'}
-                    onClick={() => severity.toggle('low')} active={severity.is('low')} />
-            <Metric label="New in the latest scan" value={reported ? newInLatest.size : '—'}
-                    hint={reported && latestScanFindings.some(f => f.isRegression)
-                      ? `${latestScanFindings.filter(f => f.isRegression).length} came back after being fixed` : undefined}
-                    onClick={() => severity.toggle('new')} active={severity.is('new')} />
-            <Metric label="Checks that ran" value={reported ? `${checksRun} of ${checksConfigured}` : '—'}
-                    tone={reported && !coverageEnough ? 'warn' : 'neutral'}
-                    hint={reported && checksConfigured > checksRun ? `${checksConfigured - checksRun} did not run — reasons below` : undefined} />
-            <Metric label="Requests the authorization refused" value={reported ? reported.requestsBlocked : '—'}
-                    tone={(reported?.requestsBlocked ?? 0) > 0 ? 'warn' : 'neutral'}
-                    hint={reported ? `${reported.requestsIssued.toLocaleString()} sent` : undefined} />
-          </div>
-          {reported?.refusalExplanation && (
-            <p className="mb-4 text-sm text-warn" data-testid="security-refusals">{reported.refusalExplanation}</p>
-          )}
-          {reported && !coverageEnough && (
-            <p className="mb-4 text-sm text-ink-muted">
-              Only {checksRun} of the {checksConfigured} checks this scan was configured with ran, so the counts above are
-              from that part. The rest are listed below by what stopped them, with what would fix it.
-            </p>
-          )}
+          {/* The authorization comes first only when it is what stops everything, or when asked for. */}
+          {(scopeQuery.isError || scopeQuery.isLoading || editingScope || showAuthorization) && authorizationPanel}
 
           {mayScan && (startScan.isError || started) && (
-            <div className="mb-4">
-              {startScan.isError && (
-                <p className="text-sm text-bad" data-testid="security-start-refused">
-                  {startScan.error instanceof ApiError
-                    ? startScan.error.displayMessage
-                    : 'The scan could not be started.'}
+            <div className="mb-4 text-sm">
+              {startScan.isError ? (
+                <p className="text-bad" data-testid="security-start-refused">
+                  {startScan.error instanceof ApiError ? startScan.error.displayMessage : 'The scan could not be started.'}
                 </p>
-              )}
-
-              {started && !startScan.isError && (
-                <div data-testid="security-started">
-                  <p className="text-sm text-ink">{started.summary}</p>
-
+              ) : started && (
+                <div data-testid="security-started" className="flex flex-wrap items-center gap-2">
                   {queuedStatus === 'abandoned' ? (
-                    // The platform gave up on it. Not a result either, and the reason belongs on
-                    // the screen rather than only in a log somebody would have to go and find.
-                    <p className="mt-2 text-sm text-bad" data-testid="security-abandoned">
+                    <p className="text-bad" data-testid="security-abandoned">
                       <StatusBadge status="abandoned" />{' '}
-                      {queuedScan.data?.errorMessage
-                        ?? 'No worker reported this scan, so the platform stopped waiting for it.'}
+                      {queuedScan.data?.errorMessage ?? 'No worker reported this scan, so the platform stopped waiting for it.'}
                     </p>
                   ) : queuedStatus === 'queued' || !queuedStatus ? (
-                    // A queued scan has issued no requests, and a screen that showed it beside a
-                    // green tick would be reporting a build as tested when nothing had been.
-                    <p className="mt-2 text-sm text-ink-muted" data-testid="security-queued-note">
+                    // A queued scan has issued no requests and is never drawn beside a result.
+                    <p className="text-ink-muted" data-testid="security-queued-note">
                       <StatusBadge status="queued" />{' '}
-                      {started.reference} has not run yet. Nothing about this application&rsquo;s
-                      security has been established by queueing it, and nothing here should be read
-                      as a result until a worker reports.
+                      {started.reference} is queued with {plural(started.checksToRun, 'check')} and has not run yet;
+                      nothing here should be read as a result until a worker reports.
                     </p>
                   ) : (
-                    <p className="mt-2 text-sm text-ink" data-testid="security-reported">
+                    <p className="text-ink" data-testid="security-reported">
                       <StatusBadge status={queuedScan.data?.gate.outcome ?? queuedStatus} />{' '}
-                      {queuedScan.data?.gate.summary}
+                      {started.reference} has reported. Gate: {gateLabel(queuedScan.data?.gate.outcome)}.{' '}
+                      <Link to={`/security/scans/${started.securityScanId}`} className="text-brand hover:underline">Open the scan</Link>
                     </p>
                   )}
                 </div>
@@ -550,231 +317,107 @@ export default function SecurityPage() {
             </div>
           )}
 
-          {allFindings.length > 0 && (
-            <div className="mb-4 flex flex-wrap items-center gap-2 text-sm" role="group" aria-label="Download findings">
-              <span className="text-ink-muted">Download (CSV, opens in Excel):</span>
-              <button type="button" className="btn-secondary btn-sm"
-                      onClick={() => exportFindings(allFindings, 'all')}>Every finding ({allFindings.length})</button>
-              <button type="button" className="btn-secondary btn-sm" disabled={openFindings.length === 0}
-                      onClick={() => exportFindings(openFindings, 'open')}>Open ({openFindings.length})</button>
-              {matchingFindings.length !== allFindings.length && matchingFindings.length !== openFindings.length && (
-                <button type="button" className="btn-secondary btn-sm"
-                        onClick={() => exportFindings(matchingFindings, 'shown')}>As shown ({matchingFindings.length})</button>
-              )}
+          <div className="mb-4">
+            <p className={`text-base font-medium ${VERDICT_TONE[verdict.tone]}`} data-testid="security-verdict">{verdict.headline}</p>
+            {reported && (
+              <p className="text-sm text-ink-muted">
+                From <Link to={`/security/scans/${reported.id}`} className="text-brand hover:underline">{reported.reference}</Link>,
+                {' '}{humanize(reported.profile)} profile, {formatRelative(reported.startedAt)}
+              </p>
+            )}
+          </div>
+
+          {/* "Scans" is the whole and the two beside it are its parts, so it gets the width of two. */}
+          {scans.length > 0 && (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6 mb-4" data-testid="security-tiles">
+              <div className="lg:col-span-2">
+                <Metric label="Scans" value={scans.length} onClick={() => filter.set(null)} active={filter.filter === null} />
+              </div>
+              <Metric label="Gate did not pass" value={scans.filter(s => scanFilterOf(s, 'review')).length} tone="warn"
+                      onClick={() => filter.toggle('review')} active={filter.is('review')} />
+              <Metric label="Ran part of their checks" value={scans.filter(isPartial).length} tone="warn"
+                      onClick={() => filter.toggle('partial')} active={filter.is('partial')} />
+              <Metric label="Open findings" value={findingsQuery.data ? openFindings.length : '—'}
+                      tone={openFindings.length > 0 ? 'bad' : 'neutral'}
+                      hint={zeroHint(findingsQuery.data ? openFindings.length : undefined)} />
+              <Metric label="Critical and high" value={findingsQuery.data ? criticalAndHigh : '—'} tone="bad"
+                      hint={zeroHint(findingsQuery.data ? criticalAndHigh : undefined)} />
             </div>
           )}
+          <FilterNote label={filter.filter === null ? null : SCAN_FILTER_LABEL[filter.filter]} onClear={() => filter.set(null)} />
 
-          {/* ---- Findings ---------------------------------------------------- */}
-          <Card
-            title="Findings"
-            description="Open a finding to see what was found, why it matters, how to see it again and how to fix it"
-            actions={
-              <select
-                className="input w-auto"
-                value={statusFilter}
-                onChange={event => setStatusFilter(event.target.value)}
-                aria-label="Status"
-              >
-                <option value="open">Open (not set aside)</option>
-                <option value="">Every status</option>
-                <option value="potential">Potential</option>
-                <option value="confirmed">Confirmed</option>
-                <option value="needsReview">Needs review</option>
-                <option value="regressed">Regressed</option>
-                <option value="falsePositive">False positive</option>
-                <option value="accepted">Accepted</option>
-                <option value="resolved">Resolved</option>
-              </select>
-            }
-          >
-            {findingsQuery.isLoading && <Spinner label="Loading findings" />}
-            {findingsQuery.isError && <ErrorNotice error={findingsQuery.error} />}
-            {findingsQuery.data && matchingFindings.length === 0 && (
+          {scansQuery.isLoading && <Spinner label="Loading scans" />}
+          {scansQuery.data && scans.length === 0 && (
+            <Card>
               <EmptyState
-                title={allFindings.length > 0 ? 'No findings match these filters' : 'No stored findings'}
-                description={
-                  allFindings.length > 0
-                    ? `${plural(allFindings.length, 'finding')} are stored for this application; clear the tile or change the status to see them.`
-                    : (trend?.points.length ?? 0) === 0
-                      ? 'Nothing has been scanned, so this says nothing about the application.'
-                      : 'Within the scope and coverage of the scans recorded here, no findings are '
-                        + 'stored. This is not a statement that the application is secure, and areas '
-                        + 'those scans did not reach are untested rather than clean.'
-                }
+                title="Nothing has been scanned"
+                description="This is not a clean result. No security scan has been recorded for this application, so this page says nothing about the application yet."
               />
-            )}
-            <FilterNote label={severity.filter === null ? null : TILE_LABEL[severity.filter]} onClear={() => severity.set(null)} />
-            {matchingFindings.length > 0 && (
-              <>
-              <div className="mt-3">
-                <TableSearch
-                  id="security-finding-search"
-                  value={findingView.query}
-                  onChange={findingView.setQuery}
-                  placeholder="Search findings by title, address or weakness"
-                  resultLabel={findingView.query ? `${findingView.matchCount.toLocaleString()} of ${matchingFindings.length.toLocaleString()} match` : undefined}
-                />
-              </div>
-              <div className="table-wrap mt-3">
-              <table className="table" data-testid="security-findings">
-                <thead>
-                  <tr>
-                    <th>Finding</th><th>Severity</th><th>Where</th>
-                    <th>Status</th><th>Last seen</th><th />
-                  </tr>
-                </thead>
-                <tbody>
-                  {findingView.visible.map(finding => {
-                    const open = expanded.has(finding.id);
-                    return (
-                    <Fragment key={finding.id}>
-                    <tr>
-                      <td>
-                        <button
-                          type="button"
-                          className="text-left font-medium text-brand hover:underline"
-                          onClick={() => toggleDetails(finding.id)}
-                          aria-expanded={open}
-                          aria-controls={`finding-${finding.id}`}
-                        >
-                          {finding.title}
-                        </button>
-                        <div className="text-xs text-ink-subtle mt-0.5">
-                          <span className="font-mono">{finding.reference}</span>
-                          {' · '}{humanize(finding.category)}
-                          {finding.cwe && <> · <span className="font-mono">{finding.cwe}</span></>}
-                          {newInLatest.has(finding.id) && <> · new</>}
-                        </div>
-                        {finding.isRegression && <div className="mt-1"><StatusBadge status="regression" /></div>}
-                      </td>
-                      <td>
-                        <StatusBadge status={finding.severity} title={finding.severityExplanation ?? undefined} />
-                        <div className="mt-1 text-xs text-ink-muted">{humanize(finding.confidence)} confidence</div>
-                      </td>
-                      <td className="text-xs text-ink-muted max-w-xs">
-                        <code className="font-mono break-all">{finding.httpMethod ? `${finding.httpMethod} ` : ''}{finding.endpoint ?? '—'}</code>
-                        {finding.parameter && <div>{/header/i.test(finding.category) ? 'header' : 'field'} <code className="font-mono">{finding.parameter}</code></div>}
-                        {finding.observedAsRole && (
-                          <div>{/^(unauthenticated|anonymous)$/i.test(finding.observedAsRole) ? 'not signed in' : `signed in as ${finding.observedAsRole}`}</div>
-                        )}
-                      </td>
-                      <td>
-                        <StatusBadge status={finding.status} />
-                        {finding.dispositionNote && (
-                          <div className="text-xs text-ink-muted line-clamp-2" title={finding.dispositionNote}>{finding.dispositionNote}</div>
-                        )}
-                      </td>
-                      <td className="text-xs text-ink-muted whitespace-nowrap">{formatRelative(finding.lastSeenAt)}</td>
-                      <td>
-                        {mayTriage && (
-                          <button
-                            type="button"
-                            className="btn btn-sm btn-secondary"
-                            onClick={() => setTriaging(finding)}
-                          >
-                            Triage
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                    {open && (
-                      <tr id={`finding-${finding.id}`} className="bg-surface-sunken">
-                        <td colSpan={6}>
-                          <FindingDetails finding={finding} />
-                        </td>
-                      </tr>
-                    )}
-                    </Fragment>
-                    );
-                  })}
-                </tbody>
-              </table>
-              </div>
-              <Pagination
-                page={findingView.page} pageCount={findingView.pageCount}
-                from={findingView.from} to={findingView.to}
-                matchCount={findingView.matchCount} total={matchingFindings.length}
-                onPage={findingView.setPage} noun="findings"
-              />
-              </>
-            )}
-          </Card>
-
-          {/* ---- Why the rest did not run, grouped by what fixes it ----------------- */}
-          {untestedGroups.length > 0 && (
-            <Card
-              title={checksConfigured > checksRun
-                ? `Why ${plural(checksConfigured - checksRun, 'check')} did not run`
-                : 'What these checks could not decide'}
-              description="Grouped by cause, with what would fix it. Open a row for every check and address."
-            >
-              <div className="table-wrap">
-              <table className="table" data-testid="security-untested">
-                <thead><tr><th>Why</th><th>Checks</th><th>How to fix it</th></tr></thead>
-                <tbody>
-                  {untestedGroups.map(group => (
-                    <tr key={group.key}>
-                      <td className="align-top">
-                        <details>
-                          <summary className="cursor-pointer font-medium text-ink">{group.title}</summary>
-                          <ul className="mt-2 space-y-1 text-xs text-ink-muted">
-                            {group.lines.map((line, i) => (
-                              <li key={i}>
-                                {line.check && <code className="font-mono">{line.check}</code>}
-                                {line.target && <> on <code className="font-mono">{line.target}</code></>}
-                                {line.check || line.target ? ': ' : ''}{line.note}
-                              </li>
-                            ))}
-                          </ul>
-                        </details>
-                      </td>
-                      <td className="align-top tabular-nums" title={group.checks.join(', ')}>
-                        {group.checks.length}
-                        {group.lines.length > group.checks.length && (
-                          <span className="block text-xs text-ink-subtle">{plural(group.lines.length, 'place')}</span>
-                        )}
-                      </td>
-                      <td className="align-top text-sm text-ink-muted">{group.fix}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              </div>
             </Card>
           )}
-
-          {/* ---- The gate, drawn the way a test run draws its quality gate --------- */}
-          {latestScan && (
-            <Card
-              title="Security gate"
-              description={`How ${latestScan.reference} was judged: ${latestScan.gate.rules.filter(r => r.measured && r.passed).length} of ${latestScan.gate.rules.length} rules passed`}
-              actions={<StatusBadge status={latestScan.gate.outcome} />}
-            >
-              <div data-testid="security-gate">
-                <p className="text-sm text-ink" data-testid="security-gate-summary">{gateSummaryWithoutUntested(latestScan.gate.summary)}</p>
-                <ul className="space-y-2 mt-3">
-                  {latestScan.gate.rules.map(rule => (
-                    <li key={rule.name} className="flex items-start gap-2.5">
-                      <span className={`mt-0.5 ${!rule.measured ? 'text-warn' : rule.passed ? 'text-good' : 'text-bad'}`} aria-hidden="true">
-                        <Icon name={!rule.measured ? 'warning' : rule.passed ? 'check' : 'cross'} />
-                      </span>
-                      <div>
-                        <div className="text-sm font-medium text-ink">
-                          {rule.name}
-                          {!rule.measured && <span className="ml-1.5 badge bg-warn-light text-warn">not measured</span>}
-                        </div>
-                        <p className="text-xs text-ink-muted">{rule.explanation}</p>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
+          {scans.length > 0 && (
+            <>
+              {scans.length > 10 && (
+                <div className="mb-3">
+                  <TableSearch id="security-scan-search" value={scanView.query} onChange={scanView.setQuery}
+                               placeholder="Search scans by reference, profile or status"
+                               resultLabel={scanView.query ? `${scanView.matchCount} of ${shownScans.length} match` : undefined} />
+                </div>
+              )}
+              <div className="table-wrap mb-4">
+                <table className="table" data-testid="security-scans">
+                  <thead>
+                    <tr><th>Scan</th><th>Status</th><th>Open findings</th><th>Checks that ran</th><th>Gate</th><th>Duration</th><th>Started</th></tr>
+                  </thead>
+                  <tbody>
+                    {scanView.visible.map(scan => {
+                      const done = scan.status === 'completed';
+                      const checks = checksOf(scan);
+                      const counts = severityCounts(scan.findings);
+                      return (
+                        <tr key={scan.id}>
+                          <td>
+                            <Link to={`/security/scans/${scan.id}`} className="font-medium font-mono text-brand hover:underline">{scan.reference}</Link>
+                            <div className="text-xs text-ink-subtle mt-0.5">{humanize(scan.profile)} profile</div>
+                          </td>
+                          <td><StatusBadge status={scan.status} /></td>
+                          <td className="text-xs tabular-nums whitespace-nowrap">
+                            {!done ? <span className="text-ink-subtle">—</span>
+                              : counts.open === 0 ? <span className="text-ink-subtle">none</span>
+                                : (
+                                  <>
+                                    <span className="font-medium text-ink">{counts.open}</span>
+                                    {counts.critical > 0 && <span className="text-bad"> · {counts.critical} critical</span>}
+                                    {counts.high > 0 && <span className="text-bad"> · {counts.high} high</span>}
+                                    {counts.medium > 0 && <span> · {counts.medium} medium</span>}
+                                    {counts.low > 0 && <span className="text-ink-muted"> · {counts.low} low</span>}
+                                  </>
+                                )}
+                          </td>
+                          <td className={`tabular-nums text-xs ${done && checks.run < checks.configured ? 'text-warn' : ''}`}
+                              title={done && checks.run < checks.configured ? `${checks.configured - checks.run} did not run; open the scan for why` : undefined}>
+                            {done ? `${checks.run} of ${checks.configured}` : '—'}
+                          </td>
+                          <td>
+                            {done ? <StatusBadge status={scan.gate.outcome} title={gateLabel(scan.gate.outcome)} /> : <span className="text-xs text-ink-subtle">—</span>}
+                          </td>
+                          <td className="tabular-nums text-xs">{scan.durationMs ? formatDuration(scan.durationMs) : '—'}</td>
+                          <td className="text-xs text-ink-muted whitespace-nowrap">{formatRelative(scan.startedAt)}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
               </div>
-            </Card>
+              {scanView.pageCount > 1 && (
+                <Pagination page={scanView.page} pageCount={scanView.pageCount} from={scanView.from} to={scanView.to}
+                            matchCount={scanView.matchCount} total={shownScans.length} onPage={scanView.setPage} noun="scans" />
+              )}
+            </>
           )}
-
-          {scopeQuery.data && !scopeQuery.isError && !editingScope && authorizationPanel}
 
           {/* ---- The trend, with its line broken where it has to be ---------- */}
+          {(trend?.points.length ?? 0) > 0 && (
           <details className="card mb-4 px-5 py-3">
             <summary className="cursor-pointer text-sm font-medium text-ink">
               Trend across {plural(trend?.points.length ?? 0, 'scan')}
@@ -830,6 +473,7 @@ export default function SecurityPage() {
               </ol>
             )}
           </details>
+          )}
 
           {/* ---- What is being tested, and what is not ------------------------ */}
           <details className="card mb-4 px-5 py-3">
@@ -910,151 +554,8 @@ export default function SecurityPage() {
             )}
           </details>
 
-          {triaging && (
-            <TriageDialog
-              finding={triaging}
-              pending={triage.isPending}
-              error={triage.error}
-              onCancel={() => setTriaging(null)}
-              onSubmit={(status, justification) =>
-                triage.mutate({ id: triaging.id, status, justification })}
-            />
-          )}
         </>
       )}
     </>
   );
-}
-
-/**
- * Everything known about one finding, in the order somebody acting on it needs it: what was
- * seen, why it matters, how to fix it, then how to see it again. A finding that showed only a
- * title and an address left the reader to open the bug report to learn what was wrong.
- */
-function FindingDetails({ finding }: { finding: Finding }) {
-  const section = (title: string, body: string | null | undefined) => body ? (
-    <div>
-      <dt className="text-xs font-medium text-ink-subtle">{title}</dt>
-      <dd className="mt-0.5 text-sm text-ink whitespace-pre-line">{body}</dd>
-    </div>
-  ) : null;
-  const classification = [
-    finding.cwe, finding.owaspWebCategory && `OWASP ${finding.owaspWebCategory}`,
-    finding.owaspApiCategory && `OWASP API ${finding.owaspApiCategory}`
-  ].filter(Boolean).join(' · ');
-  const nothing = !finding.description && !finding.impact && !finding.remediation && !finding.reproductionSteps;
-  return (
-    <dl className="grid gap-4 py-2 md:grid-cols-2" data-testid="security-finding-details">
-      {section('What was found', finding.description)}
-      {section('Why it matters', finding.impact)}
-      {section('How to fix it', finding.remediation)}
-      {section('Why this severity', finding.severityExplanation)}
-      {finding.reproductionSteps && (
-        <div className="md:col-span-2">
-          <dt className="text-xs font-medium text-ink-subtle">How to see it again</dt>
-          <dd className="mt-0.5">
-            <pre className="whitespace-pre-wrap break-all font-mono text-xs text-ink bg-surface border border-line rounded-md p-3">{finding.reproductionSteps}</pre>
-          </dd>
-        </div>
-      )}
-      {nothing && (
-        <p className="text-sm text-ink-muted md:col-span-2">
-          This finding was recorded without a description. Its check and address are below; the bug report carries the rest.
-        </p>
-      )}
-      <div className="md:col-span-2 text-xs text-ink-muted">
-        {classification && <>{classification} · </>}
-        {finding.testId && <>check <code className="font-mono">{finding.testId}</code> · </>}
-        first seen {formatRelative(finding.firstSeenAt)}, last seen {formatRelative(finding.lastSeenAt)}
-      </div>
-    </dl>
-  );
-}
-
-/**
- * Setting a finding aside.
- *
- * The justification is required in the form as well as by the API, and the button stays
- * disabled until it says something. An operator should find out that a suppression needs a
- * reason while they are writing it, not from a rejected request — and the sentence under the
- * field explains why rather than just demanding it.
- */
-function TriageDialog({ finding, pending, error, onCancel, onSubmit }: {
-  finding: Finding;
-  pending: boolean;
-  error: unknown;
-  onCancel: () => void;
-  onSubmit: (status: string, justification: string) => void;
-}) {
-  const [status, setStatus] = useState('falsePositive');
-  const [justification, setJustification] = useState('');
-
-  const needsAReason = ['falsePositive', 'accepted', 'resolved'].includes(status);
-  const ready = !needsAReason || justification.trim().length >= 20;
-
-  return (
-    <Card title={`Triage ${finding.reference}`} description={finding.title}>
-      <form
-        onSubmit={event => { event.preventDefault(); onSubmit(status, justification); }}
-        data-testid="security-triage"
-        className="space-y-3"
-      >
-        <label className="label" htmlFor="triage-status">Status</label>
-        <select
-          id="triage-status"
-          className="input w-auto"
-          value={status}
-          onChange={e => setStatus(e.target.value)}
-        >
-          <option value="confirmed">Confirmed</option>
-          <option value="needsReview">Needs review</option>
-          <option value="falsePositive">False positive</option>
-          <option value="accepted">Accepted risk</option>
-          <option value="resolved">Resolved</option>
-        </select>
-
-        <label className="label" htmlFor="triage-reason">Justification</label>
-        <textarea
-          id="triage-reason"
-          className="input"
-          value={justification}
-          onChange={e => setJustification(e.target.value)}
-          rows={4}
-          placeholder="What did you check, and what did it show?"
-        />
-        {needsAReason && (
-          <p className="text-xs text-ink-muted">
-            Required. A suppression with no stated reason is indistinguishable from turning the
-            check off, and the security gate counts it as open either way. Your name is recorded
-            against this decision.
-          </p>
-        )}
-
-        {error ? <ErrorNotice error={error} /> : null}
-
-        <div className="flex gap-2">
-          <button type="submit" className="btn btn-primary" disabled={!ready || pending}>
-            {pending ? 'Saving…' : 'Save'}
-          </button>
-          <button type="button" className="btn btn-secondary" onClick={onCancel}>Cancel</button>
-        </div>
-      </form>
-    </Card>
-  );
-}
-
-/**
- * The host of an application's base URL, for the scope's starting allowlist.
- *
- * Returns an empty string rather than guessing when the URL will not parse: an allowlist
- * that silently contains something wrong is worse than one the user has to fill in, because
- * the guard would refuse every request and the reason would look like a product fault.
- */
-function hostOf(baseUrl: string | undefined): string {
-  if (!baseUrl) return '';
-  try {
-    return new URL(baseUrl).hostname;
-  } catch {
-    return '';
-  }
 }

@@ -2,11 +2,17 @@ import { describe, expect, test, vi, beforeEach } from 'vitest';
 import { render, screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 const apiRequest = vi.fn();
+const apiDownload = vi.fn();
 vi.mock('../api/client', async () => {
   const actual = await vi.importActual<typeof import('../api/client')>('../api/client');
-  return { ...actual, apiRequest: (path: string, options?: unknown) => apiRequest(path, options) };
+  return {
+    ...actual,
+    apiRequest: (path: string, options?: unknown) => apiRequest(path, options),
+    apiDownload: (path: string, name: string) => apiDownload(path, name)
+  };
 });
 
 const permissions = { current: new Set<string>() };
@@ -21,6 +27,7 @@ vi.mock('../lib/project', async () => {
 });
 
 const SecurityPage = (await import('./SecurityPage')).default;
+const SecurityScanPage = (await import('./SecurityScanPage')).default;
 
 const APPLICATIONS = [{ id: 'app-1', name: 'Access control lab' }];
 
@@ -64,7 +71,7 @@ const trend = (overrides: Record<string, unknown> = {}) => ({
 });
 
 const SCAN = {
-  id: 's2', reference: 'SCAN-2', profile: 'standard', status: 'completed',
+  id: 's2', reference: 'SCAN-2', profile: 'standard', status: 'completed', applicationId: 'app-1', durationMs: 95_000,
   requestsIssued: 12, requestsBlocked: 0, testsExecuted: 1, testsSkipped: 4,
   startedAt: '2026-09-23T09:00:00Z', findings: [FINDING],
   gate: {
@@ -127,7 +134,8 @@ function route(path: string, overrides: Record<string, unknown> = {}) {
     if (overrides.startRefusal) throw overrides.startRefusal;
     return STARTED;
   }
-  // One scan by id — the queued one the page watches after starting it.
+  // One scan by id: the scan page's own scan, or the queued one the list watches after starting it.
+  if (path === '/api/v1/security/scans/s2') return overrides.scan ?? SCAN;
   if (/\/security\/scans\/[^?]+$/.test(path)) return overrides.queuedScan ?? QUEUED;
   if (path.includes('/scans')) return overrides.scans ?? [SCAN];
   if (path.includes('/findings')) return overrides.findings ?? [FINDING];
@@ -135,6 +143,15 @@ function route(path: string, overrides: Record<string, unknown> = {}) {
 }
 
 function renderPage(overrides: Record<string, unknown> = {}) {
+  return renderAt('/security', overrides);
+}
+
+/** A scan's own page, reached the way a reader reaches it: from its row in the list. */
+function renderScan(overrides: Record<string, unknown> = {}) {
+  return renderAt('/security/scans/s2', overrides);
+}
+
+function renderAt(at: string, overrides: Record<string, unknown>) {
   apiRequest.mockImplementation((path: string, options?: { body?: unknown }) => {
     // apiRequest serialises the body itself, so a caller passing an already-stringified one
     // double-encodes it and the API rejects the request. A mocked transport accepts either
@@ -149,15 +166,24 @@ function renderPage(overrides: Record<string, unknown> = {}) {
     catch (error) { return Promise.reject(error); }
   });
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(<QueryClientProvider client={client}><SecurityPage /></QueryClientProvider>);
+  return render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={[at]}>
+        <Routes>
+          <Route path="/security" element={<SecurityPage />} />
+          <Route path="/security/scans/:scanId" element={<SecurityScanPage />} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>);
 }
 
 beforeEach(() => {
   apiRequest.mockReset();
+  apiDownload.mockReset();
   permissions.current = new Set(['security:read', 'security:triage', 'security:scan']);
 });
 
-describe('SecurityPage', () => {
+describe('SecurityPage: the list of scans', () => {
   test('a reader without security:read is told why, not shown an empty page', async () => {
     permissions.current = new Set(['project:read']);
     renderPage();
@@ -182,18 +208,11 @@ describe('SecurityPage', () => {
       scans: [], findings: []
     });
 
-    // Both empty states carry the phrase, which is the point: the trend and the findings list
-    // each have to say it rather than one of them relying on the other being read.
+    // The list is where a reader lands, so the list says it; the trend is not drawn at all
+    // rather than drawing an empty chart beside it.
     expect(await screen.findByRole('heading', { name: /Nothing has been scanned/i })).toBeInTheDocument();
     expect(screen.getByText(/This is not a clean result/i)).toBeInTheDocument();
     expect(screen.getByText(/says nothing about the application/i)).toBeInTheDocument();
-  });
-
-  test('an empty findings list after a real scan is qualified rather than reported as secure', async () => {
-    renderPage({ findings: [] });
-
-    expect(await screen.findByText(/not a statement that the application is secure/i)).toBeInTheDocument();
-    expect(screen.getByText(/untested rather than clean/i)).toBeInTheDocument();
   });
 
   test('a scan that is not comparable to the one before it is labelled, not smoothed over', async () => {
@@ -204,89 +223,6 @@ describe('SecurityPage', () => {
     // Two points, one flagged. A falling bar that nobody marks is the failure mode.
     expect(screen.getByText('not comparable')).toBeInTheDocument();
     expect(screen.getByText(/1\/5 checks/)).toBeInTheDocument();
-  });
-
-  test('the page opens with one verdict, and a zero from a partial scan says so beside it', async () => {
-    renderPage({
-      trend: trend({ openNow: 0, openCritical: 0, openHigh: 0 }),
-      findings: [],
-      scans: [{ ...SCAN, findings: [], checksConfigured: Array.from({ length: 32 }, (_, i) => `c${i}`),
-        checksExecuted: ['c0', 'c1', 'c2', 'c3', 'c4'] }]
-    });
-
-    expect(await screen.findByTestId('security-verdict'))
-      .toHaveTextContent('Not enough was tested to call this clean: only 5 of 32 checks ran.');
-    expect(screen.getByText('5 of 32')).toBeInTheDocument();
-    expect(screen.getByText('27 did not run — reasons below')).toBeInTheDocument();
-    expect(screen.getAllByText('of the 5 checks that ran')).toHaveLength(3);
-  });
-
-  test('why checks did not run is grouped by what fixes it, with every line still there', async () => {
-    const untestedAreas = [
-      'injection.sql on /search: Refused by the scope guard: The scope does not permit active testing..',
-      'injection.xss on /search: Refused by the scope guard: The scope does not permit active testing..',
-      'authz.bola on /orders/{id}: Not evaluated: the owning and intruding identities are the same one.'
-    ];
-    renderPage({ scans: [{ ...SCAN, untestedAreas, checksConfigured: ['a', 'b', 'c', 'd', 'e'], checksExecuted: ['a'] }] });
-
-    const table = await screen.findByTestId('security-untested');
-    expect(screen.getByRole('heading', { name: 'Why 4 checks did not run' })).toBeInTheDocument();
-    expect(within(table).getByText('The authorization does not permit active testing')).toBeInTheDocument();
-    expect(within(table).getByText('Needs test accounts to sign in with')).toBeInTheDocument();
-    expect(within(table).getByText(/Edit the authorization and permit active testing/)).toBeInTheDocument();
-    expect(within(table).getAllByRole('listitem')).toHaveLength(3);
-  });
-
-  test('requests the scope refused are explained up top with the change that allows them', async () => {
-    const refusalExplanation = '38 requests were refused by this application\'s security scope: 38 because the scope '
-      + 'does not permit active testing. To run them, open Security, choose Edit authorization and tick Active testing.';
-    renderPage({ scans: [{ ...SCAN, requestsBlocked: 38, refusalExplanation }] });
-    expect(await screen.findByTestId('security-refusals')).toHaveTextContent(refusalExplanation);
-  });
-
-  test('a scan the scope refused nothing in has no refusal line', async () => {
-    renderPage();
-    await screen.findByTestId('security-verdict');
-    expect(screen.queryByTestId('security-refusals')).not.toBeInTheDocument();
-  });
-
-  test("the gate's untested list is not printed twice as one paragraph", async () => {
-    renderPage({ scans: [{ ...SCAN, gate: { ...SCAN.gate,
-      summary: 'NEEDS REVIEW. 1 open finding(s). Untested: injection.sql on /search: refused; b: c.' } }] });
-
-    const summary = await screen.findByTestId('security-gate-summary');
-    expect(summary).toHaveTextContent(/^NEEDS REVIEW\. 1 open finding\(s\)\. What was not tested is listed by cause on this page\.$/);
-  });
-
-  test('the gate shows every rule, including the one that failed', async () => {
-    renderPage();
-
-    expect(await screen.findByTestId('security-gate-summary')).toHaveTextContent(/NEEDS REVIEW/);
-    expect(screen.getByText('Enough of the configured checks executed')).toBeInTheDocument();
-    expect(screen.getByText(/the policy requires 80%/)).toBeInTheDocument();
-  });
-
-  test('triage will not submit a suppression until the justification says something', async () => {
-    const user = userEvent.setup();
-    renderPage();
-
-    await user.click(await screen.findByRole('button', { name: /triage/i }));
-
-    const form = await screen.findByTestId('security-triage');
-    expect(form).toBeInTheDocument();
-
-    const save = screen.getByRole('button', { name: /save/i });
-    expect(save).toBeDisabled();
-    expect(screen.getByText(/indistinguishable from turning the check off/i)).toBeInTheDocument();
-
-    await user.type(screen.getByLabelText(/justification/i), 'too short');
-    expect(save).toBeDisabled();
-
-    await user.clear(screen.getByLabelText(/justification/i));
-    await user.type(
-      screen.getByLabelText(/justification/i),
-      'Reviewed against the source: the handler filters by the caller id.');
-    await waitFor(() => expect(save).toBeEnabled());
   });
 
   test('a queued scan is never drawn as a result', async () => {
@@ -311,6 +247,9 @@ describe('SecurityPage', () => {
     const reported = await screen.findByTestId('security-reported');
     expect(reported).toHaveTextContent(/NEEDS REVIEW/i);
     expect(screen.queryByTestId('security-queued-note')).not.toBeInTheDocument();
+    // Short, with the way to the scan, rather than the gate's whole paragraph.
+    expect(within(reported).getByRole('link', { name: 'Open the scan' })).toHaveAttribute('href', '/security/scans/s3');
+    expect(reported).not.toHaveTextContent(/1 open finding\(s\)/);
   });
 
   test('a refused scan shows the reason the API gave, not a generic failure', async () => {
@@ -358,20 +297,183 @@ describe('SecurityPage', () => {
     permissions.current = new Set(['security:read']);
     renderPage();
 
-    await screen.findByTestId('security-findings');
+    await screen.findByTestId('security-scans');
     expect(screen.queryByTestId('security-start-scan')).not.toBeInTheDocument();
+  });
+
+  test('every scan is a row that opens its own page, with its findings, coverage and gate', async () => {
+    const passed = { ...SCAN, id: 's1', reference: 'SCAN-1', findings: [], durationMs: 60_000,
+      checksConfigured: ['a', 'b'], checksExecuted: ['a', 'b'],
+      gate: { ...SCAN.gate, outcome: 'pass', rules: [{ name: 'Enough of the configured checks executed', passed: true, measured: true, explanation: '2 of 2.' }] } };
+    renderPage({ scans: [{ ...SCAN, checksConfigured: ['a', 'b', 'c', 'd', 'e'], checksExecuted: ['a'] }, passed] });
+
+    const table = await screen.findByTestId('security-scans');
+    const rows = within(table).getAllByRole('row').slice(1);
+    expect(rows).toHaveLength(2);
+    expect(within(rows[0]!).getByRole('link', { name: 'SCAN-2' })).toHaveAttribute('href', '/security/scans/s2');
+    expect(rows[0]).toHaveTextContent('1 · 1 high');
+    // A partial scan's coverage is amber, so "nothing found" from one check is not read as clean.
+    expect(within(rows[0]!).getByText('1 of 5')).toHaveClass('text-warn');
+    expect(within(rows[1]!).getByText('2 of 2')).not.toHaveClass('text-warn');
+    expect(rows[1]).toHaveTextContent('none');
+    // The list carries no finding detail and no gate paragraph: those are on the scan's page.
+    expect(screen.queryByTestId('security-findings')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('security-gate-summary')).not.toBeInTheDocument();
+  });
+
+  test('a queued scan in the list has no findings count and no gate', async () => {
+    renderPage({ scans: [{ ...QUEUED, findings: [FINDING] }, SCAN] });
+
+    const rows = within(await screen.findByTestId('security-scans')).getAllByRole('row').slice(1);
+    expect(rows[0]).toHaveTextContent('SCAN-3');
+    expect(rows[0]).not.toHaveTextContent('1 · 1 high');
+    expect(rows[0]).not.toHaveTextContent(/of \d/);
+  });
+
+  test('the tiles count scans and press through to the ones that need attention', async () => {
+    const user = userEvent.setup();
+    const passed = { ...SCAN, id: 's1', reference: 'SCAN-1', findings: [], checksConfigured: ['a'], checksExecuted: ['a'],
+      gate: { ...SCAN.gate, outcome: 'pass' } };
+    renderPage({ scans: [{ ...SCAN, checksConfigured: ['a', 'b', 'c', 'd', 'e'], checksExecuted: ['a'] }, passed] });
+
+    const tiles = await screen.findByTestId('security-tiles');
+    const tile = (label: string) => within(tiles).getByText(label).closest('button')!;
+    expect(tile('Scans')).toHaveTextContent('2');
+    expect(tile('Gate did not pass')).toHaveTextContent('1');
+    expect(tile('Ran part of their checks')).toHaveTextContent('1');
+
+    await user.click(tile('Gate did not pass'));
+    const table = screen.getByTestId('security-scans');
+    expect(within(table).getByText('SCAN-2')).toBeInTheDocument();
+    expect(within(table).queryByText('SCAN-1')).not.toBeInTheDocument();
+  });
+
+  test('the list opens with the verdict of the latest scan that reported, and links to it', async () => {
+    renderPage({ scans: [QUEUED, SCAN] });
+
+    expect(await screen.findByTestId('security-verdict')).toHaveTextContent('1 open finding (1 high), and only 1 of 5 checks ran, so there may be more.');
+    const from = screen.getByTestId('security-verdict').nextElementSibling as HTMLElement;
+    expect(from).toHaveTextContent('From SCAN-2');
+    expect(within(from).getByRole('link', { name: 'SCAN-2' })).toHaveAttribute('href', '/security/scans/s2');
+  });
+
+  test('the authorization is one press away rather than a section the scans sit under', async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    await screen.findByTestId('security-scans');
+    expect(screen.queryByTestId('security-scope-line')).not.toBeInTheDocument();
+    await user.click(screen.getByTestId('security-authorization'));
+    expect(screen.getByTestId('security-scope-line')).toHaveTextContent(/active testing permitted/);
+  });
+});
+
+describe('SecurityScanPage: one scan', () => {
+  test('a reader without security:read is told why, not shown the scan', async () => {
+    permissions.current = new Set(['project:read']);
+    renderScan();
+    expect(await screen.findByText(/do not have access to security findings/i)).toBeInTheDocument();
+    expect(apiRequest).not.toHaveBeenCalledWith('/api/v1/security/scans/s2', undefined);
+  });
+
+  test('an empty findings list after a real scan is qualified rather than reported as secure', async () => {
+    renderScan({ scan: { ...SCAN, findings: [] } });
+
+    expect(await screen.findByText(/not a statement that the application is secure/i)).toBeInTheDocument();
+    expect(screen.getByText(/untested rather than clean/i)).toBeInTheDocument();
+  });
+
+  test('the page opens with one verdict, and a zero from a partial scan says so beside it', async () => {
+    renderScan({
+      scan: { ...SCAN, findings: [], checksConfigured: Array.from({ length: 32 }, (_, i) => `c${i}`),
+        checksExecuted: ['c0', 'c1', 'c2', 'c3', 'c4'] }
+    });
+
+    expect(await screen.findByTestId('security-verdict'))
+      .toHaveTextContent('Not enough was tested to call this clean: only 5 of 32 checks ran.');
+    expect(screen.getByText('5 of 32')).toBeInTheDocument();
+    expect(screen.getByText('27 did not run, reasons below')).toBeInTheDocument();
+    expect(screen.getAllByText('of the 5 checks that ran')).toHaveLength(3);
+  });
+
+  test('why checks did not run is grouped by what fixes it, with every line still there', async () => {
+    const untestedAreas = [
+      'injection.sql on /search: Refused by the scope guard: The scope does not permit active testing..',
+      'injection.xss on /search: Refused by the scope guard: The scope does not permit active testing..',
+      'authz.bola on /orders/{id}: Not evaluated: the owning and intruding identities are the same one.'
+    ];
+    renderScan({ scan: { ...SCAN, untestedAreas, checksConfigured: ['a', 'b', 'c', 'd', 'e'], checksExecuted: ['a'] } });
+
+    const table = await screen.findByTestId('security-untested');
+    expect(screen.getByRole('heading', { name: 'Why 4 checks did not run' })).toBeInTheDocument();
+    expect(within(table).getByText('The authorization does not permit active testing')).toBeInTheDocument();
+    expect(within(table).getByText('Needs test accounts to sign in with')).toBeInTheDocument();
+    expect(within(table).getByText(/Edit the authorization and permit active testing/)).toBeInTheDocument();
+    expect(within(table).getAllByRole('listitem')).toHaveLength(3);
+  });
+
+  test('requests the scope refused are explained up top with the change that allows them', async () => {
+    const refusalExplanation = '38 requests were refused by this application\'s security scope: 38 because the scope '
+      + 'does not permit active testing. To run them, open Security, choose Edit authorization and tick Active testing.';
+    renderScan({ scan: { ...SCAN, requestsBlocked: 38, refusalExplanation } });
+    expect(await screen.findByTestId('security-refusals')).toHaveTextContent(refusalExplanation);
+  });
+
+  test('a scan the scope refused nothing in has no refusal line', async () => {
+    renderScan();
+    await screen.findByTestId('security-verdict');
+    expect(screen.queryByTestId('security-refusals')).not.toBeInTheDocument();
+  });
+
+  test("the gate's untested list is not printed twice as one paragraph", async () => {
+    renderScan({ scan: { ...SCAN, gate: { ...SCAN.gate,
+      summary: 'NEEDS REVIEW. 1 open finding(s). Untested: injection.sql on /search: refused; b: c.' } } });
+
+    const summary = await screen.findByTestId('security-gate-summary');
+    expect(summary).toHaveTextContent(/^NEEDS REVIEW\. 1 open finding\(s\)\. What was not tested is listed by cause on this page\.$/);
+  });
+
+  test('the gate shows every rule, including the one that failed', async () => {
+    renderScan();
+
+    expect(await screen.findByTestId('security-gate-summary')).toHaveTextContent(/NEEDS REVIEW/);
+    expect(screen.getByText('Enough of the configured checks executed')).toBeInTheDocument();
+    expect(screen.getByText(/the policy requires 80%/)).toBeInTheDocument();
+  });
+
+  test('triage will not submit a suppression until the justification says something', async () => {
+    const user = userEvent.setup();
+    renderScan();
+
+    await user.click(await screen.findByRole('button', { name: /triage/i }));
+
+    const form = await screen.findByTestId('security-triage');
+    expect(form).toBeInTheDocument();
+
+    const save = screen.getByRole('button', { name: /save/i });
+    expect(save).toBeDisabled();
+    expect(screen.getByText(/indistinguishable from turning the check off/i)).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText(/justification/i), 'too short');
+    expect(save).toBeDisabled();
+
+    await user.clear(screen.getByLabelText(/justification/i));
+    await user.type(
+      screen.getByLabelText(/justification/i),
+      'Reviewed against the source: the handler filters by the caller id.');
+    await waitFor(() => expect(save).toBeEnabled());
   });
 
   test('opening a finding shows what was found, why it matters, how to fix it and how to see it again', async () => {
     const user = userEvent.setup();
-    renderPage({ findings: [{
+    renderScan({ scan: { ...SCAN, findings: [{
       ...FINDING, httpMethod: 'GET', testId: 'authz.bola',
       description: 'alice read account 2002, which belongs to bob.',
       impact: 'Any customer can read any other customer\'s account.',
       remediation: 'Check the owner of the record against the caller on every read.',
       reproductionSteps: '1. Sign in as alice\n2. GET /api/accounts/2002 → 200',
       severityExplanation: 'High (14/19): straightforward to exploit.'
-    }] });
+    }] } });
 
     const title = await screen.findByRole('button', { name: FINDING.title });
     expect(title).toHaveAttribute('aria-expanded', 'false');
@@ -394,7 +496,7 @@ describe('SecurityPage', () => {
 
   test('a finding recorded with no description says so rather than opening blank', async () => {
     const user = userEvent.setup();
-    renderPage();
+    renderScan();
     await user.click(await screen.findByRole('button', { name: FINDING.title }));
     expect(screen.getByTestId('security-finding-details')).toHaveTextContent(/recorded without a description/);
   });
@@ -404,7 +506,7 @@ describe('SecurityPage', () => {
     const medium = { ...FINDING, id: 'f2', reference: 'SF-2', severity: 'medium', title: 'referrer-policy is not set' };
     const low = { ...FINDING, id: 'f3', reference: 'SF-3', severity: 'informational', title: 'server banner disclosed' };
     const resolved = { ...FINDING, id: 'f4', reference: 'SF-4', severity: 'high', status: 'resolved', title: 'an old fixed flaw' };
-    renderPage({ findings: [FINDING, medium, low, resolved] });
+    renderScan({ scan: { ...SCAN, findings: [FINDING, medium, low, resolved] } });
 
     const tiles = await screen.findByTestId('security-tiles');
     const tile = (label: string) => within(tiles).getByText(label).closest('button')!;
@@ -436,9 +538,9 @@ describe('SecurityPage', () => {
       return 'blob:x';
     });
     Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() });
-    renderPage({ findings: [{ ...FINDING, remediation: 'Check the owner on every read.' }] });
+    renderScan({ scan: { ...SCAN, findings: [{ ...FINDING, remediation: 'Check the owner on every read.' }] } });
 
-    await user.click(await screen.findByRole('button', { name: 'Every finding (1)' }));
+    await user.click(await screen.findByRole('button', { name: 'CSV' }));
 
     await waitFor(() => expect(saved).toHaveLength(1));
     expect(saved[0]).toContain('How to fix it');
@@ -448,9 +550,33 @@ describe('SecurityPage', () => {
 
   test('a reader without security:triage is not offered the button at all', async () => {
     permissions.current = new Set(['security:read']);
-    renderPage();
+    renderScan();
 
     await screen.findByTestId('security-findings');
     expect(screen.queryByRole('button', { name: /triage/i })).not.toBeInTheDocument();
+  });
+  test('the scan can be downloaded as a report to hand to developers', async () => {
+    const user = userEvent.setup();
+    renderScan();
+
+    await user.click(await screen.findByTestId('security-report-download'));
+    expect(apiDownload).toHaveBeenCalledWith('/api/v1/security/scans/s2/report', 'qanxt-security-report-SCAN-2.html');
+  });
+
+  test('a scan that has not reported offers no report, no figures and no verdict', async () => {
+    renderScan({ scan: { ...QUEUED, id: 's2' } });
+
+    expect(await screen.findByTestId('security-queued-note')).toHaveTextContent(/nothing here should be read as a result/);
+    expect(screen.queryByTestId('security-report-download')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('security-tiles')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('security-verdict')).not.toBeInTheDocument();
+  });
+
+  test('the scan page names the scan, its application and how long it took, with a way back', async () => {
+    renderScan();
+
+    expect(await screen.findByRole('heading', { name: 'SCAN-2' })).toBeInTheDocument();
+    expect(screen.getByText(/Access control lab · Standard profile · started .* · took 1m 35s/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/security');
   });
 });
