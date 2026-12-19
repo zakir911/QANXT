@@ -9,6 +9,32 @@ deterministic engines and nothing else.
 
 The run that produced this file is recorded in `test-lab/multi-target-result.json`.
 
+
+## 2026-12-19 — screens only another account reaches are tested as that account
+
+Before: the bank's nine screens reached only as `teller duarte` or `supervisor vance` were
+named gaps, because execution signed in as the customer, who is refused them. After: **172
+tests** designed for those screens and run as the account that reached them, 96 as the
+supervisor and 76 as the teller. Of those, 144 passed, 20 failed, 8 skipped (Firefox and WebKit
+compatibility tests on a Chromium run, and steps the page itself prevented).
+
+**None of the 20 failures is the old "No element matched testId=adjust-account" on a refused
+screen.** Each was read against the bank's source:
+
+- the navigation bar overflowing a phone and tablet window, on every screen (already a known
+  layout fault of this lab, defect 158);
+- `/admin/adjust` accepting a submission with the amount or the reason missing: the server never
+  checks them, and a missing amount is applied as 0 (`Number(body.delta ?? 0)`);
+- `/admin/adjust` and `/admin/freeze` accepting the same submission twice, so a resubmitted
+  freeze toggles the account back;
+- the 360-day interest rule failing on a teller-only account page.
+
+The adjust and freeze findings are true and **not planted**, so the scorer cannot credit them.
+The headline stays **12 of 34**, the same twelve as the previous run; failures 73 → 79, the six
+extra coming from the new tests. NB_D01 is credited from the customer's own interest page, not a
+teller screen, so it is not attributed to this change. Forms 14 → 11 is the previous run having
+stored three forms twice; the set is identical.
+
 ## Why four applications and not one
 
 Meridian Freight — 137 screens, server-rendered, a sign-in form, POST for everything that
