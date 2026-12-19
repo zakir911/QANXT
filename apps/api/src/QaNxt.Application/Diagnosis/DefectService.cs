@@ -136,6 +136,27 @@ public sealed class DefectService : IDefectService
         var defect = await _db.Defects.FirstOrDefaultAsync(d => d.ProjectId == failure.ProjectId && d.Signature == signature
             && d.Status != DefectStatus.Rejected && d.Status != DefectStatus.Duplicate, ct);
         var now = _clock.UtcNow;
+
+        // Remembered triage. A person who marked this symptom in this place "not a bug" has
+        // answered it, and proposing it again every run is the noise that makes a team stop
+        // reading the list. It joins the dismissed defect, so the count of how often it keeps
+        // happening stays visible to whoever dismissed it, and nothing new is proposed. A
+        // rejection is a person's decision, so only a person reopening it brings it back.
+        if (defect is null)
+        {
+            var dismissed = await _db.Defects
+                .Where(d => d.ProjectId == failure.ProjectId && d.Signature == signature && d.Status == DefectStatus.Rejected)
+                .OrderByDescending(d => d.LastSeenAt).FirstOrDefaultAsync(ct);
+            if (dismissed is not null)
+            {
+                failure.DefectId = dismissed.Id;
+                dismissed.OccurrenceCount += 1;
+                dismissed.LastSeenAt = now;
+                await _db.SaveChangesAsync(ct);
+                return null;
+            }
+        }
+
         if (defect is null)
         {
             var form = testCase.ApplicationFormId is null ? null : await _db.ApplicationForms.FirstOrDefaultAsync(f => f.Id == testCase.ApplicationFormId, ct);

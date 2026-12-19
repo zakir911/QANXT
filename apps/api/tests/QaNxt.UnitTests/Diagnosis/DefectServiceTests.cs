@@ -584,10 +584,18 @@ public class DefectServiceTests
         defect.AffectedTestCount.Should().Be(1);
     }
 
+    /// <summary>
+    /// Remembered triage. This used to assert the opposite — a new defect proposed every run
+    /// for a symptom a person had already dismissed — on the reasoning that absorbing failures
+    /// into a rejected defect would bury them. Measured on a customer's runs, the opposite
+    /// buried more: the same false bugs came back every run until the list stopped being read.
+    /// The owner asked for "not a bug" to carry into the next run, so it does. Nothing is
+    /// hidden: the dismissed defect counts every recurrence, the report lists each one as
+    /// "rejected as a product defect", and a person reopening it brings it straight back.
+    /// </summary>
     [Fact]
-    public async Task A_rejected_defect_does_not_absorb_the_next_matching_failure()
+    public async Task A_symptom_a_person_dismissed_is_not_proposed_again()
     {
-        // Somebody looked at it and said no. Re-attaching new failures to it would bury them.
         var harness = new Harness();
         var crash = ("POST", "https://freight.test/api/orders", 500);
 
@@ -602,8 +610,48 @@ public class DefectServiceTests
             serverError: crash);
         var again = await harness.Service.CorrelateAsync(second);
 
-        again!.Id.Should().NotBe(defect.Id);
-        harness.Db.Defects.AsNoTracking().Should().HaveCount(2);
+        again.Should().BeNull("a dismissed symptom is not a live defect");
+        harness.Db.Defects.AsNoTracking().Should().ContainSingle()
+            .Which.OccurrenceCount.Should().Be(2, "the recurrence is counted where the person who dismissed it will see it");
+        harness.Db.Failures.AsNoTracking().Single(f => f.Id == second.Id).DefectId.Should().Be(defect.Id);
+    }
+
+    /// <summary>The paired case: a person reopening it is what brings it back.</summary>
+    [Fact]
+    public async Task A_dismissed_symptom_that_was_reopened_is_a_defect_again()
+    {
+        var harness = new Harness();
+        var crash = ("POST", "https://freight.test/api/orders", 500);
+        var first = harness.NewFailure(harness.NewTest("T-1"), FailureCategory.ApplicationDefect,
+            message: "The server answered 500.", actionType: BrowserActionType.AssertNoServerError,
+            serverError: crash);
+        var defect = await harness.Service.CorrelateAsync(first);
+        await harness.Service.SetStatusAsync(defect!.Id, DefectStatus.Rejected, "not a defect");
+        await harness.Service.SetStatusAsync(defect.Id, DefectStatus.Open, "it is after all");
+
+        var second = harness.NewFailure(harness.NewTest("T-2"), FailureCategory.ApplicationDefect,
+            message: "The server answered 500.", actionType: BrowserActionType.AssertNoServerError,
+            serverError: crash);
+
+        (await harness.Service.CorrelateAsync(second))!.Id.Should().Be(defect.Id);
+    }
+
+    /// <summary>A dismissal is about one symptom in one place, not about the test that saw it.</summary>
+    [Fact]
+    public async Task A_different_symptom_is_still_proposed_after_a_dismissal()
+    {
+        var harness = new Harness();
+        var first = harness.NewFailure(harness.NewTest("T-1"), FailureCategory.ApplicationDefect,
+            message: "The server answered 500.", actionType: BrowserActionType.AssertNoServerError,
+            serverError: ("POST", "https://freight.test/api/orders", 500));
+        var defect = await harness.Service.CorrelateAsync(first);
+        await harness.Service.SetStatusAsync(defect!.Id, DefectStatus.Rejected, "not a defect");
+
+        var other = harness.NewFailure(harness.NewTest("T-1"), FailureCategory.ApplicationDefect,
+            message: "The server answered 500.", actionType: BrowserActionType.AssertNoServerError,
+            serverError: ("POST", "https://freight.test/api/invoices", 500));
+
+        (await harness.Service.CorrelateAsync(other)).Should().NotBeNull();
     }
 
     // ---- what the proposal says ------------------------------------------------------
