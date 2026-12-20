@@ -1,0 +1,32 @@
+{
+  "testId": "SEC-G11",
+  "suite": "Security and multi-tenancy",
+  "runId": "SEC-2026-12-20T20-14-31Z",
+  "objective": "Loopback and private addresses are treated consistently with the deployment's configuration",
+  "preconditions": [
+    "this deployment sets ALLOW_PRIVATE_NETWORK_TARGETS=true so that the local test lab can be targeted"
+  ],
+  "input": "IPv4 loopback, IPv6 loopback, a private range address and a link-local address",
+  "expected": "All four are treated the same way as each other — permitted here, because the flag is on",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "IPv4 loopback: 201, IPv6 loopback: 201, private range: 201, link-local: 400; loopback and private treated consistently: true; link-local refused regardless: true",
+  "metrics": null,
+  "startedAt": "2026-12-20T20:21:12.476Z",
+  "durationMs": 22,
+  "build": {
+    "commit": "a2c42e449",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": true
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "ssrf-private.json",
+      "path": "evidence/SEC-G11/SEC-2026-12-20T20-14-31Z/ssrf-private.json",
+      "bytes": 1311,
+      "sha256": "b5127c66b4e336365a6d2ad8a64fd61d3b7db3a46d159d5a06d40f11d5dbb4f4"
+    }
+  ]
+}

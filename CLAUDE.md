@@ -745,6 +745,26 @@ bank 21 of 34). **Host header injection** joined the catalogue as `request.host-
 200): an absolute address built from a forged `X-Forwarded-Host`, proved over HTTP against a
 trusting server and its twin.
 
+**Fourteen checks a tester runs by hand were added on 2026-12-20, 201 to 214**, each decided by a
+control and proved against a real server and its corrected twin: session fixation, default
+passwords (three pairs, never a configured name), a password sent by GET, subresource integrity,
+nine more files that should not be served (each decided on content), a password sent in clear, a
+change-password form without the old password, response splitting, a session value in a link,
+GraphQL introspection, a session cookie on a parent domain or kept for months, and credentials in
+the page's own scripts. **Three of them were wrong on first contact with the labs and every one was
+defect 109's shape** — a refusal or a missing endpoint read as the application's answer: default
+passwords read token-api's 404 as clean, GraphQL read permits-legacy's 401 wall and a dead port as
+"no schema". No lab reads differently for any of them; the small targets re-read 4 of 4.
+
+**The bank figure fell, correctly, and it is the part worth remembering.** Defect 207 changed which
+finding the scorer credits so an order of listing could not void two true detections, and the next
+run read **26 of 34**. Checked credit by credit, two were false — a concurrency defect credited on a
+page that scrolls sideways on a phone, and a validation defect on another defect's evidence. The
+correction had let a defect step off a contested finding onto any equally weak one. It now moves
+only to strictly better-worded evidence. Re-scored from the saved runs: **19 of 34 by the scorer, 25
+by hand**, the six between them true detections the shared-evidence guard voids because another
+defect's keywords also match. Keyword lists unchanged.
+
 `verification/defects-found-by-measuring.md` is the product's own defects, each with the
 evidence that established it.
 
