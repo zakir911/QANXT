@@ -8066,3 +8066,33 @@ That second fixture exists because the first set passed with the signature loose
 Proved over real HTTP against a reader that joins the value to its folder (reported, CWE-22) and
 its twin that refuses a path outside the folder (nothing). 15 mutations across engine, surface and
 worker, 15 caught. Not yet measured on a lab target, because none of them has a file parameter.
+
+**199 — nobody asked whether a stranger could change a record, and the read check's stranger was
+sometimes the owner.** Two faults in OWASP API1, found together on the registry.
+
+The write half: `authz.bola` on a PUT or PATCH address sent a GET, so the write itself was never
+attempted by anyone but its owner, and a literal write address — discovery records the registry's
+profile save as `PATCH /api/students/stu-1001`, because the form only ever sent it for one record
+— was not offered the check at all, since the surface gave literal addresses the object-level
+question only for safe verbs. Now: the owner writes a marker into one field and reads it back (the
+control — the body is accepted and a change can be seen), the stranger writes a different marker,
+the owner reads again, and the original value goes back last. The finding is the stranger's marker
+in the owner's record, never a status. Measured live: *"student bako sent PATCH
+/api/students/stu-1001 with 'programme' set to … and lecturer chen's record then read back with
+that value"*. That is a real flaw in the registry the ground truth does not plant, verified in
+its source (the handler checks the session and the token, never the owner), and it is not counted
+in the 10 of 11.
+
+The read half was a false statement inside a true detection. Lecturer chen and student ahmed both
+declare `stu-1001` — a lecturer reads their student's record by design — and the second account
+was chosen by position, so the registry's report read *"student ahmed can read a resource owned by
+lecturer chen"* about ahmed's own record, four times. UR_D01 is real and was credited; the
+evidence quoted for it was not. One helper now chooses the stranger for both halves: not declared
+to own that record, not an administrator, a peer of the owner's role first. The same run now
+reads *"student bako can read a resource owned by lecturer chen"*, which is true.
+
+The field written is never the name an account signs in with while any other text field will do,
+because changing it even briefly can lock the owner out of the rest of the scan. 24 mutations
+across engine, surface and worker, 24 caught; three survived the first fixtures — a stranger's
+write answered 200 and dropped, a non-peer listed before a peer, and an owner of two records —
+each now a test. Registry before and after: **10 of 11**, unchanged.

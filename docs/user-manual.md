@@ -387,6 +387,15 @@ accounts") are not reported, nor is anything inside code blocks or fields a user
 a value must still be on screen a second later, so one shown for a frame while loading does not
 count. A failure names the element and the label beside it.
 
+**An address that edits a record is asked whether a stranger can change it.** Where a PUT or
+PATCH address takes a record's identifier, and interaction is authorised, the scan has the owning
+account change one text field and read it back, then has another account write a different value
+to the same record. It reports CWE-639 only when the owner's record then reads back with the other
+account's value, and it writes the original value back afterwards. It needs each account's records
+declared (the comma-separated references on the account), and it never uses as the stranger an
+account declared to own the same record or an administrator. It never writes to a field named
+`username` or `login`, and it uses an email field only when nothing else is text.
+
 **A parameter that names a file is asked whether it reads outside its folder.** Where an
 address takes a query parameter called something a file is passed under (`file`, `path`,
 `template`, `download`, `doc`, `report` and similar), the security scan sends that parameter
