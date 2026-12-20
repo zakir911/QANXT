@@ -1,0 +1,32 @@
+{
+  "testId": "SECPL-020",
+  "suite": "Security scopes, scans and findings",
+  "runId": "SEC-2026-12-20T19-39-05Z",
+  "objective": "A finding a scan could not reproduce goes to NeedsReview, and is never resolved on absence",
+  "preconditions": [
+    "a confirmed finding, and a scan that runs its check and reports nothing"
+  ],
+  "input": "A scan with no findings and authz.bola in the executed list",
+  "expected": "NeedsReview with a note saying the check ran and did not reproduce it, and that this is not a resolution. The brief forbids anything automated closing a security finding",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "needsReview: The check that found this (authz.bola) ran in scan SCAN-20261220-4E09A6 and did not reproduce it. That is grou",
+  "metrics": null,
+  "startedAt": "2026-12-20T19:41:08.798Z",
+  "durationMs": 31,
+  "build": {
+    "commit": "46205cdab",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": true
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "finding.json",
+      "path": "evidence/SECPL-020/SEC-2026-12-20T19-39-05Z/finding.json",
+      "bytes": 1467,
+      "sha256": "4a632c0c72b881696ccd2f3e9217ce4536aad0d724fd95df19f133b7eac54362"
+    }
+  ]
+}

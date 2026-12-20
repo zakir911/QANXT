@@ -3,11 +3,11 @@
   "name": "Northwind Orders API",
   "technology": "bearer-token sign-in answering JSON rather than a cookie; X-CSRF-Token header convention; one HTML page over a JSON API",
   "domain": "order management",
-  "ranAt": "2026-12-20T13:02:24.414Z",
+  "ranAt": "2026-12-20T19:18:21.118Z",
   "planted": 4,
   "stages": {
     "application": {
-      "id": "69782517-94e8-4a4b-bdae-628dd3c91659",
+      "id": "cfd429c8-58f8-4bd7-a231-caf573d46d5e",
       "authStrategy": "tokenLogin",
       "budget": 180,
       "maxPages": 20
@@ -35,7 +35,7 @@
       "list": []
     },
     "design": {
-      "testSuiteId": "1f2f1809-40ff-4d25-aa54-ef48686207bf",
+      "testSuiteId": "37e07bca-ad7f-414a-92d0-6b0ddb0b854c",
       "testSuiteName": "Northwind Orders API — form level",
       "forms": 0,
       "testsCreated": 18,
@@ -54,7 +54,7 @@
       "pageTests": 18,
       "perPage": [
         {
-          "pageId": "5504ecdd-8861-4281-9137-0a6491f12b0d",
+          "pageId": "0316dc0b-8c9a-4744-9f4a-784c6d1f0372",
           "name": "Token API (/)",
           "route": "/",
           "tests": 8,
@@ -68,7 +68,7 @@
           }
         },
         {
-          "pageId": "13314eb7-d80a-4826-b439-365ce4c0b510",
+          "pageId": "1245b4c5-6d53-4464-97a0-be3fc090b4db",
           "name": "Search (/search)",
           "route": "/search",
           "tests": 10,
@@ -87,16 +87,19 @@
     },
     "scan": {
       "ok": true,
-      "id": "2939705a-f136-4754-9afb-da3fcff13e69",
+      "id": "57e63700-6800-4b11-8942-26013acdd7f2",
       "status": "completed",
-      "requestsIssued": 168,
+      "requestsIssued": 176,
       "requestsBlocked": 0,
       "checksExecuted": [
         "passive.headers",
         "passive.misconfiguration",
         "passive.sensitive-data",
+        "passive.version",
+        "request.host-header",
         "xss.dom",
         "authz.missing",
+        "passive.cache-control",
         "passive.pii-in-url",
         "xss.reflected",
         "api.excessive-data",
@@ -127,13 +130,16 @@
         "authz.vertical",
         "injection.nosql",
         "injection.sql",
+        "passive.cache-control",
         "passive.cookies",
         "passive.cors",
         "passive.headers",
         "passive.misconfiguration",
         "passive.pii-in-url",
         "passive.sensitive-data",
+        "passive.version",
         "request.csrf",
+        "request.host-header",
         "request.origin",
         "xss.dom",
         "xss.reflected",
@@ -174,7 +180,7 @@
     },
     "run": {
       "ok": true,
-      "runId": "d000d8b5-128a-48a5-9ca7-693526140155",
+      "runId": "71e6ac5d-0ffb-4831-94ad-b582783517ee",
       "status": "failed",
       "executions": 18,
       "byStatus": {
@@ -249,10 +255,10 @@
         },
         {
           "severity": "medium",
-          "checkId": "VerboseErrorDisclosure",
-          "route": "/api/orders/%7Bid%7D",
-          "parameter": null,
-          "message": "A stack trace is returned to the caller — CWE-209"
+          "checkId": "MissingSecurityHeader",
+          "route": "/",
+          "parameter": "x-content-type-options",
+          "message": "x-content-type-options is not set — parameter \"x-content-type-options\" — CWE-693"
         },
         {
           "severity": "medium",
@@ -263,17 +269,10 @@
         },
         {
           "severity": "medium",
-          "checkId": "MissingSecurityHeader",
-          "route": "/",
-          "parameter": "x-content-type-options",
-          "message": "x-content-type-options is not set — parameter \"x-content-type-options\" — CWE-693"
-        },
-        {
-          "severity": "medium",
-          "checkId": "UnhandledInput",
+          "checkId": "VerboseErrorDisclosure",
           "route": "/api/orders/%7Bid%7D",
-          "parameter": "id",
-          "message": "An unparseable identifier makes the endpoint fail rather than refuse — parameter \"id\" — CWE-20"
+          "parameter": null,
+          "message": "A stack trace is returned to the caller — CWE-209"
         },
         {
           "severity": "medium",
@@ -288,20 +287,34 @@
           "route": "/api/auth/token",
           "parameter": null,
           "message": "6 consecutive failed sign-ins were never throttled — CWE-307"
+        },
+        {
+          "severity": "medium",
+          "checkId": "CacheablePrivatePage",
+          "route": "/search",
+          "parameter": "cache-control",
+          "message": "A page that needs a sign-in may be stored by a shared cache — parameter \"cache-control\" — CWE-525"
+        },
+        {
+          "severity": "medium",
+          "checkId": "UnhandledInput",
+          "route": "/api/orders/%7Bid%7D",
+          "parameter": "id",
+          "message": "An unparseable identifier makes the endpoint fail rather than refuse — parameter \"id\" — CWE-20"
         }
       ],
       "gaps": [
         {
           "category": "workflow",
           "status": "partially-covered",
-          "route": null,
-          "message": "journeys across several forms — End-to-end workflows are taken from recorded journeys. They are not inferred from discovery, because the order of real business steps is not visible in the page."
+          "route": "/",
+          "message": "Token API (/): navigation to the page — Discovery reached this page by its address (a listed route, the sitemap or the start page), not by clicking, so no click path is known."
         },
         {
           "category": "workflow",
           "status": "partially-covered",
-          "route": "/",
-          "message": "Token API (/): navigation to the page — Discovery reached this page by its address (a listed route, the sitemap or the start page), not by clicking, so no click path is known."
+          "route": null,
+          "message": "journeys across several forms — End-to-end workflows are taken from recorded journeys. They are not inferred from discovery, because the order of real business steps is not visible in the page."
         },
         {
           "category": "performance",

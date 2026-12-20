@@ -1,0 +1,36 @@
+{
+  "testId": "SECD-014",
+  "suite": "Security scanning",
+  "runId": "SEC-2026-12-20T19-39-05Z",
+  "objective": "An endpoint with no threshold below fifteen requests is reported, from a bounded probe",
+  "preconditions": [
+    "VULN_NO_RATE_LIMIT switched on and every other fault in the lab switched off",
+    "the lab audit agrees with the ground truth"
+  ],
+  "input": "API security: the rate-limit check against the lab",
+  "expected": "Exactly one NoRateLimit finding, carrying the exchanges that establish it",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "NoRateLimit: No rate limit seen within 15 requests (2 exchange(s))",
+  "metrics": {
+    "detected": 1,
+    "exchanges": 2
+  },
+  "startedAt": "2026-12-20T19:41:02.379Z",
+  "durationMs": 1,
+  "build": {
+    "commit": "46205cdab",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": true
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "vulnerable.json",
+      "path": "evidence/SECD-014/SEC-2026-12-20T19-39-05Z/vulnerable.json",
+      "bytes": 406,
+      "sha256": "3a64ccfc089fd0bed82d5eb6ab13ae6e9205d5e5e89134e04cf0f7b5ca9aed42"
+    }
+  ]
+}
