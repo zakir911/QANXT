@@ -1,0 +1,142 @@
+{
+  "discovery": {
+    "status": "completed",
+    "pages": 3
+  },
+  "items": [
+    {
+      "kind": "page",
+      "id": "a1e68642-d06e-4544-94df-2abff9a072de",
+      "identifier": "/",
+      "httpMethod": "GET",
+      "requiresAuthentication": false,
+      "changesState": false,
+      "acceptsInput": false,
+      "acceptsFileUpload": false,
+      "carriesObjectIdentifier": false,
+      "carriesUrlParameter": false,
+      "parameters": [],
+      "relevantChecks": [
+        "passive.cookies",
+        "passive.headers",
+        "passive.misconfiguration",
+        "passive.pii-in-url",
+        "passive.sensitive-data",
+        "request.host-header",
+        "xss.dom"
+      ],
+      "why": "a page discovery reached; it answered a caller with no session, so being public is an observation rather than a finding; and the application's files that should not be served are probed once, from here"
+    },
+    {
+      "kind": "page",
+      "id": "bd8dab01-70a8-4ca9-b3a1-b99ef85add9e",
+      "identifier": "/strict",
+      "httpMethod": "GET",
+      "requiresAuthentication": false,
+      "changesState": false,
+      "acceptsInput": false,
+      "acceptsFileUpload": false,
+      "carriesObjectIdentifier": false,
+      "carriesUrlParameter": false,
+      "parameters": [],
+      "relevantChecks": [
+        "passive.cookies",
+        "passive.headers",
+        "passive.pii-in-url",
+        "passive.sensitive-data",
+        "request.host-header",
+        "xss.dom"
+      ],
+      "why": "a page discovery reached; it answered a caller with no session, so being public is an observation rather than a finding"
+    },
+    {
+      "kind": "page",
+      "id": "87fcecb3-14db-437a-b0f7-66dff4996a72",
+      "identifier": "/weak",
+      "httpMethod": "GET",
+      "requiresAuthentication": false,
+      "changesState": false,
+      "acceptsInput": false,
+      "acceptsFileUpload": false,
+      "carriesObjectIdentifier": false,
+      "carriesUrlParameter": false,
+      "parameters": [],
+      "relevantChecks": [
+        "passive.cookies",
+        "passive.headers",
+        "passive.pii-in-url",
+        "passive.sensitive-data",
+        "request.host-header",
+        "xss.dom"
+      ],
+      "why": "a page discovery reached; it answered a caller with no session, so being public is an observation rather than a finding"
+    },
+    {
+      "kind": "endpoint",
+      "id": "a73d4136-e9ee-4080-850a-8c06eb128635",
+      "identifier": "http://127.0.0.1:4406/api/data",
+      "httpMethod": "GET",
+      "requiresAuthentication": true,
+      "changesState": false,
+      "acceptsInput": false,
+      "acceptsFileUpload": false,
+      "carriesObjectIdentifier": false,
+      "carriesUrlParameter": false,
+      "parameters": [],
+      "relevantChecks": [
+        "api.excessive-data",
+        "authz.missing",
+        "authz.token",
+        "authz.vertical",
+        "passive.cors",
+        "passive.sensitive-data"
+      ],
+      "why": "an API call discovery observed (GET); it needs a session",
+      "witnessIdentifier": "http://127.0.0.1:4406/",
+      "sampleIdentifier": "http://127.0.0.1:4406/api/data"
+    },
+    {
+      "kind": "endpoint",
+      "id": "62bfce0a-ba54-4ef3-9dd1-2c45a72805cf",
+      "identifier": "http://127.0.0.1:4406/api/public",
+      "httpMethod": "GET",
+      "requiresAuthentication": true,
+      "changesState": false,
+      "acceptsInput": false,
+      "acceptsFileUpload": false,
+      "carriesObjectIdentifier": false,
+      "carriesUrlParameter": false,
+      "parameters": [],
+      "relevantChecks": [
+        "api.excessive-data",
+        "authz.missing",
+        "authz.token",
+        "authz.vertical",
+        "passive.cors",
+        "passive.sensitive-data"
+      ],
+      "why": "an API call discovery observed (GET); it needs a session",
+      "witnessIdentifier": "http://127.0.0.1:4406/",
+      "sampleIdentifier": "http://127.0.0.1:4406/api/public"
+    }
+  ],
+  "caveats": [
+    "This is what discovery walked, not the application. Anything a crawl did not reach is absent from this surface and is untested rather than safe.",
+    "No authentication surface was recognised, so the authentication and session checks are not implied by anything here.",
+    "DOM-based XSS is decided in a browser rather than from a response, so it executes only where a scan has one. A scan that could not start a browser reports it untested rather than clean."
+  ],
+  "implied": [
+    "api.excessive-data",
+    "authz.missing",
+    "authz.token",
+    "authz.vertical",
+    "passive.cookies",
+    "passive.cors",
+    "passive.headers",
+    "passive.misconfiguration",
+    "passive.pii-in-url",
+    "passive.sensitive-data",
+    "request.host-header",
+    "xss.dom"
+  ]
+}

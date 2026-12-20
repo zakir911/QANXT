@@ -734,6 +734,17 @@ is not announced or lets focus out (NB_D32). Path traversal joined the catalogue
 proved over HTTP against a flawed reader and its corrected twin, and not yet measured on a lab
 target because none has a file parameter. The three small targets re-read 4 of 4 on that build.
 
+**Object-level authorization is now asked of writes, and the stranger is always a stranger**
+(defect 199). A PUT or PATCH address is asked whether another account can change the record, with
+the owner's own write read back first as the control and the original value put back after; on the
+registry it found bako changing chen's record through `PATCH /api/students/{id}`, a real flaw the
+ground truth does not plant. The same work found the read check casting student ahmed as reading
+"lecturer chen's" `stu-1001`, which is ahmed's own record: two accounts declared it and the second
+was chosen by position. Every target re-read unchanged (registry 10 of 11, small targets 4 of 4,
+bank 21 of 34). **Host header injection** joined the catalogue as `request.host-header` (defect
+200): an absolute address built from a forged `X-Forwarded-Host`, proved over HTTP against a
+trusting server and its twin.
+
 `verification/defects-found-by-measuring.md` is the product's own defects, each with the
 evidence that established it.
 

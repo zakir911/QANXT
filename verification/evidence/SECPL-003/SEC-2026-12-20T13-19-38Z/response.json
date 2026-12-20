@@ -1,0 +1,14 @@
+{
+  "status": 400,
+  "body": {
+    "code": "validation_failed",
+    "title": "A security scope cannot be enabled with an empty domain allowlist. An empty allowlist permits nothing, and saving one as though it were a working scope hides that.",
+    "status": 400,
+    "correlationId": "2c4276cc138c4fa5bcba7e923085e56b",
+    "errors": {
+      "allowedDomains": [
+        "Name at least one host."
+      ]
+    }
+  }
+}

@@ -10,6 +10,19 @@ deterministic engines and nothing else.
 The run that produced this file is recorded in `test-lab/multi-target-result.json`.
 
 
+## 2026-12-20, evening — write BOLA and the stranger, re-measured on every target
+
+Defect 199 changed which account plays the stranger in every object-level comparison, so every
+target with more than one account was re-run on that build.
+
+| Target | Before | After | What changed in what was published |
+| --- | --- | --- | --- |
+| registry-records | 10 of 11 | **10 of 11** | a new true finding, not planted: bako changes chen's `stu-1001` through `PATCH /api/students/{id}`; the read findings name bako, never ahmed reading his own record |
+| clinic-spa | 4 of 4 | **4 of 4** | |
+| permits-legacy | 4 of 4 | **4 of 4** | |
+| token-api | 4 of 4 | **4 of 4** | |
+| northwind-bank | 21 of 34 | **21 of 34** | the same 21 |
+
 ## 2026-12-20, later — 19 → 21 of 34, and the small targets unchanged
 
 Two more bank runs after defects 193 to 197.

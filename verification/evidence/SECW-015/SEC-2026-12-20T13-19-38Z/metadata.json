@@ -1,0 +1,32 @@
+{
+  "testId": "SECW-015",
+  "suite": "Security scans QA NXT runs itself",
+  "runId": "SEC-2026-12-20T13-19-38Z",
+  "objective": "The browser-driven check counts as executed coverage, not as an untested area",
+  "preconditions": [
+    "the completed DOM scans"
+  ],
+  "input": "The scan record for the corrected run",
+  "expected": "xss.dom appears as executed and is absent from the untested areas. Before a browser existed it could only ever be reported untested, and the gap between those two is the whole of what this check adds",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "1 check(s) executed; not reported as untested",
+  "metrics": null,
+  "startedAt": "2026-12-20T13:21:29.873Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "9df885fe9",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": true
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "coverage.json",
+      "path": "evidence/SECW-015/SEC-2026-12-20T13-19-38Z/coverage.json",
+      "bytes": 2044,
+      "sha256": "07c72d722b292e52eb2dd3ef2958931b1dfcad91ed95271f538c344faacd4e90"
+    }
+  ]
+}
