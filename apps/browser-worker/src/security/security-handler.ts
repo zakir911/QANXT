@@ -79,6 +79,13 @@ export const requestShapeOf = (target: SecurityTarget): {
 export interface ScanContext {
   baseUrl: string;
   identities: Map<string, SignedInIdentity>;
+  /**
+   * Every account name the owner configured, whether or not it signed in. A check that tries
+   * passwords nobody chose must never try one of these: its password is known, and its lockout
+   * counter belongs to the owner. The signed-in map alone would miss an account whose sign-in
+   * failed this run.
+   */
+  configuredUsernames?: string[];
   logger: Logger;
   /**
    * Addresses the surface says need a session, for a check that needs a witness.
@@ -314,6 +321,7 @@ export async function handleSecurityScanJob(
     // no token sends every state-changing check's control request in a shape the application
     // refuses — which the check then reads as the application refusing the write.
     identities: await signInIdentities(scanner, job, log, authenticatedAddresses),
+    configuredUsernames: job.identities.map(identity => identity.username),
     logger: log,
     browser,
     authenticatedAddresses,
@@ -1037,6 +1045,15 @@ export const RUNNERS: Record<string, CheckRunner> = {
       probeCandidates: context.authenticatedAddresses
     });
   },
+  'auth.default-credentials': async (scanner, _target, context) =>
+    auth.checkDefaultCredentials(scanner, {
+      baseUrl: context.baseUrl,
+      configuredUsernames: [
+        ...(context.configuredUsernames ?? []),
+        ...[...context.identities.values()].map(identity => identity.username)
+      ],
+      probeCandidates: context.authenticatedAddresses
+    }),
   'auth.session-lifetime': async (scanner, _target, context) => {
     const a = owner(context);
     if (!a) return inconclusive('Credentials are needed to read the declared session lifetime.');

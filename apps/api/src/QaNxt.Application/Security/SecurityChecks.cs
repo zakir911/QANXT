@@ -34,6 +34,11 @@ public static class SecurityChecks
     /// address that tells signed-in from anonymous, with a never-signed-in visitor's cookies as
     /// the control.</summary>
     public const string SessionFixation = "auth.session-fixation";
+
+    /// <summary>Whether a default password (admin/admin and two others) signs in, judged by the
+    /// session it hands back against a wrong password's (CWE-1392). Never tries a configured
+    /// account name; refused by a scope that permits only the configured sign-in.</summary>
+    public const string DefaultCredentials = "auth.default-credentials";
     public const string ResetTokenReuse = "auth.reset-reuse";
 
     /// <summary>Whether a password-reset reference can be guessed from one you were given.
@@ -116,7 +121,7 @@ public static class SecurityChecks
     {
         Bola, VerticalEscalation, ReadOnlyWrite, MissingAuthorization, TokenVerification,
         UserEnumeration, AccountLockout, SessionInvalidation, SessionLifetime, ResetTokenReuse,
-        ResetTokenPredictable, SessionFixation,
+        ResetTokenPredictable, SessionFixation, DefaultCredentials,
         MassAssignment, InputValidation, UnsafeMethod, RateLimit, ExcessiveData, ErrorDisclosure,
         ReflectedXss, StoredXss, DomXss,
         SqlInjection, NoSqlInjection, CommandInjection, TemplateInjection, PathTraversal,

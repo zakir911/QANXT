@@ -8268,3 +8268,30 @@ framework that refuses both (clean), and an application that copies the tail of 
 that header anyway (not testable, which only the control can tell). 6 mutations across engine and
 surface, 6 caught; two survived the first fixtures — the always-sends case asserted only "no
 findings", which an abstention also satisfies, and nothing gave the control a case to decide.
+
+**210 — nothing tried a default password.** The first thing a person testing an application by
+hand does at a sign-in screen is type `admin`/`admin`, and nothing in the product did.
+`auth.default-credentials` is offered to sign-in surfaces and tries three pairs — `admin`/`admin`,
+`admin`/`password`, `administrator`/`administrator` — and no more, because every failed attempt
+counts towards a lockout on the account it names. It never tries a name the owner configured,
+whether or not that account signed in this run (the worker now carries the configured list for
+that reason; the signed-in map alone would have missed a failed one), and its attempts are not
+marked as the configured sign-in, so a production scope refuses all of them — a test.
+
+Decided by the session, not by the answer. A wrong password for the same name is the control;
+a pair counts only when the session it hands back reads a page differently from an anonymous
+request and from whatever the failed sign-in handed back. The first version also required the
+pair's *answer* to differ from the wrong password's, and working through why its mutation
+survived showed that rule was wrong rather than redundant: an application that redirects every
+attempt to the same place but hands a working session only to the right password answers
+identically and is still letting the default in. That shape is now a test that finds it. The
+others: a cookie for every attempt (nothing), a session handed to a wrong password (nothing —
+worse, and not this defect), a lockout page that sets a marker cookie (nothing, which only the
+anonymous comparison decides).
+
+Run against the five labs it found a sixth fault before shipping: on token-api, with no declared
+sign-in, every attempt went to a guessed address and answered 404, and the check said "no default
+pair signed in" — defect 109's shape exactly, a check reading its own wrong address as the
+application's answer. A sign-in answering 404 or 405 is now not testable, never clean. 8
+mutations across engine and surface, 8 caught. No lab has an account on a default password: all
+five read clean or, for token-api, not testable.

@@ -39,7 +39,7 @@ import * as passive from '../../../packages/security-engine/src/checks-passive.m
  */
 export const CHECKS = [
   'authz.bola', 'authz.vertical', 'authz.readonly', 'authz.missing', 'authz.token',
-  'auth.enumeration', 'auth.lockout', 'auth.session-logout', 'auth.session-lifetime', 'auth.session-fixation', 'auth.reset-reuse',
+  'auth.enumeration', 'auth.lockout', 'auth.session-logout', 'auth.session-lifetime', 'auth.session-fixation', 'auth.default-credentials', 'auth.reset-reuse',
   'auth.reset-predictable',
   'api.mass-assignment', 'api.input-validation', 'api.unsafe-method', 'api.rate-limit', 'api.excessive-data',
   'api.error-disclosure',

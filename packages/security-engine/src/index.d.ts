@@ -333,6 +333,7 @@ export namespace auth {
   const checkAccountLockout: Check;
   const checkSessionInvalidation: Check;
   const checkSessionFixation: Check;
+  const checkDefaultCredentials: Check;
   const checkSessionLifetime: Check;
   const checkResetTokenReuse: Check;
   const checkResetTokenPredictable: Check;

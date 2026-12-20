@@ -18,7 +18,7 @@
  */
 import { SECURITY_RISK } from './scope-guard.mjs';
 import { SeverityFactors, confidenceFrom } from './severity.mjs';
-import { authHeaders, isSignedIn } from './credentials.mjs';
+import { authHeaders, isSignedIn, credentialFrom } from './credentials.mjs';
 import { at } from './target-url.mjs';
 import {
   dedupe, readSignInForm, readSignOut, setCookieStringsFrom, SESSION_WITNESS_PATHS, SIGN_OUT_PATHS
@@ -1148,4 +1148,124 @@ export async function checkSessionFixation(scanner, {
       exchanges: [landing, submitted, witness.signedIn, replayed, control]
     }]
   };
+}
+
+// ---------------------------------------------------------------------------
+// Default credentials
+// ---------------------------------------------------------------------------
+
+/**
+ * The pairs tried, and no more. Three, because every failed one counts towards a lockout on
+ * the account it names, and a scan that locks out the real administrator has done the damage
+ * it was meant to find.
+ */
+export const DEFAULT_CREDENTIALS = [
+  ['admin', 'admin'],
+  ['admin', 'password'],
+  ['administrator', 'administrator']
+];
+
+/**
+ * Whether the application lets somebody in with a password nobody chose.
+ *
+ * An installation's first administrator, a seeded test account left in place, a vendor default
+ * never changed: each is an account anyone can sign in to by guessing what every guide lists.
+ *
+ * Decided by comparison, never by a status code. A deliberately wrong password for the same name
+ * is the control, and a pair counts only when the session it hands back reads a page differently
+ * from both an anonymous request and whatever the control's failed sign-in handed back. An
+ * application that sets a cookie on every attempt therefore reports nothing, and neither does one
+ * that signs in any password — that is a worse defect, and not this one.
+ *
+ * Never tries a name the owner configured as a test account — that account's password is known
+ * and its lockout counter is the owner's — and never more than the three pairs above. Its
+ * attempts are not marked as the configured sign-in, so a scope that permits only that, as a
+ * production scope does, refuses every one of them.
+ */
+export async function checkDefaultCredentials(scanner, {
+  baseUrl, configuredUsernames = [], probeCandidates = [], testId = 'SECA-DEFAULT'
+}) {
+  const configured = new Set(configuredUsernames.map(name => String(name).toLowerCase()));
+  const pairs = DEFAULT_CREDENTIALS.filter(([username]) => !configured.has(username));
+  if (pairs.length === 0) {
+    return { skipped: false, findings: [], inconclusive: true,
+             reason: 'Every default name is one the owner configured as a test account, so none was tried.' };
+  }
+
+  const shapeOf = result => [
+    result.status,
+    String(result?.responseHeaders?.location ?? '').split('?')[0],
+    typeof result.responseText === 'string' ? Math.round(result.responseText.length / 64) : -1
+  ].join('|');
+  const answerOf = result => [result.status, String(result?.responseHeaders?.location ?? '').split('?')[0]].join('|');
+
+  const wrong = `qanxt-not-the-password-${Math.random().toString(36).slice(2, 10)}`;
+  const control = await scanner.submitSignIn(baseUrl, pairs[0][0], wrong, {
+    testId: `${testId}:control`, note: 'a password that cannot be right, to learn what a failed sign-in looks like'
+  });
+  if (!control?.allowed) return { skipped: true, decision: control?.decision, findings: [] };
+  // A sign-in address that does not exist answers every pair the same way, and that is the
+  // check's own guess failing rather than the application refusing a default. Reported as
+  // "ok" it would have read as a tested application — the shape of defect 109, where a check
+  // doing its own sign-in by convention read 404 as the application's answer.
+  if (control.status === 404 || control.status === 405) {
+    return { skipped: false, findings: [], inconclusive: true, exchanges: [control],
+             reason: `The sign-in answered ${control.status}, so no sign-in was found to try a default `
+               + 'password against. Declaring the sign-in in the application settings lets this run.' };
+  }
+  const controlCredential = credentialFrom(control);
+
+  const candidates = dedupe([...probeCandidates, ...SESSION_WITNESS_PATHS, '/']).slice(0, MAX_WITNESS_CANDIDATES);
+  const tried = [];
+  for (const [username, password] of pairs) {
+    const attempt = await scanner.submitSignIn(baseUrl, username, password, {
+      testId: `${testId}:attempt`, note: `a default pair, ${username} with a listed default password`
+    });
+    if (!attempt?.allowed) return { skipped: true, decision: attempt?.decision, findings: [] };
+    tried.push(`${username}/${attempt.status}`);
+    const credential = credentialFrom(attempt);
+    // Not "did it answer differently from a wrong password": an application that redirects every
+    // attempt to the same place but hands a working session only to the right password answers
+    // identically and is still letting the default in. The session is the evidence.
+    if (credential === null) continue;
+
+    for (const candidate of candidates) {
+      const url = candidate.startsWith('http') ? candidate : at(baseUrl, `${candidate}`);
+      const signedIn = await scanner.request({ url, risk: SECURITY_RISK.ACTIVE, headers: credential.headers,
+        as: username, testId: `${testId}:witness`, note: 'the session the default pair handed back' });
+      if (!signedIn.allowed) break;
+      const anonymous = await scanner.request({ url, risk: SECURITY_RISK.PASSIVE, as: 'unauthenticated',
+        testId: `${testId}:anonymous`, note: 'the same address with no session' });
+      if (!anonymous.allowed || shapeOf(signedIn) === shapeOf(anonymous)) continue;
+      if (controlCredential !== null) {
+        const failed = await scanner.request({ url, risk: SECURITY_RISK.PASSIVE, headers: controlCredential.headers,
+          as: 'failed sign-in', testId: `${testId}:control-session`,
+          note: 'whatever a failed sign-in handed back, to establish it is not the same' });
+        if (!failed.allowed || shapeOf(failed) === shapeOf(signedIn)) continue;
+      }
+      return {
+        skipped: false,
+        findings: [{
+          category: 'DefaultCredentials',
+          title: `The application accepts a default password for "${username}"`,
+          endpoint: '/', httpMethod: 'POST', parameter: username, observedAsRole: username,
+          description: `Signing in as "${username}" with a password every default-credentials list carries `
+            + `answered ${attempt.status}${attempt.responseHeaders?.location ? ` → ${attempt.responseHeaders.location}` : ''}, `
+            + `where a wrong password for the same name answered ${answerOf(control)}. The session it handed back `
+            + `reads ${url} as ${shapeOf(signedIn)}, against ${shapeOf(anonymous)} with no session.`,
+          impact: 'Anyone who tries the passwords every guide lists signs in as this account, with whatever '
+            + 'it is allowed to do.',
+          remediation: `Change the password of "${username}" or remove the account, and refuse to start with `
+            + 'a default credential in place.',
+          cwe: 'CWE-1392', cweConfidence: 'confirmed',
+          owaspWebCategory: 'A07:2021', owaspApiCategory: 'API2:2023',
+          severityFactors: new SeverityFactors('trivial', 'severe', 'none', 'credentials', 'public'),
+          confidence: confidenceFrom({ reproduced: false, corroborated: true, unambiguous: true }),
+          exchanges: [control, attempt, signedIn, anonymous]
+        }]
+      };
+    }
+  }
+  return { skipped: false, findings: [], ok: true,
+           detail: `no default pair signed in (${tried.join(', ')}; a wrong password answers ${answerOf(control)})` };
 }

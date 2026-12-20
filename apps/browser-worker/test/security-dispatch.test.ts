@@ -53,6 +53,13 @@ const quietScanner = () => {
       sent.push(options);
       return { allowed: true, status: 200, responseBody: {}, responseText: '',
                headers: { get: () => null } };
+    },
+    // The real scanner's sign-in by the application's own form. Answers like a sign-in that
+    // hands nothing back, which is what this stub's every request is.
+    async submitSignIn(_baseUrl: string, username: string) {
+      sent.push({ submitSignIn: username });
+      return { allowed: true, status: 200, responseBody: {}, responseText: '',
+               headers: { get: () => null } };
     }
   };
 };
@@ -645,6 +652,19 @@ describe('the passive cache and version checks', () => {
     const result = await RUNNERS['request.header-injection']!(scanner as never,
       target({ kind: 'endpoint', identifier: '/go', httpMethod: 'GET', parameters: ['page', 'returnUrl'] }), context([]));
     expect(asked.every(u => u.includes('/go?returnUrl='))).toBe(true);
+    expect(result.ok).toBe(true);
+  });
+
+  test('auth.default-credentials never tries a configured name, even one that did not sign in', async () => {
+    const tried: string[] = [];
+    const scanner = {
+      async submitSignIn(_base: string, username: string) { tried.push(username); return { allowed: true, status: 200, responseText: '', responseHeaders: {} }; },
+      async request() { return { allowed: true, status: 200, responseText: '', responseHeaders: {} }; }
+    };
+    const result = await RUNNERS['auth.default-credentials']!(scanner as never,
+      target({ kind: 'page', identifier: '/login', httpMethod: 'GET' }), { ...context([]), configuredUsernames: ['admin'] });
+    expect(tried).not.toContain('admin');
+    expect(tried).toContain('administrator');
     expect(result.ok).toBe(true);
   });
 

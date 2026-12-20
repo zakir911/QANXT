@@ -977,7 +977,7 @@ public class SecurityAttackSurfaceTests
         {
             SecurityChecks.UserEnumeration, SecurityChecks.AccountLockout,
             SecurityChecks.SessionInvalidation, SecurityChecks.SessionLifetime,
-            SecurityChecks.SessionFixation
+            SecurityChecks.SessionFixation, SecurityChecks.DefaultCredentials
         });
     }
 
@@ -995,6 +995,15 @@ public class SecurityAttackSurfaceTests
     public void An_ordinary_page_is_not_asked_about_sign_in()
         => Build(pages: new[] { Page() })
             .Items.Single().RelevantChecks.Should().NotContain(SecurityChecks.SessionFixation);
+
+    [Fact]
+    public void Only_a_sign_in_surface_is_asked_whether_a_default_password_works()
+    {
+        Build(pages: new[] { Page("/entry", PageKind.Login, false) }).Items.Single()
+            .RelevantChecks.Should().Contain(SecurityChecks.DefaultCredentials);
+        Build(pages: new[] { Page() }).Items.Single()
+            .RelevantChecks.Should().NotContain(SecurityChecks.DefaultCredentials);
+    }
 
     [Fact]
     public void Every_page_implies_the_passive_checks()
