@@ -74,6 +74,9 @@ public static class SecurityChecks
     public const string OriginValidation = "request.origin";
     public const string UploadRestrictions = "request.upload";
     public const string OpenRedirect = "request.redirect";
+    /// <summary>Whether a destination parameter copied into a response header can start a header of
+    /// its own with a line break: response splitting (CWE-113).</summary>
+    public const string HeaderInjection = "request.header-injection";
     /// <summary>A state change reachable with a safe verb: a GET that changes something, so
     /// no anti-forgery token is required and any third party can trigger it. Raised from a
     /// witness page observed before and after, never from the shape of the URL.</summary>
@@ -117,7 +120,7 @@ public static class SecurityChecks
         MassAssignment, InputValidation, UnsafeMethod, RateLimit, ExcessiveData, ErrorDisclosure,
         ReflectedXss, StoredXss, DomXss,
         SqlInjection, NoSqlInjection, CommandInjection, TemplateInjection, PathTraversal,
-        CsrfToken, OriginValidation, UploadRestrictions, OpenRedirect, StateChangeBySafeVerb, Ssrf, HostHeaderInjection,
+        CsrfToken, OriginValidation, UploadRestrictions, OpenRedirect, HeaderInjection, StateChangeBySafeVerb, Ssrf, HostHeaderInjection,
         SecurityHeaders, Cookies, Cors, SensitiveData, Misconfiguration, PersonalDataInUrl,
         CacheablePrivatePage, VersionDisclosure, SubresourceIntegrity, CleartextCredentials,
         PasswordChangeWithoutCurrent

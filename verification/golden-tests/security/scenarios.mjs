@@ -45,7 +45,7 @@ export const CHECKS = [
   'api.error-disclosure',
   'xss.reflected', 'xss.stored', 'xss.dom',
   'injection.sql', 'injection.nosql', 'injection.command', 'injection.template', 'injection.path',
-  'request.csrf', 'request.origin', 'request.upload', 'request.redirect',
+  'request.csrf', 'request.origin', 'request.upload', 'request.redirect', 'request.header-injection',
   'request.safe-verb-state-change', 'request.ssrf', 'request.host-header',
   'passive.headers', 'passive.cookies', 'passive.cors', 'passive.sensitive-data', 'passive.misconfiguration',
   'passive.pii-in-url', 'passive.cache-control', 'passive.version', 'passive.sri', 'passive.cleartext', 'passive.password-change'

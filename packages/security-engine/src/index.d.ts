@@ -365,6 +365,7 @@ export namespace request {
   const checkOriginValidation: Check;
   const checkUploadRestrictions: Check;
   const checkOpenRedirect: Check;
+  const checkHeaderInjection: Check;
   const checkSsrf: Check;
   const checkStateChangeBySafeVerb: Check;
   const checkHostHeaderInjection: Check;

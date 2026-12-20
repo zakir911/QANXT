@@ -1217,3 +1217,72 @@ export function addressesNaming(response, host) {
   }
   return places;
 }
+
+/** The header a split response would carry, named so nothing real could already send it. */
+export const INJECTED_HEADER = 'x-qanxt-injected';
+
+/**
+ * Whether a parameter that ends up in a response header can start a header of its own.
+ *
+ * A destination parameter is copied into `Location`, and an application that copies it
+ * without refusing line breaks lets the caller write the rest of the response: a `Set-Cookie`
+ * of their choosing — which fixes a session — or a body a cache then stores for everyone.
+ * Modern frameworks refuse a header value containing a line break; legacy ones, and
+ * hand-assembled responses, do not.
+ *
+ * Decided by one thing only: whether a header named {@link INJECTED_HEADER} comes back, set to
+ * the value sent. The control sends the same parameter without the line break, so a header the
+ * application always sends cannot be read as injected. Carriage-return-line-feed and a bare
+ * line feed are both tried, because some servers split on either.
+ */
+export async function checkHeaderInjection(scanner, { baseUrl, path, parameter = 'next', testId = 'SECA-CRLF' }) {
+  const marker = `qanxt${Math.random().toString(36).slice(2, 10)}`;
+  const send = async (value, label, note) => scanner.request({
+    url: at(baseUrl, `${path}?${parameter}=${encodeURIComponent(value)}`),
+    risk: SECURITY_RISK.ACTIVE, testId: `${testId}:${label}`, as: 'unauthenticated', note
+  });
+  const carried = (result) => String(result?.responseHeaders?.[INJECTED_HEADER] ?? '').trim() === marker;
+
+  const control = await send(`/qanxt-${marker}`, 'control', 'the same parameter with no line break');
+  if (!control.allowed) return { skipped: true, decision: control.decision, findings: [] };
+  if (carried(control)) {
+    return { skipped: false, findings: [], inconclusive: true, exchanges: [control],
+             reason: `The application already answers with ${INJECTED_HEADER} for an ordinary value, so `
+               + 'whether a line break adds a header cannot be read off it.' };
+  }
+
+  const attempts = [
+    ['crlf', `/qanxt\r\n${INJECTED_HEADER}: ${marker}`],
+    ['lf', `/qanxt\n${INJECTED_HEADER}: ${marker}`]
+  ];
+  const exchanges = [control];
+  for (const [label, value] of attempts) {
+    const result = await send(value, label,
+      `a line break followed by a header named ${INJECTED_HEADER}; only whether it comes back is read`);
+    if (!result.allowed) return { skipped: true, decision: result.decision, findings: [] };
+    exchanges.push(result);
+    if (!carried(result)) continue;
+    return {
+      skipped: false,
+      findings: [{
+        category: 'HttpResponseSplitting',
+        title: `'${parameter}' can add headers to the response`,
+        endpoint: path, httpMethod: 'GET', parameter, observedAsRole: 'unauthenticated',
+        description: `Sending ${parameter} with a ${label === 'crlf' ? 'carriage return and line feed' : 'bare line feed'} `
+          + `followed by "${INJECTED_HEADER}: ${marker}" produced a response (${result.status}) carrying that `
+          + `header. The same parameter without the line break did not (${control.status}).`,
+        impact: 'The caller writes part of the response: a Set-Cookie that fixes a victim\'s session, or a '
+          + 'body a shared cache then serves to everyone who asks for that address.',
+        remediation: 'Refuse carriage returns and line feeds in any value copied into a header, and build '
+          + 'redirects from an allowlist rather than from the request.',
+        cwe: 'CWE-113', cweConfidence: 'confirmed',
+        owaspWebCategory: 'A03:2021',
+        severityFactors: new SeverityFactors('straightforward', 'serious', 'none', 'nonSensitive', 'public'),
+        confidence: confidenceFrom({ reproduced: false, corroborated: true, unambiguous: true }),
+        exchanges
+      }]
+    };
+  }
+  return { skipped: false, findings: [], ok: true, exchanges,
+           detail: `neither line break added a header (${exchanges.slice(1).map(e => e.status).join(', ')})` };
+}

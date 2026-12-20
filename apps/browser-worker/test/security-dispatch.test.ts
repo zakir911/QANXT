@@ -639,6 +639,15 @@ describe('the passive cache and version checks', () => {
     expect(sent.map(r => r.headers?.cookie)).toEqual(['session=alice', undefined]);
   });
 
+  test('request.header-injection sends the destination parameter the surface found', async () => {
+    const asked: string[] = [];
+    const scanner = { async request(o: { url: string }) { asked.push(o.url); return { allowed: true, status: 302, responseText: '', responseHeaders: { location: '/' } }; } };
+    const result = await RUNNERS['request.header-injection']!(scanner as never,
+      target({ kind: 'endpoint', identifier: '/go', httpMethod: 'GET', parameters: ['page', 'returnUrl'] }), context([]));
+    expect(asked.every(u => u.includes('/go?returnUrl='))).toBe(true);
+    expect(result.ok).toBe(true);
+  });
+
   test('passive.version reads the page\'s own headers', async () => {
     const scanner = { async request() { return { allowed: true, status: 200, responseText: '', responseHeaders: { server: 'Kestrel/8.0.1' } }; } };
     const result = await RUNNERS['passive.version']!(scanner as never,

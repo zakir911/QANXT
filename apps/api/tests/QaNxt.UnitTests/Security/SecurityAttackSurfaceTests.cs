@@ -909,7 +909,7 @@ public class SecurityAttackSurfaceTests
             Endpoint(template: "/redirect", sampleUrl: $"https://app.test/redirect?{name}=/home")
         }).Items.Single().RelevantChecks;
 
-        checks.Should().Contain(new[] { SecurityChecks.OpenRedirect, SecurityChecks.Ssrf });
+        checks.Should().Contain(new[] { SecurityChecks.OpenRedirect, SecurityChecks.HeaderInjection, SecurityChecks.Ssrf });
     }
 
     [Fact]

@@ -839,6 +839,8 @@ public static class SecurityAttackSurfaceBuilder
         if (redirectish)
         {
             checks.Add(SecurityChecks.OpenRedirect);
+            // The value that becomes a Location header is the one a line break can split.
+            checks.Add(SecurityChecks.HeaderInjection);
             checks.Add(SecurityChecks.Ssrf);
             reasons.Add("a parameter names a destination");
         }

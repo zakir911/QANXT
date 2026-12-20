@@ -1306,6 +1306,14 @@ export const RUNNERS: Record<string, CheckRunner> = {
       baseUrl: context.baseUrl, path: target.identifier, parameter
     });
   },
+  'request.header-injection': async (scanner, target, context) => {
+    const parameter = target.parameters.find(p => REDIRECTISH.has(p.toLowerCase()))
+      ?? target.parameters[0];
+    if (!parameter) return inconclusive('No destination parameter was discovered on this endpoint.');
+    return request.checkHeaderInjection(scanner, {
+      baseUrl: context.baseUrl, path: target.identifier, parameter
+    });
+  },
   'request.ssrf': async (scanner, target, context) => {
     const parameter = target.parameters.find(p => REDIRECTISH.has(p.toLowerCase()))
       ?? target.parameters[0];

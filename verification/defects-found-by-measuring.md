@@ -8253,3 +8253,18 @@ answered "does it run another site's code unpinned?" — the answer is no — an
 listing the check as unexecuted reads as a fault. A rendered page with no tags is now clean with
 that stated; a page that did not render still abstains. Found by reading the scan's own summary
 line, not by any test.
+
+**209 — nothing asked whether a destination parameter can split the response.** The value an
+application copies into `Location` is the one a line break can turn into a header of the caller's
+choosing: a `Set-Cookie` that fixes a victim's session, or a body a shared cache stores for
+everyone. `request.header-injection` is offered wherever `request.redirect` is, sends the
+parameter with a carriage return and line feed and then a bare line feed, each followed by a
+header named `x-qanxt-injected` carrying a random marker, and reports `CWE-113` only when that
+header comes back with that marker. Tested against real sockets, because Node's own server refuses
+a header value with a line break — correctly, and the reason the flawed server in the test writes
+its response by hand, the way a legacy application does. Four shapes: splits on either (finding on
+the first attempt), refuses a carriage return but passes a line feed (finding on the second), a
+framework that refuses both (clean), and an application that copies the tail of any value into
+that header anyway (not testable, which only the control can tell). 6 mutations across engine and
+surface, 6 caught; two survived the first fixtures — the always-sends case asserted only "no
+findings", which an abstention also satisfies, and nothing gave the control a case to decide.

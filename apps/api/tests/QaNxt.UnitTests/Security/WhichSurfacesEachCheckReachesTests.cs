@@ -299,7 +299,7 @@ public sealed class WhichSurfacesEachCheckReachesTests
             SecurityChecks.SqlInjection, SecurityChecks.NoSqlInjection,
             SecurityChecks.CommandInjection, SecurityChecks.TemplateInjection,
             SecurityChecks.PathTraversal,
-            SecurityChecks.OpenRedirect, SecurityChecks.Ssrf,
+            SecurityChecks.OpenRedirect, SecurityChecks.HeaderInjection, SecurityChecks.Ssrf,
             // The sign-in page carries these, identified as such rather than by shape.
             SecurityChecks.UserEnumeration, SecurityChecks.AccountLockout,
             SecurityChecks.SessionInvalidation, SecurityChecks.SessionLifetime,
