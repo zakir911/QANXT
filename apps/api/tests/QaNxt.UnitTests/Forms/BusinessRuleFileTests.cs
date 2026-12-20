@@ -266,6 +266,29 @@ public class BusinessRuleFileTests
     }
 
     [Fact]
+    public void First_lines_travel_to_the_worker_in_order_with_the_rest_of_the_block()
+    {
+        // A daily limit is a rule about a sequence. Dropped here, the worker would send only the
+        // last payment, which is inside every limit on its own, and the rule would fail for the
+        // wrong reason on a correct application.
+        var blocks = BusinessRuleFile.Blocks("""
+            rule DAILY_LIMIT_IS_A_TOTAL
+              on      /payments/transfer
+              first   payeeId = pay-1, amount = 700.00, reference = Day 1
+              first   payeeId = pay-1, amount = 700.00, reference = Day 2
+              submit  payeeId = pay-1, amount = 700.00, reference = Day 3
+              expect  refused
+            """);
+
+        blocks.Should().HaveCount(1);
+        blocks[0].Kind.Should().Be(BusinessRuleKind.Submission);
+        var text = blocks[0].Text;
+        text.IndexOf("reference = Day 1", StringComparison.Ordinal).Should().BeGreaterThan(0);
+        text.IndexOf("reference = Day 2", StringComparison.Ordinal).Should().BeGreaterThan(text.IndexOf("reference = Day 1", StringComparison.Ordinal));
+        text.IndexOf("reference = Day 3", StringComparison.Ordinal).Should().BeGreaterThan(text.IndexOf("reference = Day 2", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void A_means_sentence_wrapped_onto_a_second_line_is_kept_whole()
     {
         var blocks = BusinessRuleFile.Blocks("""

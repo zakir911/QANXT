@@ -269,7 +269,10 @@ export async function assertBusinessRule(page: Page, ruleText: string | undefine
  * the run is authorised to interact.
  */
 export async function checkSubmissionRule(page: Page, rule: SubmissionRule): Promise<void> {
-  const wanted = rule.submit.map(([field]) => field);
+  const first = rule.first ?? [];
+  // One form has to carry every field any submission in the sequence names: a `first` sent to
+  // a different form than the rule's is a different sequence from the one written.
+  const wanted = [...new Set([...first.flat(), ...rule.submit].map(([field]) => field))];
 
   const forms = await page.evaluate((names: string[]) => {
     const folded = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -311,14 +314,38 @@ export async function checkSubmissionRule(page: Page, rule: SubmissionRule): Pro
   }
 
   const declared = new Map(candidates[0]!.declared);
-  const overrides: Record<string, string> = {};
-  for (const [field, value] of rule.submit) {
+  const overridesFor = (assignments: Array<[string, string]>) => {
+    const result: Record<string, string> = {};
     // Keyed by the form's own spelling, which is how the form was matched in the first place.
-    overrides[declared.get(normaliseName(field)) ?? field] = value;
-  }
+    for (const [field, value] of assignments) result[declared.get(normaliseName(field)) ?? field] = value;
+    return result;
+  };
+  const overrides = overridesFor(rule.submit);
 
-  // Read before anything is sent, so a figure the screen does not show stops the rule while it
-  // has still changed nothing.
+  // The sequence before the submission under test. Each must be accepted, or the situation the
+  // rule describes never arose and its last step says nothing: a daily total that was never
+  // reached cannot be over the limit.
+  const describe = (assignments: Array<[string, string]>) => assignments.map(([f, v]) => `${f}=${v}`).join(', ');
+  // A figure the rule cannot read stops it before anything at all is sent, sequence included.
+  if (first.length > 0) await readFiguresElsewhere(page, rule);
+  for (const [index, assignments] of first.entries()) {
+    const prior = await submitDirectly(page, {
+      form: { strategy: 'css', value: 'form', nth: candidates[0]!.index },
+      overrides: overridesFor(assignments), rule: rule.means || rule.id
+    });
+    if (prior.verdict !== 'accepted') {
+      throw new InconclusiveError(
+        `Not evaluated: ${rule.id} first submits ${describe(assignments)} (submission ${index + 1} of `
+        + `${first.length + 1}), and it was ${prior.verdict} rather than accepted, so the sequence the rule `
+        + `describes never happened and its last step would say nothing. ${prior.detail}`);
+    }
+  }
+  const sequence = first.length === 0 ? '' : `after first submitting ${first.map(a => describe(a)).join(', then ')} `
+    + `(${first.length === 1 ? 'accepted' : `each accepted`}), `;
+
+  // Read before the submission under test is sent, and after any sequence before it, so the
+  // comparison is about that submission alone. A figure the screen does not show stops the rule
+  // while it has still changed nothing.
   const before = await readFiguresElsewhere(page, rule);
 
   const send = () => submitDirectly(page, {
@@ -376,7 +403,7 @@ export async function checkSubmissionRule(page: Page, rule: SubmissionRule): Pro
   }
 
   throw new OracleError(
-    `${rule.means || rule.id} — submitting ${submitted} was ${outcome.verdict} where the rule `
+    `${rule.means || rule.id} — ${sequence}submitting ${submitted} was ${outcome.verdict} where the rule `
     + `says it must be ${rule.mustBe}. ${outcome.detail}`
   );
 }

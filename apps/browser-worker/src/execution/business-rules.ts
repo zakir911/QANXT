@@ -144,6 +144,15 @@ export interface SubmissionRule extends RuleIdentity {
    * exactly as one that refuses first, and only the account screen tells them apart.
    */
   unchanged: Array<{ field: string; screen: string }>;
+  /**
+   * Submissions sent, in order, before the one the rule is about, each of which must be
+   * accepted: `first payeeId = pay-1, amount = 700.00`. A limit on a day's total is a rule about
+   * a sequence — three payments of £700 against a £2,000 daily limit, where the third must be
+   * refused — and a single submission cannot ask it. Every `first` being accepted is also the
+   * control: it shows this account can pay and that the amount alone is acceptable, so a refusal
+   * of the last one is about what the sequence added up to.
+   */
+  first: Array<Array<[string, string]>>;
 }
 
 export type BusinessRule = CalculationRule | SubmissionRule;
@@ -351,6 +360,7 @@ export function parseRules(text: string): { rules: BusinessRule[]; problems: Rul
     submit: Array<[string, string]>;
     mustBe?: 'refused' | 'accepted';
     unchanged: Array<{ field: string; screen: string }>;
+    first: Array<Array<[string, string]>>;
   }
 
   let current: Draft | null = null;
@@ -380,7 +390,14 @@ export function parseRules(text: string): { rules: BusinessRule[]; problems: Rul
         return;
       }
       rules.push({ ...identity, kind: 'submission', submit: draft.submit, mustBe: draft.mustBe,
-                   unchanged: draft.unchanged });
+                   unchanged: draft.unchanged, first: draft.first });
+      return;
+    }
+
+    if (draft.first.length > 0) {
+      problems.push({ line, text: '',
+        problem: `rule ${id} says what to submit first, which only means something before the `
+          + "submission the rule is about (expected 'submit' and 'expect refused' or 'expect accepted')" });
       return;
     }
 
@@ -422,7 +439,7 @@ export function parseRules(text: string): { rules: BusinessRule[]; problems: Rul
     if (ruleStart) {
       finish();
       current = { id: ruleStart[1]!, screen: '', means: '', within: DEFAULT_WITHIN, when: null,
-                  line: lineNumber, sawExpect: false, expression: '', submit: [], unchanged: [] };
+                  line: lineNumber, sawExpect: false, expression: '', submit: [], unchanged: [], first: [] };
       lastKey = 'rule';
       return;
     }
@@ -431,15 +448,15 @@ export function parseRules(text: string): { rules: BusinessRule[]; problems: Rul
     // line of no known shape and dropped, so the report quoted "leaves the account it" and
     // stopped. Only after `means`, and only indented: anything else is still a mistake to name.
     if (current !== null && lastKey === 'means' && /^\s/.test(raw)
-        && !/^(on|means|expect|within|when|submit|unchanged|rule)\b/i.test(line)) {
+        && !/^(on|means|expect|within|when|submit|unchanged|first|rule)\b/i.test(line)) {
       current.means = `${current.means} ${line}`.trim();
       return;
     }
 
-    const keyed = /^(on|means|expect|within|when|submit|unchanged)\s*:?\s+(.+)$/i.exec(line);
+    const keyed = /^(on|means|expect|within|when|submit|unchanged|first)\s*:?\s+(.+)$/i.exec(line);
     if (!keyed) {
       problems.push({ line: lineNumber, text: raw.trim(),
-        problem: "expected 'rule <name>', or an 'on', 'means', 'when', 'submit', 'expect', "
+        problem: "expected 'rule <name>', or an 'on', 'means', 'when', 'first', 'submit', 'expect', "
           + "'unchanged' or 'within' line" });
       return;
     }
@@ -489,21 +506,24 @@ export function parseRules(text: string): { rules: BusinessRule[]; problems: Rul
         current.expression = `${current.expression}; ${clause[1]!.trim()} unchanged on ${clause[2]}`;
       }
     }
-    else if (key === 'submit') {
+    else if (key === 'submit' || key === 'first') {
       // `submit amount = 50000, invoice = INV-2026-5000`. Values are text, sent as the form
-      // would send them; nothing here is evaluated.
+      // would send them; nothing here is evaluated. A `first` line is one whole submission of
+      // its own, sent before the rule's.
+      const into: Array<[string, string]> = key === 'first' ? [] : current.submit;
+      if (key === 'first') current.first.push(into);
       for (const pair of value.split(',')) {
         const assignment = /^\s*([^=]+?)\s*=\s*(.*?)\s*$/.exec(pair);
         if (!assignment) {
           problems.push({ line: lineNumber, text: raw.trim(),
-            problem: `rule ${current.id}: a 'submit' line reads `
+            problem: `rule ${current.id}: a '${key}' line reads `
               + `'<field> = <value>, <field> = <value>', and '${pair.trim()}' is not that shape` });
           continue;
         }
-        current.submit.push([assignment[1]!, assignment[2]!]);
+        into.push([assignment[1]!, assignment[2]!]);
       }
       current.expression = current.expression === ''
-        ? `submit ${value}` : `${current.expression}; submit ${value}`;
+        ? `${key} ${value}` : `${current.expression}; ${key} ${value}`;
     }
     else {
       current.sawExpect = true;

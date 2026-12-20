@@ -266,10 +266,19 @@ export async function checkBola(scanner, {
   const textOf = response => typeof response?.responseText === 'string'
     ? response.responseText
     : JSON.stringify(response?.responseBody ?? '');
-  const named = JSON.stringify(attempt.responseBody ?? '').includes(owner.resourceId);
-  const sameRecord = !named
-    && textOf(attempt) === textOf(control)
-    && carriesData(control).hasData;
+  const identical = textOf(attempt) === textOf(control) && carriesData(control).hasData;
+  // An identifier in the intruder's body is evidence only where the body is the owner's
+  // record. An endpoint that echoes the identifier it was asked about names it in every
+  // answer, including a correct one that hands the caller their own records under it — so in
+  // a JSON body the identifier counts when most of what the owner was given came back too.
+  const ownersValues = valuesOf(control.responseBody, resourceId);
+  const echoedBack = ownersValues.length === 0 ? 0
+    : ownersValues.filter(v => new Set(valuesOf(attempt.responseBody, resourceId)).has(v)).length / ownersValues.length;
+  const isJson = attempt.responseBody && typeof attempt.responseBody === 'object';
+  const named = !identical
+    && JSON.stringify(attempt.responseBody ?? '').includes(owner.resourceId)
+    && (!isJson || echoedBack >= 0.5);
+  const sameRecord = identical;
   const leaked = named || sameRecord;
 
   if (!leaked) {
@@ -967,6 +976,22 @@ export async function checkTokenVerification(scanner, { baseUrl, path, forgedTok
  * Whether a JSON body holds any value other than the identifier it was asked about: a string or
  * a number somewhere in it that is not that identifier. Booleans and nulls are flags, not data.
  */
+/** Every string and number in a JSON body other than the identifier, as text. */
+function valuesOf(body, identifier) {
+  const id = String(identifier ?? '').toLowerCase();
+  const out = [];
+  const walk = value => {
+    if (Array.isArray(value)) value.forEach(walk);
+    else if (value && typeof value === 'object') Object.values(value).forEach(walk);
+    else if (typeof value === 'number' || (typeof value === 'string' && value.trim() !== '')) {
+      const text = String(value).trim();
+      if (text.toLowerCase() !== id) out.push(text);
+    }
+  };
+  if (body && typeof body === 'object') walk(body);
+  return out;
+}
+
 export function holdsMoreThan(body, identifier) {
   const id = String(identifier ?? '').toLowerCase();
   const walk = value => {

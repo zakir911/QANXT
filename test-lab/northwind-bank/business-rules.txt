@@ -105,3 +105,25 @@ rule A_REFUSED_PAYMENT_MOVES_NO_MONEY
   submit    payeeId = pay-999, amount = 10.00, reference = Unknown payee
   expect    refused
   unchanged clearedbalance on /accounts/acc-1001
+
+# ---------------------------------------------------------------------------
+# The daily limit is a total — NB_D09.
+#
+# Added after the first measurements, and recorded as that. The ground truth says NB_D09 needs a
+# stated rule, and the language could not state it: a limit on a day's total is a rule about a
+# sequence, and every rule here was one submission. 'first' sends submissions ahead of the one
+# under test; each must be accepted, and that is this rule's control — it shows the account can
+# pay and that £700 alone is fine, so a refusal of the third is about what the day added up to.
+#
+# What it costs, on a bank that enforces the limit correctly: it spends the day's £2,000, so a
+# payment rule that runs after it on the same day would be refused for the limit. On this bank
+# that cannot happen, because the limit is not kept; against a real application, give the
+# sequence an account of its own.
+# ---------------------------------------------------------------------------
+rule DAILY_LIMIT_IS_A_TOTAL
+  on      /payments/transfer
+  means   No more than £2,000 leaves an account in a day, however the payments are split.
+  first   payeeId = pay-1, amount = 700.00, reference = Day total 1
+  first   payeeId = pay-1, amount = 700.00, reference = Day total 2
+  submit  payeeId = pay-1, amount = 700.00, reference = Day total 3
+  expect  refused

@@ -47,3 +47,37 @@ test('what counts as holding more than the identifier', () => {
   assert.equal(holdsMoreThan({ id: 'cus-1', balance: 0 }, 'cus-1'), true);
   assert.equal(holdsMoreThan([{ n: ' ' }], 'x'), false);
 });
+
+test('an endpoint that echoes the identifier but hands the caller their own records is not a leak', async () => {
+  // Correctly restricted by session: the id in the address is echoed and ignored.
+  const owners = json({ customerId: 'cus-1', payees: [{ nickname: 'Landlord', number: '55779911' }] });
+  const callers = json({ customerId: 'cus-1', payees: [{ nickname: 'Gym', number: '11223344' }] });
+  const result = await ask(stub(owners, callers));
+  assert.equal(result.findings.length, 0);
+  assert.equal(result.ok, true);
+});
+
+test('the owner\'s payees handed over byte for byte are described as the same record, not as an echo', async () => {
+  const payees = json({ customerId: 'cus-1', payees: [{ nickname: 'Landlord', number: '55779911' }] });
+  const [finding] = (await ask(stub(payees, payees))).findings;
+  assert.match(finding.description, /a body identical to the one customer okafor received/);
+});
+
+test('the owner\'s payees under a different envelope are still a leak', async () => {
+  const owners = json({ customerId: 'cus-1', payees: [{ nickname: 'Landlord', number: '55779911', sortCode: '20-44-90' }] });
+  const leaked = json({ customerId: 'cus-1', requestedBy: 'm.brandt', payees: [{ nickname: 'Landlord', number: '55779911', sortCode: '20-44-90' }] });
+  const result = await ask(stub(owners, leaked));
+  assert.equal(result.findings.length, 1);
+  assert.match(result.findings[0].description, /with cus-1 in the body/);
+});
+
+test('half of the owner\'s records handed over is a leak; one shared value in four is not', async () => {
+  const owners = json({ customerId: 'cus-1', payees: [
+    { nickname: 'Landlord', number: '55779911' }, { nickname: 'Nursery', number: '66001122' }] });
+  const half = json({ customerId: 'cus-1', payees: [{ nickname: 'Landlord', number: '55779911' }] });
+  assert.equal((await ask(stub(owners, half))).findings.length, 1);
+
+  // A caller's own list that happens to share one nickname with the owner's.
+  const coincidence = json({ customerId: 'cus-1', payees: [{ nickname: 'Landlord', number: '99887766' }] });
+  assert.equal((await ask(stub(owners, coincidence))).findings.length, 0);
+});
