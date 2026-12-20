@@ -116,6 +116,9 @@ public static class SecurityChecks
     /// <summary>A form shown only to a signed-in account that sets a new password without asking
     /// for the current one (CWE-620). Read off the markup; nothing is submitted.</summary>
     public const string PasswordChangeWithoutCurrent = "passive.password-change";
+    /// <summary>The account's own session value, or a ;jsessionid= parameter, written into the
+    /// links of a page it is shown (CWE-598).</summary>
+    public const string SessionInUrl = "passive.session-in-url";
 
     public static IReadOnlyList<string> All { get; } = new[]
     {
@@ -128,7 +131,7 @@ public static class SecurityChecks
         CsrfToken, OriginValidation, UploadRestrictions, OpenRedirect, HeaderInjection, StateChangeBySafeVerb, Ssrf, HostHeaderInjection,
         SecurityHeaders, Cookies, Cors, SensitiveData, Misconfiguration, PersonalDataInUrl,
         CacheablePrivatePage, VersionDisclosure, SubresourceIntegrity, CleartextCredentials,
-        PasswordChangeWithoutCurrent
+        PasswordChangeWithoutCurrent, SessionInUrl
     };
 
     /// <summary>Checks that only a browser-driven scan can perform. Named so a response-only

@@ -668,6 +668,15 @@ describe('the passive cache and version checks', () => {
     expect(result.ok).toBe(true);
   });
 
+  test('passive.session-in-url reads the page as the owner', async () => {
+    const sent: Array<Record<string, any>> = [];
+    const scanner = { async request(o: Record<string, any>) { sent.push(o); return { allowed: true, status: 200, responseText: '<a href="/x;jsessionid=ABC">x</a>', responseHeaders: {} }; } };
+    const result = await RUNNERS['passive.session-in-url']!(scanner as never,
+      target({ kind: 'page', identifier: '/account', httpMethod: 'GET' }), context([identity('alice', 'owner')]));
+    expect(sent[0]?.headers?.cookie).toBe('session=alice');
+    expect(result.findings?.[0]?.cwe).toBe('CWE-598');
+  });
+
   test('passive.version reads the page\'s own headers', async () => {
     const scanner = { async request() { return { allowed: true, status: 200, responseText: '', responseHeaders: { server: 'Kestrel/8.0.1' } }; } };
     const result = await RUNNERS['passive.version']!(scanner as never,

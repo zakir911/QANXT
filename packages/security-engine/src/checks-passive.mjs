@@ -1369,3 +1369,82 @@ export async function checkPasswordChangeWithoutCurrent(scanner, url, { actor, t
     }))
   };
 }
+
+/** Values long enough that finding one in a link cannot be a coincidence. */
+const sessionValuesOf = (actor) => String(authHeaders(actor).cookie ?? '')
+  .split(';')
+  .map(pair => pair.trim())
+  .map(pair => ({ name: pair.slice(0, pair.indexOf('=')), value: pair.slice(pair.indexOf('=') + 1) }))
+  .filter(c => c.name && c.value.length >= 12);
+
+/**
+ * The addresses on a page that carry a session: the account's own cookie value, or a
+ * `;jsessionid=` path parameter.
+ *
+ * @returns {Array<{address: string, carries: string}>}
+ */
+export function addressesCarryingSession(html, sessions) {
+  const found = [];
+  if (typeof html !== 'string') return found;
+  for (const m of html.matchAll(/\b(?:href|src|action)\s*=\s*("([^"]*)"|'([^']*)'|([^\s">]+))/gi)) {
+    const address = (m[2] ?? m[3] ?? m[4] ?? '').replace(/&amp;/g, '&');
+    const named = /;jsessionid=[^?#;/]+/i.exec(address);
+    if (named) { found.push({ address, carries: 'jsessionid' }); continue; }
+    let decoded = address;
+    try { decoded = decodeURIComponent(address); } catch { /* keep it as written */ }
+    const cookie = sessions.find(c => address.includes(c.value) || decoded.includes(c.value));
+    if (cookie) found.push({ address: address.replace(cookie.value, '<session>'), carries: cookie.name });
+  }
+  return found;
+}
+
+/**
+ * A session identifier written into the page's own links.
+ *
+ * Whatever is in an address is in the browser history, the server's access log, every proxy's
+ * log and the Referer sent to the next site the user clicks through to — and anyone who reads
+ * any of those holds the session. Read off a page as the signed-in account sees it, and decided
+ * by exact evidence: the account's own cookie value inside an `href`, `src` or `action`, or a
+ * `;jsessionid=` path parameter. Nothing is guessed from a parameter's name.
+ */
+export async function checkSessionInUrl(scanner, url, { actor, testId = 'SECP-SESSION-URL' } = {}) {
+  if (!actor) {
+    return { skipped: false, findings: [], inconclusive: true,
+             reason: 'No signed-in account was available, so there was no session to look for in the page.' };
+  }
+  const mine = await scanner.request({ url, risk: SECURITY_RISK.PASSIVE, testId,
+    headers: authHeaders(actor), as: actor.label, note: 'the page as the signed-in account sees it' });
+  if (!mine.allowed) return { skipped: true, decision: mine.decision, findings: [] };
+  if (mine.status !== 200) {
+    return { skipped: false, findings: [], inconclusive: true, exchanges: [mine],
+             reason: `The page answered ${actor.label} with ${mine.status}, so there were no links to read.` };
+  }
+  const carrying = addressesCarryingSession(mine.responseText, sessionValuesOf(actor));
+  if (carrying.length === 0) {
+    return { skipped: false, findings: [], ok: true, exchanges: [mine],
+             detail: 'no link on the page carries the session' };
+  }
+  const path = (() => { try { return new URL(url).pathname; } catch { return url; } })();
+  const [first] = carrying;
+  return {
+    skipped: false,
+    findings: [{
+      category: 'SessionIdInUrl',
+      subject: `session-in-url:${first.carries}`,
+      title: 'The session identifier is written into the page\'s links',
+      endpoint: path, httpMethod: 'GET', parameter: first.carries,
+      description: `${path}, as ${actor.label} sees it, carries the session in ${plural(carrying.length, 'address', 'addresses')}, `
+        + `for example ${first.address}. ${first.carries === 'jsessionid' ? 'A ;jsessionid= path parameter is' : `The value of the ${first.carries} cookie is`} `
+        + 'the session itself.',
+      impact: 'The session ends up in browser history, server and proxy logs, and the Referer sent to other '
+        + 'sites; anyone who reads one of those can act as the account.',
+      remediation: 'Keep the session in a cookie only, turn off URL rewriting (for Java, set the session '
+        + 'tracking mode to COOKIE), and never copy it into a link.',
+      cwe: 'CWE-598', cweConfidence: 'confirmed',
+      owaspWebCategory: 'A07:2021',
+      severityFactors: new SeverityFactors('straightforward', 'severe', 'none', 'credentials', 'authenticatedUsers'),
+      confidence: confidenceFrom({ reproduced: false, corroborated: false, unambiguous: true }),
+      exchanges: [mine]
+    }]
+  };
+}

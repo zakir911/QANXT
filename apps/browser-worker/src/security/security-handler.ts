@@ -1347,6 +1347,11 @@ export const RUNNERS: Record<string, CheckRunner> = {
     return passive.checkCacheablePrivatePage(scanner, url(context.baseUrl, target.identifier),
       { actor: a ? asActor(a) : null, testId: 'passive.cache-control' });
   },
+  'passive.session-in-url': async (scanner, target, context) => {
+    const a = owner(context);
+    return passive.checkSessionInUrl(scanner, url(context.baseUrl, target.identifier),
+      { actor: a ? asActor(a) : null, testId: 'passive.session-in-url' });
+  },
   'passive.password-change': async (scanner, target, context) => {
     const a = owner(context);
     return passive.checkPasswordChangeWithoutCurrent(scanner, url(context.baseUrl, target.identifier),

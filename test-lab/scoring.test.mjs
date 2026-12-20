@@ -198,13 +198,13 @@ test('two defects resting on one finding are both voided, each naming the other'
   assert.deepEqual(verdicts[1].contestedWith, ['NB_D01']);
 });
 
-test('a defect with a choice of findings takes the one no other defect needs', () => {
-  // The bank, measured twice: NB_D26 matches the nickname reflection and the reference
-  // reflection; NB_D27 matches only the reference. Taking whichever came first voided both
-  // whenever the reference was listed first.
-  const nickname = { kind: 'security finding', route: '/payees', message: "'nickname' is reflected without encoding" };
+test('a defect takes its best-worded finding, whatever order the scan listed them in', () => {
+  // The bank: NB_D26 matches the nickname reflection on /payees (two of its keywords) and the
+  // reference reflection on /payments/transfer (one); NB_D27 matches only the reference.
+  // Taking whichever came first voided both whenever the reference was listed first.
+  const nickname = { kind: 'security finding', route: '/payees', message: "a payee's 'nickname' is reflected without encoding" };
   const reference = { kind: 'security finding', route: '/payments/transfer', message: "'reference' is reflected without encoding" };
-  const d26 = defect({ id: 'NB_D26', routes: ['/payees', '/payments/transfer'], keywords: ['reflected'] });
+  const d26 = defect({ id: 'NB_D26', routes: ['/payees', '/payments/transfer'], keywords: ['reflected', 'payee'] });
   const d27 = defect({ id: 'NB_D27', routes: ['/payments/transfer'], keywords: ['reflected'] });
   for (const order of [[nickname, reference], [reference, nickname]]) {
     const verdicts = scoreDefects([d26, d27], order, []);
@@ -212,6 +212,31 @@ test('a defect with a choice of findings takes the one no other defect needs', (
     assert.equal(verdicts[0].evidence.route, '/payees');
     assert.equal(verdicts[1].evidence.route, '/payments/transfer');
   }
+});
+
+test('a defect does not step sideways off shared evidence onto another equally weak match', () => {
+  // Defect 207's first version chose the finding fewest other defects needed, and on the next
+  // bank run NB_D14 (concurrent transfers overdrawing) was credited on a page that scrolls
+  // sideways on a phone, matched on its route and the one generic word "check", because the
+  // finding it shared with another defect was contested and the layout failure was not.
+  const shared = { kind: 'test failure', route: '/pay', message: 'the balance check let a second payment through' };
+  const layout = { kind: 'test failure', route: '/pay', message: 'fits a mobile screen: check failed, scrolls sideways' };
+  const race = defect({ id: 'RACE', routes: ['/pay'], keywords: ['balance', 'check', 'overdraw'] });
+  const other = defect({ id: 'OTHER', routes: ['/pay'], keywords: ['balance', 'second'] });
+  for (const order of [[shared, layout], [layout, shared]]) {
+    const verdicts = scoreDefects([race, other], order, []);
+    const raceVerdict = verdicts.find(v => v.id === 'RACE');
+    // Either it rests on the balance finding and the guard decides, or it is not credited:
+    // never on the layout failure.
+    if (raceVerdict.detected) assert.doesNotMatch(raceVerdict.evidence.message, /sideways/);
+  }
+});
+
+test('between equally worded findings the first listed stands', () => {
+  const first = { kind: 'test failure', route: '/x', message: 'the total is wrong' };
+  const second = { kind: 'test failure', route: '/x', message: 'a total does not add up' };
+  const verdicts = scoreDefects([defect({ id: 'T', routes: ['/x'], keywords: ['total'] })], [first, second], []);
+  assert.equal(verdicts[0].evidence.message, first.message);
 });
 
 test('two defects on two different findings both stand', () => {

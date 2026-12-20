@@ -1077,6 +1077,15 @@ public class SecurityAttackSurfaceTests
     }
 
     [Fact]
+    public void Only_a_page_behind_a_sign_in_is_asked_whether_its_links_carry_the_session()
+    {
+        Build(pages: new[] { Page("/statement") }).Items.Single()
+            .RelevantChecks.Should().Contain(SecurityChecks.SessionInUrl);
+        Build(pages: new[] { Page("/help", PageKind.Unknown, false) }).Items.Single()
+            .RelevantChecks.Should().NotContain(SecurityChecks.SessionInUrl);
+    }
+
+    [Fact]
     public void Every_page_is_asked_whether_its_headers_name_a_software_version()
     {
         foreach (var page in new[] { Page("/help", PageKind.Unknown, false), Page("/statement") })

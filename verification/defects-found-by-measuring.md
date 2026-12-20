@@ -8295,3 +8295,42 @@ pair signed in" — defect 109's shape exactly, a check reading its own wrong ad
 application's answer. A sign-in answering 404 or 405 is now not testable, never clean. 8
 mutations across engine and surface, 8 caught. No lab has an account on a default password: all
 five read clean or, for token-api, not testable.
+
+**207, continued — the correction inflated the score, and was replaced.** Run 10 read **26 of 34**
+by the scorer, seven more than run 9 with the same evidence for most of them. Checked one credit
+at a time against the finding behind it, five were new and two were false: **NB_D14** (concurrent
+transfers overdrawing an account) credited on *"fits a mobile screen (390x844)… can be scrolled
+sideways by 313px"*, matched on its route and the one generic keyword `check`; and **NB_D12** (a
+required field enforced only in the browser) credited on the duplicate-submission failure that is
+NB_D13's evidence. Choosing the finding *fewest other defects need* let a defect step off a
+contested finding onto any other weak one, and the shared-evidence guard had been the only thing
+holding those weak route-and-one-word matches back. That is the direction the record warns about,
+and nothing went red.
+
+The rule now: a defect moves off its first-listed match only to strictly **better-worded**
+evidence, more of its own keywords; between equal matches the first listed stands, and so does the
+guard's verdict on it. It settles the order dependence 207 was written for where the wording
+distinguishes the findings, and refuses to where it does not. The test written beside 207 asserted
+the inflating behaviour with one keyword on each side, so it was replaced rather than relaxed: one
+test for the best-worded choice in both orders, one for the sideways step (fails under both the old
+and the first-corrected rule), one for the tie. Three mutations, three caught.
+
+Re-scored from the saved runs, no new measurement: **run 9 and run 10 both read 19 of 34**, every
+credit checked. **By hand run 10 is 25 of 34**: the 19, plus NB_D10 (the negative amount rule
+failed), NB_D11 (10.129 accepted), NB_D31 (the back-step drops the amount), NB_D09 (a third £700
+accepted against the £2,000 daily limit), NB_D26 (the nickname reflected on `/payees`) and NB_D27
+(the reference stored raw on `/transactions`). Each of those six is voided by the guard because
+another defect's keyword list also matches its finding, the class freight's thirteen are in. The
+keyword lists stay as written.
+
+**211 — a session value carried in a link.** A session identifier in an address is written to
+history, to server and proxy logs and to the `Referer` sent to every third party the page loads.
+`passive.session-in-url` reads each authenticated page as the signed-in account and looks for the
+value of that account's own cookies (twelve characters or longer, so a short flag cannot match a
+word) inside an `href`, `src` or `action`, decoded first, and for the `;jsessionid=` path parameter.
+The value is never echoed: the finding names the cookie and shows the address with the value
+replaced by `<session>`, CWE-598, one subject per cookie so forty pages carrying one link are one
+fact. Offered to authenticated pages only; an anonymous page has no session to leak. 8 tests; 6
+mutations across engine and surface, 6 caught, one only after a fixture with a value that changes
+when percent-encoded — a hex value encodes to itself, so the decode step was untested. No lab puts a
+session in an address, and all five read clean.
