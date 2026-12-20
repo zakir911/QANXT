@@ -8179,3 +8179,21 @@ first one had no markup, so it failed the guard twice over and the status mutati
 10 mutations across engine and surface, 10 caught. No lab target loads third-party code, so it is
 proved over HTTP against a scratch page and its pinned twin: the unpinned page reports one, the
 pinned one reports nothing.
+
+**205 — the misconfiguration check knew four files, and none of the ones a tester tries first.**
+`passive.misconfiguration` probed `/debug`, `/files`, `/app.js.map` and `/.env`. A person checking
+an application by hand reaches for the repository, the database dump and the framework's own
+diagnostics before any of those, and nothing asked. Nine probes were added, each decided on its
+**content** so the control-first design of defect 159 carries over: `/.git/HEAD` must be exactly a
+ref line or a commit (`CWE-527`); `/backup.sql` and `/dump.sql` must carry both `CREATE TABLE`
+and `INSERT INTO` (`CWE-530`), so documentation that mentions SQL is not a dump; `/phpinfo.php`
+and `/server-status` must carry their own titles (`CWE-200`); Spring's `/actuator/env` must be
+JSON listing `propertySources` (`CWE-215`); `/.DS_Store` must start with its own magic bytes;
+and `/uploads/` and `/backup/` must be a server's index page (`CWE-548`). A single-page
+application answering its shell to all thirteen reports none and says it cannot answer — the
+whole reason 159 exists. 7 mutations, 7 caught; two survived the first fixtures, because no test
+gave the actuator JSON that was not an environment listing, or gave phpinfo an ordinary 200 page
+on an application whose control answers 404. The test that freezes the probe list was updated to
+include the nine, which is what it is there to make deliberate. Live against all five running lab
+targets and the control plane's own API: no finding anywhere, clinic-spa abstaining as a
+catch-all.

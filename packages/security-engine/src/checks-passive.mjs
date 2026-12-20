@@ -543,6 +543,12 @@ export async function checkSensitiveData(scanner, url, testId = 'SECP-SENSITIVE'
  * internet. So each probe now has to look like the thing it names, and a `.env` that is
  * actually a JavaScript bundle is not a `.env`.
  */
+const DIRECTORY_LISTING = /index of |<title>\s*directory listing|\[to parent directory\]/i;
+const SQL_DUMP = body => {
+  const text = String(body ?? '');
+  return /\bCREATE TABLE\b/i.test(text) && /\bINSERT INTO\b/i.test(text);
+};
+
 const LOOKS_LIKE = {
   // KEY=value lines, which is the whole format. Comments and blanks are allowed around them.
   '/.env': body => {
@@ -560,8 +566,26 @@ const LOOKS_LIKE = {
     } catch { return false; }
   },
   // A server's own index-of page says so, in every server that serves one.
-  '/files': body => /index of |<title>\s*directory listing|\[to parent directory\]/i
-    .test(String(body ?? ''))
+  '/files': body => DIRECTORY_LISTING.test(String(body ?? '')),
+  '/uploads/': body => DIRECTORY_LISTING.test(String(body ?? '')),
+  '/backup/': body => DIRECTORY_LISTING.test(String(body ?? '')),
+  // A repository's HEAD is one line: a ref, or a detached commit.
+  '/.git/HEAD': body => /^(ref: refs\/[\w./-]+|[0-9a-f]{40})\s*$/.test(String(body ?? '')),
+  // A database dump declares its own tables. Both statements, so a page that merely mentions
+  // SQL — documentation, a blog post about migrations — does not read as one.
+  '/backup.sql': body => SQL_DUMP(body),
+  '/dump.sql': body => SQL_DUMP(body),
+  '/phpinfo.php': body => /<title>phpinfo\(\)<\/title>|<h1 class="p">PHP Version \d/i.test(String(body ?? '')),
+  '/server-status': body => /<title>Apache Status<\/title>|Apache Server Status for|Server uptime:/i.test(String(body ?? '')),
+  // Spring Boot's environment endpoint: JSON whose property sources are listed by name.
+  '/actuator/env': body => {
+    try {
+      const json = typeof body === 'string' ? JSON.parse(body) : body;
+      return json !== null && typeof json === 'object' && Array.isArray(json.propertySources);
+    } catch { return false; }
+  },
+  // A Finder metadata file starts with its own magic: four bytes, then "Bud1".
+  '/.DS_Store': body => /^\x00\x00\x00\x01Bud1/.test(String(body ?? ''))
 };
 
 /** Endpoints that should not be reachable, probed one at a time and only by GET. */
@@ -581,7 +605,36 @@ export async function checkMisconfiguration(scanner, baseUrl, testId = 'SECP-MIS
       factors: () => new SeverityFactors('difficult', 'minimal', 'none', 'nonSensitive', 'public') },
     { path: '/.env', category: 'ConfigurationFileExposed', cwe: 'CWE-538',
       title: 'An environment file is reachable',
-      factors: () => new SeverityFactors('trivial', 'severe', 'none', 'credentials', 'public') }
+      factors: () => new SeverityFactors('trivial', 'severe', 'none', 'credentials', 'public') },
+    // The ones a person testing by hand tries first. Every one is decided on its content, so a
+    // single-page application answering 200 with its shell to all of them reports nothing.
+    { path: '/uploads/', category: 'DirectoryListing', cwe: 'CWE-548',
+      title: 'A directory listing is served',
+      factors: () => new SeverityFactors('straightforward', 'limited', 'none', 'personalData', 'public') },
+    { path: '/backup/', category: 'DirectoryListing', cwe: 'CWE-548',
+      title: 'A directory listing is served',
+      factors: () => new SeverityFactors('straightforward', 'serious', 'none', 'personalData', 'public') },
+    { path: '/.git/HEAD', category: 'SourceRepositoryExposed', cwe: 'CWE-527',
+      title: 'The application\'s source repository is served',
+      factors: () => new SeverityFactors('straightforward', 'severe', 'none', 'credentials', 'public') },
+    { path: '/backup.sql', category: 'DatabaseDumpExposed', cwe: 'CWE-530',
+      title: 'A database dump is served',
+      factors: () => new SeverityFactors('trivial', 'severe', 'none', 'personalData', 'public') },
+    { path: '/dump.sql', category: 'DatabaseDumpExposed', cwe: 'CWE-530',
+      title: 'A database dump is served',
+      factors: () => new SeverityFactors('trivial', 'severe', 'none', 'personalData', 'public') },
+    { path: '/phpinfo.php', category: 'DebugEndpointExposed', cwe: 'CWE-200',
+      title: 'A phpinfo() page is served',
+      factors: () => new SeverityFactors('trivial', 'limited', 'none', 'nonSensitive', 'public') },
+    { path: '/server-status', category: 'DebugEndpointExposed', cwe: 'CWE-200',
+      title: 'The web server\'s status page is served',
+      factors: () => new SeverityFactors('trivial', 'limited', 'none', 'nonSensitive', 'public') },
+    { path: '/actuator/env', category: 'DebugEndpointExposed', cwe: 'CWE-215',
+      title: 'The application\'s environment endpoint is served',
+      factors: () => new SeverityFactors('trivial', 'severe', 'none', 'credentials', 'public') },
+    { path: '/.DS_Store', category: 'ConfigurationFileExposed', cwe: 'CWE-538',
+      title: 'A folder metadata file is served',
+      factors: () => new SeverityFactors('straightforward', 'minimal', 'none', 'nonSensitive', 'public') }
   ];
 
   const findings = [];
@@ -648,9 +701,9 @@ export async function checkMisconfiguration(scanner, baseUrl, testId = 'SECP-MIS
     return {
       skipped: false, findings: [], observations, inconclusive: true,
       reason: `This application answered 200 to ${absentPath}, an address that cannot exist, so a `
-        + '200 from any of these four probes says nothing about whether the file is there. Three '
-        + 'of them are decided on content as well, and none matched. Nothing is reported as '
-        + 'reachable and nothing is reported as clean.'
+        + `200 from any of these ${probes.length} probes says nothing about whether the file is there. `
+        + `${probes.length - 1} of them are decided on content as well, and none matched. Nothing is `
+        + 'reported as reachable and nothing is reported as clean.'
     };
   }
 

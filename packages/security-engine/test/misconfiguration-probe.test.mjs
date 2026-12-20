@@ -139,5 +139,63 @@ test('the control is one request, asked once, before the probes', async () => {
   assert.equal(scanner.asked[0], '/qanxt-this-address-has-never-existed-9f3a2b');
   assert.equal(scanner.asked.filter(p => p.startsWith('/qanxt-')).length, 1,
     'four probes must not cost four controls');
-  assert.deepEqual(scanner.asked.slice(1), ['/debug', '/files', '/app.js.map', '/.env']);
+  // The list is frozen on purpose: adding a probe is a decision, and this is where it shows.
+  assert.deepEqual(scanner.asked.slice(1), ['/debug', '/files', '/app.js.map', '/.env',
+    '/uploads/', '/backup/', '/.git/HEAD', '/backup.sql', '/dump.sql', '/phpinfo.php',
+    '/server-status', '/actuator/env', '/.DS_Store']);
+});
+
+// The artefacts a person testing by hand tries first. Each is decided on its content: the shell
+// a single-page application answers with must report none of them, and the real thing must.
+const ARTEFACTS = {
+  '/.git/HEAD': ['ref: refs/heads/main\n', 'CWE-527'],
+  '/backup.sql': ['CREATE TABLE users (id int);\nINSERT INTO users VALUES (1);', 'CWE-530'],
+  '/dump.sql': ['-- dump\nCREATE TABLE a (b int);\nINSERT INTO a VALUES (2);', 'CWE-530'],
+  '/phpinfo.php': ['<html><head><title>phpinfo()</title></head></html>', 'CWE-200'],
+  '/server-status': ['<html><head><title>Apache Status</title></head></html>', 'CWE-200'],
+  '/actuator/env': ['{"activeProfiles":[],"propertySources":[{"name":"systemEnvironment"}]}', 'CWE-215'],
+  '/.DS_Store': ['\x00\x00\x00\x01Bud1\x00\x00', 'CWE-538'],
+  '/uploads/': [LISTING, 'CWE-548'],
+  '/backup/': [LISTING, 'CWE-548']
+};
+
+for (const [path, [body, cwe]] of Object.entries(ARTEFACTS)) {
+  test(`${path} served as itself is reported as ${cwe}`, async () => {
+    const found = await checkMisconfiguration(serve({ [path]: { status: 200, body } }), 'http://app.test');
+    assert.deepEqual(found.findings.map(f => [f.endpoint, f.cwe]), [[path, cwe]]);
+  });
+}
+
+test('a single-page application answering its shell to every new probe reports none of them', async () => {
+  const found = await checkMisconfiguration(serve({}, { status: 200, body: SHELL }), 'http://app.test');
+  assert.deepEqual(found.findings, []);
+  assert.equal(found.inconclusive, true);
+  assert.match(found.reason, /these 13 probes/);
+});
+
+test('a page that only mentions SQL is not a dump', async () => {
+  const found = await checkMisconfiguration(serve({
+    '/backup.sql': { status: 200, body: '<p>Run CREATE TABLE before you start.</p>' }
+  }), 'http://app.test');
+  assert.deepEqual(found.findings, []);
+});
+
+test('a HEAD-shaped line inside a page is not a repository', async () => {
+  const found = await checkMisconfiguration(serve({
+    '/.git/HEAD': { status: 200, body: '<pre>ref: refs/heads/main</pre>' }
+  }), 'http://app.test');
+  assert.deepEqual(found.findings, []);
+});
+
+test('JSON that is not an environment listing is not the actuator', async () => {
+  const found = await checkMisconfiguration(serve({
+    '/actuator/env': { status: 200, body: '{"status":"UP"}' }
+  }), 'http://app.test');
+  assert.deepEqual(found.findings, []);
+});
+
+test('an ordinary page at a probe address is not the artefact, even where the control answers 404', async () => {
+  const page = { status: 200, body: '<html><title>Our server</title><p>Status: all good</p></html>' };
+  const found = await checkMisconfiguration(serve({ '/phpinfo.php': page, '/server-status': page }), 'http://app.test');
+  assert.deepEqual(found.findings, []);
 });
