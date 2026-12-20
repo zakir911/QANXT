@@ -3,11 +3,11 @@
   "name": "Ashfield Building Control",
   "technology": "HTTP Basic authentication, no anti-forgery token, state changes through GET links, nested-table markup, sequential integer ids in the query string",
   "domain": "municipal building permits",
-  "ranAt": "2026-12-20T19:16:46.303Z",
+  "ranAt": "2026-12-20T20:07:33.272Z",
   "planted": 4,
   "stages": {
     "application": {
-      "id": "d7d5354a-dc3c-4cfd-a678-ff184c291e49",
+      "id": "529f5802-9592-412e-baeb-b98044602d86",
       "authStrategy": "basicAuth",
       "budget": 240,
       "maxPages": 40
@@ -20,8 +20,8 @@
       "byKind": {
         "link": 41,
         "table": 17,
-        "button": 2,
         "form": 2,
+        "button": 2,
         "textInput": 5
       },
       "paths": [
@@ -38,13 +38,13 @@
       "count": 2,
       "list": [
         {
-          "id": "7c7058fe-ff2c-4238-9660-c3c4c3826490",
+          "id": "4369d29c-dc77-4888-8f3c-07391dc6f263",
           "route": "/new.asp",
           "name": "New application",
           "fields": 4
         },
         {
-          "id": "aca5f01d-08ee-422f-bae1-52b1cca05006",
+          "id": "cf9d9a33-8b04-4372-bef8-c0561fef5c99",
           "route": "/search.asp",
           "name": "Search",
           "fields": 1
@@ -52,7 +52,7 @@
       ]
     },
     "design": {
-      "testSuiteId": "407a1b35-e076-4825-b183-8ffb2eb1751d",
+      "testSuiteId": "18e48024-8d78-49b7-8da8-527286962685",
       "testSuiteName": "Ashfield Building Control — form level",
       "forms": 2,
       "testsCreated": 197,
@@ -67,7 +67,7 @@
       "engine": "QA NXT form and page test engine (deterministic)",
       "perForm": [
         {
-          "formId": "7c7058fe-ff2c-4238-9660-c3c4c3826490",
+          "formId": "4369d29c-dc77-4888-8f3c-07391dc6f263",
           "name": "New application",
           "route": "/new.asp",
           "fields": 4,
@@ -100,7 +100,7 @@
           ]
         },
         {
-          "formId": "aca5f01d-08ee-422f-bae1-52b1cca05006",
+          "formId": "cf9d9a33-8b04-4372-bef8-c0561fef5c99",
           "name": "Search",
           "route": "/search.asp",
           "fields": 1,
@@ -139,7 +139,7 @@
       "pageTests": 90,
       "perPage": [
         {
-          "pageId": "df37ea13-d489-4267-bce9-a14cc4988cc8",
+          "pageId": "c8b9bbf7-9df8-408f-8e36-b99ffaa23d19",
           "name": "Building Control (/default.asp)",
           "route": "/default.asp",
           "tests": 12,
@@ -154,7 +154,7 @@
           }
         },
         {
-          "pageId": "c2da25a3-f166-4bad-86bc-500b5b215fb8",
+          "pageId": "957423fe-be7b-44e2-92c5-cb117ad88f85",
           "name": "Permit register (/list.asp)",
           "route": "/list.asp",
           "tests": 12,
@@ -169,7 +169,7 @@
           }
         },
         {
-          "pageId": "3db8e60b-6f41-4aac-acf8-abc60f6c7649",
+          "pageId": "bdae4c59-37e8-454c-a7a4-23731802541b",
           "name": "New application (/new.asp)",
           "route": "/new.asp",
           "tests": 13,
@@ -185,7 +185,7 @@
           }
         },
         {
-          "pageId": "6872ec17-6224-4444-ae51-942b03ef7b5e",
+          "pageId": "da2a0118-66f4-46c1-99ca-6b4fb473b0b7",
           "name": "Search (/search.asp)",
           "route": "/search.asp",
           "tests": 14,
@@ -201,7 +201,7 @@
           }
         },
         {
-          "pageId": "4b9cc04a-73de-4022-a53d-92bfe9ee5f27",
+          "pageId": "72a8388d-8cd3-43ec-9548-7599a572499b",
           "name": "Permit BP-2026-0001 (/view.asp)",
           "route": "/view.asp",
           "tests": 13,
@@ -217,7 +217,7 @@
           }
         },
         {
-          "pageId": "77869ab7-8e05-4815-b399-c4a48011d1b1",
+          "pageId": "5f718c6f-72f1-4863-9668-6ce5ae040b13",
           "name": "Permit BP-2026-0002 (/view.asp)",
           "route": "/view.asp",
           "tests": 13,
@@ -233,7 +233,7 @@
           }
         },
         {
-          "pageId": "7d41df35-aae4-47c5-a755-75e6c1895a88",
+          "pageId": "e207718f-8eaf-4d90-89ff-bb79e2128834",
           "name": "Permit BP-2026-0003 (/view.asp)",
           "route": "/view.asp",
           "tests": 13,
@@ -252,9 +252,9 @@
     },
     "scan": {
       "ok": true,
-      "id": "e7a65d3b-31be-458b-864b-aa66bef5ecdc",
+      "id": "012db562-bb87-4d60-9e86-e745e9d52337",
       "status": "completed",
-      "requestsIssued": 326,
+      "requestsIssued": 349,
       "requestsBlocked": 0,
       "checksExecuted": [
         "authz.missing",
@@ -293,12 +293,14 @@
         "injection.sql",
         "injection.template",
         "passive.cache-control",
+        "passive.cleartext",
         "passive.cookies",
         "passive.cors",
         "passive.headers",
         "passive.misconfiguration",
         "passive.pii-in-url",
         "passive.sensitive-data",
+        "passive.sri",
         "passive.version",
         "request.csrf",
         "request.host-header",
@@ -310,20 +312,36 @@
       ],
       "checksNotExecuted": [
         "authz.readonly",
+        "passive.cleartext",
         "passive.cookies",
+        "passive.sri",
         "request.csrf",
         "request.origin"
       ],
       "untested": [
+        "passive.cleartext on /default.asp: Inconclusive: Not evaluated: http://127.0.0.1:4700/default.asp answered 401 with no password field to read.",
         "passive.cookies on /default.asp: Inconclusive: Not evaluated: no sign-in form could be found to authenticate against, and the page under test set no session cookie. The cookies worth judging are the ones an authentication response sets, and no authentication response was obtained.",
         "passive.pii-in-url on /default.asp: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
+        "passive.sri on /default.asp: Inconclusive: Not evaluated: http://127.0.0.1:4700/default.asp answered 401 with no script or stylesheet to read.",
+        "passive.cleartext on /list.asp: Inconclusive: Not evaluated: http://127.0.0.1:4700/list.asp answered 401 with no password field to read.",
         "passive.cookies on /list.asp: Inconclusive: Not evaluated: no sign-in form could be found to authenticate against, and the page under test set no session cookie. The cookies worth judging are the ones an authentication response sets, and no authentication response was obtained.",
         "passive.pii-in-url on /list.asp: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
+        "passive.sri on /list.asp: Inconclusive: Not evaluated: http://127.0.0.1:4700/list.asp answered 401 with no script or stylesheet to read.",
+        "passive.cleartext on /new.asp: Inconclusive: Not evaluated: http://127.0.0.1:4700/new.asp answered 401 with no password field to read.",
         "passive.cookies on /new.asp: Inconclusive: Not evaluated: no sign-in form could be found to authenticate against, and the page under test set no session cookie. The cookies worth judging are the ones an authentication response sets, and no authentication response was obtained.",
+        "passive.sri on /new.asp: Inconclusive: Not evaluated: http://127.0.0.1:4700/new.asp answered 401 with no script or stylesheet to read.",
+        "passive.cleartext on /search.asp: Inconclusive: Not evaluated: http://127.0.0.1:4700/search.asp answered 401 with no password field to read.",
         "passive.cookies on /search.asp: Inconclusive: Not evaluated: no sign-in form could be found to authenticate against, and the page under test set no session cookie. The cookies worth judging are the ones an authentication response sets, and no authentication response was obtained.",
+        "passive.sri on /search.asp: Inconclusive: Not evaluated: http://127.0.0.1:4700/search.asp answered 401 with no script or stylesheet to read.",
+        "passive.cleartext on http://127.0.0.1:4700/view.asp?id=1: Inconclusive: Not evaluated: http://127.0.0.1:4700/view.asp?id=1 answered 401 with no password field to read.",
         "passive.cookies on http://127.0.0.1:4700/view.asp?id=1: Inconclusive: Not evaluated: no sign-in form could be found to authenticate against, and the page under test set no session cookie. The cookies worth judging are the ones an authentication response sets, and no authentication response was obtained.",
+        "passive.sri on http://127.0.0.1:4700/view.asp?id=1: Inconclusive: Not evaluated: http://127.0.0.1:4700/view.asp?id=1 answered 401 with no script or stylesheet to read.",
+        "passive.cleartext on http://127.0.0.1:4700/view.asp?id=2: Inconclusive: Not evaluated: http://127.0.0.1:4700/view.asp?id=2 answered 401 with no password field to read.",
         "passive.cookies on http://127.0.0.1:4700/view.asp?id=2: Inconclusive: Not evaluated: no sign-in form could be found to authenticate against, and the page under test set no session cookie. The cookies worth judging are the ones an authentication response sets, and no authentication response was obtained.",
+        "passive.sri on http://127.0.0.1:4700/view.asp?id=2: Inconclusive: Not evaluated: http://127.0.0.1:4700/view.asp?id=2 answered 401 with no script or stylesheet to read.",
+        "passive.cleartext on http://127.0.0.1:4700/view.asp?id=3: Inconclusive: Not evaluated: http://127.0.0.1:4700/view.asp?id=3 answered 401 with no password field to read.",
         "passive.cookies on http://127.0.0.1:4700/view.asp?id=3: Inconclusive: Not evaluated: no sign-in form could be found to authenticate against, and the page under test set no session cookie. The cookies worth judging are the ones an authentication response sets, and no authentication response was obtained.",
+        "passive.sri on http://127.0.0.1:4700/view.asp?id=3: Inconclusive: Not evaluated: http://127.0.0.1:4700/view.asp?id=3 answered 401 with no script or stylesheet to read.",
         "authz.vertical on http://127.0.0.1:4700/approve.asp?id=1: Inconclusive: Both inspector and clerk reach http://127.0.0.1:4700/approve.asp?id=1 (200 and 200), and nothing about the route says it was meant to be restricted — most routes are reachable by every role. Compare what each role is shown in the interface, or name the privileged routes, to judge this one.",
         "api.excessive-data on http://127.0.0.1:4700/revoke.asp?id=3: Inconclusive: The endpoint answered 403.",
         "authz.missing on http://127.0.0.1:4700/revoke.asp?id=3: Inconclusive: The owner could not read it either (403).",
@@ -335,13 +353,13 @@
     },
     "run": {
       "ok": true,
-      "runId": "92537487-a8ad-4638-80b4-35417277f422",
+      "runId": "833dcb1b-cec3-4b3f-bfb9-25e0a69b3e67",
       "status": "failed",
       "executions": 197,
       "byStatus": {
-        "passed": 151,
+        "passed": 155,
         "skipped": 6,
-        "failed": 32,
+        "failed": 28,
         "blocked": 8
       },
       "failures": [
@@ -368,7 +386,7 @@
         {
           "name": "Search: does not reflect markup typed into term",
           "route": "/search.asp",
-          "message": "Input was written back into the page as live markup: 1 <qanxt-probe-7aeadde3> element exists. The application does not encode what it reflects."
+          "message": "Input was written back into the page as live markup: 1 <qanxt-probe-869728ba> element exists. The application does not encode what it reflects."
         },
         {
           "name": "Search: has no serious automated accessibility violations",
@@ -451,16 +469,6 @@
           "message": "The page can be scrolled sideways by 35776px in a 390px-wide window; the element reaching furthest is table, whose right edge is at 36166px."
         },
         {
-          "name": "Permit BP-2026-0001 (/view.asp): opens and shows its content",
-          "route": null,
-          "message": "role=link name=\"Approve this permit\" could not be used: No element matched role=link name=\"Approve this permit\" (or 3 declared fallbacks)."
-        },
-        {
-          "name": "Permit BP-2026-0001 (/view.asp): is reached from Building Control (/default.asp) through \"Permit register\" → \"BP-2026-0001\"",
-          "route": null,
-          "message": "role=link name=\"Approve this permit\" could not be used: No element matched role=link name=\"Approve this permit\" (or 3 declared fallbacks)."
-        },
-        {
           "name": "Permit BP-2026-0001 (/view.asp): has no serious automated accessibility violations",
           "route": null,
           "message": "1 violation(s) against wcag2a, wcag2aa, wcag21aa: 1 serious. 1 at serious or worse: html-has-lang (serious) <html> element must have a lang attribute at html — https://dequeuniversity.com/rules/axe/4.13/html-has-lang?application=axeAPI."
@@ -484,16 +492,6 @@
           "name": "Permit BP-2026-0002 (/view.asp): fits a mobile screen (390x844)",
           "route": null,
           "message": "The page can be scrolled sideways by 378px in a 390px-wide window; the element reaching furthest is table, whose right edge is at 768px."
-        },
-        {
-          "name": "Permit BP-2026-0003 (/view.asp): opens and shows its content",
-          "route": null,
-          "message": "role=link name=\"Revoke this permit\" could not be used: No element matched role=link name=\"Revoke this permit\" (or 3 declared fallbacks)."
-        },
-        {
-          "name": "Permit BP-2026-0003 (/view.asp): is reached from Building Control (/default.asp) through \"Permit register\" → \"BP-2026-0003\"",
-          "route": null,
-          "message": "role=link name=\"Revoke this permit\" could not be used: No element matched role=link name=\"Revoke this permit\" (or 3 declared fallbacks)."
         },
         {
           "name": "Permit BP-2026-0003 (/view.asp): has no serious automated accessibility violations",
@@ -611,10 +609,24 @@
       "security": [
         {
           "severity": "high",
+          "checkId": "StoredXSS",
+          "route": "/list.asp",
+          "parameter": "applicant",
+          "message": "'applicant' is stored and rendered without encoding — parameter \"applicant\" — CWE-79"
+        },
+        {
+          "severity": "high",
           "checkId": "StateChangeBySafeVerb",
           "route": "/approve.asp",
           "parameter": null,
           "message": "A GET changes state, and needs no anti-forgery token to do it — CWE-352"
+        },
+        {
+          "severity": "high",
+          "checkId": "ReflectedXSS",
+          "route": "/search.asp",
+          "parameter": "term",
+          "message": "'term' is reflected into HTML without encoding — parameter \"term\" — CWE-79"
         },
         {
           "severity": "high",
@@ -624,18 +636,11 @@
           "message": "A national insurance number appears in the response — CWE-359"
         },
         {
-          "severity": "high",
-          "checkId": "StoredXSS",
-          "route": "/list.asp",
-          "parameter": "applicant",
-          "message": "'applicant' is stored and rendered without encoding — parameter \"applicant\" — CWE-79"
-        },
-        {
-          "severity": "high",
-          "checkId": "ReflectedXSS",
-          "route": "/search.asp",
-          "parameter": "term",
-          "message": "'term' is reflected into HTML without encoding — parameter \"term\" — CWE-79"
+          "severity": "medium",
+          "checkId": "MissingSecurityHeader",
+          "route": "/default.asp",
+          "parameter": "x-content-type-options",
+          "message": "x-content-type-options is not set — parameter \"x-content-type-options\" — CWE-693"
         },
         {
           "severity": "medium",
@@ -648,15 +653,8 @@
           "severity": "medium",
           "checkId": "MissingSecurityHeader",
           "route": "/default.asp",
-          "parameter": "referrer-policy",
-          "message": "referrer-policy is not set — parameter \"referrer-policy\" — CWE-200"
-        },
-        {
-          "severity": "medium",
-          "checkId": "MissingSecurityHeader",
-          "route": "/default.asp",
-          "parameter": "x-content-type-options",
-          "message": "x-content-type-options is not set — parameter \"x-content-type-options\" — CWE-693"
+          "parameter": "x-frame-options",
+          "message": "x-frame-options is not set — parameter \"x-frame-options\" — CWE-1021"
         },
         {
           "severity": "medium",
@@ -669,17 +667,11 @@
           "severity": "medium",
           "checkId": "MissingSecurityHeader",
           "route": "/default.asp",
-          "parameter": "x-frame-options",
-          "message": "x-frame-options is not set — parameter \"x-frame-options\" — CWE-1021"
+          "parameter": "referrer-policy",
+          "message": "referrer-policy is not set — parameter \"referrer-policy\" — CWE-200"
         }
       ],
       "gaps": [
-        {
-          "category": "workflow",
-          "status": "partially-covered",
-          "route": null,
-          "message": "journeys across several forms — End-to-end workflows are taken from recorded journeys. They are not inferred from discovery, because the order of real business steps is not visible in the page."
-        },
         {
           "category": "workflow",
           "status": "partially-covered",
@@ -687,10 +679,10 @@
           "message": "Building Control (/default.asp): navigation to the page — Discovery reached this page by its address (a listed route, the sitemap or the start page), not by clicking, so no click path is known."
         },
         {
-          "category": "accessibility",
+          "category": "workflow",
           "status": "partially-covered",
-          "route": "/search.asp",
-          "message": "a scan scoped to the form — The form has no selector the scanner can be scoped with, so the whole page is scanned."
+          "route": null,
+          "message": "journeys across several forms — End-to-end workflows are taken from recorded journeys. They are not inferred from discovery, because the order of real business steps is not visible in the page."
         },
         {
           "category": "accessibility",
@@ -699,15 +691,21 @@
           "message": "a scan scoped to the form — The form has no selector the scanner can be scoped with, so the whole page is scanned."
         },
         {
-          "category": "security",
+          "category": "accessibility",
           "status": "partially-covered",
           "route": "/search.asp",
+          "message": "a scan scoped to the form — The form has no selector the scanner can be scoped with, so the whole page is scanned."
+        },
+        {
+          "category": "security",
+          "status": "partially-covered",
+          "route": "/new.asp",
           "message": "authorization, access control and object references — Who may submit this form, and with whose records, is a property of the account, not the page; it is tested at application level by the security engine against its scope."
         },
         {
           "category": "security",
           "status": "partially-covered",
-          "route": "/new.asp",
+          "route": "/search.asp",
           "message": "authorization, access control and object references — Who may submit this form, and with whose records, is a property of the account, not the page; it is tested at application level by the security engine against its scope."
         },
         {
@@ -721,18 +719,6 @@
           "status": "partially-covered",
           "route": "/new.asp",
           "message": "server-side validation — The browser's own validation stops an invalid submission before it reaches the server, so whether the server checks too cannot be seen from the page."
-        },
-        {
-          "category": "dataIntegrity",
-          "status": "partially-covered",
-          "route": "/list.asp",
-          "message": "Permit register (/list.asp): the count under a filter — Discovery recorded no text filter on this listing that is submitted under a name, so there is no way from here to put it in the one state where a count computed before filtering shows: the unfiltered page is allowed to state more rows than it renders, because that is what a pager is for."
-        },
-        {
-          "category": "dataIntegrity",
-          "status": "partially-covered",
-          "route": "/view.asp",
-          "message": "Permit BP-2026-0002 (/view.asp): the count under a filter — Discovery recorded no text filter on this listing that is submitted under a name, so there is no way from here to put it in the one state where a count computed before filtering shows: the unfiltered page is allowed to state more rows than it renders, because that is what a pager is for."
         },
         {
           "category": "dataIntegrity",
@@ -749,8 +735,14 @@
         {
           "category": "dataIntegrity",
           "status": "partially-covered",
-          "route": "/new.asp",
-          "message": "New application (/new.asp): the count under a filter — Discovery recorded no text filter on this listing that is submitted under a name, so there is no way from here to put it in the one state where a count computed before filtering shows: the unfiltered page is allowed to state more rows than it renders, because that is what a pager is for."
+          "route": "/view.asp",
+          "message": "Permit BP-2026-0002 (/view.asp): the count under a filter — Discovery recorded no text filter on this listing that is submitted under a name, so there is no way from here to put it in the one state where a count computed before filtering shows: the unfiltered page is allowed to state more rows than it renders, because that is what a pager is for."
+        },
+        {
+          "category": "dataIntegrity",
+          "status": "partially-covered",
+          "route": "/default.asp",
+          "message": "Building Control (/default.asp): the count under a filter — Discovery recorded no text filter on this listing that is submitted under a name, so there is no way from here to put it in the one state where a count computed before filtering shows: the unfiltered page is allowed to state more rows than it renders, because that is what a pager is for."
         },
         {
           "category": "dataIntegrity",
@@ -761,8 +753,14 @@
         {
           "category": "dataIntegrity",
           "status": "partially-covered",
-          "route": "/default.asp",
-          "message": "Building Control (/default.asp): the count under a filter — Discovery recorded no text filter on this listing that is submitted under a name, so there is no way from here to put it in the one state where a count computed before filtering shows: the unfiltered page is allowed to state more rows than it renders, because that is what a pager is for."
+          "route": "/list.asp",
+          "message": "Permit register (/list.asp): the count under a filter — Discovery recorded no text filter on this listing that is submitted under a name, so there is no way from here to put it in the one state where a count computed before filtering shows: the unfiltered page is allowed to state more rows than it renders, because that is what a pager is for."
+        },
+        {
+          "category": "dataIntegrity",
+          "status": "partially-covered",
+          "route": "/new.asp",
+          "message": "New application (/new.asp): the count under a filter — Discovery recorded no text filter on this listing that is submitted under a name, so there is no way from here to put it in the one state where a count computed before filtering shows: the unfiltered page is allowed to state more rows than it renders, because that is what a pager is for."
         },
         {
           "category": "errorHandling",
@@ -791,13 +789,13 @@
         {
           "category": "errorHandling",
           "status": "unsupported",
-          "route": "/search.asp",
+          "route": "/new.asp",
           "message": "a network failure during submission — This form submits by navigating, so a network failure is shown by the browser's own error page, not by the application."
         },
         {
           "category": "errorHandling",
           "status": "unsupported",
-          "route": "/new.asp",
+          "route": "/search.asp",
           "message": "a network failure during submission — This form submits by navigating, so a network failure is shown by the browser's own error page, not by the application."
         },
         {
@@ -815,14 +813,14 @@
         {
           "category": "boundary",
           "status": "unknown",
-          "route": "/search.asp",
-          "message": "a length limit — term declares no minimum or maximum length, so its length boundaries are unknown and none were invented."
+          "route": "/new.asp",
+          "message": "a length limit — applicant declares no minimum or maximum length, so its length boundaries are unknown and none were invented."
         },
         {
           "category": "boundary",
           "status": "unknown",
-          "route": "/new.asp",
-          "message": "a length limit — applicant declares no minimum or maximum length, so its length boundaries are unknown and none were invented."
+          "route": "/search.asp",
+          "message": "a length limit — term declares no minimum or maximum length, so its length boundaries are unknown and none were invented."
         }
       ]
     }
@@ -871,7 +869,7 @@
           "kind": "test failure",
           "strength": "route and wording",
           "route": "/search.asp",
-          "message": "Input was written back into the page as live markup: 1 <qanxt-probe-7aeadde3> element exists. The application does not encode what it reflects."
+          "message": "Input was written back into the page as live markup: 1 <qanxt-probe-869728ba> element exists. The application does not encode what it reflects."
         }
       },
       {
