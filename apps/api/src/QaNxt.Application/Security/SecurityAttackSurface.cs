@@ -539,7 +539,10 @@ public static class SecurityAttackSurfaceBuilder
             // And every page is built by code that may take its own address from a forwarded
             // header: a redirect to the sign-in screen, a canonical link, a reset link. Two
             // requests, one with the header forged.
-            SecurityChecks.HostHeaderInjection
+            SecurityChecks.HostHeaderInjection,
+            // And every response may name the software behind it. Read off the headers the page
+            // already sends; nothing is probed.
+            SecurityChecks.VersionDisclosure
         };
 
         var reasons = new List<string> { "a page discovery reached" };
@@ -591,6 +594,8 @@ public static class SecurityAttackSurfaceBuilder
         if (page.RequiresAuthentication)
         {
             checks.Add(SecurityChecks.MissingAuthorization);
+            // A page built for one account is the page a shared cache must not keep.
+            checks.Add(SecurityChecks.CacheablePrivatePage);
             reasons.Add("it needs a session");
         }
         else

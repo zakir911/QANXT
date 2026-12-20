@@ -1308,6 +1308,13 @@ export const RUNNERS: Record<string, CheckRunner> = {
     });
   },
 
+  'passive.cache-control': async (scanner, target, context) => {
+    const a = owner(context);
+    return passive.checkCacheablePrivatePage(scanner, url(context.baseUrl, target.identifier),
+      { actor: a ? asActor(a) : null, testId: 'passive.cache-control' });
+  },
+  'passive.version': async (scanner, target, context) =>
+    passive.checkVersionDisclosure(scanner, url(context.baseUrl, target.identifier), 'passive.version'),
   'passive.headers': async (scanner, target, context) =>
     passive.checkSecurityHeaders(scanner, url(context.baseUrl, target.identifier), 'passive.headers'),
   // Given an identity, this check signs in and judges the cookies the authentication

@@ -84,10 +84,12 @@ public sealed class WhichSurfacesEachCheckReachesTests
             "api.error-disclosure",
             "authz.bola",
             "authz.missing",
+            "passive.cache-control",
             "passive.cookies",
             "passive.headers",
             "passive.pii-in-url",
             "passive.sensitive-data",
+            "passive.version",
             "request.host-header",
             "xss.dom");
     }
@@ -103,6 +105,7 @@ public sealed class WhichSurfacesEachCheckReachesTests
             "passive.headers",
             "passive.pii-in-url",
             "passive.sensitive-data",
+            "passive.version",
             "request.host-header",
             "xss.dom");
     }
@@ -113,10 +116,12 @@ public sealed class WhichSurfacesEachCheckReachesTests
         // A collection. Nothing object-level applies, and there is no identifier to malform.
         ChecksFor("/payees", authenticated: true).Should().Equal(
             "authz.missing",
+            "passive.cache-control",
             "passive.cookies",
             "passive.headers",
             "passive.pii-in-url",
             "passive.sensitive-data",
+            "passive.version",
             "request.host-header",
             "xss.dom");
     }

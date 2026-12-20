@@ -19,6 +19,7 @@
 import { SECURITY_RISK } from './scope-guard.mjs';
 import { SeverityFactors, confidenceFrom } from './severity.mjs';
 import { at } from './target-url.mjs';
+import { authHeaders } from './credentials.mjs';
 import { findPersonalData } from './personal-data.mjs';
 import { plural } from './plural.mjs';
 
@@ -868,4 +869,106 @@ export async function checkPersonalDataInUrl(scanner, url, testId = 'SECP-PII-UR
   }
 
   return { skipped: false, findings, observations };
+}
+
+/**
+ * A page that needs a sign-in, served so that a shared cache may keep it.
+ *
+ * A proxy, a CDN or a corporate cache in front of the application stores what the response
+ * permits it to store, and serves it to the next person who asks for the same address. A page
+ * built for one signed-in account and sent without `Cache-Control: no-store` or `private` is that
+ * account's data in a place the next visitor can reach.
+ *
+ * Two requests. The page as the account, and the page with no session: if the stranger is served
+ * the same page, nothing on it is private and its caching is not this question. A finding needs
+ * the account's answer to be the page itself — 200 and a document, not a redirect to sign-in —
+ * and to carry neither directive.
+ */
+export async function checkCacheablePrivatePage(scanner, url, { actor, testId = 'SECP-CACHE' } = {}) {
+  if (!actor) {
+    return { skipped: false, findings: [], inconclusive: true,
+             reason: 'No signed-in account was available, so the page an account is shown could not be read.' };
+  }
+  const mine = await scanner.request({ url, risk: SECURITY_RISK.PASSIVE, testId: `${testId}:account`,
+    headers: authHeaders(actor), as: actor.label, note: 'the page as the signed-in account sees it' });
+  if (!mine.allowed) return { skipped: true, decision: mine.decision, findings: [] };
+  if (mine.status !== 200) {
+    return { skipped: false, findings: [], inconclusive: true, exchanges: [mine],
+             reason: `The page answered ${actor.label} with ${mine.status}, so there was no private page to judge.` };
+  }
+  const anonymous = await scanner.request({ url, risk: SECURITY_RISK.PASSIVE, testId: `${testId}:anonymous`,
+    as: 'unauthenticated', note: 'the same page with no session, to see whether it is private at all' });
+  if (!anonymous.allowed) return { skipped: true, decision: anonymous.decision, findings: [] };
+  if (anonymous.status === 200 && (anonymous.responseText ?? '') === (mine.responseText ?? '')) {
+    return { skipped: false, findings: [], ok: true, exchanges: [mine, anonymous],
+             detail: 'the page is served identically with no session, so nothing on it is private to the account' };
+  }
+
+  const cacheControl = String(mine.responseHeaders?.['cache-control'] ?? '').toLowerCase();
+  const directives = cacheControl.split(',').map(d => d.trim().split('=')[0]);
+  if (directives.includes('no-store') || directives.includes('private')) {
+    return { skipped: false, findings: [], ok: true, exchanges: [mine, anonymous],
+             detail: `Cache-Control: ${cacheControl}` };
+  }
+  const path = new URL(url).pathname;
+  return {
+    skipped: false,
+    findings: [{
+      category: 'CacheablePrivatePage',
+      title: 'A page that needs a sign-in may be stored by a shared cache',
+      endpoint: path, httpMethod: 'GET', parameter: 'cache-control', observedAsRole: actor.label,
+      // One header, set in one place: one fix, however many pages carry it.
+      subject: 'header:cache-control',
+      description: `${path} is shown to ${actor.label} and not, in the same form, to a visitor with no session `
+        + `(${anonymous.status}), and it is sent with ${cacheControl ? `Cache-Control: ${cacheControl}` : 'no Cache-Control header'}. `
+        + 'Neither no-store nor private is present, so a shared cache in front of the application is permitted to keep '
+        + 'this account\'s page and serve it to whoever asks for the address next.',
+      impact: 'Behind a caching proxy or CDN, one account\'s page can be served to another visitor.',
+      remediation: 'Send Cache-Control: no-store on every response built for a signed-in account.',
+      cwe: 'CWE-525', cweConfidence: 'likely',
+      owaspWebCategory: 'A04:2021',
+      severityFactors: new SeverityFactors('difficult', 'limited', 'none', 'personalData', 'public'),
+      confidence: confidenceFrom({ reproduced: false, corroborated: true, unambiguous: true }),
+      exchanges: [mine, anonymous]
+    }]
+  };
+}
+
+/** Headers that name the software serving the application. */
+const SOFTWARE_HEADERS = ['server', 'x-powered-by', 'x-aspnet-version', 'x-aspnetmvc-version', 'x-generator'];
+
+/**
+ * Response headers that name the exact version of the software behind the application.
+ *
+ * A product name alone (`Server: nginx`) is not reported: it says little and many deployments
+ * cannot remove it. A version number is reported, because it lets anyone match the deployment
+ * against the published advisories for that release without sending a single probe.
+ */
+export async function checkVersionDisclosure(scanner, url, testId = 'SECP-VERSION') {
+  const result = await scanner.request({ url, risk: SECURITY_RISK.PASSIVE, testId });
+  if (!result.allowed) return { skipped: true, decision: result.decision, findings: [] };
+  const headers = result.responseHeaders ?? {};
+  const findings = [];
+  for (const name of SOFTWARE_HEADERS) {
+    const value = headers[name];
+    if (typeof value !== 'string' || !/\d+\.\d+/.test(value)) continue;
+    findings.push({
+      category: 'VersionDisclosure',
+      title: `${name} names the version of the software serving the application`,
+      endpoint: new URL(url).pathname, httpMethod: 'GET', parameter: name,
+      subject: `header:${name}`,
+      description: `Responses carry ${name}: ${value}. The version lets anyone look up the advisories published `
+        + 'for that release and know which apply, without probing the application at all.',
+      impact: 'Narrows an attacker\'s search to the known vulnerabilities of one release.',
+      remediation: `Remove ${name}, or reduce it to a product name, in the server or framework configuration.`,
+      cwe: 'CWE-497', cweConfidence: 'confirmed',
+      owaspWebCategory: 'A05:2021',
+      severityFactors: new SeverityFactors('difficult', 'minimal', 'none', 'none', 'public'),
+      confidence: confidenceFrom({ reproduced: false, corroborated: false, unambiguous: true }),
+      exchanges: [result]
+    });
+  }
+  return findings.length > 0
+    ? { skipped: false, findings }
+    : { skipped: false, findings: [], ok: true, detail: 'no response header names a software version' };
 }

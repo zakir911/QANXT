@@ -1036,6 +1036,25 @@ public class SecurityAttackSurfaceTests
     }
 
     [Fact]
+    public void Only_a_page_behind_a_sign_in_is_asked_whether_a_shared_cache_may_keep_it()
+    {
+        Build(pages: new[] { Page("/statement") }).Items.Single()
+            .RelevantChecks.Should().Contain(SecurityChecks.CacheablePrivatePage);
+        Build(pages: new[] { Page("/help", PageKind.Unknown, false) }).Items.Single()
+            .RelevantChecks.Should().NotContain(SecurityChecks.CacheablePrivatePage);
+    }
+
+    [Fact]
+    public void Every_page_is_asked_whether_its_headers_name_a_software_version()
+    {
+        foreach (var page in new[] { Page("/help", PageKind.Unknown, false), Page("/statement") })
+        {
+            Build(pages: new[] { page }).Items.Single()
+                .RelevantChecks.Should().Contain(SecurityChecks.VersionDisclosure);
+        }
+    }
+
+    [Fact]
     public void An_endpoint_is_not_asked_the_forwarded_host_question()
         => Build(endpoints: new[] { Endpoint() }).Items.Single()
             .RelevantChecks.Should().NotContain(SecurityChecks.HostHeaderInjection);

@@ -570,3 +570,26 @@ describe('request.host-header asks as whoever the page is built for', () => {
     expect(s.sent.every(r => r.headers.cookie === undefined)).toBe(true);
   });
 });
+
+describe('the passive cache and version checks', () => {
+  test('passive.cache-control reads the page as the owner and again with no session', async () => {
+    const sent: Array<Record<string, any>> = [];
+    const scanner = { async request(o: Record<string, any>) {
+      sent.push(o);
+      return o.headers?.cookie
+        ? { allowed: true, status: 200, responseText: '<h1>mine</h1>', responseHeaders: {} }
+        : { allowed: true, status: 302, responseText: '', responseHeaders: { location: '/sign-in' } };
+    } };
+    const result = await RUNNERS['passive.cache-control']!(scanner as never,
+      target({ kind: 'page', identifier: '/statement', httpMethod: 'GET' }), context([identity('alice', 'owner')]));
+    expect(result.findings?.[0]?.cwe).toBe('CWE-525');
+    expect(sent.map(r => r.headers?.cookie)).toEqual(['session=alice', undefined]);
+  });
+
+  test('passive.version reads the page\'s own headers', async () => {
+    const scanner = { async request() { return { allowed: true, status: 200, responseText: '', responseHeaders: { server: 'Kestrel/8.0.1' } }; } };
+    const result = await RUNNERS['passive.version']!(scanner as never,
+      target({ kind: 'page', identifier: '/', httpMethod: 'GET' }), context([]));
+    expect(result.findings?.[0]?.parameter).toBe('server');
+  });
+});

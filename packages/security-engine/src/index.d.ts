@@ -393,6 +393,9 @@ export namespace passive {
     scanner: SecurityScanner, url: string, testId?: string,
     options?: { headers?: Record<string, string> }) => Promise<CheckResult>;
   const checkMisconfiguration: (scanner: SecurityScanner, baseUrl: string, testId?: string) => Promise<CheckResult>;
+  const checkCacheablePrivatePage: (scanner: SecurityScanner, url: string,
+    options?: { actor?: unknown; testId?: string }) => Promise<CheckResult>;
+  const checkVersionDisclosure: (scanner: SecurityScanner, url: string, testId?: string) => Promise<CheckResult>;
 }
 
 /**

@@ -88,6 +88,11 @@ public static class SecurityChecks
     /// submit it by GET. A query string reaches access logs, proxy logs, browser history and
     /// the Referer header, which is a different exposure from the same data in a body.</summary>
     public const string PersonalDataInUrl = "passive.pii-in-url";
+    /// <summary>A page that needs a sign-in, sent without Cache-Control no-store or private, so a
+    /// shared cache may keep one account's page and serve it to the next visitor.</summary>
+    public const string CacheablePrivatePage = "passive.cache-control";
+    /// <summary>A response header naming the exact version of the software serving the application.</summary>
+    public const string VersionDisclosure = "passive.version";
 
     public static IReadOnlyList<string> All { get; } = new[]
     {
@@ -98,7 +103,8 @@ public static class SecurityChecks
         ReflectedXss, StoredXss, DomXss,
         SqlInjection, NoSqlInjection, CommandInjection, TemplateInjection, PathTraversal,
         CsrfToken, OriginValidation, UploadRestrictions, OpenRedirect, StateChangeBySafeVerb, Ssrf, HostHeaderInjection,
-        SecurityHeaders, Cookies, Cors, SensitiveData, Misconfiguration, PersonalDataInUrl
+        SecurityHeaders, Cookies, Cors, SensitiveData, Misconfiguration, PersonalDataInUrl,
+        CacheablePrivatePage, VersionDisclosure
     };
 
     /// <summary>Checks that only a browser-driven scan can perform. Named so a response-only
