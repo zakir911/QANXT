@@ -63,3 +63,10 @@ test('an error page carrying a third-party script is not this page and is not ev
   assert.equal(result.inconclusive, true);
   assert.deepEqual(result.findings, []);
 });
+
+test('a rendered page that loads no script or stylesheet has answered, and is clean', async () => {
+  const result = await ask('<h1>Statement</h1><p>Plain HTML.</p>');
+  assert.deepEqual(result.findings, []);
+  assert.equal(result.ok, true);
+  assert.match(result.detail, /loads no script or stylesheet/);
+});

@@ -8244,3 +8244,12 @@ That was a missing fixture rather than a missing surface, which is exactly the a
 guard's comment warns about, and the fixture was added. No lab target has a change-password
 screen, so it is proved over HTTP against a scratch server and its twin that asks for the current
 password: one finding, and none.
+
+**204, continued — the check abstained on an application that answers its question.** The first
+bank run with `passive.sri` deployed listed it under *did not execute*. Nothing was broken: the
+bank serves plain HTML with no script or stylesheet tag on any page, and the check abstained
+wherever there was no tag to read, so it abstained everywhere. A page that loads nobody's code has
+answered "does it run another site's code unpinned?" — the answer is no — and a scan summary
+listing the check as unexecuted reads as a fault. A rendered page with no tags is now clean with
+that stated; a page that did not render still abstains. Found by reading the scan's own summary
+line, not by any test.

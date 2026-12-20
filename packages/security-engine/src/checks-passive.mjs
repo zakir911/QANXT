@@ -1132,9 +1132,17 @@ export async function checkSubresourceIntegrity(scanner, url, testId = 'SECP-SRI
   if (!result.allowed) return { skipped: true, decision: result.decision, findings: [] };
   const html = typeof result.responseText === 'string' ? result.responseText
     : (typeof result.responseBody === 'string' ? result.responseBody : '');
-  if (result.status !== 200 || !/<(script|link)\b/i.test(html)) {
+  if (result.status !== 200) {
     return { skipped: false, findings: [], inconclusive: true,
-             reason: `Not evaluated: ${url} answered ${result.status} with no script or stylesheet to read.` };
+             reason: `Not evaluated: ${url} answered ${result.status}, so the page itself was not read.` };
+  }
+  // A rendered page that loads no script or stylesheet at all has answered the question: it
+  // runs nobody's code. This abstained, and on an application that ships plain HTML — the bank
+  // lab — every page abstained, so the scan listed the check as one that did not execute, which
+  // reads as a fault where the answer was simply no.
+  if (!/<(script|link)\b/i.test(html)) {
+    return { skipped: false, findings: [], ok: true, exchanges: [result],
+             detail: 'the page loads no script or stylesheet at all' };
   }
 
   const unpinned = unpinnedThirdPartyResources(html, url);
