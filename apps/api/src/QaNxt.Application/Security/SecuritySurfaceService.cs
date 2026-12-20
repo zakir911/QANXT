@@ -151,7 +151,7 @@ public sealed class SecuritySurfaceService : ISecuritySurfaceService
 
         return Result<SecurityAttackSurface>.Success(
             SecurityAttackSurfaceBuilder.Build(applicationId, pageInputs, endpoints, forms, signIn,
-                stateChangingLinks));
+                stateChangingLinks, DeclaredApis(application)));
     }
 
     /// <summary>
@@ -166,6 +166,29 @@ public sealed class SecuritySurfaceService : ISecuritySurfaceService
     /// <summary>The prefix the discovery ingest writes these gaps under. Shared rather than
     /// repeated, because two spellings of it would make this silently find nothing.</summary>
     internal const string StateChangeGapPrefix = "whether this link changes state: ";
+
+    /// <summary>The API addresses the owner wrote in the knowledge box, made absolute on the
+    /// application's own host. Treated as needing a session, because an API nobody links to is
+    /// almost always one a signed-in client calls; the missing-authorization check still asks
+    /// it without one, which is how a public one would show.</summary>
+    public static IReadOnlyList<SecurityAttackSurfaceBuilder.EndpointInput> DeclaredApis(Domain.Applications.Application application)
+    {
+        if (!Uri.TryCreate(application.BaseUrl, UriKind.Absolute, out var baseUri)) return Array.Empty<SecurityAttackSurfaceBuilder.EndpointInput>();
+        var host = baseUri.GetLeftPart(UriPartial.Authority);
+        return Forms.TestingProfile.FromJson(application.TestingConfigJson).Known().Apis
+            .Select(api =>
+            {
+                var url = host + api.Path;
+                return new SecurityAttackSurfaceBuilder.EndpointInput(
+                    StableId($"declared-api {api.Method} {url}"), api.Method, url, url,
+                    RequiresAuthentication: true, RequestContentType: null, RequestSampleJson: null,
+                    LastSeenAt: application.UpdatedAt ?? application.CreatedAt);
+            })
+            .ToList();
+    }
+
+    private static Guid StableId(string text)
+        => new(System.Security.Cryptography.MD5.HashData(System.Text.Encoding.UTF8.GetBytes(text)));
 
     private static SecurityAttackSurfaceBuilder.SignInInput? SignInFrom(Domain.Applications.Application application)
     {

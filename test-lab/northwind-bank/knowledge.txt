@@ -1,0 +1,4 @@
+# What the bank's owner tells QA NXT before a run, in the knowledge box's own format.
+# This API is called by no screen, so no crawl can observe it; declaring it is the only way it
+# reaches the security scan. Written from the application's own route list, as an owner would.
+api: GET /api/customers/{id}/payees

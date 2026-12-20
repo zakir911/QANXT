@@ -17,6 +17,7 @@ const KNOWLEDGE_EXAMPLE = [
   'saved when: Settings saved',
   'value for Aadhaar number: 234123412346',
   'never press: Delete account',
+  'api: GET /api/customers/{id}/payees',
 ].join('\n');
 
 interface GenerationResult {

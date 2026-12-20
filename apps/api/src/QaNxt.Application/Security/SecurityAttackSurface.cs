@@ -230,12 +230,27 @@ public static class SecurityAttackSurfaceBuilder
         IReadOnlyCollection<EndpointInput> endpoints,
         IReadOnlyCollection<FormInput>? forms = null,
         SignInInput? signIn = null,
-        IReadOnlyCollection<StateChangingLinkInput>? stateChangingLinks = null)
+        IReadOnlyCollection<StateChangingLinkInput>? stateChangingLinks = null,
+        IReadOnlyCollection<EndpointInput>? declaredApis = null)
     {
         var items = new List<SecuritySurfaceItem>();
 
         foreach (var page in pages) items.Add(FromPage(page));
         foreach (var endpoint in endpoints) items.Add(FromEndpoint(endpoint));
+
+        // API addresses the owner declared, because no screen calls them and so no crawl can
+        // observe them. They get exactly the checks an observed call of the same shape gets,
+        // and say where they came from; one already observed is left as observed, because an
+        // observed call carries a sample and a content type and a declaration carries neither.
+        foreach (var api in declaredApis ?? Array.Empty<EndpointInput>())
+        {
+            if (items.Any(i => i.Kind == SecuritySurfaceKind.Endpoint
+                    && string.Equals(i.HttpMethod ?? "GET", api.Method, StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(NormalizeTemplate(i.Identifier), NormalizeTemplate(api.UrlTemplate), StringComparison.OrdinalIgnoreCase)))
+                continue;
+            var item = FromEndpoint(api);
+            items.Add(item with { Why = item.Why.Replace("an API call discovery observed", "an API call the application's owner declared") });
+        }
 
         // Links whose own words say they change something.
         //

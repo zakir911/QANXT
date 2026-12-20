@@ -122,7 +122,21 @@ export interface WitnessedOwnership<T> {
  * path segment, on the witness screen, and the address itself carries a literal reference.
  * Two identities sharing a resource, or a witness naming none, is not an ownership.
  */
-export function ownerByWitness<T extends { resourceId?: string | null }>(
+/**
+ * Every reference an identity was declared to own.
+ *
+ * One account usually owns records of more than one kind: on the demo bank a customer owns an
+ * account, acc-1001, and is a customer, cus-1, and `/api/customers/{id}/payees` takes the
+ * second. A single resourceId could name only one, so an object-level read keyed by the other
+ * could not be asked at all. Several are written as one value separated by commas, which keeps
+ * the configuration a string everywhere it already travels; the first is the primary one.
+ */
+export function referencesOf(identity: { resourceId?: string | null; references?: readonly string[] }): string[] {
+  if (identity.references && identity.references.length > 0) return [...identity.references];
+  return [...new Set((identity.resourceId ?? '').split(',').map(r => r.trim()).filter(r => r.length > 0))];
+}
+
+export function ownerByWitness<T extends { resourceId?: string | null; references?: readonly string[] }>(
   identities: readonly T[],
   address: string,
   witnessUrl: string | null | undefined
@@ -139,12 +153,13 @@ export function ownerByWitness<T extends { resourceId?: string | null }>(
   if (!resourceId) return null;
 
   const onWitness = new Set(segmentsOf(witnessUrl).map(s => s.toLowerCase()));
-  const named = identities.filter(i => i.resourceId && onWitness.has(i.resourceId.toLowerCase()));
-  const resources = new Set(named.map(i => i.resourceId!.toLowerCase()));
+  const onScreen = (i: T) => referencesOf(i).filter(r => onWitness.has(r.toLowerCase()));
+  const named = identities.filter(i => onScreen(i).length > 0);
+  const resources = new Set(named.flatMap(i => onScreen(i).map(r => r.toLowerCase())));
   if (resources.size !== 1) return null;
   // The owner of that resource, and only an unambiguous one.
   if (named.length !== 1) return null;
 
   const owner = named[0]!;
-  return { owner, resourceId, ownersResource: owner.resourceId! };
+  return { owner, resourceId, ownersResource: onScreen(owner)[0]! };
 }

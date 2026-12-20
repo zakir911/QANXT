@@ -238,6 +238,22 @@ export async function checkBola(scanner, {
              detail: `owner ${control.status}, ${intruder.label} ${attempt.status}` };
   }
 
+  // The owner's own answer has to hold something of theirs. An endpoint that echoes the
+  // identifier it was asked about beside an empty list — `{ customerId: 'acc-1001', payees: [] }`
+  // — names the identifier in every response to everybody, so "the intruder's body contains
+  // it" would be true of a correctly restricted endpoint that returns the caller's own empty
+  // list. Asked with the wrong kind of reference (an account id where the route takes a
+  // customer id) this is exactly what comes back, and it is not a record to leak.
+  if (control.responseBody && typeof control.responseBody === 'object'
+      && !holdsMoreThan(control.responseBody, resourceId)) {
+    return {
+      skipped: false, findings: [], inconclusive: true,
+      reason: `${owner.label} asked for ${resourceId} and the answer held nothing but that identifier, `
+        + 'so there was no record of theirs for another identity to be shown. Either the route takes a '
+        + 'different kind of reference than the one declared, or the record is empty.'
+    };
+  }
+
   // The response has to actually contain the owner's data. A 200 carrying an empty list is
   // not a leak, and calling it one is how a scanner loses its reader.
   //
@@ -947,6 +963,22 @@ export async function checkTokenVerification(scanner, { baseUrl, path, forgedTok
  * @param {{responseBody?: unknown, responseText?: string, responseHeaders?: object}} response
  * @returns {{hasData: boolean, why: string}}
  */
+/**
+ * Whether a JSON body holds any value other than the identifier it was asked about: a string or
+ * a number somewhere in it that is not that identifier. Booleans and nulls are flags, not data.
+ */
+export function holdsMoreThan(body, identifier) {
+  const id = String(identifier ?? '').toLowerCase();
+  const walk = value => {
+    if (Array.isArray(value)) return value.some(walk);
+    if (value && typeof value === 'object') return Object.values(value).some(walk);
+    if (typeof value === 'number') return String(value).toLowerCase() !== id;
+    if (typeof value === 'string') return value.trim() !== '' && value.trim().toLowerCase() !== id;
+    return false;
+  };
+  return walk(body);
+}
+
 export function carriesData(response) {
   const body = response?.responseBody;
   if (body && typeof body === 'object') {

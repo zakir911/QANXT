@@ -16,6 +16,7 @@ namespace QaNxt.Application.Forms;
 /// saved when: Settings saved
 /// value for Aadhaar number: 234123412346
 /// never press: Delete account
+/// api: GET /api/customers/{id}/payees
 /// </code>
 /// Lines starting with # are notes. A line that is not one of these is reported back rather
 /// than ignored, because a fact the owner believes they gave and the engine silently dropped
@@ -32,7 +33,17 @@ public sealed record ApplicationKnowledge(
         Array.Empty<string>(), Array.Empty<string>(),
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase), Array.Empty<string>(), Array.Empty<string>());
 
-    public bool IsEmpty => SaveLabels.Count == 0 && SavedWhen.Count == 0 && Values.Count == 0 && NeverPress.Count == 0;
+    /// <summary>
+    /// API addresses the owner declares, which discovery cannot reach because no screen calls
+    /// them. On the demo bank, `/api/customers/{id}/payees` serves any customer's saved payees to
+    /// any signed-in caller, and nothing in the interface requests it: it was on no surface, so
+    /// the object-level check that finds exactly that was never asked of it. A person who knows
+    /// the API names it in a line.
+    /// </summary>
+    public IReadOnlyList<DeclaredApi> Apis { get; init; } = Array.Empty<DeclaredApi>();
+
+    public bool IsEmpty => SaveLabels.Count == 0 && SavedWhen.Count == 0 && Values.Count == 0 && NeverPress.Count == 0
+        && Apis.Count == 0;
 
     public const string Template =
         "# What QA NXT should know about this application. One fact per line; lines starting with # are notes.\n"
@@ -43,7 +54,9 @@ public sealed record ApplicationKnowledge(
         + "# A valid value for a field, by its label as the screen shows it:\n"
         + "# value for Aadhaar number: 234123412346\n"
         + "# A button that must never be pressed, for example one that sends real money or deletes data:\n"
-        + "# never press: Delete account\n";
+        + "# never press: Delete account\n"
+        + "# An API address no screen calls, so the security scan tests it too ({id} marks the record's reference):\n"
+        + "# api: GET /api/customers/{id}/payees\n";
 
     public static ApplicationKnowledge Parse(string? text)
     {
@@ -52,6 +65,7 @@ public sealed record ApplicationKnowledge(
         var saved = new List<string>();
         var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var never = new List<string>();
+        var apis = new List<DeclaredApi>();
         var problems = new List<string>();
 
         var number = 0;
@@ -64,6 +78,12 @@ public sealed record ApplicationKnowledge(
             if (After(line, "save with:") is { } label) save.Add(label);
             else if (After(line, "saved when:") is { } signal) saved.Add(signal);
             else if (After(line, "never press:") is { } forbidden) never.Add(forbidden);
+            else if (After(line, "api:") is { } declared)
+            {
+                if (DeclaredApi.Parse(declared) is { } api) { if (!apis.Contains(api)) apis.Add(api); }
+                else problems.Add($"Line {number}: \"{line}\" needs a method and a path on this application, "
+                    + "with at most one {placeholder} for a record's reference, as in \"api: GET /api/customers/{id}/payees\".");
+            }
             else if (After(line, "value for ") is { } pair)
             {
                 // The field's label can itself contain a colon only rarely; the value can (a
@@ -76,14 +96,14 @@ public sealed record ApplicationKnowledge(
                 else values[field] = value;
             }
             else problems.Add($"Line {number}: \"{line}\" is not something QA NXT understands. "
-                + "Lines start with \"save with:\", \"saved when:\", \"value for <field>:\" or \"never press:\".");
+                + "Lines start with \"save with:\", \"saved when:\", \"value for <field>:\", \"never press:\" or \"api:\".");
         }
         foreach (var empty in save.Concat(saved).Concat(never).Where(v => v.Length == 0).Take(1))
             problems.Add("A line names nothing after its colon.");
 
         return new ApplicationKnowledge(
             save.Where(v => v.Length > 0).ToList(), saved.Where(v => v.Length > 0).ToList(), values,
-            never.Where(v => v.Length > 0).ToList(), problems);
+            never.Where(v => v.Length > 0).ToList(), problems) { Apis = apis };
     }
 
     private static string? After(string line, string prefix)
@@ -103,5 +123,27 @@ public sealed record ApplicationKnowledge(
             if (!string.IsNullOrWhiteSpace(name) && Values.TryGetValue(name.Trim().TrimEnd('*', ':').Trim(), out var value))
                 return value;
         return null;
+    }
+}
+
+/// <summary>An API address the owner declared: a method and a path on the application's own
+/// host. A placeholder, whatever it is called, is written as {id}, which is what the security
+/// engine substitutes a declared reference into.</summary>
+public sealed record DeclaredApi(string Method, string Path)
+{
+    private static readonly HashSet<string> Methods = new(StringComparer.OrdinalIgnoreCase)
+        { "GET", "POST", "PUT", "PATCH", "DELETE" };
+
+    public static DeclaredApi? Parse(string text)
+    {
+        var parts = text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length != 2 || !Methods.Contains(parts[0])) return null;
+        var path = parts[1];
+        // A path on this application, never another host: the scan's scope is the application.
+        if (!path.StartsWith('/') || path.StartsWith("//")) return null;
+        var placeholders = System.Text.RegularExpressions.Regex.Matches(path, @"\{[^{}/]*\}").Count;
+        if (placeholders > 1 || path.Count(c => c == '{') != placeholders) return null;
+        return new DeclaredApi(parts[0].ToUpperInvariant(),
+            System.Text.RegularExpressions.Regex.Replace(path, @"\{[^{}/]*\}", "{id}"));
     }
 }

@@ -149,6 +149,22 @@ async function runOne(key) {
       ...(target.auth.loginFlow ? { loginFlowJson: JSON.stringify(target.auth.loginFlow) } : {})
     }
   });
+  // What the target's owner would type into the knowledge box, if the target ships it: API
+  // addresses no screen calls, a valid value for a market-specific field, the button that saves.
+  // Sent exactly as a person would save it, so a line the product refuses fails the run here.
+  try {
+    const knowledge = await readFile(new URL(`./${key}/knowledge.txt`, import.meta.url), 'utf8');
+    const profile = (await request(`/api/v1/applications/${application.id}/testing-profile`, { token: tenant.token })).json ?? {};
+    const saved = await request(`/api/v1/applications/${application.id}/testing-profile`, {
+      token: tenant.token, method: 'PUT', body: { ...profile, knowledge }
+    });
+    if (!saved.ok) throw new Error(`the knowledge box refused ${key}/knowledge.txt (${saved.status}): ${saved.text}`);
+    const facts = knowledge.split('\n').filter(l => l.trim() && !l.trim().startsWith('#')).length;
+    line(`  knowledge: ${facts} fact(s) stated in ${key}/knowledge.txt`);
+  } catch (error) {
+    if (error?.code !== 'ENOENT') throw error;
+  }
+
   line(`  application ${application.id}, auth ${target.auth.strategy}, budget ${budget}s`
     + `${DESTRUCTIVE ? ', state-changing interaction and destructive checks AUTHORIZED' : ''}`);
   result.stages.application = { id: application.id, authStrategy: target.auth.strategy, budget, maxPages };

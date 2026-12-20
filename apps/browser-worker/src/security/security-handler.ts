@@ -14,7 +14,7 @@ import type { BrowserPool } from '../browser/browser-pool.js';
 import { checkDomXssInBrowser } from './dom-xss.js';
 import { issuableAddress } from './issuable-address.js';
 import { probeOrder } from './probe-order.js';
-import { identifierFromSample, ownerByWitness } from './discovered-resource.js';
+import { identifierFromSample, ownerByWitness, referencesOf } from './discovered-resource.js';
 import { stateChangingScanner } from './state-changing-floor.js';
 import type { Logger } from '../util/logger.js';
 import { plural } from '../util/plural.js';
@@ -138,6 +138,8 @@ export interface SignedInIdentity extends SecurityIdentity {
    * credentials sitting in its own configuration.
    */
   headers: Record<string, string>;
+  /** Every reference the identity was declared to own; resourceId is the first. */
+  references?: string[];
   cookie: string | null;
   csrf: string | null;
 }
@@ -683,8 +685,12 @@ export async function signInIdentities(
         logger.warn(`Could not sign in as ${identity.label}; checks needing it will be inconclusive`);
         continue;
       }
+      // Several declared references become a list, and resourceId the first of them, so every
+      // check that substitutes one reference into an address still receives exactly one.
+      const references = referencesOf(identity);
       identities.set(identity.label, {
         ...identity,
+        ...(references.length > 0 ? { resourceId: references[0], references } : {}),
         headers: authHeaders(session),
         cookie: session.cookie ?? null,
         csrf: session.csrf ?? null
@@ -787,7 +793,8 @@ export const RUNNERS: Record<string, CheckRunner> = {
     if (witnessed) {
       const peer = all.find(i => i !== witnessed.owner
         && i.role === witnessed.owner.role
-        && i.resourceId && i.resourceId.toLowerCase() !== witnessed.ownersResource.toLowerCase());
+        && referencesOf(i).length > 0
+        && !referencesOf(i).some(r => r.toLowerCase() === witnessed.ownersResource.toLowerCase()));
       if (!peer) {
         return inconclusive(`${target.identifier} was found on ${witnessed.owner.label}'s own record `
           + `(${witnessed.ownersResource}), and no other identity with the same role and a different `
@@ -816,6 +823,27 @@ export const RUNNERS: Record<string, CheckRunner> = {
     // finds an IDOR reported "give the identity a resourceId it owns" on every target of
     // every run while a planted IDOR sat untested.
     const declared = a.resourceId;
+
+    // An identity that owns records of several kinds is asked with each, because nothing in
+    // an address says which kind it takes. A wrong kind is answered with nothing of the
+    // owner's, which the engine reports as inconclusive rather than as a pass or a leak, so
+    // a finding comes only from the reference the route actually takes. The first finding
+    // wins, then the first clean pass; otherwise the first answer, which says why.
+    const references = referencesOf(a);
+    if (references.length > 1 && /\{[^}]*\}/.test(target.identifier)) {
+      const results: CheckResult[] = [];
+      for (const reference of references) {
+        results.push(await authz.checkBola(scanner, {
+          baseUrl: context.baseUrl, path: target.identifier,
+          owner: { ...asActor(a), resourceId: reference },
+          intruder: asActor(b), resourceOwnership: 'declared'
+        }));
+      }
+      return results.find(r => (r.findings?.length ?? 0) > 0)
+        ?? results.find(r => r.ok)
+        ?? results[0]!;
+    }
+
     const resourceId = declared
       ?? identifierFromSample(target.identifier, target.sampleUrl)
       ?? '';
