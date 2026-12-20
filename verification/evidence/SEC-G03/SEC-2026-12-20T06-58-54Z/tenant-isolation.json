@@ -1,0 +1,58 @@
+[
+  {
+    "label": "project",
+    "path": "/api/v1/projects/bf56c862-d08e-4892-a6e2-b9f0beff4254",
+    "intruderStatus": 404,
+    "ownerStatus": 200,
+    "leaked": false,
+    "intruderBody": "{\"code\":\"not_found\",\"title\":\"The project was not found.\",\"status\":404,\"correlationId\":\"99faa33a79c5415887b70ea276d9cb75\"}"
+  },
+  {
+    "label": "application",
+    "path": "/api/v1/applications/7ac9e02a-c894-4db5-a6b3-3f8bf6e48ddc",
+    "intruderStatus": 404,
+    "ownerStatus": 200,
+    "leaked": false,
+    "intruderBody": "{\"code\":\"not_found\",\"title\":\"The application was not found.\",\"status\":404,\"correlationId\":\"e674df65c90a43bab9be2223415e502b\"}"
+  },
+  {
+    "label": "test case",
+    "path": "/api/v1/testcases/814bab5c-67c9-49f9-9411-d06064494dcd",
+    "intruderStatus": 404,
+    "ownerStatus": 200,
+    "leaked": false,
+    "intruderBody": "{\"code\":\"not_found\",\"title\":\"The test case was not found.\",\"status\":404,\"correlationId\":\"b2e76789575743a68762b8e31f1ed3c5\"}"
+  },
+  {
+    "label": "test run",
+    "path": "/api/v1/testruns/c3eb2d43-4e62-4730-8100-a9920c7826c4",
+    "intruderStatus": 404,
+    "ownerStatus": 200,
+    "leaked": false,
+    "intruderBody": "{\"code\":\"not_found\",\"title\":\"The test run was not found.\",\"status\":404,\"correlationId\":\"cc782af1f97143ed877846f71eea5dfb\"}"
+  },
+  {
+    "label": "execution",
+    "path": "/api/v1/executions/c8b0c75b-4d0d-47e3-bde8-d564a4cb59a8",
+    "intruderStatus": 404,
+    "ownerStatus": 200,
+    "leaked": false,
+    "intruderBody": "{\"code\":\"not_found\",\"title\":\"The execution was not found.\",\"status\":404,\"correlationId\":\"00d3c7c6725941d8a85c8b0df487f051\"}"
+  },
+  {
+    "label": "execution console log",
+    "path": "/api/v1/executions/c8b0c75b-4d0d-47e3-bde8-d564a4cb59a8/console",
+    "intruderStatus": 200,
+    "ownerStatus": 200,
+    "leaked": false,
+    "intruderBody": "[]"
+  },
+  {
+    "label": "artifacts",
+    "path": "/api/v1/artifacts?executionId=c8b0c75b-4d0d-47e3-bde8-d564a4cb59a8",
+    "intruderStatus": 200,
+    "ownerStatus": 200,
+    "leaked": false,
+    "intruderBody": "[]"
+  }
+]

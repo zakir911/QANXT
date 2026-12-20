@@ -10,6 +10,46 @@ deterministic engines and nothing else.
 The run that produced this file is recorded in `test-lab/multi-target-result.json`.
 
 
+## 2026-12-20 — the bank's misses worked one at a time: 12 → 19 of 34
+
+Five runs, each new credit checked against the finding behind it before it was counted. Defects
+183 to 192 have the faults; this is what the runs measured.
+
+| Run | Scorer | What changed |
+| --- | --- | --- |
+| before | 12 | |
+| 1 | 15 | NB_D17 (object-level read through a literal address), NB_D25 (hidden fields sent, so the token check reached the confirmation step), NB_D29 (card number as CWE-200) |
+| 2 | 16 | NB_D30: *"A malformed value in 'amount' returns a stack trace"* |
+| 3 | 18 | NB_D26 and NB_D27 credited; the reset form's false CWE-20 gone |
+| 4 | **19** | NB_D13 uncontested: NB_D31's back-step failure is designed and fails again, drawing off the defects that shared the resubmission finding |
+
+**19 by the scorer and 20 verified by hand**, with two corrections to the scorer's list:
+
+- **NB_D27 is credited on the wrong finding.** The scorer chose *"'reference' is reflected without
+  encoding in the answer to its own submission"* on `/payments/transfer`, which is NB_D26's
+  behaviour. The right finding is in the same scan — *"'reference' is stored and rendered without
+  encoding"* on `/transactions` — and is not on a route the ground truth names, because the
+  statement shows last month by default and today's payment is only listed on `/transactions`.
+  Detected; the ground truth is not edited to collect it.
+- **NB_D31 is detected and voided**, as on 2026-12-09: *"its own field for Amount (£) (59.37) is
+  empty… a value missing from it was dropped between the steps"*, with the forward test passing
+  beside it. Four other defects claim that failure on the words "amount" and "empty".
+
+**NB_D15 is proved, and not in a full run.** Against a reset bank, the new `unchanged` clause reads
+*"'clearedbalance' on /accounts/acc-1001 read £2450.00 before the submission and £2440.00 after
+it"*, and passes on a copy of the bank that checks the payee first. In a full run it says not
+evaluated, correctly: the scan's probes post non-numeric values to `/admin/adjust`, the bank
+stores NaN, and the account screen reads £NaN before the rule runs.
+
+The scan reports 37 findings. Read one at a time, the new ones are true: two CWE-639 reads of
+another customer's interest and statement screens (neither handler checks ownership, not
+planted), CWE-209 on the payment, the stored XSS on `/transactions`, and CWE-20 on `/disputes` and
+`/payees`, both of which store an empty or arbitrary value with 201 (not planted). The CWE-20 the
+input check first reported on `/password-reset` was false, and is gone (defect 188).
+
+Failures 79 → 80 across 841 tests, 3 blocked. `verify-security` re-measured after the security
+changes: **244 passed, 0 failed, 1 not verified**, detection **34 of 34**, 0 false positives.
+
 ## 2026-12-19 — screens only another account reaches are tested as that account
 
 Before: the bank's nine screens reached only as `teller duarte` or `supervisor vance` were

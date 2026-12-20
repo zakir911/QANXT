@@ -704,6 +704,27 @@ bank's failures fell from **157 to 74**, and what remains reads as the applicati
   select empty reported the bank for accepting the default — as an application defect, beside a gap
   in the same design saying it could not be tried (174).
 
+**The bank's remaining misses were then worked one at a time, and it reads 19 of 34 by the scorer
+and 20 by hand** (2026-12-20, defects 183 to 192). Seven new detections, each checked against its
+finding: an object-level read through a literal address found on the owner's own record (NB_D17),
+the payment's anti-forgery check reaching the confirmation step once hidden fields are sent
+(NB_D25), a card number filed as exposure rather than encryption (NB_D29), a resubmission replayed
+through the browser's own request and answered with a second reference (NB_D13), a stack trace from
+a malformed amount (NB_D30), and a reference reflected on the payment answer and stored raw on
+`/transactions` (NB_D26, NB_D27 — the scorer credits NB_D27 on the reflection, which is the wrong
+finding; the right one is in the same scan on an address the ground truth does not name).
+
+Two things worth remembering from it. **NB_D31 had silently stopped being asked**: defect 154
+correctly stopped typing a word into an amount, which left the payment wizard with no field to mark,
+and every wizard test stayed green because their fixture still typed the amount as text — the shape
+the live bank no longer had (defect 192). It was found by checking the scorer's list against the
+runs. And **business rules gained `unchanged <figure> on <screen>`**, so a refused submission is
+checked for what it left behind; a change has to reproduce before it counts, because another test
+paying from the same account would otherwise read as the defect. NB_D15 is proved against a reset
+bank with a passing control, and reads not evaluated in a full run because the scan's own probes
+leave the balance at £NaN first. A screen printing £NaN is a defect class nothing in the product
+looks for yet.
+
 `verification/defects-found-by-measuring.md` is the product's own defects, each with the
 evidence that established it.
 
