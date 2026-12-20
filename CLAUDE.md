@@ -722,8 +722,9 @@ runs. And **business rules gained `unchanged <figure> on <screen>`**, so a refus
 checked for what it left behind; a change has to reproduce before it counts, because another test
 paying from the same account would otherwise read as the defect. NB_D15 is proved against a reset
 bank with a passing control, and reads not evaluated in a full run because the scan's own probes
-leave the balance at £NaN first. A screen printing £NaN is a defect class nothing in the product
-looks for yet.
+leave the balance at £NaN first. A screen printing £NaN was a defect class nothing in the product
+looked for; every page is now asked for values its code failed to produce, and that screen fails
+on it while a reset bank passes (defect 193, 11 mutations caught).
 
 `verification/defects-found-by-measuring.md` is the product's own defects, each with the
 evidence that established it.
