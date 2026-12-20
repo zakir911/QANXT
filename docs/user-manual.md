@@ -440,6 +440,13 @@ than thirty days on the ordinary sign-in without "remember me" (CWE-613), are ea
 `Domain` equal to the host, a cookie that ends with the browser, and the "remember me" branch are
 not.
 
+**A page's own scripts are read for credentials.** Up to five scripts a page loads from its own
+host are fetched and searched for an AWS access key, a GitHub or Slack token, a Stripe secret key, or
+a private key with its body (CWE-798, CWE-321), each reported once per script whichever page loaded
+it. The list is stricter than for the page itself, because library code carries the shapes of
+secrets as constants; the value is never shown. AWS, GitHub and Slack formats are also looked for in
+the page.
+
 **A GraphQL endpoint is asked for its schema, once per application.** `/graphql` and
 `/api/graphql` are sent a read-only introspection query, by GET first. It is reported (CWE-200)
 only when the answer is the schema itself, so an application answering every address with its own

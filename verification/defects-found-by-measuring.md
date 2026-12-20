@@ -8374,3 +8374,21 @@ thirty days exactly; and the "remember me" branch, which exists to persist. `Max
 `Expires`, as in the browser. 7 tests, 9 mutations, 9 caught. No lab sets either — freight's
 remember-me cookie is exactly thirty days and on the remember branch — so the labs cannot read
 differently.
+
+**214 — a secret in the bundle a clean page loads was invisible.** `passive.sensitive-data` read
+the page and nothing it loaded, while a key put into front-end code ends up in the bundle, and the
+page around it is clean. It now fetches up to five scripts the page loads from its own host and
+reads them for formats one provider issues each — AWS access key, GitHub token, Slack token, Stripe
+secret key — and a private key **with its body**. Each is one fact per script, whichever page
+loaded it.
+
+The list is stricter than the page's on purpose, and the tests are mostly the shapes that must not
+match: library code carries the bare `BEGIN PRIVATE KEY` header as a parser constant, documents
+`http://user:pass@host`, ships public client keys that are JWTs by design, and names functions
+`sk_…`. So the connection-string, JWT and generic `sk_` patterns are not asked of scripts. AWS's
+own documentation key (`…EXAMPLE`) is benign everywhere. An HTML shell answering a script address
+is the page again, not a script. AWS, GitHub and Slack formats were added to the page's patterns
+as well. 8 tests; 11 mutations, 11 caught. Run against the five labs' roots it read clinic-spa's
+5 KB bundle and found nothing, and the first live run is also where a fault in the observations
+showed: a script read cleanly left no record, so "read and clean" and "never read" were the same
+output. Each read is recorded now.

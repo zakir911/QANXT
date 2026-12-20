@@ -479,6 +479,10 @@ const SENSITIVE_PATTERNS = [
   { name: 'JWT', pattern: /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}/, cwe: 'CWE-522', data: 'credentials' },
   { name: 'private key', pattern: /-----BEGIN [A-Z ]*PRIVATE KEY-----/, cwe: 'CWE-321', data: 'credentials' },
   { name: 'connection string with credentials', pattern: /\b[a-z]+:\/\/[^\s:@/]+:[^\s:@/]+@/, cwe: 'CWE-522', data: 'credentials' },
+  // Formats issued by one provider each, distinctive enough that nothing else is spelled so.
+  { name: 'AWS access key', pattern: /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/, cwe: 'CWE-798', data: 'credentials' },
+  { name: 'GitHub token', pattern: /\bgh[pousr]_[A-Za-z0-9]{36,}\b/, cwe: 'CWE-798', data: 'credentials' },
+  { name: 'Slack token', pattern: /\bxox[abposr]-[0-9A-Za-z]{8,}-[0-9A-Za-z-]{8,}/, cwe: 'CWE-798', data: 'credentials' },
   // A stack trace is its own finding class, not a generic sensitive value. It has its own
   // CWE, its own remediation and its own audience, and folding it into
   // SensitiveDataExposure meant a report could not tell "this endpoint returns a password
@@ -504,8 +508,44 @@ const SENSITIVE_PATTERNS = [
 /** Values that match a pattern but are not leaks. The brief names these explicitly. */
 const KNOWN_BENIGN = [
   /example\.com/i, /example\.org/i, /\.invalid\b/i, /\.test\b/i,
-  /your-api-key/i, /<redacted>/i, /\*{4,}/
+  /your-api-key/i, /<redacted>/i, /\*{4,}/,
+  // AWS's own documentation key, AKIAIOSFODNN7EXAMPLE, and every copy of it.
+  /EXAMPLE$/
 ];
+
+/**
+ * What is looked for in the application's own scripts, which is a stricter list than the page's.
+ *
+ * A bundle is mostly library code, and libraries carry the shapes of secrets as constants: a PEM
+ * parser holds the bare "BEGIN PRIVATE KEY" header, a URL library documents
+ * `http://user:pass@host`, a public client key such as a Supabase anonymous key is a JWT by
+ * design, and an identifier can begin `sk_`. So only formats nothing but a real secret is spelled
+ * as, and a private key only with a key body after its header.
+ */
+const SCRIPT_SECRET_PATTERNS = [
+  { name: 'AWS access key', pattern: /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/, cwe: 'CWE-798' },
+  { name: 'GitHub token', pattern: /\bgh[pousr]_[A-Za-z0-9]{36,}\b/, cwe: 'CWE-798' },
+  { name: 'Slack token', pattern: /\bxox[abposr]-[0-9A-Za-z]{8,}-[0-9A-Za-z-]{8,}/, cwe: 'CWE-798' },
+  { name: 'Stripe secret key', pattern: /\bsk_(?:live|test)_[A-Za-z0-9]{16,}\b/, cwe: 'CWE-798' },
+  { name: 'private key', pattern: /-----BEGIN [A-Z ]*PRIVATE KEY-----(?:\\n|\s)*[A-Za-z0-9+/=]{64,}/, cwe: 'CWE-321' }
+];
+
+const MAX_SCRIPTS_PER_PAGE = 5;
+
+/** The page's own scripts: same host, by `src`, in the order the page loads them. */
+export function sameSiteScripts(html, pageUrl) {
+  let page;
+  try { page = new URL(pageUrl); } catch { return []; }
+  const found = [];
+  for (const m of String(html ?? '').matchAll(/<script\b[^>]*\bsrc\s*=\s*["']?([^"'\s>]+)/gi)) {
+    let address;
+    try { address = new URL(m[1], page); } catch { continue; }
+    if (address.host !== page.host || !/^https?:$/.test(address.protocol)) continue;
+    const key = address.origin + address.pathname;
+    if (!found.includes(key)) found.push(key);
+  }
+  return found.slice(0, MAX_SCRIPTS_PER_PAGE);
+}
 
 /**
  * Sensitive data in a response.
@@ -600,6 +640,55 @@ export async function checkSensitiveData(scanner, url, testId = 'SECP-SENSITIVE'
       confidence: confidenceFrom({ reproduced: false, corroborated: false, unambiguous: true }),
       exchanges: [result]
     });
+  }
+
+  // The page's own scripts, which is where a key put in front-end code ends up: a page can be
+  // clean while the bundle it loads carries a cloud credential to every visitor. Read only when
+  // the page itself is HTML, and each secret is one fact per script, whichever page loaded it.
+  if (result.status === 200 && /<script/i.test(text)) {
+    for (const script of sameSiteScripts(text, url)) {
+      const loaded = await scanner.request({
+        url: script, risk: SECURITY_RISK.PASSIVE, testId: `${testId}:script`, headers: options.headers ?? {},
+        note: 'a script this page loads, read for credentials written into front-end code'
+      });
+      if (!loaded.allowed || loaded.status !== 200) {
+        observations.push({ script, read: false, status: loaded.allowed ? loaded.status : null });
+        continue;
+      }
+      const source = loaded.responseText ?? '';
+      // A server answering every address with its HTML shell answers a script address with it
+      // too, and that is the page again, not a script.
+      if (/^\s*<(?:!doctype|html)/i.test(source)) { observations.push({ script, read: false, html: true }); continue; }
+      const path = new URL(script).pathname;
+      observations.push({ script: path, read: true, bytes: source.length });
+      for (const candidate of SCRIPT_SECRET_PATTERNS) {
+        const match = candidate.pattern.exec(source);
+        if (!match) continue;
+        const benign = KNOWN_BENIGN.some(p => p.test(match[0]));
+        observations.push({ script: path, pattern: candidate.name, matched: true, benign });
+        if (benign) continue;
+        findings.push({
+          category: 'HardcodedCredential',
+          subject: `script-secret:${candidate.name}:${path}`,
+          title: `A ${candidate.name} is written into a script the application serves`,
+          endpoint: path,
+          description: `${path}, loaded by ${new URL(url).pathname}, contains something matching a `
+            + `${candidate.name}. Everyone who loads the page downloads it. The value itself is not `
+            + 'reproduced here or in the evidence.',
+          impact: 'A credential shipped to the browser belongs to every visitor, and to anyone who '
+            + 'downloads the script directly.',
+          remediation: 'Revoke the credential now, then keep it on the server and have the front end call '
+            + 'the server instead.',
+          cwe: candidate.cwe, cweConfidence: 'confirmed',
+          owaspWebCategory: 'A02:2021', owaspApiCategory: 'API8:2023',
+          severityFactors: new SeverityFactors('trivial', 'severe', 'none', 'credentials', 'public'),
+          // The format is the provider's own and is unambiguous; whether the key is still live is
+          // a question only the provider can answer, so it is not corroborated.
+          confidence: confidenceFrom({ reproduced: false, corroborated: false, unambiguous: true }),
+          exchanges: [loaded]
+        });
+      }
+    }
   }
 
   return { skipped: false, findings, observations };
