@@ -412,6 +412,23 @@ the control, so a page that only varies with having a cookie is reported as not 
 than as a finding. An application that sets no cookie before sign-in passes; one that serves no
 HTML sign-in form is not testable.
 
+**Three default passwords are tried at the sign-in, and no more.** `admin`/`admin`,
+`admin`/`password` and `administrator`/`administrator`. A name you configured as a test account is
+never tried, and a production scope refuses all three attempts. A pair is reported only when the
+session it hands back reads a protected page as signed in, compared with both an anonymous request
+and a deliberately wrong password, so an application that sets a cookie for everyone reports
+nothing. If the sign-in cannot be found (it answers 404), this is reported as not testable: declare
+the sign-in in the application settings.
+
+**A change-password form is asked whether it needs the old password.** On a page behind a sign-in
+that carries a password field, a form that sets a new password without a current-password field is
+reported (CWE-620, likely). If a visitor with no session sees the same form, it is a registration
+or reset form and is not reported. Nothing is submitted.
+
+**A destination parameter is asked whether a line break can add a header.** Wherever the open
+redirect check runs, the parameter is also sent with a line break followed by a harmless marker
+header. It is reported (CWE-113) only if that exact header comes back.
+
 **Every page is read for five things a tester notices at a glance.** None of these sends anything
 unusual; they read what the page already returns.
 
