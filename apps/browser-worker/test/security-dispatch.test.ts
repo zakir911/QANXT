@@ -607,6 +607,15 @@ describe('the passive cache and version checks', () => {
     expect(result.reason).toMatch(/No sign-in form is served as HTML/);
   });
 
+  test('passive.sri reads the page the target names', async () => {
+    const asked: string[] = [];
+    const scanner = { async request(o: { url: string }) { asked.push(o.url); return { allowed: true, status: 200, responseText: '<script src="https://cdn.vendor.test/x.js"></script>', responseHeaders: {} }; } };
+    const result = await RUNNERS['passive.sri']!(scanner as never,
+      target({ kind: 'page', identifier: '/account', httpMethod: 'GET' }), context([]));
+    expect(asked[0]).toMatch(/\/account$/);
+    expect(result.findings?.[0]?.cwe).toBe('CWE-829');
+  });
+
   test('passive.version reads the page\'s own headers', async () => {
     const scanner = { async request() { return { allowed: true, status: 200, responseText: '', responseHeaders: { server: 'Kestrel/8.0.1' } }; } };
     const result = await RUNNERS['passive.version']!(scanner as never,

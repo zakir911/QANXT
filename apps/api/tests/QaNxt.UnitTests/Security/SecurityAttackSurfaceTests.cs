@@ -1066,6 +1066,16 @@ public class SecurityAttackSurfaceTests
     }
 
     [Fact]
+    public void Every_page_is_asked_whether_it_loads_another_sites_code_unpinned()
+    {
+        foreach (var page in new[] { Page("/help", PageKind.Unknown, false), Page("/statement") })
+        {
+            Build(pages: new[] { page }).Items.Single()
+                .RelevantChecks.Should().Contain(SecurityChecks.SubresourceIntegrity);
+        }
+    }
+
+    [Fact]
     public void An_endpoint_is_not_asked_the_forwarded_host_question()
         => Build(endpoints: new[] { Endpoint() }).Items.Single()
             .RelevantChecks.Should().NotContain(SecurityChecks.HostHeaderInjection);

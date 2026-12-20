@@ -542,7 +542,10 @@ public static class SecurityAttackSurfaceBuilder
             SecurityChecks.HostHeaderInjection,
             // And every response may name the software behind it. Read off the headers the page
             // already sends; nothing is probed.
-            SecurityChecks.VersionDisclosure
+            SecurityChecks.VersionDisclosure,
+            // And every page may load code from another site. Read off the markup it already
+            // serves; the third-party file itself is never fetched.
+            SecurityChecks.SubresourceIntegrity
         };
 
         var reasons = new List<string> { "a page discovery reached" };

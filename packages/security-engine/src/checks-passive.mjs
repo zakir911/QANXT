@@ -1006,3 +1006,117 @@ export async function checkVersionDisclosure(scanner, url, testId = 'SECP-VERSIO
     ? { skipped: false, findings }
     : { skipped: false, findings: [], ok: true, detail: 'no response header names a software version' };
 }
+
+/** Public suffixes of two labels, enough to tell `cdn.example.co.uk` is `example.co.uk`'s. */
+const TWO_LABEL_SUFFIXES = new Set([
+  'co.uk', 'org.uk', 'ac.uk', 'gov.uk', 'com.au', 'net.au', 'org.au', 'co.nz', 'co.in', 'gov.in',
+  'co.jp', 'com.br', 'com.cn', 'co.za', 'com.mx', 'com.sg', 'co.kr', 'com.tr'
+]);
+
+/** The registrable domain of a host: what a person would call "the same site". */
+export function siteOf(hostname) {
+  const host = String(hostname ?? '').toLowerCase().replace(/\.$/, '');
+  if (/^[\d.]+$/.test(host) || host.includes(':') || !host.includes('.')) return host;
+  const labels = host.split('.');
+  const lastTwo = labels.slice(-2).join('.');
+  return TWO_LABEL_SUFFIXES.has(lastTwo) ? labels.slice(-3).join('.') : lastTwo;
+}
+
+/**
+ * The scripts and stylesheets a page loads from another site with no integrity attribute.
+ *
+ * @returns {Array<{kind: 'script'|'stylesheet', url: string}>}
+ */
+export function unpinnedThirdPartyResources(html, pageUrl) {
+  const found = [];
+  if (typeof html !== 'string') return found;
+  let page;
+  try { page = new URL(pageUrl); } catch { return found; }
+  const pageSite = siteOf(page.hostname);
+
+  const consider = (kind, attributes, addressAttribute) => {
+    const address = new RegExp(`\\b${addressAttribute}\\s*=\\s*("([^"]*)"|'([^']*)'|([^\\s">]+))`, 'i').exec(attributes);
+    const raw = address?.[2] ?? address?.[3] ?? address?.[4];
+    if (!raw) return;
+    let resolved;
+    try { resolved = new URL(raw, page); } catch { return; }
+    if (resolved.protocol !== 'http:' && resolved.protocol !== 'https:') return;
+    if (siteOf(resolved.hostname) === pageSite) return;
+    if (/\bintegrity\s*=\s*["']?sha(256|384|512)-/i.test(attributes)) return;
+    found.push({ kind, url: resolved.toString() });
+  };
+
+  for (const m of html.matchAll(/<script\b([^>]*)>/gi)) consider('script', m[1] ?? '', 'src');
+  for (const m of html.matchAll(/<link\b([^>]*)>/gi)) {
+    const attributes = m[1] ?? '';
+    if (!/\brel\s*=\s*["']?[^"'>]*\bstylesheet\b/i.test(attributes)) continue;
+    consider('stylesheet', attributes, 'href');
+  }
+  return dedupeBy(found, r => `${r.kind} ${r.url}`);
+}
+
+const dedupeBy = (values, key) => {
+  const seen = new Set();
+  return values.filter(v => { const k = key(v); if (seen.has(k)) return false; seen.add(k); return true; });
+};
+
+/**
+ * Code from another site, run with this page's authority and nothing to say it is the code
+ * that was meant.
+ *
+ * A script tag pointing at a CDN hands that CDN — and anyone who compromises it, or the account
+ * that publishes to it — the ability to run anything in this application's pages, reading what
+ * the user types and acting with their session. `integrity="sha384-…"` is the browser's check
+ * that the file is the one the page was written against; without it a changed file runs.
+ *
+ * Only another *site* counts. A page on `app.example.com` loading `static.example.com` is
+ * loading its own code from its own infrastructure, and reporting it would bury the third
+ * party that matters under the owner's own CDN. One finding per resource, with the resource as
+ * its subject, so a script on every page is one fact rather than a row per page.
+ */
+export async function checkSubresourceIntegrity(scanner, url, testId = 'SECP-SRI') {
+  const result = await scanner.request({ url, risk: SECURITY_RISK.PASSIVE, testId });
+  if (!result.allowed) return { skipped: true, decision: result.decision, findings: [] };
+  const html = typeof result.responseText === 'string' ? result.responseText
+    : (typeof result.responseBody === 'string' ? result.responseBody : '');
+  if (result.status !== 200 || !/<(script|link)\b/i.test(html)) {
+    return { skipped: false, findings: [], inconclusive: true,
+             reason: `Not evaluated: ${url} answered ${result.status} with no script or stylesheet to read.` };
+  }
+
+  const unpinned = unpinnedThirdPartyResources(html, url);
+  if (unpinned.length === 0) {
+    return { skipped: false, findings: [], ok: true,
+             detail: 'every script and stylesheet is served by this site or carries an integrity hash' };
+  }
+
+  const path = (() => { try { return new URL(url).pathname; } catch { return url; } })();
+  return {
+    skipped: false,
+    findings: unpinned.map(resource => ({
+      category: 'MissingSubresourceIntegrity',
+      subject: `${resource.kind}:${resource.url}`,
+      title: `A ${resource.kind} from another site is loaded with no integrity check`,
+      endpoint: path,
+      httpMethod: 'GET',
+      parameter: resource.url,
+      description: `${path} loads the ${resource.kind} ${resource.url} from ${new URL(resource.url).hostname}, `
+        + 'another site, with no integrity attribute. Whatever that address serves runs in this '
+        + 'application\'s pages, with the signed-in user\'s session, and the browser has nothing to '
+        + 'compare it against.',
+      impact: resource.kind === 'script'
+        ? 'Anyone who can change that file — the provider, or whoever compromises it — can read what '
+          + 'users type into this application and act as them.'
+        : 'Anyone who can change that stylesheet can restyle this application\'s pages, hide or fake '
+          + 'controls, and in some browsers read values out of the page.',
+      remediation: 'Add integrity="sha384-…" and crossorigin="anonymous" to the tag, generated from '
+        + 'the exact file version you reviewed, or serve the file from your own site.',
+      cwe: 'CWE-829', cweConfidence: 'confirmed',
+      owaspWebCategory: 'A08:2021',
+      severityFactors: new SeverityFactors('difficult', resource.kind === 'script' ? 'serious' : 'limited',
+        'none', 'personalData', 'public'),
+      confidence: confidenceFrom({ reproduced: false, corroborated: false, unambiguous: true }),
+      exchanges: [result]
+    }))
+  };
+}

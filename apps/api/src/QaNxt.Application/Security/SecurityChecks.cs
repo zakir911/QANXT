@@ -99,6 +99,9 @@ public static class SecurityChecks
     public const string CacheablePrivatePage = "passive.cache-control";
     /// <summary>A response header naming the exact version of the software serving the application.</summary>
     public const string VersionDisclosure = "passive.version";
+    /// <summary>A script or stylesheet loaded from another site with no integrity hash, so whoever
+    /// controls that file runs code in this application's pages (CWE-829).</summary>
+    public const string SubresourceIntegrity = "passive.sri";
 
     public static IReadOnlyList<string> All { get; } = new[]
     {
@@ -110,7 +113,7 @@ public static class SecurityChecks
         SqlInjection, NoSqlInjection, CommandInjection, TemplateInjection, PathTraversal,
         CsrfToken, OriginValidation, UploadRestrictions, OpenRedirect, StateChangeBySafeVerb, Ssrf, HostHeaderInjection,
         SecurityHeaders, Cookies, Cors, SensitiveData, Misconfiguration, PersonalDataInUrl,
-        CacheablePrivatePage, VersionDisclosure
+        CacheablePrivatePage, VersionDisclosure, SubresourceIntegrity
     };
 
     /// <summary>Checks that only a browser-driven scan can perform. Named so a response-only

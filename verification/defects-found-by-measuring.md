@@ -8163,3 +8163,19 @@ and the next page's Referer was the one GET form the check could not see. It is 
 and instead of the personal-data finding rather than beside it. The field has to be typed as a
 password: `password_hint` as text is not one, which is a test. 5 mutations, 5 caught; one of my
 assertions named a severity field that does not exist and failed for that reason first.
+
+**204 — nothing asked whether a page runs another site's code unpinned.** A `<script src>` on a
+CDN hands that CDN, and whoever compromises it or the account that publishes to it, the ability
+to run anything in the application's pages with the user's session. `integrity="sha384-…"` is the
+browser's check that the file is the one the page was written against. `passive.sri` reads the
+markup every page already serves and reports each script and stylesheet loaded from **another
+site** with no integrity hash, `CWE-829`, one finding per resource with the resource as its
+subject, so a script on every page is one fact and not a row per page (defect 86). The owner's
+own CDN under the same registrable domain is not a third party — `static.example.co.uk` for
+`app.example.co.uk` — and a different site sharing only the public suffix is; both are tests, and
+the suffix rule is the mutation that would otherwise have passed. An empty `integrity` is not a
+hash. An error page is not evaluated, and the fixture that proves it had to be rewritten: the
+first one had no markup, so it failed the guard twice over and the status mutation passed.
+10 mutations across engine and surface, 10 caught. No lab target loads third-party code, so it is
+proved over HTTP against a scratch page and its pinned twin: the unpinned page reports one, the
+pinned one reports nothing.

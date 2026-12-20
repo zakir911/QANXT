@@ -1324,6 +1324,8 @@ export const RUNNERS: Record<string, CheckRunner> = {
   },
   'passive.version': async (scanner, target, context) =>
     passive.checkVersionDisclosure(scanner, url(context.baseUrl, target.identifier), 'passive.version'),
+  'passive.sri': async (scanner, target, context) =>
+    passive.checkSubresourceIntegrity(scanner, url(context.baseUrl, target.identifier), 'passive.sri'),
   'passive.headers': async (scanner, target, context) =>
     passive.checkSecurityHeaders(scanner, url(context.baseUrl, target.identifier), 'passive.headers'),
   // Given an identity, this check signs in and judges the cookies the authentication
