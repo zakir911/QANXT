@@ -354,6 +354,8 @@ export function parseRules(text: string): { rules: BusinessRule[]; problems: Rul
   }
 
   let current: Draft | null = null;
+  /** The key of the last line read, so an indented line after `means` continues it. */
+  let lastKey = '';
 
   const finish = () => {
     if (current === null) return;
@@ -421,6 +423,16 @@ export function parseRules(text: string): { rules: BusinessRule[]; problems: Rul
       finish();
       current = { id: ruleStart[1]!, screen: '', means: '', within: DEFAULT_WITHIN, when: null,
                   line: lineNumber, sawExpect: false, expression: '', submit: [], unchanged: [] };
+      lastKey = 'rule';
+      return;
+    }
+
+    // An owner's sentence wrapped onto an indented second line. It used to be reported as a
+    // line of no known shape and dropped, so the report quoted "leaves the account it" and
+    // stopped. Only after `means`, and only indented: anything else is still a mistake to name.
+    if (current !== null && lastKey === 'means' && /^\s/.test(raw)
+        && !/^(on|means|expect|within|when|submit|unchanged|rule)\b/i.test(line)) {
+      current.means = `${current.means} ${line}`.trim();
       return;
     }
 
@@ -439,6 +451,7 @@ export function parseRules(text: string): { rules: BusinessRule[]; problems: Rul
 
     const key = keyed[1]!.toLowerCase();
     const value = keyed[2]!.trim();
+    lastKey = key;
 
     if (key === 'on') current.screen = value;
     else if (key === 'means') current.means = value;

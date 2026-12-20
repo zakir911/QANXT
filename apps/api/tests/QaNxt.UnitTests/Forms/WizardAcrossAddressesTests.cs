@@ -329,6 +329,50 @@ public class WizardAcrossAddressesTests
     }
 
     [Fact]
+    public void An_amount_typed_as_a_decimal_is_carried_and_asked_for()
+    {
+        // The live bank's shape, which this file's own fixture had drifted from: the amount is
+        // inferred as a decimal, not text. Once it was, the wizard had nothing left to mark and
+        // NB_D31's question stopped being designed, with every test here still green.
+        var wizard = TransferWizard();
+        var amountStep = wizard[1] with
+        {
+            Form = Step("amount", "http://bank/payments/transfer?step=3", Field("amount", "decimal", true))
+        };
+        var confirm = Step("confirm", null, Field("note", "text", true));
+
+        var design = DesignWithChain(confirm, new[] { wizard[0], amountStep });
+
+        var carries = design.Tests.Should().ContainSingle(test => test.Key.Contains("carries-answers")).Subject;
+        var payload = carries.Steps.Last().Value!;
+        var amount = System.Text.RegularExpressions.Regex.Match(payload, @"\b(\d{2})\.(\d{2})\b");
+        amount.Success.Should().BeTrue("the amount is carried as a figure: {0}", payload);
+        int.Parse(amount.Groups[1].Value).Should().BeInRange(11, 89);
+        int.Parse(amount.Groups[2].Value).Should().BeInRange(11, 99);
+        (int.Parse(amount.Groups[2].Value) % 10).Should().NotBe(0, "a round number of pence reads as a default");
+        // The prologue types that same figure, so what is asserted is what was entered.
+        carries.Steps.Should().Contain(step => step.Action == BrowserActionType.Fill && step.Value == amount.Value);
+    }
+
+    [Fact]
+    public void An_amount_outside_the_fields_own_bounds_is_not_used_as_a_marker()
+    {
+        var wizard = TransferWizard();
+        var small = Field("amount", "decimal", true);
+        small.Constraints["max"] = "5";
+        var amountStep = wizard[1] with
+        {
+            Form = Step("amount", "http://bank/payments/transfer?step=3", small)
+        };
+        var confirm = Step("confirm", null, Field("note", "text", true));
+
+        var design = DesignWithChain(confirm, new[] { wizard[0], amountStep });
+
+        design.Tests.Should().NotContain(test => test.Key.Contains("carries-answers"));
+        design.Gaps.Should().Contain(gap => gap.Missing.Contains("what this wizard keeps between its steps"));
+    }
+
+    [Fact]
     public void A_step_whose_earlier_steps_cannot_be_filled_says_so_instead_of_testing_the_wrong_screen()
     {
         // A password on an earlier step is deliberately not synthesised, so the flow cannot

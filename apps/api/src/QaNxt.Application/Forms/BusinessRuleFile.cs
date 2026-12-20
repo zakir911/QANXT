@@ -55,6 +55,7 @@ public static class BusinessRuleFile
         var hasExpectation = false;
         var kind = BusinessRuleKind.Calculation;
         var lines = new List<string>();
+        var lastKey = string.Empty;
 
         void Finish()
         {
@@ -80,16 +81,29 @@ public static class BusinessRuleFile
                 Finish();
                 id = start.Groups[1].Value;
                 lines.Add(line);
+                lastKey = "rule";
                 continue;
             }
 
             if (id is null) continue;
 
             var keyed = Keyed.Match(line);
-            if (!keyed.Success) continue;
+            if (!keyed.Success)
+            {
+                // An owner's `means` sentence wrapped onto an indented second line. Dropped, the
+                // worker quoted "leaves the account it" in a failure and stopped there. Kept in
+                // the text, indented, so the worker joins it the same way.
+                if (lastKey == "means" && raw.Length > 0 && char.IsWhiteSpace(raw[0]))
+                {
+                    means = $"{means} {line}".Trim();
+                    lines.Add("  " + line);
+                }
+                continue;
+            }
             lines.Add(line);
 
             var key = keyed.Groups[1].Value.ToLowerInvariant();
+            lastKey = key;
             var value = keyed.Groups[2].Value.Trim();
             if (key == "on") screen = value;
             else if (key == "means") means = value;

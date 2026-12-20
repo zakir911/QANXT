@@ -221,3 +221,31 @@ rule A_REFUSED_PAYMENT_MOVES_NO_MONEY
     expect(error!.message).toContain('was accepted, as the rule says, and it still changed');
   });
 });
+
+describe('an owner\'s sentence wrapped onto a second line', () => {
+  test('an indented line after means continues it', () => {
+    const { rules, problems } = parseRules(`
+rule R
+  on      /pay
+  means   A refused payment leaves the account it
+          would have been paid from exactly as it was.
+  submit  amount = 1
+  expect  refused
+`);
+    expect(problems).toEqual([]);
+    expect(rules[0]!.means)
+      .toBe('A refused payment leaves the account it would have been paid from exactly as it was.');
+  });
+
+  test('the same line after any other key is still named as a mistake', () => {
+    const { problems } = parseRules(`
+rule R
+  on      /pay
+  submit  amount = 1
+          and something else
+  expect  refused
+`);
+    expect(problems).toHaveLength(1);
+    expect(problems[0]!.line).toBe(5);
+  });
+});

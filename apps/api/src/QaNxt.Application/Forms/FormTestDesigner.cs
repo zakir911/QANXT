@@ -676,12 +676,55 @@ public static class FormTestDesigner
             foreach (var field in step.Form.Fields)
             {
                 if (field.ReadOnly || field.Disabled || !field.Visible || !field.Required) continue;
+                if (field.ControlType == "decimal")
+                {
+                    // An amount is a value worth carrying, and losing one is NB_D31 exactly. Once
+                    // the amount stopped being typed as text (defect 154, correctly), a payment
+                    // wizard had no field left to mark and the question was silently never asked.
+                    // A small figure with unusual pence is distinctive enough to recognise
+                    // afterwards and too small to trip a limit; outside the field's own bounds it
+                    // is not used.
+                    var amount = DistinctiveAmount($"{step.FormId:N}/{field.Identity}");
+                    if (WithinBounds(field, amount)) markers[field.Identity] = amount;
+                    continue;
+                }
                 if (!ValueSynthesizer.IsFreeText(field)) continue;
                 var marker = $"QANXT-{ShortHash($"{step.FormId:N}/{field.Identity}")}";
                 if (!ValueSynthesizer.Satisfies(field, marker)) continue;
                 markers[field.Identity] = marker;
             }
             return markers;
+        }
+
+        /// <summary>Between 11.11 and 89.99, never a round number of pence, so it reads as
+        /// typed rather than as a default or a total the screen already shows.</summary>
+        private static string DistinctiveAmount(string seed)
+        {
+            var hash = (uint)StableHash(seed);
+            var pounds = 11 + (int)(hash % 79);
+            var pence = 11 + (int)((hash / 79) % 89);
+            if (pence % 10 == 0) pence += 1;
+            return $"{pounds}.{pence:00}";
+        }
+
+        private static int StableHash(string text)
+        {
+            unchecked
+            {
+                var hash = (int)2166136261;
+                foreach (var ch in text) hash = (hash ^ ch) * 16777619;
+                return hash;
+            }
+        }
+
+        private static bool WithinBounds(FormFieldModel field, string value)
+        {
+            var number = decimal.Parse(value, System.Globalization.CultureInfo.InvariantCulture);
+            static decimal? Read(string? text) => decimal.TryParse(text,
+                System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : null;
+            if (Read(field.Constraint("min")) is { } min && number < min) return false;
+            if (Read(field.Constraint("max")) is { } max && number > max) return false;
+            return true;
         }
 
         private static string StepName(WizardStep step)

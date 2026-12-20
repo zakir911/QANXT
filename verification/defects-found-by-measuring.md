@@ -7872,3 +7872,90 @@ where the run page used to say only *18 failed*.
 Mutations across the round: **27 caught**, one only after its fixture was fixed. The pattern from 144
 to 147 held again: the case that had to be chosen (a field deep enough, a finding at 55% confidence)
 was the one I got wrong first.
+
+## Defects 183 to 192 — the bank's security and business-logic misses, worked one at a time
+
+The northwind bank read **12 of 34** going into this round. Every remaining miss was read against
+`server.js` and put in one of three piles: a check that exists and was pointed wrongly, a
+question nothing could ask, or something the target's own shape keeps out of reach. The first two
+piles are below. Every new credit was checked against the finding behind it before being counted,
+and every change was mutation-checked; **51 mutations, 51 caught**, four only after a fixture was
+strengthened.
+
+- **183 — a literal reference in an endpoint's address never got the object-level question.**
+  `/api/statements/stmt-2001/download` names a statement and no account, so the declared-resource
+  path substituted the owner's account into it and asked for an address that does not exist. Two
+  parts: the attack surface now offers `authz.bola` to an authenticated safe-verb endpoint whose
+  path carries a literal reference (`acc-1001`, `stmt-2001`, `loan-1-2`), and the worker takes
+  ownership from the owner's own record the address was found on — exactly one identity's
+  declared resource must be a whole path segment of that screen, or it abstains saying so. A body
+  identical to the owner's now counts as the same record, where only a body naming the owner's
+  resource did before. **NB_D17 detected**, and two undeclared ones with it: the bank's interest and
+  statement screens serve any customer's account (verified: neither handler checks ownership).
+- **184 — a form's hidden values were never recorded, so a confirmation step could not be written
+  to.** The payment wizard's last step is a submit over hidden `payeeId`, `amount` and `reference`;
+  the write checks sent the token and nothing else, and the bank refused every probe for a missing
+  payee. The anti-forgery check read that refusal as the token being enforced. Hidden values are
+  now recorded at discovery (masked, the token never), and `FormRequestShape` sends them. **NB_D25
+  detected.**
+- **185 — a card number was filed as missing encryption.** `CWE-311` is storage; a full card number
+  in a response to the account holder is exposure, `CWE-200`, and the OWASP category moves with it.
+  **NB_D29 detected.**
+- **186 — a resubmission the page prevented never reached the server.** The rapid-repeat test
+  pressed submit twice, the page's own script disabled the button, and the test reported
+  inconclusive having asked the server nothing. The submission is now replayed through the
+  browser's own request: a refusal passes, and a second reference of the same kind is a duplicate
+  record. On the bank: *"answered with a new reference, NW100007, where the first answer carried
+  NW100005"*. **NB_D13 is detected and the scorer still voids it**, because three other defects claim
+  the same failure on the words "amount" and "steps"; it is verified by hand, like NB_D31.
+- **187 — the injection and input checks sent a request no form sends.** Stored XSS and input
+  validation posted `{ field: value }` as JSON with no token, so a server-rendered form refused
+  every probe and the checks read refusal as safety. They now send the form's own body and token,
+  try up to four fields, and record a stack trace in any answer as `CWE-209`. **NB_D30 detected**:
+  *"A malformed value in 'amount' returns a stack trace"*. Two further faults surfaced behind it: a
+  reflection ended the stored-XSS check before anything was read back, and the read-back only ever
+  looked at the form's own page, where a payment reference is never shown — it is shown on the
+  statement. A reflection is now recorded and the search continues across the signed-in screens,
+  listings first, never a sign-out, with a marker that names the field so a hit is never credited
+  to the next field tried. One assertion was **replaced**: it required no read after a reflection,
+  which is the behaviour that hid NB_D27.
+- **188 — a 202 was read as a field accepting anything.** Found live by the run that proved 187: the
+  bank's reset form answers 202 *"if that username exists we have sent a link"* for every username,
+  which is the safe design, and the newly reachable input check called it `CWE-20`. A 202 commits to
+  nothing, so it no longer counts; the security lab's own reset, which is the reference shape,
+  agrees.
+- **189 — nothing could ask what a refused submission left behind.** NB_D15 debits the account and
+  then refuses the payment, which answers exactly as refusing first does. Business rules gain
+  `unchanged <figure> on <screen>`: the figure is read in a second tab before and after, a figure
+  the screen does not show stops the rule before anything is sent, and a change has to reproduce —
+  the same submission again, the same movement — because another test paying from the same account
+  between two readings would otherwise be reported as this defect. **Proved live against a reset
+  bank**: *"'clearedbalance' on /accounts/acc-1001 read £2450.00 before the submission and £2440.00
+  after it"*, and the paired control, the same bank with the payee checked first, passes. In a full
+  run it reports **not evaluated**, correctly: the security scan's own probes post non-numeric
+  values to `/admin/adjust`, the bank stores NaN, and the account screen reads **£NaN** by the time
+  the rule runs. The rule says the figure is not on the screen and lists what is.
+- **190 — an owner's sentence wrapped onto a second line was cut off.** Both the API's reader and the
+  worker's parser dropped an indented line after `means`, so the failure above first read *"leaves
+  the account it —"*. Both now join it; an unindented stray line is still named as a mistake.
+- **191 — "Also at 3 other addresses" printed twice** when a collapsed finding listed none of them.
+
+- **192 — NB_D31's question stopped being asked, and nothing went red.** Found by checking the
+  scorer's list against the runs rather than trusting it: the back-step failure that detected
+  NB_D31 on 2026-12-09 appeared in none of the last three bank runs, and the test that asks it was
+  no longer designed. A wizard step's carried answers are marked with a value the test typed, and
+  only required free-text fields were marked. Defect 154 correctly stopped typing a word into the
+  amount, which made the amount a `decimal`, and the payment wizard was left with no field to mark —
+  so the designer published *"no field on the steps leading to this page can hold a value
+  distinctive enough"* and moved on. Every wizard test stayed green because their fixture typed the
+  amount as `text`, the shape the live bank stopped having. A required decimal now carries a small
+  figure with unusual pence, inside the field's own bounds; two new tests use the live shape, two
+  mutations caught.
+
+**Still out of reach, named rather than guessed at:** NB_D20 is a JSON API no page links to, and
+declaring the address would not be enough — the check substitutes each account's declared
+reference, and the bank's accounts carry account references where the API takes a customer's.
+NB_D02, NB_D03 and NB_D05 need figures the screens do not show. NB_D09 and NB_D34 need a sequence
+of submissions, the second across two accounts. NB_D33's confirmation screen is linked from
+nothing. NB_D32's dialog lives on that same unreached screen. And a screen printing `£NaN`, which
+the bank now does, is a defect class no check in the product looks for yet.

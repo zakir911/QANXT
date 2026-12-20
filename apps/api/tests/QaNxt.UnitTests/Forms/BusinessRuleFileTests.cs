@@ -264,4 +264,32 @@ public class BusinessRuleFileTests
         blocks[0].Kind.Should().Be(BusinessRuleKind.Submission);
         blocks[0].Text.Should().Contain("unchanged clearedbalance on /accounts/acc-1001");
     }
+
+    [Fact]
+    public void A_means_sentence_wrapped_onto_a_second_line_is_kept_whole()
+    {
+        var blocks = BusinessRuleFile.Blocks("""
+            rule A_REFUSED_PAYMENT_MOVES_NO_MONEY
+              on        /payments/transfer
+              means     A refused payment leaves the account it
+                        would have been paid from exactly as it was.
+              submit    payeeId = pay-999, amount = 10.00
+              expect    refused
+            """);
+
+        blocks.Should().HaveCount(1);
+        blocks[0].Means.Should().Be(
+            "A refused payment leaves the account it would have been paid from exactly as it was.");
+        // Indented in the text, so the worker joins it to `means` rather than calling it a line
+        // of no known shape.
+        blocks[0].Text.Should().Contain("\n  would have been paid from exactly as it was.");
+    }
+
+    [Fact]
+    public void An_unindented_stray_line_is_not_taken_as_part_of_means()
+    {
+        var blocks = BusinessRuleFile.Blocks("rule R\n on /a\n means One sentence.\nstray words\n expect a == b");
+        blocks[0].Means.Should().Be("One sentence.");
+        blocks[0].Text.Should().NotContain("stray words");
+    }
 }
