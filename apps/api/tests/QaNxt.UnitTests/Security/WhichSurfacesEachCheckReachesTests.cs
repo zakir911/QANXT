@@ -168,7 +168,14 @@ public sealed class WhichSurfacesEachCheckReachesTests
             BuildAll(pages: new[]
             {
                 Page("/accounts/acc-1001", true), Page("/accounts/acc-1001", false),
-                Page("/payees", true), Page("/transactions?q=x", true), Page("/sign-in", false)
+                Page("/payees", true), Page("/transactions?q=x", true), Page("/sign-in", false),
+                // A change-password screen: behind a sign-in, carrying a password field. The
+                // guard's find for `passive.password-change`, which is offered to that shape
+                // alone and which no page here had.
+                new PageInput(Guid.NewGuid(), "/account/password", "https://app.test/account/password",
+                    PageKind.Form, true, Seen,
+                    new[] { new ElementInput(ElementKind.PasswordInput, "newPassword", "password", "New password") },
+                    "https://app.test/account/password")
             }),
             // A JSON endpoint, authenticated, taking an identifier and a body.
             BuildAll(endpoints: new[]
@@ -298,6 +305,8 @@ public sealed class WhichSurfacesEachCheckReachesTests
             SecurityChecks.SessionInvalidation, SecurityChecks.SessionLifetime,
             SecurityChecks.ResetTokenReuse, SecurityChecks.ResetTokenPredictable,
             SecurityChecks.SessionFixation,
+            // Only a page behind a sign-in that carries a password field.
+            SecurityChecks.PasswordChangeWithoutCurrent,
             // Asked of an API answer rather than a document.
             SecurityChecks.Cors
         };

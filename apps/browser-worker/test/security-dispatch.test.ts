@@ -625,6 +625,20 @@ describe('the passive cache and version checks', () => {
     expect(result.findings?.[0]?.cwe).toBe('CWE-319');
   });
 
+  test('passive.password-change reads the page as the owner, then with no session', async () => {
+    const sent: Array<Record<string, any>> = [];
+    const scanner = { async request(o: Record<string, any>) {
+      sent.push(o);
+      return o.headers?.cookie
+        ? { allowed: true, status: 200, responseText: '<form><input type="password" name="newPassword"></form>', responseHeaders: {} }
+        : { allowed: true, status: 302, responseText: '', responseHeaders: { location: '/sign-in' } };
+    } };
+    const result = await RUNNERS['passive.password-change']!(scanner as never,
+      target({ kind: 'page', identifier: '/account/password', httpMethod: 'GET' }), context([identity('alice', 'owner')]));
+    expect(result.findings?.[0]?.cwe).toBe('CWE-620');
+    expect(sent.map(r => r.headers?.cookie)).toEqual(['session=alice', undefined]);
+  });
+
   test('passive.version reads the page\'s own headers', async () => {
     const scanner = { async request() { return { allowed: true, status: 200, responseText: '', responseHeaders: { server: 'Kestrel/8.0.1' } }; } };
     const result = await RUNNERS['passive.version']!(scanner as never,

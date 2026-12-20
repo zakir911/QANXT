@@ -105,6 +105,9 @@ public static class SecurityChecks
     /// <summary>A form with a password field that submits it to a plain-HTTP address off this
     /// machine (CWE-319).</summary>
     public const string CleartextCredentials = "passive.cleartext";
+    /// <summary>A form shown only to a signed-in account that sets a new password without asking
+    /// for the current one (CWE-620). Read off the markup; nothing is submitted.</summary>
+    public const string PasswordChangeWithoutCurrent = "passive.password-change";
 
     public static IReadOnlyList<string> All { get; } = new[]
     {
@@ -116,7 +119,8 @@ public static class SecurityChecks
         SqlInjection, NoSqlInjection, CommandInjection, TemplateInjection, PathTraversal,
         CsrfToken, OriginValidation, UploadRestrictions, OpenRedirect, StateChangeBySafeVerb, Ssrf, HostHeaderInjection,
         SecurityHeaders, Cookies, Cors, SensitiveData, Misconfiguration, PersonalDataInUrl,
-        CacheablePrivatePage, VersionDisclosure, SubresourceIntegrity, CleartextCredentials
+        CacheablePrivatePage, VersionDisclosure, SubresourceIntegrity, CleartextCredentials,
+        PasswordChangeWithoutCurrent
     };
 
     /// <summary>Checks that only a browser-driven scan can perform. Named so a response-only

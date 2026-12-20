@@ -1056,6 +1056,18 @@ public class SecurityAttackSurfaceTests
     }
 
     [Fact]
+    public void Only_a_signed_in_page_with_a_password_field_is_asked_whether_it_needs_the_old_one()
+    {
+        var password = new ElementInput(ElementKind.PasswordInput, "newPassword", "password", "New password");
+        Build(pages: new[] { Page("/account/password", PageKind.Form, true, password) }).Items.Single()
+            .RelevantChecks.Should().Contain(SecurityChecks.PasswordChangeWithoutCurrent);
+        Build(pages: new[] { Page("/register", PageKind.Form, false, password) }).Items.Single()
+            .RelevantChecks.Should().NotContain(SecurityChecks.PasswordChangeWithoutCurrent);
+        Build(pages: new[] { Page("/statement") }).Items.Single()
+            .RelevantChecks.Should().NotContain(SecurityChecks.PasswordChangeWithoutCurrent);
+    }
+
+    [Fact]
     public void Every_page_is_asked_whether_its_headers_name_a_software_version()
     {
         foreach (var page in new[] { Page("/help", PageKind.Unknown, false), Page("/statement") })

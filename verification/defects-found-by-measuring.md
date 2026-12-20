@@ -8226,3 +8226,21 @@ credited on the reflection rather than the stored finding on `/transactions`, th
 recorded for it. This is a correction to the measurement, in the direction that improves the
 score, which is exactly the direction this file says to distrust; it is recorded with the run
 that would have caught it if it were wrong.
+
+**208 — nothing asked whether changing a password needs the old one.** A change-password form
+that does not ask for the current password turns a borrowed session — an unlocked machine, a
+stolen cookie, a request that rides it — into a stolen account: set a password the owner does not
+know and keep the account after the session ends. `passive.password-change` is offered to pages
+behind a sign-in that carry a password field, reads the form as the account, and reports one that
+sets a new password with no current-password field, `CWE-620`. A field says what it is for in its
+name, id or autocomplete token, and the token wins whatever the field is called — both are tests.
+Nothing is submitted. The control is the same address with no session: a registration or
+reset-confirmation form also sets a password with no current one, correctly, and a visitor is
+shown it; then it is not this question. Reported at `likely`, because an application can
+re-authenticate in a second step the markup cannot show. 8 mutations across engine and surface,
+8 caught. The whole-catalogue guard of defects 126 and 143 failed the moment the check was wired:
+no fixture surface had a signed-in page with a password field, so the check read as unreachable.
+That was a missing fixture rather than a missing surface, which is exactly the ambiguity that
+guard's comment warns about, and the fixture was added. No lab target has a change-password
+screen, so it is proved over HTTP against a scratch server and its twin that asks for the current
+password: one finding, and none.

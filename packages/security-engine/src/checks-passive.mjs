@@ -1259,3 +1259,105 @@ export async function checkCleartextCredentials(scanner, url, testId = 'SECP-CLE
     }))
   };
 }
+
+const attributeOf = (source, name) => {
+  const m = new RegExp(`\\b${name}\\s*=\\s*("([^"]*)"|'([^']*)'|([^\\s">]+))`, 'i').exec(source);
+  return m ? (m[2] ?? m[3] ?? m[4] ?? '') : null;
+};
+
+/**
+ * The forms that set a new password without asking for the current one.
+ *
+ * A password field says what it is for in its name, its id or its autocomplete token:
+ * `current-password`/`old`/`existing` is the one this question is about, and
+ * `new-password`/`new`/`confirm`/`repeat` marks a form that sets one. A sign-in form has
+ * neither marker and is not read.
+ *
+ * @returns {Array<{action: string, fields: string[]}>}
+ */
+export function passwordChangesWithoutCurrent(html) {
+  const found = [];
+  if (typeof html !== 'string') return found;
+  for (const match of html.matchAll(/<form\b([^>]*)>([\s\S]*?)<\/form>/gi)) {
+    const passwords = [...(match[2] ?? '').matchAll(/<input\b([^>]*)>/gi)]
+      .map(m => m[1] ?? '')
+      .filter(source => (attributeOf(source, 'type') ?? '').toLowerCase() === 'password')
+      .map(source => ({
+        name: attributeOf(source, 'name') ?? attributeOf(source, 'id') ?? '',
+        words: `${attributeOf(source, 'name') ?? ''} ${attributeOf(source, 'id') ?? ''}`.toLowerCase(),
+        autocomplete: (attributeOf(source, 'autocomplete') ?? '').toLowerCase()
+      }));
+    if (passwords.length === 0) continue;
+    const isCurrent = p => p.autocomplete === 'current-password' || /current|old|existing/.test(p.words);
+    const isNew = p => p.autocomplete === 'new-password' || /new|confirm|repeat|again|retype/.test(p.words);
+    if (!passwords.some(isNew) || passwords.some(isCurrent)) continue;
+    found.push({ action: attributeOf(match[1] ?? '', 'action') ?? '', fields: passwords.map(p => p.name) });
+  }
+  return found;
+}
+
+/**
+ * A change-password form, shown only to a signed-in account, that does not ask for the
+ * password it replaces.
+ *
+ * Then anyone holding the session for a moment — an unlocked machine, a stolen cookie, a
+ * cross-site request that rides it — can set a password the owner does not know and keep the
+ * account after the session is gone. Asking for the current password is what turns a borrowed
+ * session into a borrowed session rather than a stolen account.
+ *
+ * Read off the markup; nothing is submitted. The control is the same address with no session:
+ * a registration page or a reset-confirmation page also sets a password without a current one,
+ * correctly, and a visitor with no session is shown it. Reported at `likely` rather than
+ * `confirmed`, because an application can re-authenticate some other way — a second step after
+ * the form — and the markup cannot show that.
+ */
+export async function checkPasswordChangeWithoutCurrent(scanner, url, { actor, testId = 'SECP-PWCHANGE' } = {}) {
+  if (!actor) {
+    return { skipped: false, findings: [], inconclusive: true,
+             reason: 'No signed-in account was available, so a form shown only to an account could not be read.' };
+  }
+  const mine = await scanner.request({ url, risk: SECURITY_RISK.PASSIVE, testId: `${testId}:account`,
+    headers: authHeaders(actor), as: actor.label, note: 'the page as the signed-in account sees it' });
+  if (!mine.allowed) return { skipped: true, decision: mine.decision, findings: [] };
+  const forms = mine.status === 200 ? passwordChangesWithoutCurrent(mine.responseText) : [];
+  if (forms.length === 0) {
+    return { skipped: false, findings: [], ok: true, exchanges: [mine],
+             detail: mine.status === 200
+               ? 'no form on this page sets a new password without asking for the current one'
+               : `the page answered ${actor.label} with ${mine.status}` };
+  }
+
+  const anonymous = await scanner.request({ url, risk: SECURITY_RISK.PASSIVE, testId: `${testId}:anonymous`,
+    as: 'unauthenticated', note: 'the same page with no session: a registration or reset form is shown to anyone' });
+  if (!anonymous.allowed) return { skipped: true, decision: anonymous.decision, findings: [] };
+  if (anonymous.status === 200 && passwordChangesWithoutCurrent(anonymous.responseText).length > 0) {
+    return { skipped: false, findings: [], ok: true, exchanges: [mine, anonymous],
+             detail: 'the form is shown to a visitor with no session as well, so it is a registration or '
+               + 'reset form, where there is no current password to ask for' };
+  }
+
+  const path = (() => { try { return new URL(url).pathname; } catch { return url; } })();
+  return {
+    skipped: false,
+    findings: forms.map(form => ({
+      category: 'PasswordChangeWithoutCurrentPassword',
+      subject: `form:${form.action || path}`,
+      title: 'A password can be changed without the current password',
+      endpoint: path,
+      httpMethod: 'GET',
+      parameter: form.fields.join(', '),
+      description: `${path} shows ${actor.label} a form that sets a new password (${form.fields.join(', ')}) `
+        + `and has no field for the current one. A visitor with no session is not shown it `
+        + `(${anonymous.status}), so it is not a registration or reset form.`,
+      impact: 'Anyone who holds the session for a moment can set a password the owner does not know, '
+        + 'and keep the account after the session ends.',
+      remediation: 'Require the current password (or a fresh sign-in) to change it, and end the '
+        + 'account\'s other sessions when it changes.',
+      cwe: 'CWE-620', cweConfidence: 'likely',
+      owaspWebCategory: 'A07:2021',
+      severityFactors: new SeverityFactors('difficult', 'serious', 'authenticatedUser', 'credentials', 'authenticatedUsers'),
+      confidence: confidenceFrom({ reproduced: false, corroborated: true, unambiguous: false }),
+      exchanges: [mine, anonymous]
+    }))
+  };
+}

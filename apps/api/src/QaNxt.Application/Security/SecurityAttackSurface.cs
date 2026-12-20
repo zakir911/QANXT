@@ -603,6 +603,13 @@ public static class SecurityAttackSurfaceBuilder
             checks.Add(SecurityChecks.MissingAuthorization);
             // A page built for one account is the page a shared cache must not keep.
             checks.Add(SecurityChecks.CacheablePrivatePage);
+            // A password field on a page only an account reaches is a change-password form
+            // far more often than anything else, and that form should ask for the old one.
+            if (page.Elements.Any(e => e.Kind == ElementKind.PasswordInput
+                    || string.Equals(e.Type, "password", StringComparison.OrdinalIgnoreCase)))
+            {
+                checks.Add(SecurityChecks.PasswordChangeWithoutCurrent);
+            }
             reasons.Add("it needs a session");
         }
         else
