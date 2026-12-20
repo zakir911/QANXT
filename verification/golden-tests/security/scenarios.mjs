@@ -48,7 +48,7 @@ export const CHECKS = [
   'request.csrf', 'request.origin', 'request.upload', 'request.redirect',
   'request.safe-verb-state-change', 'request.ssrf', 'request.host-header',
   'passive.headers', 'passive.cookies', 'passive.cors', 'passive.sensitive-data', 'passive.misconfiguration',
-  'passive.pii-in-url', 'passive.cache-control', 'passive.version', 'passive.sri'
+  'passive.pii-in-url', 'passive.cache-control', 'passive.version', 'passive.sri', 'passive.cleartext'
 ];
 
 /** Checks only a browser-driven scan can perform. Reported as untested, never as absent. */

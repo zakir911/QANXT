@@ -398,6 +398,7 @@ export namespace passive {
     options?: { actor?: unknown; testId?: string }) => Promise<CheckResult>;
   const checkVersionDisclosure: (scanner: SecurityScanner, url: string, testId?: string) => Promise<CheckResult>;
   const checkSubresourceIntegrity: (scanner: SecurityScanner, url: string, testId?: string) => Promise<CheckResult>;
+  const checkCleartextCredentials: (scanner: SecurityScanner, url: string, testId?: string) => Promise<CheckResult>;
 }
 
 /**

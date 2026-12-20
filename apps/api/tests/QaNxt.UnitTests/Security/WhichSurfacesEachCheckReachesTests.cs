@@ -85,6 +85,7 @@ public sealed class WhichSurfacesEachCheckReachesTests
             "authz.bola",
             "authz.missing",
             "passive.cache-control",
+            "passive.cleartext",
             "passive.cookies",
             "passive.headers",
             "passive.pii-in-url",
@@ -102,6 +103,7 @@ public sealed class WhichSurfacesEachCheckReachesTests
         // answers an anonymous caller is an observation, not a finding — defect 108.
         ChecksFor("/accounts/acc-1001", authenticated: false).Should().Equal(
             "api.error-disclosure",
+            "passive.cleartext",
             "passive.cookies",
             "passive.headers",
             "passive.pii-in-url",
@@ -119,6 +121,7 @@ public sealed class WhichSurfacesEachCheckReachesTests
         ChecksFor("/payees", authenticated: true).Should().Equal(
             "authz.missing",
             "passive.cache-control",
+            "passive.cleartext",
             "passive.cookies",
             "passive.headers",
             "passive.pii-in-url",

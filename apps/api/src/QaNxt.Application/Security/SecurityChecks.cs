@@ -102,6 +102,9 @@ public static class SecurityChecks
     /// <summary>A script or stylesheet loaded from another site with no integrity hash, so whoever
     /// controls that file runs code in this application's pages (CWE-829).</summary>
     public const string SubresourceIntegrity = "passive.sri";
+    /// <summary>A form with a password field that submits it to a plain-HTTP address off this
+    /// machine (CWE-319).</summary>
+    public const string CleartextCredentials = "passive.cleartext";
 
     public static IReadOnlyList<string> All { get; } = new[]
     {
@@ -113,7 +116,7 @@ public static class SecurityChecks
         SqlInjection, NoSqlInjection, CommandInjection, TemplateInjection, PathTraversal,
         CsrfToken, OriginValidation, UploadRestrictions, OpenRedirect, StateChangeBySafeVerb, Ssrf, HostHeaderInjection,
         SecurityHeaders, Cookies, Cors, SensitiveData, Misconfiguration, PersonalDataInUrl,
-        CacheablePrivatePage, VersionDisclosure, SubresourceIntegrity
+        CacheablePrivatePage, VersionDisclosure, SubresourceIntegrity, CleartextCredentials
     };
 
     /// <summary>Checks that only a browser-driven scan can perform. Named so a response-only

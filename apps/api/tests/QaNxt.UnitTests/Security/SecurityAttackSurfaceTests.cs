@@ -1076,6 +1076,16 @@ public class SecurityAttackSurfaceTests
     }
 
     [Fact]
+    public void Every_page_is_asked_whether_a_password_leaves_it_unencrypted()
+    {
+        foreach (var page in new[] { Page("/help", PageKind.Unknown, false), Page("/entry", PageKind.Login, false) })
+        {
+            Build(pages: new[] { page }).Items.Single()
+                .RelevantChecks.Should().Contain(SecurityChecks.CleartextCredentials);
+        }
+    }
+
+    [Fact]
     public void An_endpoint_is_not_asked_the_forwarded_host_question()
         => Build(endpoints: new[] { Endpoint() }).Items.Single()
             .RelevantChecks.Should().NotContain(SecurityChecks.HostHeaderInjection);

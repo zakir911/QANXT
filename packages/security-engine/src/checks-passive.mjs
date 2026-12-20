@@ -1173,3 +1173,89 @@ export async function checkSubresourceIntegrity(scanner, url, testId = 'SECP-SRI
     }))
   };
 }
+
+/** Whether a host is this machine, where traffic never crosses a network. */
+export function isLoopback(hostname) {
+  const host = String(hostname ?? '').toLowerCase().replace(/^\[|\]$/g, '');
+  return host === 'localhost' || host.endsWith('.localhost') || host === '::1' || /^127\./.test(host);
+}
+
+/**
+ * The forms on a page that carry a password and submit it over plain HTTP.
+ *
+ * @returns {Array<{action: string, fromSecurePage: boolean}>}
+ */
+export function passwordFormsSubmittedInClear(html, pageUrl) {
+  const found = [];
+  if (typeof html !== 'string') return found;
+  let page;
+  try { page = new URL(pageUrl); } catch { return found; }
+
+  for (const match of html.matchAll(/<form\b([^>]*)>([\s\S]*?)<\/form>/gi)) {
+    const inner = match[2] ?? '';
+    if (!/<input\b[^>]*\btype\s*=\s*["']?password\b/i.test(inner)) continue;
+    const attribute = /\baction\s*=\s*("([^"]*)"|'([^']*)'|([^\s">]+))/i.exec(match[1] ?? '');
+    const raw = attribute?.[2] ?? attribute?.[3] ?? attribute?.[4] ?? '';
+    let action;
+    try { action = new URL(raw, page); } catch { continue; }
+    if (action.protocol !== 'http:' || isLoopback(action.hostname)) continue;
+    found.push({ action: action.toString(), fromSecurePage: page.protocol === 'https:' });
+  }
+  return found;
+}
+
+/**
+ * A password typed into a form that sends it over plain HTTP.
+ *
+ * Anyone on the path — the café's network, the hotel's, a compromised router — reads it as it
+ * goes. Two shapes, both reported: a sign-in page served over HTTP, and an HTTPS page whose form
+ * posts to an HTTP address, which looks secure in the address bar and is not.
+ *
+ * An address on this machine is exempt, because its traffic never crosses a network; that is
+ * also why the lab targets, all on 127.0.0.1, report nothing here.
+ */
+export async function checkCleartextCredentials(scanner, url, testId = 'SECP-CLEARTEXT') {
+  const result = await scanner.request({ url, risk: SECURITY_RISK.PASSIVE, testId });
+  if (!result.allowed) return { skipped: true, decision: result.decision, findings: [] };
+  const html = typeof result.responseText === 'string' ? result.responseText
+    : (typeof result.responseBody === 'string' ? result.responseBody : '');
+  if (result.status !== 200 || !/type\s*=\s*["']?password/i.test(html)) {
+    return { skipped: false, findings: [], inconclusive: true,
+             reason: `Not evaluated: ${url} answered ${result.status} with no password field to read.` };
+  }
+
+  const clear = passwordFormsSubmittedInClear(html, url);
+  if (clear.length === 0) {
+    return { skipped: false, findings: [], ok: true,
+             detail: 'every password form submits over HTTPS, or to this machine' };
+  }
+
+  const path = (() => { try { return new URL(url).pathname; } catch { return url; } })();
+  return {
+    skipped: false,
+    findings: clear.map(form => ({
+      category: 'CleartextCredentials',
+      subject: `action:${form.action}`,
+      title: form.fromSecurePage
+        ? 'A password form on an HTTPS page submits over plain HTTP'
+        : 'A password form submits over plain HTTP',
+      endpoint: path,
+      httpMethod: 'GET',
+      parameter: form.action,
+      description: `${path} has a form with a password field that submits to ${form.action}, an `
+        + 'unencrypted address' + (form.fromSecurePage
+          ? '. The page itself is served over HTTPS, so the address bar shows a secure page while '
+            + 'the password leaves it in clear.'
+          : ', from a page that is itself served over plain HTTP.'),
+      impact: 'Anyone on the network between the user and the application can read the password as '
+        + 'it is sent.',
+      remediation: 'Serve the page and the address it submits to over HTTPS only, redirect HTTP to '
+        + 'HTTPS, and send Strict-Transport-Security.',
+      cwe: 'CWE-319', cweConfidence: 'confirmed',
+      owaspWebCategory: 'A02:2021',
+      severityFactors: new SeverityFactors('difficult', 'severe', 'none', 'credentials', 'public'),
+      confidence: confidenceFrom({ reproduced: false, corroborated: false, unambiguous: true }),
+      exchanges: [result]
+    }))
+  };
+}

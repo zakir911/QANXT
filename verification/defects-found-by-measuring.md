@@ -8197,3 +8197,15 @@ on an application whose control answers 404. The test that freezes the probe lis
 include the nine, which is what it is there to make deliberate. Live against all five running lab
 targets and the control plane's own API: no finding anywhere, clinic-spa abstaining as a
 catch-all.
+
+**206 — nothing asked whether a password leaves the page unencrypted.** `passive.cleartext` reads
+every page's markup for a form carrying a password field and reports one that submits it to a
+plain-HTTP address, `CWE-319`: a sign-in page served over HTTP, and the worse case, an HTTPS page
+whose form posts to HTTP, which shows a secure page in the address bar while the password leaves
+it in clear. Both shapes are tests, as is the reverse — an HTTP page posting to HTTPS is not this
+question. An address on this machine is exempt, because loopback traffic never crosses a network;
+that is a test too, including `127example.com` not being loopback, and it is why the lab targets,
+all on 127.0.0.1, cannot show this live and report nothing. TRACE was considered for the same
+batch and not built: `fetch` refuses to send it, and a check that cannot send its request would
+abstain on every application while reading as coverage. 8 mutations across engine and surface,
+8 caught; the status guard survived until a fixture carried a sign-in form on a 401 page.

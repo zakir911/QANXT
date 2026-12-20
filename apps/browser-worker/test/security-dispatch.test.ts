@@ -616,6 +616,15 @@ describe('the passive cache and version checks', () => {
     expect(result.findings?.[0]?.cwe).toBe('CWE-829');
   });
 
+  test('passive.cleartext reads the page the target names', async () => {
+    const asked: string[] = [];
+    const scanner = { async request(o: { url: string }) { asked.push(o.url); return { allowed: true, status: 200, responseText: '<form><input type="password" name="p"></form>', responseHeaders: {} }; } };
+    const result = await RUNNERS['passive.cleartext']!(scanner as never,
+      target({ kind: 'page', identifier: '/login', httpMethod: 'GET' }), { ...context([]), baseUrl: 'http://staging.example.com' });
+    expect(asked[0]).toBe('http://staging.example.com/login');
+    expect(result.findings?.[0]?.cwe).toBe('CWE-319');
+  });
+
   test('passive.version reads the page\'s own headers', async () => {
     const scanner = { async request() { return { allowed: true, status: 200, responseText: '', responseHeaders: { server: 'Kestrel/8.0.1' } }; } };
     const result = await RUNNERS['passive.version']!(scanner as never,

@@ -545,7 +545,10 @@ public static class SecurityAttackSurfaceBuilder
             SecurityChecks.VersionDisclosure,
             // And every page may load code from another site. Read off the markup it already
             // serves; the third-party file itself is never fetched.
-            SecurityChecks.SubresourceIntegrity
+            SecurityChecks.SubresourceIntegrity,
+            // And any page may carry a password form — sign-in, change-password, re-enter to
+            // confirm — that submits it unencrypted. Read off the markup.
+            SecurityChecks.CleartextCredentials
         };
 
         var reasons = new List<string> { "a page discovery reached" };
