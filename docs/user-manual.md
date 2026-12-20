@@ -434,6 +434,12 @@ image or form address that carries the signed-in account's cookie value, or a `;
 parameter, is reported (CWE-598): an address is kept in history and logs and sent to other sites.
 The value itself is never shown in the report.
 
+**The session cookie is also asked where it goes and how long it lasts.** A session cookie with
+a `Domain` naming a parent of the host (sent to every sibling host, CWE-1275), and one kept for more
+than thirty days on the ordinary sign-in without "remember me" (CWE-613), are each reported. A
+`Domain` equal to the host, a cookie that ends with the browser, and the "remember me" branch are
+not.
+
 **A GraphQL endpoint is asked for its schema, once per application.** `/graphql` and
 `/api/graphql` are sent a read-only introspection query, by GET first. It is reported (CWE-200)
 only when the answer is the schema itself, so an application answering every address with its own

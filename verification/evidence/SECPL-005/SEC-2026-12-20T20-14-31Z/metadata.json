@@ -1,0 +1,32 @@
+{
+  "testId": "SECPL-005",
+  "suite": "Security scopes, scans and findings",
+  "runId": "SEC-2026-12-20T20-14-31Z",
+  "objective": "A valid authorization is stored, stamped with who gave it and when",
+  "preconditions": [
+    "the application"
+  ],
+  "input": "A scope with a written authorization and a named host",
+  "expected": "Stored, enabled, and carrying authorizedByUserId and authorizedAt — a scan has to be able to point at a written authorization somebody gave",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "enabled, authorized by 5b05df93-f72f-4364-956a-bc000da79d20 at 2026-12-20T20:15:49.8946579+00:00",
+  "metrics": null,
+  "startedAt": "2026-12-20T20:15:49.888Z",
+  "durationMs": 75,
+  "build": {
+    "commit": "a2c42e449",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": true
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "scope.json",
+      "path": "evidence/SECPL-005/SEC-2026-12-20T20-14-31Z/scope.json",
+      "bytes": 730,
+      "sha256": "c6ab795910497976a673f3418d5294ef50667c39ab494217e859fed2c8149b36"
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkCookies } from '../src/checks-passive.mjs';
+import { checkCookies, cookieLifetimeSeconds, broaderDomain } from '../src/checks-passive.mjs';
 import { readSignInForm } from '../src/engine.mjs';
 
 /**
@@ -205,4 +205,64 @@ test('an exchange that recorded no address falls back to the page rather than fa
     { credentials: { username: 'a.okafor', password: 'pw' }, baseUrl: 'http://app.test' });
 
   assert.equal(result.findings.find(f => f.parameter === 'session')?.endpoint, '/accounts');
+});
+
+// ---------------------------------------------------------------- where and how long it lives
+
+
+test('a session cookie scoped to a parent domain is reported, once per branch', async () => {
+  const result = await run(stub({ byControl: { default: `${GOOD}; Domain=.test` } }));
+  const broad = result.findings.filter(f => f.category === 'SessionCookieDomainTooBroad');
+  assert.equal(broad.length, 1);
+  assert.equal(broad[0].cwe, 'CWE-1275');
+  assert.match(broad[0].title, /every host under test/);
+  assert.match(broad[0].description, /a parent of app\.test/);
+});
+
+test('a Domain naming the host itself, or no Domain, is not broad', async () => {
+  for (const cookie of [`${GOOD}; Domain=app.test`, `${GOOD}; Domain=.APP.test`, GOOD]) {
+    const result = await run(stub({ byControl: { default: cookie } }));
+    assert.deepEqual(result.findings.filter(f => f.category === 'SessionCookieDomainTooBroad'), [], cookie);
+  }
+});
+
+test('broaderDomain reads only a real parent', () => {
+  assert.equal(broaderDomain(['domain=.example.com'], 'app.example.com'), 'example.com');
+  assert.equal(broaderDomain(['domain=example.com'], 'example.com'), null);
+  assert.equal(broaderDomain(['domain=ample.com'], 'example.com'), null);
+  assert.equal(broaderDomain(['domain=other.org'], 'app.example.com'), null);
+  assert.equal(broaderDomain([], 'app.example.com'), null);
+});
+
+test('a session cookie kept for months on the ordinary sign-in is reported', async () => {
+  const result = await run(stub({ byControl: { default: `${GOOD}; Max-Age=31536000` } }));
+  const long = result.findings.filter(f => f.category === 'LongLivedSessionCookie');
+  assert.equal(long.length, 1);
+  assert.equal(long[0].cwe, 'CWE-613');
+  assert.match(long[0].title, /kept for 365 days/);
+});
+
+test('thirty days exactly, a cookie ending with the browser, and the remember-me branch are not', async () => {
+  for (const byControl of [
+    { default: `${GOOD}; Max-Age=2592000` },
+    { default: GOOD },
+    { default: GOOD, remember: `${GOOD}; Max-Age=31536000` }
+  ]) {
+    const result = await run(stub({ byControl }));
+    assert.deepEqual(result.findings.filter(f => f.category === 'LongLivedSessionCookie'), [], JSON.stringify(byControl));
+  }
+});
+
+test('an Expires date is read when there is no Max-Age, and Max-Age wins when both are set', () => {
+  const now = Date.parse('2026-12-20T00:00:00Z');
+  assert.equal(cookieLifetimeSeconds(['expires=Mon, 20 Dec 2027 00:00:00 GMT'], now), 365 * 86400);
+  assert.equal(cookieLifetimeSeconds(['expires=Mon, 20 Dec 2027 00:00:00 GMT', 'max-age=60'], now), 60);
+  assert.equal(cookieLifetimeSeconds(['path=/'], now), null);
+  assert.equal(cookieLifetimeSeconds(['expires=not a date'], now), null);
+});
+
+test('a preference cookie kept for a year on a parent domain is not judged at all', async () => {
+  const result = await run(stub({ byControl: { default: `${GOOD}`, remember: GOOD },
+    page: headers('theme=dark; Domain=.test; Max-Age=31536000') }));
+  assert.deepEqual(result.findings, []);
 });

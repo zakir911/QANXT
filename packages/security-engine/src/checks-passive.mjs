@@ -205,6 +205,84 @@ function pathOf(raw) {
   try { return new URL(raw).pathname; } catch { return null; }
 }
 
+/** How long a cookie is kept, in seconds, or null for a cookie that ends with the browser. */
+export function cookieLifetimeSeconds(attributes, now = Date.now()) {
+  const maxAge = attributes.find(a => a.startsWith('max-age='))?.slice('max-age='.length);
+  if (maxAge !== undefined && /^-?\d+$/.test(maxAge.trim())) return Number(maxAge.trim());
+  const expires = attributes.find(a => a.startsWith('expires='))?.slice('expires='.length);
+  if (expires === undefined) return null;
+  const at = Date.parse(expires);
+  return Number.isNaN(at) ? null : Math.round((at - now) / 1000);
+}
+
+/** The parent domain a cookie is shared with, or null when it stays on the host that set it. */
+export function broaderDomain(attributes, host) {
+  const raw = attributes.find(a => a.startsWith('domain='))?.slice('domain='.length).trim();
+  if (!raw || !host) return null;
+  const domain = raw.replace(/^\./, '').toLowerCase();
+  const h = host.toLowerCase();
+  return domain !== h && h.endsWith(`.${domain}`) ? domain : null;
+}
+
+const THIRTY_DAYS = 30 * 24 * 60 * 60;
+
+/**
+ * Two faults in where and how long a session cookie lives, which the attribute list above does
+ * not ask about.
+ *
+ * A Domain attribute naming a parent of the host sends the session to every sibling host under
+ * it — the marketing site, the status page, whatever a subsidiary runs — so the weakest of them
+ * can read it. A Domain equal to the host is harmless, and no Domain at all is the safest form.
+ *
+ * And a session cookie kept for more than thirty days on the ordinary sign-in outlives any
+ * reasonable session: whoever uses the browser next is signed in. Not asked of the "remember me"
+ * branch, which exists to persist, and never of a cookie that ends with the browser.
+ */
+function judgeSessionCookieScope(source, url, name, attributes, findings) {
+  const where = (() => { try { return new URL(source.result?.url ?? url); } catch { return null; } })();
+  const endpoint = pathOf(source.result?.url) ?? (where ? where.pathname : null);
+
+  const shared = broaderDomain(attributes, where?.hostname);
+  if (shared) {
+    findings.push({
+      category: 'SessionCookieDomainTooBroad',
+      title: `Session cookie "${name}" is sent to every host under ${shared}`,
+      parameter: name, endpoint,
+      subject: `cookie-domain:${name}:${shared}${source.control ? `:${source.control}` : ''}`,
+      description: `The cookie "${name}" looks like a session cookie and sets Domain=${shared}, a parent of `
+        + `${where.hostname}, which set it. Every other host under ${shared} is sent it. It was set by ${source.label}.`,
+      impact: 'Any host under the parent domain, however little it is trusted, receives the session.',
+      remediation: `Remove the Domain attribute from "${name}" so it stays on ${where.hostname}.`,
+      cwe: 'CWE-1275', cweConfidence: 'likely',
+      owaspWebCategory: 'A05:2021',
+      severityFactors: new SeverityFactors('difficult', 'serious', 'none', 'credentials', 'public', true),
+      confidence: confidenceFrom({ reproduced: false, corroborated: true, unambiguous: true }),
+      exchanges: [source.result]
+    });
+  }
+
+  const lifetime = cookieLifetimeSeconds(attributes);
+  if (!source.control && lifetime !== null && lifetime > THIRTY_DAYS) {
+    const days = Math.round(lifetime / 86400);
+    findings.push({
+      category: 'LongLivedSessionCookie',
+      title: `Session cookie "${name}" is kept for ${days} days`,
+      parameter: name, endpoint,
+      subject: `cookie-lifetime:${name}`,
+      description: `The cookie "${name}" looks like a session cookie and, on the ordinary sign-in with no `
+        + `"remember me", is kept by the browser for ${days} days. It was set by ${source.label}.`,
+      impact: 'Whoever uses the browser next, weeks later, is still signed in.',
+      remediation: `Let "${name}" end with the browser, or keep it for hours rather than weeks, and keep long `
+        + 'sessions behind an explicit "remember me".',
+      cwe: 'CWE-613', cweConfidence: 'likely',
+      owaspWebCategory: 'A07:2021',
+      severityFactors: new SeverityFactors('difficult', 'limited', 'none', 'credentials', 'public', true),
+      confidence: confidenceFrom({ reproduced: false, corroborated: true, unambiguous: false }),
+      exchanges: [source.result]
+    });
+  }
+}
+
 function judgeCookies(source, url, findings, observations) {
   const { label, result } = source;
   const setCookies = result.headers?.getSetCookie?.() ?? [];
@@ -230,6 +308,8 @@ function judgeCookies(source, url, findings, observations) {
     });
 
     if (!looksLikeSession) continue;
+
+    judgeSessionCookieScope(source, url, name, attributes, findings);
 
     const missing = [];
     if (!httpOnly) missing.push('HttpOnly');

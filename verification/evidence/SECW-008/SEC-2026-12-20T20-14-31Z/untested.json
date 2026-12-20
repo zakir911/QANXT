@@ -1,0 +1,31 @@
+{
+  "implied": [
+    "api.excessive-data",
+    "api.graphql-introspection",
+    "authz.missing",
+    "authz.token",
+    "authz.vertical",
+    "passive.cleartext",
+    "passive.cookies",
+    "passive.cors",
+    "passive.headers",
+    "passive.misconfiguration",
+    "passive.pii-in-url",
+    "passive.sensitive-data",
+    "passive.sri",
+    "passive.version",
+    "request.host-header",
+    "xss.dom"
+  ],
+  "executed": 11,
+  "missing": 5,
+  "named": [
+    "authz.missing",
+    "authz.token",
+    "authz.vertical",
+    "passive.cleartext",
+    "passive.cookies",
+    "passive.pii-in-url"
+  ],
+  "summary": "NEEDS REVIEW. 5 open findings (1 High, 3 Medium, 1 Low) from 11 of 16 configured checks, 64 requests issued. Findings describe what these tests reached; areas they did not reach are untested, not clean. Untested: passive.cleartext on /: Inconclusive: Not evaluated: http://127.0.0.1:4406/ answered 200 with no password field to read.; passive.cookies on /: Inconclusive: Not evaluated: no credentials were supplied, so only the page under test could be read, and it set no session cookie. A session cookie is issued by signing in, which this check was not given the means to do.; passive.pii-in-url on /: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.; passive.cleartext on /strict: Inconclusive: Not evaluated: http://127.0.0.1:4406/strict answered 200 with no password field to read.; passive.pii-in-url on /strict: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.; passive.cleartext on /weak: Inconclusive: Not evaluated: http://127.0.0.1:4406/weak answered 200 with no password field to read.; passive.pii-in-url on /weak: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.; authz.missing on http://127.0.0.1:4406/api/data: Inconclusive: An owning identity is needed to establish the control.; authz.token on http://127.0.0.1:4406/api/data: Inconclusive: Answered without credentials: 200 to a request carrying no sign-in at all. Whether that is data anyone can read or a refusal sent with a 200 needs a person to look: open the address in a private browser window. A forged token proves nothing here, and deciding missing authorization needs a signed-in account to compare against.; authz.vertical on http://127.0.0.1:4406/api/data: Inconclusive: A privileged and a lesser identity are needed; both were not available.; authz.missing on http://127.0.0.1:4406/api/public: Inconclusive: An owning identity is needed to establish the control.; authz.token on http://127.0.0.1:4406/api/public: Inconclusive: Answered without credentials: 200 to a request carrying no sign-in at all. Whether that is data anyone can read or a refusal sent with a 200 needs a person to look: open the address in a private browser window. A forged token proves nothing here, and deciding missing authorization needs a signed-in account to compare against.; authz.vertical on http://127.0.0.1:4406/api/public: Inconclusive: A privileged and a lesser identity are needed; both were not available.."
+}

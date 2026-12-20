@@ -8361,3 +8361,16 @@ introspection disabled, a shell everywhere, POST-only with and without writes au
 only for accounts. 16 mutations — 14 in the engine, the surface offer, the worker runner — all
 caught, two only after fixtures for a server refusing both verbs and one missing by GET but
 answering by POST.
+
+**213 — the cookie check asked what a session cookie lacks and never where it goes or how long it
+lives.** Two things a tester reads off a `Set-Cookie` line at a glance. A `Domain` naming a parent
+of the host that set it sends the session to every sibling host under that parent, so the least
+trusted of them holds it (CWE-1275, likely). And a session cookie the ordinary sign-in keeps for
+more than thirty days signs in whoever uses the browser next (CWE-613, likely). Both are judged
+inside `passive.cookies`, on the same responses and the same session-name rule, so nothing new is
+wired. Not reported: a `Domain` equal to the host, in any case, with or without the leading dot; a
+domain that is not a parent at all (the browser discards it); a cookie that ends with the browser;
+thirty days exactly; and the "remember me" branch, which exists to persist. `Max-Age` wins over
+`Expires`, as in the browser. 7 tests, 9 mutations, 9 caught. No lab sets either — freight's
+remember-me cookie is exactly thirty days and on the remember branch — so the labs cannot read
+differently.

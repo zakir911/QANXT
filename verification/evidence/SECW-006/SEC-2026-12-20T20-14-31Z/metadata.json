@@ -1,0 +1,35 @@
+{
+  "testId": "SECW-006",
+  "suite": "Security scans QA NXT runs itself",
+  "runId": "SEC-2026-12-20T20-14-31Z",
+  "objective": "The gate reads coverage from what the worker executed, not from what was asked for",
+  "preconditions": [
+    "the completed scan"
+  ],
+  "input": "The scan's gate result",
+  "expected": "The coverage rule states executed over configured using the numbers the worker reported, and the summary carries the sentence distinguishing what was reached from what was not",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "11 of 16 configured checks executed (69%; the policy requires 80%).",
+  "metrics": {
+    "executedInRule": 11,
+    "executedOnScan": 11
+  },
+  "startedAt": "2026-12-20T20:16:04.038Z",
+  "durationMs": 1,
+  "build": {
+    "commit": "a2c42e449",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": true
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "gate.json",
+      "path": "evidence/SECW-006/SEC-2026-12-20T20-14-31Z/gate.json",
+      "bytes": 4276,
+      "sha256": "96900f56f05e4ea748c63162048b92a91a4ee9efdaa6da3475abc619a744ca69"
+    }
+  ]
+}
