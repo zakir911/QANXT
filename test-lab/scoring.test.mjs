@@ -198,6 +198,22 @@ test('two defects resting on one finding are both voided, each naming the other'
   assert.deepEqual(verdicts[1].contestedWith, ['NB_D01']);
 });
 
+test('a defect with a choice of findings takes the one no other defect needs', () => {
+  // The bank, measured twice: NB_D26 matches the nickname reflection and the reference
+  // reflection; NB_D27 matches only the reference. Taking whichever came first voided both
+  // whenever the reference was listed first.
+  const nickname = { kind: 'security finding', route: '/payees', message: "'nickname' is reflected without encoding" };
+  const reference = { kind: 'security finding', route: '/payments/transfer', message: "'reference' is reflected without encoding" };
+  const d26 = defect({ id: 'NB_D26', routes: ['/payees', '/payments/transfer'], keywords: ['reflected'] });
+  const d27 = defect({ id: 'NB_D27', routes: ['/payments/transfer'], keywords: ['reflected'] });
+  for (const order of [[nickname, reference], [reference, nickname]]) {
+    const verdicts = scoreDefects([d26, d27], order, []);
+    assert.deepEqual(verdicts.map(v => v.detected), [true, true]);
+    assert.equal(verdicts[0].evidence.route, '/payees');
+    assert.equal(verdicts[1].evidence.route, '/payments/transfer');
+  }
+});
+
 test('two defects on two different findings both stand', () => {
   // The paired acceptance case, per defect 92: a guard that voids everything is not a guard.
   const verdicts = scoreDefects([

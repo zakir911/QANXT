@@ -8209,3 +8209,20 @@ all on 127.0.0.1, cannot show this live and report nothing. TRACE was considered
 batch and not built: `fetch` refuses to send it, and a check that cannot send its request would
 abstain on every application while reading as coverage. 8 mutations across engine and surface,
 8 caught; the status guard survived until a fixture carried a sign-in form on a 401 page.
+
+**207 — the scorer's choice of finding depended on the order the scan listed them.** The bank's
+run 9 read **19 of 34** against run 8's 21, and the two lost were NB_D26 and NB_D27 — with both
+findings present in the scan, unchanged: the nickname reflected on `/payees` and the reference
+reflected on `/payments/transfer`. NB_D26's routes include `/payments/transfer`, so it matches
+both, and `strong[0]` took whichever the scan listed first. In run 8 that was the nickname; in run
+9 it was the reference, which NB_D27 also rests on, and the shared-evidence guard of defect 105
+correctly voided both. Same product, same findings, two detections lost to ordering. A defect
+with a choice now takes the finding the fewest other defects need, so it collides only when it
+has nothing else; two defects with one finding between them are still both voided, and that test
+is unchanged and still passes. The new test runs both orders. Reverting the choice fails it.
+**Not yet confirmed by a run**: the scorer reads its evidence live from the database, so run 9
+cannot be re-scored after the fact, and by the rule above it would read 21 — with NB_D27 still
+credited on the reflection rather than the stored finding on `/transactions`, the caveat already
+recorded for it. This is a correction to the measurement, in the direction that improves the
+score, which is exactly the direction this file says to distrust; it is recorded with the run
+that would have caught it if it were wrong.

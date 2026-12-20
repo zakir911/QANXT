@@ -196,12 +196,33 @@ export function routeFromName(name, forms) {
  */
 export function scoreDefects(defects, evidence, gapEvidence) {
   const target = { defects };
-  const verdicts = target.defects.map(defect => {
-    const hits = evidence
-      .map(item => ({ item, match: matches(defect, item) }))
-      .filter(entry => entry.match);
+  const keyOf = (item) => `${item.kind}|${item.route ?? ''}|${(item.message ?? '').slice(0, 220)}`;
+  const hitsOf = target.defects.map(defect => evidence
+    .map(item => ({ item, match: matches(defect, item) }))
+    .filter(entry => entry.match));
+  // How many defects each finding strongly supports, so a defect with a choice takes the
+  // finding fewest others need.
+  //
+  // `strong[0]` was the choice, which is whichever matching finding the scan happened to list
+  // first. On the bank NB_D26 — a nickname reflected on the payment screens — matches both the
+  // nickname reflection on /payees and the reference reflection on /payments/transfer, because
+  // its routes include that page. In one run the nickname came first and both NB_D26 and NB_D27
+  // were credited; in the next the reference came first, NB_D26 took the finding NB_D27 also
+  // rests on, and the guard below voided both. Same findings, different order, two detections
+  // lost. A defect resting on a finding no other defect has is preferred; two defects with only
+  // one finding between them are still voided, which is the guard's whole point.
+  const demand = new Map();
+  for (const hits of hitsOf) {
+    for (const h of hits) {
+      if (h.match.strength !== 'route and wording') continue;
+      demand.set(keyOf(h.item), (demand.get(keyOf(h.item)) ?? 0) + 1);
+    }
+  }
+  const verdicts = target.defects.map((defect, index) => {
+    const hits = hitsOf[index];
     const strong = hits.filter(h => h.match.strength === 'route and wording');
-    const chosen = (strong[0] ?? hits[0]);
+    const leastContested = [...strong].sort((x, y) => demand.get(keyOf(x.item)) - demand.get(keyOf(y.item)))[0];
+    const chosen = (leastContested ?? hits[0]);
     const surfaced = strong.length > 0 ? null : gapEvidence
       .map(item => ({ item, match: matches(defect, item) }))
       .find(entry => entry.match?.strength === 'route and wording');
