@@ -53,6 +53,8 @@
       "resourceId": "acc-1001"
     }
   ],
+  "routes": ["/payments/confirm?payeeId=pay-1&amount=25.00"],
+  "routesNote": "The owner's route list: a screen the bank serves that no page links to. Added after the first measurements, as the setting a user fills in; the amount is an ordinary one inside every limit.",
   "budgetSeconds": 600,
   "maxPages": 80,
   "requirements": [

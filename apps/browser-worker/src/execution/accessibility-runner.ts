@@ -15,6 +15,7 @@ import {
   type AccessibilityViolation
 } from '@qa-nxt/shared-types';
 import { plural } from '../util/plural.js';
+import { modalViolations } from './modal-accessibility.js';
 
 /**
  * Runs axe-core against the page in front of us.
@@ -70,7 +71,10 @@ export async function checkAccessibility(
   const options = {
     runOnly: { type: 'tag' as const, values: standards },
     resultTypes: ['violations', 'incomplete'] as const,
-    rules: Object.fromEntries(ignored.map(entry => [entry.rule, { enabled: false }]))
+    // A rule this product adds (qanxt-*) is not one axe knows, and axe refuses the whole scan
+    // when told to disable a rule it does not know.
+    rules: Object.fromEntries(ignored.filter(entry => !entry.rule.startsWith('qanxt-'))
+      .map(entry => [entry.rule, { enabled: false }]))
   };
 
   const raw = await page.evaluate(
@@ -105,6 +109,11 @@ export async function checkAccessibility(
   );
 
   const violations = raw.violations as AccessibilityViolation[];
+  // What axe cannot see: a modal that only the eye can tell is one. Asked only of a whole-page
+  // scan at WCAG A, the level both of its rules belong to.
+  if (context === null && standards.some(standard => standard === 'wcag2a')) {
+    violations.push(...await modalViolations(page, ignored.map(entry => entry.rule)));
+  }
 
   const counts = Object.fromEntries(
     ACCESSIBILITY_IMPACTS.map(impact => [

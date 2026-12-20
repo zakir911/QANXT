@@ -129,6 +129,10 @@ async function runOne(key) {
     token: tenant.token, method: 'PATCH',
     body: {
       ...(businessRules === null ? {} : { businessRules }),
+      // The owner's route list: screens the application serves that nothing links to. Discovery
+      // starts from these as well as from the base URL, exactly as the setting does for a user.
+      ...(Array.isArray(target.routes) && target.routes.length > 0
+        ? { seedUrls: target.routes.map(route => new URL(route, target.baseUrl).toString()).join('\n') } : {}),
       maxPages, maxCrawlDepth: 6, explorationTimeoutSeconds: budget,
       maxActions: Number(flag('max-actions', 1500)),
       respectRobotsTxt: false, useSitemap: false,
