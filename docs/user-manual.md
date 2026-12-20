@@ -403,6 +403,36 @@ the scan reports it: a cache in front of the application could serve the poisone
 and a password-reset link built the same way would point elsewhere. The scan cannot read emails, so
 it reports what the page did, not that a reset email was affected.
 
+**Signing in is asked whether it renews the session.** On a sign-in page served as HTML, the scan
+keeps the cookies the page hands an anonymous visitor, signs in through the form carrying exactly
+those, and then sends only those old cookies to a page that tells signed-in from anonymous. If they
+still read it as the signed-in user, that is session fixation (CWE-384): whoever plants an
+identifier before a victim signs in holds their session. A second visitor who never signed in is
+the control, so a page that only varies with having a cookie is reported as not testable rather
+than as a finding. An application that sets no cookie before sign-in passes; one that serves no
+HTML sign-in form is not testable.
+
+**Every page is read for five things a tester notices at a glance.** None of these sends anything
+unusual; they read what the page already returns.
+
+- A page that needs a sign-in, sent with no `Cache-Control: no-store` or `private`, so a shared
+  cache may keep one account's page (CWE-525).
+- A response header naming the exact version of the server or framework (CWE-497). A product name
+  alone is not reported.
+- A script or stylesheet from another site loaded with no `integrity` hash (CWE-829). Your own CDN
+  under the same domain is not counted, and each file is reported once, not once per page.
+- A form with a password field that submits it over plain HTTP, including an HTTPS page posting to
+  an HTTP address (CWE-319). Addresses on the same machine (`localhost`, `127.x`) are exempt.
+- A sign-in form that submits by GET, which puts the password in the address (CWE-598).
+
+**Files that should never be served are looked for, and each must look like what it claims.** The
+scan asks for `/.env`, `/.git/HEAD`, `/backup.sql`, `/dump.sql`, `/phpinfo.php`, `/server-status`,
+`/actuator/env`, `/.DS_Store`, source maps, debug pages and listings of `/files`, `/uploads/` and
+`/backup/`. A 200 is not enough: a `.env` must be `KEY=value` lines, a dump must create a table and
+insert into it, a repository head must be a single ref line. An application that answers every
+address with the same page (most single-page applications) is reported as not testable here,
+never as exposing everything.
+
 **A parameter that names a file is asked whether it reads outside its folder.** Where an
 address takes a query parameter called something a file is passed under (`file`, `path`,
 `template`, `download`, `doc`, `report` and similar), the security scan sends that parameter
