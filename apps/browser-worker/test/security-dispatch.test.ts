@@ -586,6 +586,27 @@ describe('the passive cache and version checks', () => {
     expect(sent.map(r => r.headers?.cookie)).toEqual(['session=alice', undefined]);
   });
 
+  test('auth.session-fixation needs an account, and stands down without one', async () => {
+    const sent: unknown[] = [];
+    const scanner = { async request(o: unknown) { sent.push(o); return { allowed: true, status: 404, responseText: '', responseHeaders: {} }; } };
+    const result = await RUNNERS['auth.session-fixation']!(scanner as never,
+      target({ kind: 'page', identifier: '/login', httpMethod: 'GET' }), context([]));
+    expect(result.inconclusive).toBe(true);
+    expect(sent).toEqual([]);
+  });
+
+  test('auth.session-fixation signs in as the owner through the application\'s own form', async () => {
+    const asked: unknown[] = [];
+    const scanner = {
+      async findSignInForm(baseUrl: string) { asked.push(baseUrl); return null; },
+      async request() { return { allowed: true, status: 404, responseText: '', responseHeaders: {} }; }
+    };
+    const result = await RUNNERS['auth.session-fixation']!(scanner as never,
+      target({ kind: 'page', identifier: '/login', httpMethod: 'GET' }), context([identity('alice', 'owner')]));
+    expect(asked.length).toBe(1);
+    expect(result.reason).toMatch(/No sign-in form is served as HTML/);
+  });
+
   test('passive.version reads the page\'s own headers', async () => {
     const scanner = { async request() { return { allowed: true, status: 200, responseText: '', responseHeaders: { server: 'Kestrel/8.0.1' } }; } };
     const result = await RUNNERS['passive.version']!(scanner as never,

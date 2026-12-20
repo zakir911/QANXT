@@ -21,7 +21,7 @@ import { SeverityFactors, confidenceFrom } from './severity.mjs';
 import { authHeaders, isSignedIn } from './credentials.mjs';
 import { at } from './target-url.mjs';
 import {
-  dedupe, readSignOut, setCookieStringsFrom, SESSION_WITNESS_PATHS, SIGN_OUT_PATHS
+  dedupe, readSignInForm, readSignOut, setCookieStringsFrom, SESSION_WITNESS_PATHS, SIGN_OUT_PATHS
 } from './engine.mjs';
 import { plural } from './plural.mjs';
 import { stateChangeAccepted } from './checks-request.mjs';
@@ -942,6 +942,210 @@ export async function checkResetTokenReuse(scanner, { baseUrl, requestPath = nul
       severityFactors: new SeverityFactors('straightforward', 'serious', 'none', 'credentials', 'public'),
       confidence: confidenceFrom({ reproduced: true, corroborated: true, unambiguous: true }),
       exchanges: [first, second]
+    }]
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Session fixation
+// ---------------------------------------------------------------------------
+
+/** `name=value` pairs out of Set-Cookie lines; a cookie being deleted maps to null. */
+function cookiesSetBy(response) {
+  const jar = new Map();
+  for (const line of setCookieStringsFrom(response)) {
+    const [pair, ...attributes] = String(line).split(';');
+    const eq = pair.indexOf("=");
+    if (eq <= 0) continue;
+    const name = pair.slice(0, eq).trim();
+    const value = pair.slice(eq + 1).trim();
+    const expired = attributes.some(a => /^\s*max-age\s*=\s*(0|-\d+)\s*$/i.test(a))
+      || attributes.some(a => {
+        const m = /^\s*expires\s*=\s*(.+)$/i.exec(a);
+        return m !== null && Date.parse(m[1]) < Date.now();
+      });
+    jar.set(name, value === '' || expired ? null : value);
+  }
+  return jar;
+}
+
+const cookieHeader = (jar) => [...jar.entries()]
+  .filter(([, value]) => value !== null)
+  .map(([name, value]) => `${name}=${value}`)
+  .join('; ');
+
+
+/**
+ * Whether a session identifier handed out before sign-in still identifies the session after.
+ *
+ * The attack is planting: whoever can put an identifier in a victim's browser before they sign
+ * in — a link on a shared machine, a subdomain that can set a cookie, a cookie the application
+ * accepts from the address bar — holds the session the victim then signs in to. The defence is
+ * one line in the sign-in handler, issuing a fresh identifier, and the defect is forgetting it.
+ *
+ * Decided by what the old identifier *does*, not by whether a Set-Cookie line came back. An
+ * application can issue a new cookie and leave the old one valid, which is the same defect, and
+ * an application can set nothing at sign-in because the pre-sign-in cookie was never a session
+ * at all (an anti-forgery cookie, a locale), which is not. So:
+ *
+ *   1. the cookies the sign-in page hands an anonymous visitor are recorded;
+ *   2. the application's own form is submitted carrying exactly those cookies;
+ *   3. an address that answers differently signed in and anonymous is found, using the full
+ *      jar after sign-in as the signed-in reading;
+ *   4. the same address is asked with **only the cookies from step 1**, at their original values.
+ *
+ * Step 4 matching the signed-in reading is the finding. One control guards it: a second
+ * anonymous visitor's cookies, never signed in, are sent to the same address. If they also
+ * produce the signed-in reading, the page varies with having a cookie rather than with being
+ * signed in, and nothing is claimed.
+ */
+export async function checkSessionFixation(scanner, {
+  baseUrl, credentials, signInPath, probeCandidates = [], testId = 'SECA-FIXATION'
+}) {
+  if (!credentials?.username || !credentials?.password) {
+    return { skipped: false, findings: [], inconclusive: true,
+             reason: 'No synthetic credentials were supplied, so there is no sign-in to plant an identifier before.' };
+  }
+
+  const form = await scanner.findSignInForm(baseUrl, { signInPath });
+  if (form === null) {
+    return { skipped: false, findings: [], inconclusive: true,
+             reason: 'No sign-in form is served as HTML, so there is no page that hands a visitor an '
+               + 'identifier before sign-in. A token issued only by a sign-in request cannot be planted '
+               + 'this way, and this is reported as not testable rather than as safe.' };
+  }
+
+  const pageUrl = at(baseUrl, `${form.page}`);
+  const visit = async (label) => scanner.request({
+    url: pageUrl, risk: SECURITY_RISK.PASSIVE, as: 'unauthenticated',
+    testId: `${testId}:${label}`, note: 'an anonymous visitor opening the sign-in page'
+  });
+
+  const landing = await visit('visit');
+  if (!landing.allowed) return { skipped: true, decision: landing.decision, findings: [] };
+  const planted = new Map([...cookiesSetBy(landing)].filter(([, value]) => value !== null));
+  if (planted.size === 0) {
+    return { skipped: false, findings: [], ok: true,
+             detail: `${form.page} sets no cookie before sign-in, so there is no identifier for anyone to plant` };
+  }
+
+  const filled = typeof landing.responseText === 'string'
+    ? readSignInForm(landing.responseText, credentials.username, credentials.password) : null;
+  if (filled === null) {
+    return { skipped: false, findings: [], inconclusive: true,
+             reason: `${form.page} did not serve its sign-in form on a second visit, so it could not be submitted with the cookies that visit set.` };
+  }
+
+  const submitted = await scanner.request({
+    url: new URL(filled.action || form.page, pageUrl).toString(),
+    method: filled.method, risk: SECURITY_RISK.ACTIVE, isAuthentication: true,
+    headers: { 'content-type': 'application/x-www-form-urlencoded', cookie: cookieHeader(planted) },
+    body: new URLSearchParams(filled.fields).toString(),
+    as: credentials.username, testId: `${testId}:sign-in`,
+    note: 'signing in through the application\'s own form, carrying the cookies the sign-in page set'
+  });
+  if (!submitted.allowed) return { skipped: true, decision: submitted.decision, findings: [] };
+
+  const after = new Map(planted);
+  for (const [name, value] of cookiesSetBy(submitted)) after.set(name, value);
+
+  const shapeOf = result => [
+    result.status,
+    String(result?.responseHeaders?.location ?? '').split('?')[0],
+    typeof result.responseText === 'string' ? Math.round(result.responseText.length / 64) : -1
+  ].join('|');
+
+  const location = String(submitted?.responseHeaders?.location ?? '');
+  const candidates = dedupe([
+    ...(location && submitted.status >= 300 && submitted.status < 400 ? [new URL(location, pageUrl).toString()] : []),
+    ...probeCandidates,
+    ...SESSION_WITNESS_PATHS,
+    '/'
+  ]).slice(0, MAX_WITNESS_CANDIDATES);
+
+  let witness = null;
+  for (const candidate of candidates) {
+    const url = candidate.startsWith('http') ? candidate : at(baseUrl, `${candidate}`);
+    const signedIn = await scanner.request({
+      url, risk: SECURITY_RISK.ACTIVE, headers: { cookie: cookieHeader(after) },
+      as: credentials.username, testId: `${testId}:signed-in`, note: 'the session after sign-in'
+    });
+    if (!signedIn.allowed) return { skipped: true, decision: signedIn.decision, findings: [] };
+    const anonymous = await scanner.request({
+      url, risk: SECURITY_RISK.PASSIVE, as: 'unauthenticated', testId: `${testId}:anonymous`,
+      note: 'the same address with no cookies, to establish that it can tell the difference'
+    });
+    if (!anonymous.allowed) continue;
+    if (shapeOf(signedIn) !== shapeOf(anonymous)) {
+      witness = { url, signedIn, anonymous };
+      break;
+    }
+  }
+
+  if (witness === null) {
+    return { skipped: false, findings: [], inconclusive: true,
+             reason: `None of the ${plural(candidates.length, 'address', 'addresses')} tried answered differently `
+               + 'signed in and anonymous, so whether the planted cookies authenticate cannot be read off any of '
+               + 'them. That includes a sign-in that did not take, which is not evidence either way.' };
+  }
+
+  const replayed = await scanner.request({
+    url: witness.url, risk: SECURITY_RISK.ACTIVE, headers: { cookie: cookieHeader(planted) },
+    as: 'planted identifier', testId: `${testId}:planted`,
+    note: 'only the cookies issued before sign-in, at their original values'
+  });
+  if (!replayed.allowed) return { skipped: true, decision: replayed.decision, findings: [] };
+
+  const signedInShape = shapeOf(witness.signedIn);
+  if (shapeOf(replayed) !== signedInShape) {
+    const renewed = [...planted.keys()].filter(name => after.get(name) !== planted.get(name));
+    return { skipped: false, findings: [], ok: true,
+             detail: `the cookies issued before sign-in do not carry the session: ${witness.url} answered `
+               + `${shapeOf(replayed)} with them and ${signedInShape} with the session`
+               + (renewed.length > 0 ? ` (renewed at sign-in: ${renewed.join(', ')})` : '') };
+  }
+
+  // The control: a visitor who never signed in, holding cookies of the same names.
+  const stranger = await visit('control');
+  if (!stranger.allowed) return { skipped: true, decision: stranger.decision, findings: [] };
+  const strangerJar = new Map([...cookiesSetBy(stranger)].filter(([, value]) => value !== null));
+  const control = await scanner.request({
+    url: witness.url, risk: SECURITY_RISK.PASSIVE, headers: { cookie: cookieHeader(strangerJar) },
+    as: 'unauthenticated', testId: `${testId}:control`,
+    note: 'cookies from a visitor who never signed in, to establish that a cookie alone does not produce this answer'
+  });
+  if (!control.allowed) return { skipped: true, decision: control.decision, findings: [] };
+  if (shapeOf(control) === signedInShape) {
+    return { skipped: false, findings: [], inconclusive: true,
+             reason: `${witness.url} answers the same way to a visitor who never signed in but holds the sign-in `
+               + 'page\'s cookies, so it varies with having a cookie rather than with being signed in, and '
+               + 'cannot show whether the planted identifier carries the session.' };
+  }
+
+  const kept = [...planted.keys()].filter(name => after.get(name) === planted.get(name));
+  const names = [...planted.keys()].join(', ');
+  return {
+    skipped: false,
+    findings: [{
+      category: 'SessionFixation',
+      title: 'The session identifier issued before sign-in still identifies the session after it',
+      endpoint: new URL(filled.action || form.page, pageUrl).toString(), httpMethod: filled.method,
+      observedAsRole: 'planted identifier',
+      description: `An anonymous visit to ${form.page} was handed ${names}. Signing in as `
+        + `${credentials.username} with exactly those cookies answered ${submitted.status}`
+        + (kept.length > 0 ? `, and ${kept.join(', ')} ${kept.length === 1 ? 'was' : 'were'} not renewed` : '')
+        + `. Sent alone at their original values, those cookies then read ${witness.url} as the signed-in `
+        + `user does (${signedInShape}), where an anonymous request answers ${shapeOf(witness.anonymous)} and `
+        + `a visitor who never signed in, holding the same cookie names, answers ${shapeOf(control)}.`,
+      impact: 'Anyone able to place an identifier in a victim\'s browser before they sign in holds the '
+        + 'session the victim signs in to, without ever learning the password.',
+      remediation: 'Issue a new session identifier at sign-in and invalidate the one the visitor held '
+        + 'before it.',
+      cwe: 'CWE-384', cweConfidence: 'confirmed',
+      owaspApiCategory: 'API2:2023', owaspWebCategory: 'A07:2021',
+      severityFactors: new SeverityFactors('difficult', 'serious', 'none', 'credentials', 'public'),
+      confidence: confidenceFrom({ reproduced: false, corroborated: true, unambiguous: true }),
+      exchanges: [landing, submitted, witness.signedIn, replayed, control]
     }]
   };
 }

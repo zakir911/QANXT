@@ -582,6 +582,7 @@ public static class SecurityAttackSurfaceBuilder
             checks.Add(SecurityChecks.AccountLockout);
             checks.Add(SecurityChecks.SessionInvalidation);
             checks.Add(SecurityChecks.SessionLifetime);
+            checks.Add(SecurityChecks.SessionFixation);
             // The reset checks were offered to authentication-ish *endpoints* and not to
             // authentication-ish pages, which is the wrong half: a reset flow reached from a
             // "Forgotten your password?" link is a page with a form far more often than it is
@@ -868,6 +869,7 @@ public static class SecurityAttackSurfaceBuilder
             checks.Add(SecurityChecks.AccountLockout);
             checks.Add(SecurityChecks.SessionInvalidation);
             checks.Add(SecurityChecks.SessionLifetime);
+            checks.Add(SecurityChecks.SessionFixation);
             checks.Add(SecurityChecks.ResetTokenReuse);
             checks.Add(SecurityChecks.ResetTokenPredictable);
             reasons.Add("it looks like authentication");

@@ -976,7 +976,8 @@ public class SecurityAttackSurfaceTests
         checks.Should().Contain(new[]
         {
             SecurityChecks.UserEnumeration, SecurityChecks.AccountLockout,
-            SecurityChecks.SessionInvalidation, SecurityChecks.SessionLifetime
+            SecurityChecks.SessionInvalidation, SecurityChecks.SessionLifetime,
+            SecurityChecks.SessionFixation
         });
     }
 
@@ -984,6 +985,16 @@ public class SecurityAttackSurfaceTests
     public void A_login_page_implies_the_authentication_family_from_its_kind_alone()
         => Build(pages: new[] { Page("/entry", PageKind.Login, false) })
             .Items.Single().RelevantChecks.Should().Contain(SecurityChecks.UserEnumeration);
+
+    [Fact]
+    public void A_login_page_is_asked_whether_sign_in_renews_the_session()
+        => Build(pages: new[] { Page("/entry", PageKind.Login, false) })
+            .Items.Single().RelevantChecks.Should().Contain(SecurityChecks.SessionFixation);
+
+    [Fact]
+    public void An_ordinary_page_is_not_asked_about_sign_in()
+        => Build(pages: new[] { Page() })
+            .Items.Single().RelevantChecks.Should().NotContain(SecurityChecks.SessionFixation);
 
     [Fact]
     public void Every_page_implies_the_passive_checks()

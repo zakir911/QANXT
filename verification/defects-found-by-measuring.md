@@ -8111,3 +8111,44 @@ server that builds its redirect from the header (reported, with the forged `Loca
 that uses a configured name (nothing). 12 mutations across engine, surface and worker, 12 caught.
 The three tests freezing which checks each page shape gets were updated to include it, which is
 what that guard exists to make deliberate.
+
+**201 — two passive questions nothing asked: a private page a shared cache may keep, and a
+version number in a response header.** `passive.cache-control` is offered to every page that
+requires a sign-in. It reads the page as the account and again with no session, and reports only
+when the account's answer is a 200 the anonymous request does not get *and* `Cache-Control`
+carries neither `no-store` nor `private` — `max-age` alone still lets a shared cache keep it. A
+page served identically to anyone is not private and is not this question; that is a test.
+`passive.version` reads `Server`, `X-Powered-By`, `X-AspNet-Version`, `X-AspNetMvc-Version` and
+`X-Generator` and reports a value carrying a version number; a bare product name is not reported,
+because it tells an attacker very little and reporting it would bury the cases that matter. 10
+mutations across engine, surface and worker, 10 caught. Measured on the three small targets
+(still **4 of 4** each): three cache findings, `/default.asp` on permits-legacy, `/search` on
+token-api and `/` on the bank — none planted, all true, checked by hand: no lab server sets
+`Cache-Control` at all, and `/default.asp` answers 200 to the clerk and 401 without credentials.
+No version finding on any lab target or on the control plane's own API, which is right: none of
+them sends a version.
+
+**202 — no check asked whether signing in renews the session.** Session fixation: whoever can put
+an identifier into a victim's browser before they sign in holds the session the victim signs in
+to. `auth.session-fixation` records the cookies the sign-in page hands an anonymous visitor,
+submits the application's own form carrying exactly those, finds an address that answers
+differently signed in and anonymous, and asks that address with **only the pre-sign-in cookies
+at their original values**. Matching the signed-in reading is the finding.
+
+It is decided by what the old identifier does, not by whether a `Set-Cookie` came back, because
+both readings of the header are wrong somewhere: an application can issue a new cookie and leave
+the old one working — the same defect, looking fixed — and one can set nothing at sign-in because
+its pre-sign-in cookie was never a session (an anti-forgery cookie), which is not the defect.
+Both are tests. The control is a second visitor who never signed in, holding cookies of the same
+names: a page that varies with merely holding a cookie produces the signed-in reading for them
+too, and the check then says it cannot answer rather than reporting. A sign-in that did not take
+and an application serving no sign-in form are both reported as not testable, never as safe.
+
+The first full fixture found a fault in the check before any application did: the witness list
+was capped at eight, the post-sign-in landing first, so an application that lands on a public
+welcome page had `/dashboard` ninth and was never asked. It now shares the fourteen-address bound
+the sign-out check already uses. 10 mutations across engine and surface, 10 caught; the
+witness-comparison mutation survived the first fixture set, because every fixture landed on the
+witness, and the public-landing fixture is what catches it. Driven against a real HTTP server per
+shape: kept identifier → finding; renewed and retired → ok; renewed with the old one still valid →
+finding; anti-forgery cookie only → ok; no cookie → ok; cookie-varying page → not testable.

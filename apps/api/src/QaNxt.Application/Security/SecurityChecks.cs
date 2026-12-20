@@ -28,6 +28,12 @@ public static class SecurityChecks
     public const string AccountLockout = "auth.lockout";
     public const string SessionInvalidation = "auth.session-logout";
     public const string SessionLifetime = "auth.session-lifetime";
+
+    /// <summary>Whether the identifier a visitor holds before signing in still identifies the
+    /// session afterwards (CWE-384). Decided by sending only the pre-sign-in cookies to an
+    /// address that tells signed-in from anonymous, with a never-signed-in visitor's cookies as
+    /// the control.</summary>
+    public const string SessionFixation = "auth.session-fixation";
     public const string ResetTokenReuse = "auth.reset-reuse";
 
     /// <summary>Whether a password-reset reference can be guessed from one you were given.
@@ -98,7 +104,7 @@ public static class SecurityChecks
     {
         Bola, VerticalEscalation, ReadOnlyWrite, MissingAuthorization, TokenVerification,
         UserEnumeration, AccountLockout, SessionInvalidation, SessionLifetime, ResetTokenReuse,
-        ResetTokenPredictable,
+        ResetTokenPredictable, SessionFixation,
         MassAssignment, InputValidation, UnsafeMethod, RateLimit, ExcessiveData, ErrorDisclosure,
         ReflectedXss, StoredXss, DomXss,
         SqlInjection, NoSqlInjection, CommandInjection, TemplateInjection, PathTraversal,

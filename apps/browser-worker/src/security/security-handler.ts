@@ -1028,6 +1028,15 @@ export const RUNNERS: Record<string, CheckRunner> = {
       credentials: { username: a.username, password: a.password }
     });
   },
+  'auth.session-fixation': async (scanner, _target, context) => {
+    const a = owner(context);
+    if (!a) return inconclusive('Credentials are needed to sign in with a planted identifier.');
+    return auth.checkSessionFixation(scanner, {
+      baseUrl: context.baseUrl,
+      credentials: { username: a.username, password: a.password },
+      probeCandidates: context.authenticatedAddresses
+    });
+  },
   'auth.session-lifetime': async (scanner, _target, context) => {
     const a = owner(context);
     if (!a) return inconclusive('Credentials are needed to read the declared session lifetime.');

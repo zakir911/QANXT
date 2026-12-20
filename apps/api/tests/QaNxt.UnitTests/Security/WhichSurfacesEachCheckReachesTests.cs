@@ -291,6 +291,7 @@ public sealed class WhichSurfacesEachCheckReachesTests
             SecurityChecks.UserEnumeration, SecurityChecks.AccountLockout,
             SecurityChecks.SessionInvalidation, SecurityChecks.SessionLifetime,
             SecurityChecks.ResetTokenReuse, SecurityChecks.ResetTokenPredictable,
+            SecurityChecks.SessionFixation,
             // Asked of an API answer rather than a document.
             SecurityChecks.Cors
         };
