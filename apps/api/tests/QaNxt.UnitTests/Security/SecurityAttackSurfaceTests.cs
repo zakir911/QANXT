@@ -1026,6 +1026,21 @@ public class SecurityAttackSurfaceTests
     }
 
     [Fact]
+    public void Every_page_is_asked_whether_it_builds_addresses_from_a_forwarded_host()
+    {
+        foreach (var page in new[] { Page("/login", PageKind.Login, false), Page("/dashboard") })
+        {
+            Build(pages: new[] { page }).Items.Single()
+                .RelevantChecks.Should().Contain(SecurityChecks.HostHeaderInjection);
+        }
+    }
+
+    [Fact]
+    public void An_endpoint_is_not_asked_the_forwarded_host_question()
+        => Build(endpoints: new[] { Endpoint() }).Items.Single()
+            .RelevantChecks.Should().NotContain(SecurityChecks.HostHeaderInjection);
+
+    [Fact]
     public void The_DOM_XSS_caveat_says_it_needs_a_browser_and_reads_untested_without_one()
     {
         var surface = Build(pages: new[] { Page("/dom", PageKind.Unknown, false) });

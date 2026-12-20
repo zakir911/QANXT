@@ -542,3 +542,31 @@ describe('authz.bola reads as a stranger to the record', () => {
     expect(result.reason).toMatch(/stranger to stu-1001/);
   });
 });
+
+describe('request.host-header asks as whoever the page is built for', () => {
+  const recording = () => {
+    const sent: Array<Record<string, any>> = [];
+    return { sent, async request(o: Record<string, any>) {
+      sent.push(o);
+      return { allowed: true, status: 200, responseHeaders: {}, responseText: '<h1>x</h1>', headers: { get: () => null } };
+    } };
+  };
+
+  test('a page behind a sign-in is requested as the owner, forged header on the second request only', async () => {
+    const s = recording();
+    const result = await RUNNERS['request.host-header']!(s as never,
+      target({ kind: 'page', identifier: '/accounts', httpMethod: 'GET', requiresAuthentication: true }),
+      context([identity('alice', 'owner')]));
+    expect(result.ok).toBe(true);
+    expect(s.sent.map(r => r.headers.cookie)).toEqual(['session=alice', 'session=alice']);
+    expect(s.sent[1]!.headers['x-forwarded-host']).toBe('qanxt-host-probe.invalid');
+  });
+
+  test('a public page is requested with no session', async () => {
+    const s = recording();
+    await RUNNERS['request.host-header']!(s as never,
+      target({ kind: 'page', identifier: '/login', httpMethod: 'GET', requiresAuthentication: false }),
+      context([identity('alice', 'owner')]));
+    expect(s.sent.every(r => r.headers.cookie === undefined)).toBe(true);
+  });
+});

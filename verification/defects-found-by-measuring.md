@@ -8096,3 +8096,18 @@ because changing it even briefly can lock the owner out of the rest of the scan.
 across engine, surface and worker, 24 caught; three survived the first fixtures — a stranger's
 write answered 200 and dropped, a non-peer listed before a peer, and an owner of two records —
 each now a test. Registry before and after: **10 of 11**, unchanged.
+
+**200 — no check asked whether an application takes its own address from the caller.** Behind a
+proxy an application learns its host from `X-Forwarded-Host`, and one that trusts it from anybody
+builds its redirects, canonical links and password-reset links on whatever host the caller names:
+a shared cache then serves the poisoned page to everyone, and the emailed reset link points at the
+attacker. `request.host-header` sends each page twice, once with the header forged to a host that
+cannot resolve, and reports only when that host appears **inside an address** — the `Location`, an
+`href`/`src`/`action`/`content`, or an absolute URL — in the second answer and nowhere in the first.
+A page that prints the header back as text is not this, and a longer host containing the forged
+one is a different host; both are tests. The emailed link itself is out of any scan's reach and
+the finding says what it is evidence of, not that a reset was poisoned. Proved over HTTP against a
+server that builds its redirect from the header (reported, with the forged `Location`) and its twin
+that uses a configured name (nothing). 12 mutations across engine, surface and worker, 12 caught.
+The three tests freezing which checks each page shape gets were updated to include it, which is
+what that guard exists to make deliberate.

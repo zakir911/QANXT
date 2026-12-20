@@ -396,6 +396,13 @@ declared (the comma-separated references on the account), and it never uses as t
 account declared to own the same record or an administrator. It never writes to a field named
 `username` or `login`, and it uses an email field only when nothing else is text.
 
+**Every page is asked whether it builds addresses from a host the caller supplies.** Each page is
+requested twice, the second time with `X-Forwarded-Host` set to a name that cannot resolve. If that
+name then appears in the page's redirect or in a link it renders, and did not in the first answer,
+the scan reports it: a cache in front of the application could serve the poisoned page to everyone,
+and a password-reset link built the same way would point elsewhere. The scan cannot read emails, so
+it reports what the page did, not that a reset email was affected.
+
 **A parameter that names a file is asked whether it reads outside its folder.** Where an
 address takes a query parameter called something a file is passed under (`file`, `path`,
 `template`, `download`, `doc`, `report` and similar), the security scan sends that parameter

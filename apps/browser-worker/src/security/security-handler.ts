@@ -1192,6 +1192,15 @@ export const RUNNERS: Record<string, CheckRunner> = {
       ...(a ? { actor: asActor(a) } : {})
     });
   },
+  'request.host-header': async (scanner, target, context) => {
+    // As the owner where the page needs a session, so the page that is built is the real one
+    // and not the redirect every protected page answers a stranger with.
+    const a = target.requiresAuthentication ? owner(context) : null;
+    return request.checkHostHeaderInjection(scanner, {
+      baseUrl: context.baseUrl, path: target.identifier,
+      ...(a ? { actor: asActor(a) } : {})
+    });
+  },
   'injection.path': async (scanner, target, context) => {
     // The surface offers this only where a parameter is named like a file; probe that one,
     // not whichever happened to be first.

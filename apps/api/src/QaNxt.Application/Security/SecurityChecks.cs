@@ -73,6 +73,10 @@ public static class SecurityChecks
     /// witness page observed before and after, never from the shape of the URL.</summary>
     public const string StateChangeBySafeVerb = "request.safe-verb-state-change";
     public const string Ssrf = "request.ssrf";
+    /// <summary>An absolute address — a redirect, a canonical link — built from a host named in
+    /// X-Forwarded-Host. Asked of every page, with the same request sent without the header as
+    /// the control.</summary>
+    public const string HostHeaderInjection = "request.host-header";
 
     // Passive
     public const string SecurityHeaders = "passive.headers";
@@ -93,7 +97,7 @@ public static class SecurityChecks
         MassAssignment, InputValidation, UnsafeMethod, RateLimit, ExcessiveData, ErrorDisclosure,
         ReflectedXss, StoredXss, DomXss,
         SqlInjection, NoSqlInjection, CommandInjection, TemplateInjection, PathTraversal,
-        CsrfToken, OriginValidation, UploadRestrictions, OpenRedirect, StateChangeBySafeVerb, Ssrf,
+        CsrfToken, OriginValidation, UploadRestrictions, OpenRedirect, StateChangeBySafeVerb, Ssrf, HostHeaderInjection,
         SecurityHeaders, Cookies, Cors, SensitiveData, Misconfiguration, PersonalDataInUrl
     };
 

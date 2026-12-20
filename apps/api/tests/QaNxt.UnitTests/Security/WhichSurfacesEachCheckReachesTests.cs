@@ -88,6 +88,7 @@ public sealed class WhichSurfacesEachCheckReachesTests
             "passive.headers",
             "passive.pii-in-url",
             "passive.sensitive-data",
+            "request.host-header",
             "xss.dom");
     }
 
@@ -102,6 +103,7 @@ public sealed class WhichSurfacesEachCheckReachesTests
             "passive.headers",
             "passive.pii-in-url",
             "passive.sensitive-data",
+            "request.host-header",
             "xss.dom");
     }
 
@@ -115,6 +117,7 @@ public sealed class WhichSurfacesEachCheckReachesTests
             "passive.headers",
             "passive.pii-in-url",
             "passive.sensitive-data",
+            "request.host-header",
             "xss.dom");
     }
 

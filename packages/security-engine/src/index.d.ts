@@ -366,6 +366,7 @@ export namespace request {
   const checkOpenRedirect: Check;
   const checkSsrf: Check;
   const checkStateChangeBySafeVerb: Check;
+  const checkHostHeaderInjection: Check;
 }
 export namespace passive {
   const checkSecurityHeaders: (scanner: SecurityScanner, url: string, testId?: string) => Promise<CheckResult>;

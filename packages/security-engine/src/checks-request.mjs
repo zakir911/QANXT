@@ -1127,3 +1127,93 @@ export async function checkStateChangeBySafeVerb(
     }]
   };
 }
+
+/** A host that cannot resolve, so a link built from it can lead nowhere if anyone follows it. */
+export const FORGED_HOST = 'qanxt-host-probe.invalid';
+
+/**
+ * An absolute address built from a host the request supplied.
+ *
+ * Behind a proxy an application learns its own name from `X-Forwarded-Host`, and one that trusts
+ * the header from anybody builds its redirects, canonical links and password-reset links on
+ * whatever host the caller names. A cache in front of it then serves that page to everyone, and
+ * a reset link emailed to a victim points at the attacker. The email is out of a scan's reach;
+ * the page and its `Location` are not, and they are built by the same code.
+ *
+ * Two requests, identical but for the header. A finding needs the forged host inside an
+ * address — the `Location` header or an `href`, `src`, `action` or `content` attribute, or an
+ * absolute URL in the body — in the second answer and nowhere in the first. A page that merely
+ * prints the header back as text is not this, and is not reported as it.
+ */
+export async function checkHostHeaderInjection(scanner, { baseUrl, path, actor = null, testId = 'SECA-HOST' }) {
+  const url = at(baseUrl, path);
+  const as = actor ? actor.label : 'unauthenticated';
+  const control = await scanner.request({
+    url, risk: SECURITY_RISK.ACTIVE, testId: `${testId}:control`,
+    headers: authHeaders(actor), as, note: 'the page as it is ordinarily requested'
+  });
+  if (!control.allowed) return { skipped: true, decision: control.decision, findings: [] };
+  if (addressesNaming(control, FORGED_HOST).length > 0 || textOf(control).includes(FORGED_HOST)) {
+    return { skipped: false, findings: [], inconclusive: true, exchanges: [control],
+             reason: `The ordinary answer already names ${FORGED_HOST}, so it appearing after a forged header would prove nothing.` };
+  }
+  const probe = await scanner.request({
+    url, risk: SECURITY_RISK.ACTIVE, testId: `${testId}:forwarded`,
+    headers: { ...authHeaders(actor), 'x-forwarded-host': FORGED_HOST }, as,
+    note: `the same request claiming, in X-Forwarded-Host, to be for ${FORGED_HOST}`
+  });
+  if (!probe.allowed) return { skipped: true, decision: probe.decision, findings: [] };
+
+  const places = addressesNaming(probe, FORGED_HOST);
+  if (places.length === 0) {
+    return { skipped: false, findings: [], ok: true, exchanges: [control, probe],
+             detail: textOf(probe).includes(FORGED_HOST)
+               ? `the forged host was printed back as text, not used in any address`
+               : `no address in the answer was built from the forged host` };
+  }
+  const inLocation = places.some(p => p.startsWith('Location'));
+  return {
+    skipped: false,
+    findings: [{
+      category: 'HostHeaderInjection',
+      title: 'Absolute addresses are built from a host the caller supplies',
+      endpoint: path, httpMethod: 'GET', parameter: 'X-Forwarded-Host', observedAsRole: as,
+      description: `Requested with X-Forwarded-Host: ${FORGED_HOST}, ${path} answered with that host in `
+        + `${places.slice(0, 3).join('; ')}. The same request without the header did not name it, so the `
+        + 'application takes its own address from a header any caller can set.',
+      impact: 'A shared cache can store the page with the forged host and serve it to everyone, and a '
+        + 'password-reset link built the same way is emailed pointing at the attacker\'s server.',
+      remediation: 'Build absolute addresses from a configured host name, and trust forwarded headers only '
+        + 'from the proxies the deployment actually has.',
+      cwe: 'CWE-20', cweConfidence: 'likely',
+      owaspWebCategory: 'A05:2021', owaspApiCategory: 'API8:2023',
+      severityFactors: new SeverityFactors('straightforward', inLocation ? 'serious' : 'limited', 'none', 'credentials', 'public'),
+      confidence: confidenceFrom({ reproduced: false, corroborated: true, unambiguous: true }),
+      exchanges: [control, probe]
+    }]
+  };
+}
+
+function textOf(response) {
+  return response?.responseText ?? (response?.responseBody != null ? JSON.stringify(response.responseBody) : '');
+}
+
+/** Where an answer uses `host` as the host of an address: its Location, and attributes or URLs in its body. */
+export function addressesNaming(response, host) {
+  const escaped = host.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const asHost = new RegExp(`^(?:[a-z][a-z0-9+.-]*:)?//${escaped}(?::\\d+)?(?:[/?#]|$)`, 'i');
+  const places = [];
+  const headers = response?.responseHeaders ?? {};
+  const location = headers.location ?? headers.Location ?? response?.headers?.get?.('location') ?? '';
+  if (location && asHost.test(String(location).trim())) places.push(`Location: ${location}`);
+  const body = textOf(response);
+  const attribute = /\b(href|src|action|content)\s*=\s*["']([^"']+)["']/gi;
+  for (const m of body.matchAll(attribute)) {
+    if (asHost.test(m[2].trim())) places.push(`${m[1]}="${m[2]}"`);
+  }
+  const bare = new RegExp(`(?:https?:)?//${escaped}(?::\\d+)?(?=[/?#\\s"'<>]|$)[^\\s"'<>]*`, 'gi');
+  if (places.length === 0) {
+    for (const m of body.matchAll(bare)) { places.push(`the address ${m[0]}`); if (places.length >= 3) break; }
+  }
+  return places;
+}

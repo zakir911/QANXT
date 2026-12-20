@@ -535,7 +535,11 @@ public static class SecurityAttackSurfaceBuilder
             // none of which is a form input — so implying it only where a form was found
             // missed exactly the pages this check exists for: the ones whose only input
             // arrives through the URL.
-            SecurityChecks.DomXss
+            SecurityChecks.DomXss,
+            // And every page is built by code that may take its own address from a forwarded
+            // header: a redirect to the sign-in screen, a canonical link, a reset link. Two
+            // requests, one with the header forged.
+            SecurityChecks.HostHeaderInjection
         };
 
         var reasons = new List<string> { "a page discovery reached" };
