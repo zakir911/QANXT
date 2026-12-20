@@ -1,0 +1,215 @@
+{
+  "sites": [
+    {
+      "file": "checks-api.mjs",
+      "line": 126,
+      "declaresConfidence": true
+    },
+    {
+      "file": "checks-api.mjs",
+      "line": 228,
+      "declaresConfidence": true
+    },
+    {
+      "file": "checks-api.mjs",
+      "line": 256,
+      "declaresConfidence": true
+    },
+    {
+      "file": "checks-api.mjs",
+      "line": 332,
+      "declaresConfidence": true
+    },
+    {
+      "file": "checks-api.mjs",
+      "line": 488,
+      "declaresConfidence": true
+    },
+    {
+      "file": "checks-api.mjs",
+      "line": 510,
+      "declaresConfidence": true
+    },
+    {
+      "file": "checks-api.mjs",
+      "line": 566,
+      "declaresConfidence": true
+    },
+    {
+      "file": "checks-api.mjs",
+      "line": 620,
+      "declaresConfidence": true
+    },
+    {
+      "file": "checks-auth.mjs",
+      "line": 161,
+      "declaresConfidence": true
+    },
+    {
+      "file": "checks-auth.mjs",
+      "line": 272,
+      "declaresConfidence": true
+    },
+    {
+      "file": "checks-auth.mjs",
+      "line": 565,
+      "declaresConfidence": true
+    },
+    {
+      "file": "checks-auth.mjs",
+      "line": 624,
+      "declaresConfidence": true
+    },
+    {
+      "file": "checks-auth.mjs",
+      "line": 785,
+      "declaresConfidence": true
+    },
+    {
+      "file": "checks-auth.mjs",
+      "line": 942,
+      "declaresConfidence": true
+    },
+    {
+      "file": "checks-authz.mjs",
+      "line": 334,
+      "declaresConfidence": true
+    },
+    {
+      "file": "checks-authz.mjs",
+      "line": 473,
+      "declaresConfidence": true
+    },
+    {
+      "file": "checks-authz.mjs",
+      "line": 831,
+      "declaresConfidence": true
+    },
+    {
+      "file": "checks-authz.mjs",
+      "line": 900,
+      "declaresConfidence": true
+    },
+    {
+      "file": "checks-authz.mjs",
+      "line": 952,
+      "declaresConfidence": true
+    },
+    {
+      "file": "checks-authz.mjs",
+      "line": 1210,
+      "declaresConfidence": true
+    },
+    {
+      "file": "checks-injection.mjs",
+      "line": 182,
+      "declaresConfidence": true
+    },
+    {
+      "file": "checks-injection.mjs",
+      "line": 237,
+      "declaresConfidence": true
+    },
+    {
+      "file": "checks-injection.mjs",
+      "line": 285,
+      "declaresConfidence": true
+    },
+    {
+      "file": "checks-injection.mjs",
+      "line": 351,
+      "declaresConfidence": true
+    },
+    {
+      "file": "checks-injection.mjs",
+      "line": 420,
+      "declaresConfidence": true
+    },
+    {
+      "file": "checks-passive.mjs",
+      "line": 113,
+      "declaresConfidence": true
+    },
+    {
+      "file": "checks-passive.mjs",
+      "line": 282,
+      "declaresConfidence": true
+    },
+    {
+      "file": "checks-passive.mjs",
+      "line": 333,
+      "declaresConfidence": true
+    },
+    {
+      "file": "checks-passive.mjs",
+      "line": 468,
+      "declaresConfidence": true
+    },
+    {
+      "file": "checks-passive.mjs",
+      "line": 513,
+      "declaresConfidence": true
+    },
+    {
+      "file": "checks-passive.mjs",
+      "line": 635,
+      "declaresConfidence": true
+    },
+    {
+      "file": "checks-passive.mjs",
+      "line": 827,
+      "declaresConfidence": true
+    },
+    {
+      "file": "checks-passive.mjs",
+      "line": 855,
+      "declaresConfidence": true
+    },
+    {
+      "file": "checks-request.mjs",
+      "line": 560,
+      "declaresConfidence": true
+    },
+    {
+      "file": "checks-request.mjs",
+      "line": 671,
+      "declaresConfidence": true
+    },
+    {
+      "file": "checks-request.mjs",
+      "line": 717,
+      "declaresConfidence": true
+    },
+    {
+      "file": "checks-request.mjs",
+      "line": 746,
+      "declaresConfidence": true
+    },
+    {
+      "file": "checks-request.mjs",
+      "line": 775,
+      "declaresConfidence": true
+    },
+    {
+      "file": "checks-request.mjs",
+      "line": 841,
+      "declaresConfidence": true
+    },
+    {
+      "file": "checks-request.mjs",
+      "line": 922,
+      "declaresConfidence": true
+    },
+    {
+      "file": "checks-request.mjs",
+      "line": 1124,
+      "declaresConfidence": true
+    },
+    {
+      "file": "checks-xss.mjs",
+      "line": 68,
+      "declaresConfidence": true
+    }
+  ],
+  "silent": []
+}

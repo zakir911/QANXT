@@ -1,0 +1,121 @@
+{
+  "id": "3dba435c-d979-46e8-b82a-4fb19277c273",
+  "reference": "SCAN-20261220-602AF0",
+  "applicationId": "973c2e90-9ed2-4835-a877-654fbe85eaa8",
+  "projectId": "6ce81c44-36c7-4a91-9d24-16978a41f0b5",
+  "profile": "standard",
+  "status": "completed",
+  "authorizationNote": "Authorized for automated security testing by the QA NXT verification suite, against a synthetic lab application containing no real data, for the duration of this run.",
+  "requestsIssued": 120,
+  "requestsBlocked": 0,
+  "testsExecuted": 5,
+  "testsSkipped": 0,
+  "startedAt": "2026-12-20T11:14:46.6468184+00:00",
+  "completedAt": "2026-12-20T11:14:50.8468184+00:00",
+  "durationMs": 4200,
+  "findings": [
+    {
+      "id": "fe41acb4-94d9-4cd1-8366-4abf0b4b9c5d",
+      "reference": "SF-20261220-3BD4C8",
+      "fingerprint": "6b711c9809481339c51129d1dcb2ba56",
+      "category": "BOLA",
+      "title": "alice can read a resource owned by bob",
+      "severity": "high",
+      "confidence": "high",
+      "status": "regressed",
+      "cwe": "CWE-639",
+      "owaspWebCategory": "A01:2021",
+      "owaspApiCategory": "API1:2023",
+      "endpoint": "/api/accounts/{id}",
+      "parameter": "id",
+      "observedAsRole": "alice",
+      "firstSeenAt": "2026-12-20T11:14:50.302206+00:00",
+      "lastSeenAt": "2026-12-20T11:14:50.846818+00:00",
+      "regressedAt": "2026-12-20T11:14:50.846818+00:00",
+      "isNew": false,
+      "isRegression": true,
+      "evidencePath": "evidence/SECD-001/latest",
+      "httpMethod": "GET",
+      "testId": "authz.bola",
+      "description": "bob reads acc-1002 and receives 200. alice, who does not own it, requests the same identifier and receives 200 with acc-1002 in the body.",
+      "impact": "Any authenticated user can read another user's data by changing an identifier.",
+      "remediation": "Check ownership on every object lookup.",
+      "reproductionSteps": "1. Sign in as bob, GET /api/accounts/acc-1002 → 200.\n2. Sign in as alice, GET /api/accounts/acc-1002 → 200 with bob's data."
+    }
+  ],
+  "gate": {
+    "outcome": "fail",
+    "summary": "BLOCKED. 1 open finding (1 High) from 5 of 5 configured checks, 120 requests issued. Findings describe what these tests reached; areas they did not reach are untested, not clean. Untested: DOM-based XSS (needs a browser-driven scan).",
+    "rules": [
+      {
+        "name": "A security scan ran",
+        "passed": true,
+        "measured": true,
+        "explanation": "120 requests issued under the Standard profile."
+      },
+      {
+        "name": "Enough of the configured checks executed",
+        "passed": true,
+        "measured": true,
+        "explanation": "5 of 5 configured checks executed (100%; the policy requires 80%)."
+      },
+      {
+        "name": "The scan reached what it was aiming at",
+        "passed": true,
+        "measured": true,
+        "explanation": "0 of 120 requests were refused by the scope (0%)."
+      },
+      {
+        "name": "Every suppressed finding carries a written justification and a name",
+        "passed": true,
+        "measured": true,
+        "explanation": "No finding is suppressed without a reason."
+      },
+      {
+        "name": "Every finding carries evidence",
+        "passed": true,
+        "measured": true,
+        "explanation": "Every finding carries at least one request/response exchange."
+      },
+      {
+        "name": "No previously resolved finding has reappeared",
+        "passed": false,
+        "measured": true,
+        "explanation": "1 finding previously resolved have been detected again: BOLA (High)"
+      },
+      {
+        "name": "No new finding at or above High",
+        "passed": true,
+        "measured": true,
+        "explanation": "No new finding at or above High with better than low confidence."
+      },
+      {
+        "name": "No open finding at or above Critical",
+        "passed": true,
+        "measured": true,
+        "explanation": "No pre-existing finding at or above Critical."
+      }
+    ],
+    "reasons": [
+      "1 security finding that were fixed have come back. A regression fails at any severity: something that was repaired has been undone."
+    ],
+    "blocked": true
+  },
+  "untestedAreas": [
+    "DOM-based XSS (needs a browser-driven scan)"
+  ],
+  "checksExecuted": [
+    "authz.bola",
+    "authz.vertical",
+    "authz.readonly",
+    "authz.missing",
+    "authz.token"
+  ],
+  "checksConfigured": [
+    "authz.bola",
+    "authz.vertical",
+    "authz.readonly",
+    "authz.missing",
+    "authz.token"
+  ]
+}

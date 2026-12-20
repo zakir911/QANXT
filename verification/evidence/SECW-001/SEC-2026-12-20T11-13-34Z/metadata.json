@@ -1,0 +1,32 @@
+{
+  "testId": "SECW-001",
+  "suite": "Security scans QA NXT runs itself",
+  "runId": "SEC-2026-12-20T11-13-34Z",
+  "objective": "A scan cannot be started against an application nobody has authorized",
+  "preconditions": [
+    "an application with no security scope"
+  ],
+  "input": "POST /api/v1/security/scans/start",
+  "expected": "Refused as a security policy violation, naming the written authorization that is missing. The refusal has to happen here rather than in the worker: once a job carrying a target is on a queue, the decision has already been made",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "403: This application has no enabled security scope carrying a written authorization, so no scan can be started against it. Somebody with security:authorize has to say, in writing, that it may be tested.",
+  "metrics": null,
+  "startedAt": "2026-12-20T11:14:54.924Z",
+  "durationMs": 33,
+  "build": {
+    "commit": "d05c001cc",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "response.json",
+      "path": "evidence/SECW-001/SEC-2026-12-20T11-13-34Z/response.json",
+      "bytes": 357,
+      "sha256": "f2935539df6f371c9a07da3feb65830f4e3a2fdcc50f5841a52e7bd65ab53afe"
+    }
+  ]
+}

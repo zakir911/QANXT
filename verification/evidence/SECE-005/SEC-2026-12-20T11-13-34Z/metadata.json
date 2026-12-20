@@ -1,0 +1,35 @@
+{
+  "testId": "SECE-005",
+  "suite": "Security scanning",
+  "runId": "SEC-2026-12-20T11-13-34Z",
+  "objective": "Every finding the engine can emit declares a confidence",
+  "preconditions": [
+    "the engine source"
+  ],
+  "input": "Each finding literal across the seven check families",
+  "expected": "All of them set a confidence from the engine's own three factors. A finding with no confidence does not read as unknown anywhere downstream — it reads as whatever the reader's fallback is, and every fallback is a number nobody chose for it",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "42 finding site(s); 0 declare no confidence",
+  "metrics": {
+    "sites": 42,
+    "silent": 0
+  },
+  "startedAt": "2026-12-20T11:14:47.105Z",
+  "durationMs": 2,
+  "build": {
+    "commit": "d05c001cc",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "sites.json",
+      "path": "evidence/SECE-005/SEC-2026-12-20T11-13-34Z/sites.json",
+      "bytes": 4222,
+      "sha256": "acd1f546bace85af92a3b807b014eacaea50b2b12f47e8ee774710c99357cc17"
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+[
+  {
+    "path": "/api/v1/projects",
+    "status": 401,
+    "body": ""
+  },
+  {
+    "path": "/api/v1/applications?projectId=ebcaf123-53f0-4358-b31e-8949a002d132",
+    "status": 401,
+    "body": ""
+  },
+  {
+    "path": "/api/v1/testcases/18fd719c-7eb8-4446-a5e4-61c4636acfd6",
+    "status": 401,
+    "body": ""
+  },
+  {
+    "path": "/api/v1/testruns/f23cfe3e-888d-413a-8c58-61eb524754f8",
+    "status": 401,
+    "body": ""
+  },
+  {
+    "path": "/api/v1/executions/902cc734-4279-4752-aa14-899de7aeb182",
+    "status": 401,
+    "body": ""
+  },
+  {
+    "path": "/api/v1/users",
+    "status": 401,
+    "body": ""
+  }
+]
