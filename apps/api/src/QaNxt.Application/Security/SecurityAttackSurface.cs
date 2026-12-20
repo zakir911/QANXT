@@ -85,6 +85,18 @@ public sealed record SecurityAttackSurface(
 /// </remarks>
 public static class SecurityAttackSurfaceBuilder
 {
+    /// <summary>The parameter names a file is usually passed under. Path traversal is asked
+    /// only of these: a traversal sequence in a search box costs requests and proves nothing.
+    /// Kept the same as the engine's <c>FILE_PARAMETER</c>, which picks the parameter to probe.</summary>
+    private static readonly HashSet<string> FileParameterNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "file", "filename", "file_name", "path", "filepath", "doc", "document", "template", "tpl",
+        "page", "include", "inc", "download", "attachment", "report", "folder", "dir", "directory",
+        "img", "image", "src", "load", "read", "view", "layout", "lang", "locale"
+    };
+
+    internal static bool NamesAFile(string parameter) => FileParameterNames.Contains(parameter);
+
     private static readonly HashSet<string> MutatingMethods =
         new(StringComparer.OrdinalIgnoreCase) { "POST", "PUT", "PATCH", "DELETE" };
 
@@ -549,6 +561,7 @@ public static class SecurityAttackSurfaceBuilder
             // page, with no form involved at all.
             checks.Add(SecurityChecks.ReflectedXss);
             checks.Add(SecurityChecks.SqlInjection);
+            if (queryParameters.Any(NamesAFile)) checks.Add(SecurityChecks.PathTraversal);
             reasons.Add($"the {Say.Word(queryParameters.Count, "query parameter", "query parameters")} {string.Join(", ", queryParameters)}");
         }
         if (files)
@@ -786,6 +799,7 @@ public static class SecurityAttackSurfaceBuilder
             checks.Add(SecurityChecks.SqlInjection);
             checks.Add(SecurityChecks.CommandInjection);
             checks.Add(SecurityChecks.TemplateInjection);
+            if (query.Any(NamesAFile)) checks.Add(SecurityChecks.PathTraversal);
             checks.Add(SecurityChecks.RateLimit);
             reasons.Add($"{Say.Count(query.Count, "query parameter")}");
         }

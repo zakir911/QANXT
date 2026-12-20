@@ -59,6 +59,9 @@ public static class SecurityChecks
     public const string NoSqlInjection = "injection.nosql";
     public const string CommandInjection = "injection.command";
     public const string TemplateInjection = "injection.template";
+    /// <summary>A parameter that names a file, read back from outside the folder it was meant
+    /// to stay in. Offered only where a parameter is called something a file is passed as.</summary>
+    public const string PathTraversal = "injection.path";
 
     // Request handling
     public const string CsrfToken = "request.csrf";
@@ -89,7 +92,7 @@ public static class SecurityChecks
         ResetTokenPredictable,
         MassAssignment, InputValidation, UnsafeMethod, RateLimit, ExcessiveData, ErrorDisclosure,
         ReflectedXss, StoredXss, DomXss,
-        SqlInjection, NoSqlInjection, CommandInjection, TemplateInjection,
+        SqlInjection, NoSqlInjection, CommandInjection, TemplateInjection, PathTraversal,
         CsrfToken, OriginValidation, UploadRestrictions, OpenRedirect, StateChangeBySafeVerb, Ssrf,
         SecurityHeaders, Cookies, Cors, SensitiveData, Misconfiguration, PersonalDataInUrl
     };

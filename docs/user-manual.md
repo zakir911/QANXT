@@ -387,6 +387,24 @@ accounts") are not reported, nor is anything inside code blocks or fields a user
 a value must still be on screen a second later, so one shown for a frame while loading does not
 count. A failure names the element and the label beside it.
 
+**A parameter that names a file is asked whether it reads outside its folder.** Where an
+address takes a query parameter called something a file is passed under (`file`, `path`,
+`template`, `download`, `doc`, `report` and similar), the security scan sends that parameter
+`../` sequences aimed at `/etc/passwd` and `win.ini` and reports CWE-22 only when the file's
+contents come back. A page that answers with its own error, or echoes the path it was given, is
+not a finding. A parameter named anything else is not probed, so a reader whose parameter is
+called `id` or `name` is not covered by this check.
+
+**The accessibility scan also looks for a modal that is not marked as one.** axe checks a dialog
+that says it is a dialog; it cannot check a `<div>` drawn over the page on a dimmed backdrop,
+because nothing in the markup says what it is. QA NXT treats an element as a modal when it is
+fixed to the screen, covers between an eighth and nine tenths of it, holds something to press,
+and sits above another fixed element covering nearly the whole screen — the backdrop. A sticky
+header or a cookie banner has no backdrop and is never reported. Two findings, both *serious*:
+`qanxt-modal-not-announced` when it carries no `role="dialog"` (or is not an open `<dialog>`), and
+`qanxt-modal-focus-escapes` when pressing Tab moves focus to the page behind it. Either can be
+ignored like any axe rule.
+
 **The testing configuration** chooses what applies: a mode (Quick, Standard, Comprehensive,
 Full regression, Custom), individual categories with **Select all** and **Deselect all**,
 browsers, viewports, response-time budgets, whether safe reflection probes may be used, and how
@@ -431,6 +449,11 @@ never press: Delete account
   anything QA NXT would make up.
 - `never press:` — a button no test may press, matched by its whole label ("Delete" does not
   forbid "Delete filter").
+- `api:` — an API address no screen calls, as a method and a path: `api: GET /api/customers/{id}/payees`.
+  Discovery can only find calls a screen makes, so an endpoint nothing in the interface requests
+  is otherwise on no security surface at all. A declared one gets exactly the checks an observed
+  call of the same shape gets, including the object-level read when it takes a reference. One
+  `{placeholder}` at most, whatever it is called, and only paths on this application.
 
 A line QA NXT does not understand is refused when you save, with its line number. Generate the
 tests again after changing it.
@@ -565,6 +588,26 @@ session can move a balance between two readings (another test, interest posting)
 counts only if it reproduces: the same submission is sent once more and must move the figure by
 the same amount. Otherwise the test is skipped, saying so. You can write several `unchanged`
 lines on one rule; on a calculation rule the line is an error, because nothing is sent.
+
+**A rule can be about a sequence.** A limit on a day's total cannot be asked with one payment:
+three payments of £700 against a £2,000 daily limit, the third of which must be refused. `first`
+lines are submitted, in order, before the one the rule is about:
+
+```
+rule DAILY_LIMIT_IS_A_TOTAL
+  on      /payments/transfer
+  means   No more than £2,000 leaves an account in a day, however the payments are split.
+  first   payeeId = pay-1, amount = 700.00
+  first   payeeId = pay-1, amount = 700.00
+  submit  payeeId = pay-1, amount = 700.00
+  expect  refused
+```
+
+Every `first` must be accepted, or the test is skipped saying which one was not: the situation
+the rule describes never arose. That requirement is also the rule's control — it shows the
+account can pay and that £700 on its own is fine — so a refusal of the last payment is about what
+the day added up to. A sequence like this spends the day's limit; on a real application give it
+an account of its own, or payment tests that run after it will be refused for the limit.
 
 **It is only as good as your rules.** Write what the business has actually stated, not what you
 assume it would say. A rule nobody agreed to still fails loudly, with arithmetic attached, and
@@ -848,6 +891,20 @@ promise made to whoever approved it.
 | `standard` | yes | yes | yes | — |
 | `regression` | yes | yes | yes | — |
 | `deep` | yes | yes | yes | yes |
+
+#### Accounts a scan compares
+
+The authorization checks compare what one account may do with what another may. Each account can
+say which records it owns, which is what lets "customer B can read customer A's record" be asked
+at all. One account often owns records of more than one kind — on a bank, an account *and* a
+customer reference — and an address says nothing about which kind it takes, so list them
+separated by commas: `"resourceId": "acc-1001, cus-1"`. The object-level check asks with each. A
+reference of the wrong kind is answered with nothing of the owner's, and that is reported as not
+evaluated, never as a pass or a leak.
+
+An answer that only repeats the reference it was asked about (`{ "customerId": "cus-1", "payees":
+[] }`) is not a record, and an endpoint that echoes the reference beside the caller's *own* records
+is not a leak either: a finding needs the other account to have been handed the owner's data.
 
 Both the profile and the scope are consulted and both must permit. A `deep` scan against a scope
 that forbids destructive testing still refuses the destructive requests. `regression` runs only

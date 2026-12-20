@@ -354,6 +354,9 @@ export namespace injection {
   const checkNoSqlInjection: Check;
   const checkCommandInjection: Check;
   const checkTemplateInjection: Check;
+  const checkPathTraversal: Check;
+  /** The parameter names a file is usually passed under; only these are probed for traversal. */
+  const FILE_PARAMETER: RegExp;
 }
 export namespace request {
   const checkCsrfToken: Check;

@@ -7993,3 +7993,76 @@ value, the free-standing NaN pattern, de-duplication) and two in the designer (t
 the step's action). The `null` mutation survived the first fixture set: nothing asserted that a
 cell reading only "null" stays unreported, which is the acceptance case, again.
 
+## Defects 194 to 197 — an API nobody links to, an echo read as a leak, a rule about a day, and a modal axe cannot see
+
+**194 — a declared API had nowhere to go, and an account could own only one record.** NB_D20,
+`/api/customers/{id}/payees` serving any customer's payees, is called by no screen, so discovery
+never observed it and it was on no security surface; the object-level check that finds exactly
+this was never asked of it. And even declared, it takes a *customer* reference while every
+account was configured with one *account* reference. The knowledge box now takes
+`api: <METHOD> <path>`, and `resourceId` may list several references separated by commas, the
+first being the primary one everywhere a single reference is substituted. The BOLA check asks
+with each and prefers a finding, then a clean pass. **Proved live: NB_D20 found**, run 6, CWE-639
+on `/api/customers/{id}/payees`. 16 mutations, 16 caught; the one that survived the first
+fixtures (a leak through one reference outranking a clean pass through another) needed a route
+that guards one kind of record and not the other.
+
+**195 — the first live NB_D20 finding was right for a reason that could be false.** It read
+*"customer brandt … receives 200 with cus-1 in the body"*. The endpoint echoes the reference it
+is asked about, so that sentence is true of a correctly restricted endpoint that hands the caller
+their *own* payees under the echoed id — a false CWE-639 waiting for the first application built
+that way. Two guards: an owner's answer holding nothing but the identifier is inconclusive (it is
+also what the wrong *kind* of reference returns), and in a JSON body an identifier counts only
+where at least half of the owner's other values came back with it. Identical bodies are now
+described as identical. Found by reading the finding, not by a failing test. 9 mutations, 9
+caught; the threshold survived until fixtures at one half and one quarter were added.
+
+**196 — a limit on a day's total could not be stated.** NB_D09 needs a stated rule and the rule
+language had no way to say it: every submission rule was one submission. `first` lines are sent
+in order before the rule's own, each required to be accepted, which doubles as the control (the
+account can pay, the amount alone is fine). An account that may not pay at all reads as not
+evaluated, naming the first submission refused, rather than as a limit enforced. 6 mutations, 6
+caught, in both parsers.
+
+**197 — a modal nothing but the eye can tell is a modal.** NB_D32's confirmation dialog is a
+fixed `<div>` over a backdrop with no role and no focus handling, and axe passes it because the
+markup does not say what it is. The accessibility scan now finds such overlays and reports
+`qanxt-modal-not-announced` and `qanxt-modal-focus-escapes`. Building it found a fault of its own:
+an ignored rule was handed to axe, which refuses the *whole scan* for a rule it does not know, so
+ignoring one of ours would have silently ended accessibility testing on that page. 8 mutations,
+8 caught — **five only after the fixtures were rewritten**: a lone floating button has no
+focusable descendants, a `<dialog>` shrinks to its content below the size floor, and a modal that
+lets focus out only on the second Tab is the case the press count exists for. The bank's
+confirmation screen is linked from nowhere, so its route is now in the bank's route list, an
+ordinary setting.
+
+**Run 6, the same day: 18 of 34 by the scorer, 21 by hand.** NB_D20 is new. The scorer lost NB_D26
+and NB_D27 to its shared-evidence guard: the same three XSS findings as run 5, and both defects
+now claim the reflected `reference` finding on the payment answer, where run 5's tie-break went
+the other way. By hand that reflection *is* NB_D26 (the bank's own source marks the line), and the
+stored finding on `/transactions` is NB_D27 on an address its ground truth does not name. The
+ground truth is left as written.
+
+
+**Run 7: 21 of 34 by the scorer, 23 by hand.** NB_D32 is found by the modal check on
+`/payments/confirm`, and the scorer's tie-break went the other way again, crediting NB_D26 on the
+nickname reflection on `/payees` and NB_D27 on the `reference` reflection. NB_D09 is detected and
+not scored: the `DAILY_LIMIT_IS_A_TOTAL` test failed on the confirmation step with *"each
+accepted, submitting … was accepted where the rule says it must be refused"*, and the scorer looks
+for that defect among security findings, where a business-rule failure never appears. NB_D31 is
+detected and voided as before. The small targets re-read 4 of 4 each on the same build, and every
+broken-value test on them passed; no modal rule fired anywhere but the bank's confirmation step.
+
+**198 — no check read a file through a parameter that names one.** Path traversal, OWASP A01 and
+the commonest flaw in a document download, was absent from the catalogue. `injection.path` is now
+offered wherever a query parameter is called something a file is passed under (`file`, `path`,
+`template`, `download` and so on, the same list in the surface and the engine) and probes four
+forms of `../`, including `....//` for a reader that strips the sequence once. A finding needs the
+file's content, not a status: `/etc/passwd` read back as `root:x:0:0:` or `win.ini` as its
+sections. Two cases decide it the other way — an answer to an ordinary value that already carries
+the signature is inconclusive, and a refusal that merely mentions the document root is nothing.
+That second fixture exists because the first set passed with the signature loosened to the word
+`root`: every wrong answer in it was also in the baseline, so the baseline guard was what held.
+Proved over real HTTP against a reader that joins the value to its folder (reported, CWE-22) and
+its twin that refuses a path outside the folder (nothing). 15 mutations across engine, surface and
+worker, 15 caught. Not yet measured on a lab target, because none of them has a file parameter.

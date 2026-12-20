@@ -1120,6 +1120,17 @@ export const RUNNERS: Record<string, CheckRunner> = {
       ...(a ? { actor: asActor(a) } : {})
     });
   },
+  'injection.path': async (scanner, target, context) => {
+    // The surface offers this only where a parameter is named like a file; probe that one,
+    // not whichever happened to be first.
+    const parameter = target.parameters.find(p => injection.FILE_PARAMETER.test(p));
+    if (!parameter) return inconclusive('No parameter on this address is named like a file, so there was nothing to read a file through.');
+    const a = owner(context);
+    return injection.checkPathTraversal(scanner, {
+      baseUrl: context.baseUrl, path: target.identifier, parameter,
+      ...(a ? { actor: asActor(a) } : {})
+    });
+  },
   'injection.template': async (scanner, target, context) => {
     const parameter = target.parameters[0];
     if (!parameter) return inconclusive('No parameter was discovered on this endpoint to probe.');

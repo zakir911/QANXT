@@ -726,6 +726,14 @@ leave the balance at £NaN first. A screen printing £NaN was a defect class not
 looked for; every page is now asked for values its code failed to produce, and that screen fails
 on it while a reset bank passes (defect 193, 11 mutations caught).
 
+Two runs later it reads **21 of 34 by the scorer and 23 by hand** (defects 194 to 198): an API the
+owner declares in the knowledge box is now on the attack surface (NB_D20), a daily limit can be
+stated as a sequence of submissions (NB_D09, which the scorer cannot credit because it reads only
+security findings for it), and a modal drawn as a plain `<div>` over a backdrop is reported when it
+is not announced or lets focus out (NB_D32). Path traversal joined the catalogue as `injection.path`,
+proved over HTTP against a flawed reader and its corrected twin, and not yet measured on a lab
+target because none has a file parameter. The three small targets re-read 4 of 4 on that build.
+
 `verification/defects-found-by-measuring.md` is the product's own defects, each with the
 evidence that established it.
 

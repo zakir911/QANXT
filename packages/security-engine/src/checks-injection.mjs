@@ -355,3 +355,75 @@ export async function checkTemplateInjection(scanner, { baseUrl, path, parameter
     }]
   };
 }
+
+/** What a file outside the application looks like when it is read back: Unix's account list
+ *  and Windows' oldest configuration file. Neither appears on a web page for its own reasons. */
+const FILE_SIGNATURES = [
+  { name: '/etc/passwd', pattern: /\broot:[x*!]?:0:0:/ },
+  { name: 'win.ini', pattern: /\[fonts\][\s\S]{0,400}\[extensions\]|for 16-bit app support/i }
+];
+
+/** The parameter names that usually carry a file or a path. Only these are probed: a traversal
+ *  sequence in a search box is a waste of requests and of the reader's attention. */
+export const FILE_PARAMETER = /^(file|filename|file_name|path|filepath|doc|document|template|tpl|page|include|inc|download|attachment|report|folder|dir|directory|img|image|src|load|read|view|layout|lang|locale)$/i;
+
+/**
+ * Path traversal, proved by content rather than by status.
+ *
+ * A 200 to `../../etc/passwd` proves nothing: plenty of applications answer every unknown value
+ * with their own page. A finding needs the file itself in the answer — the first line of the
+ * system's account list, or Windows' win.ini — and a baseline with an ordinary value that does
+ * not already contain it. Read only, and only files present on every machine of that kind.
+ */
+export async function checkPathTraversal(scanner, { baseUrl, path, parameter, actor, testId = 'SECA-PATH' }) {
+  const probe = async (value, id, note, raw = false) => scanner.request({
+    url: at(baseUrl, `${path}${path.includes('?') ? '&' : '?'}${parameter}=${raw ? value : encodeURIComponent(value)}`),
+    risk: SECURITY_RISK.ACTIVE, testId: `${testId}:${id}`, ...asWhoever(actor), note
+  });
+
+  const baseline = await probe('qanxt-baseline.txt', 'baseline', 'an ordinary file name, to establish what the answer is without traversal');
+  if (!baseline.allowed) return { skipped: true, decision: baseline.decision, findings: [] };
+  const already = FILE_SIGNATURES.find(s => s.pattern.test(baseline.responseText ?? ''));
+  if (already) {
+    return { skipped: false, findings: [], inconclusive: true,
+             reason: `The answer to an ordinary value already contains what ${already.name} looks like, so reading it `
+               + 'back after a traversal would prove nothing.' };
+  }
+
+  const attempts = [
+    { id: 'unix', value: '../../../../../../../../etc/passwd' },
+    { id: 'unix-encoded', value: '..%2f..%2f..%2f..%2f..%2f..%2f..%2f..%2fetc%2fpasswd', raw: true },
+    { id: 'unix-stripped', value: '....//....//....//....//....//....//etc/passwd' },
+    { id: 'windows', value: '..\\..\\..\\..\\..\\..\\windows\\win.ini' }
+  ];
+  const exchanges = [baseline];
+  for (const attempt of attempts) {
+    const answer = await probe(attempt.value, attempt.id, 'a relative path climbing out of the application', attempt.raw);
+    if (!answer.allowed) return { skipped: true, decision: answer.decision, findings: [] };
+    exchanges.push(answer);
+    const read = FILE_SIGNATURES.find(s => s.pattern.test(answer.responseText ?? ''));
+    if (!read) continue;
+    return {
+      skipped: false,
+      findings: [{
+        category: 'PathTraversal',
+        title: `'${parameter}' reads files outside the application`,
+        endpoint: path, httpMethod: 'GET', parameter, observedAsRole: actor?.label ?? 'unauthenticated',
+        description: `Setting '${parameter}' to ${attempt.value} returned the contents of ${read.name}, which an ordinary `
+          + 'value did not. The application joins the value to a directory and reads whatever the result names, '
+          + 'so any file the process can read can be requested the same way.',
+        impact: 'An attacker can read configuration, credentials and source code from the server.',
+        remediation: 'Never build a file path from input. Map the value to a known file through an allowlist, or '
+          + 'resolve the path and refuse anything outside the intended directory.',
+        cwe: 'CWE-22', cweConfidence: 'confirmed',
+        owaspApiCategory: 'API8:2023', owaspWebCategory: 'A01:2021',
+        severityFactors: new SeverityFactors('trivial', 'severe', actor ? 'authenticatedUser' : 'none', 'credentials', actor ? 'authenticatedUsers' : 'public'),
+        confidence: confidenceFrom({ reproduced: false, corroborated: true, unambiguous: true }),
+        exchanges,
+        coverageNote: 'Read only: a file present on every machine of its kind was requested and nothing was written.'
+      }]
+    };
+  }
+  return { skipped: false, findings: [], ok: true,
+           detail: `${attempts.length} traversal sequences returned no file from outside the application` };
+}

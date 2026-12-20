@@ -44,7 +44,7 @@ export const CHECKS = [
   'api.mass-assignment', 'api.input-validation', 'api.unsafe-method', 'api.rate-limit', 'api.excessive-data',
   'api.error-disclosure',
   'xss.reflected', 'xss.stored', 'xss.dom',
-  'injection.sql', 'injection.nosql', 'injection.command', 'injection.template',
+  'injection.sql', 'injection.nosql', 'injection.command', 'injection.template', 'injection.path',
   'request.csrf', 'request.origin', 'request.upload', 'request.redirect',
   'request.safe-verb-state-change', 'request.ssrf',
   'passive.headers', 'passive.cookies', 'passive.cors', 'passive.sensitive-data', 'passive.misconfiguration',

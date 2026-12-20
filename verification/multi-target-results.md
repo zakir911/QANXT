@@ -10,6 +10,24 @@ deterministic engines and nothing else.
 The run that produced this file is recorded in `test-lab/multi-target-result.json`.
 
 
+## 2026-12-20, later — 19 → 21 of 34, and the small targets unchanged
+
+Two more bank runs after defects 193 to 197.
+
+| Run | Scorer | By hand | What changed |
+| --- | --- | --- | --- |
+| 6 | 18 | 21 | NB_D20 (an object-level read through an API the owner declared, `api: GET /api/customers/{id}/payees`); NB_D26 and NB_D27 voided by the scorer's tie-break |
+| 7 | **21** | **23** | NB_D32 (the confirmation dialog nothing marks as a dialog); NB_D26 and NB_D27 credited again |
+
+The two by hand beyond the scorer in run 7: **NB_D09** failed on its stated rule, three £700
+payments of which the third must be refused, and the scorer reads only security findings for it;
+**NB_D31** failed on the back step and is voided as before. Run 7 executed 885 tests: 746 passed,
+88 failed, 51 skipped.
+
+On the same build, `clinic-spa`, `permits-legacy` and `token-api` each read **4 of 4** with
+`--destructive`. Every "shows no value the program failed to produce" test on them passed, and no
+modal finding was raised on any of them.
+
 ## 2026-12-20 — the bank's misses worked one at a time: 12 → 19 of 34
 
 Five runs, each new credit checked against the finding behind it before it was counted. Defects

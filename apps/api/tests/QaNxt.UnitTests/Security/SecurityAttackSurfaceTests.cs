@@ -845,6 +845,37 @@ public class SecurityAttackSurfaceTests
         });
     }
 
+    [Theory]
+    [InlineData("file")]
+    [InlineData("Template")]
+    [InlineData("download")]
+    public void A_parameter_naming_a_file_implies_path_traversal(string name)
+        => Build(endpoints: new[]
+        {
+            Endpoint(template: "/api/documents", sampleUrl: $"https://app.test/api/documents?{name}=terms.pdf")
+        }).Items.Single().RelevantChecks.Should().Contain(SecurityChecks.PathTraversal);
+
+    [Fact]
+    public void A_page_whose_query_names_a_file_is_offered_path_traversal()
+    {
+        var page = new PageInput(Guid.NewGuid(), "/docs/view", "https://app.test/docs/view?file={v}",
+            PageKind.Detail, true, Seen, Array.Empty<ElementInput>(), "https://app.test/docs/view?file=terms.txt");
+        Build(pages: new[] { page }).Items.Single().RelevantChecks
+            .Should().Contain(SecurityChecks.PathTraversal);
+    }
+
+    [Fact]
+    public void A_page_whose_query_is_an_identifier_is_not_offered_path_traversal()
+        => Build(pages: new[] { ParameterisedPage("/view.asp", "https://app.test/view.asp?id=1") })
+            .Items.Single().RelevantChecks.Should().NotContain(SecurityChecks.PathTraversal);
+
+    [Fact]
+    public void A_search_parameter_does_not_imply_path_traversal()
+        => Build(endpoints: new[]
+        {
+            Endpoint(template: "/api/products", sampleUrl: "https://app.test/api/products?name=widget")
+        }).Items.Single().RelevantChecks.Should().NotContain(SecurityChecks.PathTraversal);
+
     [Fact]
     public void An_endpoint_with_no_parameters_does_not_imply_injection()
         => Build(endpoints: new[] { Endpoint() }).Items.Single()

@@ -372,3 +372,27 @@ describe('authz.bola on an address found on an owner\'s record', () => {
     expect(asked(scanner)[0]).toBe('customer okafor http://app.test/api/accounts/acc-1001');
   });
 });
+
+describe('injection.path probes the parameter that names a file', () => {
+  test('it reads through the file parameter rather than whichever came first', async () => {
+    const scanner = quietScanner();
+    await RUNNERS['injection.path']!(scanner as never,
+      target({ kind: 'page', identifier: '/docs/view', httpMethod: 'GET', parameters: ['q', 'file'] }),
+      context([identity('alice', 'owner')]));
+    const urls = scanner.sent.map(s => String(s.url));
+    expect(urls.length).toBeGreaterThan(1);
+    for (const url of urls) {
+      expect(new URL(url).searchParams.has('file'), url).toBe(true);
+      expect(new URL(url).searchParams.has('q'), url).toBe(false);
+    }
+    // As the owner, which is what reaches a reader behind a sign-in.
+    expect(scanner.sent.every(s => (s.headers as Record<string, string> | undefined)?.cookie === 'session=alice')).toBe(true);
+  });
+
+  test('with no file parameter it says so', async () => {
+    const result = await RUNNERS['injection.path']!(quietScanner() as never,
+      target({ parameters: ['q'] }), context([identity('alice', 'owner')]));
+    expect(result.inconclusive).toBe(true);
+    expect(result.reason).toMatch(/named like a file/);
+  });
+});
