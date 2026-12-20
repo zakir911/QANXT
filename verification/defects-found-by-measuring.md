@@ -8334,3 +8334,30 @@ fact. Offered to authenticated pages only; an anonymous page has no session to l
 mutations across engine and surface, 6 caught, one only after a fixture with a value that changes
 when percent-encoded — a hex value encodes to itself, so the decode step was untested. No lab puts a
 session in an address, and all five read clean.
+
+**212 — nothing asked a GraphQL endpoint for its schema.** Introspection is on by default in most
+GraphQL servers and hands anyone the whole API, mutations no screen calls included; it is the first
+thing a person testing one by hand asks. `api.graphql-introspection` sends a read-only
+introspection query to `/graphql` and `/api/graphql`, once per application from the root like the
+file probes, by GET first (passive) and by POST only where the scope authorises writes, because the
+scope guard raises every POST to a write whatever it carries. Anonymous first; where that is
+refused, as the signed-in account, and a schema shown only to accounts says so and scores lower.
+Decided on content: the answer must be JSON carrying `data.__schema` with a list of types.
+
+Running it against the five labs before shipping found two faults of mine in it, both the shape of
+defect 109. **permits-legacy answers 401 to every address**, and the first version read that as
+"answered, no schema" — clean. And a port with nothing listening (status 0) read as answered too.
+Each address is now classified — answered, absent (404), refused by verb (405, with the POST
+refused by the scope), behind a sign-in (401/403), or unreached — and only answered or absent
+settles anything; the rest is not testable, with the reason per address. One test I had written
+asserted "clean" for a schema behind a sign-in with no account to ask as; it asserted the fault and
+was replaced. The status guard on reading a schema was also removed rather than tested: it
+contradicted the check's own rule, and a schema in a body is served whatever the status says.
+
+On the labs: token-api, registry and the bank read clean on 404; clinic-spa clean on a shell that is
+not a schema; permits-legacy not testable behind its sign-in when asked anonymously. No lab serves
+GraphQL, so the finding is proved only against real servers in the tests: schema to anyone,
+introspection disabled, a shell everywhere, POST-only with and without writes authorised, a schema
+only for accounts. 16 mutations — 14 in the engine, the surface offer, the worker runner — all
+caught, two only after fixtures for a server refusing both verbs and one missing by GET but
+answering by POST.

@@ -1391,6 +1391,11 @@ export const RUNNERS: Record<string, CheckRunner> = {
       scanner, url(context.baseUrl, target.identifier), 'passive.sensitive-data',
       { headers: authHeaders(identity) });
   },
+  'api.graphql-introspection': async (scanner, _target, context) => {
+    const a = owner(context);
+    return passive.checkGraphqlIntrospection(scanner, context.baseUrl,
+      { actor: a ? asActor(a) : null, testId: 'api.graphql-introspection' });
+  },
   'passive.misconfiguration': async (scanner, _target, context) =>
     passive.checkMisconfiguration(scanner, context.baseUrl, 'passive.misconfiguration'),
   // Read as a signed-in identity, for the same reason sensitive-data is: the forms that

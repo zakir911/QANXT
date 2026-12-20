@@ -119,6 +119,9 @@ public static class SecurityChecks
     /// <summary>The account's own session value, or a ;jsessionid= parameter, written into the
     /// links of a page it is shown (CWE-598).</summary>
     public const string SessionInUrl = "passive.session-in-url";
+    /// <summary>A GraphQL endpoint that answers an introspection query with its whole schema
+    /// (CWE-200). Asked once per application, read-only, by GET first.</summary>
+    public const string GraphqlIntrospection = "api.graphql-introspection";
 
     public static IReadOnlyList<string> All { get; } = new[]
     {
@@ -131,7 +134,7 @@ public static class SecurityChecks
         CsrfToken, OriginValidation, UploadRestrictions, OpenRedirect, HeaderInjection, StateChangeBySafeVerb, Ssrf, HostHeaderInjection,
         SecurityHeaders, Cookies, Cors, SensitiveData, Misconfiguration, PersonalDataInUrl,
         CacheablePrivatePage, VersionDisclosure, SubresourceIntegrity, CleartextCredentials,
-        PasswordChangeWithoutCurrent, SessionInUrl
+        PasswordChangeWithoutCurrent, SessionInUrl, GraphqlIntrospection
     };
 
     /// <summary>Checks that only a browser-driven scan can perform. Named so a response-only

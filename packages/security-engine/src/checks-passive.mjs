@@ -1448,3 +1448,133 @@ export async function checkSessionInUrl(scanner, url, { actor, testId = 'SECP-SE
     }]
   };
 }
+
+/**
+ * GraphQL introspection left on.
+ *
+ * Introspection hands anyone who asks the whole schema: every type, every field, every mutation,
+ * including the ones no screen calls. It is how a person testing a GraphQL API by hand starts, and
+ * frameworks ship with it on.
+ *
+ * Decided on content, never on status: the answer has to be JSON carrying `data.__schema` with a
+ * list of types. A single-page application answering 200 with its shell to `/graphql` is not a
+ * schema, and neither is an error object saying introspection is disabled.
+ *
+ * The query is read-only, so it is asked by GET first, which is passive. Many servers accept only
+ * POST, and a POST is raised to a write by the scope guard whatever it carries, so it is asked
+ * only where the scope authorises writes, and refused (and said so) where it does not. Asked
+ * anonymously first; where that is refused, asked again as the signed-in account, and a schema
+ * handed only to an account is reported as exposed to accounts rather than to anyone.
+ */
+export const GRAPHQL_PATHS = ['/graphql', '/api/graphql'];
+const INTROSPECTION_QUERY = '{__schema{queryType{name}mutationType{name}types{name}}}';
+
+export function schemaFrom(body) {
+  let json = body;
+  if (typeof body === 'string') { try { json = JSON.parse(body); } catch { return null; } }
+  const schema = json?.data?.__schema;
+  if (!schema || typeof schema !== 'object' || !Array.isArray(schema.types)) return null;
+  const names = schema.types.map(t => t?.name).filter(n => typeof n === 'string');
+  if (names.length === 0) return null;
+  return {
+    types: names.filter(n => !n.startsWith('__')),
+    query: schema.queryType?.name ?? null,
+    mutation: schema.mutationType?.name ?? null
+  };
+}
+
+export async function checkGraphqlIntrospection(scanner, baseUrl, { actor = null, paths = GRAPHQL_PATHS, testId = 'SECP-GRAPHQL' } = {}) {
+  const observations = [];
+  const asked = [];
+  const ask = async (path, method, who) => {
+    const headers = { accept: 'application/json', ...(who ? authHeaders(who) : {}) };
+    const request = method === 'GET'
+      ? { url: `${at(baseUrl, path)}?query=${encodeURIComponent(INTROSPECTION_QUERY)}`, method: 'GET' }
+      : { url: at(baseUrl, path), method: 'POST', body: JSON.stringify({ query: INTROSPECTION_QUERY }),
+          headers: { ...headers, 'content-type': 'application/json' } };
+    const result = await scanner.request({
+      ...request, headers: request.headers ?? headers, risk: SECURITY_RISK.PASSIVE,
+      as: who ? who.label : 'unauthenticated', testId: `${testId}:${method}:${path}`,
+      note: 'a read-only introspection query: the schema, not any data'
+    });
+    asked.push(result);
+    const schema = result.allowed ? schemaFrom(result.responseBody ?? result.responseText) : null;
+    observations.push({ path, method, as: who ? who.label : 'unauthenticated',
+      status: result.allowed ? result.status : null, refused: !result.allowed, schema: Boolean(schema) });
+    return { result, schema };
+  };
+
+  // What each address said, because only some answers say anything about introspection:
+  //   answered — the endpoint took the query and gave something that is not a schema;
+  //   absent   — 404, no endpoint here;
+  //   verb     — 405, an endpoint that will not take this verb, whose other verb was refused;
+  //   refused  — 401 or 403, a sign-in wall in front of everything, which is not an answer
+  //              (permits-legacy answers 401 to every address, and that first read as clean);
+  //   unreached — no response at all.
+  // Only an address that answered or is absent settles anything.
+  const verdicts = new Map();
+  for (const path of paths) {
+    const seen = new Set();
+    for (const who of [null, actor].filter((w, i) => i === 0 || w)) {
+      for (const method of ['GET', 'POST']) {
+        const { result, schema } = await ask(path, method, who);
+        if (!result.allowed) { seen.add('scope'); continue; }
+        const status = result.status;
+        if (!status) seen.add('unreached');
+        else if (status === 404) seen.add('absent');
+        else if (status === 405) seen.add('verb');
+        else if (status === 401 || status === 403) seen.add('refused');
+        else seen.add('answered');
+        if (!schema) continue;
+        const toAnyone = who === null;
+        return {
+          skipped: false, observations,
+          findings: [{
+            category: 'GraphqlIntrospectionEnabled',
+            subject: `graphql:${path}`,
+            title: 'GraphQL introspection is enabled',
+            endpoint: path,
+            httpMethod: method,
+            description: `${method} ${path} answered an introspection query ${toAnyone ? 'with no session' : `as ${who.label}`} `
+              + `with the schema: ${schema.types.length} type(s)`
+              + (schema.mutation ? `, including the mutation root ${schema.mutation}` : '')
+              + `. Among them: ${schema.types.slice(0, 8).join(', ')}.`
+              + (toAnyone ? '' : ' A request with no session was refused, so the schema is shown to accounts, not to anyone.'),
+            impact: 'The whole API is mapped for whoever asks, including operations no screen uses, '
+              + 'which is where unguarded fields and mutations are found.',
+            remediation: 'Turn introspection off outside development, or restrict it to the team that builds the API.',
+            cwe: 'CWE-200', cweConfidence: 'confirmed',
+            owaspWebCategory: 'A05:2021', owaspApiCategory: 'API8:2023',
+            severityFactors: new SeverityFactors('trivial', 'limited', toAnyone ? 'none' : 'authenticatedUser',
+              'nonSensitive', toAnyone ? 'public' : 'authenticatedUsers'),
+            confidence: confidenceFrom({ reproduced: false, corroborated: true, unambiguous: true }),
+            exchanges: [result]
+          }]
+        };
+      }
+    }
+    verdicts.set(path, seen.has('answered') ? 'answered'
+      : seen.has('absent') ? 'absent'
+      : seen.has('verb') && seen.has('scope') ? 'verb'
+      : seen.has('refused') ? 'refused'
+      : seen.has('verb') ? 'answered'
+      : 'unreached');
+  }
+  const unsettled = [...verdicts].filter(([, v]) => v !== 'answered' && v !== 'absent');
+  if (unsettled.length > 0) {
+    const why = {
+      verb: 'refused the read-only query by GET (405) and the POST form is a write the scope does not authorise',
+      refused: actor ? 'refused it with no session and as the signed-in account (401 or 403)'
+        : 'refused it with no session (401 or 403) and there was no signed-in account to ask as',
+      unreached: 'gave no response'
+    };
+    return { skipped: false, findings: [], observations, inconclusive: true,
+      reason: unsettled.map(([path, v]) => `${path} ${why[v]}`).join('; ')
+        + '. Whether introspection is on there could not be asked, so nothing is reported either way.' };
+  }
+  const answered = [...verdicts].filter(([, v]) => v === 'answered').map(([path]) => path);
+  return { skipped: false, findings: [], observations, ok: true,
+    detail: answered.length > 0
+      ? `${answered.join(' and ')} answered, and no answer was a schema`
+      : `${paths.join(' and ')} answered 404: no GraphQL endpoint at the conventional addresses` };
+}

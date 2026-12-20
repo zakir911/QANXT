@@ -345,6 +345,22 @@ public sealed class WhichSurfacesEachCheckReachesTests
     }
 
     [Fact]
+    public void Graphql_introspection_is_asked_once_per_application_from_the_root()
+    {
+        // Same shape as the file probes: a question about the application, asked from one place,
+        // so forty pages do not send forty introspection queries and report one fact forty times.
+        var surface = Build(Page("/accounts", true), Page("/", authenticated: true), Page("/payees", true));
+
+        var offered = surface.Items
+            .Where(i => i.RelevantChecks.Contains(SecurityChecks.GraphqlIntrospection))
+            .ToArray();
+
+        offered.Should().ContainSingle();
+        offered[0].Identifier.Should().Be("/");
+        offered[0].Why.Should().Contain("GraphQL");
+    }
+
+    [Fact]
     public void An_application_with_no_root_page_still_gets_the_probes()
     {
         // A crawl that starts at /dashboard and never records / — which is every application

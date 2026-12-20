@@ -325,12 +325,12 @@ public static class SecurityAttackSurfaceBuilder
             items[rootAt] = items[rootAt] with
             {
                 RelevantChecks = items[rootAt].RelevantChecks
-                    .Concat(new[] { SecurityChecks.Misconfiguration })
+                    .Concat(new[] { SecurityChecks.Misconfiguration, SecurityChecks.GraphqlIntrospection })
                     .Distinct(StringComparer.Ordinal)
                     .OrderBy(check => check, StringComparer.Ordinal)
                     .ToList(),
                 Why = $"{items[rootAt].Why}; and the application's files that should not be served "
-                    + "are probed once, from here"
+                    + "are probed once, from here, as is whether a GraphQL endpoint hands out its schema"
             };
         }
 

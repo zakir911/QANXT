@@ -429,6 +429,18 @@ or reset form and is not reported. Nothing is submitted.
 redirect check runs, the parameter is also sent with a line break followed by a harmless marker
 header. It is reported (CWE-113) only if that exact header comes back.
 
+**A page's links are read for the account's own session.** On a page behind a sign-in, a link,
+image or form address that carries the signed-in account's cookie value, or a `;jsessionid=`
+parameter, is reported (CWE-598): an address is kept in history and logs and sent to other sites.
+The value itself is never shown in the report.
+
+**A GraphQL endpoint is asked for its schema, once per application.** `/graphql` and
+`/api/graphql` are sent a read-only introspection query, by GET first. It is reported (CWE-200)
+only when the answer is the schema itself, so an application answering every address with its own
+page reports nothing. A server that takes only POST is asked by POST only when interaction is
+authorised; otherwise, and wherever a sign-in wall answers before the endpoint can, it is reported
+as not testable with the reason, never as clean.
+
 **Every page is read for five things a tester notices at a glance.** None of these sends anything
 unusual; they read what the page already returns.
 
