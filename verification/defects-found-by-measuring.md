@@ -8152,3 +8152,14 @@ witness-comparison mutation survived the first fixture set, because every fixtur
 witness, and the public-landing fixture is what catches it. Driven against a real HTTP server per
 shape: kept identifier → finding; renewed and retired → ok; renewed with the old one still valid →
 finding; anti-forgery cookie only → ok; no cookie → ok; cookie-varying page → not testable.
+
+**203 — a sign-in form that submits by GET passed clean.** `passive.pii-in-url` reads every form
+a page declares and reports one that will put personal data into the address by GET, including
+the form that declares no method at all. A password field was not in its list, because a
+password is not personal data in the sense the name list means, and nothing else read a form's
+method — so a sign-in form writing every password into the access log, the proxy log, the history
+and the next page's Referer was the one GET form the check could not see. It is now reported as
+`CredentialsInUrl`, `CWE-598`, with the affected data as credentials rather than personal data,
+and instead of the personal-data finding rather than beside it. The field has to be typed as a
+password: `password_hint` as text is not one, which is a test. 5 mutations, 5 caught; one of my
+assertions named a severity field that does not exist and failed for that reason first.

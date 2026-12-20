@@ -739,7 +739,12 @@ export function personalParameterName(name) {
  * The forms a page declares that will submit a personal field by GET.
  *
  * @param {string} html
- * @returns {Array<{action: string, method: string, fields: string[], defaulted: boolean}>}
+ * A password field counts, and is flagged: a sign-in form that submits by GET puts the password
+ * itself into the address, which is a credential in every access log, proxy log and history
+ * entry between the browser and the application. It was missed because a password is not
+ * personal data in the sense this list means, and nothing else read a form's method.
+ *
+ * @returns {Array<{action: string, method: string, fields: string[], defaulted: boolean, credentials: boolean}>}
  */
 export function formsSubmittingPersonalDataByGet(html) {
   const found = [];
@@ -756,6 +761,7 @@ export function formsSubmittingPersonalDataByGet(html) {
     if (method !== 'get') continue;
 
     const fields = [];
+    let credentials = false;
     for (const input of inner.matchAll(/<input\b([^>]*)>/gi)) {
       const source = input[1] ?? '';
       const name = /\bname\s*=\s*("([^"]*)"|'([^']*)'|([^\s">]+))/.exec(source);
@@ -764,7 +770,10 @@ export function formsSubmittingPersonalDataByGet(html) {
       const fieldType = (type?.[2] ?? type?.[3] ?? type?.[4] ?? 'text').toLowerCase();
       if (!fieldName) continue;
 
-      if (PERSONAL_INPUT_TYPES.has(fieldType) || personalParameterName(fieldName)) {
+      if (fieldType === 'password') {
+        credentials = true;
+        fields.push(fieldName);
+      } else if (PERSONAL_INPUT_TYPES.has(fieldType) || personalParameterName(fieldName)) {
         fields.push(fieldName);
       }
     }
@@ -773,7 +782,7 @@ export function formsSubmittingPersonalDataByGet(html) {
       const action = /\baction\s*=\s*("([^"]*)"|'([^']*)'|([^\s">]+))/.exec(attributes);
       found.push({
         action: action?.[2] ?? action?.[3] ?? action?.[4] ?? '',
-        method, fields, defaulted: declared === undefined
+        method, fields, defaulted: declared === undefined, credentials
       });
     }
   }
@@ -834,6 +843,31 @@ export async function checkPersonalDataInUrl(scanner, url, testId = 'SECP-PII-UR
   // 2. The forms the page declares, which leak on first use whether or not anyone has used them.
   for (const form of formsSubmittingPersonalDataByGet(result.responseBody)) {
     observations.push({ kind: 'form', action: form.action, fields: form.fields, defaulted: form.defaulted });
+
+    if (form.credentials) {
+      findings.push({
+        category: 'CredentialsInUrl',
+        title: `A form on ${path} submits a password by GET`,
+        parameter: form.fields[0],
+        endpoint: path,
+        httpMethod: 'GET',
+        description: `The form posting to "${form.action || path}" has a password field and submits by GET`
+          + (form.defaulted ? ', because it declares no method at all and GET is what HTML does then. ' : '. ')
+          + `Signing in through it puts ${form.fields.join(', ')} into the address, so the password `
+          + 'arrives in the access log, any proxy log, the browser history and the Referer of the next '
+          + 'page the user opens.',
+        impact: 'Every password typed into this form is written to logs and history that are kept, '
+          + 'shared and backed up with far less care than the password store.',
+        remediation: 'Give the form method="post", read the credentials from the request body, and '
+          + 'refuse a sign-in that arrives in the query string.',
+        cwe: 'CWE-598', cweConfidence: 'confirmed',
+        owaspWebCategory: 'A07:2021',
+        severityFactors: new SeverityFactors('straightforward', 'severe', 'none', 'credentials', 'public'),
+        confidence: confidenceFrom({ reproduced: false, corroborated: false, unambiguous: true }),
+        exchanges: [result]
+      });
+      continue;
+    }
 
     findings.push({
       category: 'PersonalDataInUrl',

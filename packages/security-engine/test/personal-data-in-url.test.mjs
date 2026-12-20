@@ -164,3 +164,34 @@ test('identity document names are recognised whatever the spelling', () => {
     assert.notEqual(personalParameterName(name), null, `${name} must be treated as personal`);
   }
 });
+
+// A password in a GET form is the same leak with a worse payload, and nothing read it: a
+// password is not personal data in the sense the name list means, so a sign-in form that
+// submits by GET passed this check clean.
+test('a sign-in form that submits by GET is a credential in the address', async () => {
+  const result = await run(page('<form method="get" action="/login">'
+    + '<input name="user"><input name="pass" type="password"><button>Sign in</button></form>', 'http://app.test/login'));
+
+  assert.equal(result.findings.length, 1);
+  const [f] = result.findings;
+  assert.equal(f.category, 'CredentialsInUrl');
+  assert.equal(f.cwe, 'CWE-598');
+  assert.equal(f.severityFactors.affectedData, 'credentials');
+  assert.match(f.description, /has a password field and submits by GET\. /);
+});
+
+test('a sign-in form with no method is GET, and says why', async () => {
+  const result = await run(page('<form action="/login"><input name="user"><input name="pw" type="Password"></form>'));
+  assert.equal(result.findings[0]?.category, 'CredentialsInUrl');
+  assert.match(result.findings[0].description, /declares no method at all/);
+});
+
+test('a sign-in form that posts is not a finding', async () => {
+  const result = await run(page('<form method="post" action="/login"><input name="user"><input name="pass" type="password"></form>'));
+  assert.deepEqual(result.findings, []);
+});
+
+test('a field merely named password, typed as text, is not read as one', async () => {
+  const result = await formsSubmittingPersonalDataByGet('<form method="get"><input name="password_hint" type="text"></form>');
+  assert.deepEqual(result, []);
+});
