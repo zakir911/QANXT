@@ -130,11 +130,27 @@ test('an endpoint that accepts every malformed value is a finding', async () => 
   assert.equal(result.findings[0].category, 'MissingInputValidation');
 });
 
+test('a request that is only received, 202, is not a field accepting anything', async () => {
+  // The demo bank's password reset answers 202 "if that username exists we have sent a link"
+  // for every username, which is how it must answer so that none can be enumerated. It is the
+  // paired case to the 201 above: same probes, the one status that commits to nothing.
+  const scanner = stub({}, { status: 202, responseText: 'If that username exists we have sent a link.' });
+
+  const result = await checkInputValidation(scanner, {
+    baseUrl: at, path: '/password-reset', field: 'username', actor });
+
+  assert.equal(result.findings.length, 0);
+  assert.equal(result.ok, true);
+  assert.match(result.detail, /0 of 3 probes accepted/);
+});
+
 test('an endpoint that refuses any one of them is clean', async () => {
   // The check wants all three accepted before it says anything: one refusal shows the
   // endpoint validates something.
   const scanner = stub({
-    'wrong-type': { status: 201 }, empty: { status: 400 }, oversized: { status: 201 }
+    'wrong-type': { status: 201 }, empty: { status: 400 }, oversized: { status: 201 },
+    // The malformed-value probe added for error disclosure, answered cleanly.
+    malformed: { status: 400 }
   });
 
   const result = await checkInputValidation(scanner, { baseUrl: at, path: '/api/orders', field: 'title', actor });
@@ -152,6 +168,59 @@ test('the oversized probe is a declared length, not a gigabyte on the wire', asy
   assert.equal(oversized.body.title.length, 5000);
   // A scanner that uploads a gigabyte to test a size limit is running a load test.
   assert.ok(JSON.stringify(oversized.body).length < 20_000);
+});
+
+test('a form\'s probes carry its other fields and its token, encoded as the form encodes them', async () => {
+  const scanner = stub({}, { status: 422 });
+  await checkInputValidation(scanner, {
+    baseUrl: at, path: '/payments/transfer', field: 'amount', actor: { ...actor, csrf: 'tok-1' },
+    body: { payeeId: 'pay-1', amount: '1', reference: '' },
+    contentType: 'application/x-www-form-urlencoded', tokenField: '_csrf'
+  });
+
+  const empty = scanner.sent.find(r => String(r.testId).endsWith(':empty'));
+  assert.equal(typeof empty.body, 'string');
+  const sent = new URLSearchParams(empty.body);
+  assert.equal(sent.get('payeeId'), 'pay-1');
+  assert.equal(sent.get('amount'), '');
+  assert.equal(sent.get('_csrf'), 'tok-1');
+  assert.equal(empty.headers['x-csrf-token'], 'tok-1');
+});
+
+test('a malformed value answered with a stack trace is CWE-209, in whichever field it was', async () => {
+  // The demo bank's payment: a payee id is looked up and refused cleanly; an amount that is
+  // not a number reaches the ORM, and the answer names it and the query.
+  const trace = 'InvalidAmountError: could not coerce "x" to numeric(12,2)\n'
+    + '    at NorthwindOrm.coerce (/srv/northwind/orm/numeric.js:184:11)';
+  const scanner = {
+    sent: [],
+    async request(options) {
+      this.sent.push(options);
+      const amount = new URLSearchParams(options.body).get('amount') ?? '';
+      return amount.includes('not-a-value')
+        ? { allowed: true, status: 500, responseText: trace, responseBody: trace }
+        : { allowed: true, status: 422, responseText: 'unknown payee', responseBody: 'unknown payee' };
+    }
+  };
+  const result = await checkInputValidation(scanner, {
+    baseUrl: at, path: '/payments/transfer', field: 'payeeId', alsoTry: ['amount', 'reference'], actor,
+    body: { payeeId: 'pay-1', amount: '1', reference: '' }, contentType: 'application/x-www-form-urlencoded'
+  });
+
+  assert.equal(result.findings.length, 1);
+  assert.equal(result.findings[0].cwe, 'CWE-209');
+  assert.equal(result.findings[0].parameter, 'amount');
+  assert.match(result.findings[0].title, /A malformed value in 'amount' returns a stack trace/);
+  // It stopped at the first leak: the reference was never sent a malformed value.
+  assert.equal(scanner.sent.filter(r => String(r.testId).endsWith(':malformed')).length, 2);
+});
+
+test('a malformed value refused cleanly is no disclosure', async () => {
+  const result = await checkInputValidation(stub({}, { status: 400, responseText: 'Enter an amount' }), {
+    baseUrl: at, path: '/payments/transfer', field: 'amount', actor, alsoTry: ['reference']
+  });
+  assert.equal(result.findings.length, 0);
+  assert.equal(result.ok, true);
 });
 
 test('a refusal stops it', async () => {

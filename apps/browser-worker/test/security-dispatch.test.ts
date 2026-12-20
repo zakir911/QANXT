@@ -2,7 +2,8 @@ import { describe, expect, test } from 'vitest';
 import type { BrowserContext } from 'playwright';
 import type { SecurityTarget } from '@qa-nxt/shared-types';
 import {
-  RUNNABLE_CHECKS, RUNNERS, byRole, intruder, owner, privileged, readOnly, requestShapeOf,
+  RUNNABLE_CHECKS, RUNNERS, byRole, intruder, owner, privileged, readBackScreens, readOnly,
+  requestShapeOf,
   type ScanContext, type SignedInIdentity
 } from '../src/security/security-handler.js';
 import { Logger } from '../src/util/logger.js';
@@ -289,5 +290,85 @@ describe('stored XSS is written in one place and read in another', () => {
     const asked = scanner.sent.map(s => `${String(s.method ?? 'GET')} ${String(s.url)}`);
     expect(asked.some(a => a === 'POST http://app.test/api/profile')).toBe(true);
     expect(asked.some(a => a === 'GET http://app.test/api/profile')).toBe(true);
+  });
+
+  test('the other signed-in screens are read for a stored copy, never a sign-out', async () => {
+    // NB_D27: the reference is typed on the payment form and rendered on the statement.
+    const scanner = quietScanner();
+    await RUNNERS['xss.stored']!(
+      scanner as never,
+      target({ identifier: '/payments/transfer', httpMethod: 'POST', parameters: ['reference'],
+               witnessUrl: '/payments/transfer' }),
+      { ...context([identity('customer okafor', 'owner')]),
+        authenticatedAddresses: ['/accounts'],
+        authenticatedPages: ['/accounts', '/accounts/acc-1/statement', '/sign-out'] });
+
+    const asked = scanner.sent.map(s => `${String(s.method ?? 'GET')} ${String(s.url)}`);
+    expect(asked).toContain('GET http://app.test/accounts/acc-1/statement');
+    expect(asked.some(a => a.includes('/sign-out'))).toBe(false);
+  });
+});
+
+describe('which screens a stored value is looked for on', () => {
+  test('listings first, then the rest, with no template and no sign-out', () => {
+    expect(readBackScreens([
+      '/accounts', 'http://app.test/accounts/acc-1/statement', '/accounts/{id}', '/logout',
+      '/sign-out', '/settings', '/transactions', '/accounts'
+    ])).toEqual(['/accounts/acc-1/statement', '/transactions', '/accounts', '/settings']);
+  });
+
+  test('it is bounded, so a large application does not turn one write into a crawl', () => {
+    const many = Array.from({ length: 40 }, (_, i) => `/page-${i}`);
+    expect(readBackScreens(many)).toHaveLength(15);
+  });
+});
+
+/**
+ * A literal address found on one customer's own record: whose it is, and who tries to read it.
+ *
+ * The bank's statement download names a statement and no account. The declared-resource path
+ * substituted the owner's account into it and asked for `/api/statements/acc-1001/download`,
+ * which does not exist, so the check answered "the owner could not read their own resource" on
+ * a statement any customer could fetch. The screen it was found on names the account, and so
+ * the customer who owns it.
+ */
+describe('authz.bola on an address found on an owner\'s record', () => {
+  const download = 'http://app.test/api/statements/stm-2001-11/download';
+  const okafor = () => identity('customer okafor', 'owner', { resourceId: 'acc-1001' });
+  const brandt = () => identity('customer brandt', 'owner', { resourceId: 'acc-2001' });
+  const teller = () => identity('teller duarte', 'staff', { resourceId: 'acc-1001' });
+  const asked = (scanner: ReturnType<typeof quietScanner>) =>
+    scanner.sent.map(s => `${String(s.as)} ${String(s.url)}`);
+
+  test('the record\'s owner reads it by its own reference and a peer customer tries', async () => {
+    const scanner = quietScanner();
+    await RUNNERS['authz.bola']!(scanner as never,
+      target({ identifier: download, httpMethod: 'GET',
+               witnessUrl: 'http://app.test/accounts/acc-2001/statement?period=2026-11' }),
+      context([teller(), okafor(), brandt()]));
+
+    expect(asked(scanner)).toEqual([
+      `customer brandt ${download}`,
+      `customer okafor ${download}`
+    ]);
+  });
+
+  test('a member of staff is never the intruder, because staff may be meant to read it', async () => {
+    const result = await RUNNERS['authz.bola']!(quietScanner() as never,
+      target({ identifier: download, httpMethod: 'GET',
+               witnessUrl: 'http://app.test/accounts/acc-2001/statement' }),
+      context([teller(), brandt()]));
+
+    expect(result.inconclusive).toBe(true);
+    expect(result.reason).toContain('no other identity with the same role');
+  });
+
+  test('without a screen that names an owner, the declared-resource path is unchanged', async () => {
+    const scanner = quietScanner();
+    await RUNNERS['authz.bola']!(scanner as never,
+      target({ identifier: '/api/accounts/{id}', httpMethod: 'GET' }),
+      context([okafor(), brandt()]));
+
+    expect(asked(scanner)[0]).toBe('customer okafor http://app.test/api/accounts/acc-1001');
   });
 });

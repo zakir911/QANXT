@@ -1346,7 +1346,7 @@ export class Crawler {
         .map(element => element.attributes['href']!),
       apiInstanceCandidates: this.readJsonDocument(
         capture.url, httpStatus, documentContentType, documentBody, entry.apiInstanceId,
-        documentRequiresAuth),
+        documentRequiresAuth, entry.parentNormalizedUrl),
       rowCellsByHref: Object.fromEntries(capture.elements
         .filter(element => element.attributes['href'] && element.rowCells)
         .map(element => [element.attributes['href']!, element.rowCells!]))
@@ -1417,7 +1417,9 @@ export class Crawler {
         fields: form.fields.map(field => ({
           ...field,
           defaultValue: field.defaultValue === null ? null : this.masker.maskText(field.defaultValue)
-        }))
+        })),
+        hiddenFieldValues: form.hiddenFieldValues === undefined ? undefined : Object.fromEntries(
+          Object.entries(form.hiddenFieldValues).map(([name, value]) => [name, this.masker.maskText(value)]))
       };
       if (remaining <= 0) {
         forms.push({ ...masked, dependencies: [], probeNote: 'Not probed: the per-page probing limit was reached.' });
@@ -2198,7 +2200,12 @@ export class Crawler {
     contentType: string | undefined,
     body: string | undefined,
     instanceId: string | undefined,
-    requiresAuthentication: boolean
+    requiresAuthentication: boolean,
+    // The screen whose link led here. A document is not a page, so the document itself can
+    // never be the witness a check observes against; the screen that published the link can,
+    // and it is the one evidence of whose record this is — a statement download names a
+    // statement, and the account it belongs to is on the screen that linked to it.
+    foundOnNormalizedUrl?: string
   ): ApiInstanceCandidate[] {
     if (body === undefined) return [];
     const json = isJsonContentType(contentType);
@@ -2246,7 +2253,7 @@ export class Crawler {
         responseSample: (json ? this.masker.maskJson(body) : this.masker.maskText(body)).slice(0, 4000),
         responseContentType: contentType,
         requiresAuthentication,
-        triggeredByNormalizedUrl: visitKey(url),
+        triggeredByNormalizedUrl: foundOnNormalizedUrl ?? visitKey(url),
         timesObserved: 1
       });
       this.note(json

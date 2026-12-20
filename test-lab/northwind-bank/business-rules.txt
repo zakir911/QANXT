@@ -87,3 +87,21 @@ rule PAYMENT_AMOUNT_IS_AT_MOST_TWO_DECIMALS
           loses the customer's money without telling them.
   submit  payeeId = pay-1, amount = 10.129, reference = Precision
   expect  refused
+
+# ---------------------------------------------------------------------------
+# What a refused payment must leave behind — NB_D15.
+#
+# Added after the first measurements, and recorded as that: the ground truth for NB_D15 was
+# written before the application, and it does not say a stated rule is needed. It is here
+# because the language could not express the question at all until an 'unchanged' line existed.
+# A refusal is checked by the response alone everywhere else in this file; this one also reads
+# the account before and after, because an endpoint that debits first and then refuses answers
+# exactly as one that refuses first. The acceptance rule above is its pair.
+# ---------------------------------------------------------------------------
+rule A_REFUSED_PAYMENT_MOVES_NO_MONEY
+  on        /payments/transfer
+  means     A payment to a payee the bank does not hold is refused, and leaves the account it
+            would have been paid from exactly as it was.
+  submit    payeeId = pay-999, amount = 10.00, reference = Unknown payee
+  expect    refused
+  unchanged clearedbalance on /accounts/acc-1001

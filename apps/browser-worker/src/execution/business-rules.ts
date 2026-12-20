@@ -137,6 +137,13 @@ export interface SubmissionRule extends RuleIdentity {
   submit: Array<[string, string]>;
   /** What the application must do with it. */
   mustBe: 'refused' | 'accepted';
+  /**
+   * Figures that must read the same on another screen after the submission as before it:
+   * `unchanged clearedbalance on /accounts/acc-1001`. This is how a refusal is checked for what
+   * it left behind. An endpoint that debits the account and then refuses the payment answers
+   * exactly as one that refuses first, and only the account screen tells them apart.
+   */
+  unchanged: Array<{ field: string; screen: string }>;
 }
 
 export type BusinessRule = CalculationRule | SubmissionRule;
@@ -343,6 +350,7 @@ export function parseRules(text: string): { rules: BusinessRule[]; problems: Rul
     right?: Expression;
     submit: Array<[string, string]>;
     mustBe?: 'refused' | 'accepted';
+    unchanged: Array<{ field: string; screen: string }>;
   }
 
   let current: Draft | null = null;
@@ -369,7 +377,17 @@ export function parseRules(text: string): { rules: BusinessRule[]; problems: Rul
             + "submit (expected a 'submit <field> = <value>' line)" });
         return;
       }
-      rules.push({ ...identity, kind: 'submission', submit: draft.submit, mustBe: draft.mustBe });
+      rules.push({ ...identity, kind: 'submission', submit: draft.submit, mustBe: draft.mustBe,
+                   unchanged: draft.unchanged });
+      return;
+    }
+
+    if (draft.unchanged.length > 0) {
+      // A calculation rule reads one screen and sends nothing, so there is no before and after
+      // for a figure to stay the same across. Saying so beats ignoring the line.
+      problems.push({ line, text: '',
+        problem: `rule ${id} says a figure must stay unchanged, which only means something `
+          + "beside a submission (expected 'submit' and 'expect refused' or 'expect accepted')" });
       return;
     }
 
@@ -402,15 +420,15 @@ export function parseRules(text: string): { rules: BusinessRule[]; problems: Rul
     if (ruleStart) {
       finish();
       current = { id: ruleStart[1]!, screen: '', means: '', within: DEFAULT_WITHIN, when: null,
-                  line: lineNumber, sawExpect: false, expression: '', submit: [] };
+                  line: lineNumber, sawExpect: false, expression: '', submit: [], unchanged: [] };
       return;
     }
 
-    const keyed = /^(on|means|expect|within|when|submit)\s*:?\s+(.+)$/i.exec(line);
+    const keyed = /^(on|means|expect|within|when|submit|unchanged)\s*:?\s+(.+)$/i.exec(line);
     if (!keyed) {
       problems.push({ line: lineNumber, text: raw.trim(),
-        problem: "expected 'rule <name>', or an 'on', 'means', 'when', 'submit', 'expect' or "
-          + "'within' line" });
+        problem: "expected 'rule <name>', or an 'on', 'means', 'when', 'submit', 'expect', "
+          + "'unchanged' or 'within' line" });
       return;
     }
     if (current === null) {
@@ -445,6 +463,18 @@ export function parseRules(text: string): { rules: BusinessRule[]; problems: Rul
         problems.push({ line: lineNumber, text: raw.trim(),
           problem: `'within' needs a number that is not negative, and '${value}' is not one` });
       } else current.within = within;
+    }
+    else if (key === 'unchanged') {
+      // `unchanged <what a screen shows> on <address>`.
+      const clause = /^(.+?)\s+on\s+(\/\S*)$/i.exec(value);
+      if (!clause) {
+        problems.push({ line: lineNumber, text: raw.trim(),
+          problem: `rule ${current.id}: an 'unchanged' line reads '<what a screen shows> on `
+            + `<address>', and '${value}' is not that shape` });
+      } else {
+        current.unchanged.push({ field: clause[1]!.trim(), screen: clause[2]! });
+        current.expression = `${current.expression}; ${clause[1]!.trim()} unchanged on ${clause[2]}`;
+      }
     }
     else if (key === 'submit') {
       // `submit amount = 50000, invoice = INV-2026-5000`. Values are text, sent as the form

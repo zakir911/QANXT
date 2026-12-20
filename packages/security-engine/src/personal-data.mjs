@@ -108,7 +108,15 @@ export function findPersonalData(text) {
     [...text.matchAll(/\b(?:\d[ -]?){12,18}\d\b/g)]
       .map(m => m[0])
       .filter(candidate => passesLuhn(candidate.replace(/[ -]/g, ''))),
-    'CWE-311');
+    // Exposure, not missing encryption. CWE-311 is the weakness of storing or sending the
+    // number without encrypting it, and nothing here observes either: what is observed is a
+    // full card number in a response, which is the PCI masking rule broken in the open. The
+    // finding's own description says that and its weakness id said something else, so it was
+    // routed and mapped as a cryptography fault. Measured on the demo bank, whose account page
+    // prints the full number: reported as CWE-311, under A02 Cryptographic Failures.
+    // CWE-200 rather than CWE-359: whether this reader was entitled to the number is a
+    // question the check says it cannot answer, and 359 claims an unauthorized actor.
+    'CWE-200');
 
   add('IBAN',
     [...text.matchAll(/\b[A-Z]{2}\d{2}[ ]?(?:[A-Z0-9][ ]?){10,30}\b/g)]

@@ -538,6 +538,26 @@ rule SMALL_CREDIT_NOTE_IS_ACCEPTED
 
 That pairing found exactly this mistake on the first live run of the feature.
 
+**A refusal can be checked for what it left behind.** An endpoint that debits the account and
+then refuses the payment answers exactly like one that refuses first, so the response alone
+cannot tell them apart. Add an `unchanged` line naming a figure and the screen that shows it:
+
+```
+rule A_REFUSED_PAYMENT_MOVES_NO_MONEY
+  on        /payments/transfer
+  means     A payment to an unknown payee is refused and leaves the account as it was.
+  submit    payeeId = pay-999, amount = 10.00
+  expect    refused
+  unchanged clearedbalance on /accounts/acc-1001
+```
+
+The figure is read in a second tab before the submission and again after it. If the screen does
+not show the figure, the test is skipped before anything is sent. Something else in the same
+session can move a balance between two readings (another test, interest posting), so a change
+counts only if it reproduces: the same submission is sent once more and must move the figure by
+the same amount. Otherwise the test is skipped, saying so. You can write several `unchanged`
+lines on one rule; on a calculation rule the line is an error, because nothing is sent.
+
 **It is only as good as your rules.** Write what the business has actually stated, not what you
 assume it would say. A rule nobody agreed to still fails loudly, with arithmetic attached, and
 reads exactly like a defect.

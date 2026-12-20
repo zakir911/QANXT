@@ -107,6 +107,17 @@ describe('a download that is not a page', () => {
     expect(endpoint!.responseSample).toContain('Opening 100.00');
   });
 
+  test('it carries the screen whose link led to it', () => {
+    // The download names a statement and no account. The screen that linked to it is the one
+    // evidence of whose statement it is, and recording the download as its own witness — the
+    // address it already is — gave the security scan nothing to read that from.
+    const endpoint = report.apiEndpoints.find(e => e.sampleUrl.includes('/statements/stm-1/download'));
+    const home = report.pages.find(page => page.route === '/');
+
+    expect(home).toBeDefined();
+    expect(endpoint!.triggeredByNormalizedUrl).toBe(home!.normalizedUrl);
+  });
+
   test('the exploration log says what it was and where it went', () => {
     expect(report.progressLog).toContain('answered text/plain, not a page, so it is recorded as an endpoint');
   });

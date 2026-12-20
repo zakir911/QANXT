@@ -386,6 +386,13 @@ export function extractForms(maxFields: number): RawForm[] {
 
     const hidden = form ? Array.from(form.querySelectorAll('input[type="hidden"]')) as HTMLInputElement[] : [];
     const hiddenFieldNames = hidden.map(h => h.name).filter(Boolean).slice(0, 20);
+    // The values too, never the token's: a request rebuilt from this form has to be able to
+    // leave the token out, and a stored token is a credential in a database.
+    const hiddenFieldValues: Record<string, string> = {};
+    for (const h of hidden.slice(0, 20)) {
+      if (!h.name || CSRF_NAME.test(h.name)) continue;
+      hiddenFieldValues[h.name] = String(h.value ?? '').slice(0, 200);
+    }
     const visibleGroups = groups.filter(g => isVisible(g));
     const hasNext = buttons.some(b => b.role === 'next');
     const isMultiStep = groups.length > 1 && visibleGroups.length < groups.length && hasNext;
@@ -417,6 +424,7 @@ export function extractForms(maxFields: number): RawForm[] {
       noValidate: form?.noValidate ?? true,
       hasCsrfToken: hidden.some(h => CSRF_NAME.test(h.name)) || Boolean(document.querySelector('meta[name*="csrf" i]')),
       hiddenFieldNames,
+      hiddenFieldValues,
       locator: formLocator,
       fields,
       buttons,

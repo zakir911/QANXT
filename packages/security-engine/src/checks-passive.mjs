@@ -504,7 +504,10 @@ export async function checkSensitiveData(scanner, url, testId = 'SECP-SENSITIVE'
       remediation: 'Remove the identifier from the response, show only the last few characters, '
         + 'or return it solely to the person it belongs to.',
       cwe: personal.cwe, cweConfidence: 'confirmed',
-      owaspWebCategory: 'A02:2021', owaspApiCategory: 'API3:2023',
+      // A01, Broken Access Control, which is where OWASP's own 2021 mapping files both
+      // CWE-200 and CWE-359. A02 is Cryptographic Failures, and was here because the card
+      // number was once filed as missing encryption; nothing in this check is about either.
+      owaspWebCategory: 'A01:2021', owaspApiCategory: 'API3:2023',
       // How many people's data is in one response changes the impact, not the exposure:
       // the page is reachable by the same callers either way.
       severityFactors: new SeverityFactors(

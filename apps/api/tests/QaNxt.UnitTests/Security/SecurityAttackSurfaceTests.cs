@@ -518,6 +518,64 @@ public class SecurityAttackSurfaceTests
             .Which.RelevantChecks.Should().NotContain(SecurityChecks.Bola);
     }
 
+    // -----------------------------------------------------------------------
+    // A literal reference on an endpoint
+    // -----------------------------------------------------------------------
+
+    /// <summary>
+    /// The bank's statement download is recorded literally, <c>/api/statements/stm-2001-11/download</c>,
+    /// because the application linked to it and there was only ever one. The page branch learned
+    /// that a literal reference is a reference (defect 124); the endpoint branch had not, so a
+    /// download any customer could fetch by reference was offered the vertical question only.
+    /// </summary>
+    [Theory]
+    [InlineData("https://bank.test/api/statements/stm-2001-11/download")]
+    [InlineData("https://bank.test/api/accounts/acc-1001")]
+    [InlineData("https://bank.test/api/invoices/4821/pdf")]
+    public void An_authenticated_read_carrying_a_literal_reference_is_asked_the_object_question(string address)
+    {
+        var item = Build(endpoints: new[] { Endpoint(template: address) }).Items.Single();
+
+        item.RelevantChecks.Should().Contain(SecurityChecks.Bola);
+        item.RelevantChecks.Should().Contain(SecurityChecks.ErrorDisclosure);
+        // And it keeps the question it had, so nothing that found a privileged route this way
+        // stops finding it.
+        item.RelevantChecks.Should().Contain(SecurityChecks.VerticalEscalation);
+    }
+
+    [Theory]
+    [InlineData("https://bank.test/api/statements/latest")]
+    [InlineData("https://bank.test/api/v1/settings")]
+    public void An_authenticated_read_without_a_reference_is_not_asked_the_object_question(string address)
+    {
+        var item = Build(endpoints: new[] { Endpoint(template: address) }).Items.Single();
+
+        item.RelevantChecks.Should().NotContain(SecurityChecks.Bola);
+        item.RelevantChecks.Should().Contain(SecurityChecks.VerticalEscalation);
+    }
+
+    [Fact]
+    public void A_literal_address_that_changes_something_is_not_requested_twice_to_compare()
+    {
+        // The comparison requests the address as two identities. A GET whose own words say it
+        // cancels something is a cancellation sent twice.
+        var item = Build(endpoints: new[] { Endpoint(template: "https://app.test/shipments/shp-0008/cancel") })
+            .Items.Single();
+
+        item.RelevantChecks.Should().NotContain(SecurityChecks.Bola);
+    }
+
+    [Fact]
+    public void A_literal_reference_answered_without_a_session_is_not_asked_the_object_question()
+    {
+        var item = Build(endpoints: new[]
+        {
+            Endpoint(template: "https://bank.test/api/rates/rt-2026-11", authenticated: false)
+        }).Items.Single();
+
+        item.RelevantChecks.Should().NotContain(SecurityChecks.Bola);
+    }
+
     private static SecurityAttackSurface Build(
         IEnumerable<PageInput>? pages = null, IEnumerable<EndpointInput>? endpoints = null,
         IEnumerable<FormInput>? forms = null, SecurityAttackSurfaceBuilder.SignInInput? signIn = null,

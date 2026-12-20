@@ -317,11 +317,16 @@ export async function checkSubmissionRule(page: Page, rule: SubmissionRule): Pro
     overrides[declared.get(normaliseName(field)) ?? field] = value;
   }
 
-  const outcome = await submitDirectly(page, {
+  // Read before anything is sent, so a figure the screen does not show stops the rule while it
+  // has still changed nothing.
+  const before = await readFiguresElsewhere(page, rule);
+
+  const send = () => submitDirectly(page, {
     form: { strategy: 'css', value: 'form', nth: candidates[0]!.index },
     overrides,
     rule: rule.means || rule.id
   });
+  const outcome = await send();
 
   const submitted = rule.submit.map(([field, value]) => `${field}=${value}`).join(', ');
 
@@ -333,10 +338,105 @@ export async function checkSubmissionRule(page: Page, rule: SubmissionRule): Pro
     );
   }
 
-  if (outcome.verdict === rule.mustBe) return;
+  if (outcome.verdict === rule.mustBe) {
+    if (before.length === 0) return;
+    const after = await readFiguresElsewhere(page, rule);
+    const moved = movement(before, after);
+    if (moved.length === 0) return;
+
+    // Something else in the same session may have moved the figure between the two readings:
+    // another test paying from the same account, a scheduled job, interest posting. So the
+    // change counts only where it reproduces — the same submission sent again moves the same
+    // figure by the same amount. A false "your refusal still moved money" is the worst report
+    // this check could make, and one coincidence is easy where two identical ones are not.
+    const againBefore = await readFiguresElsewhere(page, rule);
+    const again = await send();
+    const againAfter = await readFiguresElsewhere(page, rule);
+    const reproduced = again.verdict === outcome.verdict
+      && moved.every(change => movement(againBefore, againAfter)
+        .some(other => other.field === change.field && other.screen === change.screen
+          && Math.abs(other.delta - change.delta) < 0.005));
+    if (!reproduced) {
+      throw new InconclusiveError(
+        `Not evaluated: ${moved.map(m => `'${m.field}' on ${m.screen}`).join(', ')} changed `
+        + `after submitting ${submitted}, and sending the same submission again did not change `
+        + 'it the same way, so the change cannot be put down to the submission. Something else '
+        + 'may have moved it between the readings.');
+    }
+
+    throw new OracleError(
+      `${rule.means || rule.id} — submitting ${submitted} was ${outcome.verdict}, as the rule `
+      + 'says, and it still changed what the application holds: '
+      + moved.map(change => `'${change.field}' on ${change.screen} read `
+          + `${change.before} before the submission and ${change.after} after it`).join('; ')
+      + `. The rule says ${moved.length === 1 ? 'it' : 'they'} must stay unchanged. Sending the `
+      + 'same submission again moved it by the same amount, so the change is the submission\'s. '
+      + `${outcome.detail}`
+    );
+  }
 
   throw new OracleError(
     `${rule.means || rule.id} — submitting ${submitted} was ${outcome.verdict} where the rule `
     + `says it must be ${rule.mustBe}. ${outcome.detail}`
   );
+}
+
+
+/** The figures that differ between two readings, with how far each moved. */
+function movement(before: readonly FigureElsewhere[], after: readonly FigureElsewhere[]) {
+  return before.flatMap((figure, index) => {
+    const now = after[index]!;
+    return figure.value === now.value ? [] : [{
+      field: figure.field, screen: figure.screen, before: figure.text, after: now.text,
+      delta: now.value - figure.value
+    }];
+  });
+}
+
+/** One figure an `unchanged` line names, as another screen showed it. */
+interface FigureElsewhere { field: string; screen: string; text: string; value: number }
+
+/**
+ * Reads every figure a rule's `unchanged` lines name, each off its own screen, in a second tab
+ * of the same browser session so the page the submission is sent from is left where it was.
+ *
+ * A figure the screen does not show, or shows twice with two values, stops the rule as
+ * inconclusive naming it — before the submission when this is the first reading, so nothing
+ * has been sent. A rule that passed because its figure was never found would be a refusal
+ * nobody checked the consequences of, which is the exact gap this clause exists to close.
+ */
+async function readFiguresElsewhere(page: Page, rule: SubmissionRule): Promise<FigureElsewhere[]> {
+  if (rule.unchanged.length === 0) return [];
+  const figures: FigureElsewhere[] = [];
+  const tab = await page.context().newPage();
+  try {
+    for (const { field, screen } of rule.unchanged) {
+      const address = new URL(screen, page.url()).toString();
+      const response = await tab.goto(address, { waitUntil: 'domcontentloaded', timeout: 15000 });
+      const status = response?.status() ?? 0;
+      if (status >= 400) {
+        throw new InconclusiveError(
+          `Not evaluated: ${rule.id} says '${field}' on ${screen} must stay unchanged, and that `
+          + `screen answered ${status}, so there was nothing to compare.`);
+      }
+      const raw = await readNamedValues(tab);
+      const { values, ambiguous } = namedValuesFrom(raw);
+      const name = normaliseName(field);
+      const value = values.get(name);
+      if (value === undefined) {
+        const shown = [...values.keys()].sort();
+        throw new InconclusiveError(
+          `Not evaluated: ${rule.id} says '${field}' on ${screen} must stay unchanged, and `
+          + (ambiguous.includes(name)
+            ? 'that screen shows it more than once with different figures.'
+            : `that screen does not show it. The figures it does show: `
+              + `${shown.length === 0 ? 'none' : shown.map(n => `'${n}'`).join(', ')}.`));
+      }
+      const text = raw.find(candidate => normaliseName(candidate.name) === name)?.text ?? String(value);
+      figures.push({ field, screen, text: text.trim(), value });
+    }
+  } finally {
+    await tab.close().catch(() => undefined);
+  }
+  return figures;
 }

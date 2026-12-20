@@ -274,6 +274,18 @@ describe('a wizard that drops an answer between its steps', () => {
     expect(confirm!.buttons.some(b => b.type === 'submit')).toBe(true);
   });
 
+  test('what the hidden fields carry is recorded, and the token never is', async () => {
+    // A request rebuilt from the names alone is an empty body, which the bank refuses with a
+    // 422 before any check reaches the question it was asking. The token is left out because
+    // a probe must be able to send the request without one, and a stored token is a credential.
+    await page.goto(`${base}/confirmation-step`);
+
+    const forms = await page.evaluate(extractForms) as RawForm[];
+    const confirm = forms.find(form => form.hiddenFieldNames.includes('amount'));
+
+    expect(confirm!.hiddenFieldValues).toEqual({ payeeId: 'pay-1', amount: '42.00' });
+  });
+
   test('a sign-out button in a form of its own is still not a form to test', async () => {
     // The other half of the rule. A lone anti-forgery token is not data the form carries,
     // it is the mechanism that lets it be carried, so this stays excluded: there is no

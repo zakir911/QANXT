@@ -31,9 +31,12 @@ namespace QaNxt.Application.Security;
 /// valid — and when the application disagrees, the check says what it sent and reaches no
 /// verdict rather than blaming the application.
 ///
-/// Not carried: a hidden field's value. Discovery records hidden fields by name only, so a
-/// server that requires one beyond the token will refuse the request, and the check will say
-/// which fields it sent. Not carried either: a file input, which cannot travel in a form body
+/// A hidden field's value is carried as the page carried it, the token excepted. It was not,
+/// because discovery recorded hidden fields by name only, and a confirmation step is nothing
+/// but hidden fields: the bank's "Confirm payment" posts the payee, the amount and the
+/// reference it was handed by the step before. Every write check sent it an empty body, the
+/// bank answered 422, and the checks said — correctly — that nothing could be concluded, on
+/// the one endpoint that moves money. Not carried: a file input, which cannot travel in a form body
 /// — the upload check covers those addresses separately.
 /// </summary>
 public static class FormRequestShape
@@ -98,6 +101,17 @@ public static class FormRequestShape
                 continue;
             }
             fields[name] = value;
+        }
+
+        // What the page itself would send in its hidden fields, the token excepted. Never over
+        // a field filled above: a hidden input that shares a name with a visible one is the
+        // visible one's echo, and the value chosen for the visible one is the request.
+        foreach (var (name, value) in form.HiddenFieldValues ?? new Dictionary<string, string>())
+        {
+            if (string.IsNullOrWhiteSpace(name)) continue;
+            if (TokenName.IsMatch(name)) { tokenField ??= name; continue; }
+            if (tokenField is not null && string.Equals(name, tokenField, StringComparison.Ordinal)) continue;
+            fields.TryAdd(name, value);
         }
 
         if (fields.Count == 0 && tokenField is null) return null;

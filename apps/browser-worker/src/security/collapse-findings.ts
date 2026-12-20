@@ -144,8 +144,11 @@ export function alsoSeenAt(finding: CollapsedFinding): string | null {
   const others = finding.occurrences - 1;
   const listed = finding.seenAt.slice(1);
   const examples = listed.length === 0 ? '' : ` Also at ${listed.join(', ')}`;
-  const rest = finding.moreAddresses || listed.length < others
-    ? `${listed.length === 0 ? ' Also at' : ' and'} ${plural(others - listed.length, 'other address', 'other addresses')}`
+  // Only after a list, as the remainder of it. With nothing listed the count has already been
+  // said, and saying it again read "true at 3 other addresses this scan reached. Also at 3
+  // other addresses" — on every object-level finding, whose addresses share one route.
+  const rest = listed.length > 0 && (finding.moreAddresses || listed.length < others)
+    ? ` and ${plural(others - listed.length, 'other address', 'other addresses')}`
     : '';
   return `The same thing is true at ${plural(others, 'other address', 'other addresses')} this scan reached.${examples}${rest}`
     .replace(/\s+/g, ' ')

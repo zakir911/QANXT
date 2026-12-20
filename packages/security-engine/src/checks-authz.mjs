@@ -161,6 +161,9 @@ export async function checkBola(scanner, {
    * observed here says it was."
    */
   resourceOwnership = 'declared',
+  /** Why the record is the owner's, in a sentence, when that is not simply what was declared:
+   *  the screen it was found on belongs to the owner's declared resource. */
+  ownershipEvidence = null,
   testId = 'SECA-BOLA'
 }) {
   const sameActor = sameIdentity(owner, intruder);
@@ -237,7 +240,21 @@ export async function checkBola(scanner, {
 
   // The response has to actually contain the owner's data. A 200 carrying an empty list is
   // not a leak, and calling it one is how a scanner loses its reader.
-  const leaked = JSON.stringify(attempt.responseBody ?? '').includes(owner.resourceId);
+  //
+  // Or the intruder was handed exactly what the owner was handed. A record is not obliged to
+  // name its own reference: the bank's statement download is a plain-text file whose body
+  // says "statement 2026-11" and never "stm-2001-11", so a check that insisted on the
+  // identifier could not see a statement served to the wrong customer however plainly it
+  // was. Identical bodies that carry data are the same record — a shell or an empty body
+  // carries none, which is what keeps a client-rendered application's index page out.
+  const textOf = response => typeof response?.responseText === 'string'
+    ? response.responseText
+    : JSON.stringify(response?.responseBody ?? '');
+  const named = JSON.stringify(attempt.responseBody ?? '').includes(owner.resourceId);
+  const sameRecord = !named
+    && textOf(attempt) === textOf(control)
+    && carriesData(control).hasData;
+  const leaked = named || sameRecord;
 
   if (!leaked) {
     return { skipped: false, findings: [], ok: true,
@@ -280,7 +297,11 @@ export async function checkBola(scanner, {
       endpoint: templated, httpMethod: 'GET', parameter: 'id', observedAsRole: intruder.label,
       description: `${owner.label} reads ${owner.resourceId} and receives ${control.status}, which is correct. `
         + `${intruder.label}, who does not own it, requests the same identifier and receives `
-        + `${attempt.status} with ${owner.resourceId} in the body. Both requests went to ${url}.`,
+        + (named
+          ? `${attempt.status} with ${owner.resourceId} in the body.`
+          : `${attempt.status} and a body identical to the one ${owner.label} received.`)
+        + ` Both requests went to ${url}.`
+        + (ownershipEvidence ? ` ${ownershipEvidence}` : ''),
       impact: 'Any authenticated user can read another user\'s data by changing an identifier in the URL.',
       remediation: 'Check ownership on every object lookup, not only on the collection that lists them.',
       cwe: 'CWE-639', cweConfidence: 'confirmed',

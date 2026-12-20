@@ -84,3 +84,12 @@ test('an empty or absent body reports nothing rather than throwing', () => {
   assert.deepEqual(findPersonalData(undefined), []);
   assert.deepEqual(findPersonalData(null), []);
 });
+
+test('a card number in a response is filed as an exposure, not as missing encryption', () => {
+  // CWE-311 is storing or sending the number unencrypted, which nothing here observes. A
+  // weakness id is how a finding is routed and mapped to a control, so the wrong one sends a
+  // masking fault to whoever owns cryptography.
+  const [card] = findPersonalData('Card on file: 4539 1488 0343 6467');
+  assert.equal(card.kind, 'payment card number');
+  assert.equal(card.cwe, 'CWE-200');
+});

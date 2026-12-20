@@ -71,6 +71,12 @@ export interface Observations {
   textDigestBeforeLastAction(): string | undefined;
   /** Where generated upload files may be written. */
   workDir: string;
+  /**
+   * Sends the most recent submission matching `matches` again, exactly as the browser sent
+   * it, with the browser's session. Absent where nothing can replay (a unit test's stub).
+   */
+  replaySubmission?(matches: (method: string, url: string) => boolean):
+    Promise<{ status: number; url: string; body: string } | null>;
 }
 
 export class OracleError extends Error {
@@ -754,6 +760,12 @@ export async function assertRequests(page: Page, value: string | undefined, obs:
       && ['document', 'xhr', 'fetch', undefined].includes(e.resourceType));
 
     if (attempted.length < expectation.premiseMinCount) {
+      // One reached and the page stopped the rest. Ask the server directly, which is what
+      // this used to tell the reader to go and do.
+      if (attempted.length >= 1 && obs.replaySubmission) {
+        const verdict = await judgeResubmission(page, obs, expectation);
+        if (verdict === 'refused') return;
+      }
       throw new InconclusiveError(
         `Not evaluated: this test needed ${plural(expectation.premiseMinCount, 'request')} to reach the `
         + `server to judge what the server does with them, and ${attempted.length} did. The page `
@@ -785,6 +797,61 @@ export async function assertRequests(page: Page, value: string | undefined, obs:
     problems.push(`expected a ${whatFor(1)} carrying "${expectation.bodyContains}" but none did`);
   }
   if (problems.length > 0) throw new OracleError(problems.join('; ') + '.');
+}
+
+/**
+ * References an answer names: letters then digits, the shape a payment, order or booking
+ * reference takes — NW100001, ORD-2291, pmt-14. Read from visible text only, so a token in a
+ * hidden input or a script is never one. Amounts, dates and clock times carry no letters and
+ * are not references.
+ */
+export function referencesIn(text: string): string[] {
+  const visible = text
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ');
+  return [...new Set(visible.match(/\b[A-Za-z]{1,6}[-_]?\d{3,}\b/g) ?? [])];
+}
+
+/** The letters a reference starts with, so a new value is compared with its own kind. */
+const referenceKind = (reference: string) => (/^[A-Za-z]+/.exec(reference)?.[0] ?? '').toUpperCase();
+
+/**
+ * What the server does with a submission it has already received, asked directly.
+ *
+ * The page stopped the second press — its own script disabled the button, or the first
+ * submission navigated away — so the server was never asked. Sending the same request again
+ * asks it, and the three answers are kept apart:
+ *
+ * - refused (4xx): the handler recognises a repeat. That is the property, observed.
+ * - accepted, and the answer names a reference of the same kind the first answer carried with
+ *   a new value: a second record was made. The defect, with both references as evidence.
+ * - accepted with nothing new to read: no verdict. A sign-in accepted twice is the
+ *   application working, and an answer that names nothing cannot say whether a second record
+ *   exists.
+ */
+async function judgeResubmission(page: Page, obs: Observations, expectation: RequestExpectation): Promise<'refused' | 'unseen'> {
+  const replayed = await obs.replaySubmission!((method, url) =>
+    (!expectation.method || method.toUpperCase() === expectation.method.toUpperCase())
+    && (!expectation.urlContains || urlMatches(url, expectation.urlContains)));
+  if (!replayed) return 'unseen';
+  if (replayed.status >= 400 && replayed.status < 500) return 'refused';
+  if (replayed.status >= 400) return 'unseen';
+
+  const firstText = await page.evaluate(() => document.body?.innerText ?? '').catch(() => '');
+  const first = referencesIn(firstText);
+  const kinds = new Set(first.map(referenceKind).filter(kind => kind.length > 0));
+  const fresh = referencesIn(replayed.body)
+    .filter(reference => !first.includes(reference) && kinds.has(referenceKind(reference)));
+  if (fresh.length === 0) return 'unseen';
+
+  const earlier = first.filter(reference => referenceKind(reference) === referenceKind(fresh[0]!));
+  throw new OracleError(
+    `The page stopped the second press in the browser, but the server accepted the same `
+    + `submission when it was resubmitted (HTTP ${replayed.status}) and answered with a new `
+    + `reference, ${fresh[0]}, where the first answer carried ${earlier[0]}. A duplicate `
+    + 'submission is made into a second record: nothing in the handler recognises a repeat, so '
+    + 'a retry, a back-button resubmit or any client that is not this browser does it twice.');
 }
 
 function decodeBody(body: string | undefined): string {

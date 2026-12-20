@@ -18,6 +18,9 @@ public sealed record DiscoveredFormModel
     [JsonPropertyName("noValidate")] public bool NoValidate { get; init; }
     [JsonPropertyName("hasCsrfToken")] public bool HasCsrfToken { get; init; }
     [JsonPropertyName("hiddenFieldNames")] public List<string> HiddenFieldNames { get; init; } = new();
+    /// <summary>What each hidden field carries, the token excepted. Absent from forms
+    /// discovered before it was recorded.</summary>
+    [JsonPropertyName("hiddenFieldValues")] public Dictionary<string, string>? HiddenFieldValues { get; init; }
     [JsonPropertyName("locator")] public LocatorDescriptor Locator { get; init; } = new() { Strategy = LocatorStrategy.Css, Value = "form" };
     [JsonPropertyName("fields")] public List<FormFieldModel> Fields { get; init; } = new();
     [JsonPropertyName("buttons")] public List<FormButtonModel> Buttons { get; init; } = new();

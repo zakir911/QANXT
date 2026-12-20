@@ -25,6 +25,7 @@ import { SECURITY_RISK } from './scope-guard.mjs';
 import { SeverityFactors, confidenceFrom } from './severity.mjs';
 import { authHeaders } from './credentials.mjs';
 import { at } from './target-url.mjs';
+import { encodeBody } from './checks-request.mjs';
 import { plural, word } from './plural.mjs';
 
 /** A marker that is unmistakably ours and does nothing. */
@@ -145,46 +146,139 @@ export async function checkReflectedXss(
  * The write is a state change against the application, so it is declared as one and the
  * scope guard governs it. The value written is a marker and nothing else.
  */
-export async function checkStoredXss(scanner, { baseUrl, writePath, readPath, field, actor, testId = 'SECA-XSS-S' }) {
+export async function checkStoredXss(scanner, {
+  baseUrl, writePath, readPath, field, actor,
+  /**
+   * The rest of the request the form sends, the token's field and how the body is encoded.
+   *
+   * This wrote `{ [field]: marker }` as JSON with no token, so on a server-rendered form —
+   * urlencoded, token required, other fields required — the write was refused and the check
+   * said the value "could not be stored", having asked nothing. The mass-assignment check had
+   * the same fault (defect 107). Measured on the demo bank: `POST /payees` reflects the
+   * nickname unescaped, the form needs a sort code, an account number and its token, and the
+   * check never reached it.
+   */
+  body = {}, contentType = 'application/json', tokenField = null, tokenHeader = 'x-csrf-token',
+  /** Further fields to try the marker in, one at a time, if the first shows nothing. */
+  alsoTry = [],
+  /**
+   * Further screens a stored value may be rendered on, read after each write.
+   *
+   * A value is rarely rendered back where it was written. A payment's reference is entered on
+   * the payment form and shown on the statement; reading only the form's own page meant the
+   * statement was never looked at. Measured on the demo bank: NB_D27 is exactly that, and the
+   * check stopped at the payment form's reflection without reading anything else.
+   *
+   * On these screens the marker must carry the field's own name as well, so a hit is
+   * attributed to the field that wrote it and never to the next field tried.
+   */
+  alsoRead = [],
+  testId = 'SECA-XSS-S'
+}) {
   const payload = PAYLOADS[0];
+  const markerFor = name => `${payload.value} stored by an QA NXT security test in ${name}`;
+  const fields = [field, ...alsoTry.filter(f => f && f !== field)].slice(0, 4);
+  const elsewhere = [...new Set(alsoRead)]
+    .filter(path => path && path !== readPath && path !== writePath).slice(0, 15);
+  const exchanges = [];
+  const notes = [];
+  let reflected = null;
 
-  const write = await scanner.request({
-    url: at(baseUrl, `${writePath}`), method: 'POST', risk: SECURITY_RISK.STATE_CHANGING,
-    headers: { 'content-type': 'application/json', ...authHeaders(actor) },
-    body: { [field]: `${payload.value} stored by an QA NXT security test` },
-    as: actor?.label ?? 'unauthenticated', testId: `${testId}:write`,
-    note: 'storing an inert marker'
-  });
-  if (!write.allowed) return { skipped: true, decision: write.decision, findings: [] };
-  if (write.status >= 400) {
+  for (const name of fields) {
+    const marker = markerFor(name);
+    const fieldsSent = { ...body, [name]: marker };
+    if (tokenField && actor?.csrf) fieldsSent[tokenField] = actor.csrf;
+    const write = await scanner.request({
+      url: at(baseUrl, `${writePath}`), method: 'POST', risk: SECURITY_RISK.STATE_CHANGING,
+      headers: {
+        'content-type': contentType, ...authHeaders(actor),
+        ...(actor?.csrf ? { [tokenHeader]: actor.csrf } : {})
+      },
+      body: encodeBody(fieldsSent, contentType),
+      as: actor?.label ?? 'unauthenticated', testId: `${testId}:write`,
+      note: `storing an inert marker in '${name}'`
+    });
+    if (!write.allowed) return { skipped: true, decision: write.decision, findings: [] };
+    exchanges.push(write);
+    if (write.status >= 400) {
+      notes.push(`'${name}' could not be stored (${write.status})`);
+      continue;
+    }
+
+    // The answer to the submission itself. An application that echoes what it was sent —
+    // "Payee Halvorsen Ltd added" — renders it once, to the person who sent it, and that
+    // person can be anyone a link or a form on another site makes submit it.
+    //
+    // Recorded, not returned: a reflection and a stored copy are two weaknesses with two
+    // fixes, and stopping at the first meant the second was never looked for.
+    if (reflected === null && reflectionVerdict(write, payload) === 'unencoded') {
+      reflected = xssFinding({
+        category: 'ReflectedXSS',
+        title: `'${name}' is reflected without encoding in the answer to its own submission`,
+        endpoint: writePath, parameter: name, payload,
+        verdictDetail: `An inert marker submitted in '${name}' came back in the response to that `
+          + 'same submission with its angle brackets intact. The request and the response are in '
+          + 'the evidence.',
+        exchanges: [write]
+      });
+    }
+
+    const read = await scanner.request({
+      url: at(baseUrl, `${readPath}`), risk: SECURITY_RISK.ACTIVE, testId: `${testId}:read`,
+      headers: authHeaders(actor), as: actor?.label ?? 'unauthenticated',
+      note: 'reading the page that renders the stored value'
+    });
+    if (!read.allowed) return { skipped: true, decision: read.decision, findings: [] };
+    exchanges.push(read);
+
+    const verdict = reflectionVerdict(read, payload);
+    if (verdict === 'unencoded') {
+      return {
+        skipped: false,
+        findings: [...(reflected ? [reflected] : []), storedFinding(name, readPath, payload, write, read)]
+      };
+    }
+
+    for (const path of elsewhere) {
+      const other = await scanner.request({
+        url: at(baseUrl, `${path}`), risk: SECURITY_RISK.ACTIVE, testId: `${testId}:read`,
+        headers: authHeaders(actor), as: actor?.label ?? 'unauthenticated',
+        note: `reading ${path}, where a value stored in '${name}' may be rendered`
+      });
+      if (!other.allowed) continue;
+      if ((other.responseText ?? '').includes(marker)
+          && reflectionVerdict(other, payload) === 'unencoded') {
+        exchanges.push(other);
+        return {
+          skipped: false,
+          findings: [...(reflected ? [reflected] : []), storedFinding(name, path, payload, write, other)]
+        };
+      }
+    }
+    notes.push(`'${name}' was stored and rendered ${verdict}`
+      + (elsewhere.length > 0 ? `, and on none of ${elsewhere.length} other screens unencoded` : ''));
+  }
+
+  if (reflected) return { skipped: false, findings: [reflected] };
+
+  const stored = notes.filter(n => n.includes('was stored'));
+  if (stored.length === 0) {
     return { skipped: false, findings: [], inconclusive: true,
-             reason: `The value could not be stored (${write.status}), so what happens on read is unknown.` };
+             reason: `The value could not be stored: ${notes.join('; ')}, so what happens on read is unknown.` };
   }
+  return { skipped: false, findings: [], ok: true, detail: notes.join('; ') };
+}
 
-  const read = await scanner.request({
-    url: at(baseUrl, `${readPath}`), risk: SECURITY_RISK.ACTIVE, testId: `${testId}:read`,
-    headers: authHeaders(actor), as: 'unauthenticated',
-    note: 'reading the page that renders the stored value'
+function storedFinding(name, path, payload, write, read) {
+  return xssFinding({
+    category: 'StoredXSS', stored: true,
+    title: `'${name}' is stored and rendered without encoding`,
+    endpoint: path, parameter: name, payload,
+    verdictDetail: `An inert marker written in '${name}' through the application's own write `
+      + `endpoint came back in a later HTML response from ${path} with its angle brackets intact. `
+      + 'The write and the read are separate requests, and both are in the evidence.',
+    exchanges: [write, read]
   });
-  if (!read.allowed) return { skipped: true, decision: read.decision, findings: [] };
-
-  const verdict = reflectionVerdict(read, payload);
-  if (verdict !== 'unencoded') {
-    return { skipped: false, findings: [], ok: true, detail: `stored value rendered ${verdict}` };
-  }
-
-  return {
-    skipped: false,
-    findings: [xssFinding({
-      category: 'StoredXSS', stored: true,
-      title: `'${field}' is stored and rendered without encoding`,
-      endpoint: readPath, parameter: field, payload,
-      verdictDetail: 'An inert marker written through the application\'s own write endpoint came back '
-        + 'in a later HTML response with its angle brackets intact. The write and the read are separate '
-        + 'requests, and both are in the evidence.',
-      exchanges: [write, read]
-    })]
-  };
 }
 
 /**

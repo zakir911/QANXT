@@ -658,6 +658,12 @@ public static class SecurityAttackSurfaceBuilder
         var mutates = MutatingMethods.Contains(method);
         var takesBody = BodyBindingMethods.Contains(method);
         var identifier = HasPlaceholder(endpoint.UrlTemplate);
+        // A literal reference is a reference. An address the application linked to, such as a
+        // statement download at /api/statements/stm-2001-11/download, is recorded literally
+        // because there was only ever one of it; the page branch learned this (defect 124) and
+        // this one had not, so a download any customer could fetch by reference was offered
+        // only the vertical-escalation question and never the object-level one.
+        var literalIdentifier = !identifier && TakesAnIdentifier(PathOf(endpoint.UrlTemplate));
         var query = QueryParameters(endpoint.SampleUrl);
         var bodyFields = BodyFields(endpoint.RequestSampleJson);
         var parameters = query.Concat(bodyFields).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
@@ -671,7 +677,7 @@ public static class SecurityAttackSurfaceBuilder
         // client with a bug long before anyone malicious tries. Whether it refuses cleanly
         // or answers with a stack trace is the cheapest question in security testing, and
         // it does not depend on having a session: an anonymous caller can ask it too.
-        if (identifier)
+        if (identifier || literalIdentifier)
         {
             checks.Add(SecurityChecks.ErrorDisclosure);
             reasons.Add("it takes an identifier that can be made unparseable");
@@ -696,6 +702,16 @@ public static class SecurityAttackSurfaceBuilder
                 // An authenticated collection is where a lesser role reaching a privileged
                 // route shows up.
                 checks.Add(SecurityChecks.VerticalEscalation);
+
+                // And a literal reference is asked the object-level question as well, keeping
+                // the vertical one it always had. Only for a read: the comparison requests the
+                // address as two identities, and an address that changes something is asked
+                // nothing twice.
+                if (literalIdentifier && SafeVerb(method) && !ReadsAsMutating(endpoint.UrlTemplate))
+                {
+                    checks.Add(SecurityChecks.Bola);
+                    reasons.Add("its address carries a record's reference");
+                }
             }
         }
         else
@@ -1011,7 +1027,7 @@ public static class SecurityAttackSurfaceBuilder
 
     private static readonly Regex IdentifierSegment = new(
         @"^(\d+|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
-        + @"|[0-9a-fA-F]{16,}|[A-Za-z]{1,6}[-_]\d+|[A-Za-z]{0,4}\d{2,}[A-Za-z0-9]*)$",
+        + @"|[0-9a-fA-F]{16,}|[A-Za-z]{1,6}(?:[-_]\d+)+|[A-Za-z]{0,4}\d{2,}[A-Za-z0-9]*)$",
         RegexOptions.Compiled);
 
     /// <summary>

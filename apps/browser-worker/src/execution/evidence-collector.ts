@@ -29,6 +29,13 @@ export class EvidenceCollector {
   private readonly pending = new Set<Promise<void>>();
   /** Document and API requests that have left and not yet finished or failed. */
   private readonly inFlight = new Set<Request>();
+  /**
+   * The most recent submissions as the browser sent them, unmasked, so one can be sent again
+   * exactly. Held in memory for the length of one execution and never written anywhere: what
+   * is recorded as evidence is the masked network event, as before.
+   */
+  private readonly submissions: Request[] = [];
+  private page: Page | undefined;
 
   constructor(
     private readonly directory: string,
@@ -42,6 +49,7 @@ export class EvidenceCollector {
   }
 
   attach(page: Page): void {
+    this.page = page;
     page.on('console', (message: ConsoleMessage) => {
       const type = message.type();
       if (type !== 'error' && type !== 'warning') return;
@@ -82,7 +90,13 @@ export class EvidenceCollector {
 
     page.on('request', (request: Request) => {
       this.requestStartedAt.set(request, Date.now());
-      if (['document', 'xhr', 'fetch'].includes(request.resourceType())) this.inFlight.add(request);
+      if (['document', 'xhr', 'fetch'].includes(request.resourceType())) {
+        this.inFlight.add(request);
+        if (request.method().toUpperCase() !== 'GET') {
+          this.submissions.push(request);
+          if (this.submissions.length > 20) this.submissions.shift();
+        }
+      }
     });
     page.on('requestfinished', (request: Request) => { this.inFlight.delete(request); });
     page.on('requestfailed', (request: Request) => { this.inFlight.delete(request); });
@@ -93,6 +107,31 @@ export class EvidenceCollector {
       this.pending.add(recording);
       void recording.finally(() => this.pending.delete(recording));
     });
+  }
+
+  /**
+   * Sends the most recent submission that `matches` again, exactly as the browser sent it and
+   * with the browser's own session, and says what the server answered.
+   *
+   * Exists for one question a browser cannot ask: what the handler does with a submission it
+   * has already received. A page that disables its button after the first press stops the
+   * second one in the browser, which is worth having and is not the server deduplicating —
+   * anything that is not this browser can still send it. Null when no such submission was
+   * sent or the replay itself could not be made.
+   */
+  async replaySubmission(matches: (method: string, url: string) => boolean): Promise<ReplayedSubmission | null> {
+    const page = this.page;
+    if (!page) return null;
+    const original = [...this.submissions].reverse().find(r => matches(r.method(), r.url()));
+    if (!original) return null;
+    try {
+      const answer = await page.context().request.fetch(original, { timeout: 15_000 });
+      const text = await answer.text().catch(() => '');
+      return { status: answer.status(), url: answer.url(), body: text.slice(0, 200_000) };
+    } catch (error) {
+      this.logger.debug('Could not replay a submission', { error: String(error) });
+      return null;
+    }
   }
 
   private async recordResponse(response: Response): Promise<void> {
@@ -363,4 +402,12 @@ function safeName(value: string): string {
 
 function safeUrl(page: Page): string | undefined {
   try { return page.url(); } catch { return undefined; }
+}
+
+/** What the server answered to a submission sent a second time. */
+export interface ReplayedSubmission {
+  status: number;
+  /** Where the answer came from after any redirects. */
+  url: string;
+  body: string;
 }

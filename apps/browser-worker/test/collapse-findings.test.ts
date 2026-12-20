@@ -166,6 +166,17 @@ describe('alsoSeenAt', () => {
     expect(sentence).toContain('/page-1');
   });
 
+  test('says the count once when no address can be listed', () => {
+    // Four probes of one route, reported under the route, so there is one address to name and
+    // three further occurrences of it.
+    const sentence = alsoSeenAt({
+      ...collapseFindings([finding({ endpoint: '/accounts/{id}', subject: 'bola' })])[0]!,
+      occurrences: 4, seenAt: ['/accounts/{id}']
+    })!;
+
+    expect(sentence).toBe('The same thing is true at 3 other addresses this scan reached.');
+  });
+
   test('names them all when there are few', () => {
     const sentence = alsoSeenAt(collapseFindings([
       finding({ endpoint: '/a', subject: 'header:x' }),

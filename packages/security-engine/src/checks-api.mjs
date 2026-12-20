@@ -23,6 +23,7 @@ import { SeverityFactors, confidenceFrom } from './severity.mjs';
 import { authHeaders } from './credentials.mjs';
 import { at } from './target-url.mjs';
 import { STACK_TRACE_PATTERN } from './checks-passive.mjs';
+import { encodeBody } from './checks-request.mjs';
 import { plural } from './plural.mjs';
 
 /** Field names that a caller must never be able to set on themselves. */
@@ -137,9 +138,37 @@ export async function checkMassAssignment(scanner, { baseUrl, path, actor, field
  * default — because "send a gigabyte and see what happens" is a load test wearing a
  * security test's clothes.
  */
-export async function checkInputValidation(scanner, { baseUrl, path, field, actor, maxLength = 5_000, testId = 'SECA-INPUT' }) {
+export async function checkInputValidation(scanner, {
+  baseUrl, path, field, actor, maxLength = 5_000,
+  /**
+   * The rest of the request the form sends, its token field and its encoding.
+   *
+   * The probes were `{ [field]: value }` as JSON with no token, so a form that requires its
+   * other fields refused each one for a reason that had nothing to do with the field under
+   * test, and the check read three refusals as validation working. Measured on the demo bank's
+   * payment confirmation: three 422s for "unknown payee", and the amount — which answers a
+   * malformed value with a stack trace naming the ORM and the query — was never reached.
+   */
+  body = {}, contentType = 'application/json', tokenField = null, tokenHeader = 'x-csrf-token',
+  /** Further fields to send a malformed value in, so a leak behind one of them is seen. */
+  alsoTry = [],
+  testId = 'SECA-INPUT'
+}) {
   const url = at(baseUrl, `${path}`);
-  const headers = { 'content-type': 'application/json', ...authHeaders(actor) };
+  const headers = {
+    'content-type': contentType, ...authHeaders(actor),
+    ...(actor?.csrf && tokenField ? { [tokenHeader]: actor.csrf } : {})
+  };
+  const send = (name, value) => {
+    const fields = { ...body, [name]: value };
+    if (tokenField && actor?.csrf) fields[tokenField] = actor.csrf;
+    return encodeBody(fields, contentType);
+  };
+  const textOf = result => typeof result.responseBody === 'string'
+    ? result.responseBody
+    : (result.responseText ?? JSON.stringify(result.responseBody ?? ''));
+  /** Probes whose answer carried a stack trace, by the field and what was sent. */
+  const leaks = [];
 
   const probes = [
     { id: 'wrong-type', value: 12345, describes: 'a number where a string belongs' },
@@ -152,17 +181,59 @@ export async function checkInputValidation(scanner, { baseUrl, path, field, acto
   for (const probe of probes) {
     const result = await scanner.request({
       url, method: 'POST', risk: SECURITY_RISK.STATE_CHANGING, testId: `${testId}:${probe.id}`,
-      headers, body: { [field]: probe.value }, as: actor?.label ?? 'unauthenticated',
+      headers, body: send(field, probe.value), as: actor?.label ?? 'unauthenticated',
       note: `input validation probe: ${probe.describes}`
     });
     if (!result.allowed) return { skipped: true, decision: result.decision, findings: [] };
     exchanges.push(result);
-    if (result.status >= 200 && result.status < 300) accepted.push(probe);
+    // 202 is not counted. It means the request was received and not yet acted on, so it says
+    // nothing about whether the value will be taken — and it is exactly how a password-reset
+    // request is meant to answer, the same for every username so that none can be enumerated.
+    // Counting it reported the demo bank's reset form, which is correct, as validating nothing.
+    if (result.status >= 200 && result.status < 300 && result.status !== 202) accepted.push(probe);
+    if (STACK_TRACE_PATTERN.test(textOf(result))) leaks.push({ field, describes: probe.describes, result });
   }
+
+  // A value no field of any type can parse, in each field the form sends. A client with a bug
+  // sends one long before anyone malicious does, and what the server says back is the
+  // question: a refusal, or its internals.
+  for (const name of [field, ...alsoTry.filter(f => f && f !== field)].slice(0, 4)) {
+    const result = await scanner.request({
+      url, method: 'POST', risk: SECURITY_RISK.STATE_CHANGING, testId: `${testId}:malformed`,
+      headers, body: send(name, 'QANXT not-a-value \' "'), as: actor?.label ?? 'unauthenticated',
+      note: `error-handling probe: an unparseable value in '${name}'`
+    });
+    if (!result.allowed) return { skipped: true, decision: result.decision, findings: [] };
+    exchanges.push(result);
+    if (STACK_TRACE_PATTERN.test(textOf(result))) {
+      leaks.push({ field: name, describes: 'an unparseable value', result });
+      break;
+    }
+  }
+
+  const disclosure = leaks.length === 0 ? [] : [{
+    category: 'VerboseErrorDisclosure',
+    title: `A malformed value in '${leaks[0].field}' returns a stack trace`,
+    endpoint: path, httpMethod: 'POST', parameter: leaks[0].field,
+    observedAsRole: actor?.label ?? 'unauthenticated',
+    description: `Sending ${leaks[0].describes} in '${leaks[0].field}' was answered `
+      + `${leaks[0].result.status} with a stack trace in the body: the frames name source files and `
+      + 'their paths. The request and the answer are in the evidence.',
+    impact: 'Source paths, framework names and query text are disclosed, which tells an attacker what '
+      + 'the application is built from and how it talks to its database before they try anything.',
+    remediation: 'Validate the value at the boundary and answer 400 with a message for the person; log '
+      + 'the detail server-side with a correlation id.',
+    cwe: 'CWE-209', cweConfidence: 'confirmed',
+    owaspApiCategory: 'API8:2023', owaspWebCategory: 'A05:2021',
+    severityFactors: new SeverityFactors('trivial', 'limited', 'authenticatedUser', 'nonSensitive', 'authenticatedUsers'),
+    confidence: confidenceFrom({ reproduced: leaks.length > 1, corroborated: true, unambiguous: true }),
+    exchanges: [leaks[0].result]
+  }];
 
   // One accepted probe is not a finding — plenty of fields legitimately accept an empty
   // string or a number. All three together mean the field is not validated at all.
   if (accepted.length < probes.length) {
+    if (disclosure.length > 0) return { skipped: false, findings: disclosure };
     return { skipped: false, findings: [], ok: true,
              detail: `${accepted.length} of ${plural(probes.length, 'probe')} accepted; `
                + `rejected: ${probes.filter(p => !accepted.includes(p)).map(p => p.id).join(', ') || 'none'}` };
@@ -184,10 +255,10 @@ export async function checkInputValidation(scanner, { baseUrl, path, field, acto
       owaspApiCategory: 'API8:2023', owaspWebCategory: 'A04:2021',
       severityFactors: new SeverityFactors('trivial', 'limited', 'authenticatedUser', 'nonSensitive', 'authenticatedUsers'),
       confidence: confidenceFrom({ reproduced: true, corroborated: true, unambiguous: false }),
-      exchanges,
+      exchanges: exchanges.slice(0, probes.length),
       coverageNote: `The oversized probe was bounded at ${maxLength} characters. No conclusion is drawn `
         + 'about behaviour at larger sizes, and none was attempted.'
-    }]
+    }, ...disclosure]
   };
 }
 
@@ -311,7 +382,7 @@ const LOOKS_LIKE_AN_IDENTIFIER = [
   /^\d+$/,                                        // 4821
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,  // a uuid
   /^[0-9a-f]{16,}$/i,                             // a long hex token
-  /^[A-Za-z]{1,6}[-_]\d+$/,                       // stu-1001, acc_42
+  /^[A-Za-z]{1,6}(?:[-_]\d+)+$/,                  // stu-1001, acc_42, stm-2001-11
   // Two digits at least, so a version marker is not an identifier: `/v1/users` would
   // otherwise template as `/{id}/users` and probe an address the application never had.
   /^[A-Za-z]{0,4}\d{2,}[A-Za-z0-9]*$/             // MF770013, 2024Q3 — a reference with digits

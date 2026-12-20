@@ -217,6 +217,7 @@ export class TestExecutor {
           urlBeforeLastAction: () => urlBeforeLastAction,
           textDigestBeforeLastAction: () => textDigestBeforeLastAction,
           networkMarkBeforeLastAction: () => networkMarkBeforeLastAction,
+          replaySubmission: matches => collector.replaySubmission(matches),
           workDir: executionDir
         }
       };

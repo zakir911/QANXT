@@ -14,7 +14,7 @@ import type { BrowserPool } from '../browser/browser-pool.js';
 import { checkDomXssInBrowser } from './dom-xss.js';
 import { issuableAddress } from './issuable-address.js';
 import { probeOrder } from './probe-order.js';
-import { identifierFromSample } from './discovered-resource.js';
+import { identifierFromSample, ownerByWitness } from './discovered-resource.js';
 import { stateChangingScanner } from './state-changing-floor.js';
 import type { Logger } from '../util/logger.js';
 import { plural } from '../util/plural.js';
@@ -91,6 +91,12 @@ export interface ScanContext {
    */
   authenticatedAddresses: string[];
   /**
+   * Every page the surface says needs a session, uncapped: the screens a stored value may be
+   * rendered on. `authenticatedAddresses` is capped at eight for the checks that probe each one
+   * signed out; a stored-XSS read-back that only saw those eight missed the statement page.
+   */
+  authenticatedPages?: string[];
+  /**
    * A browser, for the one check that needs one.
    *
    * Null when the worker could not start one. A check needing it then reports inconclusive
@@ -98,6 +104,26 @@ export interface ScanContext {
    * a page that was examined and found safe.
    */
   browser: BrowserContext | null;
+}
+
+/**
+ * The screens a stored value may be rendered on, for a stored-XSS read-back.
+ *
+ * A value is rarely shown where it was written: a payment's reference is typed on the payment
+ * form and shown on the statement. The surface's addresses that need a session are the screens
+ * a signed-in user reads, so they are the candidates — less any that would end the session
+ * being used (a sign-out read by GET signs the scan out) and any template address, which names
+ * no screen. Screens that list records come first, because that is where stored values land.
+ */
+export function readBackScreens(addresses: readonly string[], limit = 15): string[] {
+  const listing = /statement|transaction|history|activity|ledger|record|comment|message|note|log\b|audit|order|payment|payee/i;
+  const usable = [...new Set(addresses)]
+    .map(address => { try { return new URL(address, 'http://x').pathname; } catch { return ''; } })
+    .filter(path => path !== '' && !path.includes('{') && !path.includes('%7B')
+      && !/sign-?out|log-?out|log-?off|sign-?off/i.test(path));
+  const unique = [...new Set(usable)];
+  return [...unique.filter(path => listing.test(path)), ...unique.filter(path => !listing.test(path))]
+    .slice(0, limit);
 }
 
 export interface SignedInIdentity extends SecurityIdentity {
@@ -288,7 +314,9 @@ export async function handleSecurityScanJob(
     identities: await signInIdentities(scanner, job, log, authenticatedAddresses),
     logger: log,
     browser,
-    authenticatedAddresses
+    authenticatedAddresses,
+    authenticatedPages: job.targets
+      .filter(t => t.requiresAuthentication && t.kind === 'page').map(t => t.identifier)
   };
 
   const outcomes: CheckOutcome[] = [];
@@ -693,6 +721,16 @@ export async function signInIdentities(
 export const byRole = (context: ScanContext, ...roles: string[]) =>
   [...context.identities.values()].find(i => i.role !== undefined && roles.includes(i.role));
 
+/** An address as a path, so a finding reads the same on any host. */
+const pathOnly = (value: string): string => {
+  try {
+    const url = new URL(value);
+    return url.pathname + url.search;
+  } catch {
+    return value;
+  }
+};
+
 export const owner = (context: ScanContext) =>
   byRole(context, 'owner', 'user', 'member', 'standard')
   ?? [...context.identities.values()][0];
@@ -741,6 +779,31 @@ const BROWSER_CHECKS = new Set(['xss.dom']);
  */
 export const RUNNERS: Record<string, CheckRunner> = {
   'authz.bola': async (scanner, target, context) => {
+    // A literal address found on one identity's own record is that identity's record, and the
+    // comparison is with a peer: the same role, a different declared resource. Not a teller or
+    // a supervisor, who may be meant to read every customer's statement.
+    const all = [...context.identities.values()];
+    const witnessed = ownerByWitness(all, target.identifier, target.witnessUrl);
+    if (witnessed) {
+      const peer = all.find(i => i !== witnessed.owner
+        && i.role === witnessed.owner.role
+        && i.resourceId && i.resourceId.toLowerCase() !== witnessed.ownersResource.toLowerCase());
+      if (!peer) {
+        return inconclusive(`${target.identifier} was found on ${witnessed.owner.label}'s own record `
+          + `(${witnessed.ownersResource}), and no other identity with the same role and a different `
+          + 'declared resource was configured to try reading it.');
+      }
+      return authz.checkBola(scanner, {
+        baseUrl: context.baseUrl, path: target.identifier,
+        owner: { ...asActor(witnessed.owner), resourceId: witnessed.resourceId },
+        intruder: asActor(peer),
+        resourceOwnership: 'declared',
+        ownershipEvidence: `${witnessed.resourceId} is ${witnessed.owner.label}'s: the address was `
+          + `found on ${pathOnly(target.witnessUrl!)}, the screen of ${witnessed.ownersResource}, which `
+          + `${witnessed.owner.label} is declared to own.`
+      });
+    }
+
     const a = owner(context); const b = intruder(context);
     if (!a || !b) return inconclusive('Two signed-in identities are needed to compare access; fewer were available.');
 
@@ -894,8 +957,13 @@ export const RUNNERS: Record<string, CheckRunner> = {
     const a = owner(context);
     const field = target.parameters[0];
     if (!field) return inconclusive('No parameter was discovered on this endpoint to probe.');
+    // The form's own request around each probe, so a refusal is about the field under test and
+    // not about the fields left out, and a malformed value tried in each field it sends.
+    const shape = requestShapeOf(target);
     return api.checkInputValidation(scanner, {
       baseUrl: context.baseUrl, path: target.identifier, field,
+      alsoTry: target.parameters.slice(1),
+      body: shape.body, contentType: shape.contentType, tokenField: shape.tokenField,
       actor: a ? asActor(a) : undefined
     });
   },
@@ -960,11 +1028,17 @@ export const RUNNERS: Record<string, CheckRunner> = {
     const field = target.parameters[0];
     const a = owner(context);
     if (!field) return inconclusive('No field was discovered on this page to store a marker in.');
+    // The form's own request, so the write is one the application accepts, and the marker
+    // tried in each field the form sends rather than only the first it happened to list.
+    const shape = requestShapeOf(target);
     return xss.checkStoredXss(scanner, {
       baseUrl: context.baseUrl,
       writePath: target.identifier,
       readPath: target.witnessUrl ?? target.identifier,
-      field, actor: a ? asActor(a) : undefined
+      field, alsoTry: target.parameters.slice(1),
+      alsoRead: readBackScreens(context.authenticatedPages ?? context.authenticatedAddresses),
+      body: shape.body, contentType: shape.contentType, tokenField: shape.tokenField,
+      actor: a ? asActor(a) : undefined
     });
   },
   /**

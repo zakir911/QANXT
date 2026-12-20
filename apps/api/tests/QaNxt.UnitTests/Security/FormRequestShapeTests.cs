@@ -262,4 +262,69 @@ public class FormRequestShapeTests
         var value = decimal.Parse(shape!.Fields["amount"]);
         (value % 25).Should().Be(0);
     }
+
+    // -----------------------------------------------------------------------
+    // A confirmation step: a submit over hidden fields
+    // -----------------------------------------------------------------------
+
+    /// <summary>The bank's "Confirm payment" form, exactly as the page renders it.</summary>
+    private static DiscoveredFormModel Confirmation(Dictionary<string, string>? values) => new()
+    {
+        Key = "confirm-form", Name = "Check and confirm", Method = "post", Action = "/payments/transfer",
+        Fields = new List<FormFieldModel>(),
+        HiddenFieldNames = new List<string> { "_csrf", "payeeId", "amount", "reference" },
+        HiddenFieldValues = values
+    };
+
+    [Fact]
+    public void A_confirmation_step_sends_what_its_hidden_fields_carry()
+    {
+        // It sent nothing, the bank answered 422, and every write check on the endpoint that
+        // moves money said nothing could be concluded.
+        var shape = FormRequestShape.Of(Confirmation(new()
+        {
+            ["payeeId"] = "pay-1", ["amount"] = "1", ["reference"] = ""
+        }));
+
+        shape.Should().NotBeNull();
+        shape!.Fields.Should().Equal(new Dictionary<string, string>
+        {
+            ["payeeId"] = "pay-1", ["amount"] = "1", ["reference"] = ""
+        });
+        shape.TokenField.Should().Be("_csrf");
+    }
+
+    [Fact]
+    public void A_token_carried_in_a_hidden_value_is_never_put_in_the_body()
+    {
+        // The probe must be able to send the request without one. Discovery does not record
+        // the token's value, and this holds if something ever does.
+        var shape = FormRequestShape.Of(Confirmation(new()
+        {
+            ["payeeId"] = "pay-1", ["_csrf"] = "a-real-token"
+        }));
+
+        shape!.Fields.Should().NotContainKey("_csrf");
+        shape.TokenField.Should().Be("_csrf");
+    }
+
+    [Fact]
+    public void A_visible_field_wins_over_a_hidden_one_of_the_same_name()
+    {
+        var form = Form(new[] { Field("delta", "number") }) with
+        {
+            HiddenFieldNames = new List<string> { "delta" },
+            HiddenFieldValues = new Dictionary<string, string> { ["delta"] = "stale" }
+        };
+
+        FormRequestShape.Of(form)!.Fields["delta"].Should().NotBe("stale");
+    }
+
+    [Fact]
+    public void A_form_discovered_before_values_were_recorded_is_read_as_it_was()
+    {
+        // Names only, so no body can be built, which is what the checks have always reported.
+        FormRequestShape.Of(Confirmation(null)).Should().NotBeNull()
+            .And.Subject.As<FormRequestShape.Shape>().Fields.Should().BeEmpty();
+    }
 }

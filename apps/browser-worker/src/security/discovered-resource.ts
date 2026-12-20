@@ -74,3 +74,77 @@ export function identifierFromSample(template: string, sample: string | null | u
   if (placeholder.test(found)) return null;
   return found;
 }
+
+/**
+ * Patterns for a path segment that is a record's reference rather than a word somebody chose
+ * for a route. The engine's `templateFromLiteral` uses the same list, and the API's surface
+ * builder the same rule, so the three agree on what counts as an identifier.
+ */
+const LOOKS_LIKE_AN_IDENTIFIER = [
+  /^\d+$/,
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
+  /^[0-9a-f]{16,}$/i,
+  /^[A-Za-z]{1,6}(?:[-_]\d+)+$/,
+  /^[A-Za-z]{0,4}\d{2,}[A-Za-z0-9]*$/
+];
+
+const segmentsOf = (value: string): string[] => {
+  let path = value;
+  try {
+    path = new URL(value).pathname;
+  } catch {
+    path = value.split('?')[0] ?? value;
+  }
+  return path.split('/').filter(s => s.length > 0);
+};
+
+export interface WitnessedOwnership<T> {
+  owner: T;
+  /** The literal reference the endpoint carries, which is the owner's record. */
+  resourceId: string;
+  /** The declared resource of the owner that the witness screen names. */
+  ownersResource: string;
+}
+
+/**
+ * Whose record a literal address is, read off the screen it was found on.
+ *
+ * A statement download, `/api/statements/stm-2001-11/download`, names a statement and no
+ * account, so no declared resource can be substituted into it: the owner's account id there
+ * asks for a statement that does not exist and the check answers "the owner could not read
+ * their own resource". But the screen that linked to it was `/accounts/acc-2001/statement`,
+ * and acc-2001 is a resource one identity was declared to own. A link on the owner's own
+ * record, to a record under it, is the owner's — which is the same reasoning a person testing
+ * by hand uses, and it is grounded in a declaration rather than in where the crawl happened
+ * to be.
+ *
+ * Nothing is returned unless exactly one identity's declared resource appears, as a whole
+ * path segment, on the witness screen, and the address itself carries a literal reference.
+ * Two identities sharing a resource, or a witness naming none, is not an ownership.
+ */
+export function ownerByWitness<T extends { resourceId?: string | null }>(
+  identities: readonly T[],
+  address: string,
+  witnessUrl: string | null | undefined
+): WitnessedOwnership<T> | null {
+  if (!witnessUrl || !address || /\{[^}]*\}/.test(address)) return null;
+
+  const segments = segmentsOf(address);
+  // From the end, as the engine templates: the last reference is the record addressed.
+  let resourceId: string | null = null;
+  for (let i = segments.length - 1; i >= 1; i--) {
+    const segment = segments[i] ?? '';
+    if (LOOKS_LIKE_AN_IDENTIFIER.some(p => p.test(segment))) { resourceId = segment; break; }
+  }
+  if (!resourceId) return null;
+
+  const onWitness = new Set(segmentsOf(witnessUrl).map(s => s.toLowerCase()));
+  const named = identities.filter(i => i.resourceId && onWitness.has(i.resourceId.toLowerCase()));
+  const resources = new Set(named.map(i => i.resourceId!.toLowerCase()));
+  if (resources.size !== 1) return null;
+  // The owner of that resource, and only an unambiguous one.
+  if (named.length !== 1) return null;
+
+  const owner = named[0]!;
+  return { owner, resourceId, ownersResource: owner.resourceId! };
+}

@@ -253,6 +253,12 @@ export interface DiscoveredForm {
   noValidate: boolean;
   hasCsrfToken: boolean;
   hiddenFieldNames: string[];
+  /**
+   * What each hidden field carries, the anti-forgery token excepted. A confirmation step is a
+   * submit over hidden fields — the payee, the amount, the reference — and a request without
+   * them is refused before anything a check asks about is reached. Masked like any default.
+   */
+  hiddenFieldValues?: Record<string, string>;
   locator: LocatorDescriptor;
   fields: DiscoveredFormField[];
   buttons: DiscoveredFormButton[];

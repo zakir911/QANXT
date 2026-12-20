@@ -246,4 +246,22 @@ public class BusinessRuleFileTests
         blocks.Should().HaveCount(1);
         blocks[0].Text.Should().Contain("when   Incoterm includes freight is Yes");
     }
+
+    [Fact]
+    public void An_unchanged_line_travels_to_the_worker_with_the_rest_of_the_block()
+    {
+        // The same loss as `when` and `submit` had: a key this reader does not know is dropped
+        // from the text, and the worker would then check the refusal and never the account.
+        var blocks = BusinessRuleFile.Blocks("""
+            rule A_REFUSED_PAYMENT_MOVES_NO_MONEY
+              on        /payments/transfer
+              submit    payeeId = pay-999, amount = 10.00
+              expect    refused
+              unchanged clearedbalance on /accounts/acc-1001
+            """);
+
+        blocks.Should().HaveCount(1);
+        blocks[0].Kind.Should().Be(BusinessRuleKind.Submission);
+        blocks[0].Text.Should().Contain("unchanged clearedbalance on /accounts/acc-1001");
+    }
 }
