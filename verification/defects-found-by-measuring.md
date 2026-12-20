@@ -7959,3 +7959,37 @@ NB_D02, NB_D03 and NB_D05 need figures the screens do not show. NB_D09 and NB_D3
 of submissions, the second across two accounts. NB_D33's confirmation screen is linked from
 nothing. NB_D32's dialog lives on that same unreached screen. And a screen printing `£NaN`, which
 the bank now does, is a defect class no check in the product looks for yet.
+
+## Defect 193 — a screen printing £NaN was a defect class nothing looked for
+
+**Found by:** the full bank run for NB_D15. The scan's own probes post a non-numeric delta to
+`/admin/adjust` (NB_D18's endpoint, which takes it), the balance is stored as `NaN`, and every
+screen showing it prints **£NaN** — `/accounts/acc-1001` shows it twice. 841 tests ran over that
+state and none failed for it. Calculation oracles look for a wrong figure, field checks look at
+inputs, stated rules need a rule; a value that is not a figure at all passed through all three.
+
+**Fix:** a new assertion, `assertNoBrokenValues`, asked of every page as a data-integrity test
+(`page:…:no-broken-values`). It reads the rendered page's visible text and the values of
+read-only controls, and reports `[object Object]`, `Invalid Date`, unfilled `{{ x }}` / `${x}`
+placeholders, a currency sign or percent beside `NaN`/`undefined`/`null`/`Infinity`, a free-standing
+`NaN`, and an element whose entire text is `NaN`, `undefined` or `Infinity`.
+
+The narrowing is the part that had to be chosen. "undefined" and "infinity" are English words,
+so inside prose they count only as an element's whole text or beside a currency or percent sign;
+"null" counts only beside a currency sign, because a cell reading just "null" can be an honest
+label; code, preformatted text, editable fields and hidden elements are not read; and a value has
+to still be there a second later. It deliberately does **not** join the set of assertions for
+which a refused call is a fact rather than an explanation (defect 158): an application whose
+call was refused can print "undefined" *because* it was refused.
+
+**Proved live** on the bank, `scratchpad` script driving the built oracle: reset bank, account
+screen **passes**; one `POST /admin/adjust` with `delta=abc`; the same screen **fails** with
+*"£NaN in dd[data-testid=cleared-balance] near "Cleared balance" (an amount that is not a
+number); £NaN in dd[data-testid=available-balance]"*.
+
+**Mutations: 11, 11 caught** — nine in the oracle (the settle re-read, the whole-text rule, the
+code exclusion, the visibility check, read-only controls, the currency rule, `null` as a whole
+value, the free-standing NaN pattern, de-duplication) and two in the designer (the category gate,
+the step's action). The `null` mutation survived the first fixture set: nothing asserted that a
+cell reading only "null" stays unreported, which is the acceptance case, again.
+

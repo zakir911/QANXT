@@ -264,6 +264,25 @@ public class PageTestDesignerTests
     }
 
     [Fact]
+    public void Every_page_is_asked_whether_it_prints_a_value_its_code_failed_to_produce()
+    {
+        // £NaN, "undefined", [object Object]: not a wrong figure but no figure, which no
+        // field check and no stated rule reaches. Any page that renders text can print one,
+        // so the question is asked of every page, as a data-integrity test.
+        var test = Design(Page("/accounts/acc-1001", "Account", Element("Current account", ElementKind.Heading)))
+            .Tests.Single(t => t.Technique == "no-broken-values");
+
+        test.Category.Should().Be(TestCategory.DataIntegrity);
+        test.Steps.Select(s => s.Action).Should().Equal(BrowserActionType.Navigate, BrowserActionType.AssertNoBrokenValues);
+    }
+
+    [Fact]
+    public void A_profile_without_data_integrity_does_not_ask_about_broken_values()
+        => Design(Page("/accounts", "Accounts", Element("My accounts", ElementKind.Heading)),
+                profile: new TestingProfile { Mode = TestingMode.Custom, Categories = new() { TestCategory.Smoke } })
+            .Tests.Should().NotContain(t => t.Technique == "no-broken-values");
+
+    [Fact]
     public void A_page_with_no_table_is_asked_nothing_about_arithmetic()
     {
         // These steps pass on a page with no table because there is nothing to check, and a

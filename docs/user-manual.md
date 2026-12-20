@@ -379,6 +379,14 @@ boundary* gap, never an invented limit. A rule that exists only on the server, a
 walkthrough or a stored record becomes a gap or a **human verification task** with steps and an
 expected result. See `docs/form-testing.md` for the full taxonomy and how each test decides.
 
+**Every page is also checked for values the program failed to produce**: £NaN, "undefined"
+where a figure belongs, `[object Object]`, *Invalid Date*, or a template placeholder such as
+`{{ total }}` left unfilled. These are not wrong figures a calculation check could catch; they
+are not figures at all. Words that are ordinary English ("the rate is undefined for closed
+accounts") are not reported, nor is anything inside code blocks or fields a user types into, and
+a value must still be on screen a second later, so one shown for a frame while loading does not
+count. A failure names the element and the label beside it.
+
 **The testing configuration** chooses what applies: a mode (Quick, Standard, Comprehensive,
 Full regression, Custom), individual categories with **Select all** and **Deselect all**,
 browsers, viewports, response-time budgets, whether safe reflection probes may be used, and how

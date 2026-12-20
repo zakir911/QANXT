@@ -21,6 +21,7 @@ import {
   assertHiddenMeansForbidden, assertStateForbidsAction
 } from './authorization-oracles.js';
 import { assertBusinessRule } from './business-rules-page.js';
+import { assertNoBrokenValues } from './broken-values-oracle.js';
 import { plural } from '../util/plural.js';
 
 /**
@@ -592,6 +593,8 @@ async function runFormOracle(
         return await assertStepCarriesAnswers(page, action.value);
       case 'assertNotColourOnly':
         return await assertNotColourOnly(page);
+      case 'assertNoBrokenValues':
+        return await assertNoBrokenValues(page);
       case 'assertTotalsAddUp':
         return await assertTotalsAddUp(page);
       case 'assertDisplayedCountMatches':

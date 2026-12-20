@@ -708,6 +708,12 @@ public sealed class RunBugReportService : IRunBugReportService
                     + "draft when a step is re-entered, a field written to the draft under one name and read under "
                     + "another, and a step handler that clears what it does not itself collect. The earlier steps were "
                     + "driven by this test, so the values looked for are ones it entered.",
+                BrowserActionType.AssertNoBrokenValues => "The page prints a value the program failed to produce — "
+                    + "NaN or undefined where a figure belongs, [object Object], Invalid Date, or a template "
+                    + "placeholder that was never filled. The usual causes are arithmetic on a value that arrived as "
+                    + "text or not at all, a field read under a name the response does not use, and an object "
+                    + "rendered where one of its properties was meant. The customer reads it as the figure; handle the "
+                    + "missing value and show what is actually known.",
                 BrowserActionType.AssertTotalsAddUp => "A total the page prints is not the sum of the lines above it. "
                     + "The usual causes are a total computed from a different collection than the one rendered, a "
                     + "rounding step applied to the total rather than to each line, or a line excluded from the sum "

@@ -336,6 +336,22 @@ public static class PageTestDesigner
                     : "The rule as written, the figures read off the screen and the arithmetic; DOM snapshot on failure."));
         }
 
+        // Every page that renders anything can print a value its own code failed to produce:
+        // £NaN after arithmetic on a missing figure, "undefined" for a field read under the
+        // wrong name, [object Object] for a whole record dropped into a cell. No field check
+        // and no stated rule catches it — the figure is not wrong, it is not a figure — and the
+        // demo bank prints exactly this once its balance has been through an unvalidated write.
+        // Asked of every page because it is cheap, and it can only fail by finding something.
+        if (profile.Includes(TestCategory.DataIntegrity))
+        {
+            tests.Add(Test(TestCategory.DataIntegrity, "no-broken-values", "shows no value the program failed to produce",
+                "Nothing on the page reads NaN, undefined, [object Object], Invalid Date or an unfilled placeholder.",
+                "Every figure and label the page renders is a value, not the trace of a value that was missing.",
+                new List<DesignedStep> { open, new(BrowserActionType.AssertNoBrokenValues, "Confirm no figure or label is a broken value") },
+                TestPriority.Medium, $"{signedIn}{name} exists at {page.Route}.",
+                "Each broken value with the element that shows it; DOM snapshot on failure."));
+        }
+
         // A page that prints a table is making arithmetic claims about its own contents, and
         // those are checkable without knowing anything about the business. Emitted only
         // where discovery recorded a table: on a page with none, these steps would pass

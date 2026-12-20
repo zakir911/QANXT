@@ -234,6 +234,10 @@ public enum BrowserActionType
     /// given. Three outcomes, including no verdict for a step that shows nothing back —
     /// see <c>assertStepCarriesAnswers</c> in the worker's form oracles.</summary>
     AssertStepCarriesAnswers = 73,
+    /// <summary>Checks that the page prints no value a program failed to produce: £NaN,
+    /// "undefined" where a figure belongs, [object Object], Invalid Date, a template
+    /// placeholder that was never filled. See <c>assertNoBrokenValues</c> in the worker.</summary>
+    AssertNoBrokenValues = 74,
     ExecuteScript = 90
 }
 

@@ -398,6 +398,7 @@ public sealed class DefectService : IDefectService
                 BrowserActionType.AssertNoHorizontalScroll => "overflows a small screen",
                 BrowserActionType.AssertNotColourOnly => "says what a row is with colour and nothing else",
                 BrowserActionType.AssertTotalsAddUp => "shows a total that is not the sum of its lines",
+                BrowserActionType.AssertNoBrokenValues => "prints a value the program failed to produce",
                 BrowserActionType.AssertDisplayedCountMatches => "states a count that does not match the rows it shows",
                 BrowserActionType.AssertPercentageLineConsistent => "shows a percentage line that does not derive from any figure above it",
                 BrowserActionType.AssertHiddenMeansForbidden => "hides a control from this identity without refusing the request behind it",
