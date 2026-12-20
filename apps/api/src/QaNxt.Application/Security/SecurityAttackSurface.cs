@@ -740,6 +740,16 @@ public static class SecurityAttackSurfaceBuilder
                     checks.Add(SecurityChecks.Bola);
                     reasons.Add("its address carries a record's reference");
                 }
+                // A literal address that edits the record it names is asked whether a stranger
+                // can change it. Discovery records a profile save as PATCH /api/students/stu-1001,
+                // literally, because the form only ever sent it for one record; the safe-verb
+                // condition above kept that write from the object-level question altogether.
+                else if (literalIdentifier && (string.Equals(method, "PUT", StringComparison.OrdinalIgnoreCase)
+                                               || string.Equals(method, "PATCH", StringComparison.OrdinalIgnoreCase)))
+                {
+                    checks.Add(SecurityChecks.Bola);
+                    reasons.Add("it edits the record its address names");
+                }
             }
         }
         else

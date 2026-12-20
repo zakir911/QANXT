@@ -1265,3 +1265,168 @@ export function looksPrivileged(path) {
   return segments.slice(0, -1)
     .some((segment, index) => ADMINISTRATIVE.includes(`${segment}${segments[index + 1]}`));
 }
+
+/**
+ * Broken object level authorization on a write — one account changing another's record.
+ *
+ * `checkBola` asks whether a stranger can *read* a record. On an address whose verb is PUT or
+ * PATCH that question was asked with a GET, which is a different endpoint or none, so the write
+ * itself was never attempted as anybody but its owner: a profile update that checks the session
+ * and never who owns the record passed every scan.
+ *
+ * A finding needs the change to be seen, not a status. In order:
+ *   1. the owner reads the record, so there is something to compare against;
+ *   2. the owner writes a marker into one field of their own record and reads it back — the
+ *      control: the body is one the endpoint accepts, and a write to it can be observed;
+ *   3. the stranger writes a different marker into the same field of the owner's record;
+ *   4. the owner reads it again. The stranger's marker there is the finding.
+ * Then the owner writes the original value back, as the last request.
+ *
+ * Without step 2 an endpoint that answers 200 and ignores the body would read as a defect, and
+ * an endpoint refusing a malformed body would read as authorization working.
+ */
+export async function checkBolaWrite(scanner, {
+  baseUrl, path, method = 'PATCH', owner, intruder,
+  /** The fields the application's own form sends, as an object; the field written is chosen from these. */
+  sample = {}, contentType = 'application/json', tokenField = null, tokenHeader = 'x-csrf-token',
+  /** Where the record is read back from. The same address by GET unless a caller knows better. */
+  readPath = null,
+  marker = Math.random().toString(36).slice(2, 8),
+  testId = 'SECA-BOLAW'
+}) {
+  const sameActor = sameIdentity(owner, intruder);
+  if (sameActor) {
+    return { skipped: false, findings: [], inconclusive: true,
+             reason: `Not evaluated: the owning and intruding identities are the same one (${owner.label}), `
+               + `matched on ${sameActor}. Supply two distinct identities.` };
+  }
+  const resourceId = owner?.resourceId;
+  if (path.includes('{id}') && !resourceId) {
+    return { skipped: false, findings: [], inconclusive: true,
+             reason: `Not evaluated: no record of ${owner?.label ?? 'the owner'}'s is known to write to. `
+               + 'Give the identity a resourceId it owns.' };
+  }
+  const verb = String(method).toUpperCase();
+  const field = writableField(sample, tokenField);
+  if (!field) {
+    return { skipped: false, findings: [], inconclusive: true,
+             reason: `Not evaluated: the request ${verb} ${path} sends has no text field that could carry a `
+               + 'marker, so a change made by another account could not be recognised.' };
+  }
+
+  const url = at(baseUrl, path.replace('{id}', encodeURIComponent(resourceId ?? '')));
+  const readUrl = at(baseUrl, (readPath ?? path).replace('{id}', encodeURIComponent(resourceId ?? '')));
+  const original = sample[field];
+  const valueFor = (tag) => shapedLike(original, `${tag}${marker}`);
+  const mine = valueFor('qanxta');
+  const theirs = valueFor('qanxtb');
+
+  const read = (note, id) => scanner.request({
+    url: readUrl, risk: SECURITY_RISK.ACTIVE, testId: `${testId}:${id}`,
+    headers: authHeaders(owner), as: owner.label, note
+  });
+  const write = (actor, value, note, id) => {
+    // PUT replaces the record, so it carries every field the form sends; PATCH carries the one.
+    const fields = verb === 'PUT' ? { ...sample, [field]: value } : { [field]: value };
+    if (tokenField) delete fields[tokenField];
+    const withToken = tokenField && actor.csrf ? { ...fields, [tokenField]: actor.csrf } : fields;
+    return scanner.request({
+      url, method: verb, risk: SECURITY_RISK.STATE_CHANGING, testId: `${testId}:${id}`,
+      headers: { 'content-type': contentType, ...authHeaders(actor),
+                 ...(actor.csrf ? { [tokenHeader]: actor.csrf } : {}) },
+      body: encodeBody(withToken, contentType), as: actor.label, note
+    });
+  };
+  const textOf = (r) => r?.responseText ?? (r?.responseBody != null ? JSON.stringify(r.responseBody) : '');
+
+  const before = await read(`reading ${owner.label}'s record before anything is written`, 'before');
+  if (!before.allowed) return { skipped: true, decision: before.decision, findings: [] };
+  if (before.status >= 400) {
+    return { skipped: false, findings: [], inconclusive: true,
+             reason: `Not evaluated: ${owner.label} could not read their own record at ${readPath ?? path} `
+               + `(${before.status}), so a change to it could not be observed.` };
+  }
+  const exchanges = [before];
+
+  const control = await write(owner, mine, `${owner.label} writing a marker into '${field}' of their own record`, 'control');
+  if (!control.allowed) return { skipped: true, decision: control.decision, findings: [] };
+  exchanges.push(control);
+  const wrote = stateChangeAccepted(control, path);
+  if (!wrote.accepted) {
+    return { skipped: false, findings: [], inconclusive: true, exchanges,
+             reason: `Not evaluated: ${owner.label} could not change '${field}' on their own record either — `
+               + `it ${wrote.how}. The owner has to succeed before a refusal for anyone else means anything.` };
+  }
+  const afterControl = await read('reading the record back after the owner\'s write', 'after-control');
+  if (!afterControl.allowed) return { skipped: true, decision: afterControl.decision, findings: [] };
+  exchanges.push(afterControl);
+  if (!textOf(afterControl).includes(mine)) {
+    return { skipped: false, findings: [], inconclusive: true, exchanges,
+             reason: `Not evaluated: ${owner.label}'s own write to '${field}' was accepted (${wrote.how}) and `
+               + `the record read back without it, so a write to this field cannot be observed here.` };
+  }
+
+  const attempt = await write(intruder, theirs,
+    `${intruder.label} writing a different marker into '${field}' of ${owner.label}'s record`, 'attempt');
+  if (!attempt.allowed) return { skipped: true, decision: attempt.decision, findings: [] };
+  exchanges.push(attempt);
+  const after = await read('reading the record after the other account\'s write', 'after-attempt');
+  if (!after.allowed) return { skipped: true, decision: after.decision, findings: [] };
+  exchanges.push(after);
+  const changed = textOf(after).includes(theirs);
+
+  // Put the owner's value back, whatever happened. Best effort: its answer decides nothing.
+  if (typeof original === 'string' && original !== '') {
+    await write(owner, original, `${owner.label} restoring '${field}' to what it was`, 'restore');
+  }
+
+  if (!changed) {
+    const tried = stateChangeAccepted(attempt, path);
+    return { skipped: false, findings: [], ok: true, exchanges,
+             detail: `${owner.label} changed '${field}' on their own record and it read back; `
+               + `${intruder.label}'s write to the same record ${tried.accepted ? `was ${tried.how} and` : tried.how + ', and'} `
+               + 'did not change it' };
+  }
+
+  return {
+    skipped: false,
+    findings: [{
+      category: 'BOLA',
+      title: `Another account can change a record it does not own (${verb} ${path})`,
+      endpoint: path, httpMethod: verb, parameter: field, observedAsRole: intruder.label,
+      description: `${intruder.label} sent ${verb} ${path.replace('{id}', resourceId ?? '')} with '${field}' set to `
+        + `${JSON.stringify(theirs)}, and ${owner.label}'s record then read back with that value. `
+        + `${owner.label}'s own write to the same field was accepted and read back first, so the body is `
+        + 'one the endpoint accepts and the change is observed, not inferred from a status. '
+        + 'The original value was written back afterwards.',
+      impact: 'Any signed-in account can alter another account\'s record by changing the identifier in the address.',
+      remediation: 'Check, on every write, that the record belongs to the caller — not only that the caller is signed in.',
+      cwe: 'CWE-639', cweConfidence: 'confirmed',
+      owaspApiCategory: 'API1:2023', owaspWebCategory: 'A01:2021',
+      severityFactors: new SeverityFactors('trivial', 'serious', 'authenticatedUser', 'personalData', 'authenticatedUsers'),
+      confidence: confidenceFrom({ reproduced: false, corroborated: true, unambiguous: true }),
+      exchanges
+    }]
+  };
+}
+
+/** A text field to carry a marker: not the token, not an identifier, preferring the names a person edits. */
+export function writableField(sample, tokenField) {
+  const candidates = Object.entries(sample ?? {})
+    .filter(([name, value]) => name !== tokenField && typeof value === 'string'
+      && !/^(id|.*_id|.*Id|csrf.*|_?token|password.*|.*password)$/i.test(name));
+  // Never the name an account signs in with: changing it, even for a moment, can lock the owner
+  // out of the rest of the scan. An email is used only when nothing else is text.
+  const signsInWith = /^(user_?name|login|e-?mail|email_?address)$/i;
+  const usable = candidates.filter(([n]) => !/^(user_?name|login)$/i.test(n));
+  const preferred = /name|nick|title|note|comment|description|label|address|phone|programme|bio/i;
+  return (usable.find(([n]) => preferred.test(n) && !signsInWith.test(n))
+    ?? usable.find(([n]) => !signsInWith.test(n))
+    ?? usable[0])?.[0] ?? null;
+}
+
+/** A marker that will pass the field's own validation where the original value shows its shape. */
+function shapedLike(original, marker) {
+  if (typeof original === 'string' && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(original)) return `${marker}@example.test`;
+  return marker;
+}

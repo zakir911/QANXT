@@ -396,3 +396,149 @@ describe('injection.path probes the parameter that names a file', () => {
     expect(result.reason).toMatch(/named like a file/);
   });
 });
+
+describe('authz.bola on an address that edits a record', () => {
+  /** Records any account may change: the defect. GET reads, PATCH merges. */
+  const records = () => {
+    const store: Record<string, Record<string, string>> = { 's-1': { programme: 'Physics' } };
+    const sent: Array<{ method: string; url: string; cookie?: string }> = [];
+    return {
+      sent, store,
+      async request({ url, method = 'GET', headers = {}, body }: Record<string, any>) {
+        sent.push({ method, url, cookie: headers.cookie });
+        const id = String(url).split('/').pop()!;
+        if (!store[id]) return { allowed: true, status: 404, responseBody: {} };
+        if (method !== 'GET') Object.assign(store[id]!, body);
+        return { allowed: true, status: 200, responseBody: store[id], headers: { get: () => null } };
+      }
+    };
+  };
+  const patchTarget = target({ identifier: '/api/students/{id}', httpMethod: 'PATCH',
+                                requestSample: JSON.stringify({ programme: 'Physics' }) });
+
+  test('a PATCH is asked whether a stranger can change it, not whether they can read it', async () => {
+    const scanner = records();
+    const result = await RUNNERS['authz.bola']!(scanner as never, patchTarget,
+      context([identity('alice', 'owner', { resourceId: 's-1' }), identity('bob', 'owner', { resourceId: 's-2' })]));
+    expect(result.findings?.[0]?.cwe).toBe('CWE-639');
+    expect(scanner.sent.some(r => r.method === 'PATCH' && r.cookie === 'session=bob')).toBe(true);
+    expect(scanner.store['s-1']!.programme).toBe('Physics');
+  });
+
+  test('an account declared to own the same record is not used as the stranger', async () => {
+    // A lecturer and their student both declare the student's record; the write must come from
+    // the other student, never from the record's own student.
+    const scanner = records();
+    await RUNNERS['authz.bola']!(scanner as never, patchTarget, context([
+      identity('lecturer', 'owner', { resourceId: 's-1' }),
+      identity('ahmed', 'owner', { resourceId: 's-1' }),
+      identity('bako', 'owner', { resourceId: 's-2' }),
+      identity('registrar', 'privileged')
+    ]));
+    const writers = new Set(scanner.sent.filter(r => r.method === 'PATCH').map(r => r.cookie));
+    expect(writers).toEqual(new Set(['session=lecturer', 'session=bako']));
+  });
+
+  test('a peer of the owner\'s role is the stranger before an account of another role', async () => {
+    const scanner = records();
+    await RUNNERS['authz.bola']!(scanner as never, patchTarget, context([
+      identity('alice', 'owner', { resourceId: 's-1' }),
+      identity('teller', 'staff'),
+      identity('bob', 'owner', { resourceId: 's-2' })
+    ]));
+    const writers = new Set(scanner.sent.filter(r => r.method === 'PATCH').map(r => r.cookie));
+    expect(writers).toEqual(new Set(['session=alice', 'session=bob']));
+  });
+
+  test('when every other account owns the record or administers it, nothing is attempted', async () => {
+    const scanner = records();
+    const result = await RUNNERS['authz.bola']!(scanner as never, patchTarget, context([
+      identity('lecturer', 'owner', { resourceId: 's-1' }),
+      identity('ahmed', 'owner', { resourceId: 's-1' }),
+      identity('registrar', 'privileged')
+    ]));
+    expect(result.inconclusive).toBe(true);
+    expect(result.reason).toMatch(/stranger to s-1/);
+    expect(scanner.sent.filter(r => r.method === 'PATCH')).toEqual([]);
+  });
+
+  test('a literal address is written as the account that declares the record it names', async () => {
+    // Discovery records the profile save as PATCH /api/students/s-2: it is bob's record, whoever
+    // the first configured account is.
+    const scanner = records();
+    scanner.store['s-2'] = { programme: 'History' };
+    const result = await RUNNERS['authz.bola']!(scanner as never,
+      target({ identifier: '/api/students/s-2', httpMethod: 'PATCH', requestSample: JSON.stringify({ programme: 'History' }) }),
+      context([identity('alice', 'owner', { resourceId: 's-1' }), identity('bob', 'owner', { resourceId: 's-2' })]));
+    expect(result.findings?.[0]?.observedAsRole).toBe('alice');
+    const writes = scanner.sent.filter(r => r.method === 'PATCH');
+    expect(writes[0]!.cookie).toBe('session=bob');
+    expect(writes.every(w => w.url.endsWith('/api/students/s-2'))).toBe(true);
+  });
+
+  test('a literal address naming nobody\'s record is not attempted', async () => {
+    const scanner = records();
+    const result = await RUNNERS['authz.bola']!(scanner as never,
+      target({ identifier: '/api/students/s-9', httpMethod: 'PATCH', requestSample: JSON.stringify({ programme: 'x' }) }),
+      context([identity('alice', 'owner', { resourceId: 's-1' }), identity('bob', 'owner', { resourceId: 's-2' })]));
+    expect(result.inconclusive).toBe(true);
+    expect(result.reason).toMatch(/no configured account is declared to own/);
+    expect(scanner.sent).toEqual([]);
+  });
+
+  test('with no record declared for the owner it says so', async () => {
+    const result = await RUNNERS['authz.bola']!(records() as never, patchTarget,
+      context([identity('alice', 'owner'), identity('bob', 'owner')]));
+    expect(result.inconclusive).toBe(true);
+    expect(result.reason).toMatch(/declared to own/);
+  });
+
+  test('a GET address is still asked the read question', async () => {
+    const scanner = records();
+    await RUNNERS['authz.bola']!(scanner as never, target({ identifier: '/api/students/{id}', httpMethod: 'GET' }),
+      context([identity('alice', 'owner', { resourceId: 's-1' }), identity('bob', 'owner', { resourceId: 's-2' })]));
+    expect(scanner.sent.every(r => r.method === 'GET')).toBe(true);
+  });
+});
+
+describe('authz.bola reads as a stranger to the record', () => {
+  test('an account declared to own the record too is never cast as the intruder', async () => {
+    // Measured on the registry: lecturer chen and student ahmed both declare stu-1001, and the
+    // read check published "student ahmed can read a resource owned by lecturer chen" about
+    // ahmed's own record.
+    const sent: Array<{ cookie?: string }> = [];
+    const scanner = { async request({ headers = {} }: Record<string, any>) {
+      sent.push({ cookie: headers.cookie });
+      return { allowed: true, status: 200, responseBody: { id: 'stu-1001', name: 'Ahmed' }, headers: { get: () => null } };
+    } };
+    await RUNNERS['authz.bola']!(scanner as never, target({ identifier: '/api/students/{id}', httpMethod: 'GET' }),
+      context([identity('chen', 'owner', { resourceId: 'stu-1001' }),
+               identity('ahmed', 'owner', { resourceId: 'stu-1001' }),
+               identity('bako', 'owner', { resourceId: 'stu-1002' })]));
+    const who = new Set(sent.map(r => r.cookie));
+    expect(who.has('session=ahmed')).toBe(false);
+    expect(who.has('session=bako')).toBe(true);
+  });
+
+  test('an owner of several records is compared with a stranger to each', async () => {
+    const sent: Array<{ cookie?: string; url: string }> = [];
+    const scanner = { async request({ url, headers = {} }: Record<string, any>) {
+      sent.push({ url, cookie: headers.cookie });
+      return { allowed: true, status: 200, responseBody: { id: String(url).split('/').pop(), name: 'x' }, headers: { get: () => null } };
+    } };
+    await RUNNERS['authz.bola']!(scanner as never, target({ identifier: '/api/records/{id}', httpMethod: 'GET' }),
+      context([identity('chen', 'owner', { resourceId: 'stu-1001, crs-1' }),
+               identity('ahmed', 'owner', { resourceId: 'stu-1001' }),
+               identity('bako', 'owner', { resourceId: 'stu-1002' })]));
+    const asAhmed = sent.filter(r => r.cookie === 'session=ahmed').map(r => r.url);
+    expect(asAhmed.some(u => u.endsWith('/stu-1001'))).toBe(false);
+  });
+
+  test('with no stranger to a declared record, it says so rather than comparing an owner with an owner', async () => {
+    const result = await RUNNERS['authz.bola']!({ async request() { throw new Error('nothing should be sent'); } } as never,
+      target({ identifier: '/api/students/{id}', httpMethod: 'GET' }),
+      context([identity('chen', 'owner', { resourceId: 'stu-1001' }), identity('ahmed', 'owner', { resourceId: 'stu-1001' })]));
+    expect(result.inconclusive).toBe(true);
+    expect(result.reason).toMatch(/stranger to stu-1001/);
+  });
+});

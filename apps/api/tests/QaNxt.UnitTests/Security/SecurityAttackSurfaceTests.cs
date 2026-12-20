@@ -869,6 +869,22 @@ public class SecurityAttackSurfaceTests
         => Build(pages: new[] { ParameterisedPage("/view.asp", "https://app.test/view.asp?id=1") })
             .Items.Single().RelevantChecks.Should().NotContain(SecurityChecks.PathTraversal);
 
+    [Theory]
+    [InlineData("PATCH")]
+    [InlineData("PUT")]
+    public void A_literal_address_that_edits_its_record_is_asked_the_object_level_question(string method)
+        => Build(endpoints: new[]
+        {
+            Endpoint(method, "/api/students/stu-1001", sampleUrl: "https://app.test/api/students/stu-1001")
+        }).Items.Single().RelevantChecks.Should().Contain(SecurityChecks.Bola);
+
+    [Fact]
+    public void A_literal_address_posted_to_is_not_asked_the_object_level_question()
+        => Build(endpoints: new[]
+        {
+            Endpoint("POST", "/api/students/stu-1001/notes", sampleUrl: "https://app.test/api/students/stu-1001/notes")
+        }).Items.Single().RelevantChecks.Should().NotContain(SecurityChecks.Bola);
+
     [Fact]
     public void A_search_parameter_does_not_imply_path_traversal()
         => Build(endpoints: new[]

@@ -753,6 +753,23 @@ export const intruder = (context: ScanContext) => {
   return byRole(context, 'intruder', 'attacker', 'other')
     ?? all.find(i => i !== first);
 };
+/**
+ * An account that is a stranger to one record: not the owner, not declared to own that record as
+ * well, and not an administrator, who may be meant to read or change every record.
+ *
+ * Choosing the second account by position read the record's own owner as the intruder whenever
+ * two accounts declared it — a student and their lecturer — and published "student ahmed can read
+ * a resource owned by lecturer chen" about ahmed's own record. A peer of the owner's role first,
+ * then anyone else who qualifies; undefined when nobody does.
+ */
+export const strangerTo = (context: ScanContext, ownerIdentity: SignedInIdentity, reference: string | null | undefined) => {
+  const owns = (i: SignedInIdentity) => !!reference
+    && referencesOf(i).some(r => r.toLowerCase() === reference.toLowerCase());
+  const candidates = [...context.identities.values()].filter(i => i !== ownerIdentity && !owns(i)
+    && !['privileged', 'admin', 'administrator'].includes(i.role ?? ''));
+  return candidates.find(i => i.role === ownerIdentity.role) ?? candidates[0];
+};
+
 // Role names are whatever the caller sent, so both spellings of each are honoured. The
 // launcher's own documentation says "privileged"; this looked only for "admin", so a scan
 // configured exactly as documented had no privileged identity and the checks needing one
@@ -814,6 +831,48 @@ export const RUNNERS: Record<string, CheckRunner> = {
     const a = owner(context); const b = intruder(context);
     if (!a || !b) return inconclusive('Two signed-in identities are needed to compare access; fewer were available.');
 
+    // An address whose verb replaces or edits a record is asked whether a stranger can change
+    // it. Asking it the read question sent a GET, which is a different endpoint or none, so the
+    // write itself was never attempted by anyone but its owner.
+    const verb = (target.httpMethod ?? 'GET').toUpperCase();
+    if (verb === 'PUT' || verb === 'PATCH') {
+      // Whose record: for a template, each record the owner declares; for an address recorded
+      // literally, the account declaring the record the address names — the address decides
+      // which record is written, so nobody else's ownership is relevant.
+      const templated = /\{[^}]*\}/.test(target.identifier);
+      const segments = pathOnly(target.identifier).split('/').map(x => decodeURIComponent(x).toLowerCase());
+      const pairs: Array<{ who: SignedInIdentity; reference: string }> = templated
+        ? referencesOf(a).map(reference => ({ who: a, reference }))
+        : [...context.identities.values()]
+            .filter(i => !['privileged', 'admin', 'administrator'].includes(i.role ?? ''))
+            .flatMap(i => referencesOf(i).filter(r => segments.includes(r.toLowerCase())).map(reference => ({ who: i, reference })))
+            .slice(0, 1);
+      if (pairs.length === 0) {
+        return inconclusive(templated
+          ? `Changing another account's record needs a record ${a.label} is declared to own, and none was declared. Give the identity a resourceId.`
+          : `${target.identifier} names a record no configured account is declared to own, so there is no owner to compare a stranger's write against.`);
+      }
+      const shape = requestShapeOf(target);
+      const results: CheckResult[] = [];
+      for (const { who, reference } of pairs) {
+        const stranger = strangerTo(context, who, reference);
+        if (!stranger) {
+          results.push(inconclusive(`No configured account other than ${who.label} is a stranger to ${reference}: `
+            + 'each either is declared to own it too or is an administrator, who may be meant to change it.'));
+          continue;
+        }
+        results.push(await authz.checkBolaWrite(scanner, {
+          baseUrl: context.baseUrl, path: target.identifier, method: verb,
+          owner: { ...asActor(who), resourceId: reference }, intruder: asActor(stranger),
+          sample: shape.body, contentType: shape.contentType, tokenField: shape.tokenField
+        }));
+        if ((results.at(-1)!.findings?.length ?? 0) > 0) break;
+      }
+      return results.find(r => (r.findings?.length ?? 0) > 0)
+        ?? results.find(r => r.ok)
+        ?? results[0]!;
+    }
+
     // A declared resource wins: a caller who knows which record belongs to whom is a better
     // authority than a crawl. Failing that, the identifier from an address discovery reached
     // while signed in — which is, by construction, a record that identity was shown.
@@ -833,10 +892,16 @@ export const RUNNERS: Record<string, CheckRunner> = {
     if (references.length > 1 && /\{[^}]*\}/.test(target.identifier)) {
       const results: CheckResult[] = [];
       for (const reference of references) {
+        const stranger = strangerTo(context, a, reference);
+        if (!stranger) {
+          results.push(inconclusive(`No configured account other than ${a.label} is a stranger to ${reference}.`
+            + ' Each either is declared to own it too or is an administrator, who may be meant to read it.'));
+          continue;
+        }
         results.push(await authz.checkBola(scanner, {
           baseUrl: context.baseUrl, path: target.identifier,
           owner: { ...asActor(a), resourceId: reference },
-          intruder: asActor(b), resourceOwnership: 'declared'
+          intruder: asActor(stranger), resourceOwnership: 'declared'
         }));
       }
       return results.find(r => (r.findings?.length ?? 0) > 0)
@@ -848,10 +913,17 @@ export const RUNNERS: Record<string, CheckRunner> = {
       ?? identifierFromSample(target.identifier, target.sampleUrl)
       ?? '';
 
+    // A declared record is compared with a stranger to it; an assumed one has no owner to be a
+    // stranger to, and keeps the second account it always had.
+    const other = declared ? strangerTo(context, a, resourceId) : b;
+    if (!other) {
+      return inconclusive(`No configured account other than ${a.label} is a stranger to ${resourceId}.`
+        + ' Each either is declared to own it too or is an administrator, who may be meant to read it.');
+    }
     return authz.checkBola(scanner, {
       baseUrl: context.baseUrl, path: target.identifier,
       owner: { ...asActor(a), resourceId },
-      intruder: asActor(b),
+      intruder: asActor(other),
       // A derived resource can show the endpoint refusing the second identity, which is a
       // pass worth having. It cannot show a leak, because nothing says the record was
       // private to the first identity.

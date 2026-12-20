@@ -326,6 +326,7 @@ export namespace authz {
   const checkReadOnlyWrite: Check;
   const checkMissingAuthorization: Check;
   const checkTokenVerification: Check;
+  const checkBolaWrite: Check;
 }
 export namespace auth {
   const checkUserEnumeration: Check;
