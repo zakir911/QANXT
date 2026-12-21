@@ -117,10 +117,17 @@ for revision in $wanted; do
   echo "Playwright revision $revision now resolves to:"
   for path in \
     "$root/chromium_headless_shell-${revision}/chrome-linux/headless_shell" \
-    "$root/chromium_headless_shell-${revision}/chrome-headless-shell-linux64/chrome-headless-shell" \
-    "$root/chromium-${revision}/chrome-linux/chrome"
+    "$root/chromium_headless_shell-${revision}/chrome-headless-shell-linux64/chrome-headless-shell"
   do
     if [ -x "$path" ]; then echo "  ok      $path"; else echo "  MISSING $path"; status=1; fi
   done
+  # The full browser: older Playwright builds lay it out as chrome-linux/, newer ones as
+  # chrome-linux64/. Either is a browser; calling the older one MISSING when the newer is there
+  # reads like a broken worker.
+  full_old="$root/chromium-${revision}/chrome-linux/chrome"
+  full_new="$root/chromium-${revision}/chrome-linux64/chrome"
+  if [ -x "$full_old" ]; then echo "  ok      $full_old"
+  elif [ -x "$full_new" ]; then echo "  ok      $full_new"
+  else echo "  MISSING $full_old (or $full_new)"; status=1; fi
 done
 exit $status
