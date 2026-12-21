@@ -522,3 +522,30 @@ test('a success region in a style block is not a success either', async () => {
   assert.equal(result.inconclusive, true);
   assert.equal(scanner.sent.filter(r => String(r.testId).endsWith(':stable')).length, 1);
 });
+
+test('the attacker arm is read where it landed, so a token refused on the record page protects it (defect 241)', async () => {
+  // Own origin and other origin, both with the token: saved. Other origin, no token: the same 302
+  // to the record, and "That form expired." there. Freight's shipment edit answers exactly so.
+  const scanner = stub({
+    posts: [redirectedTo('/shipments/shp-0005'), redirectedTo('/shipments/shp-0005'), redirectedTo('/shipments/shp-0005')],
+    landings: [page(SAVED), page(SAVED), page(REFUSED)]
+  });
+  const result = await checkOriginValidation(scanner, {
+    baseUrl: 'http://app.test', path: '/shipments/shp-0005/edit', session, ...shape
+  });
+  assert.equal(result.findings.length, 1);
+  assert.match(result.findings[0].description, /Another site still cannot make this change/);
+  assert.match(result.findings[0].description, /That form expired/);
+});
+
+test('an attacker arm that lands on the saved record is exploitable', async () => {
+  const scanner = stub({
+    posts: [redirectedTo('/shipments/shp-0005'), redirectedTo('/shipments/shp-0005'), redirectedTo('/shipments/shp-0005')],
+    landings: [page(SAVED), page(SAVED), page(SAVED)]
+  });
+  const result = await checkOriginValidation(scanner, {
+    baseUrl: 'http://app.test', path: '/shipments/shp-0005/edit', session, ...shape
+  });
+  assert.equal(result.findings.length, 1);
+  assert.match(result.findings[0].description, /nothing stops another site/);
+});

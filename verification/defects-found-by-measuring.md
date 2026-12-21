@@ -9004,3 +9004,14 @@ changed, and one gained a check that it does **not** claim the token protects it
 Five mutations, five caught: no attacker arm, the token sent in the attacker arm, the attacker sent
 from the application's own origin, "always protected" and "never protected". Engine 897; security
 lab **158 passed, 0 failed, 1 not verified**, detection **34 of 34**.
+
+**The first live run of that fix found its own fault.** `/shipments/shp-0023/edit` read
+*"nothing stops another site"*, yet carried no missing-token finding. The handler enforces its token
+and answers a missing token and a saved edit with **the same 302 to the record**. Only the message
+waiting on that page differs: "That form expired." against "Shipment updated.". The anti-forgery
+check reads that page (defect 88). The new attacker arm read only the 302. It now reads where it
+landed, the same way the two origin arms do. Two tests in the exact shape of freight's handler;
+three mutations, three caught; engine 899; lab still 34 of 34. Measured on the other ten endpoints
+before this correction: the four that enforce their token by redirecting back to the form were read
+correctly, and the six without a token read exploitable, which matches their `MissingCsrfToken`
+findings one for one.

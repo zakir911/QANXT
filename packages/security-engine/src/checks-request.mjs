@@ -667,6 +667,19 @@ export async function checkOriginValidation(scanner, { baseUrl, path, session, b
     });
     if (!attacker.allowed) return { skipped: true, decision: attacker.decision, findings: [] };
     attackerArm = { exchange: attacker, ...stateChangeAccepted(attacker, path) };
+    // Read where it landed, as the two arms above were read. Freight's shipment edit answers a
+    // missing token and a saved edit with the same 302 to the record, and says which it was only
+    // on that page ("That form expired." against "Shipment updated."). Read off the 302 alone,
+    // the attacker's request looked accepted on an endpoint that enforces its token.
+    if (attackerArm.accepted) {
+      const attackerLanded = await arrivedAt(
+        scanner, attacker, { baseUrl, session, testId, as: 'cross-origin, no token' });
+      const told = distinguishedTheTwo(ownLanded?.body, attackerLanded?.body);
+      if (told.known && (told.refused || told.sameWithAnAlert)) {
+        attackerArm = { ...attackerArm, accepted: false,
+                        how: `was redirected to the same address, where ${told.how}` };
+      }
+    }
   }
   const tokenStopsIt = attackerArm !== null && !attackerArm.accepted;
 
