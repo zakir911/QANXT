@@ -460,6 +460,23 @@ origins built from its own host name with something added before or after it. An
 together with credentials is reported (CWE-942). An application with no cross-origin policy, or a
 public one without credentials, is not asked further.
 
+**Cross-domain policy files and robots.txt are read, once per application.** `/crossdomain.xml`
+and `/clientaccesspolicy.xml` are reported (CWE-942) only when the file is a real policy and it
+trusts every domain; a policy that names partners is what the file is for. Up to ten literal paths
+robots.txt asks crawlers to skip are fetched and reported only when what they serve is a directory
+listing, a database dump, an environment file or a repository; being listed is never a finding.
+
+**HTML comments are read for notes that should not ship.** A comment giving a value for a
+password, secret, API key, access token or credential, or naming a private network address
+(10.x, 172.16 to 31.x, 192.168.x), is reported (CWE-615), once per value whichever page carries it.
+A placeholder such as `{{password}}`, `********` or `your-password` is not a credential, and the
+value is never shown.
+
+**An HTTPS page is asked what it loads over plain HTTP.** A script, frame, stylesheet, plugin
+or form address on an HTTPS page that uses `http://` is reported (CWE-319) with the address:
+whoever is on the network path can replace it. Images and media are not, because browsers handle
+them, and an address on the same machine is exempt.
+
 **A GraphQL endpoint is asked for its schema, once per application.** `/graphql` and
 `/api/graphql` are sent a read-only introspection query, by GET first. It is reported (CWE-200)
 only when the answer is the schema itself, so an application answering every address with its own

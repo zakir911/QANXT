@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkMisconfiguration } from '../src/checks-passive.mjs';
+import { checkMisconfiguration, disallowedPaths } from '../src/checks-passive.mjs';
 
 /**
  * Four probes for files that should not be served, and what makes a 200 mean anything.
@@ -142,7 +142,8 @@ test('the control is one request, asked once, before the probes', async () => {
   // The list is frozen on purpose: adding a probe is a decision, and this is where it shows.
   assert.deepEqual(scanner.asked.slice(1), ['/debug', '/files', '/app.js.map', '/.env',
     '/uploads/', '/backup/', '/.git/HEAD', '/backup.sql', '/dump.sql', '/phpinfo.php',
-    '/server-status', '/actuator/env', '/.DS_Store']);
+    '/server-status', '/actuator/env', '/.DS_Store', '/crossdomain.xml', '/clientaccesspolicy.xml',
+    '/robots.txt']);
 });
 
 // The artefacts a person testing by hand tries first. Each is decided on its content: the shell
@@ -170,7 +171,80 @@ test('a single-page application answering its shell to every new probe reports n
   const found = await checkMisconfiguration(serve({}, { status: 200, body: SHELL }), 'http://app.test');
   assert.deepEqual(found.findings, []);
   assert.equal(found.inconclusive, true);
-  assert.match(found.reason, /these 13 probes/);
+  assert.match(found.reason, /these 15 probes/);
+});
+
+// WSTG-CONF-08. A cross-domain policy is what the file is for; trusting every domain is the finding.
+const OPEN_FLASH = '<?xml version="1.0"?><cross-domain-policy><allow-access-from domain="*" /></cross-domain-policy>';
+const NAMED_FLASH = '<?xml version="1.0"?><cross-domain-policy><allow-access-from domain="partner.example.com" /></cross-domain-policy>';
+const OPEN_SILVERLIGHT = '<?xml version="1.0"?><access-policy><cross-domain-access><policy><allow-from><domain uri="*"/></allow-from></policy></cross-domain-access></access-policy>';
+const NAMED_SILVERLIGHT = OPEN_SILVERLIGHT.replace('uri="*"', 'uri="https://partner.example.com"');
+
+test('a Flash cross-domain policy trusting every domain is reported', async () => {
+  const found = await checkMisconfiguration(serve({ '/crossdomain.xml': { status: 200, body: OPEN_FLASH } }), 'http://app.test');
+  assert.deepEqual(found.findings.map(f => [f.endpoint, f.cwe, f.category]),
+    [['/crossdomain.xml', 'CWE-942', 'PermissiveCrossDomainPolicy']]);
+});
+
+test('a Flash cross-domain policy naming its partners is not', async () => {
+  const found = await checkMisconfiguration(serve({ '/crossdomain.xml': { status: 200, body: NAMED_FLASH } }), 'http://app.test');
+  assert.deepEqual(found.findings, []);
+});
+
+test('a Silverlight client access policy trusting every domain is reported, and one naming a partner is not', async () => {
+  const open = await checkMisconfiguration(serve({ '/clientaccesspolicy.xml': { status: 200, body: OPEN_SILVERLIGHT } }), 'http://app.test');
+  assert.deepEqual(open.findings.map(f => f.endpoint), ['/clientaccesspolicy.xml']);
+  const named = await checkMisconfiguration(serve({ '/clientaccesspolicy.xml': { status: 200, body: NAMED_SILVERLIGHT } }), 'http://app.test');
+  assert.deepEqual(named.findings, []);
+});
+
+test('a page that only quotes a wildcard policy is not one', async () => {
+  const found = await checkMisconfiguration(serve({
+    '/crossdomain.xml': { status: 200, body: '<p>Never write allow-access-from domain="*" in production.</p>' }
+  }), 'http://app.test');
+  assert.deepEqual(found.findings, []);
+});
+
+// WSTG-INFO-03. robots.txt is public by design; a listed path is a finding only for what it serves.
+test('a path robots.txt lists is fetched and reported only when it serves an artefact', async () => {
+  const scanner = serve({
+    '/robots.txt': { status: 200, body: 'User-agent: *\nDisallow: /admin\nDisallow: /old-exports/\nDisallow: /search*\n' },
+    '/admin': { status: 200, body: '<html><h1>Sign in</h1></html>' },
+    '/old-exports/': { status: 200, body: LISTING }
+  });
+  const found = await checkMisconfiguration(scanner, 'http://app.test');
+  assert.deepEqual(found.findings.map(f => [f.endpoint, f.cwe]), [['/old-exports/', 'CWE-548']]);
+  assert.match(found.findings[0].description, /named in robots\.txt/);
+  assert.ok(!scanner.asked.includes('/search*'), 'a wildcard rule names no address');
+  assert.ok(scanner.asked.includes('/admin'));
+});
+
+test('robots.txt is read for at most ten paths, and a listed path that is not served is not a finding', async () => {
+  const rules = Array.from({ length: 14 }, (_, i) => `Disallow: /p${i}`).join('\n');
+  const scanner = serve({ '/robots.txt': { status: 200, body: rules } });
+  const found = await checkMisconfiguration(scanner, 'http://app.test');
+  assert.deepEqual(found.findings, []);
+  assert.equal(scanner.asked.filter(p => /^\/p\d+$/.test(p)).length, 10);
+});
+
+test('a robots.txt address answering a web page is not read for rules', async () => {
+  const found = await checkMisconfiguration(serve({
+    '/robots.txt': { status: 200, body: '<html>\nDisallow: /old/\n</html>' },
+    '/old/': { status: 200, body: LISTING }
+  }), 'http://app.test');
+  assert.deepEqual(found.findings, []);
+});
+
+test('a page that carries a wildcard rule outside a cross-domain policy is not one', async () => {
+  const found = await checkMisconfiguration(serve({
+    '/crossdomain.xml': { status: 200, body: '<html><pre><allow-access-from domain="*" /></pre></html>' }
+  }), 'http://app.test');
+  assert.deepEqual(found.findings, []);
+});
+
+test('robots.txt answered with the application shell names no paths', () => {
+  assert.deepEqual(disallowedPaths(''), []);
+  assert.deepEqual(disallowedPaths('Disallow: /\nDisallow:\nDisallow: /a#note\nDisallow: /a\nAllow: /b'), ['/a']);
 });
 
 test('a page that only mentions SQL is not a dump', async () => {

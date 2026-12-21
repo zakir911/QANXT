@@ -19,9 +19,10 @@
     {
       "id": "WSTG-INFO-03",
       "title": "Review web server metafiles for information leakage",
-      "status": "gap",
-      "planned": "passive.misconfiguration",
-      "extends": true
+      "status": "covered",
+      "checks": [
+        "passive.misconfiguration"
+      ]
     },
     {
       "id": "WSTG-INFO-04",
@@ -32,9 +33,10 @@
     {
       "id": "WSTG-INFO-05",
       "title": "Review page content for information leakage",
-      "status": "gap",
-      "planned": "passive.sensitive-data",
-      "extends": true
+      "status": "covered",
+      "checks": [
+        "passive.sensitive-data"
+      ]
     },
     {
       "id": "WSTG-INFO-06",
@@ -137,9 +139,10 @@
     {
       "id": "WSTG-CONF-08",
       "title": "Test RIA cross-domain policy",
-      "status": "gap",
-      "planned": "passive.misconfiguration",
-      "extends": true
+      "status": "covered",
+      "checks": [
+        "passive.misconfiguration"
+      ]
     },
     {
       "id": "WSTG-CONF-09",
@@ -581,9 +584,11 @@
     {
       "id": "WSTG-CRYP-03",
       "title": "Testing for sensitive information sent via unencrypted channels",
-      "status": "gap",
-      "planned": "passive.cleartext",
-      "extends": true
+      "status": "covered",
+      "checks": [
+        "passive.cleartext",
+        "passive.headers"
+      ]
     },
     {
       "id": "WSTG-CRYP-04",

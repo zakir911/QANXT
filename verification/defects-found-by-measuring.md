@@ -8430,3 +8430,34 @@ clinic-spa and permits-legacy say why they cannot be asked. 12 tests; 13 mutatio
 surface, 13 caught, four only after fixtures that only one guard decides — noise in one account's
 answers only, a per-request value in an inline script, a printed request reference, a found form whose
 submission meets a 403.
+
+**217 to 220 — four WSTG tests that were mapped as gaps, built as extensions of checks that exist.**
+The WSTG map (defect-free bookkeeping, `packages/security-engine/wstg/coverage-map.json`) named 14
+gaps; these four were closest to existing checks and are now covered.
+
+- **217, WSTG-CONF-08.** `passive.misconfiguration` gained `/crossdomain.xml` and
+  `/clientaccesspolicy.xml`. Decided on content: the file must be a policy (its root element) and
+  must trust `*`. A policy naming a partner, a page quoting the wildcard in prose, and a page
+  carrying the element outside a policy are not findings.
+- **218, WSTG-INFO-03.** robots.txt is read and up to ten literal disallowed paths fetched; a path is
+  reported only when what it serves passes the same content test as the probes (listing, dump, env
+  file, repository HEAD). Being listed is not a finding. A robots.txt address answering a web page is
+  not read for rules, which matters on every SPA. The frozen probe-list test was updated on purpose
+  — adding a probe is a decision and that test is where it shows — and the SPA test's probe count
+  moved from 13 to 15 with it.
+- **219, WSTG-INFO-05.** `passive.sensitive-data` reads HTML comments for a credential assignment or a
+  private address (CWE-615). Placeholders are not credentials; one fact per value across pages,
+  fingerprinted by hash so the value never reaches the report or the subject. A confidence branch I
+  first wrote (higher for credentials) was unobservable — `confidenceFrom` gives Low either way — and
+  was removed rather than kept as a guard that does nothing.
+- **220, WSTG-CRYP-03.** `passive.cleartext` asked only whether a password form posts in clear. On an
+  HTTPS page it now also reports a script, frame, stylesheet, plugin or plain form loaded over HTTP
+  (CWE-319, `MixedContent`); a password form is still one finding, not two. An HTTPS page with none
+  of it and no password field now reads as a pass rather than not evaluated, because the question it
+  is asked has an answer there; an HTTP page with no password field stays not evaluated.
+
+30 + 9 + 18 tests; mutations 9/9, 7/7 and 8/8 caught after one fixture each for three survivors (a
+comment written with `#` directly after the path, a wildcard element outside a policy, a robots.txt
+answered with markup, and mixed content beside a password form posting in clear). The labs are all on
+127.0.0.1 and serve none of these files, so none of the four changes a lab figure; that is checked by
+the live run, not assumed.

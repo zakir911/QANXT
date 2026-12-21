@@ -22,6 +22,7 @@ import { at } from './target-url.mjs';
 import { authHeaders } from './credentials.mjs';
 import { findPersonalData } from './personal-data.mjs';
 import { plural } from './plural.mjs';
+import { createHash } from 'node:crypto';
 
 /**
  * Headers a browser-facing HTML response should carry, what each one is for, and the weakness
@@ -570,6 +571,39 @@ const SCRIPT_SECRET_PATTERNS = [
 
 const MAX_SCRIPTS_PER_PAGE = 5;
 
+/**
+ * What a developer leaves in an HTML comment that should not reach the browser (WSTG-INFO-05).
+ *
+ * Provider-issued formats are found anywhere in the page by the patterns above, comments
+ * included. What those cannot see is the plain note: `<!-- admin password: Summer2024 -->`, or
+ * the address of an internal host. Both are read only inside a comment, where nothing the
+ * application renders can put them, and a value that is a placeholder is not a credential.
+ */
+const COMMENT_CREDENTIAL = /\b(pass(?:word|wd)?|pwd|secret|api[_ -]?key|access[_ -]?token|credentials?)\b\s*(?:is\s*|[:=]\s*)["']?([^\s"'<>]{4,})/i;
+const COMMENT_PLACEHOLDER = /[{}<>*$%]|^(?:x{3,}|\.{3,}|your[\w-]*|example[\w-]*|redacted|null|undefined|none|true|false|required|optional|here|string|value|hidden|field|reset|forgot\w*)$/i;
+const PRIVATE_ADDRESS = /\b(?:10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})\b/;
+
+export function htmlCommentLeaks(html) {
+  const leaks = [];
+  for (const m of String(html ?? '').matchAll(/<!--([\s\S]*?)-->/g)) {
+    const comment = m[1];
+    // Conditional comments are markup for old browsers, not notes.
+    if (/^\s*\[if\b/i.test(comment)) continue;
+    const credential = COMMENT_CREDENTIAL.exec(comment);
+    if (credential && !COMMENT_PLACEHOLDER.test(credential[2])) {
+      leaks.push({ kind: 'credential', label: credential[1].toLowerCase(),
+        fingerprint: createHash('sha256').update(credential[2]).digest('hex').slice(0, 12) });
+    }
+    const address = PRIVATE_ADDRESS.exec(comment);
+    if (address) {
+      leaks.push({ kind: 'internal address',
+        fingerprint: createHash('sha256').update(address[0]).digest('hex').slice(0, 12) });
+    }
+  }
+  const seen = new Set();
+  return leaks.filter(l => !seen.has(l.kind + l.fingerprint) && seen.add(l.kind + l.fingerprint));
+}
+
 /** The page's own scripts: same host, by `src`, in the order the page loads them. */
 export function sameSiteScripts(html, pageUrl) {
   let page;
@@ -676,6 +710,40 @@ export async function checkSensitiveData(scanner, url, testId = 'SECP-SENSITIVE'
       // Unambiguous, because the value satisfies the issuer's own check. Not corroborated:
       // whether this reader was entitled to see it is a question this check cannot answer.
       confidence: confidenceFrom({ reproduced: false, corroborated: false, unambiguous: true }),
+      exchanges: [result]
+    });
+  }
+
+  // Notes left in the page's comments. One fact per value, whichever page carried it, because a
+  // comment in a shared layout is on every page.
+  for (const leak of htmlCommentLeaks(text)) {
+    observations.push({ pattern: `comment ${leak.kind}`, matched: true, benign: false });
+    const credential = leak.kind === 'credential';
+    findings.push({
+      category: 'InformationInComment',
+      subject: `comment:${leak.kind}:${leak.fingerprint}`,
+      title: credential ? `A ${leak.label} is written in an HTML comment`
+        : 'An internal network address is written in an HTML comment',
+      endpoint: new URL(url).pathname,
+      description: credential
+        ? `The page carries an HTML comment that gives a value for "${leak.label}". Comments are sent to every `
+          + 'visitor and shown by any browser\'s view-source. The value itself is not reproduced here or in the evidence.'
+        : 'The page carries an HTML comment naming a private network address, which describes the '
+          + 'network behind the application to anyone who reads the source.',
+      impact: credential
+        ? 'A credential in a comment belongs to everyone who loads the page.'
+        : 'An attacker learns where internal services live before trying to reach them.',
+      remediation: credential
+        ? 'Revoke or change the credential, and strip comments from markup in the build.'
+        : 'Strip comments from markup in the build.',
+      cwe: 'CWE-615', cweConfidence: 'confirmed',
+      owaspWebCategory: 'A05:2021', owaspApiCategory: 'API8:2023',
+      severityFactors: credential
+        ? new SeverityFactors('trivial', 'severe', 'none', 'credentials', 'public')
+        : new SeverityFactors('straightforward', 'minimal', 'none', 'nonSensitive', 'public'),
+      // One reading of one page, and whether the value still works is not something this check
+      // can know: Low, as for every pattern match.
+      confidence: confidenceFrom({ reproduced: false, corroborated: false, unambiguous: false }),
       exchanges: [result]
     });
   }
@@ -792,8 +860,45 @@ const LOOKS_LIKE = {
     } catch { return false; }
   },
   // A Finder metadata file starts with its own magic: four bytes, then "Bud1".
-  '/.DS_Store': body => /^\x00\x00\x00\x01Bud1/.test(String(body ?? ''))
+  '/.DS_Store': body => /^\x00\x00\x00\x01Bud1/.test(String(body ?? '')),
+  // Cross-domain policies are only a finding when they trust every domain: a policy naming the
+  // application's partners is what the file is for.
+  '/crossdomain.xml': body => /<cross-domain-policy[\s>]/i.test(String(body ?? ''))
+    && /<allow-access-from\b[^>]*\bdomain\s*=\s*["']\*["']/i.test(String(body ?? '')),
+  '/clientaccesspolicy.xml': body => /<access-policy[\s>]/i.test(String(body ?? ''))
+    && /<domain\b[^>]*\buri\s*=\s*["']\*["']/i.test(String(body ?? ''))
 };
+
+/**
+ * What a path named in robots.txt is judged as. Being listed there is not a finding — robots.txt
+ * is public by design and most entries are ordinary pages — so a listed path is fetched and held
+ * to the same content tests as the probes: a directory listing, a database dump, an environment
+ * file, a repository's HEAD. Only those make it a finding.
+ */
+const DISALLOWED_PATH_ARTEFACTS = [
+  { test: LOOKS_LIKE['/files'], category: 'DirectoryListing', cwe: 'CWE-548', title: 'A directory listing is served',
+    factors: () => new SeverityFactors('straightforward', 'limited', 'none', 'nonSensitive', 'public') },
+  { test: LOOKS_LIKE['/backup.sql'], category: 'DatabaseDumpExposed', cwe: 'CWE-530', title: 'A database dump is served',
+    factors: () => new SeverityFactors('trivial', 'severe', 'none', 'personalData', 'public') },
+  { test: LOOKS_LIKE['/.env'], category: 'ConfigurationFileExposed', cwe: 'CWE-538', title: 'An environment file is reachable',
+    factors: () => new SeverityFactors('trivial', 'severe', 'none', 'credentials', 'public') },
+  { test: LOOKS_LIKE['/.git/HEAD'], category: 'SourceRepositoryExposed', cwe: 'CWE-527', title: 'The application\'s source repository is served',
+    factors: () => new SeverityFactors('straightforward', 'severe', 'none', 'credentials', 'public') }
+];
+const MAX_DISALLOWED_PATHS = 10;
+
+/** The literal paths a robots.txt disallows: no wildcards, no empty rules, no duplicates. */
+export function disallowedPaths(text) {
+  const paths = [];
+  for (const line of String(text ?? '').split(/\r?\n/)) {
+    const m = /^\s*disallow\s*:\s*(\S+)/i.exec(line);
+    if (!m) continue;
+    const path = m[1].replace(/#.*$/, '');
+    if (!path.startsWith('/') || path === '/' || /[*$?]/.test(path)) continue;
+    if (!paths.includes(path)) paths.push(path);
+  }
+  return paths.slice(0, MAX_DISALLOWED_PATHS);
+}
 
 /** Endpoints that should not be reachable, probed one at a time and only by GET. */
 export async function checkMisconfiguration(scanner, baseUrl, testId = 'SECP-MISCONFIG') {
@@ -841,7 +946,13 @@ export async function checkMisconfiguration(scanner, baseUrl, testId = 'SECP-MIS
       factors: () => new SeverityFactors('trivial', 'severe', 'none', 'credentials', 'public') },
     { path: '/.DS_Store', category: 'ConfigurationFileExposed', cwe: 'CWE-538',
       title: 'A folder metadata file is served',
-      factors: () => new SeverityFactors('straightforward', 'minimal', 'none', 'nonSensitive', 'public') }
+      factors: () => new SeverityFactors('straightforward', 'minimal', 'none', 'nonSensitive', 'public') },
+    { path: '/crossdomain.xml', category: 'PermissiveCrossDomainPolicy', cwe: 'CWE-942',
+      title: 'A cross-domain policy trusts every domain',
+      factors: () => new SeverityFactors('straightforward', 'limited', 'none', 'personalData', 'public') },
+    { path: '/clientaccesspolicy.xml', category: 'PermissiveCrossDomainPolicy', cwe: 'CWE-942',
+      title: 'A cross-domain policy trusts every domain',
+      factors: () => new SeverityFactors('straightforward', 'limited', 'none', 'personalData', 'public') }
   ];
 
   const findings = [];
@@ -901,6 +1012,42 @@ export async function checkMisconfiguration(scanner, baseUrl, testId = 'SECP-MIS
       confidence: confidenceFrom({
         reproduced: false, corroborated: looksRight === true, unambiguous: false }),
       exchanges: [result]
+    });
+  }
+
+  // The paths robots.txt names, each held to content tests only.
+  const robots = await scanner.request({
+    url: at(baseUrl, '/robots.txt'), risk: SECURITY_RISK.PASSIVE, testId: `${testId}:robots`,
+    note: 'robots.txt, for the paths it asks crawlers not to visit'
+  });
+  const robotsBody = robots.responseText ?? robots.responseBody;
+  const robotsText = robots.allowed && robots.status === 200 && typeof robotsBody === 'string'
+    && !/^\s*</.test(robotsBody) ? robotsBody : '';
+  const listed = disallowedPaths(robotsText).filter(path => !probes.some(p => p.path === path));
+  observations.push({ path: '/robots.txt', status: robots.allowed ? robots.status : null, disallowed: listed });
+  for (const path of listed) {
+    const result = await scanner.request({
+      url: at(baseUrl, path), risk: SECURITY_RISK.PASSIVE, testId: `${testId}:robots:${path}`,
+      note: 'a path robots.txt names, read to see what it serves'
+    });
+    if (!result.allowed || result.status !== 200) {
+      observations.push({ path, fromRobots: true, status: result.allowed ? result.status : null });
+      continue;
+    }
+    const artefact = DISALLOWED_PATH_ARTEFACTS.find(a => a.test(result.responseBody));
+    observations.push({ path, fromRobots: true, status: 200, artefact: artefact?.category ?? null });
+    if (!artefact) continue;
+    findings.push({
+      category: artefact.category, title: artefact.title, endpoint: path,
+      description: `${path} is named in robots.txt, and GET ${path} answered 200 with a body in the format `
+        + 'of what it names. Asking crawlers to stay away is not access control.',
+      impact: 'Information intended for developers is available to anyone who reads robots.txt and asks for it.',
+      remediation: `Remove ${path} from the server, or put it behind a sign-in; and do not list it in robots.txt.`,
+      cwe: artefact.cwe, cweConfidence: 'confirmed',
+      owaspWebCategory: 'A05:2021', owaspApiCategory: 'API8:2023',
+      severityFactors: artefact.factors(),
+      confidence: confidenceFrom({ reproduced: false, corroborated: true, unambiguous: false }),
+      exchanges: [robots, result]
     });
   }
 
@@ -1420,6 +1567,50 @@ export function passwordFormsSubmittedInClear(html, pageUrl) {
 }
 
 /**
+ * Active content an HTTPS page loads, or a form it submits, over plain HTTP (WSTG-CRYP-03).
+ *
+ * A script, a frame, a stylesheet or a plugin fetched over HTTP can be replaced by anyone on the
+ * path, and what replaces it runs with the page's authority — the padlock describes the page and
+ * not what it pulled in. Images and media are passive content that browsers upgrade or flag on
+ * their own and are not read. A password form is the next function's question and is skipped
+ * here so one form is never two findings. An address on this machine never crosses a network.
+ *
+ * @returns {Array<{kind: string, address: string}>}
+ */
+export function mixedActiveContent(html, pageUrl) {
+  const found = [];
+  if (typeof html !== 'string') return found;
+  let page;
+  try { page = new URL(pageUrl); } catch { return found; }
+  if (page.protocol !== 'https:') return found;
+  const add = (kind, raw) => {
+    let address;
+    try { address = new URL(raw, page); } catch { return; }
+    if (address.protocol !== 'http:' || isLoopback(address.hostname)) return;
+    if (!found.some(f => f.address === address.toString())) found.push({ kind, address: address.toString() });
+  };
+  for (const m of html.matchAll(/<(script|iframe|frame|embed)\b([^>]*)>/gi)) {
+    const src = attributeOf(m[2], 'src');
+    if (src) add(m[1].toLowerCase() === 'frame' ? 'iframe' : m[1].toLowerCase(), src);
+  }
+  for (const m of html.matchAll(/<object\b([^>]*)>/gi)) {
+    const data = attributeOf(m[1], 'data');
+    if (data) add('object', data);
+  }
+  for (const m of html.matchAll(/<link\b([^>]*)>/gi)) {
+    if (!/\bstylesheet\b/i.test(attributeOf(m[1], 'rel') ?? '')) continue;
+    const href = attributeOf(m[1], 'href');
+    if (href) add('stylesheet', href);
+  }
+  for (const m of html.matchAll(/<form\b([^>]*)>([\s\S]*?)<\/form>/gi)) {
+    if (/<input\b[^>]*\btype\s*=\s*["']?password\b/i.test(m[2] ?? '')) continue;
+    const action = attributeOf(m[1], 'action');
+    if (action) add('form', action);
+  }
+  return found;
+}
+
+/**
  * A password typed into a form that sends it over plain HTTP.
  *
  * Anyone on the path — the café's network, the hotel's, a compromised router — reads it as it
@@ -1434,21 +1625,57 @@ export async function checkCleartextCredentials(scanner, url, testId = 'SECP-CLE
   if (!result.allowed) return { skipped: true, decision: result.decision, findings: [] };
   const html = typeof result.responseText === 'string' ? result.responseText
     : (typeof result.responseBody === 'string' ? result.responseBody : '');
+  const path = (() => { try { return new URL(url).pathname; } catch { return url; } })();
+  const mixed = result.status === 200 ? mixedActiveContent(html, url) : [];
+  const mixedFindings = mixed.map(item => ({
+    category: 'MixedContent',
+    subject: `mixed:${item.address}`,
+    title: item.kind === 'form'
+      ? 'A form on an HTTPS page submits over plain HTTP'
+      : `An HTTPS page loads a ${item.kind} over plain HTTP`,
+    endpoint: path,
+    httpMethod: 'GET',
+    parameter: item.address,
+    description: item.kind === 'form'
+      ? `${path} is served over HTTPS and has a form that submits to ${item.address}, an unencrypted address, `
+        + 'so what the user types leaves the page in clear.'
+      : `${path} is served over HTTPS and loads a ${item.kind} from ${item.address}, an unencrypted address. `
+        + 'Anyone on the network path can replace it, and what replaces it runs as part of this page.',
+    impact: item.kind === 'form'
+      ? 'What the form carries can be read by anyone on the network between the user and the application.'
+      : 'Whoever controls the network path controls the page: script and markup injected into the HTTP '
+        + 'response run with the HTTPS page\'s authority.',
+    remediation: 'Load every script, frame and stylesheet, and submit every form, over HTTPS; a '
+      + 'Content-Security-Policy of upgrade-insecure-requests catches what is missed.',
+    cwe: 'CWE-319', cweConfidence: 'confirmed',
+    owaspWebCategory: 'A02:2021',
+    severityFactors: new SeverityFactors('difficult', item.kind === 'form' ? 'limited' : 'serious',
+      'none', item.kind === 'form' ? 'personalData' : 'nonSensitive', 'public'),
+    confidence: confidenceFrom({ reproduced: false, corroborated: false, unambiguous: true }),
+    exchanges: [result]
+  }));
+
   if (result.status !== 200 || !/type\s*=\s*["']?password/i.test(html)) {
+    if (mixedFindings.length > 0) return { skipped: false, findings: mixedFindings };
+    if (result.status === 200 && url.startsWith('https:')) {
+      return { skipped: false, findings: [], ok: true,
+               detail: 'the HTTPS page loads no script, frame or stylesheet and submits no form over plain HTTP, '
+                 + 'and carries no password field' };
+    }
     return { skipped: false, findings: [], inconclusive: true,
              reason: `Not evaluated: ${url} answered ${result.status} with no password field to read.` };
   }
 
   const clear = passwordFormsSubmittedInClear(html, url);
   if (clear.length === 0) {
+    if (mixedFindings.length > 0) return { skipped: false, findings: mixedFindings };
     return { skipped: false, findings: [], ok: true,
              detail: 'every password form submits over HTTPS, or to this machine' };
   }
 
-  const path = (() => { try { return new URL(url).pathname; } catch { return url; } })();
   return {
     skipped: false,
-    findings: clear.map(form => ({
+    findings: [...mixedFindings, ...clear.map(form => ({
       category: 'CleartextCredentials',
       subject: `action:${form.action}`,
       title: form.fromSecurePage
@@ -1471,7 +1698,7 @@ export async function checkCleartextCredentials(scanner, url, testId = 'SECP-CLE
       severityFactors: new SeverityFactors('difficult', 'severe', 'none', 'credentials', 'public'),
       confidence: confidenceFrom({ reproduced: false, corroborated: false, unambiguous: true }),
       exchanges: [result]
-    }))
+    }))]
   };
 }
 
