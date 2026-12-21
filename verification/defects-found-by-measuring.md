@@ -8932,3 +8932,43 @@ Both scripts now set an `EXIT` trap that restarts the API with every override un
 that script restarted it. Tested with a stubbed `api-ctl.sh`: the restart sees zero overrides, and
 it is not called when the script never restarted the API. Removing one `-u` leaves that override
 visible to the restart, and the stub catches it.
+
+## Defect 240 — three false findings on freight: a probe sent after a placeholder, a sign-in wall read as a redirect, and SSRF decided by status
+
+Found by reading the findings of the first freight scan that completed after defect 239. That run
+reported SSRF on `GET /api/view?path=` and on the sign-in page's `next`, plus an open redirect on
+`/api/view`, all three at High or Medium. `/api/view` fetches nothing: it matches the path against
+the application's own view patterns, requires a session, and answers 404 otherwise. All three
+findings were false, and each had its own cause.
+
+- **The probe never reached the parameter.** A target discovered with its query carries it as a
+  template, `/api/view?path={v}`, and nine checks built their address as
+  `${path}?${parameter}=${value}`. The request went to `/api/view?path={v}?path=<value>`, so the
+  application received `{v}?path=<value>`. The engine's own evidence printed that URL, and nobody
+  read it. Fixed in one place, `withQuery` in `target-url.mjs`: the parameter under test replaces
+  any existing one of the same name, other parameters keep their values, and a placeholder is sent
+  empty. The encoding is unchanged, so injection payloads arrive as the same bytes. Affected sites:
+  three in injection, five in request, one in reflected XSS.
+- **A sign-in wall read as an open redirect.** The probe was unauthenticated, and the answer was
+  `302 Location: /auth/sign-in?next=<the address asked for>`. The address asked for contains the
+  probe host, and `location.includes(host)` was the whole test. It now resolves the Location
+  against the request and compares the **host**.
+- **SSRF was decided by status alone.** Any answer other than 400 or 403 counted as "accepted the
+  destination". It sent an external control and never compared anything against it. So a sign-in
+  page that renders whatever `next` holds (200 for all three) was a fetch, and so was a guarded
+  endpoint answering every value with the same 302. The control is now the same parameter holding
+  a word that is not an address. A probe counts only if it is not a refusal (400, 403 or 422) and
+  its status and body, with the echoed value removed, differ from that control's.
+
+Nine tests. Five mutations, five caught: the substring test, the control comparison, the old URL
+building, echo stripping, and the refusal rule. The refusal mutation **survived the first eight
+tests**, because every fixture refused the word and the address the same way. The ninth fixture
+refuses a word as malformed (400) and an address as forbidden (403), which is how a correct
+validator often answers. Same pattern as before: the case you have to choose is the one you get
+wrong. Engine 895, worker 1212, the security lab **34 of 34 with 0 false positives**, and the lab's
+real SSRF and open-redirect endpoints are still found (`SECS-009`, `SECD-027`).
+
+The SSRF check is still in-band. It sees that an application treated a value as a destination
+when the answer differs from the control. An application that fetches silently and answers
+identically either way is invisible to it, and only an out-of-band listener would catch that.
+That gap is stated, not closed.

@@ -40,3 +40,30 @@ export function pathOf(url) {
     return String(url).split('?')[0] ?? String(url);
   }
 }
+
+/**
+ * A probe's address with one query parameter set to the value under test.
+ *
+ * Nine checks built this as `${path}?${parameter}=${value}`, which is right only for a path with
+ * no query of its own. A target discovered with its query carries it as a template —
+ * `/api/view?path={v}` — and the probe went to `/api/view?path={v}?path=<value>`: a value the
+ * application received as `{v}?path=<value>`, never the probe. Freight's `/api/view` was reported
+ * for SSRF and an open redirect on that address (defect 240).
+ *
+ * The parameter under test replaces any existing one of that name; any other parameter keeps its
+ * value, and one still holding the `{v}` placeholder is sent empty rather than as the literal
+ * placeholder. The value is encoded with `encodeURIComponent`, as every site did before, so the
+ * bytes an injection payload arrives as are unchanged.
+ */
+export function withQuery(baseUrl, path, parameter, value) {
+  const raw = String(path);
+  const cut = raw.indexOf('?');
+  const pathname = cut === -1 ? raw : raw.slice(0, cut);
+  const query = cut === -1 ? '' : raw.slice(cut + 1);
+  const nameOf = pair => { try { return decodeURIComponent(pair.split('=')[0] ?? ''); } catch { return pair.split('=')[0] ?? ''; } };
+  const kept = query.split('&').filter(Boolean)
+    .filter(pair => nameOf(pair) !== parameter)
+    .map(pair => pair.replace(/=(\{v\}|%7Bv%7D)$/i, '='));
+  kept.push(`${encodeURIComponent(parameter)}=${encodeURIComponent(value)}`);
+  return at(baseUrl, `${pathname}?${kept.join('&')}`);
+}

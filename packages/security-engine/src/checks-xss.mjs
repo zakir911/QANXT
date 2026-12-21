@@ -24,7 +24,7 @@
 import { SECURITY_RISK } from './scope-guard.mjs';
 import { SeverityFactors, confidenceFrom } from './severity.mjs';
 import { authHeaders } from './credentials.mjs';
-import { at } from './target-url.mjs';
+import { at, withQuery } from './target-url.mjs';
 import { encodeBody } from './checks-request.mjs';
 import { plural, word } from './plural.mjs';
 
@@ -97,7 +97,7 @@ export async function checkReflectedXss(
   const headers = authHeaders(identity);
 
   for (const payload of PAYLOADS) {
-    const url = at(baseUrl, `${path}?${parameter}=${encodeURIComponent(payload.value)}`);
+    const url = withQuery(baseUrl, path, parameter, payload.value);
     const result = await scanner.request({
       url, risk: SECURITY_RISK.ACTIVE, testId: `${testId}:${payload.id}`,
       headers, as, note: `inert reflection marker (${payload.id})`

@@ -25,7 +25,7 @@
 import { SECURITY_RISK } from './scope-guard.mjs';
 import { SeverityFactors, confidenceFrom } from './severity.mjs';
 import { authHeaders, isSignedIn } from './credentials.mjs';
-import { at } from './target-url.mjs';
+import { at, withQuery } from './target-url.mjs';
 import { plural, word } from './plural.mjs';
 
 /** A host that exists to be recognised in a Location header and is never visited. */
@@ -796,14 +796,14 @@ export async function checkOpenRedirect(scanner, { baseUrl, path, parameter = 'n
   const target = `https://${EXTERNAL_MARKER_HOST}/qanxt-probe`;
 
   const relative = await scanner.request({
-    url: at(baseUrl, `${path}?${parameter}=${encodeURIComponent('/dashboard')}`),
+    url: withQuery(baseUrl, path, parameter, '/dashboard'),
     risk: SECURITY_RISK.ACTIVE, testId: `${testId}:control`, as: 'unauthenticated',
     note: 'a relative destination, which the endpoint should accept'
   });
   if (!relative.allowed) return { skipped: true, decision: relative.decision, findings: [] };
 
   const external = await scanner.request({
-    url: at(baseUrl, `${path}?${parameter}=${encodeURIComponent(target)}`),
+    url: withQuery(baseUrl, path, parameter, target),
     risk: SECURITY_RISK.ACTIVE, testId: `${testId}:external`, as: 'unauthenticated',
     note: `an absolute destination on ${EXTERNAL_MARKER_HOST}, a host that does not resolve; the Location `
       + 'header is read and never followed'
@@ -812,7 +812,12 @@ export async function checkOpenRedirect(scanner, { baseUrl, path, parameter = 'n
 
   const location = external.responseHeaders?.location ?? '';
   const redirected = external.status >= 300 && external.status < 400;
-  const goesExternal = location.includes(EXTERNAL_MARKER_HOST);
+  // The host the browser would go to, not whether the header mentions the probe. A sign-in wall
+  // answers an unauthenticated caller 302 to `/auth/sign-in?next=<the address asked for>`, and the
+  // address asked for contains the probe, so a substring test read every guarded endpoint as an
+  // open redirect (defect 240). Resolved against the request, so a relative Location is the
+  // application's own origin, and a scheme-relative `//host/` is the host it names.
+  const goesExternal = redirectHost(location, external.url ?? baseUrl) === EXTERNAL_MARKER_HOST;
 
   if (!(redirected && goesExternal)) {
     return { skipped: false, findings: [], ok: true,
@@ -845,6 +850,30 @@ export async function checkOpenRedirect(scanner, { baseUrl, path, parameter = 'n
   };
 }
 
+/** The host a Location header sends a browser to, resolved against the request it answered. */
+function redirectHost(location, requestUrl) {
+  if (!location) return null;
+  try { return new URL(location, requestUrl).hostname; } catch { return null; }
+}
+
+/** A value an endpoint cannot fetch, used as the control the SSRF probes are compared with. */
+const NOT_AN_ADDRESS = 'qanxt-not-an-address';
+
+/**
+ * How an endpoint answered, with the value it was sent taken out so an echo does not make two
+ * otherwise identical answers differ: status, and the body reduced to what can carry evidence.
+ */
+function answerShape(exchange, value) {
+  const raw = exchange.responseText ?? exchange.responseBody;
+  let body = typeof raw === 'string' ? raw : raw == null ? '' : JSON.stringify(raw);
+  const forms = new Set([value, encodeURIComponent(value), encodeURI(value), JSON.stringify(value).slice(1, -1),
+    value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;').replace(/\//g, '&#x2F;'),
+    value.replace(/\//g, '&#47;'), value.replace(/\//g, '\\/')]);
+  for (const form of [...forms].sort((a, b) => b.length - a.length)) body = body.split(form).join('');
+  return `${exchange.status} ${witnessDigest(body) ?? ''}`;
+}
+
 /**
  * Server-side request forgery.
  *
@@ -872,17 +901,32 @@ export async function checkSsrf(scanner, { baseUrl, path, parameter = 'url', all
   }
 
   const external = await scanner.request({
-    url: at(baseUrl, `${path}?${parameter}=${encodeURIComponent(`https://${EXTERNAL_MARKER_HOST}/`)}`),
+    url: withQuery(baseUrl, path, parameter, `https://${EXTERNAL_MARKER_HOST}/`),
     risk: SECURITY_RISK.ACTIVE, testId: `${testId}:control`, as: 'unauthenticated',
     note: 'a destination outside the application, to establish what it does with one'
   });
   if (!external.allowed) return { skipped: true, decision: external.decision, findings: [] };
 
+  // The control the verdict is read against: the same parameter holding a word that is not an
+  // address at all. An application that never treats this parameter as a destination answers the
+  // word and the internal addresses the same way, and "anything but 400 or 403 is accepted" read
+  // that sameness as SSRF: a sign-in page that renders whatever `next` holds answered 200 to all
+  // of them, and a guarded endpoint answered every one with the same 302 to its sign-in wall
+  // (defect 240). An application that fetches answers the word with a refusal it cannot parse and
+  // the address with an attempt, which is the difference this looks for.
+  const notAnAddress = await scanner.request({
+    url: withQuery(baseUrl, path, parameter, NOT_AN_ADDRESS),
+    risk: SECURITY_RISK.ACTIVE, testId: `${testId}:not-an-address`, as: 'unauthenticated',
+    note: 'a word that is not an address, to establish how the endpoint answers a value it cannot fetch'
+  });
+  if (!notAnAddress.allowed) return { skipped: true, decision: notAnAddress.decision, findings: [] };
+
   const accepted = [];
-  const exchanges = [external];
+  const exchanges = [external, notAnAddress];
+  const controlShape = answerShape(notAnAddress, NOT_AN_ADDRESS);
   for (const probe of probes) {
     const result = await scanner.request({
-      url: at(baseUrl, `${path}?${parameter}=${encodeURIComponent(probe.value)}`),
+      url: withQuery(baseUrl, path, parameter, probe.value),
       risk: SECURITY_RISK.ACTIVE, testId: `${testId}:${probe.id}`, as: 'unauthenticated',
       note: `SSRF probe: ${probe.describes}`
     });
@@ -892,12 +936,16 @@ export async function checkSsrf(scanner, { baseUrl, path, parameter = 'url', all
     // 400 means the application refused the target, which is the correct answer. Anything
     // else means it took the destination seriously — whether the connection then succeeded
     // is a property of the network, not of the application's validation.
-    if (result.status !== 400 && result.status !== 403) accepted.push({ probe, status: result.status });
+    if (result.status === 400 || result.status === 403 || result.status === 422) continue;
+    if (answerShape(result, probe.value) === controlShape) continue;
+    accepted.push({ probe, status: result.status });
   }
 
   if (accepted.length === 0) {
     return { skipped: false, findings: [], ok: true,
-             detail: `${plural(probes.length, 'internal destination')}, all refused` };
+             detail: `${plural(probes.length, 'internal destination')}, each refused or answered exactly `
+               + `as a value that is not an address (${notAnAddress.status}), so the parameter is not `
+               + 'being used as a destination' };
   }
 
   return {
@@ -907,7 +955,8 @@ export async function checkSsrf(scanner, { baseUrl, path, parameter = 'url', all
       title: `'${parameter}' is fetched without validating the destination`,
       endpoint: path, httpMethod: 'GET', parameter, observedAsRole: 'unauthenticated',
       description: `The application accepted ${plural(accepted.length, 'internal destination')} it should have `
-        + `refused: ${accepted.map(a => `${a.probe.value} (${a.status})`).join(', ')}. Each names an `
+        + `refused: ${accepted.map(a => `${a.probe.value} (${a.status})`).join(', ')}, where a word that is `
+        + `not an address was answered ${notAnAddress.status} and differently. Each names an `
         + 'address that routes nowhere from here; nothing was reached and nothing was read back.'
         + (allowMetadataPayloads
           ? ' Cloud metadata payloads were included because this scan was explicitly configured to send them.'
@@ -1238,7 +1287,7 @@ export const INJECTED_HEADER = 'x-qanxt-injected';
 export async function checkHeaderInjection(scanner, { baseUrl, path, parameter = 'next', testId = 'SECA-CRLF' }) {
   const marker = `qanxt${Math.random().toString(36).slice(2, 10)}`;
   const send = async (value, label, note) => scanner.request({
-    url: at(baseUrl, `${path}?${parameter}=${encodeURIComponent(value)}`),
+    url: withQuery(baseUrl, path, parameter, value),
     risk: SECURITY_RISK.ACTIVE, testId: `${testId}:${label}`, as: 'unauthenticated', note
   });
   const carried = (result) => String(result?.responseHeaders?.[INJECTED_HEADER] ?? '').trim() === marker;

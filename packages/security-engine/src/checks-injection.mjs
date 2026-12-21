@@ -21,7 +21,7 @@
  */
 import { SECURITY_RISK } from './scope-guard.mjs';
 import { SeverityFactors, confidenceFrom } from './severity.mjs';
-import { at } from './target-url.mjs';
+import { at, withQuery } from './target-url.mjs';
 import { authHeaders } from './credentials.mjs';
 import { plural } from './plural.mjs';
 
@@ -168,7 +168,7 @@ async function cleanOr(scanner, baseUrl, baseline, testId, actor, clean) {
  */
 export async function checkSqlInjection(scanner, { baseUrl, path, parameter, actor, benign = 'Synthetic Widget', testId = 'SECA-SQLI' }) {
   const probe = async (value, id, note) => scanner.request({
-    url: at(baseUrl, `${path}?${parameter}=${encodeURIComponent(value)}`),
+    url: withQuery(baseUrl, path, parameter, value),
     risk: SECURITY_RISK.ACTIVE, testId: `${testId}:${id}`,
     ...asWhoever(actor), note
   });
@@ -299,7 +299,7 @@ export async function checkNoSqlInjection(scanner, { baseUrl, path, field = 'pas
  */
 export async function checkCommandInjection(scanner, { baseUrl, path, parameter, actor, benign = 'localhost', testId = 'SECA-CMDI' }) {
   const probe = async (value, id, note) => scanner.request({
-    url: at(baseUrl, `${path}?${parameter}=${encodeURIComponent(value)}`),
+    url: withQuery(baseUrl, path, parameter, value),
     risk: SECURITY_RISK.ACTIVE, testId: `${testId}:${id}`, ...asWhoever(actor), note
   });
 
@@ -432,7 +432,7 @@ export const SSI_MARKER = 'QANXT_SSI_7';
 
 export async function checkTemplateInjection(scanner, { baseUrl, path, parameter, actor, testId = 'SECA-SSTI' }) {
   const probe = async (value, id, note) => scanner.request({
-    url: at(baseUrl, `${path}?${parameter}=${encodeURIComponent(value)}`),
+    url: withQuery(baseUrl, path, parameter, value),
     risk: SECURITY_RISK.ACTIVE, testId: `${testId}:${id}`, ...asWhoever(actor), note
   });
 
