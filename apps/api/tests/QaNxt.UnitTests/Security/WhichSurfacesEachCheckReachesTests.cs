@@ -368,6 +368,16 @@ public sealed class WhichSurfacesEachCheckReachesTests
     }
 
     [Fact]
+    public void The_tls_handshake_is_asked_once_per_application_from_the_root()
+    {
+        var surface = Build(Page("/accounts", true), Page("/", authenticated: true), Page("/payees", true));
+        var offered = surface.Items.Where(i => i.RelevantChecks.Contains(SecurityChecks.Tls)).ToArray();
+        offered.Should().ContainSingle();
+        offered[0].Identifier.Should().Be("/");
+        offered[0].Why.Should().Contain("TLS handshake");
+    }
+
+    [Fact]
     public void An_application_with_no_root_page_still_gets_the_probes()
     {
         // A crawl that starts at /dashboard and never records / — which is every application

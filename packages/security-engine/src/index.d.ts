@@ -411,6 +411,10 @@ export namespace passive {
   const checkPasswordChangeWithoutCurrent: (scanner: SecurityScanner, url: string, options?: { actor?: unknown; testId?: string }) => Promise<CheckResult>;
 }
 
+export namespace transport {
+  const checkTls: (scanner: SecurityScanner, baseUrl: string, options?: { testId?: string }) => Promise<CheckResult>;
+}
+
 /**
  * Where a probe goes: an absolute path resolved against the base URL's origin, so a base
  * URL with a path of its own does not have the probe's path appended to it.

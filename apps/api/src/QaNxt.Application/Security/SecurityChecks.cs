@@ -138,6 +138,10 @@ public static class SecurityChecks
     /// <summary>A backup copy of a page (<c>.bak</c>, <c>.old</c>, <c>.orig</c>, <c>~</c>,
     /// <c>.zip</c>) served beside it as source (CWE-530). Asked only of a page with a file name.</summary>
     public const string BackupFiles = "passive.backup-files";
+    /// <summary>The TLS handshake of an HTTPS application: TLS 1.0 or 1.1 still accepted (CWE-327), or a
+    /// certificate out of date, naming another host or not trusted (CWE-298, CWE-297, CWE-295).
+    /// Asked once per application.</summary>
+    public const string Tls = "passive.tls";
 
     public static IReadOnlyList<string> All { get; } = new[]
     {
@@ -150,7 +154,7 @@ public static class SecurityChecks
         CsrfToken, OriginValidation, UploadRestrictions, OpenRedirect, HeaderInjection, StateChangeBySafeVerb, Ssrf, HostHeaderInjection,
         SecurityHeaders, Cookies, Cors, SensitiveData, Misconfiguration, PersonalDataInUrl,
         CacheablePrivatePage, VersionDisclosure, SubresourceIntegrity, CleartextCredentials,
-        PasswordChangeWithoutCurrent, SessionInUrl, GraphqlIntrospection, BackupFiles
+        PasswordChangeWithoutCurrent, SessionInUrl, GraphqlIntrospection, BackupFiles, Tls
     };
 
     /// <summary>Checks that only a browser-driven scan can perform. Named so a response-only

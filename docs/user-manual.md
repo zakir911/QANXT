@@ -467,6 +467,14 @@ origins built from its own host name with something added before or after it. An
 together with credentials is reported (CWE-942). An application with no cross-origin policy, or a
 public one without credentials, is not asked further.
 
+**An HTTPS application's handshake is read, once per application.** A server that still completes
+a TLS 1.0 or 1.1 handshake (CWE-327), and a certificate that has expired or is not yet valid
+(CWE-298), names another host (CWE-297) or is not vouched for by an authority this machine trusts
+(CWE-295), are each reported. If your organisation issues its own certificates, add its authority to
+the worker with `NODE_EXTRA_CA_CERTS` and the last clears. Nothing is sent after the handshake.
+An application served over plain HTTP is not asked; if the worker's own TLS library cannot offer the
+old protocols, that is said rather than the server being called clean.
+
 **Cross-domain policy files and robots.txt are read, once per application.** `/crossdomain.xml`
 and `/clientaccesspolicy.xml` are reported (CWE-942) only when the file is a real policy and it
 trusts every domain; a policy that names partners is what the file is for. Up to ten literal paths

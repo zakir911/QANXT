@@ -589,8 +589,11 @@
     {
       "id": "WSTG-CRYP-01",
       "title": "Testing for weak transport layer security",
-      "status": "gap",
-      "planned": "passive.tls"
+      "status": "covered",
+      "checks": [
+        "passive.tls",
+        "passive.headers"
+      ]
     },
     {
       "id": "WSTG-CRYP-02",

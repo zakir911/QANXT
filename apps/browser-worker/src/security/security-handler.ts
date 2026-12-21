@@ -4,7 +4,7 @@ import { controlsTheSurfaceDoesNotHold, declaredControlsIn, unseenControlGap }
   from './controls-other-identities-see.js';
 import {
   SEVERITY_ORDER, CONFIDENCE_ORDER, SECURITY_RISK, SecurityScanner, at, authHeaders, isSignedIn,
-  api, auth, authz, injection, passive, request, xss
+  api, auth, authz, injection, passive, request, transport, xss
 } from '@qa-nxt/security-engine';
 import type { CheckResult, SecurityFinding, SecurityScanner as Scanner } from '@qa-nxt/security-engine';
 import { ControlPlaneClient } from '../api/control-plane-client.js';
@@ -1434,6 +1434,8 @@ export const RUNNERS: Record<string, CheckRunner> = {
     return passive.checkGraphqlIntrospection(scanner, context.baseUrl,
       { actor: a ? asActor(a) : null, testId: 'api.graphql-introspection' });
   },
+  'passive.tls': async (scanner, _target, context) =>
+    transport.checkTls(scanner, context.baseUrl, { testId: 'passive.tls' }),
   'passive.misconfiguration': async (scanner, _target, context) =>
     passive.checkMisconfiguration(scanner, context.baseUrl, 'passive.misconfiguration'),
   // Read as a signed-in identity, for the same reason sensitive-data is: the forms that
