@@ -145,6 +145,9 @@ public static class SecurityChecks
     /// <summary>A session credential the application writes into localStorage or sessionStorage at
     /// sign-in, readable by every script the page runs (CWE-922). Needs a browser.</summary>
     public const string BrowserStorage = "passive.browser-storage";
+    /// <summary>A WebSocket that needs the session cookie and accepts a handshake from any origin, so
+    /// any site can open it as the user (CWE-1385). Asked once per application; no message is sent.</summary>
+    public const string WebSocketOrigin = "request.websocket-origin";
 
     public static IReadOnlyList<string> All { get; } = new[]
     {
@@ -157,7 +160,7 @@ public static class SecurityChecks
         CsrfToken, OriginValidation, UploadRestrictions, OpenRedirect, HeaderInjection, StateChangeBySafeVerb, Ssrf, HostHeaderInjection,
         SecurityHeaders, Cookies, Cors, SensitiveData, Misconfiguration, PersonalDataInUrl,
         CacheablePrivatePage, VersionDisclosure, SubresourceIntegrity, CleartextCredentials,
-        PasswordChangeWithoutCurrent, SessionInUrl, GraphqlIntrospection, BackupFiles, Tls, BrowserStorage
+        PasswordChangeWithoutCurrent, SessionInUrl, GraphqlIntrospection, BackupFiles, Tls, BrowserStorage, WebSocketOrigin
     };
 
     /// <summary>Checks that only a browser-driven scan can perform. Named so a response-only

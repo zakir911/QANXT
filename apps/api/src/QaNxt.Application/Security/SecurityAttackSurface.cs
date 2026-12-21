@@ -325,13 +325,14 @@ public static class SecurityAttackSurfaceBuilder
             items[rootAt] = items[rootAt] with
             {
                 RelevantChecks = items[rootAt].RelevantChecks
-                    .Concat(new[] { SecurityChecks.Misconfiguration, SecurityChecks.GraphqlIntrospection, SecurityChecks.Tls })
+                    .Concat(new[] { SecurityChecks.Misconfiguration, SecurityChecks.GraphqlIntrospection, SecurityChecks.Tls,
+                        SecurityChecks.WebSocketOrigin })
                     .Distinct(StringComparer.Ordinal)
                     .OrderBy(check => check, StringComparer.Ordinal)
                     .ToList(),
                 Why = $"{items[rootAt].Why}; and the application's files that should not be served "
                     + "are probed once, from here, as is whether a GraphQL endpoint hands out its schema "
-                    + "and what the TLS handshake accepts"
+                    + "and what the TLS handshake accepts, and whether its sockets check who opens them"
             };
         }
 

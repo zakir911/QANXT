@@ -8560,3 +8560,18 @@ characters under a credential-named key, including a leaf inside a JSON value, n
 value under an ordinary name). Writing it found a gap in the engine's type declarations: `authorize`
 has always accepted `isAuthentication`, which the production scope rung needs to tell a sign-in from a
 write, and the declaration did not list it, so a TypeScript caller could not say it was signing in.
+
+**228 — WSTG-CLNT-10, WebSockets: `request.websocket-origin`.** The last WSTG gap, and the one the
+product could not see at all: discovery records no socket, and the scanner's `fetch` cannot send an
+upgrade. So the check finds sockets where the application names them — its root page and the scripts
+that page loads (`new WebSocket("...")`, `ws://`, `wss://`, on its own host only; an address built at
+run time is not guessed) — and five conventional paths, and makes the handshake with `node:http`
+through `authorize` and `record`, as the TLS check does. Three handshakes decide it, and the middle
+one is the control that keeps it honest: a socket that opens **without** the session is public, and a
+foreign page opening it gains nothing, so only a socket that needs the session *and* accepts a foreign
+origin is reported. 8 tests against a real upgrading server and its twin that checks `Origin`;
+8 mutations, 8 caught. One of my assertions counted every handshake, and the check rightly carries on
+to the other candidates after a finding; it now counts the handshakes to the socket under test.
+
+**The WSTG map now reads 101 tests: 73 covered, 0 gaps, 28 manual**, each manual entry with a reason
+the guard test requires to be at least a sentence. 217 to 228 closed the 14 gaps.

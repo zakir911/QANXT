@@ -4,7 +4,7 @@ import { controlsTheSurfaceDoesNotHold, declaredControlsIn, unseenControlGap }
   from './controls-other-identities-see.js';
 import {
   SEVERITY_ORDER, CONFIDENCE_ORDER, SECURITY_RISK, SecurityScanner, at, authHeaders, isSignedIn,
-  api, auth, authz, injection, passive, request, transport, xss
+  api, auth, authz, injection, passive, request, transport, websocket, xss
 } from '@qa-nxt/security-engine';
 import type { CheckResult, SecurityFinding, SecurityScanner as Scanner } from '@qa-nxt/security-engine';
 import { checkBrowserStorage } from './browser-storage.js';
@@ -1446,6 +1446,11 @@ export const RUNNERS: Record<string, CheckRunner> = {
     const a = owner(context);
     return passive.checkGraphqlIntrospection(scanner, context.baseUrl,
       { actor: a ? asActor(a) : null, testId: 'api.graphql-introspection' });
+  },
+  'request.websocket-origin': async (scanner, _target, context) => {
+    const a = owner(context);
+    if (!a) return inconclusive('A signed-in account is needed: the question is whether another site can open a socket with its session.');
+    return websocket.checkWebSocketOrigin(scanner, { baseUrl: context.baseUrl, actor: asActor(a), testId: 'request.websocket-origin' });
   },
   'passive.tls': async (scanner, _target, context) =>
     transport.checkTls(scanner, context.baseUrl, { testId: 'passive.tls' }),

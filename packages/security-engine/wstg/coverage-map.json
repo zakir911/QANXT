@@ -766,8 +766,11 @@
     {
       "id": "WSTG-CLNT-10",
       "title": "Testing WebSockets",
-      "status": "gap",
-      "planned": "request.websocket-origin"
+      "status": "covered",
+      "checks": [
+        "request.websocket-origin"
+      ],
+      "note": "Origin validation of the handshake. Sockets are found in the root page, its scripts and five conventional paths; one opened only after interaction elsewhere is not found, and the result says so."
     },
     {
       "id": "WSTG-CLNT-11",

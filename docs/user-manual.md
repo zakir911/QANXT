@@ -483,6 +483,15 @@ the worker with `NODE_EXTRA_CA_CERTS` and the last clears. Nothing is sent after
 An application served over plain HTTP is not asked; if the worker's own TLS library cannot offer the
 old protocols, that is said rather than the server being called clean.
 
+**The application's WebSockets are asked whether they check who opens them, once per
+application.** Sockets named in the root page and its scripts, and five conventional addresses
+(`/ws`, `/websocket`, `/socket`, Socket.IO, `/cable`), get three handshakes: the application's own
+origin with the session, the same without it, and a foreign origin with the session. Reported
+(CWE-1385) only when the socket needs the session and accepts the foreign origin; a socket open
+without a session is not. Each handshake is closed as soon as it is answered and no message is sent.
+A socket the application opens only after some interaction elsewhere is not found, and the result
+lists the addresses tried rather than calling the application clean.
+
 **Cross-domain policy files and robots.txt are read, once per application.** `/crossdomain.xml`
 and `/clientaccesspolicy.xml` are reported (CWE-942) only when the file is a real policy and it
 trusts every domain; a policy that names partners is what the file is for. Up to ten literal paths

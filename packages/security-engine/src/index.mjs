@@ -36,3 +36,4 @@ export * as injection from './checks-injection.mjs';
 export * as request from './checks-request.mjs';
 export * as passive from './checks-passive.mjs';
 export * as transport from './checks-tls.mjs';
+export * as websocket from './checks-websocket.mjs';

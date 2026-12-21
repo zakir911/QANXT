@@ -411,6 +411,10 @@ export namespace passive {
   const checkPasswordChangeWithoutCurrent: (scanner: SecurityScanner, url: string, options?: { actor?: unknown; testId?: string }) => Promise<CheckResult>;
 }
 
+export namespace websocket {
+  const checkWebSocketOrigin: (scanner: SecurityScanner, options: { baseUrl: string; actor?: unknown; testId?: string }) => Promise<CheckResult>;
+}
+
 export namespace transport {
   const checkTls: (scanner: SecurityScanner, baseUrl: string, options?: { testId?: string }) => Promise<CheckResult>;
 }
