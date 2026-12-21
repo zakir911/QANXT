@@ -1044,8 +1044,9 @@ target's findings appeared under another target.
 Peak memory used on the machine was **8.3 GB**, about **3.0 GB** of it Chromium. It was sampled
 every 15 seconds.
 
-`WORKER_CONCURRENCY` is still 2, so the third project's jobs queued behind the other two rather
-than running in parallel. This measures three projects *submitted* at once, not three executing.
+`WORKER_CONCURRENCY` is **6** (`apps/browser-worker/src/config.ts`, and `.env`), so the three
+projects executed in parallel. My first version of this note said 2 and that the third queued.
+That came from the 2026-12-02 entry in CLAUDE.md, which was stale, and not from the config.
 
 **Still not measured:** a soak. No run longer than about forty minutes, and no multi-day run, has
 ever been observed.
