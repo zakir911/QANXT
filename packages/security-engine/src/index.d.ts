@@ -412,7 +412,7 @@ export namespace passive {
 }
 
 export namespace websocket {
-  const checkWebSocketOrigin: (scanner: SecurityScanner, options: { baseUrl: string; actor?: unknown; testId?: string }) => Promise<CheckResult>;
+  const checkWebSocketOrigin: (scanner: SecurityScanner, options: { baseUrl: string; actor?: unknown; testId?: string; observed?: string[] }) => Promise<CheckResult>;
 }
 
 export namespace transport {

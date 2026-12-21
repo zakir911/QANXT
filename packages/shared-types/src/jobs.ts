@@ -214,6 +214,11 @@ export interface SecurityTarget {
    */
   witnessUrl?: string | null;
   /**
+   * On the item the application-wide probes are attached to: the paths of the sockets
+   * discovery saw the browser open. The origin check asks these before any conventional path.
+   */
+  socketPaths?: string[] | null;
+  /**
    * What a check that must *send* this endpoint's request should send.
    *
    * A write check establishes nothing against a request the endpoint refuses, and an empty

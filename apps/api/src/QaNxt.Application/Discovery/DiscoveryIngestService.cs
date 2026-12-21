@@ -182,6 +182,8 @@ public sealed class DiscoveryIngestService : IDiscoveryIngestService
             await RecordConsoleErrorsAsync(run, completion, token);
             await RecordStateChangingLinksAsync(run, application, completion, pageIdsByNormalizedUrl, token);
             await RecordControlsOfferedAsync(application, completion, pageIdsByNormalizedUrl, token);
+            application.ObservedSocketPaths = MergeSocketPaths(
+                application.ObservedSocketPaths, completion.WebSockets.Select(w => w.Path));
 
             run.Status = ParseStatus(completion.Status);
             run.StartedAt ??= completion.StartedAt;
@@ -289,6 +291,31 @@ public sealed class DiscoveryIngestService : IDiscoveryIngestService
         }
 
         await _db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>Most sockets kept: the origin check opens one handshake per path per account.</summary>
+    public const int MaxObservedSockets = 10;
+
+    /// <summary>
+    /// The socket paths already known, joined with the ones this run saw (defect 234).
+    ///
+    /// Joined rather than replaced: a socket does not stop existing because one crawl did not
+    /// reach the screen that opens it, and a stale path costs one handshake that answers
+    /// something other than 101 and is passed over. Only a path is accepted — no scheme, host or
+    /// query — because the worker is meant to have stripped those, and a query is where a
+    /// socket's token would be.
+    /// </summary>
+    public static string? MergeSocketPaths(string? existing, IEnumerable<string> observed)
+    {
+        var paths = (existing ?? string.Empty)
+            .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Concat(observed.Select(p => (p ?? string.Empty).Trim()))
+            .Where(p => p.StartsWith('/') && !p.StartsWith("//") && !p.Contains('?') && !p.Contains('#')
+                        && p.Length <= 512)
+            .Distinct(StringComparer.Ordinal)
+            .Take(MaxObservedSockets)
+            .ToList();
+        return paths.Count == 0 ? null : string.Join('\n', paths);
     }
 
     private async Task RecordStateChangingLinksAsync(

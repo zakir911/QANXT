@@ -111,8 +111,24 @@ describe('asActor', () => {
     } as unknown as SignedInIdentity;
 
     expect(asActor(identity)).toEqual({
-      headers: { authorization: 'Basic x' }, cookie: null, label: 'clerk', csrf: null
+      headers: { authorization: 'Basic x' }, cookie: null, label: 'clerk', username: 'clerk', csrf: null
     });
+  });
+
+  it('carries the username and never the password, so a reading of the primary account can be matched to it', () => {
+    // Discovery records the account it crawled as "the primary account (m.adebayo)". The
+    // identity is labelled "manager adebayo". Only the username is common to the two, and
+    // without it the control-drawn ground of authz.vertical never matched a privileged
+    // primary account (defect 236, shift-roster RS_D01).
+    const identity = {
+      label: 'manager adebayo', username: 'm.adebayo', password: 'Roster!2026',
+      headers: {}, cookie: 'roster_session=x', csrf: null
+    } as unknown as SignedInIdentity;
+
+    const actor = asActor(identity) as Record<string, unknown>;
+    expect(actor.username).toBe('m.adebayo');
+    expect(actor).not.toHaveProperty('password');
+    expect(JSON.stringify(actor)).not.toContain('Roster!2026');
   });
 
   it('carries the anti-forgery token, so a write check can send the request as this identity would', () => {

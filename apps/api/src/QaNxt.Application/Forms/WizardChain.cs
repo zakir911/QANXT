@@ -31,9 +31,9 @@ public sealed record WizardChains(
 /// controls and presses its submit, and records on the form the address it then arrived at
 /// (<c>SubmittingLedTo</c>). A form's action and its hidden fields say where the request
 /// goes; only the application says where the user ends up, and the difference is the whole
-/// point of a server-held wizard. A POST form is never submitted while mapping, so a step
-/// whose own submit moves money contributes no edge, which is correct: reaching that step is
-/// a test, not a crawl.
+/// point of a server-held wizard. A POST form contributes no edge even where the crawl was
+/// authorised to press it, so a step whose own submit moves money is never a way in, which is
+/// correct: reaching what follows it is a test, not a crawl (defect 235).
 ///
 /// Everything it will not do, it refuses by name rather than guessing:
 /// <list type="bullet">
@@ -76,6 +76,13 @@ public static class WizardChain
         {
             var landed = step.Form.SubmittingLedTo;
             if (string.IsNullOrWhiteSpace(landed)) continue;
+            // Only a GET submission says where its address goes. With state-changing clicks
+            // authorised the crawl does press a POST, and its answer is rendered at whatever
+            // address it posted to: the bank's "Confirm payment" posts to /payments/transfer and
+            // was recorded as leading to step one, which closed the flow into a cycle and cost
+            // every prologue in it (defect 235). A POST answer is not the page that address
+            // serves.
+            if (!string.Equals(step.Form.Method, "get", StringComparison.OrdinalIgnoreCase)) continue;
             if (!CanBeCompleted(step.Form))
             {
                 refusals.Add(new WizardChainRefusal(step.FormId,

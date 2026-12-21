@@ -81,6 +81,37 @@ public class WizardAcrossAddressesTests
         chains.StepsLeadingTo.Should().NotContainKey(One, "nothing leads to the first step");
     }
 
+    /// <summary>
+    /// Defect 235. With state-changing clicks authorised the crawl pressed "Confirm payment", a
+    /// POST, whose answer is rendered at /payments/transfer, and recorded it as leading to step
+    /// one. That closed the flow into a cycle and cost every prologue in it — zero of 98 wizard
+    /// tests carried one in that run. A POST's answer is not the page that address serves.
+    /// </summary>
+    [Fact]
+    public void A_post_observed_leading_back_to_the_first_step_does_not_break_the_chain()
+    {
+        var wizard = TransferWizard();
+        wizard[2] = wizard[2] with
+        {
+            Form = Step("confirm", "http://bank/payments/transfer") with { Method = "post" }
+        };
+
+        var chains = WizardChain.Build(wizard);
+
+        chains.StepsLeadingTo[Three].Select(step => step.FormId).Should().Equal(One, Two);
+        chains.StepsLeadingTo.Should().NotContainKey(One, "a POST's answer is not a way into the first step");
+    }
+
+    [Fact]
+    public void A_get_observed_leading_back_to_the_first_step_is_still_a_cycle_and_refused()
+    {
+        // The paired case: the rule above is about the verb, not about forgiving cycles.
+        var wizard = TransferWizard();
+        wizard[2] = wizard[2] with { Form = Step("confirm", "http://bank/payments/transfer") };
+
+        WizardChain.Build(wizard).StepsLeadingTo.Should().NotContainKey(Three);
+    }
+
     [Fact]
     public void A_form_nothing_was_observed_leading_to_has_no_chain()
     {

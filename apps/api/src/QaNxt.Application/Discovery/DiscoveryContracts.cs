@@ -178,8 +178,16 @@ public sealed record DiscoveryCompletionPayload
     /// <summary>Per page, which named controls each account was shown. Only pages more than one
     /// account was asked about: a single reading cannot support a comparison.</summary>
     [JsonPropertyName("controlsOfferedTo")] public List<ControlsOfferedPayload> ControlsOfferedTo { get; init; } = new();
+    /// <summary>The same-origin sockets the browser opened while mapping, by path.</summary>
+    [JsonPropertyName("webSockets")] public List<WebSocketPayload> WebSockets { get; init; } = new();
     [JsonPropertyName("errorMessage")] public string? ErrorMessage { get; init; }
     [JsonPropertyName("progressLog")] public string ProgressLog { get; init; } = string.Empty;
+}
+
+public sealed record WebSocketPayload
+{
+    [JsonPropertyName("path")] public string Path { get; init; } = string.Empty;
+    [JsonPropertyName("foundOnUrl")] public string FoundOnUrl { get; init; } = string.Empty;
 }
 
 public sealed record StateChangingLinkPayload

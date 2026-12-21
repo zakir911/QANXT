@@ -128,6 +128,13 @@ public sealed class SecurityScanLauncher : ISecurityScanLauncher
         var scope = await _db.SecurityScopes.AsNoTracking()
             .FirstOrDefaultAsync(s => s.ApplicationId == request.ApplicationId, ct);
 
+        // What discovery watched the application's own code send, for choosing where a failed
+        // sign-in is made. Only POSTs carrying a sample can be a sign-in.
+        var observedRequests = await _db.ApiEndpoints.AsNoTracking()
+            .Where(e => e.ApplicationId == request.ApplicationId && e.Method == "POST" && e.RequestSampleJson != null)
+            .Select(e => new ObservedRequest(e.Method, e.UrlTemplate, e.RequestContentType, e.RequestSampleJson))
+            .ToListAsync(ct);
+
         if (scope is null || !scope.Enabled || string.IsNullOrWhiteSpace(scope.AuthorizationNote))
         {
             return Result<StartedSecurityScan>.Failure(Error.SecurityPolicy(
@@ -267,6 +274,9 @@ public sealed class SecurityScanLauncher : ISecurityScanLauncher
                 // The page a check may read before and after acting, so it can observe a
                 // change rather than infer one from the verb.
                 witnessUrl = item.WitnessIdentifier,
+                // The sockets discovery saw the browser open, on the item the application-wide
+                // probes are attached to. Omitted where there are none.
+                socketPaths = item.SocketPaths,
                 // And one address as discovery saw it, for a check that has to issue the
                 // request rather than describe it. The identifier above has the query
                 // stripped, which loses the record id on any application that puts it there.
@@ -299,7 +309,7 @@ public sealed class SecurityScanLauncher : ISecurityScanLauncher
             // Where this application's sign-in is, so the authentication checks can make a
             // failed one happen instead of guessing an address and reporting that they
             // concluded nothing. Omitted when the owner declared nothing to pass on.
-            signIn = SecuritySurfaceService.DeclaredSignIn(application) is { } declaredSignIn
+            signIn = SecuritySurfaceService.DeclaredSignIn(application, observedRequests) is { } declaredSignIn
                 ? new
                 {
                     endpoint = declaredSignIn.Endpoint,

@@ -201,6 +201,12 @@ export class Crawler {
   private mutatingLinksSkipped = 0;
   /** The same links, kept so the report can name them and not only count them. */
   private readonly stateChangingLinks = new Map<string, StateChangingLink>();
+  /**
+   * The sockets the browser opened while mapping, by path: the application's own, observed
+   * rather than guessed. Path only, never the query, because a socket address is a common place
+   * to carry a token.
+   */
+  private readonly webSockets = new Map<string, { path: string; foundOnUrl: string }>();
   private actionsUsed = 0;
   /** Null when the application has asked for robots.txt to be ignored. */
   private robots: RobotsPolicy | null = null;
@@ -637,6 +643,7 @@ export class Crawler {
       consoleErrors: this.consoleErrors,
       pagesBlockedByPolicy: this.blockedByPolicy,
       stateChangingLinks: [...this.stateChangingLinks.values()],
+      webSockets: [...this.webSockets.values()],
       errorMessage,
       progressLog: this.progressLog.join('\n')
     };
@@ -1708,7 +1715,10 @@ export class Crawler {
           const submitted = candidate.formDomIndex >= 0
             ? discovered.forms?.find(form => form.domIndex === candidate.formDomIndex)
             : undefined;
-          if (submitted && candidate.type === 'submit' && !submitted.submittingLedTo) {
+          // A GET submission only: a POST's answer is rendered at the address it posted to,
+          // which is not the page a GET of that address serves, and recording it as a step
+          // closed the bank's payment flow into a cycle (defect 235).
+          if (submitted && submitsGetForm(candidate) && !submitted.submittingLedTo) {
             submitted.submittingLedTo = after;
             this.note(`Submitting the ${submitted.name || 'form'} at ${discovered.route || '/'} `
               + `led to ${after}, so a test of that page can be reached by filling this one.`);
@@ -1952,6 +1962,27 @@ export class Crawler {
     page.on('response', (response: Response) => {
       void this.recordApiCall(response).catch(() => undefined);
     });
+
+    // The sockets the application opens. The origin check reads the root page and its scripts
+    // for a socket address and otherwise tries a short list of conventional paths, so a socket
+    // an application builds its address for at run time was never asked about. The browser
+    // knows exactly which it opened.
+    page.on('websocket', socket => this.recordSocket(socket.url(), page.url()));
+  }
+
+  /** Recorded only on a host the crawl is allowed to visit: another site's socket is not ours to test. */
+  private recordSocket(address: string, foundOnUrl: string): void {
+    let parsed: URL;
+    try { parsed = new URL(address); } catch { return; }
+    if (parsed.protocol !== 'ws:' && parsed.protocol !== 'wss:') return;
+    const base = new URL(this.options.baseUrl);
+    const allowed = this.options.budget.allowedHosts ?? [];
+    if (parsed.hostname !== base.hostname && !allowed.includes(parsed.hostname)) return;
+    const path = parsed.pathname || '/';
+    if (this.webSockets.has(path)) return;
+    this.webSockets.set(path, { path, foundOnUrl });
+    this.note(`The application opened a socket at ${path} on ${new URL(foundOnUrl).pathname}, so `
+      + 'whether that socket checks who opens it is asked of that address rather than of a guess.');
   }
 
   private async recordApiCall(response: Response): Promise<void> {

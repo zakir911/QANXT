@@ -48,7 +48,11 @@ public sealed record SecuritySurfaceItem(
     /// <summary>What the application's own interface says about this write, where two accounts
     /// were read on the screen whose control calls it. Null means nothing was read — never
     /// "not restricted".</summary>
-    SecurityAttackSurfaceBuilder.RestrictedControlEvidence? DeclaredRestrictedControl = null);
+    SecurityAttackSurfaceBuilder.RestrictedControlEvidence? DeclaredRestrictedControl = null,
+    /// <summary>On the item the application-wide probes are attached to: the paths of the
+    /// sockets discovery saw the browser open, asked before any conventional path. Null
+    /// elsewhere and where none were seen.</summary>
+    IReadOnlyList<string>? SocketPaths = null);
 
 /// <summary>What discovery found that is worth security testing, and what that does not cover.</summary>
 public sealed record SecurityAttackSurface(
@@ -243,7 +247,8 @@ public static class SecurityAttackSurfaceBuilder
         IReadOnlyCollection<FormInput>? forms = null,
         SignInInput? signIn = null,
         IReadOnlyCollection<StateChangingLinkInput>? stateChangingLinks = null,
-        IReadOnlyCollection<EndpointInput>? declaredApis = null)
+        IReadOnlyCollection<EndpointInput>? declaredApis = null,
+        IReadOnlyCollection<string>? observedSocketPaths = null)
     {
         var items = new List<SecuritySurfaceItem>();
 
@@ -332,7 +337,8 @@ public static class SecurityAttackSurfaceBuilder
                     .ToList(),
                 Why = $"{items[rootAt].Why}; and the application's files that should not be served "
                     + "are probed once, from here, as is whether a GraphQL endpoint hands out its schema "
-                    + "and what the TLS handshake accepts, and whether its sockets check who opens them"
+                    + "and what the TLS handshake accepts, and whether its sockets check who opens them",
+                SocketPaths = observedSocketPaths is { Count: > 0 } ? observedSocketPaths.ToList() : null
             };
         }
 

@@ -9,7 +9,7 @@ namespace QaNxt.Infrastructure.Persistence.Migrations
     /// <summary>
     /// The job queue's id for an execution's job. Until now the id the queue returned was
     /// discarded, so a cancelled or reaped run's queued tests could not be taken off the queue;
-    /// a worker claimed each and was refused (defect 146). With it they are removed.
+    /// a worker claimed each and was refused (defect 232). With it they are removed.
     ///
     /// Written by hand: `dotnet ef` is not installed in this container, and the two attributes
     /// below are what make the class a migration at all.

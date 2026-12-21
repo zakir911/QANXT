@@ -166,8 +166,15 @@ export const asActor = (identity: SignedInIdentity) =>
   // identity's state-changing request has to send it the way this identity's own page would:
   // an application that reads the token from the body refuses a request without it, and the
   // check would read its own omission as the application refusing the write.
+  //
+  // The username travels too, and the password never does. Discovery labels the account it
+  // crawled as itself "the primary account (m.adebayo)", and the extra accounts by their
+  // configured labels, so the only thing common to an identity and the primary account's
+  // reading is the username. Without it `authz.vertical` could never place a privileged
+  // primary account on the side of a control-drawn reading it was shown on, and fell back to
+  // fetching a client-rendered shell that is identical for every account (defect 236).
   ({ headers: identity.headers, cookie: identity.cookie, label: identity.label,
-     csrf: identity.csrf });
+     username: identity.username, csrf: identity.csrf });
 
 /**
  * How an identity proves who it is, read from the headers it actually carries.
@@ -1447,10 +1454,11 @@ export const RUNNERS: Record<string, CheckRunner> = {
     return passive.checkGraphqlIntrospection(scanner, context.baseUrl,
       { actor: a ? asActor(a) : null, testId: 'api.graphql-introspection' });
   },
-  'request.websocket-origin': async (scanner, _target, context) => {
+  'request.websocket-origin': async (scanner, target, context) => {
     const a = owner(context);
     if (!a) return inconclusive('A signed-in account is needed: the question is whether another site can open a socket with its session.');
-    return websocket.checkWebSocketOrigin(scanner, { baseUrl: context.baseUrl, actor: asActor(a), testId: 'request.websocket-origin' });
+    return websocket.checkWebSocketOrigin(scanner, { baseUrl: context.baseUrl, actor: asActor(a), testId: 'request.websocket-origin',
+      observed: target.socketPaths ?? [] });
   },
   'passive.tls': async (scanner, _target, context) =>
     transport.checkTls(scanner, context.baseUrl, { testId: 'passive.tls' }),

@@ -946,7 +946,17 @@ export function readSignOut(html, pageUrl) {
 }
 
 export function readSignInForm(html, username, password) {
-  for (const match of html.matchAll(/<form\b([^>]*)>([\s\S]*?)<\/form>/gi)) {
+  // A form written inside a script is a template, not a form (defect 236). A client-rendered
+  // application can ship its sign-in screen as a string its code inserts later, in the same
+  // document as the shell, and reading it as markup posts credentials to the shell's own
+  // address: every attempt answers 200 with the shell, which the lockout check would call six
+  // failed sign-ins never throttled. Found while proving the same symptom on shift-roster,
+  // whose cause there was different (its shell loads its code from a file, and the posting
+  // address came from the declared sign-in); this is the inline-template shape of it, proved
+  // against a server of its own in the tests. The sign-in such an application actually uses is
+  // a request its code makes, which is the no-form path below.
+  const rendered = String(html).replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, '');
+  for (const match of rendered.matchAll(/<form\b([^>]*)>([\s\S]*?)<\/form>/gi)) {
     const attributes = match[1] ?? '';
     const inner = match[2] ?? '';
 

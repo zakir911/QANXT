@@ -34,6 +34,11 @@ public class Application : BaseEntity, ITenantOwned, IAuditable, ISoftDeletable
     /// list and robots.txt, exactly as a followed link would.</summary>
     public string SeedUrls { get; set; } = string.Empty;
 
+    /// <summary>The paths of the sockets the browser opened during the last discovery, newline
+    /// separated. Observed rather than configured, and path only: a socket's query is a common
+    /// place to carry a token. The origin check asks these before any conventional path.</summary>
+    public string? ObservedSocketPaths { get; set; }
+
     /// <summary>Whether discovery reads /sitemap.xml to find routes nothing links to.
     ///
     /// On by default: a sitemap is a list the application publishes about itself, reading

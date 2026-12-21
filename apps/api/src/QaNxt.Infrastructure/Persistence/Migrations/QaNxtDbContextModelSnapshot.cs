@@ -1467,6 +1467,10 @@ namespace QaNxt.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("name");
 
+                    b.Property<string>("ObservedSocketPaths")
+                        .HasColumnType("text")
+                        .HasColumnName("observed_socket_paths");
+
                     b.Property<Guid>("OrganizationId")
                         .HasColumnType("uuid")
                         .HasColumnName("organization_id");

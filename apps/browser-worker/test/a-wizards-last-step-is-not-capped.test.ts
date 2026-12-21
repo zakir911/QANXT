@@ -58,6 +58,22 @@ describe('a wizard spread across one route shape', () => {
           </form>`));
       }
 
+      // A two-step payment whose second step POSTs back to the first step's address and is
+      // answered there (defect 235). Only reached with state-changing clicks authorised.
+      if (path === '/pay') {
+        if (req.method === 'POST') return res.end(page('Paid', '<h1>Payment sent</h1>'));
+        if (url.searchParams.get('step') === '2') {
+          return res.end(page('Confirm', `<h1>Step 2 of 2</h1>
+            <form method="post" action="/pay"><input type="hidden" name="amount" value="1"><button type="submit">Confirm payment</button></form>`));
+        }
+        return res.end(page('Pay', `<h1>Step 1 of 2</h1>
+          <form method="get" action="/pay">
+            <input type="hidden" name="step" value="2">
+            <label for="a">Amount</label><input id="a" name="a" required>
+            <button type="submit">Continue</button>
+          </form>`));
+      }
+
       // An ordinary listing of records, reached by links: still capped.
       if (path === '/records') {
         return res.end(page('Records', Array.from({ length: 8 }, (_, i) =>
@@ -67,7 +83,7 @@ describe('a wizard spread across one route shape', () => {
         return res.end(page('Record', `<h1>Record ${path.split('/')[2]}</h1>`));
       }
 
-      return res.end(page('Home', '<a href="/flow">Start the flow</a> <a href="/records">Records</a>'));
+      return res.end(page('Home', '<a href="/flow">Start the flow</a> <a href="/records">Records</a> <a href="/pay">Pay</a>'));
     });
     await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
     base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -157,5 +173,15 @@ describe('a wizard spread across one route shape', () => {
       .filter((step): step is string => step !== null);
     expect(steps, `flow steps mapped with state-changing clicks authorised: ${steps.join(', ')}`)
       .toContain('5');
+
+    // Defect 235: the POST was pressed, and its answer at /pay is not recorded as where the
+    // form leads. The GET step before it still is.
+    const payForms = authorised.pages
+      .filter(p => new URL(p.url).pathname === '/pay')
+      .flatMap(p => p.forms ?? []);
+    const post = payForms.find(f => f.method === 'post');
+    expect(post, 'the confirmation step was mapped, with its POST form').toBeDefined();
+    expect(post!.submittingLedTo, 'a POST answer is not a transition').toBeUndefined();
+    expect(payForms.find(f => f.method === 'get')?.submittingLedTo).toMatch(/step=2/);
   }, 180_000);
 });

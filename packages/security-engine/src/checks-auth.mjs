@@ -192,8 +192,9 @@ export async function checkAccountLockout(scanner, { baseUrl, path = '/api/sessi
   // is evaluating credentials, so identical refusals of wrong ones are failed sign-ins.
   // First, so that a threshold these attempts trip cannot block the control itself.
   let evaluatesCredentials = false;
+  let good = null;
   if (knownUser && knownPassword) {
-    const good = await scanner.submitSignIn(baseUrl, knownUser, knownPassword, {
+    good = await scanner.submitSignIn(baseUrl, knownUser, knownPassword, {
       as: 'unauthenticated', testId: `${testId}:control-valid`,
       note: 'one correct sign-in, to establish that this endpoint evaluates credentials'
     });
@@ -213,6 +214,26 @@ export async function checkAccountLockout(scanner, { baseUrl, path = '/api/sessi
         note: `bounded failed sign-in ${i} of ${attempts}` });
     if (!result.allowed) return { skipped: true, decision: result.decision, findings: [] };
     observed.push(result);
+  }
+
+  // A correct password answered exactly as the wrong ones were is not a sign-in either.
+  //
+  // The positive control was read as "a 2xx means it evaluated credentials", which is true of
+  // a sign-in and equally true of any page: an address that answers everything with the same
+  // document answers the right password with it too. On a client-rendered rota that address
+  // was the shell, and six identical 200s became a confirmed CWE-307 (defect 236). The control
+  // only settles the question if the right password got a different answer — another status,
+  // a session issued, or a different body.
+  if (evaluatesCredentials && observed.length > 0 && answeredAlike(good, observed[0])) {
+    evaluatesCredentials = false;
+    if (observed.every(r => r.status === good.status)) {
+      return {
+        skipped: false, findings: [], inconclusive: true,
+        reason: `The correct password and every wrong one were all answered ${good.status} with `
+          + 'the same response and no session issued, so the request went somewhere that does '
+          + 'not sign anyone in. Nothing can be concluded about throttling from it.'
+      };
+    }
   }
 
   // Did any of it reach the sign-in logic? An application that answers every attempt with
@@ -276,6 +297,20 @@ export async function checkAccountLockout(scanner, { baseUrl, path = '/api/sessi
       coverageNote: `Bounded probe: ${attempts} attempts. No conclusion is drawn about behaviour beyond that.`
     }]
   };
+}
+
+/**
+ * Whether two sign-in answers are indistinguishable: same status, no session cookie issued by
+ * either, and the same body. A sign-in that accepted one and refused the other differs in at
+ * least one of the three.
+ */
+function answeredAlike(a, b) {
+  if (!a || !b) return false;
+  if (a.status !== b.status) return false;
+  if (setCookieStringsFrom(a).length > 0 || setCookieStringsFrom(b).length > 0) return false;
+  const body = r => (typeof r.responseText === 'string' ? r.responseText
+    : typeof r.responseBody === 'string' ? r.responseBody : JSON.stringify(r.responseBody ?? null));
+  return body(a) === body(b);
 }
 
 /** The cookie name an identity authenticates with, or null when it uses a token. */

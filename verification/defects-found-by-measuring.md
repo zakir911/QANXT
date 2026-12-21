@@ -8708,3 +8708,164 @@ trap. Discovery stores absolute actions today (199 of 240 stored forms; the othe
 and fall back to the page), so no live run was affected. The builder no longer depends on that:
 only an http or https address is taken as absolute. Reverting the fix fails
 `A_relative_form_action_resolves_against_its_page`, and the unit suite stands at 2479.
+
+## Defect 234 — the sockets an application opens, recorded from the browser
+
+`request.websocket-origin` found a socket only where the root page or a script it loads spelled
+the address out, or on five conventional paths, and its own reason said so: *"Discovery does not
+record sockets, so one the application opens only after some interaction is not found."* An
+application that builds the address at run time — a team, a room, a tenant, a feed — opens a
+socket nothing could name, and the browser knew exactly which it had opened.
+
+The crawler now listens for `websocket` on every page and records each one on a host the crawl is
+allowed to visit, **by path only**. A socket's query is a common place to carry a token, and a token
+is not evidence. The report carries `webSockets`. Ingest joins the paths with any already known
+(`applications.observed_socket_paths`, applied by a migration checked in `information_schema`),
+because a socket does not stop existing when one crawl misses the screen that opens it; ten at
+most, and anything that is not a plain path is dropped. The surface builder hands them to the item
+the application-wide probes are attached to, the scan target carries them as `socketPaths`, and the
+engine asks them **before** anything it reads or guesses. When nothing answers, the reason now
+says whether discovery saw any socket at all.
+
+Tests: a real Chromium crawl of a page that builds `ws://host/rt/feed-7?token=…` at run time
+records `/rt/feed-7` and neither the token nor another host's socket (two mutations, both
+caught: keeping the query, and dropping the host filter). In the engine there are four new tests.
+A socket only the browser saw is found, and the same socket unobserved is not found and says why.
+An observed path is tried first. An entry that is not a path is not used. All four mutations were
+caught. In the control plane, six tests cover the merge and the surface, and one ingest test
+covers the join across two runs; removing the ingest line fails it. Engine 878, unit 2488.
+
+## Defect 235 — a POST pressed while mapping closed the payment wizard into a cycle
+
+Fixing 231 brought the payment wizard's addresses back. The bank still read **21 of 34** by the
+scorer, and two of the 21 were wrong: NB_D12 (*"the payee is required only in the browser"*) was
+credited on a cross-origin CSRF finding, and NB_D14 (*concurrent transfers*) on a test getting a
+422. The 422 led to the cause. *"Check and confirm: sends a valid submission"* was a single
+`goto ?step=3&amount=1` with **no prologue**. The server never learned a payee, answered *"Check the
+payee and try again"*, and the test filed that against the application. Not one of the wizard's
+98 tests carried a prologue, where 87 had before.
+
+The same `--destructive` setting again. With state-changing clicks authorised, the crawl pressed
+**Confirm payment**, a POST, and the answer was rendered at `/payments/transfer`, the address
+the form posts to. The crawler recorded that as where submitting the form leads, so the
+confirmation step "led to" step one. `WizardChain` refuses a cycle by name, and its own
+documentation said why the case could not arise: *"A POST form is never submitted while
+mapping."* It can be, once a person authorises it.
+
+A POST's answer is not the page a GET of that address serves, so it is not a transition. Both ends
+now say so. The crawler records `submittingLedTo` only for a GET-form submission, and `WizardChain`
+ignores an edge from any form whose method is not GET, which is where the assumption is written
+down. Two control-plane tests cover it: a POST observed leading back to step one leaves the chain
+intact, and the paired GET observed doing the same is still refused as a cycle. Reverting the
+chain-side line fails the first. A real crawl in Chromium covers the crawler side, with a GET step
+followed by a POST that is answered at the first step's address and state-changing clicks
+authorised.
+
+**My first version of that crawl test was weak, and a mutation said so.** Reverting the fix left
+it green. My POST step had no fields, and the form extractor keeps a confirmation only when it
+carries hidden fields, as the bank's does (defect 139), so the POST form was never in the report
+and `post?.submittingLedTo` was `undefined` either way. The test now asserts the form exists
+before asking what it led to, and its form carries a hidden field. Reverting the fix fails it.
+
+**Measured live on the same `--destructive` configuration.** All 73 tests on steps two and three
+carry a prologue; step one needs none. The scorer reads **19 of 34**, and all 19 credits hold when
+checked one by one. NB_D25 is credited on its own missing-token finding, and neither false credit
+of the run before recurs. By hand it is **25**. These six detections are true and the scorer cannot
+credit them:
+
+- NB_D09: the daily-limit sequence rule fails.
+- NB_D10: −250.00 is accepted on the confirmation step, beside a passing acceptance rule.
+- NB_D11: 10.129 is accepted.
+- NB_D26: the nickname is reflected unescaped.
+- NB_D27: the reference is stored and rendered raw on `/transactions`.
+- NB_D31: the amount is empty after stepping back, with the steps before it completed.
+
+That matches the hand count from before authorising interaction. Run-as-account held as well: 39
+tests passed as the supervisor and 28 as the teller, on screens only those accounts are shown.
+
+The NB_D12 investigation also found the **sixth error in my own ground truth**. The lab's comment
+plants an empty *amount* accepted by the server, and `target.json` says the *payee*. Neither the
+lab nor the ground truth is changed.
+
+## Defect 236 — the control-drawn privilege path could never match a privileged primary account, and a client-rendered sign-in was measured at its shell
+
+Shift-roster is a new client-rendered target. Its ground truth was written before the
+application: `test-lab/shift-roster/target.json`, committed first. It plants two defects:
+
+- **RS_D01:** Approve is drawn only for the manager, and `POST /api/shifts/{id}/approve` accepts
+  staff.
+- **RS_D02:** the live socket `/live/{team}` accepts any origin. Its address is built at run time
+  from `/api/me`, so only a crawl that watches the browser can name it.
+
+A control is planted beside them. Reassign is also drawn only for the manager, but its endpoint
+refuses staff with 403, so a privilege finding there would be false.
+
+**Run one: 1 of 2.** RS_D02 was found through the socket discovery of defect 234. RS_D01 was
+missed, with the evidence for it sitting in the database. `/roster` recorded Approve as shown to
+`the primary account (m.adebayo)` and withheld from `staff lindqvist`, and the press had attributed
+`POST /api/shifts/sh-1/approve` to it. `authz.vertical` did not use that reading. It fell back to
+fetching the screen, which is a shell identical for both accounts, and abstained: *"shown to staff
+lindqvist as well as to manager adebayo"*.
+
+**Cause one: the worker never handed the engine a username.** `labelIs` matches a discovery label
+to an identity by the label or by the username. Discovery labels the account it crawled as
+`the primary account (m.adebayo)`, and the configured identity is `manager adebayo`, so only the
+username is common to the two. `asActor` passed `headers`, `cookie`, `label` and `csrf`, and no
+username. Every control-drawn reading of a privileged *primary* account therefore failed to match.
+That is the normal configuration, because the crawl signs in as the most privileged account. It
+explains defect 150's *"unproven live"*: its fixtures supplied usernames the worker never sends.
+`asActor` now carries the username and never the password. The existing test asserted the
+returned object exactly, so its expectation was updated on purpose, stated here. A new test
+asserts the username arrives, the password does not, and the password's value appears nowhere in
+the object.
+
+**Cause two: the sign-in checks were measuring the shell.** The same run reported a confirmed
+`CWE-307`, *"6 consecutive failed sign-ins were never throttled"*, at `http://127.0.0.1:4960/`,
+from six 200s. The default-password check reported *"no default pair signed in (admin/200 …; a
+wrong password answers 200)"*. Neither had reached a sign-in. For a form login, the declared
+address is the login page, and the engine posts the credentials there. That is right where the
+server renders the form and the page posts to itself. A client-rendered application's page is its
+shell, which answers everything 200. Discovery had watched the application's own code send
+`POST /api/session` with `{"username","password"}` (values redacted, keys kept).
+
+That observation is now the declaration where one is seen. It must be a JSON POST whose body
+carries a password-named field beside an identity-named one and nothing wider than a "remember
+me". The field names are read from what was sent. Two addresses that fit are a guess, so neither
+is chosen. A token endpoint the owner named still wins. Eleven tests cover it, with two mutations
+caught.
+
+The lockout check also gained the control it lacked. A correct password answered exactly like the
+wrong ones (same status, same body, no session) does not show that credentials are evaluated, and
+the check now abstains on it. Before, any 2xx from the positive control counted. A mutation is
+caught.
+
+**My first diagnosis of cause two was wrong, and the fix it produced is kept for a different
+reason.** I assumed the shell carried its sign-in form as a template string, which the engine read
+as markup, and I made the form reader ignore anything inside `<script>`. The next live run showed
+the posting address unchanged. Roster's shell has no form at all: it loads `/app.js`. The cause
+was the declared sign-in, above. The script rule is still correct. A form inside a script is not a
+form, and an application that inlines its templates would have had the same symptom. It is proved
+on a server of its own with real and inline shapes paired, and a mutation fails five of its eight
+tests. Its comments were rewritten to say it was not shift-roster's cause. Before that rewrite they
+said it was, which is a correction written before the measurement that would settle it.
+
+**Run three: 2 of 2, checked one credit at a time.**
+
+- RS_D01 rests on `CWE-285 confirmed` at `/api/shifts/sh-1/approve` and `sh-2/approve`: *"the
+  'Approve' control is shown to the primary account (m.adebayo) and withheld from staff lindqvist.
+  The endpoint behind it answered 200 to staff lindqvist sending the request that screen's own
+  form submits."* This is the first live proof of defect 150's branch.
+- The planted control holds. Reassign reads *"… withheld from staff lindqvist, and POST …/reassign
+  answered 403 to staff lindqvist"* and carries no privilege claim.
+- RS_D02 rests on `CWE-1385` at `/live/t-north`: 401 without a session, 101 with it from the
+  application's own origin, and 101 from a foreign origin.
+- The lockout finding now reads at `/api/session` from six 401s. That is true, and it is not
+  planted: the lab does not throttle, and the ground truth does not say so. That is a seventh
+  omission in my ground truth, left unedited. The default-password check reads 401s.
+
+**One finding read and left standing.** `CWE-352` on approve is accepted without a token and from
+a foreign Origin, while the session cookie is `SameSite=Lax`. Current browsers withhold a Lax
+cookie from a cross-site POST, so a cross-site attack needs an older browser or a same-site
+origin. OWASP treats SameSite as defence in depth, not a replacement for a token, so the finding is
+not false. It also does not say that the cookie attribute narrows it. That is named here and not
+yet changed.

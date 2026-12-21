@@ -12,9 +12,9 @@
  *   3. a foreign origin, with the session — accepted is the finding.
  *
  * Sockets are found where the application names them: addresses in its own root page and the
- * scripts it loads (`new WebSocket(...)`, `ws://`, `wss://`), and five conventional paths. Discovery
- * does not record sockets, so one opened only after some interaction elsewhere is not found, and the
- * result says which addresses were tried. Each handshake is closed the moment it is answered; no
+ * scripts it loads (`new WebSocket(...)`, `ws://`, `wss://`), and five conventional paths — and, first
+ * of all, the sockets discovery saw the browser open (`observed`), which is the only way to find one
+ * whose address is built at run time (defect 234). The result says which addresses were tried. Each handshake is closed the moment it is answered; no
  * message is sent.
  */
 import http from 'node:http';
@@ -73,7 +73,7 @@ export function handshake(url, headers, timeoutMs = 6000) {
   });
 }
 
-export async function checkWebSocketOrigin(scanner, { baseUrl, actor, testId = 'SECA-WS-ORIGIN', connect = handshake }) {
+export async function checkWebSocketOrigin(scanner, { baseUrl, actor, testId = 'SECA-WS-ORIGIN', connect = handshake, observed = [] }) {
   if (!actor) {
     return { skipped: false, findings: [], inconclusive: true,
              reason: 'A signed-in account is needed: the question is whether a stranger\'s page can open a socket with that account\'s session.' };
@@ -85,7 +85,12 @@ export async function checkWebSocketOrigin(scanner, { baseUrl, actor, testId = '
   const root = await scanner.request({ url: at(baseUrl, '/'), risk: SECURITY_RISK.PASSIVE, testId: `${testId}:root`,
     headers: credentialed, as: actor.label, note: 'the application\'s root page, read for the sockets it opens' });
   if (!root.allowed) return { skipped: true, decision: root.decision, findings: [] };
-  const named = socketAddressesIn(root.responseText, root.url ?? at(baseUrl, '/'));
+  // Observed first: what the browser opened outranks what a page's text names or a convention
+  // guesses. Only paths are taken; anything else is not ours to have been handed.
+  const seen = [...new Set((Array.isArray(observed) ? observed : [])
+    .filter(p => typeof p === 'string' && p.startsWith('/') && !p.startsWith('//')))];
+  const named = [...seen];
+  for (const a of socketAddressesIn(root.responseText, root.url ?? at(baseUrl, '/'))) if (!named.includes(a)) named.push(a);
   if (root.status === 200 && typeof root.responseText === 'string') {
     for (const script of sameSiteScripts(root.responseText, at(baseUrl, '/'))) {
       const loaded = await scanner.request({ url: script, risk: SECURITY_RISK.PASSIVE, testId: `${testId}:script`,
@@ -142,8 +147,11 @@ export async function checkWebSocketOrigin(scanner, { baseUrl, actor, testId = '
   if (findings.length > 0) return { skipped: false, findings, observations };
   if (sockets.length === 0) {
     return { skipped: false, findings: [], inconclusive: true, observations,
-             reason: `No WebSocket answered a handshake at ${candidates.join(', ')}. Discovery does not record sockets, so one `
-               + 'the application opens only after some interaction is not found; nothing is reported as clean.' };
+             reason: `No WebSocket answered a handshake at ${candidates.join(', ')}. `
+               + (seen.length > 0
+                 ? 'That includes every socket discovery saw the browser open; '
+                 : 'Discovery saw the browser open no socket, so one the application opens only on a screen the crawl did not reach is not found; ')
+               + 'nothing is reported as clean.' };
   }
   return { skipped: false, findings: [], ok: true, observations, detail: sockets.join('; ') };
 }

@@ -131,6 +131,24 @@ public class StateChangingLinkGapTests
     private static StateChangingLinkPayload Link(string url, string? name, string foundOn)
         => new() { Url = url, AccessibleName = name, FoundOnUrl = foundOn };
 
+    /// <summary>Defect 234: the sockets a run saw are kept on the application, joined with earlier ones.</summary>
+    [Fact]
+    public async Task The_sockets_a_run_saw_are_kept_on_the_application_and_joined_with_earlier_ones()
+    {
+        var (service, db, runId) = Create();
+
+        await service.CompleteAsync(runId, Completion() with
+        {
+            WebSockets = new() { new WebSocketPayload { Path = "/live", FoundOnUrl = "http://127.0.0.1:4700/list.asp" } }
+        });
+        await service.CompleteAsync(runId, Completion() with
+        {
+            WebSockets = new() { new WebSocketPayload { Path = "/rt/feed-7", FoundOnUrl = "http://127.0.0.1:4700/x.asp" } }
+        });
+
+        db.Applications.Single().ObservedSocketPaths.Should().Be("/live\n/rt/feed-7");
+    }
+
     private static DiscoveryCompletionPayload Completion(params StateChangingLinkPayload[] links)
         => new()
         {

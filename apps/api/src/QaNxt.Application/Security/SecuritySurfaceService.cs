@@ -151,7 +151,9 @@ public sealed class SecuritySurfaceService : ISecuritySurfaceService
 
         return Result<SecurityAttackSurface>.Success(
             SecurityAttackSurfaceBuilder.Build(applicationId, pageInputs, endpoints, forms, signIn,
-                stateChangingLinks, DeclaredApis(application)));
+                stateChangingLinks, DeclaredApis(application),
+                (application.ObservedSocketPaths ?? string.Empty)
+                    .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)));
     }
 
     /// <summary>
@@ -212,8 +214,26 @@ public sealed class SecuritySurfaceService : ISecuritySurfaceService
     ///
     /// Field names are left null when unset rather than defaulted here, so the one place
     /// that knows the usual spellings stays the one place that tries them.</summary>
-    public static DeclaredSignInDetails? DeclaredSignIn(Domain.Applications.Application application)
+    public static DeclaredSignInDetails? DeclaredSignIn(
+        Domain.Applications.Application application,
+        IEnumerable<ObservedRequest>? observed = null)
     {
+        // A form login's address is the page the form is on, and posting the credentials there
+        // is right for an application that renders its sign-in on the server: the page posts to
+        // itself, or the engine finds the form on it first. A client-rendered application has no
+        // form in that page at all. Its code sends the credentials as a request, and posting to
+        // the page reached the shell, which answers everything 200: six identical answers read
+        // as six failed sign-ins never throttled, and none of the default passwords working
+        // (defect 236). Discovery watched the application sign in, so the request its own code
+        // made is the better declaration, where one was seen. A token endpoint the owner named
+        // still wins: that is a statement, and this is an observation.
+        if (LoginFlowHints.Read(application.LoginFlowJson, "tokenEndpoint") is null
+            && application.AuthStrategy != AuthenticationStrategy.TokenLogin
+            && ObservedSignIn(observed) is { } seen)
+        {
+            return seen;
+        }
+
         var declared = LoginFlowHints.Read(application.LoginFlowJson, "tokenEndpoint")
                        ?? application.LoginUrl;
         if (string.IsNullOrWhiteSpace(declared)) return null;
@@ -237,6 +257,52 @@ public sealed class SecuritySurfaceService : ISecuritySurfaceService
             isToken ? "json" : "form",
             LoginFlowHints.Read(application.LoginFlowJson, "usernameField"),
             LoginFlowHints.Read(application.LoginFlowJson, "passwordField"));
+    }
+
+    private static readonly string[] PasswordKeys = { "password", "passwd", "pass", "pwd", "secret" };
+    private static readonly string[] UsernameKeys = { "username", "user", "email", "login", "identifier", "userid", "user_name", "name" };
+
+    /// <summary>The sign-in request discovery saw the application make: a JSON POST whose body
+    /// carried a password-named field beside an identity-named one. The field names are read
+    /// from the body that was sent, which is what the application's code calls them. Null when
+    /// there is none, or more than one address fits, because choosing between two would be a
+    /// guess presented as an observation.</summary>
+    public static DeclaredSignInDetails? ObservedSignIn(IEnumerable<ObservedRequest>? observed)
+    {
+        if (observed is null) return null;
+        var fits = new List<DeclaredSignInDetails>();
+        foreach (var request in observed)
+        {
+            if (!string.Equals(request.Method, "POST", StringComparison.OrdinalIgnoreCase)) continue;
+            if (request.ContentType is null || !request.ContentType.Contains("json", StringComparison.OrdinalIgnoreCase)) continue;
+            if (string.IsNullOrWhiteSpace(request.SampleJson)) continue;
+            if (!Uri.TryCreate(request.Url, UriKind.Absolute, out var url)
+                || (url.Scheme != Uri.UriSchemeHttp && url.Scheme != Uri.UriSchemeHttps)) continue;
+
+            List<string> keys;
+            try
+            {
+                using var document = System.Text.Json.JsonDocument.Parse(request.SampleJson);
+                if (document.RootElement.ValueKind != System.Text.Json.JsonValueKind.Object) continue;
+                keys = document.RootElement.EnumerateObject().Select(p => p.Name).ToList();
+            }
+            catch (System.Text.Json.JsonException)
+            {
+                continue;
+            }
+
+            var password = keys.FirstOrDefault(k => PasswordKeys.Contains(k, StringComparer.OrdinalIgnoreCase));
+            var username = keys.FirstOrDefault(k => UsernameKeys.Contains(k, StringComparer.OrdinalIgnoreCase));
+            if (password is null || username is null) continue;
+
+            // A change-password or registration request carries the same two fields and more.
+            // A sign-in carries the two, and perhaps a "remember me"; anything wider is not
+            // read as one.
+            if (keys.Count > 3) continue;
+            if (fits.Any(f => string.Equals(f.Endpoint, url.ToString(), StringComparison.OrdinalIgnoreCase))) continue;
+            fits.Add(new DeclaredSignInDetails(url.ToString(), "POST", "json", username, password));
+        }
+        return fits.Count == 1 ? fits[0] : null;
     }
 
     /// <summary>
@@ -306,5 +372,9 @@ public sealed class SecuritySurfaceService : ISecuritySurfaceService
 
 /// <summary>A sign-in the owner declared: the address, how the credentials are carried, and
 /// the field names when they were given.</summary>
+/// <summary>A request discovery saw the application's own code make, as far as choosing a
+/// sign-in needs it.</summary>
+public sealed record ObservedRequest(string Method, string Url, string? ContentType, string? SampleJson);
+
 public sealed record DeclaredSignInDetails(
     string Endpoint, string Method, string ContentType, string? UsernameField, string? PasswordField);

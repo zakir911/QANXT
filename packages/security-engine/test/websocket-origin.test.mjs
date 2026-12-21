@@ -26,12 +26,12 @@ function lab({ checksOrigin = false, needsSession = true, page = '<script src="/
   });
   return new Promise(r => server.listen(0, '127.0.0.1', () => r({ server, upgrades })));
 }
-async function run(options, actor = { label: 'customer test', cookie: SESSION }) {
+async function run(options, actor = { label: 'customer test', cookie: SESSION }, observed = undefined) {
   const { server, upgrades } = await lab(options);
   const scanner = new SecurityScanner({ profile: 'standard', scope: {
     enabled: true, allowedDomains: ['127.0.0.1'], allowedApiDomains: ['127.0.0.1'],
     allowActiveTesting: true, allowDestructiveTesting: false, authorizationNote: 'A local server started by this test.' } });
-  try { return { result: await checkWebSocketOrigin(scanner, { baseUrl: `http://127.0.0.1:${server.address().port}`, actor }), upgrades }; }
+  try { return { result: await checkWebSocketOrigin(scanner, { baseUrl: `http://127.0.0.1:${server.address().port}`, actor, observed }), upgrades }; }
   finally { server.close(); }
 }
 
@@ -88,4 +88,30 @@ test('socket addresses are read from markup and scripts, on this host only', () 
   assert.deepEqual(socketAddressesIn('new WebSocket("wss://app.test/feed?x=1"); new WebSocket(\'/chat\'); "ws://other.test/x"', page),
     ['/feed?x=1', '/chat']);
   assert.deepEqual(socketAddressesIn('new WebSocket(`${base}/dyn`)', page), [], 'a built address is not guessed');
+});
+
+// Defect 234: a socket whose address is built at run time is named in no page and no script and
+// sits on no conventional path. Only the browser, during discovery, saw it opened.
+test('a socket only the browser saw opened is asked about, and found', async () => {
+  const { result } = await run({ page: '<p>static</p>', socketPath: '/rt/feed-7' }, undefined, ['/rt/feed-7']);
+  assert.deepEqual(result.findings.map(f => f.endpoint), ['/rt/feed-7']);
+});
+
+test('the same socket, not observed, is not found and the reason says discovery saw none', async () => {
+  const { result } = await run({ page: '<p>static</p>', socketPath: '/rt/feed-7' });
+  assert.equal(result.inconclusive, true);
+  assert.match(result.reason, /Discovery saw the browser open no socket/);
+});
+
+test('an observed socket is tried before any conventional path', async () => {
+  const { upgrades } = await run({ page: '<p>static</p>', socketPath: '/rt/feed-7' }, undefined, ['/rt/feed-7']);
+  assert.equal(upgrades[0].path, '/rt/feed-7');
+});
+
+test('an observed entry that is not a path on this application is not used', async () => {
+  const { result, upgrades } = await run({ page: '<p>static</p>', socketPath: '/never' }, undefined,
+    ['//elsewhere.test/ws', 'ws://elsewhere.test/live', 42]);
+  assert.equal(result.inconclusive, true);
+  assert.ok(upgrades.every(u => u.path.startsWith('/') && !u.path.startsWith('//')));
+  assert.ok(!result.reason.includes('elsewhere'));
 });

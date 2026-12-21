@@ -187,6 +187,11 @@ export interface DiscoveryCompletionReport {
    * it has not earned.
    */
   stateChangingLinks?: StateChangingLink[];
+  /**
+   * The same-origin sockets the browser opened while mapping, by path (never the query, which
+   * is a common place to carry a token), with the page that opened each.
+   */
+  webSockets?: { path: string; foundOnUrl: string }[];
   errorMessage?: string;
   progressLog: string;
 }
