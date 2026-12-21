@@ -1,0 +1,36 @@
+{
+  "testId": "SECD-032",
+  "suite": "Security scanning",
+  "runId": "SEC-2026-12-21T09-32-32Z",
+  "objective": "A directory index is reported",
+  "preconditions": [
+    "VULN_DIRECTORY_LISTING switched on and every other fault in the lab switched off",
+    "the lab audit agrees with the ground truth"
+  ],
+  "input": "Configuration: the directory-listing check against the lab",
+  "expected": "Exactly one DirectoryListing finding, carrying the exchanges that establish it",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "DirectoryListing: A directory listing is served (1 exchange(s))",
+  "metrics": {
+    "detected": 1,
+    "exchanges": 1
+  },
+  "startedAt": "2026-12-21T09:33:41.760Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "d163cab59",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": true
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "vulnerable.json",
+      "path": "evidence/SECD-032/SEC-2026-12-21T09-32-32Z/vulnerable.json",
+      "bytes": 403,
+      "sha256": "08fe3643b82228d957f02cf903c30b0468eee61e61cb5271baa77700c9e6ef5b"
+    }
+  ]
+}

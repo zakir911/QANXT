@@ -1,0 +1,34 @@
+{
+  "testId": "SECP-010",
+  "suite": "Security scanning",
+  "runId": "SEC-2026-12-21T09-19-50Z",
+  "objective": "The reset-reuse check reports nothing once the flaw is corrected",
+  "preconditions": [
+    "every fault in the lab switched off, including VULN_RESET_TOKEN_REUSE"
+  ],
+  "input": "The same reset-reuse check against the corrected application",
+  "expected": "No finding of this category — a detector that reports the same thing whether or not the flaw is present is not a detector",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "the reference was accepted once (200) and the second use answered 400: it is single-use",
+  "metrics": {
+    "falsePositives": 0
+  },
+  "startedAt": "2026-12-21T09:20:34.385Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "21f83fb41",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "corrected.json",
+      "path": "evidence/SECP-010/SEC-2026-12-21T09-19-50Z/corrected.json",
+      "bytes": 204,
+      "sha256": "efa5cdb0fc79c3ad9b7c8717229efafb5923e82623fa35014e34e931798fe871"
+    }
+  ]
+}

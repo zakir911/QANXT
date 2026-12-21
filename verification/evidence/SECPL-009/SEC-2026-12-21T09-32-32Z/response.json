@@ -1,0 +1,14 @@
+{
+  "status": 400,
+  "body": {
+    "code": "validation_failed",
+    "title": "Marking a finding FalsePositive requires a written justification saying what was checked and what it showed. A suppression with no stated reason is indistinguishable from turning the check off.",
+    "status": 400,
+    "correlationId": "b1d666cd27a94c20a41468bbd0e4a944",
+    "errors": {
+      "justification": [
+        "At least 20 characters describing what was verified."
+      ]
+    }
+  }
+}
