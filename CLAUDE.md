@@ -765,6 +765,24 @@ only to strictly better-worded evidence. Re-scored from the saved runs: **19 of 
 by hand**, the six between them true detections the shared-evidence guard voids because another
 defect's keywords also match. Keyword lists unchanged.
 
+**Every OWASP WSTG v4.2 test is now covered, manual with a reason, or nothing: 101 tests, 73
+covered, 0 gaps, 28 manual** (2026-12-21, defects 215 to 228). `packages/security-engine/wstg/coverage-map.json`
+holds the map and `test/wstg-coverage.test.mjs` fails on a gap, an unknown check id, or a manual
+entry whose reason is not a sentence. Manual is not a gap closed by wording: JWT tampering, business
+logic, CAPTCHA and the like need a person, and the map says so test by test. Fourteen gaps were
+closed: the cross-origin allowlist shapes (`null`, prefix and suffix matching), enumeration through
+the reset form, `crossdomain.xml`, paths `robots.txt` hides, credentials in HTML comments, mixed
+content, backup copies of pages, predictable session values, server-side includes, LDAP and XPath,
+the XML entity precondition, the TLS handshake (legacy protocol versions and the certificate),
+tokens in browser storage, and WebSocket origin checks. Each is decided by a control and proved
+against a real server and its corrected twin. The five labs read no false positive for any of them.
+
+**Running those against the labs found defect 229**, the fifth instance of defect 109's shape:
+command, LDAP/XPath and template injection reported `/search` clean on four labs where nothing reads
+the value. Three answered 404, and clinic-spa answered its app shell at every address. A clean
+answer now requires the plain value to have reached something, and an address that answers like
+one that cannot exist is a catch-all. Engine: **874 tests**.
+
 `verification/defects-found-by-measuring.md` is the product's own defects, each with the
 evidence that established it.
 
