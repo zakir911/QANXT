@@ -778,8 +778,10 @@
     {
       "id": "WSTG-CLNT-12",
       "title": "Testing browser storage",
-      "status": "gap",
-      "planned": "passive.browser-storage"
+      "status": "covered",
+      "checks": [
+        "passive.browser-storage"
+      ]
     },
     {
       "id": "WSTG-CLNT-13",

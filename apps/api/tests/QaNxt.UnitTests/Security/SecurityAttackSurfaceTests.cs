@@ -1013,6 +1013,15 @@ public class SecurityAttackSurfaceTests
             .Items.Single().RelevantChecks.Should().NotContain(SecurityChecks.SessionFixation);
 
     [Fact]
+    public void A_login_page_is_asked_what_sign_in_leaves_in_browser_storage_and_an_ordinary_page_is_not()
+    {
+        Build(pages: new[] { Page("/entry", PageKind.Login, false) })
+            .Items.Single().RelevantChecks.Should().Contain(SecurityChecks.BrowserStorage);
+        Build(pages: new[] { Page() })
+            .Items.Single().RelevantChecks.Should().NotContain(SecurityChecks.BrowserStorage);
+    }
+
+    [Fact]
     public void A_login_page_is_asked_whether_its_session_identifiers_can_be_guessed_and_an_ordinary_page_is_not()
     {
         Build(pages: new[] { Page("/entry", PageKind.Login, false) })

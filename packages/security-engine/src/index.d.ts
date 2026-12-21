@@ -232,7 +232,7 @@ export class SecurityScanner {
    * so that work goes through the same control rather than a second copy of it.
    */
   authorize(options: {
-    url: string; method?: string; risk?: SecurityRisk; testId?: string;
+    url: string; method?: string; risk?: SecurityRisk; testId?: string; isAuthentication?: boolean;
   }): Promise<{ allowed: boolean; decision: ScopeDecision }>;
   /** Records work the caller performed under a decision `authorize` already granted. */
   record(exchange: SecurityExchange): SecurityExchange;

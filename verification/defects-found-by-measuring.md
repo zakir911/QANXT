@@ -8547,3 +8547,16 @@ fixtures was wrong (`*.example` over `app.example`: Node, like browsers, refuses
 labels). 10 mutations; one survivor needed a fixture (a path settling on TLS 1.2 whatever is offered,
 which must not be counted as the old protocol), and one confidence branch was unobservable and was
 removed, as in 219.
+
+**227 — WSTG-CLNT-12, browser storage: `passive.browser-storage`.** The cookie checks read a
+session's flags and nothing looked where single-page applications most often keep theirs. The check
+signs in through the application's own form using the product's `performLogin` — the sign-in every
+other browser run uses — in a **browser context of its own**, because the scan's shared context is
+the one `xss.dom` assumes is anonymous; a test opens the shared context after the check and asserts
+the token is not there. It compares both stores before and after sign-in, so an analytics identifier
+written on page load is never the session, and reports a JWT anywhere, or a token-shaped value of 16+
+characters under a credential-named key, including a leaf inside a JSON value, named by its path
+(`auth.tokens.refresh`). 7 tests in a real Chromium; 6 mutations, 6 caught after one fixture (a long
+value under an ordinary name). Writing it found a gap in the engine's type declarations: `authorize`
+has always accepted `isAuthentication`, which the production scope rung needs to tell a sign-in from a
+write, and the declaration did not list it, so a TypeScript caller could not say it was signing in.

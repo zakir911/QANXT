@@ -142,6 +142,9 @@ public static class SecurityChecks
     /// certificate out of date, naming another host or not trusted (CWE-298, CWE-297, CWE-295).
     /// Asked once per application.</summary>
     public const string Tls = "passive.tls";
+    /// <summary>A session credential the application writes into localStorage or sessionStorage at
+    /// sign-in, readable by every script the page runs (CWE-922). Needs a browser.</summary>
+    public const string BrowserStorage = "passive.browser-storage";
 
     public static IReadOnlyList<string> All { get; } = new[]
     {
@@ -154,7 +157,7 @@ public static class SecurityChecks
         CsrfToken, OriginValidation, UploadRestrictions, OpenRedirect, HeaderInjection, StateChangeBySafeVerb, Ssrf, HostHeaderInjection,
         SecurityHeaders, Cookies, Cors, SensitiveData, Misconfiguration, PersonalDataInUrl,
         CacheablePrivatePage, VersionDisclosure, SubresourceIntegrity, CleartextCredentials,
-        PasswordChangeWithoutCurrent, SessionInUrl, GraphqlIntrospection, BackupFiles, Tls
+        PasswordChangeWithoutCurrent, SessionInUrl, GraphqlIntrospection, BackupFiles, Tls, BrowserStorage
     };
 
     /// <summary>Checks that only a browser-driven scan can perform. Named so a response-only

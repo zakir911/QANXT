@@ -314,6 +314,7 @@ public sealed class WhichSurfacesEachCheckReachesTests
             SecurityChecks.SessionInvalidation, SecurityChecks.SessionLifetime,
             SecurityChecks.ResetTokenReuse, SecurityChecks.ResetTokenPredictable, SecurityChecks.ResetEnumeration,
             SecurityChecks.SessionFixation, SecurityChecks.SessionPredictable, SecurityChecks.DefaultCredentials,
+            SecurityChecks.BrowserStorage,
             // Only a page behind a sign-in that carries a password field.
             SecurityChecks.PasswordChangeWithoutCurrent,
             // Asked of an API answer rather than a document.

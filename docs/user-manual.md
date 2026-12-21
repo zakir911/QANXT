@@ -426,6 +426,14 @@ carries fewer than about 48 bits of randomness (CWE-330), is reported. The value
 into the report. An anti-forgery or preference cookie is not a session, and a cookie holding the same
 value for everyone, or a session kept in the page rather than a cookie, is reported as not testable.
 
+**What sign-in leaves in the browser's storage is read.** On the sign-in page, the worker signs in as
+the configured account in a browser of its own, and reads localStorage and sessionStorage before and
+after. A JWT, or a long token under a name such as `access_token`, `session` or `refresh` — including
+one inside a stored JSON value — that sign-in put there is reported (CWE-922): every script the page
+runs can read it, where an HttpOnly cookie cannot be read. Anything already there before sign-in, and
+preferences, are not. The value is never written into the report. Needs a browser and a configured
+account; without either it is reported as not testable.
+
 **Three default passwords are tried at the sign-in, and no more.** `admin`/`admin`,
 `admin`/`password` and `administrator`/`administrator`. A name you configured as a test account is
 never tried, and a production scope refuses all three attempts. A pair is reported only when the

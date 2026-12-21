@@ -605,6 +605,9 @@ public static class SecurityAttackSurfaceBuilder
             checks.Add(SecurityChecks.SessionLifetime);
             checks.Add(SecurityChecks.SessionFixation);
             checks.Add(SecurityChecks.SessionPredictable);
+            // Read in a browser after signing in through this page: what the application keeps
+            // where every script can read it. A page, because it needs the form a person uses.
+            checks.Add(SecurityChecks.BrowserStorage);
             checks.Add(SecurityChecks.DefaultCredentials);
             // The reset checks were offered to authentication-ish *endpoints* and not to
             // authentication-ish pages, which is the wrong half: a reset flow reached from a

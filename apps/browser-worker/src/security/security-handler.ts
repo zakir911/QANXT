@@ -7,6 +7,7 @@ import {
   api, auth, authz, injection, passive, request, transport, xss
 } from '@qa-nxt/security-engine';
 import type { CheckResult, SecurityFinding, SecurityScanner as Scanner } from '@qa-nxt/security-engine';
+import { checkBrowserStorage } from './browser-storage.js';
 import { ControlPlaneClient } from '../api/control-plane-client.js';
 import type { WorkerConfig } from '../config.js';
 import type { BrowserContext } from 'playwright';
@@ -797,7 +798,7 @@ const inconclusive = (reason: string): CheckResult => ({ findings: [], inconclus
  * One entry, and deliberately a set rather than a flag on each runner: it is read before the
  * scan starts, to decide whether to pay for a browser at all.
  */
-const BROWSER_CHECKS = new Set(['xss.dom']);
+const BROWSER_CHECKS = new Set(['xss.dom', 'passive.browser-storage']);
 
 /**
  * Exported so a test can reach one runner at a time.
@@ -1201,6 +1202,18 @@ export const RUNNERS: Record<string, CheckRunner> = {
     return checkDomXssInBrowser({
       scanner, context: context.browser,
       baseUrl: context.baseUrl, path: target.identifier, logger: context.logger
+    });
+  },
+
+  'passive.browser-storage': async (scanner, target, context) => {
+    if (!context.browser) {
+      return inconclusive('A browser is needed to read what sign-in leaves in browser storage, and none was available.');
+    }
+    const a = owner(context);
+    if (!a) return inconclusive('Credentials are needed to sign in and read what the application stores afterwards.');
+    return checkBrowserStorage({
+      scanner, context: context.browser, baseUrl: context.baseUrl, path: target.identifier,
+      identity: { username: a.username, password: a.password, label: a.label }, logger: context.logger
     });
   },
 
