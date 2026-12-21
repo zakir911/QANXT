@@ -1,0 +1,36 @@
+[
+  {
+    "id": "98e7f565-9354-40c3-b6c2-0c5b3771578d",
+    "reference": "SF-20261221-76228C",
+    "fingerprint": "1f0c730962a0f6f47c4907e50a24dc49",
+    "category": "BOLA",
+    "title": "Completely different wording",
+    "severity": "critical",
+    "confidence": "high",
+    "status": "confirmed",
+    "cwe": "CWE-639",
+    "owaspWebCategory": "A01:2021",
+    "owaspApiCategory": "API1:2023",
+    "endpoint": "/api/accounts/{id}",
+    "parameter": "id",
+    "observedAsRole": "alice",
+    "firstSeenAt": "2026-12-21T18:42:49.777367+00:00",
+    "lastSeenAt": "2026-12-21T18:42:50.192065+00:00",
+    "isNew": false,
+    "isRegression": false,
+    "evidencePath": "evidence/SECD-001/latest",
+    "httpMethod": "GET",
+    "testId": "authz.bola",
+    "description": "bob reads acc-1002 and receives 200. alice, who does not own it, requests the same identifier and receives 200 with acc-1002 in the body.",
+    "impact": "Any authenticated user can read another user's data by changing an identifier.",
+    "remediation": "Check ownership on every object lookup.",
+    "reproductionSteps": "1. Sign in as bob, GET /api/accounts/acc-1002 → 200.\n2. Sign in as alice, GET /api/accounts/acc-1002 → 200 with bob's data.",
+    "plainTitle": "One customer can see or change another customer's records",
+    "plainExplanation": "By changing the record number in an address, a signed-in user reached a record that belongs to someone else.",
+    "fixSteps": [
+      "In the server code for this address, load the record and check that it belongs to the signed-in user before returning or changing it.",
+      "Return 404 (not found) when it does not, so the address does not confirm that the record exists.",
+      "Add a test with two accounts that asserts each one is refused the other's records."
+    ]
+  }
+]

@@ -1,0 +1,9 @@
+{
+  "status": 403,
+  "body": {
+    "code": "security_policy",
+    "title": "This application has no enabled security scope carrying a written authorization, so a security scan against it cannot be recorded. If a scan ran anyway, that is a defect: nothing should have been able to issue those requests.",
+    "status": 403,
+    "correlationId": "4291ffd1fd1f45d1b70da7a217238b6b"
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "testId": "SECW-004",
+  "suite": "Security scans QA NXT runs itself",
+  "runId": "SEC-2026-12-21T18-41-00Z",
+  "objective": "A worker runs the scan against the application and reports back",
+  "preconditions": [
+    "a queued scan and a running worker"
+  ],
+  "input": "The queued job, consumed from qanxt:security",
+  "expected": "The scan completes, having issued real requests, and its findings are stored against the application. This is the claim the whole capability rests on and nothing else in the suite establishes it",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "completed: 70 request(s), 5 finding(s), 11 check(s) executed",
+  "metrics": {
+    "requestsIssued": 70,
+    "findings": 5,
+    "executed": 11
+  },
+  "startedAt": "2026-12-21T18:43:06.414Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "2eede4c54",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "scan.json",
+      "path": "evidence/SECW-004/SEC-2026-12-21T18-41-00Z/scan.json",
+      "bytes": 6014,
+      "sha256": "70cd81acb4e004fc5d9c3477aef6d91cf69bbf671f5344b79bb9e714692f2442"
+    }
+  ]
+}

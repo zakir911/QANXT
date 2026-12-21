@@ -1,0 +1,36 @@
+{
+  "testId": "SECD-029",
+  "suite": "Security scanning",
+  "runId": "SEC-2026-12-21T18-41-00Z",
+  "objective": "A missing Content-Security-Policy on an HTML response is reported",
+  "preconditions": [
+    "VULN_NO_CSP switched on and every other fault in the lab switched off",
+    "the lab audit agrees with the ground truth"
+  ],
+  "input": "Configuration: the no-csp check against the lab",
+  "expected": "Exactly one MissingSecurityHeader finding, carrying the exchanges that establish it",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "MissingSecurityHeader: content-security-policy is not set (1 exchange(s))",
+  "metrics": {
+    "detected": 1,
+    "exchanges": 1
+  },
+  "startedAt": "2026-12-21T18:42:43.977Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "2eede4c54",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "vulnerable.json",
+      "path": "evidence/SECD-029/SEC-2026-12-21T18-41-00Z/vulnerable.json",
+      "bytes": 402,
+      "sha256": "0bf0dc48e79c26c5ecf1b0555a5c62d6b51fe49a19a487fbd4eaf532f071bfd2"
+    }
+  ]
+}

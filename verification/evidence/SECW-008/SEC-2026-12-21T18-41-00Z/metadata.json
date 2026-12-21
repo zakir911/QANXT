@@ -1,0 +1,37 @@
+{
+  "testId": "SECW-008",
+  "suite": "Security scans QA NXT runs itself",
+  "runId": "SEC-2026-12-21T18-41-00Z",
+  "objective": "Every implied check that did not execute is named as untested",
+  "preconditions": [
+    "the completed scan"
+  ],
+  "input": "The implied checks, the count that executed, and the gate summary's untested areas",
+  "expected": "At least as many implied checks are named untested as failed to produce a verdict. A check that quietly does not run is indistinguishable in a report from one that ran and found nothing, and the distance between those two is the whole reason coverage is reported",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "18 implied, 11 executed, 7 without a verdict; 8 named untested: authz.missing, authz.token, authz.vertical, passive.cleartext, passive.cookies, passive.pii-in-url, passive.tls, request.websocket-origin",
+  "metrics": {
+    "implied": 18,
+    "executed": 11,
+    "missing": 7,
+    "named": 8
+  },
+  "startedAt": "2026-12-21T18:43:08.452Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "2eede4c54",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "untested.json",
+      "path": "evidence/SECW-008/SEC-2026-12-21T18-41-00Z/untested.json",
+      "bytes": 3764,
+      "sha256": "9215027180a896940b49aea1b95ac827a4418a0b63b090d03d11c13fc89aee30"
+    }
+  ]
+}

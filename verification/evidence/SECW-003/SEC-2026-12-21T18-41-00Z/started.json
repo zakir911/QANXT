@@ -1,0 +1,10 @@
+{
+  "securityScanId": "1e09b037-b18d-45fb-a61d-71fbbca61d5b",
+  "reference": "SCAN-20261221-4DD62D",
+  "queue": "qanxt:security",
+  "jobId": "1797878580338-0",
+  "targets": 5,
+  "checksToRun": 18,
+  "checksConfigured": 18,
+  "summary": "Queued SCAN-20261221-4DD62D: 18 of 18 implied checks across 5 discovered targets. Every check the discovered surface implies is running. 3 caveats apply to that surface, the first being that it describes what discovery walked rather than the application."
+}
