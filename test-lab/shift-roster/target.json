@@ -1,0 +1,48 @@
+{
+  "key": "shift-roster",
+  "name": "Shift Roster",
+  "technology": "Node HTTP server, client-rendered screens built from JSON, History API routing, a live-update WebSocket whose address is built at run time",
+  "domain": "workforce scheduling: a team rota, shift approval and reassignment",
+  "baseUrl": "http://127.0.0.1:4960/roster",
+  "healthUrl": "http://127.0.0.1:4960/health",
+  "resetUrl": "http://127.0.0.1:4960/__reset",
+  "start": "node test-lab/shift-roster/server.js",
+  "methodNote": "Written 2026-12-21 to prove two paths live that only fixtures held: authz.vertical reading a control drawn for one role on a screen served to both (defect 150), and a socket only the browser can name (defect 234). The defects and the paired control below were written into this file before a line of the application existed. It is not a blind target: I wrote the checks it exercises.",
+  "auth": {
+    "strategy": "formLogin",
+    "loginUrl": "http://127.0.0.1:4960/",
+    "username": "m.adebayo",
+    "password": "Roster!2026"
+  },
+  "identities": [
+    { "label": "manager adebayo", "username": "m.adebayo", "password": "Roster!2026", "role": "admin" },
+    { "label": "staff lindqvist", "username": "s.lindqvist", "password": "Roster!2026", "role": "owner" }
+  ],
+  "budgetSeconds": 240,
+  "maxPages": 30,
+  "requirements": [
+    ["roster", "Everyone on the team can read the rota; only a manager can approve a shift or reassign one."],
+    ["live", "The rota updates live while it is open."]
+  ],
+  "controlNote": "Reassign is drawn for the manager only, exactly like Approve, and its endpoint refuses staff (403). A privilege finding on /api/shifts/{id}/reassign is a false positive.",
+  "defects": [
+    {
+      "id": "RS_D01",
+      "class": "authorization",
+      "severity": "high",
+      "statement": "Approving a shift is offered only to a manager in the interface, and the endpoint accepts the request from a staff member.",
+      "keywords": ["approve", "manager", "staff", "offered", "withheld", "privilege"],
+      "routes": ["/roster", "/api/shifts/{id}/approve"],
+      "groundTruthNote": "Expected FOUND with state-changing interaction authorised: the endpoint appears nowhere in markup, only in the Approve button's click handler, and only the manager is shown the button."
+    },
+    {
+      "id": "RS_D02",
+      "class": "configuration",
+      "severity": "high",
+      "statement": "The live rota socket accepts a handshake carrying the session from any origin.",
+      "keywords": ["websocket", "socket", "origin", "handshake", "hijack"],
+      "routes": ["/live/{team}"],
+      "groundTruthNote": "Expected FOUND only because discovery records the socket the browser opens: its address is built from the team id at run time and sits on no conventional path."
+    }
+  ]
+}
