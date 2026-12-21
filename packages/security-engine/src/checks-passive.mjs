@@ -2012,3 +2012,86 @@ export async function checkGraphqlIntrospection(scanner, baseUrl, { actor = null
       ? `${answered.join(' and ')} answered, and no answer was a schema`
       : `${paths.join(' and ')} answered 404: no GraphQL endpoint at the conventional addresses` };
 }
+
+/**
+ * Backup copies of a page left beside it (WSTG-CONF-03, WSTG-CONF-04).
+ *
+ * An editor's `index.php~`, a deploy's `login.aspx.bak`, a hand-made `config.php.old`: the
+ * server does not know the extension, so it sends the file as text — source, connection strings
+ * and all. Asked only of a page with a file name to copy. Decided on content: the copy must carry
+ * server-side source (or be an archive) that the page as served does not, so an application
+ * answering every address with its own page reports nothing; an address that cannot exist is
+ * the control, and a copy whose body is the control's is that answer, not a file.
+ */
+export const BACKUP_SUFFIXES = ['.bak', '.old', '.orig', '~', '.zip'];
+const SERVER_SOURCE = /<\?php\b|<%[@=!]?|<jsp:|<cf(?:query|set|component)\b|@(?:model|page|using|inherits)\b|<connectionStrings\b|^#!\/usr\/bin\/(?:env\s+)?(?:python|perl|ruby|node|php)/im;
+const ARCHIVE = /^PK\x03\x04/;
+
+export async function checkBackupFiles(scanner, url, testId = 'SECP-BACKUP') {
+  let page;
+  try { page = new URL(url); } catch { return { skipped: false, findings: [], inconclusive: true, reason: `${url} is not an address.` }; }
+  const name = page.pathname.split('/').pop() ?? '';
+  if (!/\.[A-Za-z0-9]{1,6}$/.test(name)) {
+    return { skipped: false, findings: [], inconclusive: true,
+             reason: `${page.pathname} has no file name to copy, so there is no backup name to guess.` };
+  }
+  const get = (path, note) => scanner.request({
+    url: new URL(path, page).toString(), risk: SECURITY_RISK.PASSIVE, testId, note
+  });
+  const bodyOf = r => (typeof r.responseText === 'string' ? r.responseText
+    : (typeof r.responseBody === 'string' ? r.responseBody : JSON.stringify(r.responseBody ?? '')));
+
+  const original = await get(page.pathname, 'the page as served, to compare a copy against');
+  if (!original.allowed) return { skipped: true, decision: original.decision, findings: [] };
+  if (original.status !== 200) {
+    return { skipped: false, findings: [], inconclusive: true,
+             reason: `${page.pathname} answered ${original.status}, so a copy of it cannot be told from the answer to any address.` };
+  }
+  const served = bodyOf(original);
+  const control = await get(`${page.pathname}.qanxt-7c1e9b`, 'an address that cannot exist, the control');
+  const controlBody = control.allowed && control.status === 200 ? bodyOf(control) : null;
+
+  const findings = [];
+  const observations = [{ path: page.pathname, status: 200, role: 'original' },
+    { path: `${page.pathname}.qanxt-7c1e9b`, status: control.allowed ? control.status : null, role: 'control' }];
+  for (const suffix of BACKUP_SUFFIXES) {
+    const path = `${page.pathname}${suffix}`;
+    const copy = await get(path, 'a backup name for this page');
+    if (!copy.allowed || copy.status !== 200) {
+      observations.push({ path, status: copy.allowed ? copy.status : null });
+      continue;
+    }
+    const body = bodyOf(copy);
+    const asControl = controlBody !== null && body === controlBody;
+    const source = !asControl && SERVER_SOURCE.test(body) && !SERVER_SOURCE.test(served);
+    const archive = !asControl && suffix === '.zip' && ARCHIVE.test(body);
+    observations.push({ path, status: 200, sameAsControl: asControl, source, archive });
+    if (!source && !archive) continue;
+    findings.push({
+      category: 'BackupFileExposed',
+      subject: `backup:${path}`,
+      title: archive ? 'An archive named after a page is served' : 'A backup copy of a page is served as source',
+      endpoint: path,
+      httpMethod: 'GET',
+      description: archive
+        ? `GET ${path} answered 200 with a ZIP archive, named after ${page.pathname}. An archive beside the `
+          + 'application is usually its source or its data.'
+        : `GET ${path} answered 200 with server-side source code that ${page.pathname} itself does not show: `
+          + 'the copy is sent as text rather than run. An address that cannot exist was asked as the '
+          + 'control, and this answer is not that one.',
+      impact: 'Source code shows how the page works and often carries connection strings, keys and the '
+        + 'names of everything behind it.',
+      remediation: `Delete ${path} from the server, keep backups outside the web root, and refuse unknown `
+        + 'extensions rather than serving them as text.',
+      cwe: 'CWE-530', cweConfidence: 'confirmed',
+      owaspWebCategory: 'A05:2021', owaspApiCategory: 'API8:2023',
+      severityFactors: new SeverityFactors('straightforward', 'serious', 'none', 'credentials', 'public'),
+      confidence: confidenceFrom({ reproduced: false, corroborated: true, unambiguous: true }),
+      exchanges: [original, control, copy]
+    });
+  }
+  if (findings.length > 0) return { skipped: false, findings, observations };
+  return { skipped: false, findings: [], ok: true, observations,
+           detail: `none of ${BACKUP_SUFFIXES.length} backup names for ${page.pathname} served source or an archive`
+             + (controlBody !== null ? '; the application answers 200 to any address, so each was decided on content' : '') };
+}

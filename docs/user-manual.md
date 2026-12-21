@@ -466,6 +466,13 @@ trusts every domain; a policy that names partners is what the file is for. Up to
 robots.txt asks crawlers to skip are fetched and reported only when what they serve is a directory
 listing, a database dump, an environment file or a repository; being listed is never a finding.
 
+**A page served under a file name is asked for a backup copy of itself.** `login.php.bak`,
+`.old`, `.orig`, `~` and `.zip` beside the page are fetched. A copy is reported (CWE-530) only when
+it carries server-side source that the page itself does not show, or the `.zip` is an archive; an
+address that cannot exist is asked first as the control, so an application answering every address
+with its own page reports nothing. A route with no file name, such as `/login`, has no backup name
+to guess and is not asked.
+
 **HTML comments are read for notes that should not ship.** A comment giving a value for a
 password, secret, API key, access token or credential, or naming a private network address
 (10.x, 172.16 to 31.x, 192.168.x), is reported (CWE-615), once per value whichever page carries it.

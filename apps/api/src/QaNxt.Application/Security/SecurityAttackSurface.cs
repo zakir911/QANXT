@@ -494,6 +494,15 @@ public static class SecurityAttackSurfaceBuilder
         return page.NormalizedUrl;
     }
 
+    private static bool HasFileName(PageInput page)
+    {
+        var address = page.Route ?? page.NormalizedUrl ?? "";
+        if (Uri.TryCreate(address, UriKind.Absolute, out var parsed)) address = parsed.AbsolutePath;
+        address = address.Split('?', '#')[0];
+        var last = address[(address.LastIndexOf('/') + 1)..];
+        return System.Text.RegularExpressions.Regex.IsMatch(last, @"^[^.{}]+\.[A-Za-z0-9]{1,6}$");
+    }
+
     private static string NormalizeTemplate(string template)
         => Uri.TryCreate(template, UriKind.Absolute, out var parsed)
             ? parsed.GetLeftPart(UriPartial.Path).TrimEnd('/')
@@ -550,6 +559,11 @@ public static class SecurityAttackSurfaceBuilder
             // confirm — that submits it unencrypted. Read off the markup.
             SecurityChecks.CleartextCredentials
         };
+
+        // A page served under a file name may have a copy of itself beside it — an editor's `~`, a
+        // deploy's `.bak` — that the server sends as text. A route with no file name has no copy
+        // name to guess, so it is not asked.
+        if (HasFileName(page)) checks.Add(SecurityChecks.BackupFiles);
 
         var reasons = new List<string> { "a page discovery reached" };
 

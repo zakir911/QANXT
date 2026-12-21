@@ -96,15 +96,20 @@
     {
       "id": "WSTG-CONF-03",
       "title": "Test file extension handling for sensitive information",
-      "status": "gap",
-      "planned": "passive.backup-files"
+      "status": "covered",
+      "checks": [
+        "passive.backup-files"
+      ]
     },
     {
       "id": "WSTG-CONF-04",
       "title": "Review old backup and unreferenced files",
-      "status": "gap",
-      "planned": "passive.backup-files",
+      "status": "covered",
       "partly": [
+        "passive.misconfiguration"
+      ],
+      "checks": [
+        "passive.backup-files",
         "passive.misconfiguration"
       ]
     },

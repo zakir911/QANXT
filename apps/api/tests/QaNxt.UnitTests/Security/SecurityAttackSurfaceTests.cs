@@ -1102,6 +1102,21 @@ public class SecurityAttackSurfaceTests
     }
 
     [Fact]
+    public void A_page_with_a_file_name_is_asked_for_a_backup_copy_and_a_route_is_not()
+    {
+        foreach (var route in new[] { "/login.php", "/Default.aspx", "/admin/report.jsp" })
+        {
+            Build(pages: new[] { Page(route) }).Items.Single()
+                .RelevantChecks.Should().Contain(SecurityChecks.BackupFiles, route);
+        }
+        foreach (var route in new[] { "/login", "/accounts/{id}", "/", "/v1.2/orders", "/.well-known" })
+        {
+            Build(pages: new[] { Page(route) }).Items.Single()
+                .RelevantChecks.Should().NotContain(SecurityChecks.BackupFiles, route);
+        }
+    }
+
+    [Fact]
     public void Every_page_is_asked_whether_it_loads_another_sites_code_unpinned()
     {
         foreach (var page in new[] { Page("/help", PageKind.Unknown, false), Page("/statement") })

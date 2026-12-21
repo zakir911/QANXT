@@ -177,7 +177,10 @@ public sealed class WhichSurfacesEachCheckReachesTests
                 new PageInput(Guid.NewGuid(), "/account/password", "https://app.test/account/password",
                     PageKind.Form, true, Seen,
                     new[] { new ElementInput(ElementKind.PasswordInput, "newPassword", "password", "New password") },
-                    "https://app.test/account/password")
+                    "https://app.test/account/password"),
+                // A page served under a file name, the only shape `passive.backup-files` is
+                // offered to: a route has no copy name to guess.
+                Page("/reports/export.php", true)
             }),
             // A JSON endpoint, authenticated, taking an identifier and a body.
             BuildAll(endpoints: new[]
@@ -282,6 +285,8 @@ public sealed class WhichSurfacesEachCheckReachesTests
             ChecksFor("/accounts/acc-1001", true)
                 .Concat(ChecksFor("/accounts/acc-1001", false))
                 .Concat(ChecksFor("/payees", true))
+                // A page under a file name, which is the only page `passive.backup-files` asks.
+                .Concat(ChecksFor("/reports/export.php", true))
                 .Concat(Build(Page("/", true)).Items.Single(i => i.Identifier == "/").RelevantChecks));
 
         // Checks a page is never offered, each for a reason that holds. Forms, endpoints and

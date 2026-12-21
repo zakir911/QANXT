@@ -126,6 +126,9 @@ public static class SecurityChecks
     /// <summary>A GraphQL endpoint that answers an introspection query with its whole schema
     /// (CWE-200). Asked once per application, read-only, by GET first.</summary>
     public const string GraphqlIntrospection = "api.graphql-introspection";
+    /// <summary>A backup copy of a page (<c>.bak</c>, <c>.old</c>, <c>.orig</c>, <c>~</c>,
+    /// <c>.zip</c>) served beside it as source (CWE-530). Asked only of a page with a file name.</summary>
+    public const string BackupFiles = "passive.backup-files";
 
     public static IReadOnlyList<string> All { get; } = new[]
     {
@@ -138,7 +141,7 @@ public static class SecurityChecks
         CsrfToken, OriginValidation, UploadRestrictions, OpenRedirect, HeaderInjection, StateChangeBySafeVerb, Ssrf, HostHeaderInjection,
         SecurityHeaders, Cookies, Cors, SensitiveData, Misconfiguration, PersonalDataInUrl,
         CacheablePrivatePage, VersionDisclosure, SubresourceIntegrity, CleartextCredentials,
-        PasswordChangeWithoutCurrent, SessionInUrl, GraphqlIntrospection
+        PasswordChangeWithoutCurrent, SessionInUrl, GraphqlIntrospection, BackupFiles
     };
 
     /// <summary>Checks that only a browser-driven scan can perform. Named so a response-only

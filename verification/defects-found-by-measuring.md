@@ -8461,3 +8461,16 @@ comment written with `#` directly after the path, a wildcard element outside a p
 answered with markup, and mixed content beside a password form posting in clear). The labs are all on
 127.0.0.1 and serve none of these files, so none of the four changes a lab figure; that is checked by
 the live run, not assumed.
+
+**221 — WSTG-CONF-03/04, backup copies of pages: a new check, `passive.backup-files`.** Offered only
+to a page under a file name (`/login.php`, `/Default.aspx`): a route has no copy name to guess, and
+asking `/login.bak` of every route would be 5 requests a page for a question with no answer. Five
+names per page plus the page itself and one control. A copy is a finding only when it carries
+server-side source (PHP, ASP/JSP, Razor, ColdFusion, `connectionStrings`, a script's `#!`) the served
+page does not, or a `.zip` is a real archive. A catch-all answering source to every address is the
+control's answer, not a copy; a page that already shows its source is a different defect; an error
+page quoting source is not a served copy. 12 tests on a real server; 8 mutations, 8 caught after two
+fixtures (a 404 whose body is source, and an ASP page whose only marker is `<%@`). The surface guard
+`WhichSurfacesEachCheckReachesTests` failed on the first build because no page it builds has a file
+name; a page under one was added to its reachable set rather than the check to its unreachable list,
+because a page does reach it.

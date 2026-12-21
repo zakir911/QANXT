@@ -1365,6 +1365,8 @@ export const RUNNERS: Record<string, CheckRunner> = {
   },
   'passive.version': async (scanner, target, context) =>
     passive.checkVersionDisclosure(scanner, url(context.baseUrl, target.identifier), 'passive.version'),
+  'passive.backup-files': async (scanner, target, context) =>
+    passive.checkBackupFiles(scanner, url(context.baseUrl, target.identifier), 'passive.backup-files'),
   'passive.sri': async (scanner, target, context) =>
     passive.checkSubresourceIntegrity(scanner, url(context.baseUrl, target.identifier), 'passive.sri'),
   'passive.cleartext': async (scanner, target, context) =>
