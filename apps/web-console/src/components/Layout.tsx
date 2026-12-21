@@ -38,9 +38,12 @@ const WORKFLOW: Item[] = [
   { to: '/discovery', label: 'Discovery', icon: FileSearch, step: 3, title: 'Explore the application to find its pages and forms' },
   { to: '/testing', label: 'Testing', icon: FlaskConical, step: 4, title: 'Choose what to test, generate the tests and run them' },
   { to: '/runs', label: 'Test runs', icon: Play, step: 5, title: 'Follow the run and download the bug report' },
-  { to: '/defects', label: 'Defects', icon: Activity, step: 6, title: 'Confirm or reject what the tests found' },
-  { to: '/human-tasks', label: 'Human checks', icon: UserCheck, step: 7, title: 'Do the checks only a person can make' },
-  { to: '/coverage', label: 'Coverage', icon: Gauge, step: 8, title: 'See what was tested and what was not' }
+  // Security follows the automated run because that is when it is done: the scan reads the
+  // same map the tests were built from, and its findings join the defects reviewed next.
+  { to: '/security', label: 'Security', icon: ShieldCheck, step: 6, title: 'Scan the application for security weaknesses and read the findings' },
+  { to: '/defects', label: 'Defects', icon: Activity, step: 7, title: 'Confirm or reject what the tests found' },
+  { to: '/human-tasks', label: 'Human checks', icon: UserCheck, step: 8, title: 'Do the checks only a person can make' },
+  { to: '/coverage', label: 'Coverage', icon: Gauge, step: 9, title: 'See what was tested and what was not' }
 ];
 
 /** Everything that is not a step, grouped by the question it answers. */
@@ -51,7 +54,6 @@ const SECTIONS: { heading: string; items: Item[] }[] = [
       { to: '/tests', label: 'Test cases', icon: ListChecks, title: 'Every test, searchable' },
       { to: '/failures', label: 'Failures', icon: LifeBuoy, title: 'Failures grouped by cause' },
       { to: '/repository', label: 'Repository', icon: ScrollText, title: 'The application model discovery built' },
-      { to: '/security', label: 'Security', icon: ShieldCheck, title: 'Security scans and their findings' },
       { to: '/audit', label: 'Audit', icon: FileSearch, title: 'Who did what, and when' },
       { to: '/verification', label: 'Verification', icon: BadgeCheck, title: "The product's own verification record" },
       { to: '/reports', label: 'Reports', icon: FileDown, title: 'Everything this project will hand you as a file' }

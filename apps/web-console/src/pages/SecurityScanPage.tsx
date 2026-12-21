@@ -11,7 +11,7 @@ import { useSetBreadcrumbName } from '../lib/breadcrumb';
 import { gateSummaryWithoutUntested, groupUntested, securityVerdict } from '../lib/untested';
 import {
   type AppSummary, type Finding, type Scan, type SeverityTile,
-  FindingDetails, TILE_LABEL, TriageDialog, VERDICT_TONE, answeredWithoutCredentials, downloadFindingsCsv, gateLabel, isOpen, underTile
+  FindingDetails, TILE_LABEL, TriageDialog, VERDICT_TONE, answeredWithoutCredentials, downloadFindingsCsv, findingName, gateLabel, isOpen, underTile
 } from './securityShared';
 
 /**
@@ -75,7 +75,7 @@ export default function SecurityScanPage() {
   const newHere = useMemo(() => new Set(findings.filter(f => f.isNew).map(f => f.id)), [findings]);
   const byStatus = (f: Finding) => statusFilter === '' ? true : statusFilter === 'open' ? isOpen(f) : f.status === statusFilter;
   const matching = findings.filter(f => byStatus(f) && underTile(f, severity.filter, newHere));
-  const findingView = useTableView(matching, f => [f.reference, f.title, f.endpoint, f.category, f.severity, f.cwe], 50);
+  const findingView = useTableView(matching, f => [f.reference, f.title, findingName(f), f.endpoint, f.category, f.severity, f.cwe], 50);
   useEffect(() => { findingView.resetPage(); }, [severity.filter, statusFilter]);
 
   const toggleDetails = (id: string) => setExpanded(previous => {
@@ -276,7 +276,7 @@ export default function SecurityScanPage() {
                               <td>
                                 <button type="button" className="text-left font-medium text-brand hover:underline"
                                         onClick={() => toggleDetails(finding.id)} aria-expanded={open} aria-controls={`finding-${finding.id}`}>
-                                  {finding.title}
+                                  {findingName(finding)}
                                 </button>
                                 <div className="text-xs text-ink-subtle mt-0.5">
                                   <span className="font-mono">{finding.reference}</span>

@@ -102,7 +102,23 @@ public sealed record SecurityFindingSummary(
     string? Description = null, string? Impact = null,
     string? Remediation = null, string? ReproductionSteps = null,
     /// <summary>The one-line reason for the severity, from the factors that produced it.</summary>
-    string? SeverityExplanation = null);
+    string? SeverityExplanation = null)
+{
+    // The plain words lead on every surface that shows a finding; the engine's exact title,
+    // description and remediation stay beside them. Computed rather than stored so a wording
+    // fix reaches every finding already recorded.
+    private PlainFinding? Plain => SecurityPlainLanguage.For(Category);
+
+    /// <summary>What is wrong in everyday words; the engine's title when the category has none.</summary>
+    public string PlainTitle => Plain?.Name ?? Title;
+
+    /// <summary>What someone could do with it, for a reader who is not a security specialist.</summary>
+    public string? PlainExplanation => Plain?.Meaning ?? Impact;
+
+    /// <summary>What to change, one action per step.</summary>
+    public IReadOnlyList<string> FixSteps => Plain?.FixSteps
+        ?? (string.IsNullOrWhiteSpace(Remediation) ? Array.Empty<string>() : new[] { Remediation! });
+}
 
 public sealed record SecurityScanSummary(
     Guid Id, string Reference, Guid ApplicationId, Guid ProjectId, Guid? EnvironmentId,

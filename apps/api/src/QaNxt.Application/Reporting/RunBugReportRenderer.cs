@@ -88,11 +88,11 @@ public static class RunBugReportRenderer
         // Which kinds of testing passed and which failed.
         if (report.ByTestingType is { Count: > 0 } types)
         {
-            html.Append("<section><h2>Results by testing type</h2><table class=\"types\"><thead><tr><th>Testing type</th><th>Result</th><th>Tests</th><th>Passed</th><th>Failed</th><th>Not run</th><th>Bugs</th></tr></thead><tbody>");
+            html.Append("<section><h2>Results by testing type</h2><div class=\"scroll\"><table class=\"types\"><thead><tr><th>Testing type</th><th>Result</th><th>Tests</th><th>Passed</th><th>Failed</th><th>Not run</th><th>Bugs</th></tr></thead><tbody>");
             foreach (var type in types)
                 html.Append($"<tr><td>{E(type.TestingType)}</td><td>{Verdict(type.Verdict)}</td><td>{type.Tests}</td><td>{type.Passed}</td><td>{type.Failed}</td><td>{type.Skipped}</td>")
                     .Append($"<td>{(type.Bugs == 0 ? "0" : $"<a href=\"#type-{Anchor(type.TestingType)}\">{type.Bugs}</a>")}</td></tr>");
-            html.Append("</tbody></table>");
+            html.Append("</tbody></table></div>");
             if (report.Security is { } scan)
             {
                 html.Append($"<p class=\"muted\">Security scan {E(scan.Reference)} ({E(scan.Profile)} profile, {E(scan.Status)}): {scan.ChecksExecuted} checks run, {scan.ChecksSkipped} skipped, {Say.Count(scan.Findings, "finding")}.{(scan.Note is null ? string.Empty : " " + E(scan.Note))}</p>");
@@ -178,7 +178,7 @@ public static class RunBugReportRenderer
         if (bug.TechnicalDetail is { Length: > 0 } detail)
             html.Append("<details class=\"technical\"><summary>Technical detail</summary><pre>").Append(E(detail)).Append("</pre></details>");
 
-        html.Append($"<div class=\"hint\"><h3>Where to look</h3><p>{E(bug.WhereToLook)}</p></div>");
+        html.Append($"<div class=\"hint\"><h3>How to fix it</h3><p>{E(bug.WhereToLook)}</p><p class=\"muted small\">Drawn from what the test saw, not from reading the code.</p></div>");
         html.Append("<h3>Steps to reproduce</h3><ol class=\"steps\">");
         foreach (var step in bug.Steps)
         {
@@ -356,7 +356,7 @@ public static class RunBugReportRenderer
             md.AppendLine().AppendLine("### Actual").AppendLine().AppendLine(bug.Actual);
             if (bug.TechnicalDetail is { Length: > 0 } detail)
                 md.AppendLine().AppendLine("<details><summary>Technical detail</summary>").AppendLine().AppendLine("```").AppendLine(detail).AppendLine("```").AppendLine("</details>");
-            md.AppendLine().AppendLine("### Where to look").AppendLine().AppendLine(bug.WhereToLook);
+            md.AppendLine().AppendLine("### How to fix it").AppendLine().AppendLine(bug.WhereToLook);
             if (bug.PageText is not null) md.AppendLine().AppendLine("### What the page showed").AppendLine().AppendLine("```").AppendLine(bug.PageText).AppendLine("```");
             if (bug.Screenshots.Count > 0)
             {
@@ -542,13 +542,13 @@ public static class RunBugReportRenderer
     private static void BugIndex(StringBuilder html, RunBugReport report, IReadOnlyList<ReportBug> bugs, string heading, string explanation)
     {
         html.Append($"<section><h2>{E(heading)} ({bugs.Count})</h2><p class=\"muted\">{E(explanation)}</p>")
-            .Append("<table class=\"index\"><thead><tr><th>Bug</th><th>Severity</th><th>What is wrong</th><th>Where</th><th>Testing type</th><th>Tests</th></tr></thead><tbody>");
+            .Append("<div class=\"scroll\"><table class=\"index\"><colgroup><col class=\"c-id\"><col class=\"c-sev\"><col><col class=\"c-where\"><col class=\"c-type\"><col class=\"c-n\"></colgroup><thead><tr><th>Bug</th><th>Severity</th><th>What is wrong</th><th>Where</th><th>Testing type</th><th>Tests</th></tr></thead><tbody>");
         foreach (var bug in bugs)
-            html.Append($"<tr><td><a href=\"#{bug.Key}\">{bug.Key}</a>{(bug.DefectReference is null ? string.Empty : $"<br><span class=\"muted\">{bug.DefectReference}</span>")}</td>")
-                .Append($"<td>{Badge(bug.Severity)}</td><td><a href=\"#{bug.Key}\" class=\"plain\">{E(bug.Title)}</a></td><td>{E(bug.Form ?? PathOf(bug.PageUrl) ?? string.Empty)}{(bug.Field is null ? string.Empty : $" · <code>{E(bug.Field)}</code>")}</td>")
+            html.Append($"<tr><td class=\"nowrap\"><a href=\"#{bug.Key}\">{bug.Key}</a>{(bug.DefectReference is null ? string.Empty : $"<br><span class=\"muted\">{bug.DefectReference}</span>")}</td>")
+                .Append($"<td class=\"nowrap\">{Badge(bug.Severity)}</td><td><a href=\"#{bug.Key}\" class=\"plain\">{E(bug.Title)}</a></td><td class=\"where\">{E(bug.Form ?? PathOf(bug.PageUrl) ?? string.Empty)}{(bug.Field is null ? string.Empty : $" · <code>{E(bug.Field)}</code>")}</td>")
                 .Append($"<td><span class=\"type\"{(report.Bugs.First(b => b.Category == bug.Category) == bug ? $" id=\"type-{Anchor(bug.Category ?? "other")}\"" : string.Empty)}>{E(bug.Category ?? "Other")}</span></td>")
-                .Append($"<td>{bug.AffectedTests.Count}</td></tr>");
-        html.Append("</tbody></table></section>");
+                .Append($"<td class=\"nowrap\">{bug.AffectedTests.Count}</td></tr>");
+        html.Append("</tbody></table></div></section>");
     }
 
     /// <summary>The path of an address, which is what a developer recognises; the host is the
@@ -628,31 +628,31 @@ public static class RunBugReportRenderer
     private const string Css = """
 :root{--ink:#1d2330;--muted:#5b6475;--line:#dfe3ea;--bg:#ffffff;--soft:#f5f7fa;--bad:#b42318;--bad-bg:#fdecea;--good:#067647;--good-bg:#e7f6ec;--warn:#b54708;--warn-bg:#fef4e6;--brand:#3b5bdb}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
-main{max-width:1080px;margin:0 auto;padding:32px 20px 64px}a{color:var(--brand);word-break:break-all}
+main{max-width:1080px;margin:0 auto;padding:32px 20px 64px}a{color:var(--brand)}
 h1{font-size:28px;margin:4px 0 8px}h2{font-size:21px;margin:0 0 12px}h3{font-size:15px;margin:22px 0 8px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
 .eyebrow{margin:0;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.08em;font-weight:600}.lede{font-size:17px;color:var(--muted);margin:0}
 section,article{margin-top:28px}.top{border-bottom:1px solid var(--line);padding-bottom:18px}
-dl.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px 24px;margin:0}dl.grid div{min-width:0}dt{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}dd{margin:0;overflow-wrap:anywhere}
+dl.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px 24px;margin:0}dl.grid div{min-width:0}dt{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}dd{margin:0;overflow-wrap:break-word;min-width:0}
 .tiles{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}.tile{border:1px solid var(--line);border-radius:10px;padding:10px 16px;min-width:110px;color:var(--muted);font-size:13px}.tile span{display:block;font-size:24px;font-weight:700;color:var(--ink)}
 .tile.bad span{color:var(--bad)}.tile.good span{color:var(--good)}.tile.warn span{color:var(--warn)}
-table{width:100%;border-collapse:collapse;margin:6px 0;font-size:14px}th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}th{background:var(--soft);font-weight:600}
-.bug{border:1px solid var(--line);border-radius:6px;padding:20px 22px}.bug.check{border-left:4px solid var(--warn)}.bug header{margin-bottom:6px}.bug h2{margin-bottom:6px}.meta{margin:0}.summary{font-size:16px;margin:10px 0}a.plain{color:inherit;word-break:normal}
+table{width:100%;border-collapse:collapse;margin:6px 0;font-size:14px}th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line);overflow-wrap:break-word;word-break:normal}table.index th,table.types th{white-space:nowrap}table.index{table-layout:fixed;min-width:820px}table.affected,table.data,table.others{table-layout:fixed}.scroll{overflow-x:auto}.nowrap{white-space:nowrap}td.where,td code{overflow-wrap:anywhere}col.c-id{width:104px}col.c-sev{width:112px}col.c-where{width:24%}col.c-type{width:150px}col.c-n{width:64px}th{background:var(--soft);font-weight:600}
+.bug{border:1px solid var(--line);border-radius:6px;padding:20px 22px}.bug.check{border-left:4px solid var(--warn)}.bug header{margin-bottom:6px}.bug h2{margin-bottom:6px}.meta{margin:0}.summary{font-size:16px;margin:10px 0}a.plain{color:inherit}
 .sev{display:inline-block;border-radius:4px;padding:1px 10px;font-size:12px;font-weight:700;text-transform:uppercase}.sev-blocker,.sev-critical{background:var(--bad);color:#fff}.sev-major{background:var(--warn-bg);color:var(--warn)}.sev-minor,.sev-trivial,.sev-low,.sev-informational{background:var(--soft);color:var(--muted)}.sev-high{background:var(--bad);color:#fff}.sev-medium{background:var(--warn-bg);color:var(--warn)}
 .type{display:inline-block;border-radius:6px;padding:1px 8px;font-size:12px;font-weight:600;background:#eef1ff;color:var(--brand)}.verdict{font-weight:700;color:var(--muted)}.verdict.good{color:var(--good)}.verdict.bad{color:var(--bad)}
 .tag{display:inline-block;border:1px solid var(--line);border-radius:4px;padding:0 10px;font-size:12px;color:var(--muted);margin:2px 0}
 ol.steps{padding-left:22px}ol.steps li{margin:4px 0}ol.steps li.failed{background:var(--bad-bg);border-radius:6px;padding:4px 8px}ol.steps li.unreached,ol.steps li.failed-later{color:var(--muted)}
-.kind{font-size:11px;font-weight:700;text-transform:uppercase;color:var(--brand)}.error{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;color:var(--bad);margin-top:4px;white-space:pre-wrap}
-.compare{display:grid;grid-template-columns:1fr 1fr;gap:14px}.compare>div{background:var(--good-bg);border-radius:10px;padding:2px 14px}.compare>.actual{background:var(--bad-bg)}
+.kind{font-size:11px;font-weight:700;text-transform:uppercase;color:var(--brand)}.error{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;color:var(--bad);margin-top:4px;white-space:pre-wrap;overflow-wrap:anywhere}ol.steps li{overflow-wrap:break-word;min-width:0}
+.compare{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}.compare>div,.hint,.summary{overflow-wrap:break-word;min-width:0}.compare>div{background:var(--good-bg);border-radius:10px;padding:2px 14px}.compare>.actual{background:var(--bad-bg)}
 .hint{background:var(--warn-bg);border-radius:10px;padding:2px 14px;margin-top:14px}.verify{background:var(--soft);border-radius:10px;padding:2px 14px;margin-top:18px}
 .shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}figure{margin:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--soft)}figure img{display:block;width:100%;height:auto}figcaption{padding:6px 10px;font-size:13px;color:var(--muted)}.missing{padding:30px 10px;text-align:center;color:var(--muted)}
 pre{background:#0f1420;color:#e6e9ef;border-radius:8px;padding:12px 14px;overflow-x:auto;font-size:12.5px;line-height:1.45;white-space:pre-wrap;word-break:break-word;max-height:420px}
 details{border:1px solid var(--line);border-radius:6px;padding:8px 12px;margin:8px 0}summary{cursor:pointer}details.evidence,details.about{background:var(--soft);margin-top:16px}details.evidence>summary,details.about>summary{font-weight:600}details[open].evidence{background:var(--bg)}.label{margin:8px 0 4px;font-size:12px;color:var(--muted);text-transform:uppercase}
-code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em}.muted{color:var(--muted)}.bad{color:var(--bad)}.good{color:var(--good)}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em;overflow-wrap:anywhere}.muted{color:var(--muted)}.small{font-size:13px}.bad{color:var(--bad)}.good{color:var(--good)}
 .affected th:nth-child(1){width:28%}.affected th:nth-child(2){width:18%}pre.page{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
 .notice{margin:10px 0 0;font-size:13px;color:var(--warn);background:var(--warn-bg);border-radius:8px;padding:6px 10px;display:inline-block}
 .others td:first-child{width:45%}
 .aside{border-top:1px solid var(--line);padding-top:18px}footer{margin-top:40px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px}
-@media (max-width:720px){.compare{grid-template-columns:1fr}.bug{padding:16px}}
+@media (max-width:720px){.compare{grid-template-columns:minmax(0,1fr)}.bug{padding:16px}}
 @media print{main{max-width:none;padding:0}.bug{page-break-before:always}pre{max-height:none}details{break-inside:avoid}details:not([open])>*:not(summary){display:none}a{color:inherit}}
 """;
 }

@@ -53,7 +53,7 @@ public class RunBugReportRendererTests
         var html = await RunBugReportRenderer.HtmlAsync(Report(), Read);
 
         html.Should().Contain("BUG-01").And.Contain("DEF-0001").And.Contain("Enter &quot;17&quot; in Age").And.Contain("← fails here")
-            .And.Contain("Steps to reproduce").And.Contain("Where to look").And.Contain("Verify the fix")
+            .And.Contain("Steps to reproduce").And.Contain("How to fix it").And.Contain("Verify the fix")
             .And.Contain("Not bugs in the application (1 failed test)").And.Contain("TC-0009");
         html.Should().Contain("data:image/png;base64,");
         html.Should().Contain("What the page showed").And.Contain("at handler (server.js:10:5)");

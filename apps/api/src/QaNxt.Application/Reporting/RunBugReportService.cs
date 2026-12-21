@@ -27,7 +27,7 @@ public interface IRunBugReportService
 /// <summary>Assembles <see cref="RunBugReport"/> from what a run stored. Nothing is inferred
 /// that the run did not observe: steps are the actions that ran, values are the values
 /// typed, requests are the requests recorded, and the "where to look" note says plainly that
-/// it is a starting point drawn from the symptom, not a diagnosis of the code.</summary>
+/// it is a starting point drawn from the symptom, not a diagnosis of the code, and the report says so once beside the heading.</summary>
 public sealed class RunBugReportService : IRunBugReportService
 {
     private const int MaxExchangesPerBug = 10;
@@ -258,7 +258,11 @@ public sealed class RunBugReportService : IRunBugReportService
                     + (affected.Count > 1 ? $" {affected.Count} tests in this run fail the same way ({refs})." : string.Empty),
                 Steps: reportSteps,
                 TestData: Data(testCase.TestDataJson),
-                Expected: string.IsNullOrWhiteSpace(testCase.ExpectedResults) ? defect?.ExpectedBehaviour ?? "(not recorded)" : testCase.ExpectedResults,
+                // A broken business rule is expected to obey the rule; the designer's generic wording
+                // ("the endpoint refuses the submission the rule names") made the reader look it up.
+                Expected: failing?.Action == BrowserActionType.AssertBusinessRule
+                    ? $"The application follows the rule: {PlainLanguage.RuleStatement(engineMessage)}."
+                    : string.IsNullOrWhiteSpace(testCase.ExpectedResults) ? defect?.ExpectedBehaviour ?? "(not recorded)" : testCase.ExpectedResults,
                 Actual: actual,
                 FailingStep: failingStep,
                 PageText: pageText,
@@ -375,9 +379,10 @@ public sealed class RunBugReportService : IRunBugReportService
             .Select((line, i) => new ReportStep(i + 1, Masked(System.Text.RegularExpressions.Regex.Replace(line, @"^\d+[.)]\s*", "")), null, "passed", null, false))
             .ToList();
         var standards = string.Join(" · ", new[] { f.Cwe, f.OwaspWebCategory, f.OwaspApiCategory }.Where(x => !string.IsNullOrWhiteSpace(x)));
+        var plain = Security.SecurityPlainLanguage.For(f.Category);
         return new ReportBug(
             Key: string.Empty, DefectId: null, DefectReference: f.Reference, DefectStatus: f.Status.ToString(),
-            Title: Masked(f.Title), Severity: severity.ToString(), Priority: severity >= Domain.Security.SecuritySeverity.High ? "High" : "Medium",
+            Title: plain?.Name ?? Masked(f.Title), Severity: severity.ToString(), Priority: severity >= Domain.Security.SecuritySeverity.High ? "High" : "Medium",
             Category: "Security scan",
             Classification: $"Security finding · {f.Confidence} confidence{(isRegression ? " · came back after being fixed" : isNew ? " · new in this scan" : string.Empty)}",
             Confidence: f.Confidence switch { Domain.Security.SecurityConfidence.High => 90, Domain.Security.SecurityConfidence.Medium => 60, _ => 30 },
@@ -385,16 +390,25 @@ public sealed class RunBugReportService : IRunBugReportService
             Endpoint: f.HttpMethod is null || f.Endpoint is null ? f.Endpoint : $"{f.HttpMethod} {f.Endpoint}",
             Browser: "—", BrowserVersion: null, Viewport: "—",
             FirstSeenAt: f.FirstSeenAt, Occurrences: null, RegressionTest: null,
-            Summary: $"{Masked(f.Description)}{(standards.Length > 0 ? $" ({standards})" : string.Empty)}",
+            Summary: $"{(plain is null ? string.Empty : plain.Meaning + " ")}What the scan saw: {Masked(f.Description)}{(standards.Length > 0 ? $" ({standards}; technical name: {Masked(f.Title)})" : string.Empty)}",
             Steps: steps, TestData: f.ObservedAsRole is null ? null : new Dictionary<string, string> { ["signed in as"] = f.ObservedAsRole },
-            Expected: $"The application is not open to {f.Category.ToLowerInvariant()}.",
+            Expected: plain is null ? $"The application is not open to {Security.SecurityScanReport.Human(f.Category).ToLowerInvariant()}." : $"This should not be possible: {char.ToLowerInvariant(plain.Name[0])}{plain.Name[1..]}.",
             Actual: Masked(string.IsNullOrWhiteSpace(f.Impact) ? f.Description : f.Impact),
             FailingStep: null, PageText: null,
-            WhereToLook: string.IsNullOrWhiteSpace(f.Remediation) ? "See the finding in QA NXT's Security page." : Masked(f.Remediation),
+            WhereToLook: SecurityFix(plain, f.Remediation),
             Exchanges: Array.Empty<ReportExchange>(), Curl: null, Console: Array.Empty<ReportConsoleLine>(), Accessibility: Array.Empty<ReportA11yViolation>(),
             Screenshots: Array.Empty<ReportArtifact>(), Attachments: Array.Empty<ReportArtifact>(), AffectedTests: Array.Empty<ReportAffectedTest>(),
             VerifyTheFix: $"Run the security scan again (Testing → Run with security, or Security → {scan.Reference}). The finding is marked resolved once a scan no longer observes it.",
             ExecutionId: Guid.Empty, ExecutionUrl: _consoleUrl is null ? null : $"{_consoleUrl}/security");
+    }
+
+    /// <summary>The general steps for the category, numbered, then the engine's advice for this exact finding.</summary>
+    internal static string SecurityFix(Security.PlainFinding? plain, string? remediation)
+    {
+        var specific = string.IsNullOrWhiteSpace(remediation) ? null : Masked(remediation);
+        if (plain is null) return specific ?? "See the finding in QA NXT's Security page.";
+        var steps = string.Join(" ", plain.FixSteps.Select((step, i) => $"{i + 1}. {step}"));
+        return specific is null || plain.FixSteps.Contains(specific) ? steps : $"{steps} For this finding: {specific}";
     }
 
     private const int MaxPageSnapshotBytes = 512 * 1024;
@@ -656,7 +670,7 @@ public sealed class RunBugReportService : IRunBugReportService
         => steps?.Where(s => s.Action == BrowserActionType.SetViewport).Select(s => s.Value).LastOrDefault(v => !string.IsNullOrEmpty(v)) ?? "1440x900 (default)";
 
     /// <summary>A starting point for the developer, read from the symptom the test observed.</summary>
-    internal static string WhereToLook(TestAction? failing, Failure? failure, TestCase testCase, string? form, NetworkEvent? serverError, string actual)
+    public static string WhereToLook(TestAction? failing, Failure? failure, TestCase testCase, string? form, NetworkEvent? serverError, string actual)
     {
         var field = testCase.FieldKey is null ? "the field" : $"\"{testCase.FieldKey}\"";
         string hint;
@@ -682,6 +696,8 @@ public sealed class RunBugReportService : IRunBugReportService
                 BrowserActionType.AssertErrorAssociated => $"The error for {field} is shown but not tied to the field: set aria-invalid=\"true\" on it and reference the error's id from aria-describedby (WCAG 3.3.1, 4.1.2), so a screen reader announces it with the field.",
                 BrowserActionType.AssertRequests when actual.Contains("at most", StringComparison.Ordinal) =>
                     "The submission was sent more than once. Disable the submit control while the request is in flight, and make the endpoint idempotent (an idempotency key, or a unique constraint on the business key) so a repeat cannot create a second record.",
+                BrowserActionType.AssertRequests when actual.Contains("new reference", StringComparison.Ordinal) =>
+                    "Sending the same submission twice creates two records. Make the endpoint idempotent: give each form an idempotency key (a hidden one-time token) and refuse a second request carrying the same key, or add a unique constraint on the business key. Disabling the button in the page is not enough, because a retry or a replay bypasses it.",
                 BrowserActionType.AssertRequests when actual.Contains("within", StringComparison.Ordinal) =>
                     "The response took longer than its budget. The timing of each request is under API exchange; profile the server handler for the slowest one.",
                 BrowserActionType.AssertRequests => "The request the page should send was not sent, or did not carry what was typed. Check the form's submit handler and the field names it posts.",
@@ -735,10 +751,11 @@ public sealed class RunBugReportService : IRunBugReportService
                     + "current state was accepted. The state machine is enforced by which buttons are drawn rather "
                     + "than by the handler, so a cancelled, rejected or closed record can still be advanced by anyone "
                     + "who sends the request. Check the current state in the handler before applying the transition.",
+                BrowserActionType.AssertBusinessRule => BusinessRuleFix(actual),
                 BrowserActionType.AssertNoHorizontalScroll => "An element is wider than the viewport. Look for fixed widths (width or min-width in px), and images or tables without max-width: 100%.",
                 BrowserActionType.AssertPresent when (testCase.Technique ?? string.Empty).Contains("csrf", StringComparison.OrdinalIgnoreCase) || testCase.Name.Contains("forgery", StringComparison.OrdinalIgnoreCase) =>
                     "The form carries no anti-forgery token. Add a per-session token as a hidden field and verify it on the server (CWE-352).",
-                BrowserActionType.AssertPresent => "An element the test expects is missing from the page.",
+                BrowserActionType.AssertPresent => "Something the test expects on this page is missing. Compare the screenshot with the page as it should be, and check whether the element was removed, renamed or hidden.",
                 BrowserActionType.AssertValue => $"The value of {field} was lost. For a multi-step form, check that each step's answers are kept when the user goes back.",
                 // Only a test about a field that appears on an answer is about show/hide logic.
                 // A page's own heading not being there is a different thing, and telling a
@@ -757,7 +774,31 @@ public sealed class RunBugReportService : IRunBugReportService
                     : "Start from the failing step and the evidence below."
             };
         }
-        return hint.Trim() + " (A starting point drawn from what the test observed, not a diagnosis of the code.)";
+        return hint.Trim();
+    }
+
+    /// <summary>
+    /// What to change when a rule the owner stated is broken. The worker's message says which way
+    /// it broke: a submission the rule refuses was accepted, one it allows was refused, a refusal
+    /// still moved a figure, or the figures on a screen do not satisfy the rule's calculation.
+    /// </summary>
+    public static string BusinessRuleFix(string actual)
+    {
+        if (actual.Contains("must stay unchanged", StringComparison.Ordinal))
+            return "The submission was refused, but it still changed data the rule says must stay the same. "
+                + "Validate everything before writing anything, or make the write a transaction that is rolled back when the request is refused.";
+        if (actual.Contains("accepted where the rule says it must be refused", StringComparison.Ordinal))
+            return "The server accepted a submission that breaks your stated rule. Add the rule to the server-side handler for this form, "
+                + "not only to the page, and refuse the request with a message that says which limit was broken. "
+                + "The exact values sent are under Test data, and the server's answer is under API exchange.";
+        if (actual.Contains("refused where the rule says it must be accepted", StringComparison.Ordinal))
+            return "The server refused a submission your rule says is allowed. Compare the values sent (under Test data) with the server's validation; "
+                + "either the validation is stricter than the rule, or the rule as written is out of date.";
+        if (actual.Contains("does not hold", StringComparison.Ordinal) || actual.Contains("do not satisfy", StringComparison.Ordinal))
+            return "A figure on the screen does not match the calculation your rule states. Find where the application calculates that figure "
+                + "and compare its formula with the rule: check the rate or day count used, the rounding, and whether every item is included. "
+                + "Both values and the difference between them are shown above.";
+        return "The application does not follow the business rule you stated. Compare what the test saw (above) with the rule, and change whichever is wrong.";
     }
 
     private static string Classification(FailureCategory? category) => category switch

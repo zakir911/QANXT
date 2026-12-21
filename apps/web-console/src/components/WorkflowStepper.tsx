@@ -5,7 +5,7 @@ import { Check } from 'lucide-react';
  * Where this project has got to, and the one thing to do next.
  *
  * The sidebar numbers the workflow, which teaches the order. It cannot say how far along
- * this project is, so a first-time user knew there were eight steps and not which one they
+ * this project is, so a first-time user knew there were nine steps and not which one they
  * were on. This does: done, current, and not started yet, with the next action named.
  *
  * Every stage is derived from a figure the dashboard already returns. Nothing here is

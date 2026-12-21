@@ -393,7 +393,12 @@ public sealed class DefectService : IDefectService
             {
                 BrowserActionType.AssertErrorAssociated => $"does not tie the error to {testCase.FieldKey}",
                 BrowserActionType.AssertRequests => failure.RawMessage.Contains("at most", StringComparison.Ordinal)
-                    ? "sends a submission more than once" : failure.RawMessage.Contains("within", StringComparison.Ordinal) ? "responds more slowly than its budget" : "sends the wrong requests",
+                    ? "sends a submission more than once"
+                    : failure.RawMessage.Contains("new reference", StringComparison.Ordinal) ? "creates a second record when the same submission is sent again"
+                    : failure.RawMessage.Contains("within", StringComparison.Ordinal) ? "responds more slowly than its budget" : "sends the wrong requests",
+                BrowserActionType.AssertBusinessRule => BusinessRuleSymptom(failure.RawMessage),
+                BrowserActionType.AssertFormRejected when failure.RawMessage.Contains("nothing told", StringComparison.Ordinal)
+                    => "refuses a wrong value without telling the user what is wrong",
                 BrowserActionType.AssertNoMarkupInjection => $"writes input from {testCase.FieldKey} back into the page as markup",
                 BrowserActionType.AssertNoHorizontalScroll => "overflows a small screen",
                 BrowserActionType.AssertNotColourOnly => "says what a row is with colour and nothing else",
@@ -408,7 +413,10 @@ public sealed class DefectService : IDefectService
                 BrowserActionType.AssertServerEnforces => failure.RawMessage.Contains("its own defect", StringComparison.Ordinal)
                     ? "fails on a value its own form refuses, instead of rejecting it"
                     : "enforces a rule in the browser only, so the endpoint accepts what the form refuses",
-                BrowserActionType.AssertPresent => "lacks an element it should have",
+                BrowserActionType.AssertPresent when (testCase.Technique ?? string.Empty).Contains("csrf", StringComparison.OrdinalIgnoreCase)
+                    || testCase.Name.Contains("forgery", StringComparison.OrdinalIgnoreCase)
+                    => "has no anti-forgery token, so another website could submit it on a signed-in user's behalf",
+                BrowserActionType.AssertPresent => "is missing something the page should show",
                 BrowserActionType.AssertValue => $"loses the value of {testCase.FieldKey ?? "a field"}",
                 BrowserActionType.AssertNoServerError => "shows an error",
                 BrowserActionType.AssertLoadTimeUnder => "loads more slowly than its budget",
@@ -442,6 +450,21 @@ public sealed class DefectService : IDefectService
     /// Matched on a deliberately narrow vocabulary. "Not allowed" is left out: an
     /// application that says a date is not allowed is talking about the value.
     /// </summary>
+    /// <summary>
+    /// "breaks the rule: A payment amount below a penny is refused (it was accepted)". The rule's
+    /// own sentence is what the owner wrote and recognises; how it broke is a short clause after it.
+    /// </summary>
+    public static string BusinessRuleSymptom(string raw)
+    {
+        var rule = Reporting.PlainLanguage.RuleStatement(raw);
+        var how = raw.Contains("must stay unchanged", StringComparison.Ordinal) ? " (a refused submission still changed data)"
+            : raw.Contains("accepted where the rule says it must be refused", StringComparison.Ordinal) ? " (the server accepted what it must refuse)"
+            : raw.Contains("refused where the rule says it must be accepted", StringComparison.Ordinal) ? " (the server refused what it must accept)"
+            : raw.Contains("does not hold", StringComparison.Ordinal) ? " (the figures shown do not match)"
+            : string.Empty;
+        return $"breaks the business rule \"{rule}\"{how}";
+    }
+
     private static bool RefusedForPermission(string message)
     {
         var text = message.ToLowerInvariant();

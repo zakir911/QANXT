@@ -58,6 +58,8 @@ public static class PlainLanguage
         "meta-viewport" => "the page stops people zooming in",
         "region" or "landmark-one-main" => "content is outside the page's landmarks",
         "scrollable-region-focusable" => "scrollable areas cannot be reached with the keyboard",
+        "qanxt-modal-not-announced" => "a pop-up dialog is not announced to screen readers as a dialog",
+        "qanxt-modal-focus-escapes" => "keyboard focus can leave an open pop-up dialog and land on the page behind it",
         _ => $"the accessibility rule \"{rule}\" is broken"
     };
 
@@ -74,6 +76,8 @@ public static class PlainLanguage
         "duplicate-id" or "duplicate-id-active" or "duplicate-id-aria" => "Make every id on the page unique.",
         "nested-interactive" => "Move the inner control out of the outer one.",
         "heading-order" => "Use heading levels in order (h1, then h2, then h3).",
+        "qanxt-modal-not-announced" => "Give the dialog role=\"dialog\" (or use a <dialog> element), aria-modal=\"true\" and an aria-labelledby pointing at its heading.",
+        "qanxt-modal-focus-escapes" => "Move focus into the dialog when it opens, keep Tab and Shift+Tab inside it while it is open, and return focus to the button that opened it when it closes.",
         _ => "Follow the rule's guidance linked in the technical detail."
     };
 
@@ -125,6 +129,50 @@ public static class PlainLanguage
         if (missing.Success)
             return $"\"{missing.Groups["name"].Value}\" was not on the page when the test looked for it.";
 
+        if (action == BrowserActionType.AssertBusinessRule) return BusinessRule(message);
+
+        return message;
+    }
+
+    private static readonly Regex Calculation = new(
+        @"does not hold: (?<formula>.+?) → (?<left>-?[\d.,]+|\S+) (?<op>==|!=|<=|>=|<|>) (?<right>-?[\d.,]+|\S+?), which is out by (?<by>\S+?) and the rule allows (?<tol>\S+?)\.?$",
+        RegexOptions.Compiled);
+
+    /// <summary>
+    /// A broken business rule without the rule repeated. The worker opens every message with the
+    /// rule's own sentence so the message stands alone, but the report already gives the rule as
+    /// the title and under Expected; read a third time it buries what actually happened.
+    /// </summary>
+    /// <summary>The rule's own sentence, as the owner wrote it, from the front of the worker's message.</summary>
+    public static string RuleStatement(string message)
+    {
+        var end = new[] { message.IndexOf(" does not hold", StringComparison.Ordinal), message.IndexOf(" — ", StringComparison.Ordinal) }
+            .Where(i => i > 0).DefaultIfEmpty(-1).Min();
+        var head = (end > 0 ? message[..end] : message).Trim();
+        var stop = head.IndexOf(". ", StringComparison.Ordinal);
+        return (stop > 0 ? head[..stop] : head).TrimEnd('.');
+    }
+
+    internal static string BusinessRule(string message)
+    {
+        var calculation = Calculation.Match(message);
+        if (calculation.Success)
+        {
+            var g = calculation.Groups;
+            var relation = g["op"].Value switch
+            {
+                "==" => "should equal", "!=" => "should differ from", "<=" => "should be at most",
+                ">=" => "should be at least", "<" => "should be less than", _ => "should be more than"
+            };
+            return $"The figures on the screen do not satisfy the rule: {g["left"].Value} {relation} {g["right"].Value}, "
+                + $"a difference of {g["by"].Value} where {g["tol"].Value} is allowed. The calculation checked was {g["formula"].Value.Trim()}.";
+        }
+        var dash = message.IndexOf(" — ", StringComparison.Ordinal);
+        if (dash > 0 && dash + 3 < message.Length)
+        {
+            var rest = message[(dash + 3)..].Trim();
+            return char.ToUpperInvariant(rest[0]) + rest[1..];
+        }
         return message;
     }
 

@@ -164,16 +164,16 @@ export default function DashboardPage() {
     { label: 'Runs', to: '/runs',
       state: summary.executionsInWindow > 0 ? 'done' : summary.totalTests > 0 ? 'current' : 'todo',
       detail: plural(summary.executionsInWindow, 'execution') },
-    { label: 'Defects', to: '/defects',
-      state: summary.openDefects + summary.proposedDefects > 0 ? 'attention' : summary.executionsInWindow > 0 ? 'done' : 'todo',
-      detail: summary.proposedDefects > 0 ? `${formatCount(summary.proposedDefects)} to review`
-        : summary.openDefects > 0 ? `${plural(summary.openDefects, 'open defect')}` : 'none open' },
     { label: 'Security', to: '/security',
       state: !data.security.anyScanRecorded ? 'todo'
         : data.security.openCritical > 0 ? 'attention' : 'done',
       detail: data.security.anyScanRecorded
         ? plural(data.security.openTotal, 'open finding')
         : 'never scanned' },
+    { label: 'Defects', to: '/defects',
+      state: summary.openDefects + summary.proposedDefects > 0 ? 'attention' : summary.executionsInWindow > 0 ? 'done' : 'todo',
+      detail: summary.proposedDefects > 0 ? `${formatCount(summary.proposedDefects)} to review`
+        : summary.openDefects > 0 ? `${plural(summary.openDefects, 'open defect')}` : 'none open' },
     { label: 'Coverage', to: '/coverage',
       state: summary.executionsInWindow > 0 ? 'done' : 'todo',
       detail: summary.executionsInWindow > 0 ? `${formatPercent(summary.passRatePercent)} pass rate` : 'nothing measured' }

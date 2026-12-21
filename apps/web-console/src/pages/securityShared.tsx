@@ -30,7 +30,12 @@ export interface Finding {
   description?: string | null; impact?: string | null;
   remediation?: string | null; reproductionSteps?: string | null;
   severityExplanation?: string | null;
+  /** The same finding in everyday words, with the fix as steps; the engine's title stays as the technical name. */
+  plainTitle?: string | null; plainExplanation?: string | null; fixSteps?: string[] | null;
 }
+
+/** What a finding is called on screen: its plain name when it has one. */
+export const findingName = (finding: Finding) => finding.plainTitle || finding.title;
 
 /** A finding nobody has set aside: what the tiles count and the table shows by default. */
 export const SET_ASIDE = new Set(['falsePositive', 'accepted', 'resolved']);
@@ -136,7 +141,7 @@ export function downloadFindingsCsv(rows: Finding[], applicationName: string, la
     ['Reference', 'Finding', 'Severity', 'Why this severity', 'Confidence', 'Status', 'Category', 'Weakness (CWE)',
       'OWASP', 'Method', 'Address', 'Field', 'Signed in as', 'What was found', 'Why it matters', 'How to fix it',
       'How to see it again', 'Check', 'First seen', 'Last seen', 'Triage note'],
-    rows.map(f => [f.reference, f.title, humanize(f.severity), f.severityExplanation ?? '', humanize(f.confidence),
+    rows.map(f => [f.reference, findingName(f), humanize(f.severity), f.severityExplanation ?? '', humanize(f.confidence),
       humanize(f.status), humanize(f.category), f.cwe ?? '', [f.owaspWebCategory, f.owaspApiCategory].filter(Boolean).join(' / '),
       f.httpMethod ?? '', f.endpoint ?? '', f.parameter ?? '', f.observedAsRole ?? '', f.description ?? '', f.impact ?? '',
       f.remediation ?? '', f.reproductionSteps ?? '', f.testId ?? '', f.firstSeenAt, f.lastSeenAt, f.dispositionNote ?? '']));
@@ -160,12 +165,25 @@ export function FindingDetails({ finding }: { finding: Finding }) {
     finding.cwe, finding.owaspWebCategory && `OWASP ${finding.owaspWebCategory}`,
     finding.owaspApiCategory && `OWASP API ${finding.owaspApiCategory}`
   ].filter(Boolean).join(' · ');
+  const fixSteps = finding.fixSteps?.length ? finding.fixSteps : finding.remediation ? [finding.remediation] : [];
   const nothing = !finding.description && !finding.impact && !finding.remediation && !finding.reproductionSteps;
   return (
     <dl className="grid gap-4 py-2 md:grid-cols-2" data-testid="security-finding-details">
+      {section('In plain words', finding.plainExplanation)}
+      {fixSteps.length > 0 && (
+        <div>
+          <dt className="text-xs font-medium text-ink-subtle">How to fix it</dt>
+          <dd className="mt-0.5 text-sm text-ink">
+            <ol className="list-decimal pl-5 space-y-0.5">{fixSteps.map(step => <li key={step}>{step}</li>)}</ol>
+            {finding.remediation && !fixSteps.includes(finding.remediation) && (
+              <p className="mt-1"><span className="font-medium">For this finding:</span> {finding.remediation}</p>
+            )}
+          </dd>
+        </div>
+      )}
       {section('What was found', finding.description)}
-      {section('Why it matters', finding.impact)}
-      {section('How to fix it', finding.remediation)}
+      {finding.impact !== finding.plainExplanation && section('Why it matters', finding.impact)}
+      {findingName(finding) !== finding.title && section('Technical name', finding.title)}
       {section('Why this severity', finding.severityExplanation)}
       {finding.reproductionSteps && (
         <div className="md:col-span-2">
@@ -211,7 +229,7 @@ export function TriageDialog({ finding, pending, error, onCancel, onSubmit }: {
   const ready = !needsAReason || justification.trim().length >= 20;
 
   return (
-    <Card title={`Triage ${finding.reference}`} description={finding.title}>
+    <Card title={`Triage ${finding.reference}`} description={findingName(finding)}>
       <form
         onSubmit={event => { event.preventDefault(); onSubmit(status, justification); }}
         data-testid="security-triage"

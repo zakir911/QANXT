@@ -54,15 +54,15 @@ public static class SecurityScanReport
                 .Append("anything the scan did not reach is untested rather than clean.</p>");
         else
         {
-            html.Append("<table class=\"index\"><thead><tr><th>#</th><th>Severity</th><th>Finding</th><th>Where</th><th>Status</th></tr></thead><tbody>");
+            html.Append("<div class=\"scroll\"><table class=\"index findings\"><colgroup><col class=\"c-id\"><col class=\"c-sev\"><col><col class=\"c-where\"><col class=\"c-status\"></colgroup><thead><tr><th>#</th><th>Severity</th><th>Finding</th><th>Where</th><th>Status</th></tr></thead><tbody>");
             for (var i = 0; i < open.Count; i++)
             {
                 var f = open[i];
-                html.Append($"<tr><td><a href=\"#F{i + 1:00}\">F{i + 1:00}</a><br><span class=\"muted\">{E(f.Reference)}</span></td>")
-                    .Append($"<td>{Badge(f.Severity)}</td><td><a class=\"plain\" href=\"#F{i + 1:00}\">{E(f.Title)}</a>{(f.IsNew ? " <span class=\"tag\">new</span>" : string.Empty)}</td>")
+                html.Append($"<tr><td class=\"nowrap\"><a href=\"#F{i + 1:00}\">F{i + 1:00}</a><br><span class=\"muted\">{E(f.Reference)}</span></td>")
+                    .Append($"<td class=\"nowrap\">{Badge(f.Severity)}</td><td><a class=\"plain\" href=\"#F{i + 1:00}\"><strong>{E(f.PlainTitle)}</strong></a>{(f.IsNew ? " <span class=\"tag\">new</span>" : string.Empty)}{(f.PlainTitle == f.Title ? string.Empty : $"<br><span class=\"muted small\">{E(f.Title)}</span>")}</td>")
                     .Append($"<td><code>{E(Where(f))}</code></td><td>{E(Human(f.Status.ToString()))}</td></tr>");
             }
-            html.Append("</tbody></table>");
+            html.Append("</tbody></table></div>");
         }
         html.Append("</section>");
 
@@ -99,15 +99,16 @@ public static class SecurityScanReport
         {
             var f = open[i];
             html.Append($"<article class=\"finding\" id=\"F{i + 1:00}\"><header><p class=\"eyebrow\">F{i + 1:00} · {E(f.Reference)} ({E(Human(f.Status.ToString()))})</p>")
-                .Append($"<h2>{E(f.Title)}</h2><p class=\"meta\">{Badge(f.Severity)} <span class=\"tag\">{E(Human(f.Confidence.ToString()))} confidence</span> <span class=\"tag\"><code>{E(f.Category)}</code></span>")
+                .Append($"<h2>{E(f.PlainTitle)}</h2>{(f.PlainTitle == f.Title ? string.Empty : $"<p class=\"muted small technical\">Technical name: {E(f.Title)}</p>")}<p class=\"meta\">{Badge(f.Severity)} <span class=\"tag\">{E(Human(f.Confidence.ToString()))} confidence</span> <span class=\"tag\"><code>{E(f.Category)}</code></span>")
                 .Append(string.Join(" ", new[] { f.Cwe, f.OwaspWebCategory is null ? null : $"OWASP {f.OwaspWebCategory}", f.OwaspApiCategory is null ? null : $"OWASP API {f.OwaspApiCategory}" }
                     .Where(s => s is not null).Select(s => $"<span class=\"tag\">{E(s)}</span>")))
                 .Append("</p></header>")
                 .Append($"<p><strong>Where:</strong> <code>{E(Where(f))}</code>{(f.Parameter is null ? string.Empty : $" · {(f.Category.Contains("Header", StringComparison.OrdinalIgnoreCase) ? "header" : "field")} <code>{E(f.Parameter)}</code>")}")
                 .Append($"{(f.ObservedAsRole is null ? string.Empty : $" · {E(IsAnonymous(f.ObservedAsRole) ? "not signed in" : "signed in as " + f.ObservedAsRole)}")}</p>")
+                .Append(Section("In plain words", f.PlainExplanation, "plainwords"))
+                .Append(FixList(f))
                 .Append(Section("What was found", f.Description, null))
-                .Append(Section("Why it matters", f.Impact, null))
-                .Append(Section("How to fix it", f.Remediation, "fix"))
+                .Append(f.PlainExplanation == f.Impact ? string.Empty : Section("Why it matters", f.Impact, null))
                 .Append(Section("Why this severity", f.SeverityExplanation, null));
             if (!string.IsNullOrWhiteSpace(f.ReproductionSteps))
                 html.Append($"<h3>How to see it again</h3><pre>{E(f.ReproductionSteps)}</pre>");
@@ -123,12 +124,12 @@ public static class SecurityScanReport
             var groups = GroupUntested(untested);
             html.Append($"<section class=\"aside\"><h2>What this scan could not test ({untested.Count})</h2>")
                 .Append($"<p>{untested.Count} checks and addresses the scan could not decide, grouped by the reason. These are untested, not passed. Open a reason for the places it covers.</p>")
-                .Append("<table class=\"index\"><thead><tr><th>Why</th><th>Places</th></tr></thead><tbody>");
+                .Append("<table class=\"index\"><colgroup><col><col class=\"c-status\"></colgroup><thead><tr><th>Why</th><th>Places</th></tr></thead><tbody>");
             foreach (var (reason, places) in groups)
             {
                 html.Append($"<tr><td><details><summary>{E(reason)}</summary><ul class=\"untested\">");
                 foreach (var place in places) html.Append($"<li><code>{E(place)}</code></li>");
-                html.Append($"</ul></details></td><td>{places.Count}</td></tr>");
+                html.Append($"</ul></details></td><td class=\"nowrap\">{places.Count}</td></tr>");
             }
             html.Append("</tbody></table></section>");
         }
@@ -204,6 +205,20 @@ public static class SecurityScanReport
     private static string Def(string term, string value) => $"<div><dt>{E(term)}</dt><dd>{E(value)}</dd></div>";
     private static string Section(string title, string? body, string? css)
         => string.IsNullOrWhiteSpace(body) ? string.Empty : $"<div class=\"part{(css is null ? string.Empty : " " + css)}\"><h3>{E(title)}</h3><p>{E(body).Replace("\n", "<br>")}</p></div>";
+    /// <summary>
+    /// The fix as numbered steps anyone can follow, then the engine's own advice for this exact
+    /// finding when it says something the general steps do not.
+    /// </summary>
+    private static string FixList(SecurityFindingSummary f)
+    {
+        if (f.FixSteps.Count == 0) return string.Empty;
+        var html = new StringBuilder("<div class=\"part fix\"><h3>How to fix it</h3><ol>");
+        foreach (var step in f.FixSteps) html.Append($"<li>{E(step)}</li>");
+        html.Append("</ol>");
+        if (!string.IsNullOrWhiteSpace(f.Remediation) && !f.FixSteps.Contains(f.Remediation))
+            html.Append($"<p class=\"small\"><strong>For this finding:</strong> {E(f.Remediation)}</p>");
+        return html.Append("</div>").ToString();
+    }
     private static string Stamp(DateTimeOffset at) => at.UtcDateTime.ToString("yyyy-MM-dd HH:mm 'UTC'");
     /// <summary>"NeedsReview", "needs_review" and "needs-review" all read as "Needs review".</summary>
     public static string Human(string value)
@@ -222,13 +237,13 @@ main{max-width:1080px;margin:0 auto;padding:32px 24px}h1{font-size:28px;margin:4
 .eyebrow{margin:0;font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}.lede{font-size:17px;margin:0 0 16px}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.tile{border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:13px;color:var(--muted)}.tile span{display:block;font:700 24px/1.2 "Martian Mono",ui-monospace,monospace;color:var(--ink)}
 .tile.bad span{color:var(--bad)}.tile.warn span{color:var(--warn)}
-section,details.about{margin-top:28px}table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;border-bottom:1px solid var(--line);padding:8px 6px;vertical-align:top}th{font-size:12px;color:var(--muted);text-transform:uppercase}
+section,details.about{margin-top:28px}table{width:100%;border-collapse:collapse;font-size:14px}table{table-layout:fixed}th,td{text-align:left;border-bottom:1px solid var(--line);padding:8px 6px;vertical-align:top;overflow-wrap:break-word;word-break:normal;hyphens:manual}.nowrap{white-space:nowrap}.scroll{overflow-x:auto}table.findings{min-width:760px}col.c-id{width:170px}col.c-sev{width:120px}col.c-where{width:30%}col.c-status{width:110px}th{font-size:12px;color:var(--muted);text-transform:uppercase}
 a{color:var(--brand)}a.plain{color:inherit;text-decoration:none}a.plain:hover{text-decoration:underline}
 .sev{display:inline-block;border-radius:4px;padding:1px 10px;font-size:12px;font-weight:700;text-transform:uppercase}.sev-critical,.sev-high{background:var(--bad);color:#fff}.sev-medium{background:var(--warn-bg);color:var(--warn)}.sev-low,.sev-informational{background:var(--soft);color:var(--muted)}
 .tag{display:inline-block;border:1px solid var(--line);border-radius:4px;padding:0 8px;font-size:12px;color:var(--muted);margin:2px 0}
-.finding{border:1px solid var(--line);border-radius:12px;padding:20px 24px;margin-top:24px}.part.fix{background:var(--good-bg);border-radius:10px;padding:2px 14px}
+.finding{border:1px solid var(--line);border-radius:12px;padding:20px 24px;margin-top:24px}.part.fix{background:var(--good-bg);border-radius:6px;padding:2px 14px 8px}.part.fix ol{margin:4px 0 6px;padding-left:22px}.part.fix li{margin:3px 0}.part.plainwords p{font-size:16px}.technical{margin:-6px 0 6px}
 pre{background:#0f1420;color:#e6e9ef;border-radius:8px;padding:12px 14px;overflow-x:auto;font-size:12.5px;white-space:pre-wrap;word-break:break-word}
-code{font-family:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;font-size:.92em;word-break:break-all}.muted{color:var(--muted)}.small{font-size:13px}
+code{font-family:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;font-size:.92em;overflow-wrap:anywhere;word-break:normal}.muted{color:var(--muted)}.small{font-size:13px}
 .notice{margin:12px 0 0;font-size:13px;color:var(--warn);background:var(--warn-bg);border-radius:8px;padding:6px 10px}
 details.about{border:1px solid var(--line);border-radius:8px;padding:8px 14px;background:var(--soft)}summary{cursor:pointer;font-weight:600}
 dl.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px 16px}dt{font-size:12px;color:var(--muted)}dd{margin:0}

@@ -501,6 +501,26 @@ describe('SecurityScanPage: one scan', () => {
     expect(screen.getByTestId('security-finding-details')).toHaveTextContent(/recorded without a description/);
   });
 
+  test('a finding leads with its plain name, says what it means and numbers the fix, keeping the technical name', async () => {
+    const user = userEvent.setup();
+    renderScan({ scan: { ...SCAN, findings: [{
+      ...FINDING, remediation: 'Compare the owner of account 2002 with the caller.',
+      plainTitle: 'One customer can see or change another customer\'s records',
+      plainExplanation: 'By changing the record number in an address, a signed-in user reached a record that belongs to someone else.',
+      fixSteps: ['Load the record and check that it belongs to the signed-in user.', 'Return 404 when it does not.']
+    }] } });
+
+    await user.click(await screen.findByRole('button', { name: 'One customer can see or change another customer\'s records' }));
+
+    const details = screen.getByTestId('security-finding-details');
+    expect(within(details).getByText('In plain words').nextSibling).toHaveTextContent('By changing the record number');
+    const fix = within(details).getByText('How to fix it').nextSibling as HTMLElement;
+    expect(within(fix).getAllByRole('listitem').map(li => li.textContent)).toEqual([
+      'Load the record and check that it belongs to the signed-in user.', 'Return 404 when it does not.']);
+    expect(fix).toHaveTextContent('For this finding: Compare the owner of account 2002 with the caller.');
+    expect(within(details).getByText('Technical name').nextSibling).toHaveTextContent(FINDING.title);
+  });
+
   test('the severity tiles count open findings and press through to them', async () => {
     const user = userEvent.setup();
     const medium = { ...FINDING, id: 'f2', reference: 'SF-2', severity: 'medium', title: 'referrer-policy is not set' };
