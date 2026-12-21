@@ -913,6 +913,13 @@ against another row's rate. Nothing in a per-row rule expresses it, and contorti
 this particular table would be fitting the tool to the answer. A rule language over a table's
 rows *and across them* is a third shape; it is not built, and no run claims it.
 
+**Update, 2026-12-21 (defect 230).** The third shape now exists, and running it on this
+application showed FP_D07 is planted backwards: with the fault on, the quote puts a boundary
+weight in the upper band, which is what the card says. The stated rule holds with the fault on
+and fails with it off, on the same running application. So FP_D07 stays **not found**, and it is
+now also recorded as a ground-truth error rather than a product gap. Neither the lab nor its
+ground truth was changed.
+
 
 
 ## Page counts after defect 98 (2026-11-30)

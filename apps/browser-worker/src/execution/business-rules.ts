@@ -155,7 +155,56 @@ export interface SubmissionRule extends RuleIdentity {
   first: Array<Array<[string, string]>>;
 }
 
-export type BusinessRule = CalculationRule | SubmissionRule;
+/**
+ * A rule about the rows of a table, and across them:
+ *
+ *     rule BOUNDARY_WEIGHT_TAKES_THE_UPPER_BAND
+ *       on      /carriers/{id}/rates
+ *       means   A weight exactly on a band boundary belongs to the upper band.
+ *       each    row of rate-bands
+ *       open    /carriers/{id}/quote?weight={row.To (kg)}
+ *       expect  ratePerKg == next.ratePerKg
+ *
+ * The third shape, and the one a rate card, a tax table or a fee schedule needs: the statement
+ * compares one row with another (`next.`, `previous.`), or puts a row's own figure to another
+ * screen and compares what comes back (`open`). A per-screen rule cannot say either, and bending
+ * one to fit a particular table would be fitting the tool to the answer.
+ *
+ * `row.<column>`, `next.<column>` and `previous.<column>` name a cell by its column heading,
+ * folded like every other name. A bare name is a figure on the screen the rule is checked on:
+ * the opened one where there is an `open` line, the table's own screen where there is not.
+ *
+ * Read-only. `open` is a navigation to an address on the same application, never a submission.
+ */
+export interface TableRule extends RuleIdentity {
+  kind: 'table';
+  /** The table, by its test id, its caption or its id. */
+  table: string;
+  /** An address on the same application to open once per row, with `{row.<column>}` filled. */
+  open: string | null;
+  comparison: Comparison;
+  left: Expression;
+  right: Expression;
+  within: number;
+}
+
+export type BusinessRule = CalculationRule | SubmissionRule | TableRule;
+
+/** Which row a name in a table rule refers to, and which column. Null for a screen figure. */
+export function rowReference(name: string): { scope: 'row' | 'next' | 'previous'; column: string } | null {
+  const match = /^(row|next|previous)\.(.+)$/i.exec(String(name ?? ''));
+  if (match === null) return null;
+  return { scope: match[1]!.toLowerCase() as 'row' | 'next' | 'previous', column: normaliseName(match[2]!) };
+}
+
+/**
+ * The key a name is looked up under. A row's cell and a screen figure never share one: a
+ * screen that happens to show "Next rate" must not answer for `next.rate`.
+ */
+export const valueKey = (name: string): string => {
+  const reference = rowReference(name);
+  return reference === null ? normaliseName(name) : `${reference.scope}:${reference.column}`;
+};
 
 export interface RuleProblem {
   line: number;
@@ -361,6 +410,8 @@ export function parseRules(text: string): { rules: BusinessRule[]; problems: Rul
     mustBe?: 'refused' | 'accepted';
     unchanged: Array<{ field: string; screen: string }>;
     first: Array<Array<[string, string]>>;
+    table?: string;
+    open?: string;
   }
 
   let current: Draft | null = null;
@@ -379,6 +430,62 @@ export function parseRules(text: string): { rules: BusinessRule[]; problems: Rul
     if (!screen) {
       problems.push({ line, text: '',
         problem: `rule ${id} does not say which screen it is about (expected an 'on' line)` });
+      return;
+    }
+
+    const rowNames = draft.comparison === undefined ? []
+      : [...fieldsIn(draft.left!), ...fieldsIn(draft.right!)].filter(name => rowReference(name) !== null);
+
+    if (draft.table !== undefined || draft.open !== undefined) {
+      if (draft.table === undefined) {
+        problems.push({ line, text: '',
+          problem: `rule ${id} says what to open for each row but not which table's rows `
+            + "(expected an 'each row of <table>' line)" });
+        return;
+      }
+      if (draft.mustBe !== undefined || draft.submit.length > 0 || draft.first.length > 0 || draft.unchanged.length > 0) {
+        problems.push({ line, text: '',
+          problem: `rule ${id} is about a table's rows, which is read-only; a table rule cannot also `
+            + 'submit, so write the submission as a rule of its own' });
+        return;
+      }
+      if (draft.comparison === undefined) {
+        if (!draft.sawExpect) {
+          problems.push({ line, text: '',
+            problem: `rule ${id} does not say what to expect (expected an 'expect' line)` });
+        }
+        return;
+      }
+      const opened = draft.open ?? null;
+      const fills = opened === null ? [] : [...opened.matchAll(/\{([^}]*)\}/g)].map(m => m[1]!.trim());
+      const badFill = fills.find(fill => rowReference(fill)?.scope !== 'row' && !/^[a-z0-9_]+$/i.test(fill));
+      if (badFill !== undefined) {
+        problems.push({ line, text: '',
+          problem: `rule ${id}: '{${badFill}}' in the 'open' line is neither a route parameter like {id} `
+            + 'nor a cell of the row like {row.To (kg)}' });
+        return;
+      }
+      if (opened !== null && (!opened.startsWith('/') || opened.startsWith('//'))) {
+        problems.push({ line, text: '',
+          problem: `rule ${id}: an 'open' line is an address on this application starting with '/', `
+            + `and '${opened}' is not; a rule never takes the browser somewhere else` });
+        return;
+      }
+      if (rowNames.length === 0 && fills.every(fill => rowReference(fill) === null)) {
+        problems.push({ line, text: '',
+          problem: `rule ${id} is about the rows of ${draft.table} but names nothing in a row `
+            + "(expected 'row.<column>', 'next.<column>' or 'previous.<column>')" });
+        return;
+      }
+      rules.push({ ...identity, kind: 'table', table: draft.table, open: opened,
+                   within: draft.within, comparison: draft.comparison, left: draft.left!, right: draft.right! });
+      return;
+    }
+
+    if (rowNames.length > 0) {
+      problems.push({ line, text: '',
+        problem: `rule ${id} names ${rowNames.map(n => `'${n}'`).join(', ')}, which only means something `
+          + "for the rows of a table (expected an 'each row of <table>' line)" });
       return;
     }
 
@@ -448,16 +555,16 @@ export function parseRules(text: string): { rules: BusinessRule[]; problems: Rul
     // line of no known shape and dropped, so the report quoted "leaves the account it" and
     // stopped. Only after `means`, and only indented: anything else is still a mistake to name.
     if (current !== null && lastKey === 'means' && /^\s/.test(raw)
-        && !/^(on|means|expect|within|when|submit|unchanged|first|rule)\b/i.test(line)) {
+        && !/^(on|means|expect|within|when|submit|unchanged|first|each|open|rule)\b/i.test(line)) {
       current.means = `${current.means} ${line}`.trim();
       return;
     }
 
-    const keyed = /^(on|means|expect|within|when|submit|unchanged|first)\s*:?\s+(.+)$/i.exec(line);
+    const keyed = /^(on|means|expect|within|when|submit|unchanged|first|each|open)\s*:?\s+(.+)$/i.exec(line);
     if (!keyed) {
       problems.push({ line: lineNumber, text: raw.trim(),
         problem: "expected 'rule <name>', or an 'on', 'means', 'when', 'first', 'submit', 'expect', "
-          + "'unchanged' or 'within' line" });
+          + "'unchanged', 'each', 'open' or 'within' line" });
       return;
     }
     if (current === null) {
@@ -472,6 +579,14 @@ export function parseRules(text: string): { rules: BusinessRule[]; problems: Rul
 
     if (key === 'on') current.screen = value;
     else if (key === 'means') current.means = value;
+    else if (key === 'each') {
+      const each = /^row\s+(?:of|in)\s+(.+)$/i.exec(value);
+      if (!each) {
+        problems.push({ line: lineNumber, text: raw.trim(),
+          problem: `rule ${current.id}: an 'each' line reads 'row of <table>', and '${value}' is not that shape` });
+      } else current.table = each[1]!.trim();
+    }
+    else if (key === 'open') current.open = value;
     else if (key === 'when') {
       // `when <something the screen shows> is <text>`, or `is not <text>`.
       const condition = /^(.+?)\s+is\s+(not\s+)?(.+)$/i.exec(value);
@@ -581,7 +696,7 @@ export type RuleOutcome =
 const evaluate = (expression: Expression, values: Map<string, number>): number => {
   switch (expression.kind) {
     case 'number': return expression.value;
-    case 'field': return values.get(normaliseName(expression.name))!;
+    case 'field': return values.get(valueKey(expression.name))!;
     case 'negate': return -evaluate(expression.of, values);
     case 'binary': {
       const left = evaluate(expression.left, values);
@@ -623,14 +738,17 @@ const round = (value: number) => Math.round(value * 1e6) / 1e6;
  * silence that looks exactly like honesty and is not.
  */
 export function checkRule(
-  rule: CalculationRule,
+  rule: CalculationRule | TableRule,
   supplied: Map<string, number>,
   /** The text of everything the screen shows by name, for a `when` line. Numbers are in
    *  `supplied`; a precondition is usually about a word — an incoterm, a status, a flag. */
-  texts: Map<string, string> = new Map()
+  texts: Map<string, string> = new Map(),
+  /** A table rule's cells, already keyed by {@link valueKey}: `row:tokg`, `next:rateperkg`. */
+  cells: Map<string, number> = new Map()
 ): RuleOutcome {
   const values = new Map<string, number>();
   for (const [name, value] of supplied) values.set(normaliseName(name), value);
+  for (const [key, value] of cells) values.set(key, value);
 
   // `?? null` rather than `!== null`: a rule built by hand, or read from an older stored test,
   // may carry no precondition field at all, and that must mean "applies always" rather than
@@ -666,9 +784,18 @@ export function checkRule(
   const needed = [...new Set([...fieldsIn(rule.left), ...fieldsIn(rule.right)])];
   // Reported as the owner wrote them, matched as names fold.
   const missing = needed.filter(name => {
-    const key = normaliseName(name);
+    const key = valueKey(name);
     return !values.has(key) || !Number.isFinite(values.get(key)!);
   });
+
+  const missingCells = missing.filter(name => rowReference(name) !== null);
+  if (missingCells.length > 0) {
+    return {
+      outcome: 'cannotTell', missing: missingCells, found: [...cells.keys()].sort(),
+      detail: `Not evaluated: ${missingCells.map(m => `'${m}'`).join(', ')} is not a figure in this row `
+        + `of the table ${rule.id} is about, so nothing was compared.`
+    };
+  }
 
   if (missing.length > 0) {
     const found = [...supplied.keys()].sort();
@@ -707,6 +834,68 @@ export function checkRule(
     detail: `${rule.means || rule.id} does not hold: ${shape}, which is out by ${by}`
       + `${rule.within > 0 ? ` and the rule allows ${rule.within}` : ''}.`
   };
+}
+
+/**
+ * The cells of one row of a table rule, keyed as the evaluator looks them up: `row:`, and
+ * `next:` and `previous:` from the neighbouring rows where there are any. A row with no next
+ * row simply has no `next:` cells, and a rule naming one comes back not evaluated for that row.
+ */
+export function cellsForRow(rows: ReadonlyArray<ReadonlyMap<string, number>>, index: number): Map<string, number> {
+  const cells = new Map<string, number>();
+  const add = (scope: string, row: ReadonlyMap<string, number> | undefined) => {
+    if (row === undefined) return;
+    for (const [column, value] of row) cells.set(`${scope}:${normaliseName(column)}`, value);
+  };
+  add('row', rows[index]);
+  add('next', rows[index + 1]);
+  add('previous', index > 0 ? rows[index - 1] : undefined);
+  return cells;
+}
+
+/** Whether a table rule can be asked of a row at all: one naming `next.` has nothing to say
+ *  about the last row, and one naming `previous.` nothing about the first. */
+export function rowIsAskable(rule: TableRule, rowCount: number, index: number): boolean {
+  const scopes = [...fieldsIn(rule.left), ...fieldsIn(rule.right)]
+    .map(name => rowReference(name)?.scope).filter(Boolean);
+  if (scopes.includes('next') && index >= rowCount - 1) return false;
+  if (scopes.includes('previous') && index === 0) return false;
+  return true;
+}
+
+/**
+ * The address a table rule opens for one row: `{row.<column>}` from the row's own text, and
+ * route parameters like `{id}` from the address the table was read on, matched against the
+ * rule's `on` line. Returns a problem rather than guessing when a cell is missing or empty, or a
+ * route parameter cannot be found.
+ */
+export function openAddressFor(
+  rule: TableRule, rowTexts: ReadonlyMap<string, string>, tableAddress: string
+): { address: string } | { problem: string } {
+  if (rule.open === null) return { problem: `${rule.id} opens nothing` };
+  let path = tableAddress;
+  try { path = new URL(tableAddress).pathname; } catch { /* already a path */ }
+  const screenSegments = (rule.screen.split('?')[0] ?? '').split('/');
+  const hereSegments = path.split('/');
+  const params = new Map<string, string>();
+  screenSegments.forEach((segment, i) => {
+    const named = /^\{([^}]+)\}$|^:([a-z0-9_]+)$/i.exec(segment);
+    if (named !== null && hereSegments[i] !== undefined) params.set((named[1] ?? named[2])!.toLowerCase(), hereSegments[i]!);
+  });
+
+  let problem: string | null = null;
+  const address = rule.open.replace(/\{([^}]*)\}/g, (_whole, inner: string) => {
+    const reference = rowReference(inner.trim());
+    if (reference !== null) {
+      const text = rowTexts.get(reference.column)?.trim() ?? '';
+      if (text === '') problem ??= `this row has no '${inner.trim()}' to put in the address`;
+      return encodeURIComponent(text);
+    }
+    const value = params.get(inner.trim().toLowerCase());
+    if (value === undefined) problem ??= `'{${inner.trim()}}' is not a parameter of ${rule.screen}`;
+    return value ?? '';
+  });
+  return problem === null ? { address } : { problem };
 }
 
 /** The rules that apply to one screen, matched on the address the owner wrote. */

@@ -8603,3 +8603,36 @@ of the second run were code with no observable effect (the template check's earl
 changed deliberately, not to make them pass: the scripted stub in `checks-injection.test.mjs` answers
 the new `control` request with a 404 unless a test scripts it, and the LDAP query-string test's list
 of values sent now includes the control's empty one, stated in a comment.
+
+**230 — a third rule shape: the rows of a table, and across them.** Freight's FP_D07 had been
+recorded since 2026-11-26 as needing "a rule language over a table's rows and across them", and
+none existed. A rate card says something no single figure carries: a weight on a band boundary is
+charged at the upper band's rate. `each row of <table>` (by test id, caption or id) asks a rule once
+per row; `row.`, `next.` and `previous.` name cells by column heading; and `open` puts a row's own
+cell to another screen of the same application (`/carriers/{id}/quote?weight={row.To (kg)}`) and
+compares what comes back with the next row. Read-only: a table rule cannot submit, and `open` is
+refused unless it is a path on the application, including a protocol-relative `//host`, which
+starts with `/` and leaves it. A row cell and a screen figure never share a lookup key, so a screen
+showing "Next rate per kg" cannot answer for `next.ratePerKg`. Two tables answering to one name is
+refused rather than one picked. One broken row fails; one row that could not be asked keeps the
+rule from passing, and zero askable rows is not a pass.
+
+27 worker tests (a real rate card and quote in Chromium, switchable between the stated boundary and
+the defect, plus a rule across one table's own rows against a card with a gap) and one
+control-plane test that the rule reader keeps the `each` and `open` lines, without which every
+designed test would carry a rule the worker refuses. **16 mutations, 16 caught on a green suite**,
+three only after fixtures written for them: rows that held beside a row that could not be asked, a
+table with no askable row, and a missing cell named as a cell.
+
+**Live, it found that FP_D07 as planted is not a defect against its own card.** The card says the
+boundary belongs to the upper band, and with the fault on the code (`>= from && < to`) puts 50 kg
+in the 50 to 250 band, which is what the card says; the "correct" branch (`> from && <= to`) puts
+it in the lower one. The ground truth disagrees with itself as well: its title says the weight
+"falls into the cheaper band", which per kilogram is the upper band, and its detail says it is
+rated in the 0 to 50 band. So against the same running freight application, the stated rule
+**holds with FP_D07 on and fails with it off**, on all three askable rows, out by 1.18, 0.28 and
+0.64 a kilogram. That pair is the proof the shape catches a boundary defect on a real application;
+it is not a detection of FP_D07, and nothing here claims one. The lab and its ground truth are left
+exactly as they are. Correcting a planted defect after seeing that the product cannot find it, so
+that it can, is the edit this record exists to refuse, and it would make freight's figure mean
+nothing. This is the fifth error found in my own ground truth.

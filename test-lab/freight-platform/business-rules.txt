@@ -47,6 +47,21 @@ rule DUTY_IS_THE_RATE_ON_THE_CUSTOMS_VALUE
   expect  duty == 0
   within  0.01
 
+# ---- A rule about the rows of a table --------------------------------------------------
+#
+# The rate card states it in so many words: a weight exactly on a band boundary belongs to the
+# upper band. Asked once per band: quote the band's upper bound, and the rate per kg must be the
+# next band's. FP_D07 as planted puts the boundary in the upper band too, so this rule holds on
+# the lab as shipped and fails with FP_D07 switched off. Defect 230 has the pair.
+
+rule BOUNDARY_WEIGHT_TAKES_THE_UPPER_BAND
+  on      /carriers/{id}/rates
+  means   A weight exactly on a band boundary belongs to the upper band.
+  each    row of rate-bands
+  open    /carriers/{id}/quote?weight={row.To (kg)}
+  expect  ratePerKg == next.ratePerKg
+  within  0.001
+
 # ---- Rules about what a submission must be refused ---------------------------------------
 #
 # These send a request. The form disabling its own submit button is exactly what is being

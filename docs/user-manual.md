@@ -780,6 +780,37 @@ account can pay and that £700 on its own is fine — so a refusal of the last p
 the day added up to. A sequence like this spends the day's limit; on a real application give it
 an account of its own, or payment tests that run after it will be refused for the limit.
 
+**A rule can be about the rows of a table, and across them.** A rate card, a tax table or a fee
+schedule states things no single figure carries: each band starts where the one before ends, or
+a weight exactly on a boundary is charged at the upper band's rate. `each row of <table>` names
+the table by its test id, caption or id, and the rule is asked once per row. In the expectation,
+`row.<column>` is that row's cell, and `next.<column>` and `previous.<column>` are the rows either
+side, by column heading. `open` takes the browser to another screen for each row, filling
+`{row.<column>}` from the row and `{id}` from the address the table was read on, and bare names
+are then figures on that screen:
+
+```
+rule BOUNDARY_WEIGHT_TAKES_THE_UPPER_BAND
+  on      /carriers/{id}/rates
+  means   A weight exactly on a band boundary belongs to the upper band.
+  each    row of rate-bands
+  open    /carriers/{id}/quote?weight={row.To (kg)}
+  expect  ratePerKg == next.ratePerKg
+  within  0.001
+
+rule BANDS_ARE_CONTIGUOUS
+  on      /carriers/{id}/rates
+  each    row of rate-bands
+  expect  row.fromKg == previous.toKg
+  within  0
+```
+
+A row with no next row is not asked a question about one. One broken row fails the test, naming
+the row and the arithmetic. One row that could not be asked (an empty cell, an address that
+answered an error, a figure the opened screen does not show) keeps the rule from passing, because
+a rule that held on three rows of four was not seen to hold. `open` is only ever an address on the
+same application, and a table rule never submits anything.
+
 **It is only as good as your rules.** Write what the business has actually stated, not what you
 assume it would say. A rule nobody agreed to still fails loudly, with arithmetic attached, and
 reads exactly like a defect.

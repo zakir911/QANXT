@@ -315,4 +315,20 @@ public class BusinessRuleFileTests
         blocks[0].Means.Should().Be("One sentence.");
         blocks[0].Text.Should().NotContain("stray words");
     }
+
+    [Fact]
+    public void A_table_rule_keeps_its_each_and_open_lines_and_stays_a_read()
+    {
+        // Dropped here, the worker would receive a rule naming next.ratePerKg with no table and
+        // refuse it: the capability silently absent from every designed test.
+        var blocks = BusinessRuleFile.Blocks(
+            "rule BOUNDARY\n on /carriers/{id}/rates\n each row of rate-bands\n"
+            + " open /carriers/{id}/quote?weight={row.To (kg)}\n expect ratePerKg == next.ratePerKg");
+
+        blocks.Should().ContainSingle();
+        blocks[0].Text.Should().Contain("each row of rate-bands");
+        blocks[0].Text.Should().Contain("open /carriers/{id}/quote?weight={row.To (kg)}");
+        blocks[0].Kind.Should().Be(BusinessRuleKind.Calculation);
+        BusinessRuleFile.For(blocks, "/carriers/c-1/rates").Should().ContainSingle();
+    }
 }

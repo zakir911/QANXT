@@ -1,7 +1,8 @@
 import type { Page } from 'playwright';
 import { readNumberOrPercentage } from './calculation-oracles.js';
 import {
-  checkRule, normaliseName, parseRules, rulesFor, type SubmissionRule
+  cellsForRow, checkRule, normaliseName, openAddressFor, parseRules, rowIsAskable, rulesFor,
+  type RuleOutcome, type SubmissionRule, type TableRule
 } from './business-rules.js';
 import { InconclusiveError, OracleError, submitDirectly } from './form-oracles.js';
 
@@ -228,6 +229,7 @@ export async function assertBusinessRule(page: Page, ruleText: string | undefine
   }
 
   if (rule.kind === 'submission') return await checkSubmissionRule(page, rule);
+  if (rule.kind === 'table') return await checkTableRule(page, rule);
 
   const { values, ambiguous, texts } = namedValuesFrom(await readNamedValues(page));
   const outcome = checkRule(rule, values, texts);
@@ -466,4 +468,141 @@ async function readFiguresElsewhere(page: Page, rule: SubmissionRule): Promise<F
     await tab.close().catch(() => undefined);
   }
   return figures;
+}
+
+
+/** One table as the page renders it: its headings, and each body row's cells by heading. */
+export interface ReadTable {
+  headings: string[];
+  rows: Array<Map<string, string>>;
+}
+
+/**
+ * Finds the one table a rule names, by test id, caption or id, and reads its rows.
+ *
+ * Exactly one rendered table has to answer to the name. None, or two, is a problem stated rather
+ * than a table guessed at: a rate rule checked against the surcharge table beside the rate card
+ * is a wrong answer with arithmetic attached.
+ */
+export async function readTable(page: Page, name: string): Promise<ReadTable | { problem: string }> {
+  const found = await page.evaluate((wanted: string) => {
+    const folded = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, '');
+    const textOf = (node: Element) => (node.textContent ?? '').replace(/\s+/g, ' ').trim();
+    const rendered = (element: Element) => element instanceof HTMLElement
+      ? element.getClientRects().length > 0 && getComputedStyle(element).visibility !== 'hidden' : true;
+    const target = folded(wanted);
+    const tables = Array.from(document.querySelectorAll('table')).filter(table => rendered(table) && (
+      folded(table.getAttribute('data-testid') ?? '') === target
+      || folded(table.id) === target
+      || folded(table.querySelector('caption')?.textContent ?? '') === target));
+    const names = Array.from(document.querySelectorAll('table'))
+      .map(t => t.getAttribute('data-testid') || t.id || textOf(t.querySelector('caption') ?? t).slice(0, 40))
+      .filter(Boolean);
+    if (tables.length !== 1) return { count: tables.length, names };
+    const table = tables[0]!;
+    const headRow = table.querySelector('thead tr') ?? table.querySelector('tr');
+    const headings = headRow === null ? [] : Array.from(headRow.children).map(textOf);
+    const bodyRows = Array.from(table.querySelectorAll('tr'))
+      .filter(row => row !== headRow && row.closest('thead') === null && rendered(row));
+    return { count: 1, names, headings, rows: bodyRows.map(row => Array.from(row.children).map(textOf)) };
+  }, name);
+
+  if (found.count !== 1) {
+    return { problem: found.count === 0
+      ? `this screen has no table called '${name}'. Tables it does have: `
+        + `${found.names.length === 0 ? 'none' : found.names.map(n => `'${n}'`).join(', ')}`
+      : `this screen has ${found.count} tables answering to '${name}', so which one the rule means is not known` };
+  }
+  const headings = found.headings!;
+  if (headings.length === 0 || headings.some(h => h === '')) {
+    return { problem: `the table '${name}' has a column with no heading, so a cell cannot be named` };
+  }
+  return {
+    headings,
+    rows: found.rows!.map(cells => new Map(headings.map((heading, i) => [normaliseName(heading), cells[i] ?? '']))),
+  };
+}
+
+/**
+ * Checks a rule about a table's rows, and across them. See `TableRule`.
+ *
+ * Every row the rule can be asked of is asked. One broken row fails the step, naming the row and
+ * the arithmetic. A row that could not be evaluated — an empty cell, an address that answered
+ * 404, a figure the opened screen does not show — keeps the whole rule from passing: a rule that
+ * held on three rows of four was not observed to hold.
+ */
+export async function checkTableRule(page: Page, rule: TableRule): Promise<void> {
+  const tableAddress = page.url();
+  const table = await readTable(page, rule.table);
+  if ('problem' in table) throw new InconclusiveError(`Not evaluated: ${rule.id} — ${table.problem}.`);
+  if (table.rows.length === 0) {
+    throw new InconclusiveError(`Not evaluated: the table '${rule.table}' has no rows, so ${rule.id} has nothing to be asked of.`);
+  }
+
+  const numeric = table.rows.map(row => {
+    const figures = new Map<string, number>();
+    for (const [column, text] of row) {
+      const value = readNumberOrPercentage(text);
+      if (value !== null) figures.set(column, value);
+    }
+    return figures;
+  });
+  const label = (index: number) => `row ${index + 1} (${[...table.rows[index]!.values()][0] || 'unlabelled'})`;
+
+  let tableScreen: { values: Map<string, number>; texts: Map<string, string> } | null = null;
+  const results: Array<{ index: number; outcome: RuleOutcome }> = [];
+  try {
+    for (let index = 0; index < table.rows.length; index += 1) {
+      if (!rowIsAskable(rule, table.rows.length, index)) continue;
+      let screen: { values: Map<string, number>; texts: Map<string, string> };
+      if (rule.open === null) {
+        tableScreen ??= namedValuesFrom(await readNamedValues(page));
+        screen = tableScreen;
+      } else {
+        const target = openAddressFor(rule, table.rows[index]!, tableAddress);
+        if ('problem' in target) {
+          results.push({ index, outcome: { outcome: 'cannotTell', missing: [], found: [], detail: target.problem } });
+          continue;
+        }
+        const url = new URL(target.address, tableAddress);
+        if (url.origin !== new URL(tableAddress).origin) {
+          results.push({ index, outcome: { outcome: 'cannotTell', missing: [], found: [],
+            detail: `${target.address} is not on this application` } });
+          continue;
+        }
+        const response = await page.goto(url.toString(), { waitUntil: 'domcontentloaded' });
+        const status = response?.status() ?? 0;
+        if (status === 0 || status >= 400) {
+          results.push({ index, outcome: { outcome: 'cannotTell', missing: [], found: [],
+            detail: `${url.pathname}${url.search} answered ${status || 'nothing'}` } });
+          continue;
+        }
+        screen = namedValuesFrom(await readNamedValues(page));
+      }
+      results.push({ index, outcome: checkRule(rule, screen.values, screen.texts, cellsForRow(numeric, index)) });
+    }
+  } finally {
+    if (rule.open !== null && page.url() !== tableAddress) {
+      await page.goto(tableAddress, { waitUntil: 'domcontentloaded' }).catch(() => undefined);
+    }
+  }
+
+  const broken = results.filter(r => r.outcome.outcome === 'broken');
+  if (broken.length > 0) {
+    throw new OracleError(`${rule.means || rule.id} does not hold on ${broken.length} of `
+      + `${results.length} row(s) of '${rule.table}': `
+      + broken.map(r => `${label(r.index)}: ${r.outcome.detail}`).join(' '));
+  }
+  const untold = results.filter(r => r.outcome.outcome === 'cannotTell');
+  if (untold.length > 0) {
+    throw new InconclusiveError(`Not evaluated in full: ${rule.id} could not be asked of `
+      + `${untold.length} of ${results.length} row(s) of '${rule.table}' — `
+      + untold.map(r => `${label(r.index)}: ${r.outcome.detail}`).join(' ')
+      + ' A rule that held on some rows and was not asked of the rest was not observed to hold.');
+  }
+  const held = results.filter(r => r.outcome.outcome === 'held');
+  if (held.length === 0) {
+    throw new InconclusiveError(`Not evaluated: ${rule.id} applies to no row of '${rule.table}'`
+      + (results.length > 0 ? ` (${results.map(r => r.outcome.detail).join(' ')})` : '') + '.');
+  }
 }

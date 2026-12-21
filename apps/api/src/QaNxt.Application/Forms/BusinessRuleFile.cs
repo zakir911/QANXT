@@ -42,7 +42,7 @@ public sealed record BusinessRuleBlock(
 public static class BusinessRuleFile
 {
     private static readonly Regex RuleStart = new(@"^rule\s+(\S+)$", RegexOptions.IgnoreCase);
-    private static readonly Regex Keyed = new(@"^(on|means|expect|within|when|submit|unchanged|first)\s*:?\s+(.+)$", RegexOptions.IgnoreCase);
+    private static readonly Regex Keyed = new(@"^(on|means|expect|within|when|submit|unchanged|first|each|open)\s*:?\s+(.+)$", RegexOptions.IgnoreCase);
 
     public static IReadOnlyList<BusinessRuleBlock> Blocks(string? text)
     {
