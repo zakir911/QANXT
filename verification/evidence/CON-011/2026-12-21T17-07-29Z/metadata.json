@@ -1,0 +1,33 @@
+{
+  "testId": "CON-011",
+  "suite": "API contracts",
+  "runId": "2026-12-21T17-07-29Z",
+  "objective": "A generated API test executes and passes against the application it was generated from",
+  "preconditions": [
+    "CON-010 generated tests",
+    "no faults enabled"
+  ],
+  "input": "Run the generated unauthenticated-refusal test",
+  "expected": "It passes: the endpoint still refuses a caller with no credentials",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "\"GET http://localhost:4300/api/accounts refuses an unauthenticated caller\" ran and passed in 16ms",
+  "metrics": null,
+  "startedAt": "2026-12-21T17:33:55.215Z",
+  "durationMs": 2061,
+  "build": {
+    "commit": "dbb0d50a7",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "execution.json",
+      "path": "evidence/CON-011/2026-12-21T17-07-29Z/execution.json",
+      "bytes": 2267,
+      "sha256": "378d944ff3af367167e476cba893ff30e0fbffa87ee7f226efd26b8c913e4da3"
+    }
+  ]
+}

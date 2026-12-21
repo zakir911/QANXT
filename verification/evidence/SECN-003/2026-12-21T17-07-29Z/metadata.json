@@ -1,0 +1,38 @@
+{
+  "testId": "SECN-003",
+  "suite": "Security scanning",
+  "runId": "2026-12-21T17-07-29Z",
+  "objective": "Detection rate against an application whose defects were specified before it was built",
+  "preconditions": [
+    "test-lab/registry-records declares its planted defects in target.json",
+    "the pipeline has been run against it and recorded a verdict per defect"
+  ],
+  "input": "The recorded run result, audited against the target's own declared defect list",
+  "expected": "A verdict for every declared defect, every claimed detection carrying the evidence behind it, and a rate recomputed from those verdicts rather than read from a headline",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "10/11 detected on evidence, recorded 2026-12-21T09:55:35.862Z; missed UR_D11. This run audited that record, it did not re-measure, and the target is not blind: its defects were chosen from a taxonomy by someone who had read these checks",
+  "metrics": {
+    "declared": 11,
+    "scored": 11,
+    "detectedOnEvidence": 10,
+    "creditedWithoutEvidence": 0
+  },
+  "startedAt": "2026-12-21T17:41:44.435Z",
+  "durationMs": 7,
+  "build": {
+    "commit": "dbb0d50a7",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "registry-detection.json",
+      "path": "evidence/SECN-003/2026-12-21T17-07-29Z/registry-detection.json",
+      "bytes": 3071,
+      "sha256": "773b4f215ba8a73c735d4e14c65676222d5fbeb5a9520bdbee31fb1f1d19c8ac"
+    }
+  ]
+}

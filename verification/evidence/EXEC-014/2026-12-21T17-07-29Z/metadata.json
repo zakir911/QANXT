@@ -1,0 +1,42 @@
+{
+  "testId": "EXEC-014",
+  "suite": "Browser execution",
+  "runId": "2026-12-21T17-07-29Z",
+  "objective": "Console and network activity are recorded for the execution",
+  "preconditions": [
+    "EXEC-001 executed"
+  ],
+  "input": "GET /executions/{id}/console and /network",
+  "expected": "The network log contains the application's own API calls",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "8 network event(s) of which 7 are API calls; 1 console event(s)",
+  "metrics": {
+    "networkEvents": 8,
+    "apiCalls": 7,
+    "consoleEvents": 1
+  },
+  "startedAt": "2026-12-21T17:17:27.838Z",
+  "durationMs": 35,
+  "build": {
+    "commit": "dbb0d50a7",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "console.json",
+      "path": "evidence/EXEC-014/2026-12-21T17-07-29Z/console.json",
+      "bytes": 357,
+      "sha256": "504d3795f1a525afb897d6a699d495fbd9c401a318b7e826255a06bb82872a2b"
+    },
+    {
+      "file": "network.json",
+      "path": "evidence/EXEC-014/2026-12-21T17-07-29Z/network.json",
+      "bytes": 23451,
+      "sha256": "f2180c1e8e8c634034ee100276a562f22a6c07394b5028c834149894d8ec90bd"
+    }
+  ]
+}

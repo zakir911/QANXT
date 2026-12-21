@@ -1,0 +1,28 @@
+{
+  "id": "aa127a03-5ad4-415d-943f-6c70eca44aaf",
+  "sequence": 13,
+  "phase": "executing",
+  "tool": "test.execute",
+  "summary": "Started a verification run against build golden-mxxkx7su.",
+  "reason": "The build reference travels with the run, so the release assessment for this build includes what this pass executed.",
+  "evidence": [
+    {
+      "name": "testRunId",
+      "value": "6897dc77-41c6-4ccb-b072-21637ce00782"
+    },
+    {
+      "name": "buildRef",
+      "value": "golden-mxxkx7su"
+    },
+    {
+      "name": "testsQueued",
+      "value": "10"
+    }
+  ],
+  "result": "started",
+  "allowed": true,
+  "risk": "Interaction",
+  "modelContributed": false,
+  "aiCostUsd": 0,
+  "occurredAt": "2026-12-21T17:59:29.761893+00:00"
+}

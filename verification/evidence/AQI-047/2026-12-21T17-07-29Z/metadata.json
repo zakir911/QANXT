@@ -1,0 +1,38 @@
+{
+  "testId": "AQI-047",
+  "suite": "Autonomous intelligence",
+  "runId": "2026-12-21T17-07-29Z",
+  "objective": "Each gap becomes a proposal rather than a task",
+  "preconditions": [
+    "a pass has analysed coverage for an application"
+  ],
+  "input": "agent run e7c39e8f-95e3-483b-b856-0b4394542d07",
+  "expected": "Every coverage finding recommends a decision, not an action taken",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "25 gap finding(s), 0 without a proposal",
+  "metrics": null,
+  "startedAt": "2026-12-21T18:00:57.608Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "dbb0d50a7",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "coverage-decision.json",
+      "path": "evidence/AQI-047/2026-12-21T17-07-29Z/coverage-decision.json",
+      "bytes": 1377,
+      "sha256": "1ba6c264ac2814f5ec068a193ac5f80bd2773c0ad0f0b5bf7c5d60603df8e37e"
+    },
+    {
+      "file": "coverage-findings.json",
+      "path": "evidence/AQI-047/2026-12-21T17-07-29Z/coverage-findings.json",
+      "bytes": 12339,
+      "sha256": "bb3ccc17b72034b55137dcabeb786e49b4722dd91f74818a9894687ad2b9e8df"
+    }
+  ]
+}

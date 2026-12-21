@@ -1,0 +1,38 @@
+{
+  "testId": "AQE-046",
+  "suite": "Autonomous execution",
+  "runId": "2026-12-21T17-07-29Z",
+  "objective": "A refused pass stops",
+  "preconditions": [
+    "a pass has been refused permission for the action it asked about"
+  ],
+  "input": "agent run 18e3952c-ca40-43e3-a8e2-7f72d4a29424",
+  "expected": "The run is stopped rather than completed",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "stopped",
+  "metrics": null,
+  "startedAt": "2026-12-21T17:55:24.182Z",
+  "durationMs": 1,
+  "build": {
+    "commit": "dbb0d50a7",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "refused-run.json",
+      "path": "evidence/AQE-046/2026-12-21T17-07-29Z/refused-run.json",
+      "bytes": 933,
+      "sha256": "a72805bbcf84d0c098950dfa7182263dcff00bcc62223d90cada16d825c00cc5"
+    },
+    {
+      "file": "refused-approvals.json",
+      "path": "evidence/AQE-046/2026-12-21T17-07-29Z/refused-approvals.json",
+      "bytes": 924,
+      "sha256": "02caf0de23d2c0e43f400f15dae7118674b22cb90390ddd1e0acea8290818c81"
+    }
+  ]
+}

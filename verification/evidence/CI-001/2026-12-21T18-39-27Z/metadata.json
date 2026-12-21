@@ -1,0 +1,47 @@
+{
+  "testId": "CI-001",
+  "suite": "CI integration",
+  "runId": "2026-12-21T18-39-27Z",
+  "objective": "A run writes exactly the four documented artifacts, under fixed names",
+  "preconditions": [
+    "the CLI is built",
+    "the lab bank is running"
+  ],
+  "input": "qanxt run --report-dir <dir>",
+  "expected": "junit.xml, report.json, report.html and summary.md, each non-empty and each valid in its own format — so a pipeline can publish the directory without knowing what is in it",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "exit 0; files junit.xml, report.html, report.json, summary.md; junit 485B, json 1787B, html 4324B, summary 403B",
+  "metrics": {
+    "files": 4
+  },
+  "startedAt": "2026-12-21T18:39:30.643Z",
+  "durationMs": 3992,
+  "build": {
+    "commit": "dbb0d50a7",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": true
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "files.json",
+      "path": "evidence/CI-001/2026-12-21T18-39-27Z/files.json",
+      "bytes": 67,
+      "sha256": "690876989443301f21c0ce3c7c62e0f7a689814f3675d613f899421dc17b8afb"
+    },
+    {
+      "file": "junit.xml",
+      "path": "evidence/CI-001/2026-12-21T18-39-27Z/junit.xml",
+      "bytes": 489,
+      "sha256": "260a9328853a147b91a982dda200a7a6e067d4331cb7280d031af612f7322645"
+    },
+    {
+      "file": "summary.md",
+      "path": "evidence/CI-001/2026-12-21T18-39-27Z/summary.md",
+      "bytes": 412,
+      "sha256": "15e891c84cfc57eded51e0e30d4785d668b79b732d3f177f55d84e92858d0dfe"
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "testId": "PERF-001",
+  "suite": "Performance baseline",
+  "runId": "2026-12-21T17-07-29Z",
+  "objective": "How long discovery of a nine-page single-page application takes",
+  "preconditions": [
+    "the lab bank is running with no faults"
+  ],
+  "input": "Three crawls of the same application, each from an empty model",
+  "expected": "Three completed crawls, with their durations recorded",
+  "severity": "low",
+  "result": "PASS",
+  "detail": "crawl: median 22577ms (min 22576ms, p95 25090ms, max 25090ms, n=3); 11 pages, 259 elements; about 2052ms per page",
+  "metrics": {
+    "discoveryMs": 22577,
+    "discoveryP95Ms": 25090,
+    "perPageMs": 2052
+  },
+  "startedAt": "2026-12-21T17:49:30.616Z",
+  "durationMs": 70460,
+  "build": {
+    "commit": "dbb0d50a7",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "discovery-timings.json",
+      "path": "evidence/PERF-001/2026-12-21T17-07-29Z/discovery-timings.json",
+      "bytes": 521,
+      "sha256": "65bd3925410e71c186820d14637ca99733d869ecebaabbd3847d66110d33cbff"
+    }
+  ]
+}

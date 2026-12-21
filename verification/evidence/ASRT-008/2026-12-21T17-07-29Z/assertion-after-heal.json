@@ -1,0 +1,61 @@
+{
+  "status": "passed",
+  "click": {
+    "id": "493a3429-5231-48c3-994f-7deba76a3115",
+    "order": 4,
+    "action": "click",
+    "description": "Press login-submit",
+    "status": "healed",
+    "startedAt": "2026-12-21T17:20:30.369+00:00",
+    "durationMs": 15083,
+    "url": "http://localhost:4350/login",
+    "wasHealed": true,
+    "healingConfidence": 93,
+    "locatorUsed": {
+      "strategy": "testId",
+      "value": "auth-submit-v2",
+      "exact": false,
+      "fallbacks": [
+        {
+          "strategy": "role",
+          "value": "button",
+          "name": "Log in",
+          "exact": false,
+          "fallbacks": []
+        },
+        {
+          "strategy": "text",
+          "value": "Log in",
+          "exact": true,
+          "fallbacks": []
+        },
+        {
+          "strategy": "css",
+          "value": "body > main:nth-of-type(1) > form:nth-of-type(1) > button:nth-of-type(1)",
+          "exact": false,
+          "fallbacks": []
+        }
+      ]
+    },
+    "locatorDescription": "testId=\"auth-submit-v2\"",
+    "locatorAlternativesJson": "[{\"rank\": 1, \"score\": 93, \"breakdown\": {\"role\": 16, \"text\": 7, \"testId\": 8, \"tagName\": 4, \"ancestry\": 6, \"geometry\": 2, \"neighbours\": 4, \"uniqueness\": 12, \"accessibleName\": 20}, \"stability\": 95, \"descriptor\": {\"exact\": false, \"value\": \"auth-submit-v2\", \"strategy\": \"testId\", \"fallbacks\": [{\"name\": \"Log in\", \"exact\": false, \"value\": \"button\", \"strategy\": \"role\", \"fallbacks\": []}, {\"exact\": true, \"value\": \"Log in\", \"strategy\": \"text\", \"fallbacks\": []}, {\"exact\": false, \"value\": \"body > main:nth-of-type(1) > form:nth-of-type(1) > button:nth-of-type(1)\", \"strategy\": \"css\", \"fallbacks\": []}]}}]"
+  },
+  "assertion": {
+    "id": "4e73ead3-3bf6-43e2-a0cc-814c2a4f774c",
+    "order": 5,
+    "action": "assertText",
+    "description": "welcome-heading reads \"You are signed in\"",
+    "status": "passed",
+    "startedAt": "2026-12-21T17:20:45.47+00:00",
+    "durationMs": 38,
+    "url": "http://localhost:4350/welcome",
+    "wasHealed": false,
+    "locatorUsed": {
+      "strategy": "testId",
+      "value": "welcome-heading",
+      "exact": false,
+      "fallbacks": []
+    },
+    "locatorDescription": "testId=\"welcome-heading\""
+  }
+}

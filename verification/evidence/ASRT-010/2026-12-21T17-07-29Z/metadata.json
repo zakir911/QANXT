@@ -1,0 +1,32 @@
+{
+  "testId": "ASRT-010",
+  "suite": "Assertions",
+  "runId": "2026-12-21T17-07-29Z",
+  "objective": "assertAttribute holds when it should and fails when it should not",
+  "preconditions": [
+    "the lab bank is running with no faults"
+  ],
+  "input": "Two journeys: one where the assertAttribute is satisfied, one where it is deliberately wrong",
+  "expected": "The first run passes; the second FAILS with a message naming expected and actual",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "holds → passed; breaks → failed; message: Expected attribute \"name\" to be \"account-number\" but it was \"username\" (waited 15063ms).",
+  "metrics": null,
+  "startedAt": "2026-12-21T17:19:59.777Z",
+  "durationMs": 1,
+  "build": {
+    "commit": "dbb0d50a7",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "ASRT-010-both-directions.json",
+      "path": "evidence/ASRT-010/2026-12-21T17-07-29Z/ASRT-010-both-directions.json",
+      "bytes": 3632,
+      "sha256": "eb9bc5879fa33107676e4bb5716268cad9d4900c69bc88c01170bbcaaae21717"
+    }
+  ]
+}

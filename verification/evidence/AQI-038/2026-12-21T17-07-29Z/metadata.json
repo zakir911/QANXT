@@ -1,0 +1,32 @@
+{
+  "testId": "AQI-038",
+  "suite": "Autonomous intelligence",
+  "runId": "2026-12-21T17-07-29Z",
+  "objective": "The verification run carries the build reference it was given",
+  "preconditions": [
+    "a pass has run and its tests have executed"
+  ],
+  "input": "agent run e7c39e8f-95e3-483b-b856-0b4394542d07",
+  "expected": "The test run the pass started records the build, so the assessment can find it",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "applicationBuildRef golden-mxxkx7su",
+  "metrics": null,
+  "startedAt": "2026-12-21T18:00:57.587Z",
+  "durationMs": 7,
+  "build": {
+    "commit": "dbb0d50a7",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "release.json",
+      "path": "evidence/AQI-038/2026-12-21T17-07-29Z/release.json",
+      "bytes": 843,
+      "sha256": "3d789e2d564b1a0555898c09b596725a1ef319b5ef6148a30bb8d98cdffa35e7"
+    }
+  ]
+}

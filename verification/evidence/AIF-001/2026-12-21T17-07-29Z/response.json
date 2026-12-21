@@ -1,0 +1,12 @@
+{
+  "fault": "Timeout",
+  "status": 503,
+  "body": "{\"code\":\"ai_generation_failed\",\"title\":\"The request to the model provider timed out. (simulated)\",\"status\":503,\"correlationId\":\"c24e65d0677c474d858b802e3cbcb17c\"}",
+  "testCasesBefore": 0,
+  "testCasesAfter": 0,
+  "aiRequestRecorded": {
+    "status": "failed",
+    "provider": "local",
+    "errorMessage": "The request to the model provider timed out. (simulated)"
+  }
+}

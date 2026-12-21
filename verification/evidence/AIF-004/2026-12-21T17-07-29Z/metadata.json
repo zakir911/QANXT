@@ -1,0 +1,37 @@
+{
+  "testId": "AIF-004",
+  "suite": "AI provider failure",
+  "runId": "2026-12-21T17-07-29Z",
+  "objective": "Valid JSON of the wrong shape is refused, not leniently deserialized",
+  "preconditions": [
+    "an application is registered",
+    "AI fault injection is enabled"
+  ],
+  "input": "A generation request while the provider is faulted with SchemaViolation",
+  "expected": "The request fails with an error naming the problem, and no test case is stored",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "status 503; 0 test case(s) created; model request recorded: true (status schemaRejected); message \"QA NXT's built-in rules produced a result that does not satisfy the test_plan schema, so it was reje\"",
+  "metrics": {
+    "status": 503,
+    "fabricated": 0,
+    "reachedTheModel": 1
+  },
+  "startedAt": "2026-12-21T17:41:28.327Z",
+  "durationMs": 60,
+  "build": {
+    "commit": "dbb0d50a7",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "response.json",
+      "path": "evidence/AIF-004/2026-12-21T17-07-29Z/response.json",
+      "bytes": 1097,
+      "sha256": "144721dd5997279acefa1f405b77d63969f8812b9de11367bc9f1ecd1b7c5399"
+    }
+  ]
+}

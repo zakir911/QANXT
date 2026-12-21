@@ -1,0 +1,32 @@
+{
+  "testId": "AQP-026",
+  "suite": "Autonomous policy",
+  "runId": "2026-12-21T17-07-29Z",
+  "objective": "A pass never generates more tests than its budget",
+  "preconditions": [
+    "a pass has run with a test budget of one"
+  ],
+  "input": "agent run 53df7136-ef16-40f9-9c80-3b73851bbf66",
+  "expected": "testsGenerated is within the bound",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "1 generated against a budget of 1",
+  "metrics": null,
+  "startedAt": "2026-12-21T17:52:46.687Z",
+  "durationMs": 1,
+  "build": {
+    "commit": "dbb0d50a7",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "budget-decisions.json",
+      "path": "evidence/AQP-026/2026-12-21T17-07-29Z/budget-decisions.json",
+      "bytes": 7616,
+      "sha256": "1d0c3f256fd1d0a4fbc82218abaf9b3b145493fdc35ddd7cb3e2f3fd4723332a"
+    }
+  ]
+}

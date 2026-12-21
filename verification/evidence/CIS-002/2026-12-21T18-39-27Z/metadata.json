@@ -1,0 +1,43 @@
+{
+  "testId": "CIS-002",
+  "suite": "CI simulation",
+  "runId": "2026-12-21T18-39-27Z",
+  "objective": "A defect in the deployment fails the pipeline, and the evidence is still published",
+  "preconditions": [
+    "the platform is running",
+    "the lab bank is running",
+    "the CLI is built"
+  ],
+  "input": "test-lab/ci-simulation/pipeline.sh — scenario \"regression-failure\"",
+  "expected": "Exit 1, the failing test named in the summary, the passing test still reported as passing, and the artifacts uploaded despite the failure",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "exit 1; 1 passed, 1 failed; artifacts published: ok",
+  "metrics": {
+    "qanxtExit": 1,
+    "pipelineExit": 1
+  },
+  "startedAt": "2026-12-21T18:39:55.198Z",
+  "durationMs": 3274,
+  "build": {
+    "commit": "dbb0d50a7",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": true
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "pipeline.log",
+      "path": "evidence/CIS-002/2026-12-21T18-39-27Z/pipeline.log",
+      "bytes": 1346,
+      "sha256": "be9484ee99065a9d6b551b0a0039b073c9f1ca277e81f37a1258932eff7c4163"
+    },
+    {
+      "file": "summary.md",
+      "path": "evidence/CIS-002/2026-12-21T18-39-27Z/summary.md",
+      "bytes": 625,
+      "sha256": "5e64ac2a0e7dd30772417aa3e60604af39af4a6fa27fe59b3094ff8ed632258d"
+    }
+  ]
+}

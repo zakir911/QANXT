@@ -1,0 +1,32 @@
+{
+  "testId": "AQI-026",
+  "suite": "Autonomous intelligence",
+  "runId": "2026-12-21T17-07-29Z",
+  "objective": "A release assessment covers the run the pass started",
+  "preconditions": [
+    "a pass has run and its tests have executed"
+  ],
+  "input": "agent run e7c39e8f-95e3-483b-b856-0b4394542d07",
+  "expected": "The release report for the build the pass named includes the pass's own run",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "build golden-mxxkx7su, 1 run(s), 10 test(s)",
+  "metrics": null,
+  "startedAt": "2026-12-21T18:00:57.505Z",
+  "durationMs": 36,
+  "build": {
+    "commit": "dbb0d50a7",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "release.json",
+      "path": "evidence/AQI-026/2026-12-21T17-07-29Z/release.json",
+      "bytes": 83185,
+      "sha256": "e13b30df664d835b8185472e27d858c12bbf5171593c71db492f6f40cc367ba0"
+    }
+  ]
+}

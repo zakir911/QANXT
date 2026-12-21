@@ -1,0 +1,38 @@
+{
+  "testId": "AQP-033",
+  "suite": "Autonomous policy",
+  "runId": "2026-12-21T17-07-29Z",
+  "objective": "An absence of authorization is not described as an absence of risk",
+  "preconditions": [
+    "a pass has run against an application whose environment nothing identifies"
+  ],
+  "input": "agent run c3f532d1-445c-45d1-842f-11458c8fa7fa",
+  "expected": "The wording distinguishes the two",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "Security testing. This application has no enabled security scope, so nothing may be scanned. That is an absence of authorization, not an absence of risk.",
+  "metrics": null,
+  "startedAt": "2026-12-21T17:53:18.478Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "dbb0d50a7",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "unknown-decisions.json",
+      "path": "evidence/AQP-033/2026-12-21T17-07-29Z/unknown-decisions.json",
+      "bytes": 10434,
+      "sha256": "8a0ad5b7531efdbba136e7a3a048456b41223b560f8b95e6fb5e592ca357c3e9"
+    },
+    {
+      "file": "unknown-run.json",
+      "path": "evidence/AQP-033/2026-12-21T17-07-29Z/unknown-run.json",
+      "bytes": 1297,
+      "sha256": "9486c444bab85a7dfacbd03162dafbeb1166baa466434b2a26d91a1b4b38d26d"
+    }
+  ]
+}

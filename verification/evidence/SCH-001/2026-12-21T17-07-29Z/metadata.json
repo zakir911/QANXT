@@ -1,0 +1,41 @@
+{
+  "testId": "SCH-001",
+  "suite": "Scheduling",
+  "runId": "2026-12-21T17-07-29Z",
+  "objective": "A schedule created through the API fires on its own and starts a real run",
+  "preconditions": [
+    "the platform is running with the schedule runner enabled",
+    "the lab bank is up"
+  ],
+  "input": "A schedule with the cron expression \"* * * * *\"",
+  "expected": "Within a minute or two the platform starts a run of the scheduled tests with no further input, records it on the schedule, and the run reaches a verdict",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "fired at 2026-12-21T17:37:02.922556+00:00, run 626c1f57-ea74-4a54-8d9b-1ee4c0ca42c4 (passed, trigger scheduled, 1/1 passed); next run 2026-12-21T17:38:00+00:00",
+  "metrics": {
+    "testsRun": 1
+  },
+  "startedAt": "2026-12-21T17:36:28.649Z",
+  "durationMs": 36242,
+  "build": {
+    "commit": "dbb0d50a7",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "schedule.json",
+      "path": "evidence/SCH-001/2026-12-21T17-07-29Z/schedule.json",
+      "bytes": 580,
+      "sha256": "b05b3da3910b8c2b9fe108315d3325ece7dcc49476bf92b11016fdef46f27a4e"
+    },
+    {
+      "file": "run.json",
+      "path": "evidence/SCH-001/2026-12-21T17-07-29Z/run.json",
+      "bytes": 922,
+      "sha256": "ab93ac037173ade311f6c2967dcbf97d22159a8f6696e7986296491ab494d462"
+    }
+  ]
+}

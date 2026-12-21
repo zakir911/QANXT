@@ -1,0 +1,32 @@
+{
+  "testId": "EXEC-012",
+  "suite": "Browser execution",
+  "runId": "2026-12-21T17-07-29Z",
+  "objective": "A screenshot is captured for the execution",
+  "preconditions": [
+    "EXEC-001 executed"
+  ],
+  "input": "The artifact list for the execution",
+  "expected": "At least one screenshot artifact with a non-zero size",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "1 screenshot(s), 3 artifact(s) in total",
+  "metrics": null,
+  "startedAt": "2026-12-21T17:17:05.689Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "dbb0d50a7",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "artifacts.json",
+      "path": "evidence/EXEC-012/2026-12-21T17-07-29Z/artifacts.json",
+      "bytes": 762,
+      "sha256": "7688ad42ee214171750b23ba33b6d5cf914d049d91110980caabfd55aa4f0166"
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "status": "failed",
+  "failure": {
+    "id": "a68bd2d8-83b6-46d6-9af5-047e8e1bef55",
+    "category": "applicationDefect",
+    "categoryConfidence": 95,
+    "rawMessage": "Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15084ms).",
+    "signature": "7befbaf4e0347b5002d5aa3c3c2d4f9d4c5cd11ad2c33deb3368e4342119017a",
+    "isNewFailure": true,
+    "isRegression": false,
+    "occurrenceCount": 1,
+    "firstSeenAt": "2026-12-21T17:49:20.336334+00:00",
+    "lastSeenAt": "2026-12-21T17:49:20.336334+00:00",
+    "analysis": {
+      "summary": "The step failed because the API call it made returned 500.",
+      "likelyCause": "GET /api/answer → 500 in 9ms — the fault is in the application or a service it depends on, not in the test.",
+      "evidence": "The failing step made 1 API call; GET /api/answer → 500 in 9ms. Engine message: Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15084ms).",
+      "suggestedAction": "Take this request to the team that owns the endpoint. Re-running will not help until the service is fixed.",
+      "category": "applicationDefect",
+      "confidence": 95,
+      "isLikelyApplicationDefect": true,
+      "isHealable": false,
+      "producedByAi": false,
+      "provider": "local",
+      "model": "qanxt-rules-v1",
+      "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"1b7a7eff-e0c2-4641-9d8f-538c6dc03898\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"66cc2efb-756f-4b2d-b226-32cb6e733b38\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}, {\"id\": \"73f15699-ec96-46c9-877b-4c7c16f6af40\", \"kind\": \"AccessibilityTree\", \"name\": \"step-3-failure.a11y.json\"}, {\"id\": \"84310490-d7e5-4d35-8419-a46f5fb5c20d\", \"kind\": \"ConsoleLog\", \"name\": \"execution.console.json\"}, {\"id\": \"bf3a27ba-dd0a-4a1e-adf3-8e433d4fdf2b\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"d0549bd6-6fa2-4842-988c-699dc798179e\", \"kind\": \"DomSnapshot\", \"name\": \"step-3-failure.html\"}, {\"id\": \"f1a5f75c-2541-4718-88fc-da6595d857f8\", \"kind\": \"Video\", \"name\": \"execution.webm\"}, {\"id\": \"f2efef80-9012-4409-a9a5-4f9bec772458\", \"kind\": \"Screenshot\", \"name\": \"step-3-failure.png\"}], \"executionId\": \"6dcc1ebb-cbef-469c-8e1e-99cd935cfff5\"}"
+    }
+  }
+}

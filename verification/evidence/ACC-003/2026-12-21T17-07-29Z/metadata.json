@@ -1,0 +1,38 @@
+{
+  "testId": "ACC-003",
+  "suite": "Accessibility",
+  "runId": "2026-12-21T17-07-29Z",
+  "objective": "failOn decides whether a violation fails the step, and the result is stored either way",
+  "preconditions": [
+    "a fault producing a critical violation"
+  ],
+  "input": "The same page scanned with failOn \"serious\" and with failOn null",
+  "expected": "The strict step fails and the report-only step passes — and both record the violations, because a team adopting this on an application that already has findings needs the numbers from day one and the build failing when they choose",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "failOn serious: run failed, 1 violation(s) stored; failOn null: run passed, 1 violation(s) stored",
+  "metrics": null,
+  "startedAt": "2026-12-21T17:39:58.906Z",
+  "durationMs": 4096,
+  "build": {
+    "commit": "dbb0d50a7",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "strict.json",
+      "path": "evidence/ACC-003/2026-12-21T17-07-29Z/strict.json",
+      "bytes": 1558,
+      "sha256": "2fe0e8f604f49bfb82f8fccd2fa3b86abd1f93a412bb874dcb37ed3d19639e98"
+    },
+    {
+      "file": "reportOnly.json",
+      "path": "evidence/ACC-003/2026-12-21T17-07-29Z/reportOnly.json",
+      "bytes": 1558,
+      "sha256": "8f62701185c779f5f8a70b1e3b6c3b26ffa12ce9f55f5fe209fcdfcd791135d9"
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "status": 403,
+  "body": {
+    "code": "security_policy",
+    "title": "Environment 'prod' is production and testing it has not been authorized. Authorize it explicitly with POST /api/v1/environments/{id}/authorize-production, with a note saying why.",
+    "status": 403,
+    "correlationId": "220c0e8d603b4fd6bf76df41a28ec5f7"
+  }
+}

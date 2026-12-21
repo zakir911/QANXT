@@ -1,0 +1,44 @@
+{
+  "testId": "AQN-010",
+  "suite": "Autonomous planning",
+  "runId": "2026-12-21T17-07-29Z",
+  "objective": "Every category says what running it could do to the application",
+  "preconditions": [
+    "a real autonomous pass has run against the lab bank and produced a plan"
+  ],
+  "input": "agent run b80d79f1-2da8-495b-be0e-50fb54cc16d5",
+  "expected": "Each item carries a potential impact, so approving is an informed act",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "",
+  "metrics": null,
+  "startedAt": "2026-12-21T17:51:50.537Z",
+  "durationMs": 1,
+  "build": {
+    "commit": "dbb0d50a7",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "plan.json",
+      "path": "evidence/AQN-010/2026-12-21T17-07-29Z/plan.json",
+      "bytes": 4666,
+      "sha256": "a5005637402c3342a000f0754cc55f8a8e61caae7f2bf2cc95d04a3d194b829e"
+    },
+    {
+      "file": "run.json",
+      "path": "evidence/AQN-010/2026-12-21T17-07-29Z/run.json",
+      "bytes": 754,
+      "sha256": "5d17a900a4bf11062c6ee532e1189359748042bc1d8e049307cea8a06d448f6f"
+    },
+    {
+      "file": "decisions.json",
+      "path": "evidence/AQN-010/2026-12-21T17-07-29Z/decisions.json",
+      "bytes": 3544,
+      "sha256": "281c47e0a75f361bc02f47443e0ea438332d89d95d8f565ab0b8323236e422b9"
+    }
+  ]
+}

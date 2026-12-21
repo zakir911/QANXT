@@ -1,0 +1,35 @@
+{
+  "case": "missing-element",
+  "lab": "elementNotFound",
+  "accept": [
+    "locatorChange",
+    "applicationDefect"
+  ],
+  "actual": "locatorChange",
+  "failure": {
+    "id": "fad2ce80-dbca-4e79-9b07-18db599ced0c",
+    "category": "locatorChange",
+    "categoryConfidence": 90,
+    "rawMessage": "testId=\"outcome\" could not be used: No element matched testId=\"outcome\".",
+    "signature": "8686a0089b69468d5eb3507b265670e9603f6097b0065f3249c7f65a40e4936a",
+    "isNewFailure": true,
+    "isRegression": false,
+    "occurrenceCount": 1,
+    "firstSeenAt": "2026-12-21T17:27:31.533704+00:00",
+    "lastSeenAt": "2026-12-21T17:27:31.533704+00:00",
+    "analysis": {
+      "summary": "The element this step targets has changed.",
+      "likelyCause": "The stored locator no longer matches, but a closely resembling element was found (95% similarity). The markup changed, not the behaviour.",
+      "evidence": "A healing candidate scored 95% against the element's recorded signals.",
+      "suggestedAction": "Review and approve the healing proposal to update the locator.",
+      "category": "locatorChange",
+      "confidence": 90,
+      "isLikelyApplicationDefect": false,
+      "isHealable": true,
+      "producedByAi": false,
+      "provider": "local",
+      "model": "qanxt-rules-v1",
+      "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"0449c963-17e4-4c1a-a737-a6a248316d32\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}, {\"id\": \"21fe1788-2be0-4ab5-8a73-1b43b1161cd6\", \"kind\": \"Screenshot\", \"name\": \"step-3-failure.png\"}, {\"id\": \"452b4803-12f1-42d8-ab26-274de3600345\", \"kind\": \"DomSnapshot\", \"name\": \"step-3-failure.html\"}, {\"id\": \"638a8d5a-a70c-4437-bb91-f9f84797b587\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"6b17bc9c-75fd-4232-9e91-145e11d38b05\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"b73a861b-502d-4eb6-9114-2cac6d48d09d\", \"kind\": \"AccessibilityTree\", \"name\": \"step-3-failure.a11y.json\"}, {\"id\": \"f539463b-707d-40f5-8ec3-ee8761857885\", \"kind\": \"Video\", \"name\": \"execution.webm\"}], \"executionId\": \"e4a6e202-8a39-4178-9534-1f6786910f8b\"}"
+    }
+  }
+}

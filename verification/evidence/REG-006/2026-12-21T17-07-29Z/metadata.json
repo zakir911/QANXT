@@ -1,0 +1,32 @@
+{
+  "testId": "REG-006",
+  "suite": "Regression selection",
+  "runId": "2026-12-21T17-07-29Z",
+  "objective": "Every selected test carries its score, the score's components and the reason for each",
+  "preconditions": [
+    "REG-003 produced a narrowed selection"
+  ],
+  "input": "The same accounts change",
+  "expected": "Five named components per test, each capped and each with a sentence; and reasons that name the route the change affects",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "score 70 from 5 component(s); reasons: This test exercises /accounts, which the change affects. | Priority medium, risk medium. | This test has never run, so nothing is known about it. | It has never been run.",
+  "metrics": null,
+  "startedAt": "2026-12-21T17:35:37.265Z",
+  "durationMs": 8,
+  "build": {
+    "commit": "dbb0d50a7",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "explained.json",
+      "path": "evidence/REG-006/2026-12-21T17-07-29Z/explained.json",
+      "bytes": 1126,
+      "sha256": "77aa4a242fb8ac17e0e045f21b40b8256d24a66335594ef656c31f407708a894"
+    }
+  ]
+}

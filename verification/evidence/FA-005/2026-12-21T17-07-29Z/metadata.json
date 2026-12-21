@@ -1,0 +1,34 @@
+{
+  "testId": "FA-005",
+  "suite": "Failure analysis",
+  "runId": "2026-12-21T17-07-29Z",
+  "objective": "A http 404 failure is classified as applicationDefect",
+  "preconditions": [
+    "the http-404 case failed"
+  ],
+  "input": "The failure category the platform assigned to /case/http-404",
+  "expected": "One of: applicationDefect — the lab calls this applicationError",
+  "severity": "medium",
+  "result": "PASS",
+  "detail": "classified \"applicationDefect\" at 80% confidence; the lab expects applicationError (accepting applicationDefect)",
+  "metrics": {
+    "correct": 1
+  },
+  "startedAt": "2026-12-21T17:27:33.343Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "dbb0d50a7",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "FA-005-classification.json",
+      "path": "evidence/FA-005/2026-12-21T17-07-29Z/FA-005-classification.json",
+      "bytes": 2414,
+      "sha256": "ab4558f847dc861972d641e9c6fc45863b930556b64b4657fa6ea560f81777c1"
+    }
+  ]
+}

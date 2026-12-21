@@ -1,0 +1,38 @@
+{
+  "testId": "AQI-053",
+  "suite": "Autonomous intelligence",
+  "runId": "2026-12-21T17-07-29Z",
+  "objective": "A resumed pass does not count the same gap twice",
+  "preconditions": [
+    "a pass has analysed coverage for an application"
+  ],
+  "input": "agent run e7c39e8f-95e3-483b-b856-0b4394542d07",
+  "expected": "The second pass records no duplicate coverage findings",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "0 duplicate(s) of 25",
+  "metrics": null,
+  "startedAt": "2026-12-21T18:00:57.613Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "dbb0d50a7",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "coverage-decision.json",
+      "path": "evidence/AQI-053/2026-12-21T17-07-29Z/coverage-decision.json",
+      "bytes": 1377,
+      "sha256": "1ba6c264ac2814f5ec068a193ac5f80bd2773c0ad0f0b5bf7c5d60603df8e37e"
+    },
+    {
+      "file": "coverage-findings.json",
+      "path": "evidence/AQI-053/2026-12-21T17-07-29Z/coverage-findings.json",
+      "bytes": 12339,
+      "sha256": "bb3ccc17b72034b55137dcabeb786e49b4722dd91f74818a9894687ad2b9e8df"
+    }
+  ]
+}

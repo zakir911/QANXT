@@ -1,0 +1,17 @@
+{
+  "id": "31a2eeac-6844-4ba4-beff-0e44ad4da7ee",
+  "projectId": "9afeffe3-a671-4f4b-891c-70ba12eb1a53",
+  "kind": "testRun",
+  "name": "Every minute (SCH-001)",
+  "cronExpression": "* * * * *",
+  "timeZone": "UTC",
+  "includeTags": "smoke",
+  "environmentId": "8fb1b837-c0e9-4ce5-a78c-0710db6955fc",
+  "browser": "chromium",
+  "isEnabled": true,
+  "lastRunAt": "2026-12-21T17:37:02.922556+00:00",
+  "lastRunId": "626c1f57-ea74-4a54-8d9b-1ee4c0ca42c4",
+  "nextRunAt": "2026-12-21T17:38:00+00:00",
+  "consecutiveFailureCount": 0,
+  "createdAt": "2026-12-21T17:36:28.717142+00:00"
+}

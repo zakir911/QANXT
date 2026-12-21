@@ -1,0 +1,58 @@
+[
+  {
+    "at": "2026-12-21T17:41:47.617Z",
+    "path": "/hook",
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "x-qanxt-event": "SecurityCriticalFinding",
+      "x-qanxt-signature": null
+    },
+    "signatureValid": null,
+    "bodyText": "{\"schemaVersion\":1,\"event\":\"SecurityCriticalFinding\",\"severity\":\"Problem\",\"title\":\"1 new Critical security finding in Security platform\",\"body\":\"Scan SCAN-20261221-D458F1 found 1 Critical finding not seen before: SqlInjection at /api/products. The evidence is in QA NXT; it is deliberately not in this message.\",\"project\":{\"id\":\"e7645dc9-0829-4f3a-aa71-e98daaa11995\",\"name\":\"Security platform\"},\"facts\":{\"scan\":\"SCAN-20261221-D458F1\",\"critical\":1,\"categories\":\"SqlInjection\"},\"sentAt\":\"2026-12-21T17:41:47.611458+00:00\"}",
+    "body": {
+      "schemaVersion": 1,
+      "event": "SecurityCriticalFinding",
+      "severity": "Problem",
+      "title": "1 new Critical security finding in Security platform",
+      "body": "Scan SCAN-20261221-D458F1 found 1 Critical finding not seen before: SqlInjection at /api/products. The evidence is in QA NXT; it is deliberately not in this message.",
+      "project": {
+        "id": "e7645dc9-0829-4f3a-aa71-e98daaa11995",
+        "name": "Security platform"
+      },
+      "facts": {
+        "scan": "SCAN-20261221-D458F1",
+        "critical": 1,
+        "categories": "SqlInjection"
+      },
+      "sentAt": "2026-12-21T17:41:47.611458+00:00"
+    }
+  },
+  {
+    "at": "2026-12-21T17:41:47.640Z",
+    "path": "/hook",
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "x-qanxt-event": "SecurityRegression",
+      "x-qanxt-signature": null
+    },
+    "signatureValid": null,
+    "bodyText": "{\"schemaVersion\":1,\"event\":\"SecurityRegression\",\"severity\":\"Problem\",\"title\":\"1 security finding that were fixed have come back in Security platform\",\"body\":\"Scan SCAN-20261221-855158 detected 1 finding previously recorded as resolved: SqlInjection at /api/products. A regression fails the security gate at any severity. The evidence is in QA NXT; it is deliberately not in this message.\",\"project\":{\"id\":\"e7645dc9-0829-4f3a-aa71-e98daaa11995\",\"name\":\"Security platform\"},\"facts\":{\"scan\":\"SCAN-20261221-855158\",\"regressions\":1,\"categories\":\"SqlInjection\"},\"sentAt\":\"2026-12-21T17:41:47.6392501+00:00\"}",
+    "body": {
+      "schemaVersion": 1,
+      "event": "SecurityRegression",
+      "severity": "Problem",
+      "title": "1 security finding that were fixed have come back in Security platform",
+      "body": "Scan SCAN-20261221-855158 detected 1 finding previously recorded as resolved: SqlInjection at /api/products. A regression fails the security gate at any severity. The evidence is in QA NXT; it is deliberately not in this message.",
+      "project": {
+        "id": "e7645dc9-0829-4f3a-aa71-e98daaa11995",
+        "name": "Security platform"
+      },
+      "facts": {
+        "scan": "SCAN-20261221-855158",
+        "regressions": 1,
+        "categories": "SqlInjection"
+      },
+      "sentAt": "2026-12-21T17:41:47.6392501+00:00"
+    }
+  }
+]

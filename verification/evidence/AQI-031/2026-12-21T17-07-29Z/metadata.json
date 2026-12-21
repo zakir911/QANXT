@@ -1,0 +1,32 @@
+{
+  "testId": "AQI-031",
+  "suite": "Autonomous intelligence",
+  "runId": "2026-12-21T17-07-29Z",
+  "objective": "Every plan in both passes named what it does not cover",
+  "preconditions": [
+    "two passes have run over the same application"
+  ],
+  "input": "the recorded passes",
+  "expected": "Neither plan is silent about its gaps",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "0 silent plans",
+  "metrics": null,
+  "startedAt": "2026-12-21T18:00:57.598Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "dbb0d50a7",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "passes.json",
+      "path": "evidence/AQI-031/2026-12-21T17-07-29Z/passes.json",
+      "bytes": 2248,
+      "sha256": "6da0f449a3290d28b51049c12785b713c18c39c7a9f7c40c0071f7e9d49074fc"
+    }
+  ]
+}

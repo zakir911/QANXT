@@ -1,0 +1,11 @@
+{
+  "attach": 204,
+  "inUse": {
+    "code": "in_use",
+    "title": "1 test case use this data set. Point them elsewhere first — deleting it would leave them running with no data, which reads as an application defect.",
+    "status": 409,
+    "correlationId": "3aaea442d0c54cb5b43240d6406d95fe"
+  },
+  "detach": 204,
+  "afterwards": 204
+}

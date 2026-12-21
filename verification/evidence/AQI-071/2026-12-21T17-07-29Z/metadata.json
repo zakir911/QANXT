@@ -1,0 +1,38 @@
+{
+  "testId": "AQI-071",
+  "suite": "Autonomous intelligence",
+  "runId": "2026-12-21T17-07-29Z",
+  "objective": "A pass reaches a release verdict from what it measured",
+  "preconditions": [
+    "a pass has run end to end over an application"
+  ],
+  "input": "agent run e7c39e8f-95e3-483b-b856-0b4394542d07",
+  "expected": "A decision records the verdict and the counts behind it",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "Release assessment: NeedsReview.",
+  "metrics": null,
+  "startedAt": "2026-12-21T18:00:57.631Z",
+  "durationMs": 1,
+  "build": {
+    "commit": "dbb0d50a7",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "decisions.json",
+      "path": "evidence/AQI-071/2026-12-21T17-07-29Z/decisions.json",
+      "bytes": 18376,
+      "sha256": "d6c8b938b37b4a3c321aa32917053fff85580698c12806f505cfafe5d3d01586"
+    },
+    {
+      "file": "findings.json",
+      "path": "evidence/AQI-071/2026-12-21T17-07-29Z/findings.json",
+      "bytes": 21679,
+      "sha256": "0eb2cbe1d269a2557212c9eba265c63714fac3e351a5db730dec67e3d1e45d14"
+    }
+  ]
+}

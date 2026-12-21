@@ -1,0 +1,50 @@
+{
+  "testId": "AQI-023",
+  "suite": "Autonomous intelligence",
+  "runId": "2026-12-21T17-07-29Z",
+  "objective": "A finding says whether a model contributed to it",
+  "preconditions": [
+    "two autonomous passes have run over the same application"
+  ],
+  "input": "agent runs e7c39e8f-95e3-483b-b856-0b4394542d07 and e7f1437b-9f03-4de9-9af6-eafe810c7bbd",
+  "expected": "isAiGenerated is present on every finding",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "0 without provenance",
+  "metrics": null,
+  "startedAt": "2026-12-21T18:00:57.501Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "dbb0d50a7",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "first.json",
+      "path": "evidence/AQI-023/2026-12-21T17-07-29Z/first.json",
+      "bytes": 1379,
+      "sha256": "cee0df2ee30a26ab2ba7aa228a644ee125dabc01e32d1b02a3b07d9ac802b480"
+    },
+    {
+      "file": "second.json",
+      "path": "evidence/AQI-023/2026-12-21T17-07-29Z/second.json",
+      "bytes": 752,
+      "sha256": "1f81785433d74bd012167111b531d78e409b72f0d2dad069bfd76fd248419001"
+    },
+    {
+      "file": "first-plan.json",
+      "path": "evidence/AQI-023/2026-12-21T17-07-29Z/first-plan.json",
+      "bytes": 4808,
+      "sha256": "d4fd461beba303f7334de9c68707e77d1e98d9a9037f7c7d2cddb32e4723b727"
+    },
+    {
+      "file": "second-plan.json",
+      "path": "evidence/AQI-023/2026-12-21T17-07-29Z/second-plan.json",
+      "bytes": 4655,
+      "sha256": "7f252de5766acfff16e5cb8e0a5cf6e4320d7a28a71ef6e61d5167277c589fbc"
+    }
+  ]
+}

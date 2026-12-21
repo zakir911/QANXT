@@ -1,0 +1,32 @@
+{
+  "testId": "EXEC-018",
+  "suite": "Browser execution",
+  "runId": "2026-12-21T17-07-29Z",
+  "objective": "A modal dialog can be opened, filled and submitted",
+  "preconditions": [
+    "the lab bank is running"
+  ],
+  "input": "Add a payee through the dialog on /beneficiaries",
+  "expected": "The dialog opens, the payee is saved and the confirmation appears",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "passed, 12/12 steps",
+  "metrics": null,
+  "startedAt": "2026-12-21T17:17:40.103Z",
+  "durationMs": 2068,
+  "build": {
+    "commit": "dbb0d50a7",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "EXEC-018-run.json",
+      "path": "evidence/EXEC-018/2026-12-21T17-07-29Z/EXEC-018-run.json",
+      "bytes": 7310,
+      "sha256": "7d0350a7f2dc9499107682e179ae240f9f29071211b0b73a77db5d1ca08d7508"
+    }
+  ]
+}

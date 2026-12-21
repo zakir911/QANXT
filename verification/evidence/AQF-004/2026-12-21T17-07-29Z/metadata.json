@@ -1,0 +1,44 @@
+{
+  "testId": "AQF-004",
+  "suite": "Autonomous fault handling",
+  "runId": "2026-12-21T17-07-29Z",
+  "objective": "A pass records decisions even when the application misbehaves",
+  "preconditions": [
+    "a pass has run against a lab whose sign-in API answers 500"
+  ],
+  "input": "agent run 69e093d9-6724-4543-b567-a98df9d069a2",
+  "expected": "Decisions were written",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "16",
+  "metrics": null,
+  "startedAt": "2026-12-21T17:57:21.839Z",
+  "durationMs": 1,
+  "build": {
+    "commit": "dbb0d50a7",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "run.json",
+      "path": "evidence/AQF-004/2026-12-21T17-07-29Z/run.json",
+      "bytes": 1375,
+      "sha256": "a638f246b05293e3d5d49452ac72d2e80355b601a996d66875592856bf4d223d"
+    },
+    {
+      "file": "decisions.json",
+      "path": "evidence/AQF-004/2026-12-21T17-07-29Z/decisions.json",
+      "bytes": 17438,
+      "sha256": "b32b49b0ebe9c74391bf3cbc59230e4613f6e75173621b5a92ae635e40b8fcf9"
+    },
+    {
+      "file": "steps.json",
+      "path": "evidence/AQF-004/2026-12-21T17-07-29Z/steps.json",
+      "bytes": 14734,
+      "sha256": "eb96985ad2111cc12ac01d79284f71e1efb3c79200e22d1ade33fdb132d9daf4"
+    }
+  ]
+}

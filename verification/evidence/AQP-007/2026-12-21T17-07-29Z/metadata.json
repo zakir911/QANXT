@@ -1,0 +1,44 @@
+{
+  "testId": "AQP-007",
+  "suite": "Autonomous policy",
+  "runId": "2026-12-21T17-07-29Z",
+  "objective": "Every decision carries the evidence it rests on",
+  "preconditions": [
+    "a real autonomous pass has run against the lab bank"
+  ],
+  "input": "agent run 019441e6-56f4-4b60-b26c-339bdfbfb1e6",
+  "expected": "No decision has an empty evidence list",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "0 without evidence",
+  "metrics": null,
+  "startedAt": "2026-12-21T17:52:31.506Z",
+  "durationMs": 1,
+  "build": {
+    "commit": "dbb0d50a7",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "decisions.json",
+      "path": "evidence/AQP-007/2026-12-21T17-07-29Z/decisions.json",
+      "bytes": 7474,
+      "sha256": "b184cf7a42c55dac2cb85fed4af895bc18fa1bb2325909c5a9b58750aef003a9"
+    },
+    {
+      "file": "approvals.json",
+      "path": "evidence/AQP-007/2026-12-21T17-07-29Z/approvals.json",
+      "bytes": 729,
+      "sha256": "e2022ab9e14f3ac4df98ba58e1f6729b5dca3b06f5f699f7d36adddb32cfcd5a"
+    },
+    {
+      "file": "run.json",
+      "path": "evidence/AQP-007/2026-12-21T17-07-29Z/run.json",
+      "bytes": 805,
+      "sha256": "24c2b265bf7cea616c83cf1fa6ccd086c8e607aa9dda32aa3a355e742a350454"
+    }
+  ]
+}
