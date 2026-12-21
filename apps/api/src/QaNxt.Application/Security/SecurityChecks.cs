@@ -79,6 +79,9 @@ public static class SecurityChecks
     /// <summary>A query parameter reaching an LDAP filter or an XPath expression, shown by the
     /// library's own parse error to an unbalanced parenthesis or quote (CWE-90, CWE-643).</summary>
     public const string LdapXpathInjection = "injection.ldap-xpath";
+    /// <summary>An endpoint whose XML parser expands an entity its request declares, so DTD
+    /// processing is on (CWE-611). Internal entity only; nothing outside the document is named.</summary>
+    public const string XmlEntityExpansion = "injection.xml";
     public const string TemplateInjection = "injection.template";
     /// <summary>A parameter that names a file, read back from outside the folder it was meant
     /// to stay in. Offered only where a parameter is called something a file is passed as.</summary>
@@ -143,7 +146,7 @@ public static class SecurityChecks
         ResetTokenPredictable, ResetEnumeration, SessionFixation, SessionPredictable, DefaultCredentials,
         MassAssignment, InputValidation, UnsafeMethod, RateLimit, ExcessiveData, ErrorDisclosure,
         ReflectedXss, StoredXss, DomXss,
-        SqlInjection, NoSqlInjection, CommandInjection, LdapXpathInjection, TemplateInjection, PathTraversal,
+        SqlInjection, NoSqlInjection, CommandInjection, LdapXpathInjection, XmlEntityExpansion, TemplateInjection, PathTraversal,
         CsrfToken, OriginValidation, UploadRestrictions, OpenRedirect, HeaderInjection, StateChangeBySafeVerb, Ssrf, HostHeaderInjection,
         SecurityHeaders, Cookies, Cors, SensitiveData, Misconfiguration, PersonalDataInUrl,
         CacheablePrivatePage, VersionDisclosure, SubresourceIntegrity, CleartextCredentials,

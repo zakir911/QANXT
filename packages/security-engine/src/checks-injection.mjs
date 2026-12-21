@@ -549,3 +549,86 @@ export async function checkPathTraversal(scanner, { baseUrl, path, parameter, ac
   return { skipped: false, findings: [], ok: true,
            detail: `${attempts.length} traversal sequences returned no file from outside the application` };
 }
+
+/**
+ * Whether an endpoint's XML parser expands entities a request declares (WSTG-INPV-07).
+ *
+ * External entities — the parser fetching a file or an address named in the request — are what
+ * an attacker wants, and asking for one would read a file or call out. This asks the precondition
+ * instead: an **internal** entity, declared and used in the same document. The marker is assembled
+ * by the parser: the entity holds `QANXT` and the document writes `&qanxtx;_XXE_5`, so
+ * `QANXT_XXE_5` cannot come back unless the entity was expanded. A parser that expands declared
+ * entities has DTD processing on, which is the switch the XXE defence turns off.
+ *
+ * A plain XML document goes first as the control. If the endpoint does not accept XML, or does
+ * not say back anything it was sent, expansion cannot be seen and it is not testable — never clean.
+ */
+export const XML_MARKER = 'QANXT_XXE_5';
+export const XML_PLAIN = 'qanxt-xml-plain';
+const xmlName = name => (/^[A-Za-z_][\w.-]*$/.test(name) ? name : 'value');
+
+export function xmlDocument(fields, value, withEntity) {
+  const names = [...new Set((fields.length ? fields : ['value']).map(xmlName))].slice(0, 8);
+  const body = names.map(n => `<${n}>${value}</${n}>`).join('');
+  return '<?xml version="1.0" encoding="UTF-8"?>'
+    + (withEntity ? '<!DOCTYPE qanxt [<!ENTITY qanxtx "QANXT">]>' : '')
+    + `<qanxt>${body}</qanxt>`;
+}
+
+export async function checkXmlEntityExpansion(scanner, {
+  baseUrl, path, method = 'POST', fields = [], actor, testId = 'SECA-XML'
+}) {
+  const send = (document, id, note) => scanner.request({
+    url: at(baseUrl, path), method, risk: SECURITY_RISK.STATE_CHANGING,
+    headers: { 'content-type': 'application/xml', ...(actor ? authHeaders(actor) : {}) },
+    body: document, testId: `${testId}:${id}`, as: actor?.label ?? 'unauthenticated', note
+  });
+  const text = r => (typeof r.responseText === 'string' ? r.responseText
+    : (typeof r.responseBody === 'string' ? r.responseBody : JSON.stringify(r.responseBody ?? '')));
+
+  const plain = await send(xmlDocument(fields, XML_PLAIN, false), 'plain', 'a plain XML document, the control');
+  if (!plain.allowed) return { skipped: true, decision: plain.decision, findings: [] };
+  if (plain.status === 0 || plain.status >= 400) {
+    return { skipped: false, findings: [], inconclusive: true,
+             reason: plain.status === 0
+               ? `${method} ${path} did not answer, so whether it parses XML is unknown.`
+               : `${method} ${path} answered a plain XML document with ${plain.status}, so it does not take XML `
+                 + 'from this caller and entity expansion cannot be asked.' };
+  }
+  if (!text(plain).includes(XML_PLAIN)) {
+    return { skipped: false, findings: [], inconclusive: true,
+             reason: `${method} ${path} accepted a plain XML document (${plain.status}) but said back nothing it was `
+               + 'sent, so whether it expands entities cannot be seen in its answer.' };
+  }
+
+  const entity = await send(xmlDocument(fields, '&qanxtx;_XXE_5', true), 'entity',
+    'the same document declaring an internal entity and using it; nothing outside the document is named');
+  if (!entity.allowed) return { skipped: true, decision: entity.decision, findings: [] };
+  if (!text(entity).includes(XML_MARKER)) {
+    return { skipped: false, findings: [], ok: true,
+             detail: `${method} ${path} echoes what it is sent, and an entity declared in the document was not `
+               + `expanded (${entity.status})` };
+  }
+  return {
+    skipped: false,
+    findings: [{
+      category: 'XmlEntityExpansion',
+      title: `${method} ${path} expands entities its request declares`,
+      endpoint: path, httpMethod: method, parameter: 'body',
+      observedAsRole: actor ? 'authenticated' : 'unauthenticated',
+      description: `A document declaring an internal entity came back with ${XML_MARKER}, which only a parser `
+        + 'that expanded the entity could have written. A plain document is echoed without it. DTD processing is '
+        + 'therefore on; whether external entities are also resolved was not asked, because asking would read a '
+        + 'file or call an address.',
+      impact: 'With DTD processing on, an external entity reads files from the server or makes it call addresses '
+        + 'of the attacker\'s choosing; a nested internal entity can exhaust its memory.',
+      remediation: 'Turn off DTD processing in the XML parser (disallow-doctype-decl), or accept JSON only.',
+      cwe: 'CWE-611', cweConfidence: 'likely',
+      owaspApiCategory: 'API8:2023', owaspWebCategory: 'A05:2021',
+      severityFactors: new SeverityFactors('straightforward', 'serious', 'none', 'credentials', 'public'),
+      confidence: confidenceFrom({ reproduced: false, corroborated: true, unambiguous: true }),
+      exchanges: [plain, entity],
+      coverageNote: 'Internal entity only. No external entity, file or address was named.'
+    }]
+  };
+}

@@ -8515,3 +8515,19 @@ as many opens as closes — so the fixture only failed because real libraries re
 single `)` is unbalanced in every filter. 7 tests on real servers, each flaw against its escaped twin,
 plus an SQL error that must not be claimed and an XPath engine that also fails on `)`, which must stay
 XPath — the fixture added for the one surviving mutation of five.
+
+**225 — WSTG-INPV-07, XML entities: `injection.xml`, the precondition and not the attack.** Asking
+an external entity is asking the server to read a file or call an address, which this product does
+not do to an application it is checking. What it asks instead is whether the parser expands an
+entity the request declares: `<!ENTITY qanxtx "QANXT">` and `&qanxtx;_XXE_5` in each field, so
+`QANXT_XXE_5` is written only by a parser that expanded it. Reported at CWE confidence *likely*,
+because DTD processing on is the precondition for XXE and not proof that external entities resolve;
+the finding says so. A plain XML document is the control: refused (415, 400, any 4xx) or not echoed
+means not testable. Offered to every endpoint that takes a body, because frameworks choose the parser
+from the Content-Type the caller sends rather than from what the form sent. 9 tests on real servers
+(expanding, DOCTYPE refused, reference echoed unexpanded, whole document echoed escaped, XML refused,
+nothing echoed, writes not authorised). 5 mutations, 4 caught after one fixture (a server echoing the
+whole document, declaration included, which carries `QANXT` without expanding anything). The fifth,
+declaring the requests passive, is equivalent: the scope guard raises every mutating method to
+state-changing whatever the check declares (`scope-guard.mjs:138`), which the writes-not-authorised
+test shows by sending nothing.

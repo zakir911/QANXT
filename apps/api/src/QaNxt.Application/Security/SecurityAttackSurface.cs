@@ -840,6 +840,9 @@ public static class SecurityAttackSurfaceBuilder
             checks.Add(SecurityChecks.MassAssignment);
             checks.Add(SecurityChecks.NoSqlInjection);
             checks.Add(SecurityChecks.StoredXss);
+            // A body may be parsed as XML whatever the form or sample sent: many frameworks
+            // choose the parser from the Content-Type the caller sets.
+            checks.Add(SecurityChecks.XmlEntityExpansion);
         }
         if (string.Equals(method, "DELETE", StringComparison.OrdinalIgnoreCase))
         {

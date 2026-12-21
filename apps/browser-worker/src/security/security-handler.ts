@@ -1233,6 +1233,17 @@ export const RUNNERS: Record<string, CheckRunner> = {
       ...(a ? { actor: asActor(a) } : {})
     });
   },
+  'injection.xml': async (scanner, target, context) => {
+    const a = owner(context);
+    const shape = requestShapeOf(target);
+    return injection.checkXmlEntityExpansion(scanner, {
+      baseUrl: context.baseUrl, path: target.identifier,
+      method: (target.httpMethod ?? 'POST').toUpperCase(),
+      fields: [...new Set([...target.parameters, ...Object.keys(shape.body)])],
+      ...(a ? { actor: asActor(a) } : {}),
+      testId: 'injection.xml'
+    });
+  },
   'injection.ldap-xpath': async (scanner, target, context) => {
     const parameter = target.parameters[0];
     if (!parameter) return inconclusive('No parameter was discovered on this endpoint to probe.');

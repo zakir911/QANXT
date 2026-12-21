@@ -947,6 +947,15 @@ public class SecurityAttackSurfaceTests
     }
 
     [Fact]
+    public void A_body_taking_endpoint_is_asked_whether_its_parser_expands_entities_and_a_read_is_not()
+    {
+        Build(endpoints: new[] { Endpoint("PATCH", "/api/users/{id}", body: """{"displayName":"***"}""") })
+            .Items.Single().RelevantChecks.Should().Contain(SecurityChecks.XmlEntityExpansion);
+        Build(endpoints: new[] { Endpoint("GET", "/api/users/{id}") })
+            .Items.Single().RelevantChecks.Should().NotContain(SecurityChecks.XmlEntityExpansion);
+    }
+
+    [Fact]
     public void Body_field_names_are_read_and_values_are_not()
     {
         var item = Build(endpoints: new[]

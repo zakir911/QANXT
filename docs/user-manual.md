@@ -498,6 +498,13 @@ the same error makes the parameter not testable. Include directives that set two
 the second are sent with the template markers; only a server that ran them can print the marker they
 assemble, so a reflected or escaped probe is never a finding (CWE-97).
 
+**An endpoint that takes a body is asked whether its XML parser expands entities.** Only where
+interaction is authorised. A plain XML document goes first; then the same document declaring an
+entity inside itself and using it. A reply carrying the value only expansion could write is reported
+(CWE-611, likely): DTD processing is on, which is the switch the XXE defence turns off. No external
+entity, file or address is ever named, so whether one would be fetched is not tested and the report
+says so. An endpoint that refuses XML, or says back nothing it was sent, is not testable.
+
 **A GraphQL endpoint is asked for its schema, once per application.** `/graphql` and
 `/api/graphql` are sent a read-only introspection query, by GET first. It is reported (CWE-200)
 only when the answer is the schema itself, so an application answering every address with its own

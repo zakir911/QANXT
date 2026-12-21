@@ -470,8 +470,11 @@
     {
       "id": "WSTG-INPV-07",
       "title": "Testing for XML injection",
-      "status": "gap",
-      "planned": "injection.xml"
+      "status": "covered",
+      "checks": [
+        "injection.xml"
+      ],
+      "note": "The precondition only: an internal entity is expanded. Resolving an external entity is not asked, because asking reads a file or calls an address."
     },
     {
       "id": "WSTG-INPV-08",

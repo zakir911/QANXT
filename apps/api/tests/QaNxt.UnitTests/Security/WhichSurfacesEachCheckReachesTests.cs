@@ -305,6 +305,8 @@ public sealed class WhichSurfacesEachCheckReachesTests
             SecurityChecks.ReflectedXss, SecurityChecks.StoredXss,
             SecurityChecks.SqlInjection, SecurityChecks.NoSqlInjection,
             SecurityChecks.CommandInjection, SecurityChecks.LdapXpathInjection, SecurityChecks.TemplateInjection,
+            // A body to parse, which a page does not send.
+            SecurityChecks.XmlEntityExpansion,
             SecurityChecks.PathTraversal,
             SecurityChecks.OpenRedirect, SecurityChecks.HeaderInjection, SecurityChecks.Ssrf,
             // The sign-in page carries these, identified as such rather than by shape.
