@@ -8686,3 +8686,25 @@ and rethrowing. A fifth, dropping `Distinct`, had no observable effect, so the l
 rather than tested. Live, 861 of the 883 executions in the bank run above carry their queue
 id, and the 22 without one are executions that were never dispatched. Unit 2466 and integration 137 pass. What it still
 does not do is purge entries left behind before this change; those carry no execution id to match.
+
+## Defect 233 — the per-shape guard for forms, endpoints and links, and the file address it found
+
+Defect 126's guard froze which checks each shape of *page* is offered, and 143 extended it to ask
+whether every check in the catalogue reaches *some* surface. That second question cannot see a
+shape losing a check while another shape still asks it, which is how 143's upload question moved
+from the form to the page with the guard green. So the table now covers the rest: a JSON write, a
+PATCH and a DELETE of one record, an authenticated and a public read by id, an endpoint with query
+parameters, one whose address names a session and carries a destination, a posting form with and
+without a token, a form declaring a file input, a GET form (offered nothing: its query is asked
+through the page it lands on), a link whose words say it changes something, and the configured
+sign-in. That is 13 new tests, and the class is at 25.
+
+**Writing the fixtures found a real fault.** A form whose action is relative, `/payees`, came out
+of the builder identified as `file:///payees`. On Linux a bare path passes
+`Uri.TryCreate(…, UriKind.Absolute)` as a file URI, so the relative branch that resolves against
+the page was never reached, and every write check would have been pointed at a file address.
+`PathOf`, a few hundred lines further down the same file, already carries the comment naming this
+trap. Discovery stores absolute actions today (199 of 240 stored forms; the other 41 are empty
+and fall back to the page), so no live run was affected. The builder no longer depends on that:
+only an http or https address is taken as absolute. Reverting the fix fails
+`A_relative_form_action_resolves_against_its_page`, and the unit suite stands at 2479.

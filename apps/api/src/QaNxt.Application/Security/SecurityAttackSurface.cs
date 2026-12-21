@@ -439,7 +439,12 @@ public static class SecurityAttackSurfaceBuilder
         if (!MutatingMethods.Contains(form.Method)) return null;
 
         var target = string.IsNullOrWhiteSpace(form.Action) ? form.PageUrl : form.Action!;
-        if (!Uri.TryCreate(target, UriKind.Absolute, out var absolute))
+        // Only an http address is taken as absolute. On Linux "/payees" parses as
+        // file:///payees, which every write check would then have been pointed at; a relative
+        // action resolves against the page, as a browser resolves it (the same trap PathOf
+        // guards against).
+        if (!Uri.TryCreate(target, UriKind.Absolute, out var absolute)
+            || (absolute.Scheme != Uri.UriSchemeHttp && absolute.Scheme != Uri.UriSchemeHttps))
         {
             if (!Uri.TryCreate(form.PageUrl, UriKind.Absolute, out var page)) return null;
             if (!Uri.TryCreate(page, target, out absolute)) return null;

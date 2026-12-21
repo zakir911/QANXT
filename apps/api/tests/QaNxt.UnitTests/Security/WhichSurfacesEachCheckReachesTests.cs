@@ -443,4 +443,177 @@ public sealed class WhichSurfacesEachCheckReachesTests
         write.WitnessIdentifier.Should().Be("https://app.test/statements",
             "the marker is read back where a person would see it");
     }
+
+    // -----------------------------------------------------------------------------------------
+    // The same freeze for forms, endpoints, links and the sign-in endpoint.
+    //
+    // The catalogue-wide guard above says every check reaches *some* surface. It cannot say a
+    // shape lost a question it used to be asked, as long as another shape still asks it: defect
+    // 143's file upload moved from the form to the page and the catalogue guard stayed green. A
+    // table per shape is what makes that a visible diff.
+    // -----------------------------------------------------------------------------------------
+
+    private static string[] Offered(SecurityAttackSurface surface)
+        => surface.Items.Single().RelevantChecks.OrderBy(c => c, StringComparer.Ordinal).ToArray();
+
+    private static string[] EndpointOffered(string method, string template, string sample, bool authenticated,
+        string? contentType = null, string? body = null, string? witness = null, string? csrf = null)
+        => Offered(BuildAll(endpoints: new[]
+        {
+            new EndpointInput(Guid.NewGuid(), method, template, sample, authenticated, contentType, body,
+                Seen, witness, csrf)
+        }));
+
+    private static FormInput PostForm(string route, bool hasToken, string? model = null)
+        => new(Guid.NewGuid(), route, $"https://app.test{route}", "post", $"https://app.test{route}",
+               hasToken, true, Seen, model);
+
+    /// <summary>The write checks every state-changing request with a body is asked.</summary>
+    private static readonly string[] WriteWithBody =
+    {
+        "api.excessive-data", "api.input-validation", "api.mass-assignment", "authz.missing",
+        "authz.readonly", "authz.token", "authz.vertical", "injection.nosql", "injection.xml",
+        "passive.cors", "passive.sensitive-data", "request.csrf", "request.origin", "xss.stored"
+    };
+
+    [Fact]
+    public void A_json_endpoint_taking_a_body()
+    {
+        EndpointOffered("POST", "/api/payments/transfer", "https://app.test/api/payments/transfer", true,
+                "application/json", "{\"amount\":1}", "https://app.test/payments/transfer", "csrf")
+            .Should().Equal(WriteWithBody);
+    }
+
+    [Fact]
+    public void An_endpoint_changing_one_record()
+    {
+        // A PATCH by id is a write with a body *and* a record: object-level authorization on
+        // writes (defect 199) and the malformed identifier both belong here.
+        EndpointOffered("PATCH", "/api/customers/{id}", "https://app.test/api/customers/c-1", true,
+                "application/json", "{\"name\":\"x\"}")
+            .Should().Equal(WriteWithBody.Append("api.error-disclosure").Append("authz.bola")
+                .OrderBy(c => c, StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void An_authenticated_endpoint_reading_one_record()
+    {
+        EndpointOffered("GET", "/api/accounts/{id}", "https://app.test/api/accounts/acc-1001", true)
+            .Should().Equal("api.error-disclosure", "api.excessive-data", "authz.bola", "authz.missing",
+                "authz.token", "passive.cors", "passive.sensitive-data");
+    }
+
+    [Fact]
+    public void A_public_endpoint_reading_one_record()
+    {
+        // Nothing that compares identities, and no authz.missing: defect 108.
+        EndpointOffered("GET", "/api/accounts/{id}", "https://app.test/api/accounts/acc-1001", false)
+            .Should().Equal("api.error-disclosure", "passive.cors", "passive.sensitive-data");
+    }
+
+    [Fact]
+    public void An_endpoint_taking_query_parameters()
+    {
+        // The injection family is asked of a parameter, and only of one.
+        EndpointOffered("GET", "/api/transactions", "https://app.test/api/transactions?q=tea&page=2", true)
+            .Should().Equal("api.excessive-data", "api.rate-limit", "authz.missing", "authz.token",
+                "authz.vertical", "injection.command", "injection.ldap-xpath", "injection.path",
+                "injection.sql", "injection.template", "passive.cors", "passive.sensitive-data",
+                "xss.reflected");
+    }
+
+    [Fact]
+    public void An_endpoint_deleting_one_record()
+    {
+        // No body, so none of the body checks; the destructive verb is the only home of
+        // api.unsafe-method.
+        EndpointOffered("DELETE", "/api/payees/{id}", "https://app.test/api/payees/p-7", true)
+            .Should().Equal("api.error-disclosure", "api.excessive-data", "api.unsafe-method", "authz.bola",
+                "authz.missing", "authz.readonly", "authz.token", "authz.vertical", "passive.cors",
+                "passive.sensitive-data", "request.csrf", "request.origin");
+    }
+
+    [Fact]
+    public void An_endpoint_whose_address_names_a_session_and_carries_a_destination()
+    {
+        // Two things at once, both deliberate: an address naming a session is an
+        // authentication surface, so the auth family is asked of it; and a parameter naming a
+        // destination is the only home of request.redirect and request.ssrf.
+        EndpointOffered("GET", "/api/session/resume", "https://app.test/api/session/resume?returnUrl=/dashboard", true)
+            .Should().Equal("api.excessive-data", "api.rate-limit", "auth.default-credentials",
+                "auth.enumeration", "auth.lockout", "auth.reset-enumeration", "auth.reset-predictable",
+                "auth.reset-reuse", "auth.session-fixation", "auth.session-lifetime", "auth.session-logout",
+                "auth.session-predictable", "authz.missing", "authz.token", "authz.vertical",
+                "injection.command", "injection.ldap-xpath", "injection.sql", "injection.template",
+                "passive.cors", "passive.sensitive-data", "request.header-injection", "request.redirect",
+                "request.ssrf", "xss.reflected");
+    }
+
+    [Fact]
+    public void A_posting_form_is_asked_what_its_endpoint_would_be()
+    {
+        // With a token or without: whether the token is enforced is the question, so having
+        // one cannot be what decides it is asked.
+        Offered(BuildAll(forms: new[] { PostForm("/payees", hasToken: true) })).Should().Equal(WriteWithBody);
+        Offered(BuildAll(forms: new[] { PostForm("/payees", hasToken: false) })).Should().Equal(WriteWithBody);
+    }
+
+    [Fact]
+    public void A_form_declaring_a_file_input_is_also_asked_about_uploads()
+    {
+        // Defect 143: the form, not its page, is where an upload is accepted.
+        Offered(BuildAll(forms: new[]
+            {
+                PostForm("/disputes", hasToken: false,
+                    "{\"fields\":[{\"key\":\"doc\",\"controlType\":\"file\",\"required\":true}]}")
+            }))
+            .Should().Equal(WriteWithBody.Append("request.upload").OrderBy(c => c, StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void A_get_form_is_not_a_write_surface()
+    {
+        // Its query is asked through the page it lands on, which the crawl maps by submitting it.
+        BuildAll(forms: new[]
+            {
+                new FormInput(Guid.NewGuid(), "/transactions", "https://app.test/transactions", "get",
+                    "https://app.test/transactions", false, true, Seen)
+            })
+            .Items.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void A_relative_form_action_resolves_against_its_page()
+    {
+        // On Linux "/payees" parses as an absolute file:///payees, and every write check would
+        // have been pointed at it. Discovery stores absolute actions today; nothing else must
+        // be able to depend on that.
+        var form = new FormInput(Guid.NewGuid(), "/payees", "/payees", "post",
+            "https://app.test/payees", true, true, Seen);
+        BuildAll(forms: new[] { form }).Items.Single().Identifier.Should().Be("https://app.test/payees");
+    }
+
+    [Fact]
+    public void A_link_whose_words_say_it_changes_something()
+    {
+        Offered(BuildAll(links: new[] { new StateChangingLinkInput("https://app.test/permits/42/approve", Seen) }))
+            .Should().Equal("api.error-disclosure", "api.excessive-data", "authz.missing", "authz.token",
+                "authz.vertical", "passive.cors", "passive.sensitive-data", "request.safe-verb-state-change");
+    }
+
+    [Fact]
+    public void The_configured_sign_in_endpoint()
+    {
+        // Everything about signing in, resetting and the session it hands out, plus the write
+        // checks a POST with a body takes. Not authz.missing or authz.token: a sign-in is
+        // reached without a session by design. authz.readonly and authz.vertical are offered
+        // and answer nothing here, because every account is shown the sign-in alike (defect 153).
+        Offered(BuildAll(signIn: SignIn()))
+            .Should().Equal("api.input-validation", "api.mass-assignment", "auth.default-credentials",
+                "auth.enumeration", "auth.lockout", "auth.reset-enumeration", "auth.reset-predictable",
+                "auth.reset-reuse", "auth.session-fixation", "auth.session-lifetime", "auth.session-logout",
+                "auth.session-predictable", "authz.readonly", "authz.vertical", "injection.nosql",
+                "injection.xml", "passive.cors", "passive.sensitive-data", "request.csrf", "request.origin",
+                "xss.stored");
+    }
 }
