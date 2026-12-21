@@ -8636,3 +8636,53 @@ it is not a detection of FP_D07, and nothing here claims one. The lab and its gr
 exactly as they are. Correcting a planted defect after seeing that the product cannot find it, so
 that it can, is the edit this record exists to refuse, and it would make freight's figure mean
 nothing. This is the fifth error found in my own ground truth.
+
+## Defects 231 and 232 — more permission reached less, and a cancelled run left its jobs queued
+
+**231 — authorising state-changing clicks stopped the crawl reaching a wizard at all.** The bank's
+re-measurement on 2026-12-21 read **17 of 34** by the scorer, two below the run before, and all
+nine detections it lost were on one flow: `/payments/transfer`. Discovery had mapped 29 pages
+instead of 33, and the four missing were the payment wizard's `?step=` addresses. The worker log
+showed step one mapped with "1 form with 1 field", and no line saying that submitting it led
+anywhere. The lab had been reset (`__reset → 200`) and its step one carried its seeded payees, so
+nothing was wrong with the target.
+
+The one difference between the two runs was `--destructive`. `decide` answers *"state-changing
+clicks are permitted for this application"* for any submit when they are, before it reaches *"it
+submits a GET form"*. The crawler chose whether to fill a step's required fields by checking
+whether the decision's **reason** contained the words `GET form`. With the setting on, nothing was
+filled, the browser refused the empty required select, the press did nothing, and a three-step
+payment flow was mapped as its first step. A run given more permission reached less of the
+application, and its report said nothing about it.
+
+The fix is a property of the control rather than of the sentence explaining a decision.
+`submitsGetForm(candidate)` is `type === 'submit' && formMethod === 'get'`, and the crawler fills
+on that. The test is a real crawl of a five-step flow in Chromium with state-changing clicks
+authorised, beside the existing one with them off. It **failed before the fix**, with no step past
+the first mapped, and passes after. 111 tests across the three wizard and click suites pass.
+Measured live: the same `--destructive` bank run maps 33 pages again and three forms on
+`/payments/transfer`.
+
+A reason string is for a reader. This is the second time one was being parsed as data (defect 114
+matched summary prose), and it is the same mistake.
+
+**232 — cancelling a run, or the reaper ending one, left every job it had queued in the queue.**
+Named as a gap since defect 135. A cancelled or reaped execution could no longer be *started* by a
+worker that claimed its job, but the job stayed, and 2,742 orphaned entries had once held a queue
+for two hours. Each execution now records the stream id of the job that was queued for it
+(`test_executions.queue_message_id`, up to 64 characters, applied by a migration verified in
+`information_schema`). When `CancelAsync` cancels executions that were still queued or pending, and
+when `StrandedExecutionReaper` ends executions nothing claimed, their jobs are acknowledged for the
+worker group and deleted from the stream (`IJobQueue.RemoveAsync`: `XACK`, then `XDEL`). Executions
+that were already running keep their jobs, because a worker owns them.
+
+This is best-effort on purpose. A queue that cannot be reached logs a warning and the cancel still
+stands, because the record is the authority and a job left behind can no longer start anything
+(defect 135). Two unit tests cover it: only queued and pending executions' ids are removed, and a
+queue that throws does not undo a cancel. Two integration tests run against real Redis: the
+pending list is cleared while a neighbouring job stays, and the call works on a stream with no
+consumer group. Four mutations were tried and all four were caught: no `XACK`, no `XDEL`, no call,
+and rethrowing. A fifth, dropping `Distinct`, had no observable effect, so the line was deleted
+rather than tested. Live, 861 of the 883 executions in the bank run above carry their queue
+id, and the 22 without one are executions that were never dispatched. Unit 2466 and integration 137 pass. What it still
+does not do is purge entries left behind before this change; those carry no execution id to match.

@@ -215,6 +215,7 @@ public class TestExecutionConfiguration : IEntityTypeConfiguration<TestExecution
     {
         b.ToTable("test_executions");
         b.Property(x => x.CorrelationId).HasMaxLength(64).IsRequired();
+        b.Property(x => x.QueueMessageId).HasMaxLength(64);
         b.Property(x => x.WorkerId).HasMaxLength(100);
         b.Property(x => x.BrowserVersion).HasMaxLength(60);
         b.Property(x => x.ErrorMessage).HasMaxLength(4000);

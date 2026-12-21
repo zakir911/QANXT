@@ -90,7 +90,7 @@ public sealed class StrandedExecutionReaper : BackgroundService
 
         if (stranded.Count > 0) await EndStrandedAsync(db, clock, stranded, grace, ct);
 
-        await EndUnclaimedAsync(db, clock, ct);
+        await EndUnclaimedAsync(db, clock, ct, scope.ServiceProvider.GetService<IJobQueue>());
 
         // Last, the runs themselves. A run is finished by whichever execution reports last,
         // but when the last two report at the same moment each can still see the other as
@@ -116,7 +116,7 @@ public sealed class StrandedExecutionReaper : BackgroundService
     /// the run sat "queued" or "running" for ever. Judged by the run, not the execution — a
     /// big run legitimately keeps tests queued for a long time, but not while nothing in it
     /// has started or finished for this long.</summary>
-    private async Task EndUnclaimedAsync(IQaNxtDbContext db, IClock clock, CancellationToken ct)
+    private async Task EndUnclaimedAsync(IQaNxtDbContext db, IClock clock, CancellationToken ct, IJobQueue? queue = null)
     {
         var quiet = TimeSpan.FromMinutes(Math.Clamp(_configuration.GetValue("Execution:UnclaimedAfterMinutes", 20), 5, 480));
         var cutoff = clock.UtcNow - quiet;
@@ -147,6 +147,8 @@ public sealed class StrandedExecutionReaper : BackgroundService
         }
         await db.SaveChangesAsync(ct);
         _logger.LogWarning("Ended {Count} execution(s) no worker picked up, across {Runs} idle run(s)", unclaimed.Count, idle.Count);
+        if (queue is not null)
+            await QaNxt.Application.Testing.TestRunService.RemoveQueuedJobsAsync(queue, unclaimed, _logger, ct);
     }
 
     private async Task EndStrandedAsync(IQaNxtDbContext db, IClock clock, List<Domain.Testing.TestExecution> stranded, TimeSpan grace, CancellationToken ct)

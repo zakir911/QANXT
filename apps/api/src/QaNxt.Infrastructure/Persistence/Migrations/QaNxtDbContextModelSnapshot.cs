@@ -5795,6 +5795,11 @@ namespace QaNxt.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
+                    b.Property<string>("QueueMessageId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("queue_message_id");
+
                     b.Property<string>("WorkerId")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")

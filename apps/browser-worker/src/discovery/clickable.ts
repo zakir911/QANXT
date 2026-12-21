@@ -52,6 +52,20 @@ export interface ClickDecision {
 }
 
 /**
+ * Whether pressing this control submits a GET form: the one shape whose required fields the
+ * crawl fills before pressing, because the browser refuses an empty required submission and
+ * a wizard step is exactly that.
+ *
+ * A property of the control, not of the decision to press it. The crawler used to infer it
+ * from the words of `decide`'s reason, and `decide` answers "state-changing clicks are
+ * permitted" first when they are — so authorising more stopped every wizard being reached
+ * (defect 231).
+ */
+export function submitsGetForm(candidate: Pick<ClickCandidate, 'type' | 'formMethod'>): boolean {
+  return candidate.type === 'submit' && candidate.formMethod === 'get';
+}
+
+/**
  * Labels that mean the control changes something. Matched as whole words against the
  * accessible name, so "Save" is caught and "Saved searches" is not treated as a verb by
  * accident — the word boundary matters more than it looks, because nav items like

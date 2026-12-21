@@ -116,6 +116,7 @@ public class DiscoveryServiceTests
             string consumer, TimeSpan minIdle, int maxCount, CancellationToken ct = default)
             => Task.FromResult<IReadOnlyList<QueuedJob>>(Array.Empty<QueuedJob>());
         public Task<long> GetDepthAsync(string queue, CancellationToken ct = default) => Task.FromResult(0L);
+        public Task<long> RemoveAsync(string queue, IReadOnlyCollection<string> jobIds, CancellationToken ct = default) => Task.FromResult(0L);
     }
 
     private sealed class TestTargetPolicy : ITargetPolicy

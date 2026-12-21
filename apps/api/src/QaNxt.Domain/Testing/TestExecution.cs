@@ -24,6 +24,9 @@ public class TestExecution : BaseEntity, ITenantOwned
     public BrowserType Browser { get; set; } = BrowserType.Chromium;
     public string? BrowserVersion { get; set; }
     public string? WorkerId { get; set; }
+    /// <summary>The job queue's id for this execution's job, so a run that will never start it
+    /// can take it off the queue rather than leave it for a worker to be refused.</summary>
+    public string? QueueMessageId { get; set; }
     /// <summary>The id of the request that asked for this run, carried through the queue to
     /// the worker and onto every log line and audit record the work produces.</summary>
     /// <remarks>

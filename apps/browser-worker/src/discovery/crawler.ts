@@ -16,7 +16,7 @@ import { ADDRESS_NO_APPLICATION_SERVES, classifyPage, inferRequiresAuthenticatio
   PAGES_PROBED_FOR_PUBLIC_ACCESS, chooseIdentitiesToMapAs, PAGES_REREAD_PER_IDENTITY,
   PAGES_MAPPED_PER_IDENTITY, IDENTITIES_MAPPED, IDENTITIES_SIGNED_IN,
   navigationShapesNotYetMapped } from './classify.js';
-import { decide, linkLooksMutating, looksMutating } from './clickable.js';
+import { decide, linkLooksMutating, looksMutating, submitsGetForm } from './clickable.js';
 import { fillRequiredControlsOfGetForm } from './page-extractor.js';
 import type { RawClickCandidate } from './page-extractor.js';
 
@@ -1635,7 +1635,7 @@ export class Crawler {
         // A GET form with required controls refuses to submit until they hold something, so
         // the click does nothing at all: no navigation, no error, nothing to record. The
         // wizard step this exists to reach is exactly that shape.
-        if (decision.reason.includes('GET form')) {
+        if (submitsGetForm(candidate)) {
           // Evaluated against the located element rather than a selector string: the
           // candidate's selector is Playwright's own dialect when the control has no id or
           // test id, and the page cannot parse it.

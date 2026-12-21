@@ -22,10 +22,22 @@ public interface IJobQueue
         TimeSpan minIdle, int maxCount, CancellationToken ct = default);
 
     Task<long> GetDepthAsync(string queue, CancellationToken ct = default);
+
+    /// <summary>Removes jobs that will never be wanted, by the ids <see cref="EnqueueAsync"/>
+    /// returned: a cancelled run's queued tests, or the ones the reaper ended because no worker
+    /// took them. Returns how many were still there to remove.
+    ///
+    /// Not what correctness rests on: a worker that claims such a job is answered 409 and drops
+    /// it after one round trip (defect 146). This is what stops the queue's depth reading as a
+    /// backlog for as long as that takes.</summary>
+    Task<long> RemoveAsync(string queue, IReadOnlyCollection<string> jobIds, CancellationToken ct = default);
 }
 
 public static class QueueNames
 {
+    /// <summary>The consumer group every worker reads as (the worker's `index.ts`).</summary>
+    public const string WorkerGroup = "qanxt-workers";
+
     public const string Discovery = "qanxt:discovery";
     public const string Execution = "qanxt:execution";
     public const string Agent = "qanxt:agent";

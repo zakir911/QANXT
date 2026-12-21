@@ -85,6 +85,7 @@ public class SecurityScanLauncherTests
             => Task.FromResult<IReadOnlyList<QaNxt.Application.Abstractions.QueuedJob>>(Array.Empty<QaNxt.Application.Abstractions.QueuedJob>());
 
         public Task<long> GetDepthAsync(string queue, CancellationToken ct = default) => Task.FromResult(0L);
+        public Task<long> RemoveAsync(string queue, IReadOnlyCollection<string> jobIds, CancellationToken ct = default) => Task.FromResult(0L);
     }
 
     private sealed class StubTokens : ITokenService

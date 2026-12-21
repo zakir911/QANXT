@@ -128,4 +128,34 @@ describe('a wizard spread across one route shape', () => {
       expect(form.submittingLedTo).toMatch(/step=\d/);
     }
   }, 30_000);
+
+  test('the flow is still followed when state-changing clicks are authorised', async () => {
+    // Defect 231. Authorising more stopped the crawl reaching a wizard at all: `decide` answers
+    // "state-changing clicks are permitted" before it reaches "it submits a GET form", and the
+    // crawler chose whether to fill a step's required fields by reading that reason's words.
+    // With the setting on, nothing was filled, the browser refused the empty submission, and
+    // the banking lab's three-step payment flow was mapped as its first step alone — nine
+    // detections lost, all on that flow, from a run that had been given more permission.
+    const context = await pool.createContext('chromium', { defaultTimeoutMs: 8000, navigationTimeoutMs: 15_000 });
+    const crawler = new Crawler(context, {
+      baseUrl: `${base}/`,
+      artifactDir,
+      navigationTimeoutMs: 15_000,
+      auth: { strategy: 'none' },
+      budget: {
+        allowedHosts: ['127.0.0.1'], excludedPathPrefixes: [], maxDepth: 6, maxPages: 60, maxActions: 60,
+        maxInstancesPerRouteShape: 3,
+        timeoutSeconds: 180, allowPrivateNetworks: true, respectRobotsTxt: false,
+        interactionMode: 'navigation', allowStateChangingClicks: true, seedUrls: [], useSitemap: false
+      } as never
+    }, logger);
+    const authorised = await crawler.run('wizard-authorised', 'worker-test');
+    await context.close().catch(() => undefined);
+
+    const steps = authorised.pages
+      .map(p => new URL(p.url).searchParams.get('step'))
+      .filter((step): step is string => step !== null);
+    expect(steps, `flow steps mapped with state-changing clicks authorised: ${steps.join(', ')}`)
+      .toContain('5');
+  }, 180_000);
 });

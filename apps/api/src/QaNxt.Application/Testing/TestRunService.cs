@@ -290,7 +290,7 @@ public sealed class TestRunService : ITestRunService
 
             try
             {
-                await _queue.EnqueueAsync(QueueNames.Execution, "execution", payload.Value!, dispatchCt);
+                execution.QueueMessageId = await _queue.EnqueueAsync(QueueNames.Execution, "execution", payload.Value!, dispatchCt);
                 dispatched++;
             }
             catch (Exception ex)
@@ -431,7 +431,22 @@ public sealed class TestRunService : ITestRunService
         await _db.SaveChangesAsync(ct);
 
         _logger.LogInformation("Run {RunId} cancelled; {Count} queued execution(s) will not start", run.Id, pending.Count);
+        await RemoveQueuedJobsAsync(_queue, pending, _logger, ct);
         return Result.Success();
+    }
+
+    /// <summary>Takes jobs that will never run off the queue, once their executions are
+    /// recorded as ended. Best effort, after the save: the record is what matters, and a worker
+    /// that claims one of these anyway is refused and drops it (defect 146).</summary>
+    public static async Task RemoveQueuedJobsAsync(IJobQueue queue, IEnumerable<TestExecution> ended, ILogger logger, CancellationToken ct)
+    {
+        var ids = ended.Select(e => e.QueueMessageId).Where(id => !string.IsNullOrEmpty(id)).Select(id => id!).ToList();
+        if (ids.Count == 0) return;
+        try { await queue.RemoveAsync(QueueNames.Execution, ids, ct); }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Could not remove {Count} ended job(s) from the queue; a worker that claims one is refused and drops it", ids.Count);
+        }
     }
 
     /// <summary>The browser a compatibility test is tagged for, if it is tagged for one.</summary>
