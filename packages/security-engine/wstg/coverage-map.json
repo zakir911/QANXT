@@ -462,8 +462,10 @@
     {
       "id": "WSTG-INPV-06",
       "title": "Testing for LDAP injection",
-      "status": "gap",
-      "planned": "injection.ldap-xpath"
+      "status": "covered",
+      "checks": [
+        "injection.ldap-xpath"
+      ]
     },
     {
       "id": "WSTG-INPV-07",
@@ -474,15 +476,18 @@
     {
       "id": "WSTG-INPV-08",
       "title": "Testing for SSI injection",
-      "status": "gap",
-      "planned": "injection.template",
-      "extends": true
+      "status": "covered",
+      "checks": [
+        "injection.template"
+      ]
     },
     {
       "id": "WSTG-INPV-09",
       "title": "Testing for XPath injection",
-      "status": "gap",
-      "planned": "injection.ldap-xpath"
+      "status": "covered",
+      "checks": [
+        "injection.ldap-xpath"
+      ]
     },
     {
       "id": "WSTG-INPV-10",

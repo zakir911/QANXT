@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  checkCommandInjection, checkNoSqlInjection, checkSqlInjection, checkTemplateInjection
+  checkCommandInjection, checkNoSqlInjection, checkSqlInjection, checkTemplateInjection, SSI_PROBE, SSI_MARKER
 } from '../src/checks-injection.mjs';
 
 /**
@@ -338,7 +338,8 @@ test('arithmetic the server evaluated is a finding', async () => {
     baseline: { status: 200, responseText: 'Hello qanxt-template-baseline' },
     handlebars: { status: 200, responseText: 'Hello 49' },
     'erb-jinja': { status: 200, responseText: 'Hello 49' },
-    'razor-angular': { status: 200, responseText: 'Hello 49' }
+    'razor-angular': { status: 200, responseText: 'Hello 49' },
+    ssi: { status: 200, responseText: 'Hello' }
   });
 
   const result = await checkTemplateInjection(scanner, { baseUrl: at, path: '/greet', parameter: 'name' });
@@ -352,7 +353,8 @@ test('arithmetic returned unevaluated is clean', async () => {
     baseline: { status: 200, responseText: 'Hello qanxt-template-baseline' },
     handlebars: { status: 200, responseText: 'Hello {{7*7}}' },
     'erb-jinja': { status: 200, responseText: 'Hello ${7*7}' },
-    'razor-angular': { status: 200, responseText: 'Hello {{ 7 * 7 }}' }
+    'razor-angular': { status: 200, responseText: 'Hello {{ 7 * 7 }}' },
+    ssi: { status: 200, responseText: `Hello ${SSI_PROBE}` }
   });
 
   const result = await checkTemplateInjection(scanner, { baseUrl: at, path: '/greet', parameter: 'name' });
@@ -365,14 +367,57 @@ test('a page that already says 49 reaches no verdict rather than a false one', a
   // The marker is 7*7, and a page that happens to contain 49 would make every probe look
   // evaluated. Saying so is the only honest answer.
   const scanner = stub({
-    baseline: { status: 200, responseText: 'You have 49 unread messages' }
+    baseline: { status: 200, responseText: 'You have 49 unread messages' },
+    ssi: { status: 200, responseText: 'You have 49 unread messages' }
   });
 
   const result = await checkTemplateInjection(scanner, { baseUrl: at, path: '/inbox', parameter: 'q' });
 
   assert.equal(result.inconclusive, true);
   assert.equal(result.findings.length, 0);
-  assert.equal(scanner.sent.length, 1, 'and it stops rather than sending probes it cannot read');
+  // Defect 223: the include marker does not use 49 and is still asked; the arithmetic is not.
+  assert.deepEqual(scanner.sent.map(r => r.testId.split(':')[1]), ['baseline', 'ssi'],
+    'and it sends no arithmetic probe it cannot read');
+});
+
+test('include directives the server ran are a finding of their own', async () => {
+  const scanner = stub({
+    baseline: { status: 200, responseText: 'Hello qanxt-template-baseline' },
+    handlebars: { status: 200, responseText: 'Hello {{7*7}}' },
+    'erb-jinja': { status: 200, responseText: 'Hello ${7*7}' },
+    'razor-angular': { status: 200, responseText: 'Hello {{ 7 * 7 }}' },
+    ssi: { status: 200, responseText: `Hello ${SSI_MARKER}` }
+  });
+  const result = await checkTemplateInjection(scanner, { baseUrl: at, path: '/greet', parameter: 'name' });
+  assert.deepEqual(result.findings.map(f => [f.category, f.cwe]), [['SsiInjection', 'CWE-97']]);
+});
+
+test('include directives reflected HTML-escaped are not a finding', async () => {
+  const escaped = SSI_PROBE.replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const scanner = stub({
+    baseline: { status: 200, responseText: 'Hello' },
+    handlebars: { status: 200, responseText: 'Hello' }, 'erb-jinja': { status: 200, responseText: 'Hello' },
+    'razor-angular': { status: 200, responseText: 'Hello' },
+    ssi: { status: 200, responseText: `Hello ${escaped}` }
+  });
+  const result = await checkTemplateInjection(scanner, { baseUrl: at, path: '/greet', parameter: 'name' });
+  assert.equal(result.ok, true);
+});
+
+test('the include marker cannot be produced by reflecting the probe', () => {
+  assert.ok(!SSI_PROBE.includes(SSI_MARKER));
+  assert.ok(!decodeURIComponent(encodeURIComponent(SSI_PROBE)).includes(SSI_MARKER));
+});
+
+test('a page already carrying the include marker is not asked it, and says so', async () => {
+  const scanner = stub({
+    baseline: { status: 200, responseText: `token ${SSI_MARKER}` },
+    handlebars: { status: 200, responseText: 'x' }, 'erb-jinja': { status: 200, responseText: 'x' },
+    'razor-angular': { status: 200, responseText: 'x' }
+  });
+  const result = await checkTemplateInjection(scanner, { baseUrl: at, path: '/greet', parameter: 'name' });
+  assert.equal(result.inconclusive, true);
+  assert.match(result.reason, /already contains the include marker/);
 });
 
 test('a refusal stops it', async () => {

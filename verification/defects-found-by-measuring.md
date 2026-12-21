@@ -8492,3 +8492,26 @@ unequal lengths are deliberately not judged), and the mutation pass run against 
 discarded and repeated once the suite was green, because a mutation caught by an already failing test
 is caught by nothing. The worker runner first called the check with no account configured; the dispatch
 guard caught it, and it now says what it needs, like `auth.session-fixation` beside it.
+
+**223 — WSTG-INPV-08, server-side includes, asked with the template markers.** SSI has no
+arithmetic, so the marker is assembled by the server: one variable is set to `QANXT`, a second to
+`${qanxta}_SSI_7`, and the second echoed. `QANXT_SSI_7` is never in the input in one piece, so no
+reflection, raw or escaped, can produce it; a test asserts that property of the probe itself. Three
+existing template tests were changed on purpose, and the change is the decision rather than a way to
+green: their scripted stub refuses any request it was not told about, which is how the new probe
+showed up. Two gained the SSI answer. The third — a page that already contains 49 — keeps its verdict,
+**not evaluated**, because the arithmetic question was not asked; its assertion that one request is
+sent became "no arithmetic probe is sent", since the SSI marker does not use 49 and is still asked.
+A version of the change that returned *pass* there, because the SSI probe came back clean, was written
+and replaced before it ran: one question answering clean is not an answer to the other. 6 mutations,
+6 caught.
+
+**224 — WSTG-INPV-06/09, LDAP and XPath injection: `injection.ldap-xpath`.** Offered wherever command
+injection is. Two probes: a closing parenthesis with no opening one, and a stray quote; a finding is
+the library's own parse error (JNDI, `System.DirectoryServices`, PHP `ldap_search()`, ldap3; JAXP,
+`System.Xml.XPath`, PHP `SimpleXMLElement::xpath()`, libxml2, lxml) after the probe and not after a
+plain value. The first probe I wrote was `)(`, and the flawed fixture balanced it — `(cn=qanxt)()` has
+as many opens as closes — so the fixture only failed because real libraries reject an empty `()`. A
+single `)` is unbalanced in every filter. 7 tests on real servers, each flaw against its escaped twin,
+plus an SQL error that must not be claimed and an XPath engine that also fails on `)`, which must stay
+XPath — the fixture added for the one surviving mutation of five.

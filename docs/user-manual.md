@@ -491,6 +491,13 @@ or form address on an HTTPS page that uses `http://` is reported (CWE-319) with 
 whoever is on the network path can replace it. Images and media are not, because browsers handle
 them, and an address on the same machine is exempt.
 
+**A query parameter is asked whether it reaches an LDAP filter, an XPath expression or
+server-side includes.** A stray `)` and a stray `'` are appended to a plain value; an LDAP or XPath
+library's own parse error in the answer is reported (CWE-90, CWE-643), and a plain value producing
+the same error makes the parameter not testable. Include directives that set two variables and print
+the second are sent with the template markers; only a server that ran them can print the marker they
+assemble, so a reflected or escaped probe is never a finding (CWE-97).
+
 **A GraphQL endpoint is asked for its schema, once per application.** `/graphql` and
 `/api/graphql` are sent a read-only introspection query, by GET first. It is reported (CWE-200)
 only when the answer is the schema itself, so an application answering every address with its own

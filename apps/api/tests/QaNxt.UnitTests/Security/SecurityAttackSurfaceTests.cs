@@ -841,7 +841,8 @@ public class SecurityAttackSurfaceTests
         checks.Should().Contain(new[]
         {
             SecurityChecks.ReflectedXss, SecurityChecks.SqlInjection,
-            SecurityChecks.CommandInjection, SecurityChecks.TemplateInjection
+            SecurityChecks.CommandInjection, SecurityChecks.TemplateInjection,
+            SecurityChecks.LdapXpathInjection
         });
     }
 

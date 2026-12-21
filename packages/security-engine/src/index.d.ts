@@ -358,6 +358,7 @@ export namespace injection {
   const checkSqlInjection: Check;
   const checkNoSqlInjection: Check;
   const checkCommandInjection: Check;
+  const checkLdapXpathInjection: Check;
   const checkTemplateInjection: Check;
   const checkPathTraversal: Check;
   /** The parameter names a file is usually passed under; only these are probed for traversal. */

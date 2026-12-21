@@ -290,13 +290,98 @@ export async function checkCommandInjection(scanner, { baseUrl, path, parameter,
   };
 }
 
+/** What a directory server's client library says when a filter will not parse. */
+export const LDAP_ERRORS = [
+  /javax\.naming\.(?:directory\.)?InvalidSearchFilterException/i, /\bBad search filter\b/i,
+  /\bLDAPException\b/, /ldap_search(?:_ext)?\(\)/i, /com\.sun\.jndi\.ldap/i,
+  /System\.DirectoryServices(?:\.Protocols)?\.\w*Exception/i, /\bLdapErr:/i,
+  /unbalanced parenthes(?:is|es) in (?:search )?filter/i, /ldap3\.core\.exceptions\.LDAP\w*Error/i
+];
+/** What an XML path engine says when an expression will not parse. */
+export const XPATH_ERRORS = [
+  /\bXPathException\b/, /\bXPathEvalError\b/, /System\.Xml\.XPath\.\w*Exception/i,
+  /SimpleXMLElement::xpath\(\)/i, /\bxmlXPathEval\w*/i, /DOMXPath::(?:query|evaluate)\(\)/i,
+  /javax\.xml\.xpath\.XPathExpressionException/i, /lxml\.etree\.XPath\w*Error/i,
+  /Expression must evaluate to a node-set/i
+];
+
+/**
+ * LDAP and XPath injection, by the engine's own parse error (WSTG-INPV-06, WSTG-INPV-09).
+ *
+ * The probes are a closing parenthesis with no opening one, which only an LDAP filter cares about, and an
+ * unbalanced quote, which an XPath expression does. Neither reads or widens anything: the
+ * finding is the directory or XML library reporting that the value reached its parser. A
+ * baseline with a plain value must not already carry the signature, so a page that documents
+ * LDAP errors is never mistaken for one that throws them.
+ */
+export async function checkLdapXpathInjection(scanner, { baseUrl, path, parameter, actor, benign = 'qanxt', testId = 'SECA-LDAP-XPATH' }) {
+  const probe = async (value, id, note) => scanner.request({
+    url: at(baseUrl, `${path}${path.includes('?') ? '&' : '?'}${parameter}=${encodeURIComponent(value)}`),
+    risk: SECURITY_RISK.ACTIVE, testId: `${testId}:${id}`, ...asWhoever(actor), note
+  });
+
+  const baseline = await probe(benign, 'baseline', 'a plain value, to establish what an ordinary answer carries');
+  if (!baseline.allowed) return { skipped: true, decision: baseline.decision, findings: [] };
+  const already = matches(baseline.responseText, [...LDAP_ERRORS, ...XPATH_ERRORS]);
+  if (already) {
+    return { skipped: false, findings: [], inconclusive: true,
+             reason: `The answer to a plain value already matches ${already}, so a parse error after a probe would prove nothing.` };
+  }
+
+  const kinds = [
+    { id: 'ldap', value: `${benign})`, patterns: LDAP_ERRORS, category: 'LdapInjection', cwe: 'CWE-90',
+      engine: 'an LDAP filter', note: 'an unbalanced parenthesis, which only an LDAP filter parses',
+      remediation: 'Escape filter metacharacters (RFC 4515) before building the filter, or use the library\'s parameterised search.' },
+    { id: 'xpath', value: `${benign}'`, patterns: XPATH_ERRORS, category: 'XpathInjection', cwe: 'CWE-643',
+      engine: 'an XPath expression', note: 'an unbalanced quote, which an XPath expression parses',
+      remediation: 'Pass the value as an XPath variable rather than concatenating it into the expression.' }
+  ];
+  const exchanges = [baseline];
+  const findings = [];
+  for (const kind of kinds) {
+    const answer = await probe(kind.value, kind.id, kind.note);
+    if (!answer.allowed) return { skipped: true, decision: answer.decision, findings: [] };
+    exchanges.push(answer);
+    const signature = matches(answer.responseText, kind.patterns);
+    if (!signature) continue;
+    findings.push({
+      category: kind.category,
+      title: `'${parameter}' reaches ${kind.engine}`,
+      endpoint: path, httpMethod: 'GET', parameter, observedAsRole: actor ? 'authenticated' : 'unauthenticated',
+      description: `Appending ${JSON.stringify(kind.value.slice(benign.length))} to a plain value produced an answer matching `
+        + `${signature}, which is ${kind.engine} failing to parse. A plain value did not. Nothing was read or widened: `
+        + 'the finding is that the value reached the parser at all.',
+      impact: 'Whoever controls part of the expression can change what it selects: other users\' records, or a '
+        + 'sign-in that matches any account.',
+      remediation: kind.remediation,
+      cwe: kind.cwe, cweConfidence: 'confirmed',
+      owaspApiCategory: 'API8:2023', owaspWebCategory: 'A03:2021',
+      severityFactors: new SeverityFactors('straightforward', 'serious', 'none', 'personalData', 'public'),
+      confidence: confidenceFrom({ reproduced: false, corroborated: true, unambiguous: true }),
+      exchanges: [baseline, answer],
+      coverageNote: 'Detection by parse error only. No filter or expression was widened.'
+    });
+  }
+  if (findings.length > 0) return { skipped: false, findings };
+  return { skipped: false, findings: [], ok: true,
+           detail: 'an unbalanced closing parenthesis and an unbalanced quote produced no LDAP or XPath parse error' };
+}
+
 /**
  * Server-side template injection, by arithmetic that could not have been there already.
  *
  * `{{7*7}}` → `49`. The baseline exists to rule out an application that happens to contain
  * 49 for its own reasons, which would otherwise be a false positive on an application that
  * does nothing wrong.
+ *
+ * Server-side includes are asked in the same pass (WSTG-INPV-08). SSI has no arithmetic, so the
+ * marker is assembled by the server: two variables are set and the second built from the first,
+ * and only an engine that processed the directives can print `QANXT_SSI_7` — the input never
+ * contains it in one piece, so no reflection, escaped or not, can produce it.
  */
+export const SSI_PROBE = '<!--#set var="qanxta" value="QANXT" --><!--#set var="qanxtb" value="${qanxta}_SSI_7" --><!--#echo var="qanxtb" -->';
+export const SSI_MARKER = 'QANXT_SSI_7';
+
 export async function checkTemplateInjection(scanner, { baseUrl, path, parameter, actor, testId = 'SECA-SSTI' }) {
   const probe = async (value, id, note) => scanner.request({
     url: at(baseUrl, `${path}?${parameter}=${encodeURIComponent(value)}`),
@@ -307,39 +392,43 @@ export async function checkTemplateInjection(scanner, { baseUrl, path, parameter
     'a plain value, to establish that 49 is not already in the response');
   if (!baseline.allowed) return { skipped: true, decision: baseline.decision, findings: [] };
 
-  if ((baseline.responseText ?? '').includes('49')) {
-    return { skipped: false, findings: [], inconclusive: true,
-             reason: 'The response already contains 49 for reasons unrelated to the probe, so the '
-               + 'arithmetic marker cannot distinguish evaluation from coincidence here.' };
-  }
+  const arithmeticUsable = !(baseline.responseText ?? '').includes('49');
+  const ssiUsable = !(baseline.responseText ?? '').includes(SSI_MARKER);
 
   const attempts = [
-    { id: 'handlebars', value: '{{7*7}}' },
-    { id: 'erb-jinja', value: '${7*7}' },
-    { id: 'razor-angular', value: '{{ 7 * 7 }}' }
+    ...(arithmeticUsable ? [
+      { id: 'handlebars', value: '{{7*7}}', kind: 'template' },
+      { id: 'erb-jinja', value: '${7*7}', kind: 'template' },
+      { id: 'razor-angular', value: '{{ 7 * 7 }}', kind: 'template' }
+    ] : []),
+    ...(ssiUsable ? [{ id: 'ssi', value: SSI_PROBE, kind: 'ssi' }] : [])
   ];
+  if (attempts.length === 0) {
+    return { skipped: false, findings: [], inconclusive: true,
+             reason: 'The response already contains 49 and the include marker for reasons unrelated to the probe, '
+               + 'so neither marker can distinguish evaluation from coincidence here.' };
+  }
 
   const exchanges = [baseline];
   const evaluated = [];
   for (const attempt of attempts) {
-    const result = await probe(attempt.value, attempt.id, `arithmetic marker ${attempt.value}`);
+    const result = await probe(attempt.value, attempt.id,
+      attempt.kind === 'ssi' ? 'server-side include directives assembling a marker' : `arithmetic marker ${attempt.value}`);
     if (!result.allowed) return { skipped: true, decision: result.decision, findings: [] };
     exchanges.push(result);
-    if ((result.responseText ?? '').includes('49')) evaluated.push(attempt);
+    const text = result.responseText ?? '';
+    if (attempt.kind === 'ssi' ? text.includes(SSI_MARKER) : text.includes('49')) evaluated.push(attempt);
   }
 
-  if (evaluated.length === 0) {
-    return { skipped: false, findings: [], ok: true,
-             detail: `${plural(attempts.length, 'arithmetic marker')} returned unevaluated` };
-  }
-
-  return {
-    skipped: false,
-    findings: [{
+  const templates = evaluated.filter(a => a.kind === 'template');
+  const ssi = evaluated.some(a => a.kind === 'ssi');
+  const findings = [];
+  if (templates.length > 0) {
+    findings.push({
       category: 'TemplateInjection',
       title: `'${parameter}' is evaluated as a template`,
       endpoint: path, httpMethod: 'GET', parameter, observedAsRole: 'unauthenticated',
-      description: `${evaluated.map(a => a.value).join(' and ')} came back as 49, and a plain value in the `
+      description: `${templates.map(a => a.value).join(' and ')} came back as 49, and a plain value in the `
         + 'same parameter did not produce 49. The input is being evaluated rather than rendered.',
       impact: 'Template evaluation of input commonly leads to reading server-side state and, depending on '
         + 'the engine, to running code.',
@@ -352,8 +441,41 @@ export async function checkTemplateInjection(scanner, { baseUrl, path, parameter
       confidence: confidenceFrom({ reproduced: true, corroborated: true, unambiguous: true }),
       exchanges,
       coverageNote: 'Arithmetic only. No engine-specific object traversal or code execution was attempted.'
-    }]
-  };
+    });
+  }
+  if (ssi) {
+    findings.push({
+      category: 'SsiInjection',
+      title: `'${parameter}' is processed as server-side includes`,
+      endpoint: path, httpMethod: 'GET', parameter, observedAsRole: 'unauthenticated',
+      description: `Include directives sent in '${parameter}' set two variables and printed the second, and the `
+        + `answer carried ${SSI_MARKER}, which only an engine that ran the directives could have assembled: `
+        + 'the input never contains it in one piece. A plain value did not produce it.',
+      impact: 'Server-side includes can read files and, where exec is enabled, run commands as the web server.',
+      remediation: 'Turn off include processing for responses that carry input, or encode input before it is '
+        + 'written into a page the server parses for includes.',
+      cwe: 'CWE-97', cweConfidence: 'confirmed',
+      owaspApiCategory: 'API8:2023', owaspWebCategory: 'A03:2021',
+      severityFactors: new SeverityFactors('straightforward', 'serious', 'none', 'credentials', 'public'),
+      confidence: confidenceFrom({ reproduced: true, corroborated: true, unambiguous: true }),
+      exchanges,
+      coverageNote: 'Variables were set and echoed. No file was included and nothing was executed.'
+    });
+  }
+  if (findings.length > 0) return { skipped: false, findings };
+
+  // A question that could not be asked is not answered by the other one coming back clean.
+  if (!arithmeticUsable || !ssiUsable) {
+    return { skipped: false, findings: [], inconclusive: true,
+             reason: !arithmeticUsable
+               ? 'The response already contains 49 for reasons unrelated to the probe, so the arithmetic markers '
+                 + 'cannot distinguish evaluation from coincidence here and were not sent. The include marker was '
+                 + 'sent and came back unprocessed.'
+               : 'The response already contains the include marker, so it was not sent. The arithmetic markers came '
+                 + 'back unevaluated.' };
+  }
+  return { skipped: false, findings: [], ok: true,
+           detail: `${plural(attempts.length, 'marker')} returned unevaluated, include directives among them` };
 }
 
 /** What a file outside the application looks like when it is read back: Unix's account list

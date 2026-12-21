@@ -304,7 +304,7 @@ public sealed class WhichSurfacesEachCheckReachesTests
             // does not, which is defect 106's lesson rather than a gap.
             SecurityChecks.ReflectedXss, SecurityChecks.StoredXss,
             SecurityChecks.SqlInjection, SecurityChecks.NoSqlInjection,
-            SecurityChecks.CommandInjection, SecurityChecks.TemplateInjection,
+            SecurityChecks.CommandInjection, SecurityChecks.LdapXpathInjection, SecurityChecks.TemplateInjection,
             SecurityChecks.PathTraversal,
             SecurityChecks.OpenRedirect, SecurityChecks.HeaderInjection, SecurityChecks.Ssrf,
             // The sign-in page carries these, identified as such rather than by shape.

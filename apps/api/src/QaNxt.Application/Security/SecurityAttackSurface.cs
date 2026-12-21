@@ -851,6 +851,7 @@ public static class SecurityAttackSurfaceBuilder
             checks.Add(SecurityChecks.ReflectedXss);
             checks.Add(SecurityChecks.SqlInjection);
             checks.Add(SecurityChecks.CommandInjection);
+            checks.Add(SecurityChecks.LdapXpathInjection);
             checks.Add(SecurityChecks.TemplateInjection);
             if (query.Any(NamesAFile)) checks.Add(SecurityChecks.PathTraversal);
             checks.Add(SecurityChecks.RateLimit);

@@ -1233,6 +1233,16 @@ export const RUNNERS: Record<string, CheckRunner> = {
       ...(a ? { actor: asActor(a) } : {})
     });
   },
+  'injection.ldap-xpath': async (scanner, target, context) => {
+    const parameter = target.parameters[0];
+    if (!parameter) return inconclusive('No parameter was discovered on this endpoint to probe.');
+    const a = owner(context);
+    return injection.checkLdapXpathInjection(scanner, {
+      baseUrl: context.baseUrl, path: target.identifier, parameter,
+      ...(a ? { actor: asActor(a) } : {}),
+      testId: 'injection.ldap-xpath'
+    });
+  },
   'request.host-header': async (scanner, target, context) => {
     // As the owner where the page needs a session, so the page that is built is the real one
     // and not the redirect every protected page answers a stranger with.
