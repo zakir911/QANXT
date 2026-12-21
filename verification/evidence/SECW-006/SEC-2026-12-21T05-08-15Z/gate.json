@@ -1,0 +1,54 @@
+{
+  "outcome": "review",
+  "summary": "NEEDS REVIEW. 5 open findings (1 High, 3 Medium, 1 Low) from 11 of 16 configured checks, 67 requests issued. Findings describe what these tests reached; areas they did not reach are untested, not clean. Untested: passive.cleartext on /: Inconclusive: Not evaluated: http://127.0.0.1:4406/ answered 200 with no password field to read.; passive.cookies on /: Inconclusive: Not evaluated: no credentials were supplied, so only the page under test could be read, and it set no session cookie. A session cookie is issued by signing in, which this check was not given the means to do.; passive.pii-in-url on /: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.; passive.cleartext on /strict: Inconclusive: Not evaluated: http://127.0.0.1:4406/strict answered 200 with no password field to read.; passive.pii-in-url on /strict: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.; passive.cleartext on /weak: Inconclusive: Not evaluated: http://127.0.0.1:4406/weak answered 200 with no password field to read.; passive.pii-in-url on /weak: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.; authz.missing on http://127.0.0.1:4406/api/data: Inconclusive: An owning identity is needed to establish the control.; authz.token on http://127.0.0.1:4406/api/data: Inconclusive: Answered without credentials: 200 to a request carrying no sign-in at all. Whether that is data anyone can read or a refusal sent with a 200 needs a person to look: open the address in a private browser window. A forged token proves nothing here, and deciding missing authorization needs a signed-in account to compare against.; authz.vertical on http://127.0.0.1:4406/api/data: Inconclusive: A privileged and a lesser identity are needed; both were not available.; authz.missing on http://127.0.0.1:4406/api/public: Inconclusive: An owning identity is needed to establish the control.; authz.token on http://127.0.0.1:4406/api/public: Inconclusive: Answered without credentials: 200 to a request carrying no sign-in at all. Whether that is data anyone can read or a refusal sent with a 200 needs a person to look: open the address in a private browser window. A forged token proves nothing here, and deciding missing authorization needs a signed-in account to compare against.; authz.vertical on http://127.0.0.1:4406/api/public: Inconclusive: A privileged and a lesser identity are needed; both were not available..",
+  "rules": [
+    {
+      "name": "A security scan ran",
+      "passed": true,
+      "measured": true,
+      "explanation": "67 requests issued under the Standard profile."
+    },
+    {
+      "name": "Enough of the configured checks executed",
+      "passed": false,
+      "measured": true,
+      "explanation": "11 of 16 configured checks executed (69%; the policy requires 80%)."
+    },
+    {
+      "name": "The scan reached what it was aiming at",
+      "passed": true,
+      "measured": true,
+      "explanation": "0 of 67 requests were refused by the scope (0%)."
+    },
+    {
+      "name": "Every suppressed finding carries a written justification and a name",
+      "passed": true,
+      "measured": true,
+      "explanation": "No finding is suppressed without a reason."
+    },
+    {
+      "name": "Every finding carries evidence",
+      "passed": true,
+      "measured": true,
+      "explanation": "Every finding carries at least one request/response exchange."
+    },
+    {
+      "name": "No previously resolved finding has reappeared",
+      "passed": true,
+      "measured": true,
+      "explanation": "No regression."
+    },
+    {
+      "name": "No new finding at or above High",
+      "passed": true,
+      "measured": true,
+      "explanation": "No new finding at or above High with better than low confidence."
+    },
+    {
+      "name": "No open finding at or above Critical",
+      "passed": true,
+      "measured": true,
+      "explanation": "No pre-existing finding at or above Critical."
+    }
+  ]
+}

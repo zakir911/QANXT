@@ -2,7 +2,7 @@
 
 **QA NXT's security testing behaved as specified against its own lab in this run.**
 
-Run `SEC-2026-12-20T20-14-31Z` · 245 security test(s) · 244 passed, 0 failed, 1 not verified
+Run `SEC-2026-12-21T05-08-15Z` · 245 security test(s) · 244 passed, 0 failed, 1 not verified
 
 > What this report is, and is not
 > 
@@ -345,4 +345,4 @@ report generated from that run.
 
 ---
 
-Generated from `verification/reports/golden-results.jsonl` for run `SEC-2026-12-20T20-14-31Z`. Every figure is derived from a recorded execution; nothing in this report is asserted.
+Generated from `verification/reports/golden-results.jsonl` for run `SEC-2026-12-21T05-08-15Z`. Every figure is derived from a recorded execution; nothing in this report is asserted.
