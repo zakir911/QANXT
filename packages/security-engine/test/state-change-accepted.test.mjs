@@ -157,7 +157,8 @@ test('an origin that is not read is still a finding', async () => {
   const scanner = stub(
     answered(302, '/claims/clm-1'),
     answered(302, '/claims/clm-2'),
-    answered(200));   // reading the address: a form, not a redirect
+    answered(200),    // reading the address: a form, not a redirect
+    answered(302, '/claims/clm-3'));   // the attacker's request, no token: accepted too (defect 241)
 
   const result = await checkOriginValidation(scanner, {
     baseUrl: 'http://app.test', path: '/claims/new', session
@@ -165,6 +166,9 @@ test('an origin that is not read is still a finding', async () => {
 
   assert.equal(result.findings.length, 1);
   assert.match(result.findings[0].description, /The header is not being read/);
+  // The attacker's request was accepted too, so the finding must not say the token protects it.
+  assert.match(result.findings[0].description, /nothing stops another site/);
+  assert.doesNotMatch(result.findings[0].impact, /Not exploitable/);
 });
 
 test('a redirect to an error page is a refusal, not acceptance', () => {
@@ -188,4 +192,26 @@ test('a record whose address merely contains those letters is still an acceptanc
     assert.equal(stateChangeAccepted(answered(302, where), '/claims/new').accepted, true,
       `${where} is a saved record, not an error page`);
   }
+});
+
+test('an origin that is not read, on an endpoint whose token stops the attacker, says so', async () => {
+  // Defect 241. Both origin arms carry the session's token, so the origin is the only difference
+  // between them; a cross-site attacker has no token. Freight's /customers/new and four others
+  // enforce theirs and were reported "accepted from any origin" at Medium.
+  const scanner = stub(
+    answered(302, '/claims/clm-1'),
+    answered(302, '/claims/clm-2'),
+    answered(200),
+    answered(403));   // other origin, no token: refused
+  const result = await checkOriginValidation(scanner, {
+    baseUrl: 'http://app.test', path: '/claims/new', session
+  });
+  // Still reported: the header is not read, and the lab plants exactly this as a finding. What a
+  // reader must be told is that the token stops another site, so it is not exploitable on its own.
+  assert.equal(result.findings.length, 1);
+  assert.match(result.findings[0].description, /Another site still cannot make this change/);
+  assert.match(result.findings[0].description, /\(403\)|refused|403/);
+  assert.match(result.findings[0].impact, /Not exploitable on its own/);
+  assert.equal(result.findings[0].exchanges.length, 3);
+  assert.match(scanner.asked.at(-1).testId, /:cross-no-token$/);
 });

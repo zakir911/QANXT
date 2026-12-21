@@ -119,7 +119,9 @@ test('the origin check applies the same premise', async () => {
 
 test('and the origin check still reports a real one', async () => {
   const cancelled = JSON.stringify({ id: 'apt-1', status: 'cancelled' });
-  const scanner = stub(answered(200, cancelled), answered(200, cancelled), answered(200, SHELL));
+  // The fourth answer is the attacker's request, other origin and no token, accepted too (defect 241).
+  const scanner = stub(answered(200, cancelled), answered(200, cancelled), answered(200, SHELL),
+    answered(200, cancelled));
 
   const result = await checkOriginValidation(scanner, { ...args, path: '/api/appointments/apt-1/cancel' });
 

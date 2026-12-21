@@ -8972,3 +8972,35 @@ The SSRF check is still in-band. It sees that an application treated a value as 
 when the answer differs from the control. An application that fetches silently and answers
 identically either way is invisible to it, and only an out-of-band listener would catch that.
 That gap is stated, not closed.
+
+## Defect 241 — "accepted from any origin" on endpoints whose token stops another site, with nothing said about the token
+
+The same freight run reported `MissingOriginValidation` at Medium on eleven endpoints. Six also
+lacked an anti-forgery token. Five enforce theirs: `/customers/new`, `/claims/new`,
+`/billing/invoices/new`, `/orders/sales/new` and `/shipments/:id/edit`. Both origin arms carry the
+session's token on purpose, so the origin is the only difference between them. A cross-site
+attacker cannot read that token, so on those five the forged request fails whatever the Origin
+says. The finding said *"the origin check that would stop a cross-site request is not there"*, and
+a reader would take that as an endpoint another site can attack.
+
+**My first fix suppressed it and was wrong by the lab's own ground truth.** The security lab plants
+exactly this case: `VULN_NO_ORIGIN_CHECK` on `/api/transfer` enforces its token, does not read
+Origin, and is listed as a Medium finding. Detection fell to **33 of 34**. Suppressing the finding
+would be a policy change against my own ground truth, and changing the ground truth to match would
+be editing it after seeing the result. So neither was done.
+
+The finding stays. The check now also sends the request an attacker can actually send (another
+origin, no token) and says which case it is. Where that request is refused: *"Another site still
+cannot make this change … The token is doing the work, and checking Origin as well is defence in
+depth"*, with the impact *"Not exploitable on its own while the anti-forgery token is enforced"*
+and the attacker exchange attached as evidence. Where it is accepted, the finding says nothing stops
+another site. Severity is unchanged. Whether a defence-in-depth gap should be scored below Medium
+is a real question, but the ground truth answered it before this run, so it is named rather than
+changed.
+
+Three existing tests used a scripted scanner that ran out of answers at the new request. Each
+script got one more answer, *accepted*, which is the case each test describes. No assertion was
+changed, and one gained a check that it does **not** claim the token protects it. Two new tests.
+Five mutations, five caught: no attacker arm, the token sent in the attacker arm, the attacker sent
+from the application's own origin, "always protected" and "never protected". Engine 897; security
+lab **158 passed, 0 failed, 1 not verified**, detection **34 of 34**.

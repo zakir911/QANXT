@@ -647,6 +647,29 @@ export async function checkOriginValidation(scanner, { baseUrl, path, session, b
     return { skipped: false, findings: [], inconclusive: true, reason: nothingChanged };
   }
 
+  // Both requests above carried the session's anti-forgery token, because the origin had to be
+  // the only difference between them. A cross-site attacker cannot read that token, so on an
+  // endpoint that enforces it the forged request fails whatever the Origin says. Freight reported
+  // five endpoints that enforce their token as "accepted from any origin" and said nothing about
+  // the token, which reads as a site that can be attacked (defect 241). So the attacker's request
+  // is sent as well, other origin and no token, and the finding says which of the two it is. It is
+  // still reported either way: the header really is not read, and the lab's ground truth plants
+  // exactly this case as a finding. What changes is that a reader is told whether it is exploitable.
+  let attackerArm = null;
+  if (session.csrf) {
+    const placedForAttacker = tokenPlacement(body, tokenField, session.csrf);
+    const attacker = await scanner.request({
+      url: at(baseUrl, `${path}`), method: 'POST', risk: SECURITY_RISK.STATE_CHANGING,
+      headers: { 'content-type': contentType, ...authHeaders(session), origin: `https://${EXTERNAL_MARKER_HOST}` },
+      body: encodeBody(placedForAttacker.without, contentType),
+      as: 'cross-origin, no token', testId: `${testId}:cross-no-token`,
+      note: 'what another site can actually send: its own origin and no anti-forgery token, which it cannot read'
+    });
+    if (!attacker.allowed) return { skipped: true, decision: attacker.decision, findings: [] };
+    attackerArm = { exchange: attacker, ...stateChangeAccepted(attacker, path) };
+  }
+  const tokenStopsIt = attackerArm !== null && !attackerArm.accepted;
+
   return {
     skipped: false,
     findings: [{
@@ -656,8 +679,19 @@ export async function checkOriginValidation(scanner, { baseUrl, path, session, b
       description: `An Origin of https://${EXTERNAL_MARKER_HOST} was accepted — it ${fromElsewhere.how} — `
         + `the same way a request from the application's own origin was: it ${fromOwnOrigin.how}. `
         + 'The header is not being read. '
+        + (tokenStopsIt
+          ? `Another site still cannot make this change: sent from another origin without the anti-forgery `
+            + `token, which another site cannot read, the same request ${attackerArm.how}. The token is doing `
+            + 'the work, and checking Origin as well is defence in depth. '
+          : attackerArm
+            ? `Sent from another origin without the anti-forgery token as well, it ${attackerArm.how}, so `
+              + 'nothing stops another site making this change. '
+            : '')
         + 'The host named does not resolve and nothing was sent to it.',
-      impact: 'The origin check that would stop a cross-site request is not there.',
+      impact: tokenStopsIt
+        ? 'Not exploitable on its own while the anti-forgery token is enforced. If the token check is ever '
+          + 'removed or bypassed, nothing else stops a cross-site request.'
+        : 'The origin check that would stop a cross-site request is not there.',
       remediation: 'Validate Origin (and Sec-Fetch-Site where available) on every state-changing request.',
       cwe: 'CWE-352', cweConfidence: 'confirmed',
       // A01, not A05. A missing origin check is a broken access control, not a
@@ -670,7 +704,7 @@ export async function checkOriginValidation(scanner, { baseUrl, path, session, b
       // need to double-count it.
       severityFactors: new SeverityFactors('straightforward', 'limited', 'none', 'nonSensitive', 'public'),
       confidence: confidenceFrom({ reproduced: false, corroborated: true, unambiguous: true }),
-      exchanges: [sameOrigin, crossOrigin]
+      exchanges: attackerArm ? [sameOrigin, crossOrigin, attackerArm.exchange] : [sameOrigin, crossOrigin]
     }]
   };
 }

@@ -203,7 +203,8 @@ test('both origin arms carry the body token, so the origin is the only differenc
   const scanner = stub(
     answered(302, '/warehouse/stock/s-1'),
     answered(302, '/warehouse/stock/s-1'),
-    answered(200, undefined, '<form>a different page</form>')
+    answered(200, undefined, '<form>a different page</form>'),
+    answered(302, '/warehouse/stock/s-1')   // the attacker's request, no token: accepted too (defect 241)
   );
 
   await checkOriginValidation(scanner, {
@@ -342,4 +343,25 @@ test('a 4xx for the writer is still unevaluable, as it always was', async () => 
 
   assert.equal(result.inconclusive, true);
   assert.match(result.reason, /could not write either/);
+});
+
+test('the attacker arm sends another origin and no token, in the body or a header (defect 241)', async () => {
+  const scanner = stub(
+    answered(302, '/warehouse/stock/s-1'),
+    answered(302, '/warehouse/stock/s-1'),
+    answered(200, undefined, '<form>a different page</form>'),
+    answered(403)
+  );
+  const result = await checkOriginValidation(scanner, {
+    baseUrl: 'http://app.test', path: '/warehouse/stock/s-1/adjust', session,
+    body: formBody, contentType: 'application/x-www-form-urlencoded', tokenField: '_csrf'
+  });
+  const posts = scanner.sent.filter(r => r.method === 'POST');
+  const attacker = posts.at(-1);
+  assert.equal(posts.length, 3);
+  assert.doesNotMatch(attacker.body, /_csrf=/);
+  assert.equal(Object.keys(attacker.headers).some(h => /csrf|xsrf/i.test(h)), false);
+  assert.notEqual(attacker.headers.origin, 'http://app.test');
+  assert.match(attacker.body, new RegExp(posts[0].body.replace(/&?_csrf=[^&]*/, '').split('&')[0]));
+  assert.match(result.findings[0].impact, /Not exploitable on its own/);
 });
