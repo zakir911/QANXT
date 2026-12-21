@@ -8869,3 +8869,22 @@ cookie from a cross-site POST, so a cross-site attack needs an older browser or 
 origin. OWASP treats SameSite as defence in depth, not a replacement for a token, so the finding is
 not false. It also does not say that the cookie attribute narrows it. That is named here and not
 yet changed.
+
+## Defect 237 — four golden checks matched a headline the CLI stopped printing on Dec 4
+
+**Measurement, not product.** `verify-product` on 2026-12-21 read **766 passed, 4 failed, 4 not
+verified**: `CI-002`, `CI-003`, `CIS-002` and `RLS-007`. All four failed on one string. Each matched
+the CLI's markdown headline as `1 test(s) failed`, `1 passing test(s)` or `1 test(s) that used to
+pass now fail`, and the CLI has printed `1 test failed`, `1 passing test` and `1 test that used to
+pass now fails` since commit fb0f88cd3 (defect 114, counts agreeing with their nouns).
+
+Why it passed on Dec 15 and not now: the CLI's compiled `dist/` was rebuilt on Dec 17, after that
+measurement, so the Dec 15 run exercised a CLI older than its own source. This is defect 114's
+shape again: a check that locates a verdict by matching prose breaks when the prose is corrected.
+
+The four expectations were changed to the wording the CLI prints, and nothing else. Every other
+condition in each check is as it was: exit code, failing reference, the 401, the diagnosis, the
+quality-gate section, no failure section on a pass, published artifacts, and the release exit
+codes. Re-run against the live stack: `ci-integration`, `ci-simulation` and `release` read
+**27 passed, 0 failed of 27**. The old expectation failing against the product's real output is the
+evidence that the new one is not vacuous.

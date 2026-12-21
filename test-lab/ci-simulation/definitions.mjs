@@ -125,7 +125,7 @@ export const scenarios = [
         && result.verdict?.code === 1
         && result.stageOutcome('publish') === 'ok'
         && result.files.length === 4
-        && result.summary.startsWith('### ❌ 1 test(s) failed')
+        && result.summary.startsWith('### ❌ 1 test failed')
         && result.summary.includes(context.accounts.reference)
         // The healthy test is still reported as healthy. A failure does not swallow the run.
         && result.report?.totals?.passed === 1

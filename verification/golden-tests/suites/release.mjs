@@ -346,7 +346,7 @@ export default async function run() {
       return {
         pass: regression.code === 1
           && known.code === 0
-          && rendered.startsWith('#### ❌ 1 test(s) that used to pass now fail')
+          && rendered.startsWith('#### ❌ 1 test that used to pass now fails')
           && rendered.includes(accounts.reference)
           // Still-failing tests are context, not news, and belong behind a fold.
           && /Still failing/.test(known.output),

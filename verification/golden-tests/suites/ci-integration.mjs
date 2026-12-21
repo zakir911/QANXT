@@ -150,7 +150,7 @@ export default async function run() {
         // Written to be read on a phone by someone who did not start the build: the
         // verdict first, the failure next, everything else collapsed.
         pass: result.code === 1
-          && summary.startsWith('### ❌ 1 test(s) failed')
+          && summary.startsWith('### ❌ 1 test failed')
           && summary.includes('#### What failed')
           && summary.includes(failing.reference)
           && summary.includes('401')
@@ -181,7 +181,7 @@ export default async function run() {
         pass: result.code === 0
           && summary.startsWith('### ✅ All tests passed')
           && !summary.includes('#### What failed')
-          && summary.includes('<details><summary>1 passing test(s)</summary>'),
+          && summary.includes('<details><summary>1 passing test</summary>'),
         detail: `exit ${result.code}; headline "${summary.split('\n')[0]}"`,
         evidence: { 'summary.md': summary }
       };

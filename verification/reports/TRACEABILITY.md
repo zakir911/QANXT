@@ -2,16 +2,16 @@
 
 Each requirement names the golden tests that verify it. traceability.mjs checks this file against what actually ran: a requirement with no test, a test id that does not exist, and a named test that did not pass are all failures. A table nobody checks is a table that rots.
 
-Checked against golden run `2026-12-15T06-16-08Z`.
+Checked against golden run `2026-12-21T17-07-29Z`.
 
-**34 of 34 requirements verified.**
+**30 of 34 requirements verified.** 4 unverified.
 
 | Requirement | Verified by | Status |
 | --- | --- | --- |
 | **CQ-R01** A pipeline can run QA NXT from a command line and act on the result without parsing output. | CI-001, CI-006, CIS-001 | VERIFIED |
-| **CQ-R02** Every documented exit code can actually be produced, and each distinguishes who should look at the failure. | CIS-001, CIS-002, CIS-003, CIS-004, CIS-005, CIS-006, CIS-007, CIS-008, CIS-010, CIS-012, CI-005 | VERIFIED |
-| **CQ-R03** A run publishes evidence whether it passed or failed. | CI-001, CIS-002, VIS-004 | VERIFIED |
-| **CQ-R04** A failure is reported with enough context to act on without opening the platform. | CI-002, ACC-004, COR-001, COR-003 | VERIFIED |
+| **CQ-R02** Every documented exit code can actually be produced, and each distinguishes who should look at the failure. | CIS-001, **CIS-002 FAIL**, CIS-003, CIS-004, CIS-005, CIS-006, CIS-007, CIS-008, CIS-010, CIS-012, CI-005 | **FAILED** |
+| **CQ-R03** A run publishes evidence whether it passed or failed. | CI-001, **CIS-002 FAIL**, VIS-004 | **FAILED** |
+| **CQ-R04** A failure is reported with enough context to act on without opening the platform. | **CI-002 FAIL**, ACC-004, COR-001, COR-003 | **FAILED** |
 | **CQ-R05** A run records where it came from, so a failure can be traced to the commit and the deployment that produced it. | CI-007, CIS-009 | VERIFIED |
 | **CQ-R06** API endpoints can be tested as first-class test cases, in the same engine as UI tests. | API-001, API-002, API-004, API-013 | VERIFIED |
 | **CQ-R07** An API contract change is detected against a stored baseline and classified by how badly it breaks callers. | CON-001, CON-002, CON-003, CON-005, CON-006 | VERIFIED |
@@ -20,7 +20,7 @@ Checked against golden run `2026-12-15T06-16-08Z`.
 | **CQ-R10** Regression runs happen on a schedule without anybody asking, and a schedule that stops running says so. | SCH-001, SCH-002, SCH-003, SCH-004, SCH-005 | VERIFIED |
 | **CQ-R11** A quality gate produces PASS, FAIL or REVIEW, and REVIEW survives to the pipeline as its own answer. | CIS-003, CIS-010, CIS-011, CI-004 | VERIFIED |
 | **CQ-R12** A quality gate rule whose metric this run could not measure is reported as unmeasured, never as satisfied. | ACC-005, VIS-005 | VERIFIED |
-| **CQ-R13** A release decision can be made from what changed, not only from what is broken. | RLS-001, RLS-002, RLS-003, RLS-005, RLS-007 | VERIFIED |
+| **CQ-R13** A release decision can be made from what changed, not only from what is broken. | RLS-001, RLS-002, RLS-003, RLS-005, **RLS-007 FAIL** | **FAILED** |
 | **CQ-R14** Coverage that stops being exercised is visible rather than silently dropped. | RLS-004 | VERIFIED |
 | **CQ-R15** A failure is told to whoever configured a channel, and whether they were told is recorded. | NOT-001, NOT-002, NOT-006 | VERIFIED |
 | **CQ-R16** Notifications never carry a credential, checked against the bytes sent. | NOT-005, NOT-007 | VERIFIED |
@@ -42,6 +42,13 @@ Checked against golden run `2026-12-15T06-16-08Z`.
 | **CQ-R32** A model provider that fails — by timing out, erroring, or answering unusably — fails the request visibly and never causes a fabricated result. | AIF-001, AIF-002, AIF-003, AIF-004, AIF-005 | VERIFIED |
 | **CQ-R33** Model output is data and never instruction: schema-valid output carrying injected commands reaches no test as an action. | AIF-006 | VERIFIED |
 | **CQ-R34** Deterministic execution is independent of the model: a provider outage does not stop a test run, and every model failure is recorded with its reason. | AIF-007, AIF-008 | VERIFIED |
+
+## Unverified
+
+- **CQ-R02** — FAILED. Failed: CIS-002.
+- **CQ-R03** — FAILED. Failed: CIS-002.
+- **CQ-R04** — FAILED. Failed: CI-002.
+- **CQ-R13** — FAILED. Failed: RLS-007.
 
 ## Tests claimed by no requirement
 
