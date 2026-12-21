@@ -1031,3 +1031,31 @@ observed.
 254 discovery runs and 105,308 test executions — roughly **4 MB per application run**. Ten
 projects run weekly for a year is on the order of 2 GB, against the 10 GB minimum the
 installation guide asks for.
+
+## Three projects at once (2026-12-21)
+
+`clinic-spa`, `permits-legacy` and `token-api` were launched as three simultaneous
+`run-target.mjs --destructive` processes on the build carrying defects 231 to 236. All three
+completed in **332 seconds** wall-clock and each read **4 of 4**. Every credit was checked against
+the finding behind it. CS_D04's scorer credit is a page test, and the same run also holds the
+`CWE-269 confirmed` finding on `/api/appointments/apt-1/cancel`, which is the detection. Neither
+target's findings appeared under another target.
+
+Peak memory used on the machine was **8.3 GB**, about **3.0 GB** of it Chromium. It was sampled
+every 15 seconds.
+
+`WORKER_CONCURRENCY` is still 2, so the third project's jobs queued behind the other two rather
+than running in parallel. This measures three projects *submitted* at once, not three executing.
+
+**Still not measured:** a soak. No run longer than about forty minutes, and no multi-day run, has
+ever been observed.
+
+## shift-roster (2026-12-21)
+
+A client-rendered rota, specified before it was written. It reads **2 of 2**:
+
+- **RS_D01:** `CWE-285 confirmed`, from the control-drawn path.
+- **RS_D02:** `CWE-1385` on `/live/t-north`, a socket address built at run time.
+
+The 403 control on reassign carries no privilege claim. It took three runs: 1 of 2 → (API not yet
+up) → 2 of 2. Defect 236 has the two causes.

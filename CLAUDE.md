@@ -299,8 +299,10 @@ not blind.
 
 The rest are the environment or a deliberate default. Firefox and WebKit cannot be installed
 here because the Playwright CDN is blocked. Production security scanning and the schedule and
-sweep paths are off by default; the refusal paths are covered and the permitted ones are not
-exercised anywhere, which is a real gap rather than a container limit.
+sweep paths are off by default. That line used to say the permitted paths were exercised
+nowhere, and it is stale: `verify-security` runs all three permitted paths (`SECW-018` for
+production, `SECW-N003` for the schedule, `SECW-N002` for the sweep) and they pass, as do
+`SCH-001` to `SCH-007`.
 
 **An earlier eleven `verify-product` failures were worked to a cause each, and four of the
 eleven were the product.** The agent generated no API tests at all, on any application, because
@@ -782,6 +784,42 @@ command, LDAP/XPath and template injection reported `/search` clean on four labs
 the value. Three answered 404, and clinic-spa answered its app shell at every address. A clean
 answer now requires the plain value to have reached something, and an address that answers like
 one that cannot exist is a catch-all. Engine: **874 tests**.
+
+**The pending list was worked through on 2026-12-21, defects 230 to 236.**
+
+- **Screens only another account reaches are now tested as that account.** On the bank, 39
+  supervisor tests passed and 10 failed, with real readings: a double POST to `/admin/adjust` and
+  `/admin/freeze`, and a server accepting a missing reason. 28 teller tests passed.
+- **Orphaned queue jobs are purged.** An execution remembers its queue entry, and cancelling it or
+  reaping it removes that entry (defect 232). 861 of 883 live executions carry one; the 22 without
+  one were never dispatched.
+- **The per-shape coverage guard covers forms, endpoints and links as well as pages** (defect 233,
+  13 frozen shapes). It found a relative form action being read as `file:///payees`.
+- **The crawl records the WebSockets the browser opens**, and the origin check is asked of them
+  (defect 234).
+- **A POST answer is no longer read as a wizard step.** Authorising interaction had pressed the
+  bank's *Confirm payment*, closed the wizard into a cycle, and left 0 of 98 wizard tests with a
+  prologue (defect 235). Authorised clicks also stopped filling GET forms (defect 231).
+
+The bank, re-run with interaction authorised, reads **19 of 34 by the scorer**, each credit checked.
+By hand it is **25**: D09, D10, D11, D26, D27 and D31 are true detections the scorer cannot credit.
+The previous run's 21 had two false credits.
+
+**A sixth target, `test-lab/shift-roster`**, is client-rendered. Its ground truth was written
+first, and it plants a privileged control drawn only for the manager, a live socket whose address
+is built at run time, and a 403 control. It reads **2 of 2**. The privilege finding is the
+first live proof of the control-drawn path in `authz.vertical`. That path had never matched a
+privileged *primary* account, because the worker sent the engine no username, and only the
+username is common to `the primary account (m.adebayo)` and `manager adebayo` (defect 236). The
+same run found the sign-in checks measuring the SPA shell. A form login's declared address is its
+page, so a confirmed CWE-307 came from six 200s. The sign-in discovery watched the application make
+is now the declaration. My first diagnosis of that was wrong, and the record says so.
+
+Two more errors were found in my own ground truth, both left unedited. FP_D07 was planted
+backwards. Shift-roster's ground truth omits a missing lockout that the product correctly reports.
+
+Counts: control plane **2499 unit and 137 integration** tests, worker **1208 passed and 26 skipped**,
+engine **886**.
 
 `verification/defects-found-by-measuring.md` is the product's own defects, each with the
 evidence that established it.
