@@ -1,0 +1,774 @@
+{
+  "reference": "OWASP Web Security Testing Guide v4.2",
+  "rule": "Every test is covered by named checks that exist in the catalogue, is a gap naming the check that will cover it, or is manual with the reason it cannot be automated. A gap whose check exists must be marked covered; a covered entry naming a check that does not exist is a failure.",
+  "tests": [
+    {
+      "id": "WSTG-INFO-01",
+      "title": "Search engine discovery for information leakage",
+      "status": "manual",
+      "reason": "Asks a public search engine about the target, which sends the target's name to a third party and is outside the scope of a scan."
+    },
+    {
+      "id": "WSTG-INFO-02",
+      "title": "Fingerprint the web server",
+      "status": "covered",
+      "checks": [
+        "passive.version"
+      ]
+    },
+    {
+      "id": "WSTG-INFO-03",
+      "title": "Review web server metafiles for information leakage",
+      "status": "gap",
+      "planned": "passive.misconfiguration",
+      "extends": true
+    },
+    {
+      "id": "WSTG-INFO-04",
+      "title": "Enumerate applications on the web server",
+      "status": "manual",
+      "reason": "Needs port and virtual-host scanning of infrastructure, which the scope permits only for the declared application."
+    },
+    {
+      "id": "WSTG-INFO-05",
+      "title": "Review page content for information leakage",
+      "status": "gap",
+      "planned": "passive.sensitive-data",
+      "extends": true
+    },
+    {
+      "id": "WSTG-INFO-06",
+      "title": "Identify application entry points",
+      "status": "covered",
+      "checks": [
+        "authz.missing"
+      ],
+      "note": "Discovery maps entry points; the scan's attack surface is built from it."
+    },
+    {
+      "id": "WSTG-INFO-07",
+      "title": "Map execution paths through the application",
+      "status": "covered",
+      "checks": [
+        "authz.vertical"
+      ],
+      "note": "Discovery maps paths as each configured account."
+    },
+    {
+      "id": "WSTG-INFO-08",
+      "title": "Fingerprint the web application framework",
+      "status": "covered",
+      "checks": [
+        "passive.version"
+      ]
+    },
+    {
+      "id": "WSTG-INFO-09",
+      "title": "Fingerprint the web application",
+      "status": "covered",
+      "checks": [
+        "passive.version"
+      ]
+    },
+    {
+      "id": "WSTG-INFO-10",
+      "title": "Map application architecture",
+      "status": "manual",
+      "reason": "A judgement about components and trust boundaries, which a tester draws from what discovery records."
+    },
+    {
+      "id": "WSTG-CONF-01",
+      "title": "Test network infrastructure configuration",
+      "status": "manual",
+      "reason": "Infrastructure outside the application; needs a network scanner and its own authorisation."
+    },
+    {
+      "id": "WSTG-CONF-02",
+      "title": "Test application platform configuration",
+      "status": "covered",
+      "checks": [
+        "passive.misconfiguration",
+        "api.error-disclosure"
+      ]
+    },
+    {
+      "id": "WSTG-CONF-03",
+      "title": "Test file extension handling for sensitive information",
+      "status": "gap",
+      "planned": "passive.backup-files"
+    },
+    {
+      "id": "WSTG-CONF-04",
+      "title": "Review old backup and unreferenced files",
+      "status": "gap",
+      "planned": "passive.backup-files",
+      "partly": [
+        "passive.misconfiguration"
+      ]
+    },
+    {
+      "id": "WSTG-CONF-05",
+      "title": "Enumerate infrastructure and application admin interfaces",
+      "status": "covered",
+      "checks": [
+        "authz.missing",
+        "authz.vertical",
+        "passive.misconfiguration"
+      ]
+    },
+    {
+      "id": "WSTG-CONF-06",
+      "title": "Test HTTP methods",
+      "status": "covered",
+      "checks": [
+        "api.unsafe-method",
+        "request.safe-verb-state-change"
+      ],
+      "note": "TRACE cannot be sent through the scanner's HTTP client and is not asked."
+    },
+    {
+      "id": "WSTG-CONF-07",
+      "title": "Test HTTP Strict Transport Security",
+      "status": "covered",
+      "checks": [
+        "passive.headers"
+      ]
+    },
+    {
+      "id": "WSTG-CONF-08",
+      "title": "Test RIA cross-domain policy",
+      "status": "gap",
+      "planned": "passive.misconfiguration",
+      "extends": true
+    },
+    {
+      "id": "WSTG-CONF-09",
+      "title": "Test file permission",
+      "status": "manual",
+      "reason": "Needs access to the server's file system."
+    },
+    {
+      "id": "WSTG-CONF-10",
+      "title": "Test for subdomain takeover",
+      "status": "manual",
+      "reason": "Needs the organisation's DNS records and other hosts, outside the declared application."
+    },
+    {
+      "id": "WSTG-CONF-11",
+      "title": "Test cloud storage",
+      "status": "manual",
+      "reason": "Needs the bucket names and the cloud account, which a scan of the application does not have."
+    },
+    {
+      "id": "WSTG-CONF-12",
+      "title": "Test for content security policy",
+      "status": "covered",
+      "checks": [
+        "passive.headers"
+      ]
+    },
+    {
+      "id": "WSTG-CONF-13",
+      "title": "Test path confusion",
+      "status": "manual",
+      "reason": "Needs a caching layer in front of the application to observe; a direct scan has none to confuse."
+    },
+    {
+      "id": "WSTG-IDNT-01",
+      "title": "Test role definitions",
+      "status": "covered",
+      "checks": [
+        "authz.vertical",
+        "authz.readonly"
+      ]
+    },
+    {
+      "id": "WSTG-IDNT-02",
+      "title": "Test user registration process",
+      "status": "manual",
+      "reason": "Creates accounts in the application; whether self-registration should exist at all is the owner's policy."
+    },
+    {
+      "id": "WSTG-IDNT-03",
+      "title": "Test account provisioning process",
+      "status": "manual",
+      "reason": "An administrative workflow whose correct behaviour is the owner's policy."
+    },
+    {
+      "id": "WSTG-IDNT-04",
+      "title": "Testing for account enumeration and guessable user account",
+      "status": "covered",
+      "checks": [
+        "auth.enumeration",
+        "auth.reset-enumeration"
+      ]
+    },
+    {
+      "id": "WSTG-IDNT-05",
+      "title": "Testing for weak or unenforced username policy",
+      "status": "manual",
+      "reason": "A policy question; the scan does not create accounts to test it."
+    },
+    {
+      "id": "WSTG-ATHN-01",
+      "title": "Credentials transported over an encrypted channel",
+      "status": "covered",
+      "checks": [
+        "passive.cleartext",
+        "passive.pii-in-url"
+      ]
+    },
+    {
+      "id": "WSTG-ATHN-02",
+      "title": "Testing for default credentials",
+      "status": "covered",
+      "checks": [
+        "auth.default-credentials"
+      ]
+    },
+    {
+      "id": "WSTG-ATHN-03",
+      "title": "Testing for weak lock out mechanism",
+      "status": "covered",
+      "checks": [
+        "auth.lockout"
+      ]
+    },
+    {
+      "id": "WSTG-ATHN-04",
+      "title": "Testing for bypassing authentication schema",
+      "status": "covered",
+      "checks": [
+        "authz.missing",
+        "authz.token"
+      ]
+    },
+    {
+      "id": "WSTG-ATHN-05",
+      "title": "Testing for vulnerable remember password",
+      "status": "covered",
+      "checks": [
+        "passive.cookies"
+      ],
+      "note": "The remember-me branch is judged separately. autocomplete=off is not reported: browsers ignore it for passwords by design."
+    },
+    {
+      "id": "WSTG-ATHN-06",
+      "title": "Testing for browser cache weaknesses",
+      "status": "covered",
+      "checks": [
+        "passive.cache-control"
+      ]
+    },
+    {
+      "id": "WSTG-ATHN-07",
+      "title": "Testing for weak password policy",
+      "status": "manual",
+      "reason": "Testing it changes the configured account's password or creates accounts; the policy itself is the owner's to state."
+    },
+    {
+      "id": "WSTG-ATHN-08",
+      "title": "Testing for weak security question answer",
+      "status": "manual",
+      "reason": "Judging how guessable an answer is needs a person."
+    },
+    {
+      "id": "WSTG-ATHN-09",
+      "title": "Testing for weak password change or reset functionalities",
+      "status": "covered",
+      "checks": [
+        "passive.password-change",
+        "auth.reset-reuse",
+        "auth.reset-predictable"
+      ]
+    },
+    {
+      "id": "WSTG-ATHN-10",
+      "title": "Testing for weaker authentication in alternative channel",
+      "status": "manual",
+      "reason": "The alternative channels (mobile app, call centre) are outside the web application."
+    },
+    {
+      "id": "WSTG-ATHZ-01",
+      "title": "Testing directory traversal file include",
+      "status": "covered",
+      "checks": [
+        "injection.path"
+      ]
+    },
+    {
+      "id": "WSTG-ATHZ-02",
+      "title": "Testing for bypassing authorization schema",
+      "status": "covered",
+      "checks": [
+        "authz.missing",
+        "authz.vertical"
+      ]
+    },
+    {
+      "id": "WSTG-ATHZ-03",
+      "title": "Testing for privilege escalation",
+      "status": "covered",
+      "checks": [
+        "authz.vertical",
+        "authz.readonly",
+        "api.mass-assignment"
+      ]
+    },
+    {
+      "id": "WSTG-ATHZ-04",
+      "title": "Testing for insecure direct object references",
+      "status": "covered",
+      "checks": [
+        "authz.bola"
+      ]
+    },
+    {
+      "id": "WSTG-ATHZ-05",
+      "title": "Testing for OAuth weaknesses",
+      "status": "manual",
+      "reason": "Needs an OAuth provider and client registration configured for the test; no target here uses one."
+    },
+    {
+      "id": "WSTG-SESS-01",
+      "title": "Testing for session management schema",
+      "status": "gap",
+      "planned": "auth.session-predictable"
+    },
+    {
+      "id": "WSTG-SESS-02",
+      "title": "Testing for cookies attributes",
+      "status": "covered",
+      "checks": [
+        "passive.cookies"
+      ]
+    },
+    {
+      "id": "WSTG-SESS-03",
+      "title": "Testing for session fixation",
+      "status": "covered",
+      "checks": [
+        "auth.session-fixation"
+      ]
+    },
+    {
+      "id": "WSTG-SESS-04",
+      "title": "Testing for exposed session variables",
+      "status": "covered",
+      "checks": [
+        "passive.session-in-url",
+        "passive.cache-control"
+      ]
+    },
+    {
+      "id": "WSTG-SESS-05",
+      "title": "Testing for cross site request forgery",
+      "status": "covered",
+      "checks": [
+        "request.csrf",
+        "request.origin",
+        "request.safe-verb-state-change"
+      ]
+    },
+    {
+      "id": "WSTG-SESS-06",
+      "title": "Testing for logout functionality",
+      "status": "covered",
+      "checks": [
+        "auth.session-logout"
+      ]
+    },
+    {
+      "id": "WSTG-SESS-07",
+      "title": "Testing session timeout",
+      "status": "covered",
+      "checks": [
+        "auth.session-lifetime",
+        "passive.cookies"
+      ]
+    },
+    {
+      "id": "WSTG-SESS-08",
+      "title": "Testing for session puzzling",
+      "status": "manual",
+      "reason": "Depends on which flows share a session variable, which only reading the application's design reveals."
+    },
+    {
+      "id": "WSTG-SESS-09",
+      "title": "Testing for session hijacking",
+      "status": "covered",
+      "checks": [
+        "passive.cookies",
+        "passive.cleartext"
+      ]
+    },
+    {
+      "id": "WSTG-SESS-10",
+      "title": "Testing JSON web tokens",
+      "status": "manual",
+      "reason": "Not built in this product; a tester examines the token handling by hand."
+    },
+    {
+      "id": "WSTG-INPV-01",
+      "title": "Testing for reflected cross site scripting",
+      "status": "covered",
+      "checks": [
+        "xss.reflected"
+      ]
+    },
+    {
+      "id": "WSTG-INPV-02",
+      "title": "Testing for stored cross site scripting",
+      "status": "covered",
+      "checks": [
+        "xss.stored"
+      ]
+    },
+    {
+      "id": "WSTG-INPV-03",
+      "title": "Testing for HTTP verb tampering",
+      "status": "covered",
+      "checks": [
+        "request.safe-verb-state-change",
+        "api.unsafe-method"
+      ]
+    },
+    {
+      "id": "WSTG-INPV-04",
+      "title": "Testing for HTTP parameter pollution",
+      "status": "manual",
+      "reason": "Which copy of a repeated parameter wins is ordinary behaviour; whether it matters depends on a component in front of the application that a direct scan does not see."
+    },
+    {
+      "id": "WSTG-INPV-05",
+      "title": "Testing for SQL injection",
+      "status": "covered",
+      "checks": [
+        "injection.sql"
+      ]
+    },
+    {
+      "id": "WSTG-INPV-06",
+      "title": "Testing for LDAP injection",
+      "status": "gap",
+      "planned": "injection.ldap-xpath"
+    },
+    {
+      "id": "WSTG-INPV-07",
+      "title": "Testing for XML injection",
+      "status": "gap",
+      "planned": "injection.xml"
+    },
+    {
+      "id": "WSTG-INPV-08",
+      "title": "Testing for SSI injection",
+      "status": "gap",
+      "planned": "injection.template",
+      "extends": true
+    },
+    {
+      "id": "WSTG-INPV-09",
+      "title": "Testing for XPath injection",
+      "status": "gap",
+      "planned": "injection.ldap-xpath"
+    },
+    {
+      "id": "WSTG-INPV-10",
+      "title": "Testing for IMAP SMTP injection",
+      "status": "manual",
+      "reason": "Needs a mail server behind the application to observe; injecting into one sends mail."
+    },
+    {
+      "id": "WSTG-INPV-11",
+      "title": "Testing for code injection",
+      "status": "covered",
+      "checks": [
+        "injection.template",
+        "injection.command"
+      ]
+    },
+    {
+      "id": "WSTG-INPV-12",
+      "title": "Testing for command injection",
+      "status": "covered",
+      "checks": [
+        "injection.command"
+      ]
+    },
+    {
+      "id": "WSTG-INPV-13",
+      "title": "Testing for format string injection",
+      "status": "manual",
+      "reason": "Rare in web runtimes; detection relies on crashing the server, which the scope forbids."
+    },
+    {
+      "id": "WSTG-INPV-14",
+      "title": "Testing for incubated vulnerability",
+      "status": "covered",
+      "checks": [
+        "xss.stored"
+      ]
+    },
+    {
+      "id": "WSTG-INPV-15",
+      "title": "Testing for HTTP splitting smuggling",
+      "status": "covered",
+      "checks": [
+        "request.header-injection"
+      ],
+      "note": "Request smuggling needs a proxy in front of the application and is not asked."
+    },
+    {
+      "id": "WSTG-INPV-16",
+      "title": "Testing for HTTP incoming requests",
+      "status": "manual",
+      "reason": "Observes traffic at the server with a proxy; a technique rather than a defect."
+    },
+    {
+      "id": "WSTG-INPV-17",
+      "title": "Testing for host header injection",
+      "status": "covered",
+      "checks": [
+        "request.host-header"
+      ]
+    },
+    {
+      "id": "WSTG-INPV-18",
+      "title": "Testing for server-side template injection",
+      "status": "covered",
+      "checks": [
+        "injection.template"
+      ]
+    },
+    {
+      "id": "WSTG-INPV-19",
+      "title": "Testing for server-side request forgery",
+      "status": "covered",
+      "checks": [
+        "request.ssrf"
+      ]
+    },
+    {
+      "id": "WSTG-ERRH-01",
+      "title": "Testing for improper error handling",
+      "status": "covered",
+      "checks": [
+        "api.error-disclosure",
+        "api.input-validation"
+      ]
+    },
+    {
+      "id": "WSTG-ERRH-02",
+      "title": "Testing for stack traces",
+      "status": "covered",
+      "checks": [
+        "passive.sensitive-data",
+        "api.error-disclosure"
+      ]
+    },
+    {
+      "id": "WSTG-CRYP-01",
+      "title": "Testing for weak transport layer security",
+      "status": "gap",
+      "planned": "passive.tls"
+    },
+    {
+      "id": "WSTG-CRYP-02",
+      "title": "Testing for padding oracle",
+      "status": "manual",
+      "reason": "Needs thousands of crafted requests against one encrypted value, which the rate and request bounds forbid."
+    },
+    {
+      "id": "WSTG-CRYP-03",
+      "title": "Testing for sensitive information sent via unencrypted channels",
+      "status": "gap",
+      "planned": "passive.cleartext",
+      "extends": true
+    },
+    {
+      "id": "WSTG-CRYP-04",
+      "title": "Testing for weak encryption",
+      "status": "manual",
+      "reason": "Which algorithm protects stored data is visible only in the code or the database."
+    },
+    {
+      "id": "WSTG-BUSL-01",
+      "title": "Test business logic data validation",
+      "status": "covered",
+      "checks": [
+        "api.input-validation"
+      ],
+      "note": "And the owner's stated business rules, which the page tests check."
+    },
+    {
+      "id": "WSTG-BUSL-02",
+      "title": "Test ability to forge requests",
+      "status": "covered",
+      "checks": [
+        "api.mass-assignment",
+        "request.csrf"
+      ]
+    },
+    {
+      "id": "WSTG-BUSL-03",
+      "title": "Test integrity checks",
+      "status": "covered",
+      "checks": [
+        "api.mass-assignment"
+      ],
+      "note": "Hidden-field tampering; and stated business rules."
+    },
+    {
+      "id": "WSTG-BUSL-04",
+      "title": "Test for process timing",
+      "status": "manual",
+      "reason": "Which timing differences matter is a property of the business process."
+    },
+    {
+      "id": "WSTG-BUSL-05",
+      "title": "Test number of times a function can be used limits",
+      "status": "covered",
+      "checks": [
+        "api.rate-limit"
+      ],
+      "note": "And sequence rules the owner states."
+    },
+    {
+      "id": "WSTG-BUSL-06",
+      "title": "Testing for the circumvention of work flows",
+      "status": "manual",
+      "reason": "Needs the intended order of a workflow, which the owner states as a rule; the wizard tests check steps carry their answers."
+    },
+    {
+      "id": "WSTG-BUSL-07",
+      "title": "Test defenses against application misuse",
+      "status": "covered",
+      "checks": [
+        "auth.lockout",
+        "api.rate-limit"
+      ]
+    },
+    {
+      "id": "WSTG-BUSL-08",
+      "title": "Test upload of unexpected file types",
+      "status": "covered",
+      "checks": [
+        "request.upload"
+      ]
+    },
+    {
+      "id": "WSTG-BUSL-09",
+      "title": "Test upload of malicious files",
+      "status": "covered",
+      "checks": [
+        "request.upload"
+      ]
+    },
+    {
+      "id": "WSTG-CLNT-01",
+      "title": "Testing for DOM-based cross site scripting",
+      "status": "covered",
+      "checks": [
+        "xss.dom"
+      ]
+    },
+    {
+      "id": "WSTG-CLNT-02",
+      "title": "Testing for JavaScript execution",
+      "status": "covered",
+      "checks": [
+        "xss.dom",
+        "xss.reflected"
+      ]
+    },
+    {
+      "id": "WSTG-CLNT-03",
+      "title": "Testing for HTML injection",
+      "status": "covered",
+      "checks": [
+        "xss.reflected",
+        "xss.stored"
+      ]
+    },
+    {
+      "id": "WSTG-CLNT-04",
+      "title": "Testing for client-side URL redirect",
+      "status": "covered",
+      "checks": [
+        "request.redirect"
+      ],
+      "note": "Server-side redirects; a redirect made only by page script is not followed."
+    },
+    {
+      "id": "WSTG-CLNT-05",
+      "title": "Testing for CSS injection",
+      "status": "covered",
+      "checks": [
+        "xss.reflected"
+      ]
+    },
+    {
+      "id": "WSTG-CLNT-06",
+      "title": "Testing for client-side resource manipulation",
+      "status": "covered",
+      "checks": [
+        "passive.sri",
+        "xss.dom"
+      ]
+    },
+    {
+      "id": "WSTG-CLNT-07",
+      "title": "Testing cross origin resource sharing",
+      "status": "covered",
+      "checks": [
+        "passive.cors"
+      ]
+    },
+    {
+      "id": "WSTG-CLNT-08",
+      "title": "Testing for cross site flashing",
+      "status": "manual",
+      "reason": "Flash is no longer run by any browser."
+    },
+    {
+      "id": "WSTG-CLNT-09",
+      "title": "Testing for clickjacking",
+      "status": "covered",
+      "checks": [
+        "passive.headers"
+      ]
+    },
+    {
+      "id": "WSTG-CLNT-10",
+      "title": "Testing WebSockets",
+      "status": "gap",
+      "planned": "request.websocket-origin"
+    },
+    {
+      "id": "WSTG-CLNT-11",
+      "title": "Testing web messaging",
+      "status": "manual",
+      "reason": "Which message origins a page should trust is a judgement about the page's partners."
+    },
+    {
+      "id": "WSTG-CLNT-12",
+      "title": "Testing browser storage",
+      "status": "gap",
+      "planned": "passive.browser-storage"
+    },
+    {
+      "id": "WSTG-CLNT-13",
+      "title": "Testing for cross site script inclusion",
+      "status": "manual",
+      "reason": "Whether a script carrying data is loadable cross-site depends on what the data is; reported as sensitive data when it is personal or a credential."
+    },
+    {
+      "id": "WSTG-APIT-01",
+      "title": "Testing GraphQL",
+      "status": "covered",
+      "checks": [
+        "api.graphql-introspection"
+      ]
+    }
+  ]
+}
