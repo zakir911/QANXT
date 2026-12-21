@@ -48,6 +48,25 @@ export Security__StrandedAfterMinutes=1          QANXT_SECURITY_STRANDED_AFTER_M
 export Security__SweepIntervalSeconds=10
 export Scheduling__SweepIntervalSeconds=10       QANXT_SCHEDULING_SWEEP_SECONDS=10
 
+# Put the API back the way an ordinary installation runs it when this script ends, however it
+# ends. The timings above are a test's, not a deployment's, and the API is a long-lived process
+# that outlives the script that restarted it: left alone, the next thing to use it inherits a
+# one-minute grace on security scans. That reaped a real 190-target freight scan as abandoned
+# while the worker was still running it (defect 239). Only undone if this script restarted it.
+RESTARTED_API=false
+restore_api_defaults() {
+  $RESTARTED_API || return 0
+  printf '\nRestoring the API to its default timings...\n'
+  env -u Security__StrandedAfterMinutes -u QANXT_SECURITY_STRANDED_AFTER_MINUTES \
+      -u Security__SweepIntervalSeconds -u Execution__StrandedAfterMinutes \
+      -u QANXT_STRANDED_AFTER_MINUTES -u Execution__SweepIntervalSeconds \
+      -u Scheduling__SweepIntervalSeconds -u QANXT_SCHEDULING_SWEEP_SECONDS \
+      bash scripts/api-ctl.sh restart >/dev/null 2>&1 \
+    && bash scripts/api-ctl.sh wait >/dev/null 2>&1 \
+    || printf 'The API did not come back on its defaults; restart it with scripts/api-ctl.sh restart.\n'
+}
+trap restore_api_defaults EXIT
+
 if $WITH_PLATFORM; then
   section "Infrastructure"
   bash scripts/services-ctl.sh --with-database || fail "PostgreSQL and Redis did not start."
@@ -57,6 +76,7 @@ if $WITH_PLATFORM; then
   # against an API that is already up, so an API left running from an earlier session keeps its
   # own timings and the sweep checks above wait for sweeps that come an hour later. A
   # verification run owns its own configuration.
+  RESTARTED_API=true
   bash scripts/api-ctl.sh restart && bash scripts/api-ctl.sh wait || fail "The API did not start."
   bash scripts/worker-ctl.sh restart || fail "The worker did not start."
 fi

@@ -8908,3 +8908,27 @@ had it. Without authorised interaction discovery never sends the student update,
 `api.mass-assignment` has no PATCH to probe. Re-run like for like: **10 of 11**, every credit
 checked against its finding. The bank re-read **19 of 34**, the same fifteen misses as before,
 each of the nineteen credits checked.
+
+## Defect 239 — a verification script left the API reaping scans after one minute
+
+`verify-security` and `verify-product` restart the API with short sweep timings so the reaping
+checks run instead of abstaining: a one-minute grace on security scans, and in `verify-product` a
+two-minute grace on executions. The API is a long-lived process, and neither script put it back.
+Whatever used the API next inherited a test's timings as if they were the deployment's.
+
+What used it next was freight's security scan, 190 targets. The reaper marked it **abandoned** at
+the one-minute mark, *"No worker reported on this scan for over 1 minute"*, while the worker was
+still running checks. The driver read that status and wrote a result file with no requests
+issued, no checks executed and a partial discovery. That file was discarded rather than committed.
+
+Two things were checked rather than assumed. The worker's late report **was accepted**: the scan
+row went from abandoned to completed, with 7,568 requests and 34 findings. So the reaper comment
+that a slow worker's report "still lands and supersedes this" is true. The fault is the window in
+between, when a reader sees "abandoned". And the soak would have run every multi-hour round on that
+API, so an execution silent for two minutes would have been reaped as stranded and counted as
+instability that belongs to the harness.
+
+Both scripts now set an `EXIT` trap that restarts the API with every override unset, but only if
+that script restarted it. Tested with a stubbed `api-ctl.sh`: the restart sees zero overrides, and
+it is not called when the script never restarted the API. Removing one `-u` leaves that override
+visible to the restart, and the stub catches it.
