@@ -621,6 +621,31 @@ That is a named gap, not a detection, and the difference is not cosmetic. Closin
 letting discovery map as more than one identity, which changes what an application record
 holds — a design decision, flagged rather than made. Defect 89.
 
+### r18, 2026-12-21: the same claims re-measured, and three false findings removed
+
+Run on the current build, after defects 239 to 241, once at each time budget. Every endpoint below
+was checked against its handler.
+
+| | 900s (default) | 1800s |
+| --- | --- | --- |
+| Pages discovered | 141, budget stopped it | **214, completed** |
+| Targets scanned | 189 | 295 |
+| Requests | 7,584 | 11,903 |
+| Missing anti-forgery token | 6 routes, all right | **11 routes in 13 rows, all right** |
+| FP_D29 (stock adjustment) | not reached | **found** |
+| Origin findings marked exploitable | 6 = the missing-token set | 13 = the missing-token set |
+| Origin findings marked token-protected | 5, each calls `csrfValid` | 5, each calls `csrfValid` |
+| FP_D11 | named as a gap carrying its address | named as a gap |
+| SSRF / open redirect | **0** (3 false before defect 240) | 0 |
+
+FP_D28, FP_D30, FP_D31 and FP_D32 are found in both. r17's eleven read-only-write escalations are
+not reported, on purpose. Freight draws each of those forms for the `readonly` account (verified by
+hand: 200, the form, the submit button, no permission notice), so under defects 121 and 142 the
+write is something the application offers. The check stands down and names the screen as the place
+a finding would belong. At the same 900 seconds, discovery reaches 141 pages where r17 reached 219,
+which fits the work it has gained since (mapping as more accounts, a credential-free probe per
+address). The run states which budget stopped it.
+
 ## The control group: the application the engines were built against
 
 `freight-platform` was re-run after every change above, because a fix made for one shape of

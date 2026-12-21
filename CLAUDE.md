@@ -45,8 +45,14 @@ are **not planted defects** — `/fleet/drivers/new`, `/orders/purchase/new` and
 permission and not its token, it reports the missing token and no privilege escalation.
 
 On freight's own security scan, **13 endpoints with no effective anti-forgery check are
-reported and all 13 are right**, 11 of them also reporting a read-only write, and the 2 that
-carry a permission gate correctly get no privilege finding. Three administrative pages an
+reported and all 13 are right** (re-measured 2026-12-21 as r18: 11 routes in 13 rows, checked
+against the handlers). r17's "11 of them also reporting a read-only write" no longer holds, on
+purpose: freight draws each of those forms for the read-only account, and since defects 121 and
+142 a write the application offers to an account is not reported as a privilege violation. The
+check stands down and names the screen. r18 also fixed three false findings (defect 240) and says
+on every origin finding whether the token stops another site (defect 241). At the default
+900-second budget, discovery now reaches 141 pages where r17 reached 219, so FP_D29 needs
+`--budget 1800`, where the map completes at 214. Three administrative pages an
 operations user reaches were verified by hand at 200 with their content. FP_D29 is found;
 FP_D11 is **named as a gap carrying its own address and not found**, because discovery maps as
 one identity and the control is invisible and 403 to that one. Defects 88 and 89, and
