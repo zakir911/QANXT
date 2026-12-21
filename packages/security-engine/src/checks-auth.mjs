@@ -1269,3 +1269,132 @@ export async function checkDefaultCredentials(scanner, {
   return { skipped: false, findings: [], ok: true,
            detail: `no default pair signed in (${tried.join(', ')}; a wrong password answers ${answerOf(control)})` };
 }
+
+/**
+ * What a reset answer says, with everything that varies per request taken out: the submitted
+ * name masked, markup and scripts dropped, and any long random-looking word removed, so an
+ * anti-forgery token or a request id cannot make two identical answers read as different.
+ */
+export function resetAnswer(result, submitted) {
+  const shape = responseShape(result, submitted);
+  if (typeof result.responseBody === 'object' && result.responseBody !== null) {
+    return JSON.stringify({ status: shape.status, keys: shape.keys, meaningful: shape.meaningful });
+  }
+  const text = String(result.responseText ?? result.responseBody ?? '')
+    .replace(/<script\b[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style\b[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<[^>]*>/g, ' ')
+    .replaceAll(submitted, '<username>')
+    .replace(/\b[A-Za-z0-9_-]{16,}\b/g, ' ')
+    .replace(/\b\d{4}-\d{2}-\d{2}T[\d:.]+Z?\b/g, ' ')
+    // Numbers: a reference issued in sequence (`reset-5`, then `reset-6`) differs on every
+    // request, as the registry's and the bank's do. A difference in wording survives this.
+    .replace(/\d+/g, '#')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 600);
+  return JSON.stringify({ status: result.status, text });
+}
+
+/**
+ * User enumeration through the password-reset form: "we have sent a link" for an account that
+ * exists and "no account with that address" for one that does not.
+ *
+ * The application's own reset form, submitted twice for the known account and twice for one that
+ * cannot exist. Each pair is its own control: an answer that differs between two identical
+ * requests carries something per-request, and comparing it across accounts would report that
+ * instead. Reported only when both pairs agree with themselves and disagree with each other.
+ * Four submissions, two of which ask the application to send the known account a reset, which is
+ * why it runs only where writes are authorised, like the other reset checks.
+ */
+export async function checkResetEnumeration(scanner, { baseUrl, knownUser, testId = 'SECA-RESET-ENUM' }) {
+  if (!knownUser) {
+    return { skipped: false, findings: [], inconclusive: true, reason: 'A known account is needed to compare against.' };
+  }
+  // The application's own form, and where there is none the conventional JSON address — both,
+  // per defect 161. The comparison controls itself, but not against an address that is not
+  // there: 404 to both requests is "the same answer" and would read as clean, so an address that
+  // answers 404 or 405 to the known account is not a reset and the check says so.
+  const found = await scanner.findPasswordResetForm(baseUrl, knownUser);
+  const form = found ?? {
+    url: at(baseUrl, '/api/password-reset'), method: 'POST',
+    headers: { 'content-type': 'application/json' }, body: { username: knownUser }, byConvention: true
+  };
+  const absent = /@/.test(knownUser) ? `${ABSENT_USER}@example.invalid` : ABSENT_USER;
+  const bodyFor = who => {
+    if (form.fields) {
+      const fields = { ...form.fields };
+      for (const [name, value] of Object.entries(fields)) if (value === knownUser) fields[name] = who;
+      return new URLSearchParams(fields).toString();
+    }
+    if (form.body && typeof form.body === 'object') {
+      return JSON.stringify(Object.fromEntries(Object.entries(form.body).map(([k, v]) => [k, v === knownUser ? who : v])));
+    }
+    return String(form.body ?? '').replaceAll(knownUser, who);
+  };
+  const ask = async (who, label) => scanner.request({
+    url: form.url, method: form.method, risk: SECURITY_RISK.STATE_CHANGING,
+    headers: form.headers ?? { 'content-type': 'application/x-www-form-urlencoded' },
+    body: bodyFor(who), as: 'unauthenticated', testId: `${testId}:${label}`,
+    note: `a reset request for ${label === 'known-1' || label === 'known-2' ? 'the known account' : 'an account that cannot exist'}, to compare the answers`
+  });
+
+  const answers = [];
+  for (const [who, label] of [[knownUser, 'known-1'], [absent, 'absent-1'], [knownUser, 'known-2'], [absent, 'absent-2']]) {
+    const result = await ask(who, label);
+    if (!result.allowed) return { skipped: true, decision: result.decision, findings: [] };
+    answers.push({ who, label, result, said: resetAnswer(result, who) });
+  }
+  const [k1, a1, k2, a2] = answers;
+  const exchanges = answers.map(a => a.result);
+
+  // Answers that are not a reset taking a request, each of which is "the same answer" for both
+  // accounts and would otherwise read as clean: nothing there (404, 405), a sign-in wall in front
+  // of everything (401, 403 — permits-legacy), and, at the guessed address only, a page rather
+  // than an API answer (a single-page application's shell — clinic-spa).
+  const notAReset = [404, 405, 401, 403].includes(k1.result.status)
+    || (form.byConvention && !(typeof k1.result.responseBody === 'object' && k1.result.responseBody !== null));
+  if (notAReset) {
+    const what = [401, 403].includes(k1.result.status) ? `refused it (${k1.result.status}) before reading it`
+      : [404, 405].includes(k1.result.status) ? `answered ${k1.result.status}`
+      : `answered with a page rather than an API answer (${k1.result.status})`;
+    return { skipped: false, findings: [], inconclusive: true, exchanges,
+             reason: form.byConvention
+               ? `No password-reset form was found, and the conventional /api/password-reset ${what}, so there was nothing to compare.`
+               : `The reset form's own address ${what} for an existing account, so it is not taking requests.` };
+  }
+
+  if (k1.said !== k2.said || a1.said !== a2.said) {
+    return { skipped: false, findings: [], inconclusive: true, exchanges,
+             reason: 'The same reset request answered differently twice, so a difference between accounts '
+               + 'could be that variation rather than the account. Nothing is reported either way.' };
+  }
+  if (k1.said === a1.said) {
+    return { skipped: false, findings: [], ok: true, exchanges,
+             detail: `an existing account and one that cannot exist got the same answer (${k1.result.status})` };
+  }
+
+  const statusDiffers = k1.result.status !== a1.result.status;
+  return {
+    skipped: false, exchanges,
+    findings: [{
+      category: 'UserEnumeration',
+      subject: `reset-enumeration:${new URL(form.url).pathname}`,
+      title: 'The password-reset form says whether an account exists',
+      endpoint: new URL(form.url).pathname, httpMethod: form.method, parameter: 'username',
+      observedAsRole: 'unauthenticated',
+      description: `A reset requested for an existing account and one requested for an account that cannot `
+        + `exist get different answers${statusDiffers ? ` (${k1.result.status} and ${a1.result.status})` : ''}, and `
+        + 'each answer was the same when asked twice, so the difference is the account. The submitted name was '
+        + 'masked and per-request values dropped before comparing.',
+      impact: 'Anyone can confirm which addresses or names have an account, without a single sign-in attempt '
+        + 'and without tripping a lockout.',
+      remediation: 'Answer every reset request with the same message, such as "if an account exists, a link has been sent".',
+      cwe: 'CWE-204', cweConfidence: 'confirmed',
+      owaspApiCategory: 'API2:2023', owaspWebCategory: 'A07:2021',
+      severityFactors: new SeverityFactors('trivial', 'minimal', 'none', 'nonSensitive', 'public'),
+      confidence: confidenceFrom({ reproduced: true, corroborated: true, unambiguous: true }),
+      exchanges
+    }]
+  };
+}

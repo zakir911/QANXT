@@ -977,9 +977,15 @@ public class SecurityAttackSurfaceTests
         {
             SecurityChecks.UserEnumeration, SecurityChecks.AccountLockout,
             SecurityChecks.SessionInvalidation, SecurityChecks.SessionLifetime,
-            SecurityChecks.SessionFixation, SecurityChecks.DefaultCredentials
+            SecurityChecks.SessionFixation, SecurityChecks.DefaultCredentials,
+            SecurityChecks.ResetEnumeration
         });
     }
+
+    [Fact]
+    public void A_login_page_is_asked_whether_its_reset_form_says_an_account_exists()
+        => Build(pages: new[] { Page("/entry", PageKind.Login, false) })
+            .Items.Single().RelevantChecks.Should().Contain(SecurityChecks.ResetEnumeration);
 
     [Fact]
     public void A_login_page_implies_the_authentication_family_from_its_kind_alone()

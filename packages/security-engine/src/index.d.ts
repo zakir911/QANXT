@@ -337,6 +337,7 @@ export namespace auth {
   const checkSessionLifetime: Check;
   const checkResetTokenReuse: Check;
   const checkResetTokenPredictable: Check;
+  const checkResetEnumeration: Check;
 }
 export namespace api {
   const checkMassAssignment: Check;

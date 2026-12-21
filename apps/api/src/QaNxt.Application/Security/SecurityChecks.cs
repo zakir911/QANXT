@@ -49,6 +49,10 @@ public static class SecurityChecks
     /// reset-4, reset-5, reset-6: reuse was correctly reported as not testable and the
     /// sequential references went unexamined.</summary>
     public const string ResetTokenPredictable = "auth.reset-predictable";
+    /// <summary>The password-reset form answering an existing account differently from one that
+    /// cannot exist (CWE-204). Each account asked twice, so per-request variation is not read as
+    /// the difference.</summary>
+    public const string ResetEnumeration = "auth.reset-enumeration";
 
     // API behaviour
     public const string MassAssignment = "api.mass-assignment";
@@ -127,7 +131,7 @@ public static class SecurityChecks
     {
         Bola, VerticalEscalation, ReadOnlyWrite, MissingAuthorization, TokenVerification,
         UserEnumeration, AccountLockout, SessionInvalidation, SessionLifetime, ResetTokenReuse,
-        ResetTokenPredictable, SessionFixation, DefaultCredentials,
+        ResetTokenPredictable, ResetEnumeration, SessionFixation, DefaultCredentials,
         MassAssignment, InputValidation, UnsafeMethod, RateLimit, ExcessiveData, ErrorDisclosure,
         ReflectedXss, StoredXss, DomXss,
         SqlInjection, NoSqlInjection, CommandInjection, TemplateInjection, PathTraversal,

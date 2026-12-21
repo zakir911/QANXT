@@ -412,6 +412,13 @@ the control, so a page that only varies with having a cookie is reported as not 
 than as a finding. An application that sets no cookie before sign-in passes; one that serves no
 HTML sign-in form is not testable.
 
+**The password-reset form is asked whether it says an account exists.** The reset form is
+submitted twice for a configured account and twice for one that cannot exist. A difference is
+reported (CWE-204) only when each account's two answers agree with each other, so a page that
+prints a new reference or token every time is not mistaken for one. Two of the four submissions ask
+the application to send that account a reset, so this runs only where interaction is authorised. A
+reset behind a sign-in wall, or nothing at the reset address, is reported as not testable.
+
 **Three default passwords are tried at the sign-in, and no more.** `admin`/`admin`,
 `admin`/`password` and `administrator`/`administrator`. A name you configured as a test account is
 never tried, and a production scope refuses all three attempts. A pair is reported only when the

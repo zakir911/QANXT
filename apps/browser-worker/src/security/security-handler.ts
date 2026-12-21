@@ -1016,6 +1016,12 @@ export const RUNNERS: Record<string, CheckRunner> = {
       knownUser: a.username, knownPassword: a.password
     });
   },
+  'auth.reset-enumeration': async (scanner, _target, context) => {
+    const a = owner(context);
+    if (!a) return inconclusive('A known account is needed to compare against.');
+    return auth.checkResetEnumeration(scanner, { baseUrl: context.baseUrl, knownUser: a.username,
+      testId: 'auth.reset-enumeration' });
+  },
   'auth.reset-predictable': async (scanner, _target, context) => {
     const a = owner(context);
     if (!a) return inconclusive('A known account is needed to request a reset.');

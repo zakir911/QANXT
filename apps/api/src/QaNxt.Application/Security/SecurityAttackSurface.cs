@@ -597,6 +597,7 @@ public static class SecurityAttackSurfaceBuilder
             // neither reset check was ever assigned to it.
             checks.Add(SecurityChecks.ResetTokenReuse);
             checks.Add(SecurityChecks.ResetTokenPredictable);
+            checks.Add(SecurityChecks.ResetEnumeration);
             reasons.Add("it looks like authentication");
         }
         if (page.RequiresAuthentication)
@@ -892,6 +893,7 @@ public static class SecurityAttackSurfaceBuilder
             checks.Add(SecurityChecks.DefaultCredentials);
             checks.Add(SecurityChecks.ResetTokenReuse);
             checks.Add(SecurityChecks.ResetTokenPredictable);
+            checks.Add(SecurityChecks.ResetEnumeration);
             reasons.Add("it looks like authentication");
         }
 

@@ -8407,3 +8407,26 @@ reflects everything without credentials.
 mutations, 9 caught, one only after the public-API case asserted that it is not probed further.
 No lab answers cross-origin requests except the security lab's headers application, whose
 corrected twin answers one fixed origin to every probe.
+
+**216 — enumeration was asked of the sign-in and not of the reset form.** "No account is registered
+to that address" on a forgotten-password page confirms which accounts exist without a single sign-in
+attempt and without tripping a lockout, and it is the more common of the two leaks. `auth.enumeration`
+compared two failed sign-ins only. `auth.reset-enumeration` submits the application's own reset form
+(or, where there is none, the conventional JSON address — both, per defect 161) twice for a configured
+account and twice for one that cannot exist. **Each pair is the other's control**: a finding needs both
+pairs to agree with themselves and disagree with each other, so per-request content cannot read as the
+account. The answers are compared with the name masked, markup and scripts dropped, long random words
+and every number removed.
+
+Run against the five labs before shipping, it was wrong in three ways and every one was the shape this
+record keeps finding. **clinic-spa answered its HTML shell to the guessed reset address**, and both
+accounts getting the same shell read as "the same answer — clean". **permits-legacy's 401 wall** read
+the same way. And the registry and the bank both print a sequential reference (`reset-5`, then
+`reset-6`) with every reset, so the known account's two answers differed and both read as not testable,
+where the question was perfectly answerable once numbers were masked. Now: 404, 405, 401 or 403 to the
+known account, or a page rather than an API answer at the guessed address, is not testable with the
+reason; the registry and the bank read clean (one answer for everyone, which is true of both); token-api,
+clinic-spa and permits-legacy say why they cannot be asked. 12 tests; 13 mutations across engine and
+surface, 13 caught, four only after fixtures that only one guard decides — noise in one account's
+answers only, a per-request value in an inline script, a printed request reference, a found form whose
+submission meets a 403.
