@@ -340,8 +340,12 @@
     {
       "id": "WSTG-SESS-01",
       "title": "Testing for session management schema",
-      "status": "gap",
-      "planned": "auth.session-predictable"
+      "status": "covered",
+      "checks": [
+        "auth.session-predictable",
+        "auth.session-fixation",
+        "passive.cookies"
+      ]
     },
     {
       "id": "WSTG-SESS-02",

@@ -1042,6 +1042,15 @@ export const RUNNERS: Record<string, CheckRunner> = {
       credentials: { username: a.username, password: a.password }
     });
   },
+  'auth.session-predictable': async (scanner, _target, context) => {
+    const a = owner(context);
+    if (!a) return inconclusive('Credentials are needed to sign in and compare the session identifiers issued.');
+    return auth.checkSessionPredictable(scanner, {
+      baseUrl: context.baseUrl,
+      credentials: { username: a.username, password: a.password },
+      testId: 'auth.session-predictable'
+    });
+  },
   'auth.session-fixation': async (scanner, _target, context) => {
     const a = owner(context);
     if (!a) return inconclusive('Credentials are needed to sign in with a planted identifier.');

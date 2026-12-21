@@ -419,6 +419,13 @@ prints a new reference or token every time is not mistaken for one. Two of the f
 the application to send that account a reset, so this runs only where interaction is authorised. A
 reset behind a sign-in wall, or nothing at the reset address, is reported as not testable.
 
+**Session identifiers are asked whether they can be guessed.** Six session cookies are collected
+from separate visitors to the sign-in page, or, where it issues none, from six sign-ins as the
+configured account. A number that rises with each one (CWE-340), or values whose varying part
+carries fewer than about 48 bits of randomness (CWE-330), is reported. The values are never written
+into the report. An anti-forgery or preference cookie is not a session, and a cookie holding the same
+value for everyone, or a session kept in the page rather than a cookie, is reported as not testable.
+
 **Three default passwords are tried at the sign-in, and no more.** `admin`/`admin`,
 `admin`/`password` and `administrator`/`administrator`. A name you configured as a test account is
 never tried, and a production scope refuses all three attempts. A pair is reported only when the

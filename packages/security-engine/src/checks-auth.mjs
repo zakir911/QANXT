@@ -1398,3 +1398,186 @@ export async function checkResetEnumeration(scanner, { baseUrl, knownUser, testI
     }]
   };
 }
+
+// ---------------------------------------------------------------------------
+// Session identifier predictability (WSTG-SESS-01)
+// ---------------------------------------------------------------------------
+
+const SESSION_NAME = /sess|sid|auth|token|jwt/i;
+const NOT_A_SESSION = /csrf|xsrf|antiforgery|requestverification|consent|locale|lang|theme/i;
+export const SESSION_SAMPLES = 6;
+/** Below this many bits a session identifier can be guessed; OWASP asks for 64. The estimate from
+ * six samples undercounts the alphabet, so the line is drawn lower than the target. */
+export const MIN_SESSION_BITS = 48;
+
+/**
+ * What is wrong with a set of session values issued to separate visitors, or null.
+ *
+ * Two questions, each decided only where the samples can answer it. A counter: every value is the
+ * same prefix and a number that rises with each issue, by steps a counter or a clock would take.
+ * Too little randomness: the values are the same length, and the positions that vary, times the
+ * bits each can carry given the characters seen there, come to fewer than `MIN_SESSION_BITS`. A
+ * signed token whose signature varies passes the second easily, which is right: guessing one needs
+ * the key.
+ *
+ * @param {string[]} values distinct values, in the order they were issued
+ */
+export function sessionValueWeakness(values) {
+  if (values.length < 4) return null;
+  const parsed = values.map(v => /^(.*?)(\d+)$/.exec(v));
+  if (parsed.every(m => m !== null) && parsed.every(m => m[1] === parsed[0][1])) {
+    const numbers = parsed.map(m => Number(m[2]));
+    const steps = numbers.slice(1).map((n, i) => n - numbers[i]);
+    if (numbers.every(Number.isFinite) && steps.every(s => s > 0 && s <= 1_000_000)) {
+      return { kind: 'sequence', prefixLength: parsed[0][1].length, maxStep: Math.max(...steps) };
+    }
+  }
+  const length = values[0].length;
+  if (values.some(v => v.length !== length)) return null;
+  let varying = 0;
+  const alphabet = new Set();
+  for (let i = 0; i < length; i++) {
+    const column = new Set(values.map(v => v[i]));
+    if (column.size === 1) continue;
+    varying += 1;
+    for (const c of column) alphabet.add(c);
+  }
+  const bits = Math.round(varying * Math.log2(Math.max(2, alphabet.size)));
+  return bits < MIN_SESSION_BITS ? { kind: 'low-entropy', bits, length, varying } : null;
+}
+
+/** The session-named cookies a response sets, value kept in memory and never reported. */
+function sessionCookiesSetBy(response) {
+  return new Map([...cookiesSetBy(response)]
+    .filter(([name, value]) => value !== null && SESSION_NAME.test(name) && !NOT_A_SESSION.test(name)));
+}
+
+/**
+ * Whether the session identifiers the application issues can be predicted.
+ *
+ * Six samples from separate visitors: the session cookie the sign-in page hands an anonymous
+ * visitor, or, where none is issued before sign-in, the one each of six sign-ins through the
+ * application's own form hands back. Values are compared in memory and never written into a
+ * finding, an observation or a log.
+ */
+export async function checkSessionPredictable(scanner, {
+  baseUrl, credentials, signInPath, testId = 'SECA-SESSION-PREDICT'
+}) {
+  const form = await scanner.findSignInForm(baseUrl, { signInPath });
+  if (form === null) {
+    return { skipped: false, findings: [], inconclusive: true,
+             reason: 'No sign-in form is served as HTML, so there is no page to collect session identifiers from.' };
+  }
+  const pageUrl = at(baseUrl, `${form.page}`);
+  const visit = (label) => scanner.request({
+    url: pageUrl, risk: SECURITY_RISK.PASSIVE, as: 'unauthenticated',
+    testId: `${testId}:${label}`, note: 'a separate anonymous visitor opening the sign-in page'
+  });
+
+  const collect = async (source) => {
+    const byName = new Map();
+    const exchanges = [];
+    for (let i = 1; i <= SESSION_SAMPLES; i++) {
+      const sample = await source(i);
+      if (sample === null) return null;
+      if (sample.skipped) return sample;
+      exchanges.push(sample.exchange);
+      for (const [name, value] of sample.cookies) {
+        if (!byName.has(name)) byName.set(name, []);
+        byName.get(name).push(value);
+      }
+    }
+    return { byName, exchanges };
+  };
+
+  // Before sign-in.
+  let origin = 'issued by the sign-in page to separate anonymous visitors';
+  let samples = await collect(async (i) => {
+    const r = await visit(`visit-${i}`);
+    if (!r.allowed) return { skipped: true, decision: r.decision };
+    return { exchange: r, cookies: sessionCookiesSetBy(r) };
+  });
+  if (samples?.skipped) return { skipped: true, decision: samples.decision, findings: [] };
+  let chosen = [...(samples?.byName ?? new Map())].find(([, v]) => v.length === SESSION_SAMPLES);
+
+  // After sign-in, where nothing was issued before it.
+  if (!chosen) {
+    if (!credentials?.username || !credentials?.password) {
+      return { skipped: false, findings: [], inconclusive: true,
+               reason: 'The sign-in page issues no session cookie, and no synthetic credentials were supplied to sign in with.' };
+    }
+    origin = 'handed back by separate sign-ins through the application\'s own form';
+    samples = await collect(async (i) => {
+      const landing = await visit(`sign-in-page-${i}`);
+      if (!landing.allowed) return { skipped: true, decision: landing.decision };
+      const filled = typeof landing.responseText === 'string'
+        ? readSignInForm(landing.responseText, credentials.username, credentials.password) : null;
+      if (filled === null) return null;
+      const jar = cookiesSetBy(landing);
+      const submitted = await scanner.request({
+        url: new URL(filled.action || form.page, pageUrl).toString(),
+        method: filled.method, risk: SECURITY_RISK.ACTIVE, isAuthentication: true,
+        headers: { 'content-type': 'application/x-www-form-urlencoded', cookie: cookieHeader(jar) },
+        body: new URLSearchParams(filled.fields).toString(),
+        as: credentials.username, testId: `${testId}:sign-in-${i}`,
+        note: `signing in, ${i} of ${SESSION_SAMPLES}, to compare the session identifiers issued`
+      });
+      if (!submitted.allowed) return { skipped: true, decision: submitted.decision };
+      return { exchange: submitted, cookies: sessionCookiesSetBy(submitted) };
+    });
+    if (samples === null) {
+      return { skipped: false, findings: [], inconclusive: true,
+               reason: `${form.page} did not serve its sign-in form on every visit, so six sign-ins could not be made.` };
+    }
+    if (samples.skipped) return { skipped: true, decision: samples.decision, findings: [] };
+    chosen = [...samples.byName].find(([, v]) => v.length === SESSION_SAMPLES);
+  }
+
+  if (!chosen) {
+    return { skipped: false, findings: [], inconclusive: true,
+             reason: 'Neither the sign-in page nor six sign-ins set the same session-named cookie every time, '
+               + 'so there were no identifiers to compare. A session held in the page rather than a cookie is not read here.' };
+  }
+  const [name, issued] = chosen;
+  const distinct = [...new Set(issued)];
+  if (distinct.length < 4) {
+    return { skipped: false, findings: [], inconclusive: true,
+             reason: `${SESSION_SAMPLES} values of ${name} ${origin} held only ${distinct.length} distinct values, `
+               + 'so the cookie is not a per-visitor identifier this check can judge.' };
+  }
+
+  const weakness = sessionValueWeakness(distinct);
+  if (weakness === null) {
+    return { skipped: false, findings: [], ok: true,
+             detail: `${distinct.length} values of ${name} ${origin} neither count up nor fall below `
+               + `${MIN_SESSION_BITS} bits of estimated randomness` };
+  }
+
+  const sequence = weakness.kind === 'sequence';
+  return {
+    skipped: false,
+    findings: [{
+      category: 'PredictableSessionId',
+      subject: `session-predictable:${name}`,
+      title: sequence ? 'Session identifiers are issued in sequence' : 'Session identifiers carry too little randomness',
+      endpoint: form.page, httpMethod: origin.startsWith('issued') ? 'GET' : 'POST', parameter: name,
+      observedAsRole: 'unauthenticated',
+      description: (sequence
+        ? `${distinct.length} values of the ${name} cookie ${origin} were a fixed ${weakness.prefixLength}-character `
+          + `prefix and a number rising with each issue, by at most ${weakness.maxStep}.`
+        : `${distinct.length} values of the ${name} cookie ${origin} were ${weakness.length} characters long and `
+          + `only ${weakness.varying} positions varied, about ${weakness.bits} bits of randomness against the `
+          + '64 a session identifier needs.')
+        + ' The values themselves are not reproduced here or in the evidence.',
+      impact: 'Whoever can guess a session identifier is signed in as whoever holds it, with no password.',
+      remediation: 'Use the framework\'s own session identifiers, generated from a cryptographically secure '
+        + 'random source with at least 64 bits of entropy.',
+      cwe: sequence ? 'CWE-340' : 'CWE-330', cweConfidence: 'confirmed',
+      owaspApiCategory: 'API2:2023', owaspWebCategory: 'A07:2021',
+      severityFactors: new SeverityFactors(sequence ? 'straightforward' : 'difficult', 'severe', 'none', 'credentials', 'public'),
+      confidence: confidenceFrom({ reproduced: true, corroborated: false, unambiguous: sequence }),
+      // Exchanges carry Set-Cookie values; the scanner's evidence redaction removes them.
+      exchanges: samples.exchanges.slice(0, 2)
+    }]
+  };
+}

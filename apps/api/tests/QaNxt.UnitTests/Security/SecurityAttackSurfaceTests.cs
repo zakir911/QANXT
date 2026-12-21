@@ -978,7 +978,7 @@ public class SecurityAttackSurfaceTests
             SecurityChecks.UserEnumeration, SecurityChecks.AccountLockout,
             SecurityChecks.SessionInvalidation, SecurityChecks.SessionLifetime,
             SecurityChecks.SessionFixation, SecurityChecks.DefaultCredentials,
-            SecurityChecks.ResetEnumeration
+            SecurityChecks.ResetEnumeration, SecurityChecks.SessionPredictable
         });
     }
 
@@ -1001,6 +1001,15 @@ public class SecurityAttackSurfaceTests
     public void An_ordinary_page_is_not_asked_about_sign_in()
         => Build(pages: new[] { Page() })
             .Items.Single().RelevantChecks.Should().NotContain(SecurityChecks.SessionFixation);
+
+    [Fact]
+    public void A_login_page_is_asked_whether_its_session_identifiers_can_be_guessed_and_an_ordinary_page_is_not()
+    {
+        Build(pages: new[] { Page("/entry", PageKind.Login, false) })
+            .Items.Single().RelevantChecks.Should().Contain(SecurityChecks.SessionPredictable);
+        Build(pages: new[] { Page() })
+            .Items.Single().RelevantChecks.Should().NotContain(SecurityChecks.SessionPredictable);
+    }
 
     [Fact]
     public void Only_a_sign_in_surface_is_asked_whether_a_default_password_works()

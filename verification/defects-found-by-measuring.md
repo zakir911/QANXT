@@ -8474,3 +8474,21 @@ fixtures (a 404 whose body is source, and an ASP page whose only marker is `<%@`
 `WhichSurfacesEachCheckReachesTests` failed on the first build because no page it builds has a file
 name; a page under one was added to its reachable set rather than the check to its unreachable list,
 because a page does reach it.
+
+**222 — WSTG-SESS-01, predictable session identifiers: `auth.session-predictable`.** Nothing asked
+whether a session identifier could be guessed; `auth.reset-predictable` asks it of reset references
+only, and by design reports a counter and says nothing about entropy. The new check takes six values
+of one session-named cookie (anti-forgery, consent, locale and theme cookies excluded by name) from
+separate anonymous visits to the sign-in page, or from six sign-ins through the application's own
+form where nothing is issued before sign-in. A counter (one prefix, a number rising by up to a
+million per issue, which covers a millisecond clock) is CWE-340; equal-length values whose varying
+positions carry under 48 estimated bits is CWE-330. The line is lower than OWASP's 64 because six
+samples undercount the alphabet. A varying signature passes, which is right. Values are compared in
+memory only; the description gives shape, never value, and `set-cookie` was confirmed to be in the
+evidence redaction list before the exchanges were attached rather than assumed. 10 tests on a real
+server; 9 mutations, 9 caught after one fixture (a cookie set on only some visits, which must not be
+taken for the session). One of my fixtures was wrong on first run (`x9` among three-character values:
+unequal lengths are deliberately not judged), and the mutation pass run against that red suite was
+discarded and repeated once the suite was green, because a mutation caught by an already failing test
+is caught by nothing. The worker runner first called the check with no account configured; the dispatch
+guard caught it, and it now says what it needs, like `auth.session-fixation` beside it.

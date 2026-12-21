@@ -34,6 +34,9 @@ public static class SecurityChecks
     /// address that tells signed-in from anonymous, with a never-signed-in visitor's cookies as
     /// the control.</summary>
     public const string SessionFixation = "auth.session-fixation";
+    /// <summary>Session identifiers issued in sequence or with too little randomness to resist guessing
+    /// (CWE-340, CWE-330). Six samples from separate visitors or sign-ins; values never recorded.</summary>
+    public const string SessionPredictable = "auth.session-predictable";
 
     /// <summary>Whether a default password (admin/admin and two others) signs in, judged by the
     /// session it hands back against a wrong password's (CWE-1392). Never tries a configured
@@ -134,7 +137,7 @@ public static class SecurityChecks
     {
         Bola, VerticalEscalation, ReadOnlyWrite, MissingAuthorization, TokenVerification,
         UserEnumeration, AccountLockout, SessionInvalidation, SessionLifetime, ResetTokenReuse,
-        ResetTokenPredictable, ResetEnumeration, SessionFixation, DefaultCredentials,
+        ResetTokenPredictable, ResetEnumeration, SessionFixation, SessionPredictable, DefaultCredentials,
         MassAssignment, InputValidation, UnsafeMethod, RateLimit, ExcessiveData, ErrorDisclosure,
         ReflectedXss, StoredXss, DomXss,
         SqlInjection, NoSqlInjection, CommandInjection, TemplateInjection, PathTraversal,
