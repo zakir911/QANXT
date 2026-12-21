@@ -447,6 +447,12 @@ it. The list is stricter than for the page itself, because library code carries 
 secrets as constants; the value is never shown. AWS, GitHub and Slack formats are also looked for in
 the page.
 
+**Cross-origin access is asked how its allowlist decides.** Besides an arbitrary origin, an
+application that answers cross-origin requests from a list is sent the origin `null` and two
+origins built from its own host name with something added before or after it. Any of them trusted
+together with credentials is reported (CWE-942). An application with no cross-origin policy, or a
+public one without credentials, is not asked further.
+
 **A GraphQL endpoint is asked for its schema, once per application.** `/graphql` and
 `/api/graphql` are sent a read-only introspection query, by GET first. It is reported (CWE-200)
 only when the answer is the schema itself, so an application answering every address with its own

@@ -8392,3 +8392,18 @@ as well. 8 tests; 11 mutations, 11 caught. Run against the five labs' roots it r
 5 KB bundle and found nothing, and the first live run is also where a fault in the observations
 showed: a script read cleanly left no record, so "read and clean" and "never read" were the same
 output. Each read is recorded now.
+
+**215 — the cross-origin check tried one origin, and the allowlist bugs testers find are not
+that one.** `passive.cors` sent an arbitrary foreign origin and reported it reflected with
+credentials. An application with an allowlist refuses that origin and passes, while the three ways
+an allowlist is commonly wrong went unasked: trusting `null` (which a sandboxed frame lets any page
+send), matching the application's name at the start (`host.attacker`) and at the end
+(`attackerhost`). Where the first answer shows an allowlist at work, those three are now sent too,
+each a passive GET, and any trusted with credentials is a finding with its own subject and its own
+remediation. Not asked further: an application with no cross-origin headers, and a public API that
+reflects everything without credentials.
+
+**The check had no tests at all.** Eight now, against a real server with each allowlist shape; 9
+mutations, 9 caught, one only after the public-API case asserted that it is not probed further.
+No lab answers cross-origin requests except the security lab's headers application, whose
+corrected twin answers one fixed origin to every probe.

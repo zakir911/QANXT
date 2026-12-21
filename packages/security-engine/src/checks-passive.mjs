@@ -384,40 +384,78 @@ export async function checkCors(scanner, url, testId = 'SECP-CORS') {
   });
   if (!result.allowed) return { skipped: true, decision: result.decision, findings: [], observations: [] };
 
-  const allowOrigin = result.responseHeaders?.['access-control-allow-origin'] ?? null;
-  const allowCredentials = (result.responseHeaders?.['access-control-allow-credentials'] ?? '').toLowerCase() === 'true';
+  const read = (response, origin) => {
+    const allowOrigin = response.responseHeaders?.['access-control-allow-origin'] ?? null;
+    const allowCredentials = (response.responseHeaders?.['access-control-allow-credentials'] ?? '').toLowerCase() === 'true';
+    return { origin, allowOrigin, allowCredentials, reflected: allowOrigin === origin, wildcard: allowOrigin === '*' };
+  };
+  const first = read(result, probeOrigin);
+  const observations = [{ ...first, probeOrigin, reflectsArbitrary: first.reflected }];
+  const finding = (seen, response, how) => ({
+    category: 'DangerousCorsPolicy',
+    subject: `cors:${how.kind}`,
+    title: how.title,
+    endpoint: new URL(url).pathname,
+    description: `The response reflected the origin ${seen.origin} in Access-Control-Allow-Origin and set `
+      + `Access-Control-Allow-Credentials: true. ${how.why}`,
+    impact: 'Another origin can read authenticated responses from this endpoint.',
+    remediation: how.remediation,
+    cwe: 'CWE-942', cweConfidence: 'confirmed',
+    owaspWebCategory: 'A05:2021',
+    severityFactors: new SeverityFactors('straightforward', 'serious', 'none', 'personalData', 'public'),
+    // Two headers had to agree, and the origin reflected back is one the application could
+    // not have had on any allowlist. Neither alone would be reported.
+    confidence: confidenceFrom({ reproduced: false, corroborated: true, unambiguous: true }),
+    exchanges: [response]
+  });
 
-  const reflectsArbitrary = allowOrigin === probeOrigin;
-  const wildcard = allowOrigin === '*';
-
-  const observations = [{ allowOrigin, allowCredentials, reflectsArbitrary, wildcard, probeOrigin }];
-
-  if (!reflectsArbitrary || !allowCredentials) {
-    // Includes the wildcard-without-credentials case, which is correct and commonly
-    // mis-flagged. Recorded, not reported.
+  if (first.reflected && first.allowCredentials) {
+    return { skipped: false, observations, findings: [finding(first, result, {
+      kind: 'any', title: 'Any origin is reflected while credentials are allowed',
+      why: 'Together these let any site read this response using a signed-in visitor\'s credentials.',
+      remediation: 'Reflect only origins from an allowlist, or drop credentials support.' })] };
+  }
+  // Reflecting an arbitrary origin without credentials is how a public API works, and an
+  // application that answers no CORS at all has no allowlist to get wrong. Only an application
+  // that answered the arbitrary origin with something other than it — an allowlist at work — is
+  // asked how that allowlist decides.
+  if (first.reflected || first.allowOrigin === null && !first.allowCredentials) {
     return { skipped: false, findings: [], observations };
   }
 
-  return {
-    skipped: false, observations,
-    findings: [{
-      category: 'DangerousCorsPolicy',
-      title: 'Any origin is reflected while credentials are allowed',
-      endpoint: new URL(url).pathname,
-      description: `The response reflected the probe origin ${probeOrigin} in `
-        + 'Access-Control-Allow-Origin and set Access-Control-Allow-Credentials: true. '
-        + 'Together these let any site read this response using a signed-in visitor\'s credentials.',
-      impact: 'Another origin can read authenticated responses from this endpoint.',
-      remediation: 'Reflect only origins from an allowlist, or drop credentials support.',
-      cwe: 'CWE-942', cweConfidence: 'confirmed',
-      owaspWebCategory: 'A05:2021',
-      severityFactors: new SeverityFactors('straightforward', 'serious', 'none', 'personalData', 'public'),
-      // Two headers had to agree, and the origin reflected back is one the application could
-      // not have had on any allowlist. Neither alone would be reported.
-      confidence: confidenceFrom({ reproduced: false, corroborated: true, unambiguous: true }),
-      exchanges: [result]
-    }]
-  };
+  // The origins a sloppy allowlist lets through, each of which no allowlist should contain:
+  //   null — sent by a sandboxed frame, a local file and some redirects, so anyone can send it;
+  //   the host with a suffix — a "starts with" match on the application's own name;
+  //   the host with a prefix — an "ends with" match without the dot.
+  const host = new URL(url).hostname;
+  const variants = [
+    { origin: 'null', kind: 'null', title: 'The origin "null" is trusted while credentials are allowed',
+      why: 'Any page can send that origin from a sandboxed frame, so any site can read this response '
+        + 'with a signed-in visitor\'s credentials.',
+      remediation: 'Never allow the origin "null"; list the real origins that need access.' },
+    { origin: `https://${host}.qanxt-probe.invalid`, kind: 'suffix',
+      title: 'An origin that only starts with the application\'s name is trusted while credentials are allowed',
+      why: `The allowlist accepts any origin beginning with ${host}, so a site registered as `
+        + `${host}.anything-else can read this response with a signed-in visitor\'s credentials.`,
+      remediation: 'Compare the whole origin against an exact list, not its beginning.' },
+    { origin: `https://qanxtprobe${host}`, kind: 'prefix',
+      title: 'An origin that only ends with the application\'s name is trusted while credentials are allowed',
+      why: `The allowlist accepts any origin ending with ${host}, so a site registered as `
+        + `something${host} can read this response with a signed-in visitor\'s credentials.`,
+      remediation: 'Compare the whole origin against an exact list, or require the dot before a parent domain.' }
+  ];
+  const findings = [];
+  for (const variant of variants) {
+    const response = await scanner.request({
+      url, risk: SECURITY_RISK.PASSIVE, testId: `${testId}:${variant.kind}`, headers: { origin: variant.origin },
+      note: 'an origin a loose allowlist would accept and an exact one would not'
+    });
+    if (!response.allowed) continue;
+    const seen = read(response, variant.origin);
+    observations.push(seen);
+    if (seen.reflected && seen.allowCredentials) findings.push(finding(seen, response, variant));
+  }
+  return { skipped: false, findings, observations };
 }
 
 /**
