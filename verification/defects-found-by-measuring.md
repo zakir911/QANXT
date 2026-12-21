@@ -8888,3 +8888,23 @@ quality-gate section, no failure section on a pass, published artifacts, and the
 codes. Re-run against the live stack: `ci-integration`, `ci-simulation` and `release` read
 **27 passed, 0 failed of 27**. The old expectation failing against the product's real output is the
 evidence that the new one is not vacuous.
+
+## Defect 238 — a finding named its route with percent-encoded braces
+
+`passive.sensitive-data` built its address with `new URL(..).pathname`, which percent-encodes a
+route template's braces, so token-api's verbose-error finding was published as
+`/api/orders/%7Bid%7D` while every other check names `/api/orders/{id}`. Seven findings carried
+it. Found while checking the bank's credits after the plain-language work, where the scorer's own
+display showed the same encoding (the scorer decodes before matching, so no credit was affected).
+
+Fixed once, where every finding becomes the report the control plane stores (`toReport`), rather
+than in each of the checks that use `pathname`: only `%7B` and `%7D` are decoded, so anything else
+percent-encoded in a real address stays as it was requested. Four tests; deleting the call in
+`toReport` fails the one that goes through it. The fingerprint includes the address, so those
+seven token-api findings will be recorded once more under the readable address.
+
+Also from this re-read: registry's 9 of 11 was a run without `--destructive`, where the baseline
+had it. Without authorised interaction discovery never sends the student update, so
+`api.mass-assignment` has no PATCH to probe. Re-run like for like: **10 of 11**, every credit
+checked against its finding. The bank re-read **19 of 34**, the same fifteen misses as before,
+each of the nineteen credits checked.

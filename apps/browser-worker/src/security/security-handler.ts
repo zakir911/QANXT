@@ -587,7 +587,18 @@ function untestedAreas(job: SecurityScanJob, outcomes: CheckOutcome[]): string[]
   return [...areas];
 }
 
-function toReport(finding: CollapsedFinding): Record<string, unknown> {
+/**
+ * An address as a person reads it. A check that builds its address with `new URL(..).pathname`
+ * gets a route template's braces back percent-encoded, so token-api's finding named
+ * `/api/orders/%7Bid%7D` where every other check says `/api/orders/{id}`. Only the braces are
+ * decoded: anything else percent-encoded in a real address is what was requested.
+ */
+export function readableEndpoint(endpoint: string | null | undefined): string | null {
+  if (!endpoint) return null;
+  return endpoint.replace(/%7B/gi, '{').replace(/%7D/gi, '}');
+}
+
+export function toReport(finding: CollapsedFinding): Record<string, unknown> {
   return {
     category: finding.category,
     title: finding.title,
@@ -595,7 +606,7 @@ function toReport(finding: CollapsedFinding): Record<string, unknown> {
     // "this check ran again and did not reproduce it" comparison, so it is refused rather
     // than defaulted — a finding that cannot be traced to a check is not reportable.
     testId: requireTestId(finding),
-    endpoint: finding.endpoint ?? null,
+    endpoint: readableEndpoint(finding.endpoint),
     httpMethod: finding.httpMethod ?? null,
     parameter: finding.parameter ?? null,
     observedAsRole: finding.observedAsRole ?? null,
