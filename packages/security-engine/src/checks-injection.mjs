@@ -112,6 +112,54 @@ const asWhoever = (actor) => actor
   : { as: 'unauthenticated' };
 
 /**
+ * Why a clean answer from an injection probe says nothing, when it does not.
+ *
+ * Defect 229, the shape of defect 109: `/search` answered 404 on every lab, and command, LDAP,
+ * XPath and template injection each reported the parameter clean. Nothing was there to inject
+ * into, so the absence of a signature was the absence of an application. Asked only on the
+ * clean branch: a signature that does appear is still a finding, whatever the baseline said.
+ * Path traversal is deliberately not asked this, because a file reader answering 404 for a
+ * file that does not exist is the ordinary baseline it is built around.
+ */
+export function unansweredBaseline(baseline) {
+  const status = baseline?.status ?? 0;
+  if (!status) return 'The plain value got no response, so a probe answer without a signature says nothing.';
+  if (status === 404 || status === 405 || status === 410) {
+    return `The plain value was answered ${status}: there is nothing at that address to inject into, so no `
+      + 'signature in the probe answers is not evidence the parameter is handled safely.';
+  }
+  if (status === 401 || status === 403) {
+    return `The plain value was refused (${status}) to this caller, so the probes never reached whatever reads `
+      + 'the parameter.';
+  }
+  return null;
+}
+
+/**
+ * The second half of defect 229: a client-rendered application answers every address with the
+ * same 200 shell, so `/search` "answers" and no server code ever reads the parameter. One
+ * request to an address that cannot exist is the control. If it comes back with the same body
+ * as the plain value, the address is a catch-all and the clean answer is about the shell.
+ */
+async function catchAll(scanner, baseUrl, baseline, testId, actor) {
+  const body = baseline?.responseText ?? '';
+  const control = await scanner.request({
+    url: at(baseUrl, '/qanxt-no-such-address-4d1f'), risk: SECURITY_RISK.ACTIVE,
+    testId: `${testId}:control`, ...asWhoever(actor), note: 'an address that cannot exist, as a control'
+  });
+  if (!control.allowed || control.status !== baseline.status) return null;
+  return (control.responseText ?? '') === body
+    ? `The plain value and an address that cannot exist got the same ${baseline.status} answer, so this address `
+      + 'is a catch-all (a client-rendered shell, typically) and no server code was shown to read the parameter.'
+    : null;
+}
+
+async function cleanOr(scanner, baseUrl, baseline, testId, actor, clean) {
+  const reason = unansweredBaseline(baseline) ?? await catchAll(scanner, baseUrl, baseline, testId, actor);
+  return reason ? { skipped: false, findings: [], inconclusive: true, reason } : clean;
+}
+
+/**
  * SQL injection, by two independent indicators.
  *
  * An error signature alone is Medium confidence — plenty of applications return a database
@@ -264,8 +312,8 @@ export async function checkCommandInjection(scanner, { baseUrl, path, parameter,
 
   const signature = matches(metacharacter.responseText, SHELL_ERRORS);
   if (!signature) {
-    return { skipped: false, findings: [], ok: true,
-             detail: `metacharacter answered ${metacharacter.status} with no shell error signature` };
+    return cleanOr(scanner, baseUrl, baseline, testId, actor, { skipped: false, findings: [], ok: true,
+             detail: `metacharacter answered ${metacharacter.status} with no shell error signature` });
   }
 
   return {
@@ -363,8 +411,8 @@ export async function checkLdapXpathInjection(scanner, { baseUrl, path, paramete
     });
   }
   if (findings.length > 0) return { skipped: false, findings };
-  return { skipped: false, findings: [], ok: true,
-           detail: 'an unbalanced closing parenthesis and an unbalanced quote produced no LDAP or XPath parse error' };
+  return cleanOr(scanner, baseUrl, baseline, testId, actor, { skipped: false, findings: [], ok: true,
+           detail: 'an unbalanced closing parenthesis and an unbalanced quote produced no LDAP or XPath parse error' });
 }
 
 /**
@@ -474,8 +522,8 @@ export async function checkTemplateInjection(scanner, { baseUrl, path, parameter
                : 'The response already contains the include marker, so it was not sent. The arithmetic markers came '
                  + 'back unevaluated.' };
   }
-  return { skipped: false, findings: [], ok: true,
-           detail: `${plural(attempts.length, 'marker')} returned unevaluated, include directives among them` };
+  return cleanOr(scanner, baseUrl, baseline, testId, actor, { skipped: false, findings: [], ok: true,
+           detail: `${plural(attempts.length, 'marker')} returned unevaluated, include directives among them` });
 }
 
 /** What a file outside the application looks like when it is read back: Unix's account list

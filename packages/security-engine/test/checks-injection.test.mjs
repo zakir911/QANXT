@@ -26,7 +26,8 @@ function stub(answers) {
     async request(options) {
       sent.push(options);
       const id = String(options.testId).split(':')[1] ?? '';
-      const answer = answers[id];
+      // Defect 229's control, an address that cannot exist, answers 404 unless a test scripts it.
+      const answer = answers[id] ?? (id === 'control' ? { status: 404, responseText: 'not found' } : undefined);
       if (answer === undefined) throw new Error(`no scripted answer for '${id}'`);
       return { allowed: true, ...answer };
     }

@@ -8575,3 +8575,31 @@ to the other candidates after a finding; it now counts the handshakes to the soc
 
 **The WSTG map now reads 101 tests: 73 covered, 0 gaps, 28 manual**, each manual entry with a reason
 the guard test requires to be at least a sentence. 217 to 228 closed the 14 gaps.
+
+**229 — a 404 and an application shell read as a clean parameter, in three injection checks.** Found
+by running 217 to 228 against the five labs with the engine alone, which is the measurement that
+found it and not the suite. Every lab but token-api answers `/search` with something other than a
+search, and command injection, LDAP/XPath injection and template/SSI injection each reported the
+parameter **OK**: permits-legacy, registry-records and northwind-bank answered 404, and clinic-spa
+answered 200 with its client-rendered shell, as it does for every address. No signature from
+something that never read the value is the shape of defect 109, the fifth time.
+
+Two halves, both asked only on the clean branch, so a signature that does appear is still a finding
+whatever the baseline said (a fixture asserts a 404-baseline route that passes its value to a shell
+first is still CWE-78). `unansweredBaseline` reads the plain value's status: no response, 404/405/410
+(nothing there), 401/403 (refused to this caller). And a **control**, one request to an address that
+cannot exist: when it returns the same status and the same body as the plain value, the address is a
+catch-all and the clean answer is about the shell. Two paired fixtures keep the control from
+over-firing: a search page that ignores its value but differs from a missing address stays clean, and
+so does a real route whose 200 page is byte-identical to the site's 404 page. Path traversal is
+deliberately not asked either question, because a file reader answering 404 for a file that does not
+exist is the baseline it is built around; a fixture asserts it still finds `/etc/passwd` there.
+
+Live, engine only: token-api, whose `/search` is real (TA_D02), still reads clean; the other four
+read not testable, each with its reason. 18 tests in the new file. **21 mutations, all caught on a
+green suite**: a first run of six was discarded because one suite was already red, and two survivors
+of the second run were code with no observable effect (the template check's early 404 branch, which
+`cleanOr` covers, and an empty-body guard), both deleted rather than tested. Two existing tests were
+changed deliberately, not to make them pass: the scripted stub in `checks-injection.test.mjs` answers
+the new `control` request with a 404 unless a test scripts it, and the LDAP query-string test's list
+of values sent now includes the control's empty one, stated in a comment.

@@ -70,7 +70,9 @@ test('a query-carrying address is extended rather than broken', async () => {
     allowActiveTesting: true, allowDestructiveTesting: false, authorizationNote: 'A local server started by this test.' } });
   try { await checkLdapXpathInjection(scanner, { baseUrl: `http://127.0.0.1:${s.address().port}`, path: '/people?page=1', parameter: 'q' }); }
   finally { s.close(); }
-  assert.deepEqual(seen, ['qanxt', 'qanxt)', "qanxt'"]);
+  // The fourth request is defect 229's control, an address that cannot exist and carries no q:
+  // this server answers every address alike, so the clean answer is withheld.
+  assert.deepEqual(seen, ['qanxt', 'qanxt)', "qanxt'", '']);
 });
 
 test('an XPath error to the parenthesis is still XPath, not LDAP', async () => {
