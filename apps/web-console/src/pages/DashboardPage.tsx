@@ -233,23 +233,27 @@ export default function DashboardPage() {
                     hint={data.security.anyScanRecorded
                       ? `${data.security.openHigh} high, ${data.security.openMedium} medium, ${data.security.openLow} low`
                       : 'no scan recorded'} />
-            <Metric label="Open defects" value={summary.openDefects}
-                    tone={summary.openDefects > 0 ? 'warn' : 'neutral'}
+            {/* One tile for "what is wrong with the application", as on the run page. A separate
+                "Failed: the application 15" beside "Open defects 8" read as two competing answers;
+                the failing tests are the detail behind the bugs, so they are its hint. */}
+            {/* Confirmed and proposed together, so the figure agrees with "Bugs found" on the run
+                page; how many still want a person's review is the hint. "0, 9 more to review" read
+                as no bugs. */}
+            <Metric label="Open bugs" value={formatCount(summary.openDefects + summary.proposedDefects)}
+                    tone={summary.openDefects + summary.proposedDefects > 0 || summary.applicationFailures > 0 ? 'bad' : 'neutral'}
                     onClick={() => navigate('/defects')}
-                    hint={summary.proposedDefects > 0
-                      ? `confirmed; ${formatCount(summary.proposedDefects)} more waiting for you to review`
-                      : 'confirmed and waiting'} />
+                    hint={[
+                      summary.applicationFailures > 0
+                        ? `from ${formatCount(summary.applicationFailures)} failing ${summary.applicationFailures === 1 ? 'test' : 'tests'}`
+                        : 'no test failing because of the application',
+                      summary.proposedDefects > 0 ? `${formatCount(summary.proposedDefects)} to review` : null
+                    ].filter(Boolean).join(' · ')} />
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 mb-4">
             <Metric label="Pass rate" onClick={() => navigate('/runs')} value={formatPercent(summary.passRatePercent)}
                     tone={summary.passRatePercent >= 95 ? 'good' : summary.passRatePercent >= 80 ? 'warn' : 'bad'}
                     hint={`${formatCount(summary.passed + summary.healed)} of ${formatCount(summary.passed + summary.applicationFailures + summary.healed)} that ran`} />
-            {/* Red only for what the application got wrong, the same split the run page makes:
-                a bare "Failed 15" beside 8 open defects left the reader to find the other 7. */}
-            <Metric label="Failed: the application" onClick={() => navigate('/failures')} value={summary.applicationFailures}
-                    tone={summary.applicationFailures > 0 ? 'bad' : 'neutral'}
-                    hint={summary.newFailures > 0 ? `${summary.newFailures} new` : 'none new'} />
             <Metric label="Healed" onClick={() => navigate('/healing')} value={summary.healed} tone={summary.healed > 0 ? 'info' : 'neutral'}
                     hint={`${plural(summary.pendingHealingProposals, 'proposal')} awaiting review`} />
             <Metric label="Regression risk" onClick={() => navigate('/coverage')} value={`${summary.regressionRiskScore}/100`} tone={riskTone}
