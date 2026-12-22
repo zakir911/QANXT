@@ -12,16 +12,24 @@ namespace QaNxt.Application.Testing;
 /// <param name="MissingExample">The parameter that has no example, when <paramref name="SamplePath"/> is null.</param>
 /// <param name="ExpectedStatus">The lowest success status the document declares, or null when it declares none.</param>
 /// <param name="ResponseIsJson">The document says the success response is JSON, with or without an example.</param>
+/// <param name="Writes">Whether the operation changes data, when the method does not say: every GraphQL and
+/// SOAP call is a POST. Null means the method decides.</param>
+/// <param name="RequestContentType">The request body's type, when it is not JSON.</param>
+/// <param name="Headers">Headers the operation needs, such as SOAPAction.</param>
+/// <param name="RequiredJsonPaths">JSON paths a successful answer must carry, beyond any example.</param>
+/// <param name="ResponseMustContain">Text a successful answer must contain, for a response that is not JSON.</param>
 public sealed record ApiDocumentOperation(
     string Method, string Path, string? Name, string? SamplePath, string? MissingExample,
     int? ExpectedStatus, string? RequestExampleJson, string? ResponseExampleJson, bool RequiresAuthentication,
-    bool ResponseIsJson = false);
+    bool ResponseIsJson = false, bool? Writes = null, string? RequestContentType = null,
+    IReadOnlyDictionary<string, string>? Headers = null, IReadOnlyList<string>? RequiredJsonPaths = null,
+    string? ResponseMustContain = null);
 
 public sealed record ApiDocumentModel(string Format, string? Title, IReadOnlyList<ApiDocumentOperation> Operations, IReadOnlyList<string> Notes);
 
 /// <summary>
-/// Reads an OpenAPI 3 (JSON or YAML), Swagger 2 or Postman v2 collection into the operations it
-/// declares (API-001).
+/// Reads an OpenAPI 3 (JSON or YAML), Swagger 2 or Postman v2 collection, a GraphQL schema (SDL or
+/// introspection result) or a WSDL 1.1 service description into the operations it declares (API-001).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -37,20 +45,23 @@ public sealed record ApiDocumentModel(string Format, string? Title, IReadOnlyLis
 /// followed and is noted.
 /// </para>
 /// </remarks>
-public static class ApiDocument
+public static partial class ApiDocument
 {
     private static readonly string[] Methods = { "get", "put", "post", "delete", "patch", "head", "options" };
 
     public static ApiDocumentModel Parse(string text)
     {
         if (string.IsNullOrWhiteSpace(text)) throw new FormatException("The document is empty.");
+        if (text.TrimStart().StartsWith('<')) return Wsdl(text);
+        if (LooksLikeGraphqlSchema(text)) return GraphqlSchema(text);
         var root = ToNode(text) as JsonObject ?? throw new FormatException("The document is not an object at its top level.");
         if (root["openapi"] is not null) return OpenApi(root, swagger: false);
+        if ((root["data"]?["__schema"] ?? root["__schema"]) is JsonObject introspected) return GraphqlIntrospection(introspected, text);
         if (root["swagger"] is not null) return OpenApi(root, swagger: true);
         if (root["info"]?["schema"]?.GetValue<string>() is { } schema && schema.Contains("getpostman.com", StringComparison.OrdinalIgnoreCase)
             || root["item"] is JsonArray)
             return Postman(root);
-        throw new FormatException("The document is not OpenAPI 3, Swagger 2 or a Postman v2 collection: it has no \"openapi\", \"swagger\" or Postman \"info.schema\" field.");
+        throw new FormatException("The document is not OpenAPI 3, Swagger 2, a Postman v2 collection, a GraphQL schema or a WSDL: it has no \"openapi\", \"swagger\", Postman \"info.schema\" or \"__schema\" field.");
     }
 
     // ---- OpenAPI 3 and Swagger 2 ---------------------------------------------------------

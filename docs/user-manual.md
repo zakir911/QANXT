@@ -492,6 +492,27 @@ skipped and named, because an invented identifier tests nothing but a 404. So is
 declares no success response, and a write, unless writes are allowed. A reference to another file
 is not followed, and the result says so.
 
+**A GraphQL schema or a WSDL** goes to the same two addresses.
+
+- **GraphQL.** Send the schema as written (SDL) or the result of an introspection query. Each
+  root field becomes a POST of a query to the GraphQL endpoint. A schema names no address, so
+  that is `/graphql` unless the first line says otherwise (`# endpoint: /api/graphql`), and the
+  result says which was used. The query selects the field's scalar fields, so the request always
+  matches the schema. The test expects a 200 with no `errors` list, and the field present
+  whenever the schema declares it non-null. A field whose argument is required and has no
+  default is skipped and named. Queries are reads. Mutations are writes, though both are POSTs,
+  so they wait until writes are allowed.
+- **WSDL 1.1** (SOAP 1.1 or 1.2). Each operation of the service's SOAP binding becomes a POST of
+  an envelope to the path in the service's address, with its `SOAPAction`. Only the path is used:
+  the test always goes to the application under test. The envelope carries each required element
+  that has a default or fixed value and leaves optional elements out. An operation with a
+  required element that has neither is skipped and named. The test expects a 200 carrying the
+  operation's response element, which a SOAP fault does not. SOAP does not say which operations
+  change data, so an operation named as a read (`Get…`, `List…`, `Find…`, `Search…` and the like)
+  is treated as one, and the rest wait until writes are allowed. The result lists them. The
+  document is read with DTDs refused, so it cannot make the platform open a file or fetch an
+  address.
+
 **Webhooks the application receives.** Describe one to
 `POST /api/v1/testcases/webhooks/{applicationId}/generate`: the path it is delivered to, a
 sample payload with `{{event}}` where its event id goes and `{{resource}}` where the record's id

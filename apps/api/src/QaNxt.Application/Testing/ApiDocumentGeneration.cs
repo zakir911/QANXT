@@ -70,10 +70,10 @@ public sealed partial class ApiTestService
         {
             string? skip = null;
             if (created.Count >= budget) skip = $"the limit of {budget} tests was reached first";
-            else if (ApiRequestValidator.MutatingMethods.Contains(op.Method) && !request.IncludeMutating)
+            else if ((op.Writes ?? ApiRequestValidator.MutatingMethods.Contains(op.Method)) && !request.IncludeMutating)
                 skip = "it changes data; allow writes to generate a test for it, and read the test before running it";
             else if (op.SamplePath is null)
-                skip = $"the document gives no example for {op.MissingExample}, and an invented one would test nothing but a 404";
+                skip = $"the document gives no example for {op.MissingExample}, and an invented one would test nothing but {(op.Path.Contains('{') ? "a 404" : "an error")}";
             else if (op.ExpectedStatus is null)
                 skip = "the document declares no success response, so there is nothing a test could expect";
             if (skip is not null) { outcomes.Add(new(op.Method, op.Path, op.Name, 0, skip)); continue; }
@@ -132,6 +132,10 @@ public sealed partial class ApiTestService
             assertions.Add(new(AssertionType.ResponseCarriesNoError, Description: "A successful response does not report a failure in its body"));
         foreach (var path in AssertablePaths(shape).Take(MaxFieldAssertions))
             assertions.Add(new(AssertionType.ResponseJsonPathExists, Subject: path, Description: $"\"{path}\" is present, as the document's example shows"));
+        foreach (var path in op.RequiredJsonPaths ?? Array.Empty<string>())
+            assertions.Add(new(AssertionType.ResponseJsonPathExists, Subject: path, Description: $"\"{path}\" is present and not null, as the schema declares it non-null"));
+        if (op.ResponseMustContain is { Length: > 0 } text)
+            assertions.Add(new(AssertionType.ResponseBodyContains, text, Description: $"The answer carries \"{text}\", the response the document declares (a fault does not)"));
         var mode = op.RequiresAuthentication && inheritsSession ? ApiAuthMode.InheritSession : ApiAuthMode.None;
         var source = document.Title is null ? $"the {document.Format} document" : $"\"{document.Title}\"";
         return (
@@ -146,7 +150,8 @@ public sealed partial class ApiTestService
                 Method = op.Method,
                 Path = op.SamplePath!,
                 Body = op.RequestExampleJson,
-                ContentType = op.RequestExampleJson is null ? null : "application/json",
+                ContentType = op.RequestExampleJson is null ? null : op.RequestContentType ?? "application/json",
+                Headers = op.Headers is null ? null : new Dictionary<string, string>(op.Headers),
                 Auth = new ApiAuthDescriptor { Mode = mode }
             }, assertions));
     }
