@@ -2847,6 +2847,42 @@ public static class FormTestDesigner
                     $"The form is usable at {viewport.Size} without sideways scrolling.", "Nothing overflows and every field is shown.",
                     steps, null, TestPriority.Medium, new[] { $"viewport:{viewport.Size}", $"responsive:{_ctx.FormId:N}/{viewport.Name}" }));
             }
+            Rotation(smaller[^1]);
+        }
+
+        /// <summary>
+        /// A phone turned on its side half-way through a form (MOB-003). Re-laying the page out
+        /// must not throw away what was typed: an application that re-renders its form on
+        /// resize, or keeps field values only in components that remount, loses them here.
+        /// Half the fields are filled, the screen is turned and turned back, and each filled
+        /// field is read at both orientations.
+        /// </summary>
+        private void Rotation(NamedViewport phone)
+        {
+            if (phone.Width >= phone.Height) return;
+            var fill = FillValid();
+            if (fill.Failure is not null) return;
+            var typed = _fields.Where(f => f.Visible && ValueSynthesizer.IsTextLike(f) && !IsConditional(f) && !IsStepHidden(f)
+                    && fill.Data.ContainsKey(f.Identity) && KeepsItsOwnValue(f))
+                .ToList();
+            if (typed.Count == 0) return;
+            var half = typed.Take(Math.Max(1, (typed.Count + 1) / 2)).ToList();
+            var targets = half.Select(f => f.Locator).ToHashSet();
+            var rotated = $"{phone.Height}x{phone.Width}";
+            var steps = new List<DesignedStep> { new(BrowserActionType.SetViewport, $"Use a {phone.Name} screen upright ({phone.Size})", Value: phone.Size) };
+            steps.AddRange(Reach());
+            steps.AddRange(fill.Steps.Where(st => st.Target is not null && targets.Contains(st.Target)));
+            foreach (var (size, how) in new[] { (rotated, "on its side"), (phone.Size, "upright again") })
+            {
+                steps.Add(new(BrowserActionType.SetViewport, $"Turn the {phone.Name} {how} ({size})", Value: size));
+                foreach (var field in half)
+                    steps.Add(new(BrowserActionType.AssertValue, $"Confirm {field.DisplayName} still holds what was typed", field.Locator,
+                        Expected: fill.Data[field.Identity]));
+            }
+            Add(Test(TestCategory.Responsive, "rotate-mid-form", $"keeps what was typed when a {phone.Name} is turned",
+                $"Turning a {phone.Name} on its side half-way through the form, and back, keeps every value already typed.",
+                "Each filled field holds its value at both orientations.",
+                steps, null, TestPriority.Medium, new[] { $"viewport:{phone.Size}", $"viewport:{rotated}", "state:partial" }, fill.Data));
         }
 
         private void Compatibility()

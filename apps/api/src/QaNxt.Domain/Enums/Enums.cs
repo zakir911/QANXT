@@ -263,6 +263,8 @@ public enum BrowserActionType
     AssertWebVitals = 84,
     /// <summary>The page's own content gone, or a spinner left, when every other site it loads from is unreachable.</summary>
     AssertSurvivesThirdPartyFailure = 85,
+    /// <summary>Overlapping, covered or cut-off controls, clipped text or sideways scrolling at any of eight common widths from 320 to 1920px.</summary>
+    AssertLayoutAcrossWidths = 86,
     ExecuteScript = 90
 }
 

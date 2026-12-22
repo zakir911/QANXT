@@ -78,7 +78,8 @@ public static class BrowserActionVerbs
         BrowserActionType.AssertColumnsSort,
         BrowserActionType.AssertPagerMoves,
         BrowserActionType.AssertWebVitals,
-        BrowserActionType.AssertSurvivesThirdPartyFailure
+        BrowserActionType.AssertSurvivesThirdPartyFailure,
+        BrowserActionType.AssertLayoutAcrossWidths
     };
 
     public static bool IsAssertion(BrowserActionType action) => Assertions.Contains(action);

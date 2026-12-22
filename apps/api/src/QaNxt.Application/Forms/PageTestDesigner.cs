@@ -544,6 +544,16 @@ public static class PageTestDesigner
         }
         // Only where discovery saw the fields these read, so a page without them gets no test
         // that could only pass for having nothing to look at.
+        // The profile's own viewports are a few sizes; a layout breaks between them as often as
+        // at them. One test steps through the common widths without multiplying the suite.
+        if (profile.Includes(TestCategory.Responsive))
+        {
+            tests.Add(Test(TestCategory.Responsive, "every-width", "holds together at every common screen width",
+                $"{name} has no overlapping, covered or cut-off control, clipped text or sideways scrolling at 320, 360, 390, 430, 768, 1024, 1366 or 1920px.",
+                "No layout problem holds on a second read at any of the eight widths.",
+                new List<DesignedStep> { open, new(BrowserActionType.AssertLayoutAcrossWidths, "Step through eight common widths and check the layout at each") },
+                TestPriority.Low, $"{signedIn}{name} exists at {page.Route}.", "Each width with the problems found there."));
+        }
         if (profile.Includes(TestCategory.Responsive)
             && page.Elements.Any(e => e.Kind is ElementKind.TextInput or ElementKind.NumberInput))
         {

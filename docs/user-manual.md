@@ -443,6 +443,11 @@ more parts, so `IN_PROGRESS`, `v1.2.3`, `docs.example.com` and `report.pdf` are 
   **Previous** must bring the first page back. A page with no sortable header or no Next says so
   rather than passing.
 
+- **Every common width**, where responsive testing is in scope: one test steps the window
+  through 320, 360, 390, 430, 768, 1024, 1366 and 1920 pixels and applies the layout rules and
+  a sideways-scroll check at each, then puts the window back. 320 is the width WCAG 1.4.10
+  requires content to fit. Form suites also turn a phone on its side half-way through filling
+  the form, and back, and read every value already typed at both orientations.
 - **Core Web Vitals**, where performance is in scope: largest contentful paint, layout shift
   (scored over session windows, as Chrome does) and the time to answer a key press that does
   nothing. A page fails only past Google's "poor" line (LCP over 4 s, CLS over 0.25, INP over

@@ -76,6 +76,23 @@ public class ValuesATesterTypesTests
         techniques.Should().NotContain(t => t.StartsWith("number:") || t.StartsWith("email:") || t.StartsWith("url:"));
     }
 
+    [Fact]
+    public void A_phone_is_turned_half_way_through_and_each_typed_value_is_read_at_both_orientations()
+    {
+        var test = Design(Field("first", "First name", "text"), Field("last", "Last name", "text"), Field("city", "City", "text"))
+            .Tests.Single(t => t.Technique == "rotate-mid-form");
+        var sizes = test.Steps.Where(s => s.Action == BrowserActionType.SetViewport).Select(s => s.Value).ToList();
+        sizes.Should().Equal("390x844", "844x390", "390x844");
+        test.Steps.Count(s => s.Action == BrowserActionType.Fill).Should().Be(2, "half the fields, rounded up");
+        var turned = test.Steps.ToList().FindIndex(s => s.Value == "844x390");
+        test.Steps.Skip(turned + 1).TakeWhile(s => s.Action == BrowserActionType.AssertValue).Should().HaveCount(2);
+        test.Steps.Last().Action.Should().Be(BrowserActionType.AssertValue);
+    }
+
+    [Fact]
+    public void A_form_with_nothing_to_type_is_not_turned()
+        => Design(Field("agree", "Agree", "checkbox")).Tests.Should().NotContain(t => t.Technique == "rotate-mid-form");
+
     private static Dictionary<string, string> Values(FormDesign design, string prefix) => design.Tests
         .Where(t => t.Technique.StartsWith(prefix))
         .ToDictionary(t => t.Technique, t => t.Steps.Last(s => s.Action == BrowserActionType.Fill).Value!);

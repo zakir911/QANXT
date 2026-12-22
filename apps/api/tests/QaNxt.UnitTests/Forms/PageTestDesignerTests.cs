@@ -718,5 +718,7 @@ public class PageTestDesignerTests
         var smokeOnly = Design(page, profile: new TestingProfile { Mode = TestingMode.Custom, Categories = new() { TestCategory.Smoke } })
             .Tests.Select(t => t.Technique).ToList();
         smokeOnly.Should().NotContain("web-vitals").And.NotContain("survives-third-party-failure");
+        all["every-width"].Steps.Select(s => s.Action).Should().Contain(BrowserActionType.AssertLayoutAcrossWidths);
+        smokeOnly.Should().NotContain("every-width");
     }
 }

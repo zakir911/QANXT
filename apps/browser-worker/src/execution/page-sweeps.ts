@@ -748,3 +748,48 @@ export async function assertSurvivesThirdPartyFailure(page: Page): Promise<void>
     await page.unroute('**/*', handler).catch(() => undefined);
   }
 }
+
+// ---------------------------------------------------------------------------------------
+// Every common width
+// ---------------------------------------------------------------------------------------
+
+/** Phones (320 is WCAG 1.4.10's reflow width), large phones, tablet, laptop, desktop. */
+export const COMMON_WIDTHS = [320, 360, 390, 430, 768, 1024, 1366, 1920] as const;
+
+async function problemsAtWidth(page: Page): Promise<string[]> {
+  const layout = await readLayoutProblems(page);
+  const sideways = await page.evaluate(() => {
+    const doc = document.documentElement;
+    return doc.scrollWidth > doc.clientWidth + 1 ? doc.scrollWidth - doc.clientWidth : 0;
+  });
+  const label: Record<LayoutProblem['kind'], string> = {
+    'overlap': 'overlaps another control', 'covered': 'is covered', 'cut-off': 'is cut off', 'clipped-text': 'has text cut off'
+  };
+  const out = layout.problems.map(p => `${p.where} ${label[p.kind]}`);
+  if (sideways > 0) out.push(`the page scrolls sideways by ${sideways}px`);
+  return out;
+}
+
+export async function assertLayoutAcrossWidths(page: Page, widths: readonly number[] = COMMON_WIDTHS): Promise<void> {
+  await settlePage(page);
+  const original = page.viewportSize();
+  const found: string[] = [];
+  try {
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: width < 768 ? 800 : 900 });
+      await page.waitForTimeout(300);
+      const first = await problemsAtWidth(page);
+      if (first.length === 0) continue;
+      await page.waitForTimeout(500);
+      const again = new Set(await problemsAtWidth(page));
+      const held = first.filter(p => again.has(p));
+      if (held.length > 0) found.push(`at ${width}px: ${held.slice(0, 3).join('; ')}${held.length > 3 ? `; and ${held.length - 3} more` : ''}`);
+    }
+  } finally {
+    if (original) await page.setViewportSize(original).catch(() => undefined);
+  }
+  if (found.length > 0) {
+    throw new OracleError(`The layout breaks at ${found.length === 1 ? 'one common width' : `${found.length} of ${widths.length} common widths`}: `
+      + `${found.join(' | ')}. Each was read twice. 320px is the width WCAG 1.4.10 requires content to fit without scrolling sideways.`);
+  }
+}

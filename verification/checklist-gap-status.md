@@ -5,7 +5,7 @@ covered, the rest other forms). This file says, for each one worked on, what was
 was proved. It also lists the items that cannot be closed from inside this product, each with the
 reason. A row counts as closed only when the code exists, it ran, and a test shows it can fail.
 
-## Closed or narrowed in code (46 items)
+## Closed or narrowed in code (48 items)
 
 | Items | What now happens | Proof |
 | --- | --- | --- |
@@ -29,6 +29,8 @@ reason. A row counts as closed only when the code exists, it ran, and a test sho
 | FUN-036, FUN-055 | A value used only once, and an email registered twice under different case, as an owner's rule with `{unique}` and `{UNIQUE}` | 4 browser tests, 2 mutations |
 | PER-001, PER-002, PER-008 | LCP, CLS and INP measured on every page; past "poor" on two loads fails | 9 browser tests, 7 mutations; 27 lab pages measured |
 | INT-005, REC-005 | Other sites refused: the page's own content must still show | browser tests |
+| MOB-001 | One test checks the layout at 320, 360, 390, 430, 768, 1024, 1366 and 1920px | 3 browser tests, 3 mutations; labs: true sideways scrolling on three of five |
+| MOB-003 | A phone turned mid-form, and back; every typed value is read at both orientations | 2 designer tests, 1 mutation |
 | FUN-044, FUN-045 | Sortable columns sort; Next and Previous move through the rows correctly | 12 browser tests, 7 mutations |
 
 ## Cannot be closed from inside this product
@@ -83,8 +85,7 @@ These have not been worked yet. None is blocked by the environment.
   (SEC-087), bucket listing (SEC-079).
 - **Runs:** stop at the first smoke failure (SMK-017), repeat a run (REG-004), retry with a
   limit (REG-007), browser version printed per run (TSC-014).
-- **Mobile:** default phone and tablet widths (MOB-001), rotation mid-form (MOB-003), touch
-  gestures (MOB-006).
+- **Mobile:** touch gestures (MOB-006).
 - **Settings:** a role matrix, a landing page per role, search examples, a named critical
   journey (SMK-007, SMK-011, SMK-013, SAN-009, FUN-060).
 - **Localisation:** run under named locales (LOC-009, LOC-010).

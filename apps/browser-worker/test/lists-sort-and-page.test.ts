@@ -149,3 +149,35 @@ describe('in a real browser', () => {
     expect(await failure(assertPagerMoves(page))).toBeInstanceOf(InconclusiveError);
   }, 30_000);
 });
+
+import { assertLayoutAcrossWidths } from '../src/execution/page-sweeps.js';
+describe('every common width', () => {
+  let pool: BrowserPool; let context: BrowserContext; let page: Page;
+  beforeAll(async () => { pool = new BrowserPool(true, new Logger('error', {}, () => {})); context = await pool.createContext('chromium', { defaultTimeoutMs: 3000, navigationTimeoutMs: 15_000 }); page = await context.newPage(); }, 60_000);
+  afterAll(async () => { await context?.close().catch(() => undefined); await pool?.close?.().catch(() => undefined); });
+  const failure = (p: Promise<unknown>) => p.then(() => undefined, (e: unknown) => e as Error);
+
+  test('a page with a fixed 400px block breaks only below 400px, and the window is put back', async () => {
+    await page.setViewportSize({ width: 1200, height: 800 });
+    await page.setContent('<body style="margin:0"><div style="width:400px;height:50px;background:#ccc">Account summary</div></body>');
+    const e = await failure(assertLayoutAcrossWidths(page));
+    expect(e).toBeInstanceOf(OracleError);
+    expect(e!.message).toContain('at 320px: the page scrolls sideways by 80px');
+    expect(e!.message).toContain('at 390px');
+    expect(e!.message).not.toContain('at 430px');
+    expect(page.viewportSize()).toEqual({ width: 1200, height: 800 });
+  }, 60_000);
+
+  test('a fluid page passes at every width', async () => {
+    await page.setContent('<body style="margin:0"><div style="max-width:400px;height:50px;background:#ccc">Account summary</div></body>');
+    expect(await failure(assertLayoutAcrossWidths(page))).toBeUndefined();
+  }, 60_000);
+
+  test('controls that collide only on a large phone are reported at that width', async () => {
+    await page.setContent(`<style>.a,.b{position:absolute;top:10px;width:120px;height:40px} .a{left:10px} .b{left:200px}
+      @media (min-width:420px) and (max-width:440px){ .b{left:40px} }</style><button class="a">Save</button><button class="b">Delete</button>`);
+    const e = await failure(assertLayoutAcrossWidths(page));
+    expect(e!.message).toContain('at 430px');
+    expect(e!.message).not.toContain('at 390px');
+  }, 60_000);
+});
