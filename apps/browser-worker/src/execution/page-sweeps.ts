@@ -431,3 +431,194 @@ export async function assertNoTrackingWithoutConsent(page: Page, obs: Observatio
     + 'consent was given. Analytics and advertising cookies need consent first under GDPR and the ePrivacy rules, and '
     + 'personal data in an address ends up in the other site\'s logs.');
 }
+
+// ---------------------------------------------------------------------------------------
+// Sortable columns sort
+// ---------------------------------------------------------------------------------------
+
+export type CellKind = 'number' | 'date' | 'text';
+const NUMBER_CELL = /^[-+−]?\s*[£$€¥₹]?\s*[-+−]?\d[\d,\s]*(?:\.\d+)?\s*%?$/;
+const EMPTY_CELL = /^(?:|-|—|–|n\/?a|none)$/i;
+
+/** Pure: what kind of value a column holds, judged only when every non-empty cell agrees. */
+export function columnKind(cells: string[]): CellKind {
+  const filled = cells.map(c => c.trim()).filter(c => !EMPTY_CELL.test(c));
+  if (filled.length > 0 && filled.every(c => NUMBER_CELL.test(c))) return 'number';
+  if (filled.length > 0 && filled.every(c => /\d/.test(c) && !Number.isNaN(Date.parse(c)) && !NUMBER_CELL.test(c))) return 'date';
+  return 'text';
+}
+
+const numberOf = (c: string) => Number(c.replace(/[−]/g, '-').replace(/[^\d.\-]/g, ''));
+
+/** Pure: is the column in order, either way round? Empty cells are ignored wherever they sit. */
+export function columnOrder(cells: string[], kind: CellKind): 'ascending' | 'descending' | 'unsorted' | 'unjudged' {
+  const filled = cells.map(c => c.trim()).filter(c => !EMPTY_CELL.test(c));
+  if (new Set(filled).size < 3) return 'unjudged';
+  const cmp = (a: string, b: string) => kind === 'number' ? numberOf(a) - numberOf(b)
+    : kind === 'date' ? Date.parse(a) - Date.parse(b)
+      : a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
+  let up = true, down = true;
+  for (let i = 1; i < filled.length; i++) {
+    const d = cmp(filled[i - 1]!, filled[i]!);
+    if (d > 0) up = false;
+    if (d < 0) down = false;
+  }
+  return up ? 'ascending' : down ? 'descending' : 'unsorted';
+}
+
+async function readColumn(page: Page, column: number): Promise<string[]> {
+  return page.evaluate(index => {
+    const table = Array.from(document.querySelectorAll('table')).find(t => t.querySelectorAll('tbody tr').length >= 3);
+    if (!table) return [];
+    return Array.from(table.querySelectorAll('tbody tr'))
+      .map(row => (row.children[index] as HTMLElement | undefined)?.innerText ?? '')
+      .map(text => text.replace(/\s+/g, ' ').trim());
+  }, column);
+}
+
+export async function assertColumnsSort(page: Page): Promise<void> {
+  await settlePage(page);
+  const headers = await page.evaluate(() => {
+    const table = Array.from(document.querySelectorAll('table')).find(t => t.querySelectorAll('tbody tr').length >= 3);
+    if (!table) return [];
+    const ths = Array.from(table.querySelectorAll('thead th, tr:first-child th'));
+    return ths.map((th, index) => ({
+      index: (th as HTMLTableCellElement).cellIndex >= 0 ? (th as HTMLTableCellElement).cellIndex : index,
+      label: (th as HTMLElement).innerText.replace(/\s+/g, ' ').trim(),
+      sortable: th.hasAttribute('aria-sort') || !!th.querySelector('button, a, [role="button"]')
+    })).filter(h => h.sortable && h.label !== '').slice(0, 6);
+  });
+  if (headers.length === 0) throw new InconclusiveError('No table with three or more rows has a column header offered as sortable (a button, a link or aria-sort in the header).');
+
+  const problems: string[] = [];
+  const judged: string[] = [];
+  for (const header of headers) {
+    const before = await readColumn(page, header.index);
+    const press = async () => {
+      const th = page.locator('table').filter({ has: page.locator('tbody tr:nth-child(3)') }).first().locator('th').nth(header.index);
+      const target = th.locator('button, a, [role="button"]').first();
+      await ((await target.count()) > 0 ? target : th).click({ timeout: 5000 });
+      await page.waitForLoadState('load').catch(() => undefined);
+      await settlePage(page);
+      return readColumn(page, header.index);
+    };
+    let first: string[];
+    try { first = await press(); } catch { continue; }
+    let kind = columnKind(first);
+    let order = columnOrder(first, kind);
+    if (order === 'unsorted') {
+      // Read again: a table that re-renders after a fetch may be caught half-way.
+      await page.waitForTimeout(600);
+      first = await readColumn(page, header.index);
+      kind = columnKind(first);
+      order = columnOrder(first, kind);
+    }
+    if (order === 'unjudged') continue;
+    if (order !== 'unsorted') { judged.push(`"${header.label}" ${order}`); continue; }
+    if (kind !== 'text') {
+      problems.push(`"${header.label}" holds ${kind === 'number' ? 'numbers' : 'dates'} and was not in order after its header was pressed (${first.slice(0, 6).join(', ')}…)`);
+      continue;
+    }
+    // Text may be ordered by a key the table does not show (status by priority). That is
+    // judged only when pressing the header changes nothing at all, twice.
+    let second: string[];
+    try { second = await press(); } catch { continue; }
+    if (first.join('\u0000') === before.join('\u0000') && second.join('\u0000') === before.join('\u0000')) {
+      problems.push(`"${header.label}" is offered as sortable, and pressing it twice left the rows exactly as they were, in no order (${first.slice(0, 6).join(', ')}…)`);
+    } else {
+      judged.push(`"${header.label}" reorders by a key the table does not show, which is not judged`);
+    }
+  }
+  if (problems.length > 0) {
+    throw new OracleError(`A column the table offers to sort does not sort: ${problems.join('; ')}. A user sorting to find the largest `
+      + 'or the latest is shown the wrong row first.');
+  }
+  if (judged.length === 0) throw new InconclusiveError('No sortable column held three or more different values to put in order.');
+}
+
+// ---------------------------------------------------------------------------------------
+// The pager moves
+// ---------------------------------------------------------------------------------------
+
+async function readRows(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const table = Array.from(document.querySelectorAll('table')).find(t => t.querySelectorAll('tbody tr').length > 0)
+      ?? document.querySelector('table');
+    if (table) return Array.from(table.querySelectorAll('tbody tr')).map(r => (r as HTMLElement).innerText.replace(/\s+/g, ' ').trim()).filter(Boolean);
+    const list = document.querySelector('[role="list"], ul.results, ol.results');
+    return list ? Array.from(list.children).map(r => (r as HTMLElement).innerText.replace(/\s+/g, ' ').trim()).filter(Boolean) : [];
+  });
+}
+
+const PAGER_CONTROL = (which: 'next' | 'previous') => which === 'next'
+  ? { rel: 'next', words: /^(?:next(?: page)?|›|»|>|→)$/i, aria: /\bnext\b/i }
+  : { rel: 'prev', words: /^(?:prev(?:ious)?(?: page)?|‹|«|<|←)$/i, aria: /\bprev(?:ious)?\b/i };
+
+async function pagerControl(page: Page, which: 'next' | 'previous') {
+  const spec = PAGER_CONTROL(which);
+  const rel = page.locator(`a[rel~="${spec.rel}"]`).first();
+  if ((await rel.count()) > 0 && await rel.isVisible().catch(() => false)) return rel;
+  const candidates = page.locator('a, button');
+  const count = Math.min(await candidates.count(), 300);
+  for (let i = 0; i < count; i++) {
+    const c = candidates.nth(i);
+    const text = ((await c.innerText().catch(() => '')) ?? '').trim();
+    const aria = (await c.getAttribute('aria-label').catch(() => null)) ?? '';
+    if ((spec.words.test(text) || spec.aria.test(aria)) && await c.isVisible().catch(() => false)) return c;
+  }
+  return null;
+}
+
+const isDisabled = async (control: import('playwright').Locator) =>
+  (await control.isDisabled().catch(() => false))
+  || (await control.getAttribute('aria-disabled').catch(() => null)) === 'true'
+  || /\bdisabled\b/.test((await control.getAttribute('class').catch(() => null)) ?? '');
+
+export async function assertPagerMoves(page: Page): Promise<void> {
+  await settlePage(page);
+  const next = await pagerControl(page, 'next');
+  if (!next) throw new InconclusiveError('The page offers no Next control, so there is no second page to compare.');
+  if (await isDisabled(next)) throw new InconclusiveError('Next is disabled: everything fits on one page.');
+  const firstPage = await readRows(page);
+  if (firstPage.length === 0) throw new InconclusiveError('The first page shows no rows to compare.');
+
+  await next.click({ timeout: 5000 });
+  await page.waitForLoadState('load').catch(() => undefined);
+  await settlePage(page);
+  let secondPage = await readRows(page);
+  if (secondPage.join('\u0000') === firstPage.join('\u0000')) {
+    await page.waitForTimeout(800);
+    secondPage = await readRows(page);
+  }
+
+  const problems: string[] = [];
+  if (secondPage.length === 0) {
+    problems.push('Next was enabled and led to a page with no rows: the pager offered a page that does not exist');
+  } else if (secondPage.join('\u0000') === firstPage.join('\u0000')) {
+    problems.push(`Next showed exactly the same ${firstPage.length} rows again`);
+  } else {
+    const onFirst = new Set(firstPage);
+    const repeated = secondPage.filter(r => onFirst.has(r));
+    const uniqueOnFirst = new Set(firstPage).size === firstPage.length;
+    if (repeated.length >= 2 && uniqueOnFirst) {
+      problems.push(`${repeated.length} rows appear on both the first and second page (for example "${(repeated[0] ?? '').slice(0, 80)}"), so a row is shown twice and another is skipped`);
+    }
+  }
+
+  if (problems.length === 0) {
+    const previous = await pagerControl(page, 'previous');
+    if (previous && !(await isDisabled(previous))) {
+      await previous.click({ timeout: 5000 });
+      await page.waitForLoadState('load').catch(() => undefined);
+      await settlePage(page);
+      let back = await readRows(page);
+      if (back.join('\u0000') !== firstPage.join('\u0000')) { await page.waitForTimeout(800); back = await readRows(page); }
+      if (back.join('\u0000') !== firstPage.join('\u0000')) {
+        problems.push('Previous did not bring back the rows the first page showed');
+      }
+    }
+  }
+  if (problems.length > 0) {
+    throw new OracleError(`The pager does not move through the list correctly: ${problems.join('; ')}.`);
+  }
+}

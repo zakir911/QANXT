@@ -435,11 +435,40 @@ more parts, so `IN_PROGRESS`, `v1.2.3`, `docs.example.com` and `report.pdf` are 
   person touches it. On the entry page only, no analytics or advertising tracker loads and no
   tracking cookie is set before consent, and no email address is sent to another site in a
   request's address. Only the other site's name is recorded, never the address itself.
+- **Lists**, on pages with a table: each column offered as sortable (a button, a link or
+  `aria-sort` in its header) is pressed, and a column of numbers or dates must then be in order,
+  either way round. A text column that reorders by something the table does not show, such as
+  status by priority, is not judged; one whose header changes nothing at all, twice, is reported.
+  **Next** must show new rows, not the same page, an empty page or rows already shown, and
+  **Previous** must bring the first page back. A page with no sortable header or no Next says so
+  rather than passing.
+
+**Form tests type what a tester types.** Number fields get `1e5`, `007`, `-0` and the 32-bit and
+64-bit limits plus one; text boxes that hold numbers also get `+5`, letters, `1,000` and
+`1.000,50`. Each is asked only to be handled without a server error, because whether `1,000` is
+a thousand is the application's decision. Free text adds Arabic and Hebrew, combining accents and
+HTML entities. An email field must accept a plus-tagged address and one on a subdomain; a web
+address field must refuse `javascript:` and `data:` addresses, which the browser's own `url`
+type lets through.
+
+**Generated API tests ask four more things.** A successful response must not report a failure in
+its body (a GraphQL `errors` list, `success: false`, an `error` field), asked only where the
+answer discovery saw reported nothing of the kind. With writes authorised, each write endpoint is
+sent the body discovery saw with one field left out at a time, and once labelled `text/plain`,
+and must answer without a server error. A PUT or DELETE is sent twice: the second must succeed
+too, and a second DELETE may say the record is already gone.
 
 Every run report states that accessibility is measured against **WCAG 2.2 level AA** and that
 the results are test evidence, not a certification. Every security report also says what an
 automated scan cannot settle, and recommends a manual penetration test before release, more
 firmly when a critical or high finding is open.
+
+**Client libraries with published vulnerabilities are named.** Each script the page loads is
+read for the library and version it states, in the address it is served from or the licence
+banner at the top of the file; another site's script is never fetched. jQuery, AngularJS 1.x,
+Bootstrap, lodash, Handlebars, Underscore, Moment and DOMPurify are compared against the
+advisories the engine carries, and the finding says the version is established while use of the
+affected function is not.
 
 **An address that edits a record is asked whether a stranger can change it.** Where a PUT or
 PATCH address takes a record's identifier, and interaction is authorised, the scan has the owning

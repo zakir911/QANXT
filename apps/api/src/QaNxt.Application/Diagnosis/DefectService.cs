@@ -411,6 +411,8 @@ public sealed class DefectService : IDefectService
                 BrowserActionType.AssertInputKeyboards => "brings up the wrong keyboard on a phone for a field",
                 BrowserActionType.AssertMotionCanStop => "shows moving content nobody can pause",
                 BrowserActionType.AssertNoTrackingWithoutConsent => "tracks visitors or sends personal data elsewhere before consent",
+                BrowserActionType.AssertColumnsSort => "has a column that does not sort when asked",
+                BrowserActionType.AssertPagerMoves => "pages through its list wrongly",
                 BrowserActionType.AssertDisplayedCountMatches => "states a count that does not match the rows it shows",
                 BrowserActionType.AssertPercentageLineConsistent => "shows a percentage line that does not derive from any figure above it",
                 BrowserActionType.AssertHiddenMeansForbidden => "hides a control from this identity without refusing the request behind it",

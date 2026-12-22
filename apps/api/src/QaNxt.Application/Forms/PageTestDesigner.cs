@@ -389,6 +389,23 @@ public static class PageTestDesigner
                 TestPriority.High, $"{signedIn}{name} exists at {page.Route} and shows a table.",
                 "The stated total, the computed sum and the difference; DOM snapshot on failure."));
 
+            // A listing's sortable headers and its pager are promises about order and coverage.
+            // Each test reports inconclusive where the page offers neither, so it cannot pass
+            // for having nothing to look at.
+            tests.Add(Test(TestCategory.DataIntegrity, "columns-sort", "puts its rows in order when a column header is pressed",
+                $"Every column {name} offers to sort comes out in order: numbers and dates by value, and no header that does nothing.",
+                "Each number or date column is in order, either way round, after its header is pressed; a text header that changes nothing twice is a failure.",
+                new List<DesignedStep> { open, new(BrowserActionType.AssertColumnsSort, "Press each sortable header and confirm the column is in order") },
+                TestPriority.Medium, $"{signedIn}{name} exists at {page.Route} and shows a table.",
+                "The header pressed and the values in the order shown."));
+
+            tests.Add(Test(TestCategory.DataIntegrity, "pager-moves", "moves through its list a page at a time",
+                $"Next on {name} shows new rows, never the same page, an empty page or rows already shown, and Previous returns to the first page.",
+                "The second page differs from the first, shares at most one row with it, is not empty, and Previous restores the first.",
+                new List<DesignedStep> { open, new(BrowserActionType.AssertPagerMoves, "Press Next and Previous and compare the rows") },
+                TestPriority.Medium, $"{signedIn}{name} exists at {page.Route} and shows a table.",
+                "The rows on each page and the control pressed."));
+
             tests.Add(Test(TestCategory.DataIntegrity, "count-matches", "counts the rows it shows",
                 "A count the page states matches the rows it renders.",
                 "The stated count equals the number of rows shown, or the page says which range it is showing.",

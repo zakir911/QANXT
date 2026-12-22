@@ -261,6 +261,12 @@ public class PageTestDesignerTests
         techniques.Should().Contain("totals-add-up");
         techniques.Should().Contain("count-matches");
         techniques.Should().Contain("percentage-lines");
+        techniques.Should().Contain("columns-sort");
+        techniques.Should().Contain("pager-moves");
+        Design(page).Tests.Single(t => t.Technique == "columns-sort").Steps.Select(st => st.Action)
+            .Should().Contain(BrowserActionType.AssertColumnsSort);
+        Design(page).Tests.Single(t => t.Technique == "pager-moves").Steps.Select(st => st.Action)
+            .Should().Contain(BrowserActionType.AssertPagerMoves);
     }
 
     [Fact]
@@ -348,6 +354,8 @@ public class PageTestDesignerTests
         techniques.Should().NotContain("totals-add-up");
         techniques.Should().NotContain("count-matches");
         techniques.Should().NotContain("percentage-lines");
+        techniques.Should().NotContain("columns-sort");
+        techniques.Should().NotContain("pager-moves");
     }
 
     [Fact]

@@ -74,7 +74,9 @@ public static class BrowserActionVerbs
         BrowserActionType.AssertNoPreTickedConsent,
         BrowserActionType.AssertInputKeyboards,
         BrowserActionType.AssertMotionCanStop,
-        BrowserActionType.AssertNoTrackingWithoutConsent
+        BrowserActionType.AssertNoTrackingWithoutConsent,
+        BrowserActionType.AssertColumnsSort,
+        BrowserActionType.AssertPagerMoves
     };
 
     public static bool IsAssertion(BrowserActionType action) => Assertions.Contains(action);

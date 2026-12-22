@@ -255,6 +255,10 @@ public enum BrowserActionType
     AssertMotionCanStop = 80,
     /// <summary>Analytics or advertising requests and cookies before consent, and email addresses sent to another site in a request address.</summary>
     AssertNoTrackingWithoutConsent = 81,
+    /// <summary>A number or date column offered as sortable that is out of order after its header is pressed, or a text column whose header changes nothing.</summary>
+    AssertColumnsSort = 82,
+    /// <summary>Next showing the same rows, an empty page or overlapping rows, or Previous not bringing back the first page.</summary>
+    AssertPagerMoves = 83,
     ExecuteScript = 90
 }
 
