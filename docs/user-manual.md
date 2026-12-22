@@ -472,6 +472,26 @@ sent the body discovery saw with one field left out at a time, and once labelled
 and must answer without a server error. A PUT or DELETE is sent twice: the second must succeed
 too, and a second DELETE may say the record is already gone.
 
+**An API document: OpenAPI, Swagger or Postman.** Send the document, JSON or YAML, to
+`POST /api/v1/testcases/api-document/{applicationId}/compare` as `{ "document": "..." }`. It
+supports OpenAPI 3, Swagger 2 and Postman v2 collections. The comparison lists the documented
+operations discovery or a run actually reached, the ones nothing reached, and the endpoints the
+application was seen answering that the document does not list. That last list is where
+undocumented, and often unprotected, endpoints show up. Pages that answered HTML are left out of
+the comparison and counted. A documented `{id}` matches any one segment, so `/accounts/{id}`
+matches an observed `/accounts/acc-1003`.
+
+`POST /api/v1/testcases/api-document/{applicationId}/generate` makes tests from the document
+alone, and reports, operation by operation, how many tests it made or why it made none. Each
+testable operation gets a test that it answers the success status the document declares, with
+JSON when the document says JSON, and the fields its example carries. If it requires
+authentication, it also gets a test that it refuses a caller with none. If its path takes an
+identifier, it gets a test that an identifier nothing owns is a not-found. Only what the
+document states is used. An operation whose path parameter has no example in the document is
+skipped and named, because an invented identifier tests nothing but a 404. So is one that
+declares no success response, and a write, unless writes are allowed. A reference to another file
+is not followed, and the result says so.
+
 Every run report states that accessibility is measured against **WCAG 2.2 level AA** and that
 the results are test evidence, not a certification. Every security report also says what an
 automated scan cannot settle, and recommends a manual penetration test before release, more

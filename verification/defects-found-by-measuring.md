@@ -9106,3 +9106,24 @@ analysis". The product is deliberately independent of one.
 Mutations: removing the slider guard in either designer path fails the new test; removing the
 worker's catch fails the real-browser test. Control plane 2520 unit tests, worker 1217 passed and
 26 skipped, console 195.
+
+## Defect 245 — the not-found API test asked for a record that exists
+
+Found by running the tests generated from an API document against clinic-spa. "GET
+/api/patients/{id} answers 404 for an identifier that does not exist" failed: *Expected a status in
+"400,404" but the response was 200 OK.* The application was right. The test had requested
+`/api/patients/pat-1`, a real patient.
+
+The absent identifier was substituted into the sample address, and a sample address has no
+placeholders, because it is the address of a record that exists. Nothing was substituted. The same
+path built every not-found test from observed endpoints, so every one of them asked for a real
+record and, run, would have filed *answers 200 for an identifier that does not exist* against an
+application behaving correctly. The tests stored in the database confirm it: `/api/accounts/acc-1002/
+transactions?page=1&pageSize=10` was the address of a "not-found" test. A placeholder in the query
+(`page={v}`) also counted as an identifier, so a list endpoint got a not-found test about paging.
+
+The address is now built from the template's path, with every identifier replaced and the sample's
+query kept, and only a placeholder in the path makes the test. Both old behaviours, restored as
+mutations, fail the new tests. Re-run live: that test passes on clinic-spa with a 404 for
+`qanxt-nonexistent-0000`.
+

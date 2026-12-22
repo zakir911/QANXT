@@ -148,6 +148,25 @@ public sealed class TestCasesController : ApiControllerBase
         [FromBody] GenerateApiTestsRequest request, CancellationToken ct)
         => FromResult(await _apiTests.GenerateAsync(request, ct));
 
+    /// <summary>An OpenAPI 3, Swagger 2 or Postman v2 document (JSON or YAML) against the endpoints
+    /// discovery observed: which documented operations were exercised, which were not, and which
+    /// observed endpoints the document does not list.</summary>
+    [HttpPost("api-document/{applicationId:guid}/compare")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [RequestSizeLimit(10_000_000)]
+    public async Task<IActionResult> CompareApiDocument(Guid applicationId, [FromBody] ApiDocumentRequest request, CancellationToken ct)
+        => FromResult(await _apiTests.CompareDocumentAsync(applicationId, request, ct));
+
+    /// <summary>Tests for every operation the document alone can test, and the reason for each one it cannot.</summary>
+    [HttpPost("api-document/{applicationId:guid}/generate")]
+    [RequirePermission(Permissions.TestGenerate)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [RequestSizeLimit(10_000_000)]
+    public async Task<IActionResult> GenerateFromApiDocument(Guid applicationId, [FromBody] GenerateFromApiDocumentRequest request, CancellationToken ct)
+        => FromResult(await _apiTests.GenerateFromDocumentAsync(applicationId, request, ct));
+
     public sealed record UpdateTestCaseBody(
         string? Name, string? Objective, string? Preconditions, string? ExpectedResults,
         TestPriority? Priority, RiskLevel? Risk, string? Tags, bool? IsEnabled,

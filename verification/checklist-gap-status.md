@@ -5,7 +5,7 @@ covered, the rest other forms). This file says, for each one worked on, what was
 was proved. It also lists the items that cannot be closed from inside this product, each with the
 reason. A row counts as closed only when the code exists, it ran, and a test shows it can fail.
 
-## Closed or narrowed in code (59 items)
+## Closed or narrowed in code (61 items)
 
 | Items | What now happens | Proof |
 | --- | --- | --- |
@@ -34,6 +34,8 @@ reason. A row counts as closed only when the code exists, it ran, and a test sho
 | SEC-009 | Serialised objects in cookies, hidden fields and links, by format header; nothing altered is sent (`passive.serialised-objects`) | twin servers; 5 mutations, 1 only after an off-site link case |
 | SEC-079 | Linked storage buckets asked for a listing without credentials, inside the scope only (`passive.storage-listing`) | twin buckets; WSTG-CONF-11 now partly covered |
 | REG-007 | The run's retry limit is honoured for timeouts, network, environment and third-party failures only; both attempts kept, a pass on retry is flaky, totals and the gate read the latest attempt | 3 integration tests through the worker endpoints (144 integration tests in all at that commit, not 147 as its message says), 18 policy tests; 5 mutations, 1 only after the test read the gate's metrics, which also found "new failures" counting the superseded attempt |
+| API-001 | Import OpenAPI 3 (JSON or YAML), Swagger 2 or a Postman v2 collection; every operation is tested from the document alone (status, JSON, example fields, refusal without credentials, not-found) or named with the reason it was skipped | 17 parser and comparison unit tests, 3 integration tests; 9 of 10 mutations caught at first, the tenth after a lowest-success-code case was added; QA NXT's own Swagger parses to 194 operations, matching an independent count; live on clinic-spa, 12 tests from an owner-style document: 9 pass, and the 3 failures are all on the one documented operation the application does not have. GraphQL schemas and WSDL are not read |
+| API-002 | Compare a document with the endpoints discovery observed: documented and reached, documented and never reached, observed and undocumented, HTML pages left out | Same tests; live on clinic-spa's recorded endpoints, the one left out of the document (POST /api/appointments/{id}/cancel) is the one undocumented endpoint, and the one invented in it is the one never reached |
 | Excel export | Runs and security scans as .xlsx (buttons and endpoints), written with no dependency: a summary sheet and a row per attempt or per finding, numbers as numbers, text never a formula, header frozen and filtered, every attempt listed with the one that counts marked | 12 writer and workbook unit tests and 1 integration test; 8 mutations caught; openpyxl reads a sample back with the right types, no formula cells and no warnings |
 | SARIF export | A scan as SARIF 2.1.0 (button and endpoint): a rule per check, a result per finding, level and GitHub security-severity from the severity, a fingerprint, a location relative to the application, suppressions for set-aside findings, resolved findings left out, checks run and skipped | 12 unit tests; 7 of 8 mutations caught at first, the eighth after a same-host case was added; the output validates against the published schema with 0 errors, and a control with a bad level fails it |
 | MOB-006 (narrowed) | Hover menus must be reachable by touch: a tap in a touch-screen context of the same size and session must open each hover menu, or its link must lead to a page offering the same links. Swipe and pinch gestures are not tested | 5 browser tests (link heading with and without a listing page, CSS hover, mouse-only script, no menu); 4 of 5 mutations caught, the fifth equivalent (the next hover moves the mouse anyway); no lab has a hover menu, so live runs on all five show only that there are no false positives |
@@ -95,7 +97,8 @@ These have not been worked yet. None is blocked by the environment.
 - **Functional:** the same record edited in two tabs (FUN-007). Buildable as an observation,
   but whether a silent last-write-wins is a defect is the owner's policy, so it needs a stated
   rule before it can be a verdict.
-- **API:** OpenAPI import (API-001, API-002), nested and batched GraphQL (API-024).
+- **API:** nested and batched GraphQL (API-024); GraphQL schema and WSDL import (the rest of
+  API-001).
 - **Mobile:** swipe and pinch gestures (rest of MOB-006): a swipe has no meaning the tool can check without the owner saying what it should do.
 - **Settings:** a role matrix, a landing page per role, search examples, a named critical
   journey (SMK-007, SMK-011, SMK-013, SAN-009, FUN-060).

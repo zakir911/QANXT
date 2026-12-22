@@ -117,7 +117,7 @@ public sealed partial class ApiTestService
                 else notes.Add($"{endpoint.Method} {endpoint.UrlTemplate} (unauthenticated): {test.Error!.Message}");
             }
 
-            if (request.IncludeNotFound && HasPlaceholder(endpoint.UrlTemplate) && created.Count < budget)
+            if (request.IncludeNotFound && HasPathPlaceholder(endpoint.UrlTemplate) && created.Count < budget)
             {
                 var test = await GenerateOneAsync(
                     request, application, suiteName,
@@ -268,7 +268,7 @@ public sealed partial class ApiTestService
         // and a value that could conceivably exist would make the test's own meaning depend
         // on the application's data.
         const string Absent = "qanxt-nonexistent-0000";
-        var path = SubstitutePlaceholders(PathOf(endpoint.SampleUrl, endpoint.UrlTemplate), Absent);
+        var path = NotFoundPath(endpoint, Absent);
 
         var mode = endpoint.RequiresAuthentication && inheritsSession
             ? ApiAuthMode.InheritSession
@@ -407,8 +407,36 @@ public sealed partial class ApiTestService
         return path.Replace("[]", "[0]", StringComparison.Ordinal);
     }
 
-    private static bool HasPlaceholder(string template) =>
-        template.Contains('{') && template.Contains('}');
+    /// <summary>
+    /// The address with every identifier in its path replaced by one nothing owns. Built from the
+    /// template, never from the observed sample: the sample is the address of a record that
+    /// exists, so substituting into it changed nothing, the test asked for a real record, got
+    /// 200 and filed "answers 200 for an identifier that does not exist" against an application
+    /// behaving correctly. The sample's query is kept, so the request differs only in the
+    /// identifier.
+    /// </summary>
+    public static string NotFoundPath(ApiEndpoint endpoint, string absent)
+    {
+        var templatePath = TemplatePath(endpoint.UrlTemplate);
+        var sample = PathOf(endpoint.SampleUrl, endpoint.UrlTemplate);
+        var query = sample.Contains('?') ? sample[sample.IndexOf('?')..] : "";
+        return SubstitutePlaceholders(templatePath, absent) + query;
+    }
+
+    /// <summary>A placeholder in the path names a record; one in the query (<c>page={v}</c>) is a
+    /// parameter value, and replacing it with an absent identifier tests nothing about lookup.</summary>
+    public static bool HasPathPlaceholder(string template) =>
+        System.Text.RegularExpressions.Regex.IsMatch(TemplatePath(template), @"\{[^}]+\}");
+
+    private static string TemplatePath(string template)
+    {
+        var path = template;
+        var scheme = path.IndexOf("://", StringComparison.Ordinal);
+        if (scheme >= 0) { var slash = path.IndexOf('/', scheme + 3); path = slash < 0 ? "/" : path[slash..]; }
+        var q = path.IndexOf('?');
+        if (q >= 0) path = path[..q];
+        return path.StartsWith('/') ? path : "/" + path;
+    }
 
     private static string SubstitutePlaceholders(string path, string value) =>
         System.Text.RegularExpressions.Regex.Replace(path, @"\{[^}]+\}", value);
