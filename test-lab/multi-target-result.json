@@ -1,16 +1,16 @@
 {
-  "ranAt": "2026-12-22T08:52:20.927Z",
+  "ranAt": "2026-12-22T08:58:38.041Z",
   "results": [
     {
       "key": "clinic-spa",
       "name": "Clinic Scheduler",
       "technology": "Node HTTP server, no server-rendered markup; every screen built by client JavaScript; History API routing; JSON API",
       "domain": "clinical appointment scheduling",
-      "ranAt": "2026-12-22T08:46:22.395Z",
+      "ranAt": "2026-12-22T08:52:21.281Z",
       "planted": 4,
       "stages": {
         "application": {
-          "id": "9dcb6d1c-a5a3-4a84-8d81-ebacc29fe8d8",
+          "id": "04d834b6-4b57-4191-9828-78e2d39c1938",
           "authStrategy": "formLogin",
           "budget": 240,
           "maxPages": 40
@@ -23,8 +23,8 @@
           "byKind": {
             "unknown": 4,
             "button": 5,
-            "textInput": 4,
             "heading": 5,
+            "textInput": 4,
             "form": 4,
             "passwordInput": 1,
             "table": 3,
@@ -44,19 +44,19 @@
           "count": 3,
           "list": [
             {
-              "id": "451b1efd-d9d9-466d-927a-f68bfe2b2480",
+              "id": "c8bc3a52-94cd-4b44-998e-242fedb2f295",
               "route": "/",
               "name": "Clinic Scheduler",
               "fields": 2
             },
             {
-              "id": "711b682d-090d-4409-871f-f89a31bfdc0a",
+              "id": "7e1b215c-cca9-432a-be99-8bb4b8ed29ad",
               "route": "/patients",
               "name": "Patients",
               "fields": 1
             },
             {
-              "id": "a1025f90-750a-4000-b5bf-e0b93ca4ae5d",
+              "id": "69b6d108-3bd2-43b1-a2ab-1bdb6864bcf2",
               "route": "/schedule",
               "name": "Schedule",
               "fields": 3
@@ -64,7 +64,7 @@
           ]
         },
         "design": {
-          "testSuiteId": "e3e464dd-d66a-4c85-8cf9-7ea0b91be32f",
+          "testSuiteId": "d47e9313-d878-4923-ab59-fa51b144456a",
           "testSuiteName": "Clinic Scheduler — form level",
           "forms": 3,
           "testsCreated": 166,
@@ -79,7 +79,7 @@
           "engine": "QA NXT form and page test engine (deterministic)",
           "perForm": [
             {
-              "formId": "451b1efd-d9d9-466d-927a-f68bfe2b2480",
+              "formId": "c8bc3a52-94cd-4b44-998e-242fedb2f295",
               "name": "Clinic Scheduler",
               "route": "/",
               "fields": 2,
@@ -110,7 +110,7 @@
               ]
             },
             {
-              "formId": "711b682d-090d-4409-871f-f89a31bfdc0a",
+              "formId": "7e1b215c-cca9-432a-be99-8bb4b8ed29ad",
               "name": "Patients",
               "route": "/patients",
               "fields": 1,
@@ -144,7 +144,7 @@
               ]
             },
             {
-              "formId": "a1025f90-750a-4000-b5bf-e0b93ca4ae5d",
+              "formId": "69b6d108-3bd2-43b1-a2ab-1bdb6864bcf2",
               "name": "Schedule",
               "route": "/schedule",
               "fields": 3,
@@ -183,7 +183,7 @@
           "pageTests": 39,
           "perPage": [
             {
-              "pageId": "96c94401-049d-432a-9403-a6dde5834a4c",
+              "pageId": "b3e839d1-631d-4900-be45-b22b02649598",
               "name": "Clinic Scheduler (/schedule)",
               "route": "/schedule",
               "tests": 12,
@@ -198,7 +198,7 @@
               }
             },
             {
-              "pageId": "d5fb23b5-f547-45eb-9acc-78c1ac064a56",
+              "pageId": "41238ce8-b36b-4e3d-ab42-78746af655ea",
               "name": "Clinic Scheduler (/patients)",
               "route": "/patients",
               "tests": 14,
@@ -214,7 +214,7 @@
               }
             },
             {
-              "pageId": "7c3f5365-51af-4e7c-a0e7-2484391c2fb1",
+              "pageId": "55670840-609c-4040-8400-7b86177125dc",
               "name": "Clinic Scheduler (/patients)",
               "route": "/patients",
               "tests": 13,
@@ -232,43 +232,43 @@
         },
         "scan": {
           "ok": true,
-          "id": "16d6f70f-774d-4d24-89e2-4aaf8e3f2438",
+          "id": "701c52ef-f622-42c2-b6c5-fb52c243989b",
           "status": "completed",
           "requestsIssued": 484,
           "requestsBlocked": 2,
           "checksExecuted": [
-            "passive.cache-control",
-            "passive.cookies",
-            "passive.headers",
-            "passive.sensitive-data",
-            "passive.session-in-url",
-            "passive.sri",
-            "passive.version",
-            "request.host-header",
-            "xss.dom",
-            "xss.reflected",
             "api.graphql-introspection",
             "auth.default-credentials",
             "auth.enumeration",
             "auth.lockout",
             "passive.browser-storage",
+            "passive.cookies",
+            "passive.headers",
+            "passive.sensitive-data",
+            "passive.sri",
+            "passive.version",
+            "request.host-header",
+            "xss.dom",
+            "xss.reflected",
+            "passive.cache-control",
+            "passive.session-in-url",
             "passive.pii-in-url",
-            "api.excessive-data",
+            "api.error-disclosure",
+            "authz.bola",
             "authz.missing",
             "authz.token",
             "passive.cors",
-            "api.rate-limit",
-            "injection.command",
-            "injection.ldap-xpath",
-            "injection.template",
+            "api.excessive-data",
             "api.input-validation",
             "api.mass-assignment",
             "injection.nosql",
-            "api.error-disclosure",
-            "authz.bola",
             "authz.readonly",
             "request.csrf",
-            "request.origin"
+            "request.origin",
+            "api.rate-limit",
+            "injection.command",
+            "injection.ldap-xpath",
+            "injection.template"
           ],
           "checksConfigured": [
             "api.error-disclosure",
@@ -337,12 +337,6 @@
             "xss.stored"
           ],
           "untested": [
-            "authz.missing on /patients: Inconclusive: The route answered 200 to an anonymous caller, but with no data in it (only 16 characters of visible text — an application shell). An application that renders in the browser serves the same shell on every route and fetches its data separately, so this route cannot show an exposure. Check the endpoints it calls.",
-            "passive.cleartext on /patients: Inconclusive: Not evaluated: http://127.0.0.1:4600/patients answered 200 with no password field to read.",
-            "passive.pii-in-url on /patients: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
-            "authz.missing on /schedule: Inconclusive: The route answered 200 to an anonymous caller, but with no data in it (only 16 characters of visible text — an application shell). An application that renders in the browser serves the same shell on every route and fetches its data separately, so this route cannot show an exposure. Check the endpoints it calls.",
-            "passive.cleartext on /schedule: Inconclusive: Not evaluated: http://127.0.0.1:4600/schedule answered 200 with no password field to read.",
-            "passive.pii-in-url on /schedule: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
             "auth.reset-enumeration on /: Inconclusive: No password-reset form was found, and the conventional /api/password-reset answered with a page rather than an API answer (200), so there was nothing to compare.",
             "auth.reset-predictable on /: Inconclusive: No password-reset form was found, so no reference could be requested. Probing a conventional address instead would report on whatever is there.",
             "auth.reset-reuse on /: Inconclusive: No password-reset form was found, so the conventional /api/password-reset was asked, and two reset requests disclosed no reference that differed between them, so either the reference is never shown to the caller — which is correct behaviour — or it is not in the response. Reuse cannot be tested without one, so this is reported as not testable by this check rather than as a pass.",
@@ -355,18 +349,17 @@
             "passive.pii-in-url on /: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
             "passive.tls on /: Inconclusive: http://127.0.0.1:4600 is served over plain HTTP, so there is no handshake to read. Whether a password crosses it in clear is asked by the cleartext check.",
             "request.websocket-origin on /: Inconclusive: No WebSocket answered a handshake at /ws, /websocket, /socket, /socket.io/?EIO=4&transport=websocket, /cable. Discovery saw the browser open no socket, so one the application opens only on a screen the crawl did not reach is not found; nothing is reported as clean.",
+            "authz.missing on /patients: Inconclusive: The route answered 200 to an anonymous caller, but with no data in it (only 16 characters of visible text — an application shell). An application that renders in the browser serves the same shell on every route and fetches its data separately, so this route cannot show an exposure. Check the endpoints it calls.",
+            "passive.cleartext on /patients: Inconclusive: Not evaluated: http://127.0.0.1:4600/patients answered 200 with no password field to read.",
+            "passive.pii-in-url on /patients: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
             "authz.missing on http://127.0.0.1:4600/patients?q=: Inconclusive: The route answered 200 to an anonymous caller, but with no data in it (only 16 characters of visible text — an application shell). An application that renders in the browser serves the same shell on every route and fetches its data separately, so this route cannot show an exposure. Check the endpoints it calls.",
             "injection.sql on http://127.0.0.1:4600/patients?q=: Inconclusive: Not evaluated: the unbalanced quote answered 200 with no database error signature, and the number of rows in these answers could not be counted, so whether a tautology widens the result set could not be asked. Rows are counted from a JSON array, a table or a list; an application that renders its results some other way is not measured here. This is reported as not tested rather than as a pass.",
             "passive.cleartext on http://127.0.0.1:4600/patients?q=: Inconclusive: Not evaluated: http://127.0.0.1:4600/patients?q= answered 200 with no password field to read.",
+            "authz.missing on /schedule: Inconclusive: The route answered 200 to an anonymous caller, but with no data in it (only 16 characters of visible text — an application shell). An application that renders in the browser serves the same shell on every route and fetches its data separately, so this route cannot show an exposure. Check the endpoints it calls.",
+            "passive.cleartext on /schedule: Inconclusive: Not evaluated: http://127.0.0.1:4600/schedule answered 200 with no password field to read.",
+            "passive.pii-in-url on /schedule: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
+            "api.excessive-data on http://127.0.0.1:4600/api/patients/{id}: Inconclusive: The endpoint answered 404.",
             "authz.vertical on http://127.0.0.1:4600/api/appointments: Inconclusive: A privileged and a lesser identity are needed; both were not available.",
-            "api.error-disclosure on http://127.0.0.1:4600/api/patients?q={v}: Inconclusive: Not evaluated: this endpoint takes no identifier in its path, so there is nothing to make unparseable. An identifier in a query parameter is not one this check can corrupt, because the application decides what to do with it.",
-            "authz.bola on http://127.0.0.1:4600/api/patients?q={v}: Inconclusive: clinician okafor asked for pat-1 and the answer held nothing but that identifier, so there was no record of theirs for another identity to be shown. Either the route takes a different kind of reference than the one declared, or the record is empty.",
-            "injection.sql on http://127.0.0.1:4600/api/patients?q={v}: Inconclusive: Not evaluated: the unbalanced quote answered 200 with no database error signature, and the number of rows in these answers could not be counted, so whether a tautology widens the result set could not be asked. Rows are counted from a JSON array, a table or a list; an application that renders its results some other way is not measured here. This is reported as not tested rather than as a pass.",
-            "authz.readonly on http://127.0.0.1:4600/api/appointments: Inconclusive: Not evaluated: clinician okafor could not write either — it answered 400. An account that is permitted to write has to succeed before a refusal for one that is not means anything.",
-            "injection.xml on http://127.0.0.1:4600/api/appointments: Inconclusive: POST http://127.0.0.1:4600/api/appointments answered a plain XML document with 400, so it does not take XML from this caller and entity expansion cannot be asked.",
-            "request.csrf on http://127.0.0.1:4600/api/appointments: Inconclusive: Not evaluated: the endpoint did not accept the request even with a token and a same-site origin — it answered 400. Nothing can be concluded about what it does without one. What was sent: a JSON body carrying the fields patient, start, end, with the token in a header only, because no form declared a token field here.",
-            "request.origin on http://127.0.0.1:4600/api/appointments: Inconclusive: Not evaluated: the endpoint did not accept a request from its own origin — it answered 400. What it does with another origin's cannot be read against that. What was sent: a JSON body carrying the fields patient, start, end, with the token in a header only, because no form declared a token field here.",
-            "xss.stored on http://127.0.0.1:4600/api/appointments: Inconclusive: The value could not be stored: 'patient' could not be stored (400); 'start' could not be stored (400); 'end' could not be stored (400), so what happens on read is unknown.",
             "auth.reset-enumeration on http://127.0.0.1:4600/api/session: Inconclusive: No password-reset form was found, and the conventional /api/password-reset answered with a page rather than an API answer (200), so there was nothing to compare.",
             "auth.reset-predictable on http://127.0.0.1:4600/api/session: Inconclusive: No password-reset form was found, so no reference could be requested. Probing a conventional address instead would report on whatever is there.",
             "auth.reset-reuse on http://127.0.0.1:4600/api/session: Inconclusive: No password-reset form was found, so the conventional /api/password-reset was asked, and two reset requests disclosed no reference that differed between them, so either the reference is never shown to the caller — which is correct behaviour — or it is not in the response. Reuse cannot be tested without one, so this is reported as not testable by this check rather than as a pass.",
@@ -380,18 +373,25 @@
             "request.csrf on http://127.0.0.1:4600/api/session: Inconclusive: Not evaluated: the endpoint did not accept the request even with a token and a same-site origin — it answered 401. Nothing can be concluded about what it does without one. What was sent: a JSON body carrying the fields username, password, with the token in a header only, because no form declared a token field here.",
             "request.origin on http://127.0.0.1:4600/api/session: Inconclusive: Not evaluated: the endpoint did not accept a request from its own origin — it answered 401. What it does with another origin's cannot be read against that. What was sent: a JSON body carrying the fields username, password, with the token in a header only, because no form declared a token field here.",
             "xss.stored on http://127.0.0.1:4600/api/session: Inconclusive: The value could not be stored: 'username' could not be stored (401); 'password' could not be stored (401), so what happens on read is unknown.",
-            "api.excessive-data on http://127.0.0.1:4600/api/patients/{id}: Inconclusive: The endpoint answered 404.",
+            "authz.readonly on http://127.0.0.1:4600/api/appointments: Inconclusive: Not evaluated: clinician okafor could not write either — it answered 400. An account that is permitted to write has to succeed before a refusal for one that is not means anything.",
+            "injection.xml on http://127.0.0.1:4600/api/appointments: Inconclusive: POST http://127.0.0.1:4600/api/appointments answered a plain XML document with 400, so it does not take XML from this caller and entity expansion cannot be asked.",
+            "request.csrf on http://127.0.0.1:4600/api/appointments: Inconclusive: Not evaluated: the endpoint did not accept the request even with a token and a same-site origin — it answered 400. Nothing can be concluded about what it does without one. What was sent: a JSON body carrying the fields patient, start, end, with the token in a header only, because no form declared a token field here.",
+            "request.origin on http://127.0.0.1:4600/api/appointments: Inconclusive: Not evaluated: the endpoint did not accept a request from its own origin — it answered 400. What it does with another origin's cannot be read against that. What was sent: a JSON body carrying the fields patient, start, end, with the token in a header only, because no form declared a token field here.",
+            "xss.stored on http://127.0.0.1:4600/api/appointments: Inconclusive: The value could not be stored: 'patient' could not be stored (400); 'start' could not be stored (400); 'end' could not be stored (400), so what happens on read is unknown.",
             "api.input-validation on http://127.0.0.1:4600/api/appointments/apt-1/cancel: Inconclusive: No parameter was discovered on this endpoint to probe.",
             "authz.missing on http://127.0.0.1:4600/api/appointments/apt-1/cancel: Inconclusive: The route answered 200 to an anonymous caller, but with no data in it (only 16 characters of visible text — an application shell). An application that renders in the browser serves the same shell on every route and fetches its data separately, so this route cannot show an exposure. Check the endpoints it calls.",
             "authz.token on http://127.0.0.1:4600/api/appointments/apt-1/cancel: Inconclusive: Answered without credentials: 200 to a request carrying no sign-in at all. Whether that is data anyone can read or a refusal sent with a 200 needs a person to look: open the address in a private browser window. A forged token proves nothing here, and deciding missing authorization needs a signed-in account to compare against.",
             "authz.vertical on http://127.0.0.1:4600/api/appointments/apt-1/cancel: Inconclusive: A privileged and a lesser identity are needed; both were not available.",
             "injection.xml on http://127.0.0.1:4600/api/appointments/apt-1/cancel: Inconclusive: POST http://127.0.0.1:4600/api/appointments/apt-1/cancel accepted a plain XML document (200) but said back nothing it was sent, so whether it expands entities cannot be seen in its answer.",
-            "xss.stored on http://127.0.0.1:4600/api/appointments/apt-1/cancel: Inconclusive: No field was discovered on this page to store a marker in."
+            "xss.stored on http://127.0.0.1:4600/api/appointments/apt-1/cancel: Inconclusive: No field was discovered on this page to store a marker in.",
+            "api.error-disclosure on http://127.0.0.1:4600/api/patients?q={v}: Inconclusive: Not evaluated: this endpoint takes no identifier in its path, so there is nothing to make unparseable. An identifier in a query parameter is not one this check can corrupt, because the application decides what to do with it.",
+            "authz.bola on http://127.0.0.1:4600/api/patients?q={v}: Inconclusive: clinician okafor asked for pat-1 and the answer held nothing but that identifier, so there was no record of theirs for another identity to be shown. Either the route takes a different kind of reference than the one declared, or the record is empty.",
+            "injection.sql on http://127.0.0.1:4600/api/patients?q={v}: Inconclusive: Not evaluated: the unbalanced quote answered 200 with no database error signature, and the number of rows in these answers could not be counted, so whether a tautology widens the result set could not be asked. Rows are counted from a JSON array, a table or a list; an application that renders its results some other way is not measured here. This is reported as not tested rather than as a pass."
           ]
         },
         "run": {
           "ok": true,
-          "runId": "9fde5941-b868-4977-8c1a-8ae767616de9",
+          "runId": "0654ce8c-de42-4347-8b5a-029966c2a0cb",
           "status": "failed",
           "executions": 166,
           "byStatus": {
@@ -424,7 +424,7 @@
             {
               "name": "Patients: does not reflect markup typed into Find a patient",
               "route": "/patients",
-              "message": "Input was written back into the page as live markup: 1 <qanxt-probe-4b93a15c> element exists. The application does not encode what it reflects."
+              "message": "Input was written back into the page as live markup: 1 <qanxt-probe-f36aa1b1> element exists. The application does not encode what it reflects."
             },
             {
               "name": "Patients: copes with the session disappearing before submission",
@@ -508,12 +508,12 @@
             {
               "severity": "major",
               "route": "/schedule",
-              "message": "Schedule: does not tie the error to start"
+              "message": "Schedule: does not tie the error to end"
             },
             {
               "severity": "major",
               "route": "/schedule",
-              "message": "Schedule: does not tie the error to end"
+              "message": "Schedule: does not tie the error to start"
             }
           ],
           "structural": [
@@ -525,13 +525,6 @@
             }
           ],
           "security": [
-            {
-              "severity": "high",
-              "checkId": "MissingCsrfToken",
-              "route": "/api/appointments/apt-1/cancel",
-              "parameter": null,
-              "message": "A state-changing request succeeds with no anti-CSRF token — CWE-352"
-            },
             {
               "severity": "high",
               "checkId": "PrivilegeEscalation",
@@ -547,18 +540,18 @@
               "message": "clinician nilsen can read a resource owned by clinician okafor — parameter \"id\" — CWE-639"
             },
             {
-              "severity": "medium",
-              "checkId": "MissingSecurityHeader",
-              "route": "/patients",
-              "parameter": "x-content-type-options",
-              "message": "x-content-type-options is not set — parameter \"x-content-type-options\" — CWE-693"
+              "severity": "high",
+              "checkId": "MissingCsrfToken",
+              "route": "/api/appointments/apt-1/cancel",
+              "parameter": null,
+              "message": "A state-changing request succeeds with no anti-CSRF token — CWE-352"
             },
             {
               "severity": "medium",
-              "checkId": "MissingOriginValidation",
-              "route": "/api/appointments/apt-1/cancel",
-              "parameter": null,
-              "message": "A state-changing request is accepted from any origin — CWE-352"
+              "checkId": "MissingSecurityHeader",
+              "route": "/",
+              "parameter": "content-security-policy",
+              "message": "content-security-policy is not set — parameter \"content-security-policy\" — CWE-693"
             },
             {
               "severity": "medium",
@@ -570,7 +563,7 @@
             {
               "severity": "medium",
               "checkId": "MissingSecurityHeader",
-              "route": "/patients",
+              "route": "/",
               "parameter": "referrer-policy",
               "message": "referrer-policy is not set — parameter \"referrer-policy\" — CWE-200"
             },
@@ -584,19 +577,32 @@
             {
               "severity": "medium",
               "checkId": "MissingSecurityHeader",
-              "route": "/patients",
+              "route": "/",
               "parameter": "x-frame-options",
               "message": "x-frame-options is not set — parameter \"x-frame-options\" — CWE-1021"
             },
             {
               "severity": "medium",
               "checkId": "MissingSecurityHeader",
-              "route": "/patients",
-              "parameter": "content-security-policy",
-              "message": "content-security-policy is not set — parameter \"content-security-policy\" — CWE-693"
+              "route": "/",
+              "parameter": "x-content-type-options",
+              "message": "x-content-type-options is not set — parameter \"x-content-type-options\" — CWE-693"
+            },
+            {
+              "severity": "medium",
+              "checkId": "MissingOriginValidation",
+              "route": "/api/appointments/apt-1/cancel",
+              "parameter": null,
+              "message": "A state-changing request is accepted from any origin — CWE-352"
             }
           ],
           "gaps": [
+            {
+              "category": "workflow",
+              "status": "partially-covered",
+              "route": null,
+              "message": "journeys across several forms — End-to-end workflows are taken from recorded journeys. They are not inferred from discovery, because the order of real business steps is not visible in the page."
+            },
             {
               "category": "workflow",
               "status": "partially-covered",
@@ -610,12 +616,6 @@
               "message": "Clinic Scheduler (/patients): navigation to the page — Discovery reached this page by filling in and submitting a form. A click path can press the button but cannot fill the form, so replaying it would test the screen before this one."
             },
             {
-              "category": "workflow",
-              "status": "partially-covered",
-              "route": null,
-              "message": "journeys across several forms — End-to-end workflows are taken from recorded journeys. They are not inferred from discovery, because the order of real business steps is not visible in the page."
-            },
-            {
               "category": "accessibility",
               "status": "partially-covered",
               "route": "/schedule",
@@ -624,13 +624,13 @@
             {
               "category": "security",
               "status": "partially-covered",
-              "route": "/patients",
+              "route": "/",
               "message": "authorization, access control and object references — Who may submit this form, and with whose records, is a property of the account, not the page; it is tested at application level by the security engine against its scope."
             },
             {
               "category": "security",
               "status": "partially-covered",
-              "route": "/",
+              "route": "/patients",
               "message": "authorization, access control and object references — Who may submit this form, and with whose records, is a property of the account, not the page; it is tested at application level by the security engine against its scope."
             },
             {
@@ -638,30 +638,18 @@
               "status": "partially-covered",
               "route": "/schedule",
               "message": "authorization, access control and object references — Who may submit this form, and with whose records, is a property of the account, not the page; it is tested at application level by the security engine against its scope."
-            },
-            {
-              "category": "api",
-              "status": "partially-covered",
-              "route": "/",
-              "message": "the verb the form submits with — This form declares neither a method nor an action, so which verb its submission uses cannot be read from the page. The test checks that the submission reached the server and was accepted, without asserting a verb."
-            },
-            {
-              "category": "api",
-              "status": "partially-covered",
-              "route": "/patients",
-              "message": "the endpoint's address — This form submits with script and discovery never submits forms, so the endpoint was not observed. The test checks whichever request the submission makes."
-            },
-            {
-              "category": "api",
-              "status": "partially-covered",
-              "route": "/patients",
-              "message": "the verb the form submits with — This form declares neither a method nor an action, so which verb its submission uses cannot be read from the page. The test checks that the submission reached the server and was accepted, without asserting a verb."
             },
             {
               "category": "api",
               "status": "partially-covered",
               "route": "//127.0.0.1",
-              "message": "the endpoint's address — This form's page calls 3 write endpoints (POST http://127.0.0.1:4600/api/appointments, POST http://127.0.0.1:4600/api/session, POST http://127.0.0.1:4600/api/appointments/apt-1/cancel) and the form declares no action, so which one it submits to was not observed. The test checks whichever request the submission makes."
+              "message": "the endpoint's address — This form's page calls 3 write endpoints (POST http://127.0.0.1:4600/api/session, POST http://127.0.0.1:4600/api/appointments, POST http://127.0.0.1:4600/api/appointments/apt-1/cancel) and the form declares no action, so which one it submits to was not observed. The test checks whichever request the submission makes."
+            },
+            {
+              "category": "api",
+              "status": "partially-covered",
+              "route": "/",
+              "message": "the endpoint's address — This form submits with script and discovery never submits forms, so the endpoint was not observed. The test checks whichever request the submission makes."
             },
             {
               "category": "api",
@@ -673,31 +661,25 @@
               "category": "api",
               "status": "partially-covered",
               "route": "/",
+              "message": "the verb the form submits with — This form declares neither a method nor an action, so which verb its submission uses cannot be read from the page. The test checks that the submission reached the server and was accepted, without asserting a verb."
+            },
+            {
+              "category": "api",
+              "status": "partially-covered",
+              "route": "/patients",
               "message": "the endpoint's address — This form submits with script and discovery never submits forms, so the endpoint was not observed. The test checks whichever request the submission makes."
             },
             {
-              "category": "dataIntegrity",
+              "category": "api",
               "status": "partially-covered",
               "route": "/patients",
-              "message": "a record shown back incompletely — This form has one field whose value can be recognised on a page afterwards. A page showing it proves the record was kept; a page showing nothing cannot be told from a confirmation page, so a lost value would not be reported."
-            },
-            {
-              "category": "dataIntegrity",
-              "status": "partially-covered",
-              "route": "/patients",
-              "message": "the stored record — QA NXT has no access to the application's database. Where the application moves to a page of its own after saving, that page is reopened and the values submitted are looked for in it. A page that shows part of the record is a defect in the part it lost; a page that shows none of it is a confirmation page, which is correct behaviour and tells the test nothing, so the record behi"
+              "message": "the verb the form submits with — This form declares neither a method nor an action, so which verb its submission uses cannot be read from the page. The test checks that the submission reached the server and was accepted, without asserting a verb."
             },
             {
               "category": "dataIntegrity",
               "status": "partially-covered",
               "route": "/schedule",
               "message": "the stored record — QA NXT has no access to the application's database. Where the application moves to a page of its own after saving, that page is reopened and the values submitted are looked for in it. A page that shows part of the record is a defect in the part it lost; a page that shows none of it is a confirmation page, which is correct behaviour and tells the test nothing, so the record behi"
-            },
-            {
-              "category": "dataIntegrity",
-              "status": "partially-covered",
-              "route": "/schedule",
-              "message": "a record shown back incompletely — This form has one field whose value can be recognised on a page afterwards. A page showing it proves the record was kept; a page showing nothing cannot be told from a confirmation page, so a lost value would not be reported."
             },
             {
               "category": "dataIntegrity",
@@ -706,10 +688,22 @@
               "message": "Clinic Scheduler (/schedule): the count under a filter — Discovery recorded no text filter on this listing that is submitted under a name, so there is no way from here to put it in the one state where a count computed before filtering shows: the unfiltered page is allowed to state more rows than it renders, because that is what a pager is for."
             },
             {
-              "category": "errorHandling",
+              "category": "dataIntegrity",
               "status": "partially-covered",
-              "route": "/403",
-              "message": "server timeouts and authorization errors — A timeout or a 401/403 cannot be provoked from the page without changing the server."
+              "route": "/patients",
+              "message": "a record shown back incompletely — This form has one field whose value can be recognised on a page afterwards. A page showing it proves the record was kept; a page showing nothing cannot be told from a confirmation page, so a lost value would not be reported."
+            },
+            {
+              "category": "dataIntegrity",
+              "status": "partially-covered",
+              "route": "/patients",
+              "message": "the stored record — QA NXT has no access to the application's database. Where the application moves to a page of its own after saving, that page is reopened and the values submitted are looked for in it. A page that shows part of the record is a defect in the part it lost; a page that shows none of it is a confirmation page, which is correct behaviour and tells the test nothing, so the record behi"
+            },
+            {
+              "category": "dataIntegrity",
+              "status": "partially-covered",
+              "route": "/schedule",
+              "message": "a record shown back incompletely — This form has one field whose value can be recognised on a page afterwards. A page showing it proves the record was kept; a page showing nothing cannot be told from a confirmation page, so a lost value would not be reported."
             },
             {
               "category": "errorHandling",
@@ -722,6 +716,18 @@
               "status": "partially-covered",
               "route": "/403",
               "message": "server timeouts and authorization errors — A timeout or a 401/403 cannot be provoked from the page without changing the server."
+            },
+            {
+              "category": "errorHandling",
+              "status": "partially-covered",
+              "route": "/403",
+              "message": "server timeouts and authorization errors — A timeout or a 401/403 cannot be provoked from the page without changing the server."
+            },
+            {
+              "category": "reliability",
+              "status": "not-covered",
+              "route": "/patients",
+              "message": "duplicate-submission tests — This form declares neither a method nor an action and discovery observed no endpoint for it, so a second submission cannot be told apart from the requests the page makes anyway."
             },
             {
               "category": "reliability",
@@ -733,12 +739,6 @@
               "category": "reliability",
               "status": "not-covered",
               "route": "/",
-              "message": "duplicate-submission tests — This form declares neither a method nor an action and discovery observed no endpoint for it, so a second submission cannot be told apart from the requests the page makes anyway."
-            },
-            {
-              "category": "reliability",
-              "status": "not-covered",
-              "route": "/patients",
               "message": "duplicate-submission tests — This form declares neither a method nor an action and discovery observed no endpoint for it, so a second submission cannot be told apart from the requests the page makes anyway."
             },
             {
@@ -762,13 +762,13 @@
             {
               "category": "security",
               "status": "human-required",
-              "route": "/patients",
+              "route": "/schedule",
               "message": "an anti-forgery token — This form submits with script, so a token would travel in a header that the page does not declare."
             },
             {
               "category": "security",
               "status": "human-required",
-              "route": "/schedule",
+              "route": "/patients",
               "message": "an anti-forgery token — This form submits with script, so a token would travel in a header that the page does not declare."
             },
             {
@@ -792,12 +792,6 @@
             {
               "category": "boundary",
               "status": "unknown",
-              "route": "/schedule",
-              "message": "a length limit — Patient declares no minimum or maximum length, so its length boundaries are unknown and none were invented."
-            },
-            {
-              "category": "boundary",
-              "status": "unknown",
               "route": "/",
               "message": "a length limit — Username declares no minimum or maximum length, so its length boundaries are unknown and none were invented."
             },
@@ -806,6 +800,12 @@
               "status": "unknown",
               "route": "/patients",
               "message": "a length limit — Find a patient declares no minimum or maximum length, so its length boundaries are unknown and none were invented."
+            },
+            {
+              "category": "boundary",
+              "status": "unknown",
+              "route": "/schedule",
+              "message": "a length limit — Patient declares no minimum or maximum length, so its length boundaries are unknown and none were invented."
             }
           ]
         }
@@ -854,7 +854,7 @@
               "kind": "test failure",
               "strength": "route and wording",
               "route": "/patients",
-              "message": "Input was written back into the page as live markup: 1 <qanxt-probe-4b93a15c> element exists. The application does not encode what it reflects."
+              "message": "Input was written back into the page as live markup: 1 <qanxt-probe-f36aa1b1> element exists. The application does not encode what it reflects."
             }
           },
           {
@@ -907,11 +907,11 @@
       "name": "Ashfield Building Control",
       "technology": "HTTP Basic authentication, no anti-forgery token, state changes through GET links, nested-table markup, sequential integer ids in the query string",
       "domain": "municipal building permits",
-      "ranAt": "2026-12-22T08:50:11.385Z",
+      "ranAt": "2026-12-22T08:56:10.245Z",
       "planted": 4,
       "stages": {
         "application": {
-          "id": "0dc73ed7-4264-4169-b3ef-0201bd46fff0",
+          "id": "30fac0f9-91e2-49e9-8688-6885122317db",
           "authStrategy": "basicAuth",
           "budget": 240,
           "maxPages": 40
@@ -942,13 +942,13 @@
           "count": 2,
           "list": [
             {
-              "id": "6009b3dc-ac63-45d4-8a32-0eeb5cc8ab8f",
+              "id": "073460f4-97dd-4e5a-8df0-894f423ea708",
               "route": "/new.asp",
               "name": "New application",
               "fields": 4
             },
             {
-              "id": "52a4d8dd-ae0f-4d04-a5b3-d201f7f3fbab",
+              "id": "03e22780-e3ab-4122-81ea-f2737ffc26cc",
               "route": "/search.asp",
               "name": "Search",
               "fields": 1
@@ -956,7 +956,7 @@
           ]
         },
         "design": {
-          "testSuiteId": "6f06f490-1300-42d9-b1e9-eb4f68ad30ad",
+          "testSuiteId": "6bfee271-9139-40ab-8aa3-db62f487fe2c",
           "testSuiteName": "Ashfield Building Control — form level",
           "forms": 2,
           "testsCreated": 197,
@@ -971,7 +971,7 @@
           "engine": "QA NXT form and page test engine (deterministic)",
           "perForm": [
             {
-              "formId": "6009b3dc-ac63-45d4-8a32-0eeb5cc8ab8f",
+              "formId": "073460f4-97dd-4e5a-8df0-894f423ea708",
               "name": "New application",
               "route": "/new.asp",
               "fields": 4,
@@ -1004,7 +1004,7 @@
               ]
             },
             {
-              "formId": "52a4d8dd-ae0f-4d04-a5b3-d201f7f3fbab",
+              "formId": "03e22780-e3ab-4122-81ea-f2737ffc26cc",
               "name": "Search",
               "route": "/search.asp",
               "fields": 1,
@@ -1043,7 +1043,7 @@
           "pageTests": 90,
           "perPage": [
             {
-              "pageId": "4ad64d66-4d7d-4534-a665-696025a3e601",
+              "pageId": "2b141319-d912-418e-9f0f-166093ae30f9",
               "name": "Building Control (/default.asp)",
               "route": "/default.asp",
               "tests": 12,
@@ -1058,7 +1058,7 @@
               }
             },
             {
-              "pageId": "fd6f5116-1afc-41d7-9558-15d2672b8a0c",
+              "pageId": "6bd2a1d8-26aa-442b-a652-fe30000f6be8",
               "name": "Permit register (/list.asp)",
               "route": "/list.asp",
               "tests": 12,
@@ -1073,7 +1073,7 @@
               }
             },
             {
-              "pageId": "3cb7a7d7-db03-46f7-92ed-7eca6e0edc25",
+              "pageId": "5c28cdc9-7344-406a-b979-00a6be773e08",
               "name": "New application (/new.asp)",
               "route": "/new.asp",
               "tests": 13,
@@ -1089,7 +1089,7 @@
               }
             },
             {
-              "pageId": "f45824ae-73a4-43ef-81b4-ea0ed52f4edd",
+              "pageId": "27bc98a0-f6d7-4412-8d3a-14b049e21828",
               "name": "Search (/search.asp)",
               "route": "/search.asp",
               "tests": 14,
@@ -1105,8 +1105,8 @@
               }
             },
             {
-              "pageId": "7d5ac5ad-bae8-40f1-a549-adaff9a944bd",
-              "name": "Permit BP-2026-0003 (/view.asp)",
+              "pageId": "b19cee2d-49cf-4a7f-80e0-4c1bab193266",
+              "name": "Permit BP-2026-0001 (/view.asp)",
               "route": "/view.asp",
               "tests": 13,
               "reachedByClicking": true,
@@ -1121,7 +1121,7 @@
               }
             },
             {
-              "pageId": "7631df2d-cbec-4038-9b97-0a46fe89ebb6",
+              "pageId": "635f9ba1-fb29-4dec-804a-8fad88d70c8c",
               "name": "Permit BP-2026-0002 (/view.asp)",
               "route": "/view.asp",
               "tests": 13,
@@ -1137,8 +1137,8 @@
               }
             },
             {
-              "pageId": "fb13f264-7983-4690-abea-0d945e6fed06",
-              "name": "Permit BP-2026-0001 (/view.asp)",
+              "pageId": "1486a86f-1586-4e41-b538-994b7f12df16",
+              "name": "Permit BP-2026-0003 (/view.asp)",
               "route": "/view.asp",
               "tests": 13,
               "reachedByClicking": true,
@@ -1156,9 +1156,9 @@
         },
         "scan": {
           "ok": true,
-          "id": "85585287-e758-47af-8387-e63df03c7de3",
+          "id": "809995ef-04a5-46d3-81a5-cdc161eaf7f2",
           "status": "completed",
-          "requestsIssued": 392,
+          "requestsIssued": 391,
           "requestsBlocked": 0,
           "checksExecuted": [
             "api.graphql-introspection",
@@ -1243,15 +1243,19 @@
             "passive.sri on /new.asp: Inconclusive: Not evaluated: http://127.0.0.1:4700/new.asp answered 401, so the page itself was not read.",
             "passive.tls on /new.asp: Inconclusive: http://127.0.0.1:4700 is served over plain HTTP, so there is no handshake to read. Whether a password crosses it in clear is asked by the cleartext check.",
             "request.websocket-origin on /new.asp: Inconclusive: No WebSocket answered a handshake at /ws, /websocket, /socket, /socket.io/?EIO=4&transport=websocket, /cable. Discovery saw the browser open no socket, so one the application opens only on a screen the crawl did not reach is not found; nothing is reported as clean.",
-            "passive.backup-files on /default.asp: Inconclusive: /default.asp answered 401, so a copy of it cannot be told from the answer to any address.",
-            "passive.cleartext on /default.asp: Inconclusive: Not evaluated: http://127.0.0.1:4700/default.asp answered 401 with no password field to read.",
-            "passive.cookies on /default.asp: Inconclusive: Not evaluated: no sign-in form could be found to authenticate against, and the page under test set no session cookie. The cookies worth judging are the ones an authentication response sets, and no authentication response was obtained.",
-            "passive.pii-in-url on /default.asp: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
-            "passive.sri on /default.asp: Inconclusive: Not evaluated: http://127.0.0.1:4700/default.asp answered 401, so the page itself was not read.",
             "passive.backup-files on http://127.0.0.1:4700/view.asp?id=2: Inconclusive: /view.asp answered 401, so a copy of it cannot be told from the answer to any address.",
             "passive.cleartext on http://127.0.0.1:4700/view.asp?id=2: Inconclusive: Not evaluated: http://127.0.0.1:4700/view.asp?id=2 answered 401 with no password field to read.",
             "passive.cookies on http://127.0.0.1:4700/view.asp?id=2: Inconclusive: Not evaluated: no sign-in form could be found to authenticate against, and the page under test set no session cookie. The cookies worth judging are the ones an authentication response sets, and no authentication response was obtained.",
             "passive.sri on http://127.0.0.1:4700/view.asp?id=2: Inconclusive: Not evaluated: http://127.0.0.1:4700/view.asp?id=2 answered 401, so the page itself was not read.",
+            "passive.backup-files on /list.asp: Inconclusive: /list.asp answered 401, so a copy of it cannot be told from the answer to any address.",
+            "passive.cleartext on /list.asp: Inconclusive: Not evaluated: http://127.0.0.1:4700/list.asp answered 401 with no password field to read.",
+            "passive.cookies on /list.asp: Inconclusive: Not evaluated: no sign-in form could be found to authenticate against, and the page under test set no session cookie. The cookies worth judging are the ones an authentication response sets, and no authentication response was obtained.",
+            "passive.pii-in-url on /list.asp: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
+            "passive.sri on /list.asp: Inconclusive: Not evaluated: http://127.0.0.1:4700/list.asp answered 401, so the page itself was not read.",
+            "passive.backup-files on http://127.0.0.1:4700/view.asp?id=1: Inconclusive: /view.asp answered 401, so a copy of it cannot be told from the answer to any address.",
+            "passive.cleartext on http://127.0.0.1:4700/view.asp?id=1: Inconclusive: Not evaluated: http://127.0.0.1:4700/view.asp?id=1 answered 401 with no password field to read.",
+            "passive.cookies on http://127.0.0.1:4700/view.asp?id=1: Inconclusive: Not evaluated: no sign-in form could be found to authenticate against, and the page under test set no session cookie. The cookies worth judging are the ones an authentication response sets, and no authentication response was obtained.",
+            "passive.sri on http://127.0.0.1:4700/view.asp?id=1: Inconclusive: Not evaluated: http://127.0.0.1:4700/view.asp?id=1 answered 401, so the page itself was not read.",
             "passive.backup-files on http://127.0.0.1:4700/view.asp?id=3: Inconclusive: /view.asp answered 401, so a copy of it cannot be told from the answer to any address.",
             "passive.cleartext on http://127.0.0.1:4700/view.asp?id=3: Inconclusive: Not evaluated: http://127.0.0.1:4700/view.asp?id=3 answered 401 with no password field to read.",
             "passive.cookies on http://127.0.0.1:4700/view.asp?id=3: Inconclusive: Not evaluated: no sign-in form could be found to authenticate against, and the page under test set no session cookie. The cookies worth judging are the ones an authentication response sets, and no authentication response was obtained.",
@@ -1260,15 +1264,11 @@
             "passive.cleartext on /search.asp: Inconclusive: Not evaluated: http://127.0.0.1:4700/search.asp answered 401 with no password field to read.",
             "passive.cookies on /search.asp: Inconclusive: Not evaluated: no sign-in form could be found to authenticate against, and the page under test set no session cookie. The cookies worth judging are the ones an authentication response sets, and no authentication response was obtained.",
             "passive.sri on /search.asp: Inconclusive: Not evaluated: http://127.0.0.1:4700/search.asp answered 401, so the page itself was not read.",
-            "passive.backup-files on http://127.0.0.1:4700/view.asp?id=1: Inconclusive: /view.asp answered 401, so a copy of it cannot be told from the answer to any address.",
-            "passive.cleartext on http://127.0.0.1:4700/view.asp?id=1: Inconclusive: Not evaluated: http://127.0.0.1:4700/view.asp?id=1 answered 401 with no password field to read.",
-            "passive.cookies on http://127.0.0.1:4700/view.asp?id=1: Inconclusive: Not evaluated: no sign-in form could be found to authenticate against, and the page under test set no session cookie. The cookies worth judging are the ones an authentication response sets, and no authentication response was obtained.",
-            "passive.sri on http://127.0.0.1:4700/view.asp?id=1: Inconclusive: Not evaluated: http://127.0.0.1:4700/view.asp?id=1 answered 401, so the page itself was not read.",
-            "passive.backup-files on /list.asp: Inconclusive: /list.asp answered 401, so a copy of it cannot be told from the answer to any address.",
-            "passive.cleartext on /list.asp: Inconclusive: Not evaluated: http://127.0.0.1:4700/list.asp answered 401 with no password field to read.",
-            "passive.cookies on /list.asp: Inconclusive: Not evaluated: no sign-in form could be found to authenticate against, and the page under test set no session cookie. The cookies worth judging are the ones an authentication response sets, and no authentication response was obtained.",
-            "passive.pii-in-url on /list.asp: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
-            "passive.sri on /list.asp: Inconclusive: Not evaluated: http://127.0.0.1:4700/list.asp answered 401, so the page itself was not read.",
+            "passive.backup-files on /default.asp: Inconclusive: /default.asp answered 401, so a copy of it cannot be told from the answer to any address.",
+            "passive.cleartext on /default.asp: Inconclusive: Not evaluated: http://127.0.0.1:4700/default.asp answered 401 with no password field to read.",
+            "passive.cookies on /default.asp: Inconclusive: Not evaluated: no sign-in form could be found to authenticate against, and the page under test set no session cookie. The cookies worth judging are the ones an authentication response sets, and no authentication response was obtained.",
+            "passive.pii-in-url on /default.asp: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
+            "passive.sri on /default.asp: Inconclusive: Not evaluated: http://127.0.0.1:4700/default.asp answered 401, so the page itself was not read.",
             "api.excessive-data on http://127.0.0.1:4700/revoke.asp?id=3: Inconclusive: The endpoint answered 403.",
             "authz.missing on http://127.0.0.1:4700/revoke.asp?id=3: Inconclusive: The owner could not read it either (403).",
             "injection.command on http://127.0.0.1:4700/revoke.asp?id=3: Inconclusive: The plain value was answered 404: there is nothing at that address to inject into, so no signature in the probe answers is not evidence the parameter is handled safely.",
@@ -1286,13 +1286,13 @@
         },
         "run": {
           "ok": true,
-          "runId": "e6f93ab4-9686-48c1-bac1-c126bf5187cd",
+          "runId": "82378eca-c6f1-47d0-9f1c-a7c69a77dc65",
           "status": "failed",
           "executions": 197,
           "byStatus": {
-            "passed": 155,
+            "passed": 151,
             "skipped": 6,
-            "failed": 28,
+            "failed": 32,
             "blocked": 8
           },
           "failures": [
@@ -1319,7 +1319,7 @@
             {
               "name": "Search: does not reflect markup typed into term",
               "route": "/search.asp",
-              "message": "Input was written back into the page as live markup: 1 <qanxt-probe-18f7a3a4> element exists. The application does not encode what it reflects."
+              "message": "Input was written back into the page as live markup: 1 <qanxt-probe-9d3e62ad> element exists. The application does not encode what it reflects."
             },
             {
               "name": "Search: has no serious automated accessibility violations",
@@ -1359,17 +1359,17 @@
             {
               "name": "Permit register (/list.asp): fits a laptop screen (1280x800)",
               "route": null,
-              "message": "The page can be scrolled sideways by 35042px in a 1280px-wide window; the element reaching furthest is table, whose right edge is at 36322px."
+              "message": "The page can be scrolled sideways by 35041px in a 1280px-wide window; the element reaching furthest is table, whose right edge is at 36321px."
             },
             {
               "name": "Permit register (/list.asp): fits a tablet screen (768x1024)",
               "route": null,
-              "message": "The page can be scrolled sideways by 35554px in a 768px-wide window; the element reaching furthest is table, whose right edge is at 36322px."
+              "message": "The page can be scrolled sideways by 35553px in a 768px-wide window; the element reaching furthest is table, whose right edge is at 36321px."
             },
             {
               "name": "Permit register (/list.asp): fits a mobile screen (390x844)",
               "route": null,
-              "message": "The page can be scrolled sideways by 35932px in a 390px-wide window; the element reaching furthest is table, whose right edge is at 36322px."
+              "message": "The page can be scrolled sideways by 35931px in a 390px-wide window; the element reaching furthest is table, whose right edge is at 36321px."
             },
             {
               "name": "New application (/new.asp): has no serious automated accessibility violations",
@@ -1402,12 +1402,22 @@
               "message": "The page can be scrolled sideways by 35776px in a 390px-wide window; the element reaching furthest is table, whose right edge is at 36166px."
             },
             {
-              "name": "Permit BP-2026-0003 (/view.asp): has no serious automated accessibility violations",
+              "name": "Permit BP-2026-0001 (/view.asp): opens and shows its content",
+              "route": null,
+              "message": "role=link name=\"Approve this permit\" could not be used: No element matched role=link name=\"Approve this permit\" (or 3 declared fallbacks)."
+            },
+            {
+              "name": "Permit BP-2026-0001 (/view.asp): is reached from Building Control (/default.asp) through \"Permit register\" → \"BP-2026-0001\"",
+              "route": null,
+              "message": "role=link name=\"Approve this permit\" could not be used: No element matched role=link name=\"Approve this permit\" (or 3 declared fallbacks)."
+            },
+            {
+              "name": "Permit BP-2026-0001 (/view.asp): has no serious automated accessibility violations",
               "route": null,
               "message": "1 violation(s) against wcag2a, wcag2aa, wcag21aa: 1 serious. 1 at serious or worse: html-has-lang (serious) <html> element must have a lang attribute at html — https://dequeuniversity.com/rules/axe/4.13/html-has-lang?application=axeAPI."
             },
             {
-              "name": "Permit BP-2026-0003 (/view.asp): fits a mobile screen (390x844)",
+              "name": "Permit BP-2026-0001 (/view.asp): fits a mobile screen (390x844)",
               "route": null,
               "message": "The page can be scrolled sideways by 378px in a 390px-wide window; the element reaching furthest is table, whose right edge is at 768px."
             },
@@ -1427,12 +1437,22 @@
               "message": "The page can be scrolled sideways by 378px in a 390px-wide window; the element reaching furthest is table, whose right edge is at 768px."
             },
             {
-              "name": "Permit BP-2026-0001 (/view.asp): has no serious automated accessibility violations",
+              "name": "Permit BP-2026-0003 (/view.asp): opens and shows its content",
+              "route": null,
+              "message": "role=link name=\"Revoke this permit\" could not be used: No element matched role=link name=\"Revoke this permit\" (or 3 declared fallbacks)."
+            },
+            {
+              "name": "Permit BP-2026-0003 (/view.asp): is reached from Building Control (/default.asp) through \"Permit register\" → \"BP-2026-0003\"",
+              "route": null,
+              "message": "role=link name=\"Revoke this permit\" could not be used: No element matched role=link name=\"Revoke this permit\" (or 3 declared fallbacks)."
+            },
+            {
+              "name": "Permit BP-2026-0003 (/view.asp): has no serious automated accessibility violations",
               "route": null,
               "message": "1 violation(s) against wcag2a, wcag2aa, wcag21aa: 1 serious. 1 at serious or worse: html-has-lang (serious) <html> element must have a lang attribute at html — https://dequeuniversity.com/rules/axe/4.13/html-has-lang?application=axeAPI."
             },
             {
-              "name": "Permit BP-2026-0001 (/view.asp): fits a mobile screen (390x844)",
+              "name": "Permit BP-2026-0003 (/view.asp): fits a mobile screen (390x844)",
               "route": null,
               "message": "The page can be scrolled sideways by 378px in a 390px-wide window; the element reaching furthest is table, whose right edge is at 768px."
             }
@@ -1542,22 +1562,8 @@
           "security": [
             {
               "severity": "high",
-              "checkId": "PersonalDataExposure",
-              "route": "/view.asp",
-              "parameter": null,
-              "message": "A national insurance number appears in the response — CWE-359"
-            },
-            {
-              "severity": "high",
-              "checkId": "ReflectedXSS",
-              "route": "/search.asp",
-              "parameter": "term",
-              "message": "'term' is reflected into HTML without encoding — parameter \"term\" — CWE-79"
-            },
-            {
-              "severity": "high",
               "checkId": "StoredXSS",
-              "route": "/search.asp",
+              "route": "/list.asp",
               "parameter": "applicant",
               "message": "'applicant' is stored and rendered without encoding — parameter \"applicant\" — CWE-79"
             },
@@ -1569,18 +1575,18 @@
               "message": "A GET changes state, and needs no anti-forgery token to do it — CWE-352"
             },
             {
-              "severity": "medium",
-              "checkId": "MissingSecurityHeader",
-              "route": "/new.asp",
-              "parameter": "content-security-policy",
-              "message": "content-security-policy is not set — parameter \"content-security-policy\" — CWE-693"
+              "severity": "high",
+              "checkId": "ReflectedXSS",
+              "route": "/search.asp",
+              "parameter": "term",
+              "message": "'term' is reflected into HTML without encoding — parameter \"term\" — CWE-79"
             },
             {
-              "severity": "medium",
-              "checkId": "MissingSecurityHeader",
-              "route": "/new.asp",
-              "parameter": "referrer-policy",
-              "message": "referrer-policy is not set — parameter \"referrer-policy\" — CWE-200"
+              "severity": "high",
+              "checkId": "PersonalDataExposure",
+              "route": "/view.asp",
+              "parameter": null,
+              "message": "A national insurance number appears in the response — CWE-359"
             },
             {
               "severity": "medium",
@@ -1602,15 +1608,23 @@
               "route": "/new.asp",
               "parameter": "cache-control",
               "message": "A page that needs a sign-in may be stored by a shared cache — parameter \"cache-control\" — CWE-525"
+            },
+            {
+              "severity": "medium",
+              "checkId": "MissingSecurityHeader",
+              "route": "/new.asp",
+              "parameter": "content-security-policy",
+              "message": "content-security-policy is not set — parameter \"content-security-policy\" — CWE-693"
+            },
+            {
+              "severity": "medium",
+              "checkId": "MissingSecurityHeader",
+              "route": "/new.asp",
+              "parameter": "referrer-policy",
+              "message": "referrer-policy is not set — parameter \"referrer-policy\" — CWE-200"
             }
           ],
           "gaps": [
-            {
-              "category": "workflow",
-              "status": "partially-covered",
-              "route": "/default.asp",
-              "message": "Building Control (/default.asp): navigation to the page — Discovery reached this page by its address (a listed route, the sitemap or the start page), not by clicking, so no click path is known."
-            },
             {
               "category": "workflow",
               "status": "partially-covered",
@@ -1618,70 +1632,46 @@
               "message": "journeys across several forms — End-to-end workflows are taken from recorded journeys. They are not inferred from discovery, because the order of real business steps is not visible in the page."
             },
             {
-              "category": "accessibility",
-              "status": "partially-covered",
-              "route": "/search.asp",
-              "message": "a scan scoped to the form — The form has no selector the scanner can be scoped with, so the whole page is scanned."
-            },
-            {
-              "category": "accessibility",
-              "status": "partially-covered",
-              "route": "/new.asp",
-              "message": "a scan scoped to the form — The form has no selector the scanner can be scoped with, so the whole page is scanned."
-            },
-            {
-              "category": "security",
-              "status": "partially-covered",
-              "route": "/search.asp",
-              "message": "authorization, access control and object references — Who may submit this form, and with whose records, is a property of the account, not the page; it is tested at application level by the security engine against its scope."
-            },
-            {
-              "category": "security",
-              "status": "partially-covered",
-              "route": "/new.asp",
-              "message": "authorization, access control and object references — Who may submit this form, and with whose records, is a property of the account, not the page; it is tested at application level by the security engine against its scope."
-            },
-            {
-              "category": "api",
-              "status": "partially-covered",
-              "route": "/new.asp",
-              "message": "server-side validation — The browser's own validation stops an invalid submission before it reaches the server, so whether the server checks too cannot be seen from the page."
-            },
-            {
-              "category": "api",
-              "status": "partially-covered",
-              "route": "/search.asp",
-              "message": "server-side validation — The browser's own validation stops an invalid submission before it reaches the server, so whether the server checks too cannot be seen from the page."
-            },
-            {
-              "category": "dataIntegrity",
-              "status": "partially-covered",
-              "route": "/view.asp",
-              "message": "Permit BP-2026-0003 (/view.asp): the count under a filter — Discovery recorded no text filter on this listing that is submitted under a name, so there is no way from here to put it in the one state where a count computed before filtering shows: the unfiltered page is allowed to state more rows than it renders, because that is what a pager is for."
-            },
-            {
-              "category": "dataIntegrity",
-              "status": "partially-covered",
-              "route": "/view.asp",
-              "message": "Permit BP-2026-0002 (/view.asp): the count under a filter — Discovery recorded no text filter on this listing that is submitted under a name, so there is no way from here to put it in the one state where a count computed before filtering shows: the unfiltered page is allowed to state more rows than it renders, because that is what a pager is for."
-            },
-            {
-              "category": "dataIntegrity",
-              "status": "partially-covered",
-              "route": "/new.asp",
-              "message": "the stored record — QA NXT has no access to the application's database. Where the application moves to a page of its own after saving, that page is reopened and the values submitted are looked for in it. A page that shows part of the record is a defect in the part it lost; a page that shows none of it is a confirmation page, which is correct behaviour and tells the test nothing, so the record behi"
-            },
-            {
-              "category": "dataIntegrity",
+              "category": "workflow",
               "status": "partially-covered",
               "route": "/default.asp",
-              "message": "Building Control (/default.asp): the count under a filter — Discovery recorded no text filter on this listing that is submitted under a name, so there is no way from here to put it in the one state where a count computed before filtering shows: the unfiltered page is allowed to state more rows than it renders, because that is what a pager is for."
+              "message": "Building Control (/default.asp): navigation to the page — Discovery reached this page by its address (a listed route, the sitemap or the start page), not by clicking, so no click path is known."
             },
             {
-              "category": "dataIntegrity",
+              "category": "accessibility",
               "status": "partially-covered",
-              "route": "/list.asp",
-              "message": "Permit register (/list.asp): the count under a filter — Discovery recorded no text filter on this listing that is submitted under a name, so there is no way from here to put it in the one state where a count computed before filtering shows: the unfiltered page is allowed to state more rows than it renders, because that is what a pager is for."
+              "route": "/search.asp",
+              "message": "a scan scoped to the form — The form has no selector the scanner can be scoped with, so the whole page is scanned."
+            },
+            {
+              "category": "accessibility",
+              "status": "partially-covered",
+              "route": "/new.asp",
+              "message": "a scan scoped to the form — The form has no selector the scanner can be scoped with, so the whole page is scanned."
+            },
+            {
+              "category": "security",
+              "status": "partially-covered",
+              "route": "/search.asp",
+              "message": "authorization, access control and object references — Who may submit this form, and with whose records, is a property of the account, not the page; it is tested at application level by the security engine against its scope."
+            },
+            {
+              "category": "security",
+              "status": "partially-covered",
+              "route": "/new.asp",
+              "message": "authorization, access control and object references — Who may submit this form, and with whose records, is a property of the account, not the page; it is tested at application level by the security engine against its scope."
+            },
+            {
+              "category": "api",
+              "status": "partially-covered",
+              "route": "/new.asp",
+              "message": "server-side validation — The browser's own validation stops an invalid submission before it reaches the server, so whether the server checks too cannot be seen from the page."
+            },
+            {
+              "category": "api",
+              "status": "partially-covered",
+              "route": "/search.asp",
+              "message": "server-side validation — The browser's own validation stops an invalid submission before it reaches the server, so whether the server checks too cannot be seen from the page."
             },
             {
               "category": "dataIntegrity",
@@ -1693,7 +1683,37 @@
               "category": "dataIntegrity",
               "status": "partially-covered",
               "route": "/view.asp",
+              "message": "Permit BP-2026-0003 (/view.asp): the count under a filter — Discovery recorded no text filter on this listing that is submitted under a name, so there is no way from here to put it in the one state where a count computed before filtering shows: the unfiltered page is allowed to state more rows than it renders, because that is what a pager is for."
+            },
+            {
+              "category": "dataIntegrity",
+              "status": "partially-covered",
+              "route": "/view.asp",
               "message": "Permit BP-2026-0001 (/view.asp): the count under a filter — Discovery recorded no text filter on this listing that is submitted under a name, so there is no way from here to put it in the one state where a count computed before filtering shows: the unfiltered page is allowed to state more rows than it renders, because that is what a pager is for."
+            },
+            {
+              "category": "dataIntegrity",
+              "status": "partially-covered",
+              "route": "/list.asp",
+              "message": "Permit register (/list.asp): the count under a filter — Discovery recorded no text filter on this listing that is submitted under a name, so there is no way from here to put it in the one state where a count computed before filtering shows: the unfiltered page is allowed to state more rows than it renders, because that is what a pager is for."
+            },
+            {
+              "category": "dataIntegrity",
+              "status": "partially-covered",
+              "route": "/view.asp",
+              "message": "Permit BP-2026-0002 (/view.asp): the count under a filter — Discovery recorded no text filter on this listing that is submitted under a name, so there is no way from here to put it in the one state where a count computed before filtering shows: the unfiltered page is allowed to state more rows than it renders, because that is what a pager is for."
+            },
+            {
+              "category": "dataIntegrity",
+              "status": "partially-covered",
+              "route": "/default.asp",
+              "message": "Building Control (/default.asp): the count under a filter — Discovery recorded no text filter on this listing that is submitted under a name, so there is no way from here to put it in the one state where a count computed before filtering shows: the unfiltered page is allowed to state more rows than it renders, because that is what a pager is for."
+            },
+            {
+              "category": "dataIntegrity",
+              "status": "partially-covered",
+              "route": "/new.asp",
+              "message": "the stored record — QA NXT has no access to the application's database. Where the application moves to a page of its own after saving, that page is reopened and the values submitted are looked for in it. A page that shows part of the record is a defect in the part it lost; a page that shows none of it is a confirmation page, which is correct behaviour and tells the test nothing, so the record behi"
             },
             {
               "category": "errorHandling",
@@ -1722,14 +1742,20 @@
             {
               "category": "errorHandling",
               "status": "unsupported",
-              "route": "/search.asp",
+              "route": "/new.asp",
               "message": "a network failure during submission — This form submits by navigating, so a network failure is shown by the browser's own error page, not by the application."
             },
             {
               "category": "errorHandling",
               "status": "unsupported",
-              "route": "/new.asp",
+              "route": "/search.asp",
               "message": "a network failure during submission — This form submits by navigating, so a network failure is shown by the browser's own error page, not by the application."
+            },
+            {
+              "category": "boundary",
+              "status": "unknown",
+              "route": "/search.asp",
+              "message": "a length limit — term declares no minimum or maximum length, so its length boundaries are unknown and none were invented."
             },
             {
               "category": "boundary",
@@ -1741,19 +1767,13 @@
               "category": "boundary",
               "status": "unknown",
               "route": "/new.asp",
-              "message": "a length limit — ni declares no minimum or maximum length, so its length boundaries are unknown and none were invented."
-            },
-            {
-              "category": "boundary",
-              "status": "unknown",
-              "route": "/new.asp",
               "message": "a length limit — applicant declares no minimum or maximum length, so its length boundaries are unknown and none were invented."
             },
             {
               "category": "boundary",
               "status": "unknown",
-              "route": "/search.asp",
-              "message": "a length limit — term declares no minimum or maximum length, so its length boundaries are unknown and none were invented."
+              "route": "/new.asp",
+              "message": "a length limit — ni declares no minimum or maximum length, so its length boundaries are unknown and none were invented."
             }
           ]
         }
@@ -1851,11 +1871,11 @@
       "name": "Northwind Orders API",
       "technology": "bearer-token sign-in answering JSON rather than a cookie; X-CSRF-Token header convention; one HTML page over a JSON API",
       "domain": "order management",
-      "ranAt": "2026-12-22T08:51:50.473Z",
+      "ranAt": "2026-12-22T08:58:07.520Z",
       "planted": 4,
       "stages": {
         "application": {
-          "id": "bac87ebe-3875-4986-a6d2-21e692ef3f19",
+          "id": "f071025d-e0fb-432f-a6c3-98ff48fbcfbe",
           "authStrategy": "tokenLogin",
           "budget": 180,
           "maxPages": 20
@@ -1866,8 +1886,8 @@
           "elements": 4,
           "endpoints": 2,
           "byKind": {
-            "heading": 2,
-            "link": 2
+            "link": 2,
+            "heading": 2
           },
           "paths": [
             "/",
@@ -1883,7 +1903,7 @@
           "list": []
         },
         "design": {
-          "testSuiteId": "e7346c17-d635-44af-8dac-b2b62e499878",
+          "testSuiteId": "166fd7ba-ed58-477a-99b1-c067062228ef",
           "testSuiteName": "Northwind Orders API — form level",
           "forms": 0,
           "testsCreated": 18,
@@ -1902,7 +1922,7 @@
           "pageTests": 18,
           "perPage": [
             {
-              "pageId": "df3c5a58-dc9d-4994-a17e-97020903374f",
+              "pageId": "7635fe8b-fd34-4dbb-a709-be8a484dfc65",
               "name": "Token API (/)",
               "route": "/",
               "tests": 8,
@@ -1916,7 +1936,7 @@
               }
             },
             {
-              "pageId": "9a4004d7-513a-49b8-8d39-15f1949c83e2",
+              "pageId": "4273c43c-556d-4043-b9e2-83161dc3a710",
               "name": "Search (/search)",
               "route": "/search",
               "tests": 10,
@@ -1935,7 +1955,7 @@
         },
         "scan": {
           "ok": true,
-          "id": "476a90bf-269b-4341-a7f8-0d36acef319e",
+          "id": "713e0fb5-f45d-40fd-8c61-75f525d8b464",
           "status": "completed",
           "requestsIssued": 220,
           "requestsBlocked": 0,
@@ -1953,11 +1973,11 @@
             "passive.pii-in-url",
             "passive.session-in-url",
             "xss.reflected",
-            "api.error-disclosure",
-            "authz.bola",
+            "api.excessive-data",
             "authz.token",
             "passive.cors",
-            "api.excessive-data",
+            "api.error-disclosure",
+            "authz.bola",
             "api.mass-assignment",
             "auth.default-credentials",
             "auth.enumeration",
@@ -2039,8 +2059,8 @@
             "passive.cleartext on http://127.0.0.1:4500/search?q=example: Inconclusive: Not evaluated: http://127.0.0.1:4500/search?q=example answered 403 with no password field to read.",
             "passive.cookies on http://127.0.0.1:4500/search?q=example: Inconclusive: Not evaluated: signing in was examined and no response set a cookie that looks like a session. The application may carry its session in a header or a token, which this check cannot judge.",
             "passive.sri on http://127.0.0.1:4500/search?q=example: Inconclusive: Not evaluated: http://127.0.0.1:4500/search?q=example answered 403, so the page itself was not read.",
-            "api.excessive-data on http://127.0.0.1:4500/api/orders/{id}: Inconclusive: The endpoint answered 500.",
             "authz.vertical on http://127.0.0.1:4500/api/orders: Inconclusive: A privileged and a lesser identity are needed; both were not available.",
+            "api.excessive-data on http://127.0.0.1:4500/api/orders/{id}: Inconclusive: The endpoint answered 500.",
             "api.input-validation on http://127.0.0.1:4500/api/auth/token: Inconclusive: No parameter was discovered on this endpoint to probe.",
             "auth.reset-enumeration on http://127.0.0.1:4500/api/auth/token: Inconclusive: No password-reset form was found, and the conventional /api/password-reset answered 404, so there was nothing to compare.",
             "auth.reset-predictable on http://127.0.0.1:4500/api/auth/token: Inconclusive: No password-reset form was found, so no reference could be requested. Probing a conventional address instead would report on whatever is there.",
@@ -2059,7 +2079,7 @@
         },
         "run": {
           "ok": true,
-          "runId": "5f75f6eb-7bf5-4937-9860-88e178b5a2c2",
+          "runId": "b2972e7c-fa36-4d7d-bfb1-0aad604d1936",
           "status": "failed",
           "executions": 18,
           "byStatus": {
@@ -2106,13 +2126,6 @@
           "security": [
             {
               "severity": "high",
-              "checkId": "BOLA",
-              "route": "/api/orders/%7Bid%7D",
-              "parameter": "id",
-              "message": "bob can read a resource owned by alice — parameter \"id\" — CWE-639"
-            },
-            {
-              "severity": "high",
               "checkId": "ReflectedXSS",
               "route": "/search",
               "parameter": "q",
@@ -2126,32 +2139,11 @@
               "message": "An unparseable identifier returns a stack trace — parameter \"id\" — CWE-209"
             },
             {
-              "severity": "medium",
-              "checkId": "MissingSecurityHeader",
-              "route": "/",
-              "parameter": "x-frame-options",
-              "message": "x-frame-options is not set — parameter \"x-frame-options\" — CWE-1021"
-            },
-            {
-              "severity": "medium",
-              "checkId": "CacheablePrivatePage",
-              "route": "/search",
-              "parameter": "cache-control",
-              "message": "A page that needs a sign-in may be stored by a shared cache — parameter \"cache-control\" — CWE-525"
-            },
-            {
-              "severity": "medium",
-              "checkId": "MissingSecurityHeader",
-              "route": "/",
-              "parameter": "content-security-policy",
-              "message": "content-security-policy is not set — parameter \"content-security-policy\" — CWE-693"
-            },
-            {
-              "severity": "medium",
-              "checkId": "NoAccountLockout",
-              "route": "/api/auth/token",
-              "parameter": null,
-              "message": "6 consecutive failed sign-ins were never throttled — CWE-307"
+              "severity": "high",
+              "checkId": "BOLA",
+              "route": "/api/orders/%7Bid%7D",
+              "parameter": "id",
+              "message": "bob can read a resource owned by alice — parameter \"id\" — CWE-639"
             },
             {
               "severity": "medium",
@@ -2164,8 +2156,29 @@
               "severity": "medium",
               "checkId": "MissingSecurityHeader",
               "route": "/",
+              "parameter": "x-frame-options",
+              "message": "x-frame-options is not set — parameter \"x-frame-options\" — CWE-1021"
+            },
+            {
+              "severity": "medium",
+              "checkId": "MissingSecurityHeader",
+              "route": "/",
               "parameter": "referrer-policy",
               "message": "referrer-policy is not set — parameter \"referrer-policy\" — CWE-200"
+            },
+            {
+              "severity": "medium",
+              "checkId": "NoAccountLockout",
+              "route": "/api/auth/token",
+              "parameter": null,
+              "message": "6 consecutive failed sign-ins were never throttled — CWE-307"
+            },
+            {
+              "severity": "medium",
+              "checkId": "CacheablePrivatePage",
+              "route": "/search",
+              "parameter": "cache-control",
+              "message": "A page that needs a sign-in may be stored by a shared cache — parameter \"cache-control\" — CWE-525"
             },
             {
               "severity": "medium",
@@ -2180,6 +2193,13 @@
               "route": "/",
               "parameter": "x-content-type-options",
               "message": "x-content-type-options is not set — parameter \"x-content-type-options\" — CWE-693"
+            },
+            {
+              "severity": "medium",
+              "checkId": "MissingSecurityHeader",
+              "route": "/",
+              "parameter": "content-security-policy",
+              "message": "content-security-policy is not set — parameter \"content-security-policy\" — CWE-693"
             }
           ],
           "gaps": [
