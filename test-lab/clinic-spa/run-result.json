@@ -3,11 +3,11 @@
   "name": "Clinic Scheduler",
   "technology": "Node HTTP server, no server-rendered markup; every screen built by client JavaScript; History API routing; JSON API",
   "domain": "clinical appointment scheduling",
-  "ranAt": "2026-12-22T05:43:12.158Z",
+  "ranAt": "2026-12-22T05:49:23.859Z",
   "planted": 4,
   "stages": {
     "application": {
-      "id": "6c678463-be8b-4c3d-90e9-2a679464d0a0",
+      "id": "2f2e4cf4-59aa-4f12-b129-e50118184374",
       "authStrategy": "formLogin",
       "budget": 240,
       "maxPages": 40
@@ -15,19 +15,19 @@
     "discovery": {
       "status": "completed",
       "pages": 4,
-      "elements": 31,
+      "elements": 38,
       "endpoints": 7,
       "byKind": {
         "unknown": 4,
-        "button": 5,
+        "button": 6,
         "textInput": 4,
+        "heading": 6,
         "form": 4,
-        "heading": 5,
         "passwordInput": 1,
         "table": 3,
-        "link": 2,
-        "navigation": 1,
-        "dateInput": 2
+        "link": 4,
+        "navigation": 2,
+        "dateInput": 4
       },
       "paths": [
         "/",
@@ -41,19 +41,19 @@
       "count": 3,
       "list": [
         {
-          "id": "c9e4e787-c04b-4798-8f4a-1bbbf8eec0a6",
+          "id": "3bf0e1c4-5120-4c84-9e72-a71b4460f420",
           "route": "/",
           "name": "Clinic Scheduler",
           "fields": 2
         },
         {
-          "id": "6cae926f-20e3-4153-bf94-982960633301",
+          "id": "ca0a341d-2411-4c63-9b06-02b1355f6184",
           "route": "/patients",
           "name": "Patients",
           "fields": 1
         },
         {
-          "id": "42e032a3-b9ac-4219-92cc-2ff467efe4fd",
+          "id": "e9ee029b-3b6d-4020-9af3-68a7efdd210e",
           "route": "/schedule",
           "name": "Schedule",
           "fields": 3
@@ -61,22 +61,22 @@
       ]
     },
     "design": {
-      "testSuiteId": "02ae6611-c2d0-4fb4-9609-b3472b4e78e6",
+      "testSuiteId": "b234bec2-16c6-4ddb-863d-cfb9b7190b65",
       "testSuiteName": "Clinic Scheduler — form level",
       "forms": 3,
-      "testsCreated": 166,
+      "testsCreated": 165,
       "testsUpdated": 0,
       "testsUnchanged": 0,
       "testsDeprecated": 0,
       "testsLeftAsEdited": 0,
-      "gaps": 35,
+      "gaps": 36,
       "humanTasks": 16,
       "findings": 1,
       "usedAi": false,
       "engine": "QA NXT form and page test engine (deterministic)",
       "perForm": [
         {
-          "formId": "c9e4e787-c04b-4798-8f4a-1bbbf8eec0a6",
+          "formId": "3bf0e1c4-5120-4c84-9e72-a71b4460f420",
           "name": "Clinic Scheduler",
           "route": "/",
           "fields": 2,
@@ -107,7 +107,7 @@
           ]
         },
         {
-          "formId": "6cae926f-20e3-4153-bf94-982960633301",
+          "formId": "ca0a341d-2411-4c63-9b06-02b1355f6184",
           "name": "Patients",
           "route": "/patients",
           "fields": 1,
@@ -141,7 +141,7 @@
           ]
         },
         {
-          "formId": "42e032a3-b9ac-4219-92cc-2ff467efe4fd",
+          "formId": "e9ee029b-3b6d-4020-9af3-68a7efdd210e",
           "name": "Schedule",
           "route": "/schedule",
           "fields": 3,
@@ -177,10 +177,10 @@
       ],
       "warnings": [],
       "pages": 3,
-      "pageTests": 39,
+      "pageTests": 38,
       "perPage": [
         {
-          "pageId": "66477af8-9231-414c-9f2a-9cef7565a228",
+          "pageId": "2a5ca812-99c0-4a2b-8ba7-2cdbc22ad34d",
           "name": "Clinic Scheduler (/schedule)",
           "route": "/schedule",
           "tests": 12,
@@ -195,10 +195,10 @@
           }
         },
         {
-          "pageId": "9b61e016-30f9-4128-9aa6-8df8e8a2203f",
+          "pageId": "f358ae4b-16b9-4634-a122-ddf7af4b267e",
           "name": "Clinic Scheduler (/patients)",
           "route": "/patients",
-          "tests": 14,
+          "tests": 13,
           "reachedByClicking": true,
           "testsByCategory": {
             "smoke": 1,
@@ -206,12 +206,12 @@
             "security": 1,
             "accessibility": 2,
             "performance": 1,
-            "dataIntegrity": 5,
+            "dataIntegrity": 4,
             "responsive": 3
           }
         },
         {
-          "pageId": "59bb9fd2-a837-4fcb-a069-196cc6fcd076",
+          "pageId": "ca4d4c1f-7348-4734-a46a-d6767ea8eca4",
           "name": "Clinic Scheduler (/patients)",
           "route": "/patients",
           "tests": 13,
@@ -229,27 +229,27 @@
     },
     "scan": {
       "ok": true,
-      "id": "6db7d1c6-70df-482c-b341-4cd199f24ca6",
+      "id": "5087dbd8-97ba-4294-ae27-e4b83b87d9b4",
       "status": "completed",
       "requestsIssued": 484,
       "requestsBlocked": 2,
       "checksExecuted": [
-        "api.graphql-introspection",
-        "auth.default-credentials",
-        "auth.enumeration",
-        "auth.lockout",
-        "passive.browser-storage",
+        "passive.cache-control",
         "passive.cookies",
         "passive.headers",
         "passive.sensitive-data",
+        "passive.session-in-url",
         "passive.sri",
         "passive.version",
         "request.host-header",
         "xss.dom",
         "xss.reflected",
-        "passive.cache-control",
+        "api.graphql-introspection",
+        "auth.default-credentials",
+        "auth.enumeration",
+        "auth.lockout",
+        "passive.browser-storage",
         "passive.pii-in-url",
-        "passive.session-in-url",
         "api.excessive-data",
         "authz.missing",
         "authz.token",
@@ -334,6 +334,9 @@
         "xss.stored"
       ],
       "untested": [
+        "authz.missing on /schedule: Inconclusive: The route answered 200 to an anonymous caller, but with no data in it (only 16 characters of visible text — an application shell). An application that renders in the browser serves the same shell on every route and fetches its data separately, so this route cannot show an exposure. Check the endpoints it calls.",
+        "passive.cleartext on /schedule: Inconclusive: Not evaluated: http://127.0.0.1:4600/schedule answered 200 with no password field to read.",
+        "passive.pii-in-url on /schedule: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
         "auth.reset-enumeration on /: Inconclusive: No password-reset form was found, and the conventional /api/password-reset answered with a page rather than an API answer (200), so there was nothing to compare.",
         "auth.reset-predictable on /: Inconclusive: No password-reset form was found, so no reference could be requested. Probing a conventional address instead would report on whatever is there.",
         "auth.reset-reuse on /: Inconclusive: No password-reset form was found, so the conventional /api/password-reset was asked, and two reset requests disclosed no reference that differed between them, so either the reference is never shown to the caller — which is correct behaviour — or it is not in the response. Reuse cannot be tested without one, so this is reported as not testable by this check rather than as a pass.",
@@ -346,15 +349,12 @@
         "passive.pii-in-url on /: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
         "passive.tls on /: Inconclusive: http://127.0.0.1:4600 is served over plain HTTP, so there is no handshake to read. Whether a password crosses it in clear is asked by the cleartext check.",
         "request.websocket-origin on /: Inconclusive: No WebSocket answered a handshake at /ws, /websocket, /socket, /socket.io/?EIO=4&transport=websocket, /cable. Discovery saw the browser open no socket, so one the application opens only on a screen the crawl did not reach is not found; nothing is reported as clean.",
-        "authz.missing on http://127.0.0.1:4600/patients?q=: Inconclusive: The route answered 200 to an anonymous caller, but with no data in it (only 16 characters of visible text — an application shell). An application that renders in the browser serves the same shell on every route and fetches its data separately, so this route cannot show an exposure. Check the endpoints it calls.",
-        "injection.sql on http://127.0.0.1:4600/patients?q=: Inconclusive: Not evaluated: the unbalanced quote answered 200 with no database error signature, and the number of rows in these answers could not be counted, so whether a tautology widens the result set could not be asked. Rows are counted from a JSON array, a table or a list; an application that renders its results some other way is not measured here. This is reported as not tested rather than as a pass.",
-        "passive.cleartext on http://127.0.0.1:4600/patients?q=: Inconclusive: Not evaluated: http://127.0.0.1:4600/patients?q= answered 200 with no password field to read.",
         "authz.missing on /patients: Inconclusive: The route answered 200 to an anonymous caller, but with no data in it (only 16 characters of visible text — an application shell). An application that renders in the browser serves the same shell on every route and fetches its data separately, so this route cannot show an exposure. Check the endpoints it calls.",
         "passive.cleartext on /patients: Inconclusive: Not evaluated: http://127.0.0.1:4600/patients answered 200 with no password field to read.",
         "passive.pii-in-url on /patients: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
-        "authz.missing on /schedule: Inconclusive: The route answered 200 to an anonymous caller, but with no data in it (only 16 characters of visible text — an application shell). An application that renders in the browser serves the same shell on every route and fetches its data separately, so this route cannot show an exposure. Check the endpoints it calls.",
-        "passive.cleartext on /schedule: Inconclusive: Not evaluated: http://127.0.0.1:4600/schedule answered 200 with no password field to read.",
-        "passive.pii-in-url on /schedule: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
+        "authz.missing on http://127.0.0.1:4600/patients?q=: Inconclusive: The route answered 200 to an anonymous caller, but with no data in it (only 16 characters of visible text — an application shell). An application that renders in the browser serves the same shell on every route and fetches its data separately, so this route cannot show an exposure. Check the endpoints it calls.",
+        "injection.sql on http://127.0.0.1:4600/patients?q=: Inconclusive: Not evaluated: the unbalanced quote answered 200 with no database error signature, and the number of rows in these answers could not be counted, so whether a tautology widens the result set could not be asked. Rows are counted from a JSON array, a table or a list; an application that renders its results some other way is not measured here. This is reported as not tested rather than as a pass.",
+        "passive.cleartext on http://127.0.0.1:4600/patients?q=: Inconclusive: Not evaluated: http://127.0.0.1:4600/patients?q= answered 200 with no password field to read.",
         "authz.vertical on http://127.0.0.1:4600/api/appointments: Inconclusive: A privileged and a lesser identity are needed; both were not available.",
         "api.excessive-data on http://127.0.0.1:4600/api/patients/{id}: Inconclusive: The endpoint answered 404.",
         "api.error-disclosure on http://127.0.0.1:4600/api/patients?q={v}: Inconclusive: Not evaluated: this endpoint takes no identifier in its path, so there is nothing to make unparseable. An identifier in a query parameter is not one this check can corrupt, because the application decides what to do with it.",
@@ -388,12 +388,12 @@
     },
     "run": {
       "ok": true,
-      "runId": "72bfadc9-aca4-4fb0-a698-643520301773",
+      "runId": "6ee8c871-1a07-4e49-a43c-ce4aa6a63786",
       "status": "failed",
-      "executions": 166,
+      "executions": 165,
       "byStatus": {
-        "passed": 143,
-        "failed": 13,
+        "passed": 141,
+        "failed": 14,
         "skipped": 6,
         "blocked": 4
       },
@@ -421,7 +421,7 @@
         {
           "name": "Patients: does not reflect markup typed into Find a patient",
           "route": "/patients",
-          "message": "Input was written back into the page as live markup: 1 <qanxt-probe-8a90581a> element exists. The application does not encode what it reflects."
+          "message": "Input was written back into the page as live markup: 1 <qanxt-probe-12327bac> element exists. The application does not encode what it reflects."
         },
         {
           "name": "Patients: copes with the session disappearing before submission",
@@ -454,9 +454,14 @@
           "message": "The element was expected to be hidden but was visible."
         },
         {
-          "name": "Clinic Scheduler (/patients): is not shown to a signed-out visitor",
+          "name": "Clinic Scheduler (/patients): opens and shows its content",
           "route": null,
-          "message": "The element was expected to be hidden but was visible."
+          "message": "role=navigation name=\"Schedule Patients\" could not be used: No element matched role=navigation name=\"Schedule Patients\" (or 2 declared fallbacks)."
+        },
+        {
+          "name": "Clinic Scheduler (/patients): is reached from Clinic Scheduler (/schedule) through \"Patients\"",
+          "route": null,
+          "message": "role=navigation name=\"Schedule Patients\" could not be used: No element matched role=navigation name=\"Schedule Patients\" (or 2 declared fallbacks)."
         },
         {
           "name": "Clinic Scheduler (/patients): is not shown to a signed-out visitor",
@@ -490,12 +495,12 @@
         {
           "severity": "major",
           "route": "/patients",
-          "message": "Patients: refuses a wrong value without telling the user what is wrong"
+          "message": "Patients: shows an error"
         },
         {
           "severity": "major",
           "route": "/patients",
-          "message": "Patients: shows an error"
+          "message": "Patients: refuses a wrong value without telling the user what is wrong"
         },
         {
           "severity": "major",
@@ -531,24 +536,17 @@
         },
         {
           "severity": "high",
-          "checkId": "PrivilegeEscalation",
-          "route": "/api/appointments/apt-1/cancel",
-          "parameter": null,
-          "message": "A read-only account can perform a write — CWE-269"
-        },
-        {
-          "severity": "high",
           "checkId": "BOLA",
           "route": "/api/patients/%7Bid%7D",
           "parameter": "id",
           "message": "clinician nilsen can read a resource owned by clinician okafor — parameter \"id\" — CWE-639"
         },
         {
-          "severity": "medium",
-          "checkId": "NoAccountLockout",
-          "route": "/api/session",
+          "severity": "high",
+          "checkId": "PrivilegeEscalation",
+          "route": "/api/appointments/apt-1/cancel",
           "parameter": null,
-          "message": "6 consecutive failed sign-ins were never throttled — CWE-307"
+          "message": "A read-only account can perform a write — CWE-269"
         },
         {
           "severity": "medium",
@@ -556,13 +554,6 @@
           "route": "/api/patients",
           "parameter": null,
           "message": "No rate limit seen within 15 requests — CWE-770"
-        },
-        {
-          "severity": "medium",
-          "checkId": "MissingSecurityHeader",
-          "route": "/",
-          "parameter": "x-content-type-options",
-          "message": "x-content-type-options is not set — parameter \"x-content-type-options\" — CWE-693"
         },
         {
           "severity": "medium",
@@ -574,26 +565,46 @@
         {
           "severity": "medium",
           "checkId": "MissingSecurityHeader",
-          "route": "/",
-          "parameter": "referrer-policy",
-          "message": "referrer-policy is not set — parameter \"referrer-policy\" — CWE-200"
-        },
-        {
-          "severity": "medium",
-          "checkId": "MissingSecurityHeader",
-          "route": "/",
+          "route": "/schedule",
           "parameter": "content-security-policy",
           "message": "content-security-policy is not set — parameter \"content-security-policy\" — CWE-693"
         },
         {
           "severity": "medium",
           "checkId": "MissingSecurityHeader",
-          "route": "/",
+          "route": "/schedule",
           "parameter": "x-frame-options",
           "message": "x-frame-options is not set — parameter \"x-frame-options\" — CWE-1021"
+        },
+        {
+          "severity": "medium",
+          "checkId": "MissingSecurityHeader",
+          "route": "/schedule",
+          "parameter": "x-content-type-options",
+          "message": "x-content-type-options is not set — parameter \"x-content-type-options\" — CWE-693"
+        },
+        {
+          "severity": "medium",
+          "checkId": "MissingSecurityHeader",
+          "route": "/schedule",
+          "parameter": "referrer-policy",
+          "message": "referrer-policy is not set — parameter \"referrer-policy\" — CWE-200"
+        },
+        {
+          "severity": "medium",
+          "checkId": "NoAccountLockout",
+          "route": "/api/session",
+          "parameter": null,
+          "message": "6 consecutive failed sign-ins were never throttled — CWE-307"
         }
       ],
       "gaps": [
+        {
+          "category": "workflow",
+          "status": "partially-covered",
+          "route": "/patients",
+          "message": "Clinic Scheduler (/patients): navigation to the page — Discovery reached this page by clicking, but the control it pressed shares its name with another control on the same page that leads somewhere else, so which one it was is not known."
+        },
         {
           "category": "workflow",
           "status": "partially-covered",
@@ -607,12 +618,6 @@
           "message": "Clinic Scheduler (/schedule): navigation to the page — Discovery reached this page by its address (a listed route, the sitemap or the start page), not by clicking, so no click path is known."
         },
         {
-          "category": "workflow",
-          "status": "partially-covered",
-          "route": "/patients",
-          "message": "Clinic Scheduler (/patients): navigation to the page — Discovery reached this page by filling in and submitting a form. A click path can press the button but cannot fill the form, so replaying it would test the screen before this one."
-        },
-        {
           "category": "accessibility",
           "status": "partially-covered",
           "route": "/schedule",
@@ -621,12 +626,6 @@
         {
           "category": "security",
           "status": "partially-covered",
-          "route": "/",
-          "message": "authorization, access control and object references — Who may submit this form, and with whose records, is a property of the account, not the page; it is tested at application level by the security engine against its scope."
-        },
-        {
-          "category": "security",
-          "status": "partially-covered",
           "route": "/patients",
           "message": "authorization, access control and object references — Who may submit this form, and with whose records, is a property of the account, not the page; it is tested at application level by the security engine against its scope."
         },
@@ -637,28 +636,10 @@
           "message": "authorization, access control and object references — Who may submit this form, and with whose records, is a property of the account, not the page; it is tested at application level by the security engine against its scope."
         },
         {
-          "category": "api",
-          "status": "partially-covered",
-          "route": "/patients",
-          "message": "the verb the form submits with — This form declares neither a method nor an action, so which verb its submission uses cannot be read from the page. The test checks that the submission reached the server and was accepted, without asserting a verb."
-        },
-        {
-          "category": "api",
+          "category": "security",
           "status": "partially-covered",
           "route": "/",
-          "message": "the endpoint's address — This form submits with script and discovery never submits forms, so the endpoint was not observed. The test checks whichever request the submission makes."
-        },
-        {
-          "category": "api",
-          "status": "partially-covered",
-          "route": "/",
-          "message": "the verb the form submits with — This form declares neither a method nor an action, so which verb its submission uses cannot be read from the page. The test checks that the submission reached the server and was accepted, without asserting a verb."
-        },
-        {
-          "category": "api",
-          "status": "partially-covered",
-          "route": "/patients",
-          "message": "the endpoint's address — This form submits with script and discovery never submits forms, so the endpoint was not observed. The test checks whichever request the submission makes."
+          "message": "authorization, access control and object references — Who may submit this form, and with whose records, is a property of the account, not the page; it is tested at application level by the security engine against its scope."
         },
         {
           "category": "api",
@@ -673,28 +654,34 @@
           "message": "the verb the form submits with — This form declares neither a method nor an action, so which verb its submission uses cannot be read from the page. The test checks that the submission reached the server and was accepted, without asserting a verb."
         },
         {
+          "category": "api",
+          "status": "partially-covered",
+          "route": "/patients",
+          "message": "the endpoint's address — This form submits with script and discovery never submits forms, so the endpoint was not observed. The test checks whichever request the submission makes."
+        },
+        {
+          "category": "api",
+          "status": "partially-covered",
+          "route": "/patients",
+          "message": "the verb the form submits with — This form declares neither a method nor an action, so which verb its submission uses cannot be read from the page. The test checks that the submission reached the server and was accepted, without asserting a verb."
+        },
+        {
+          "category": "api",
+          "status": "partially-covered",
+          "route": "/",
+          "message": "the verb the form submits with — This form declares neither a method nor an action, so which verb its submission uses cannot be read from the page. The test checks that the submission reached the server and was accepted, without asserting a verb."
+        },
+        {
+          "category": "api",
+          "status": "partially-covered",
+          "route": "/",
+          "message": "the endpoint's address — This form submits with script and discovery never submits forms, so the endpoint was not observed. The test checks whichever request the submission makes."
+        },
+        {
           "category": "dataIntegrity",
           "status": "partially-covered",
           "route": "/patients",
-          "message": "a record shown back incompletely — This form has one field whose value can be recognised on a page afterwards. A page showing it proves the record was kept; a page showing nothing cannot be told from a confirmation page, so a lost value would not be reported."
-        },
-        {
-          "category": "dataIntegrity",
-          "status": "partially-covered",
-          "route": "/schedule",
           "message": "the stored record — QA NXT has no access to the application's database. Where the application moves to a page of its own after saving, that page is reopened and the values submitted are looked for in it. A page that shows part of the record is a defect in the part it lost; a page that shows none of it is a confirmation page, which is correct behaviour and tells the test nothing, so the record behi"
-        },
-        {
-          "category": "dataIntegrity",
-          "status": "partially-covered",
-          "route": "/patients",
-          "message": "the stored record — QA NXT has no access to the application's database. Where the application moves to a page of its own after saving, that page is reopened and the values submitted are looked for in it. A page that shows part of the record is a defect in the part it lost; a page that shows none of it is a confirmation page, which is correct behaviour and tells the test nothing, so the record behi"
-        },
-        {
-          "category": "dataIntegrity",
-          "status": "partially-covered",
-          "route": "/schedule",
-          "message": "a record shown back incompletely — This form has one field whose value can be recognised on a page afterwards. A page showing it proves the record was kept; a page showing nothing cannot be told from a confirmation page, so a lost value would not be reported."
         },
         {
           "category": "dataIntegrity",
@@ -703,6 +690,30 @@
           "message": "Clinic Scheduler (/schedule): the count under a filter — Discovery recorded no text filter on this listing that is submitted under a name, so there is no way from here to put it in the one state where a count computed before filtering shows: the unfiltered page is allowed to state more rows than it renders, because that is what a pager is for."
         },
         {
+          "category": "dataIntegrity",
+          "status": "partially-covered",
+          "route": "/patients",
+          "message": "a record shown back incompletely — This form has one field whose value can be recognised on a page afterwards. A page showing it proves the record was kept; a page showing nothing cannot be told from a confirmation page, so a lost value would not be reported."
+        },
+        {
+          "category": "dataIntegrity",
+          "status": "partially-covered",
+          "route": "/schedule",
+          "message": "the stored record — QA NXT has no access to the application's database. Where the application moves to a page of its own after saving, that page is reopened and the values submitted are looked for in it. A page that shows part of the record is a defect in the part it lost; a page that shows none of it is a confirmation page, which is correct behaviour and tells the test nothing, so the record behi"
+        },
+        {
+          "category": "dataIntegrity",
+          "status": "partially-covered",
+          "route": "/schedule",
+          "message": "a record shown back incompletely — This form has one field whose value can be recognised on a page afterwards. A page showing it proves the record was kept; a page showing nothing cannot be told from a confirmation page, so a lost value would not be reported."
+        },
+        {
+          "category": "dataIntegrity",
+          "status": "partially-covered",
+          "route": "/patients",
+          "message": "Clinic Scheduler (/patients): the count under a filter — Discovery recorded no text filter on this listing that is submitted under a name, so there is no way from here to put it in the one state where a count computed before filtering shows: the unfiltered page is allowed to state more rows than it renders, because that is what a pager is for."
+        },
+        {
           "category": "errorHandling",
           "status": "partially-covered",
           "route": "/403",
@@ -723,7 +734,7 @@
         {
           "category": "reliability",
           "status": "not-covered",
-          "route": "/patients",
+          "route": "/",
           "message": "duplicate-submission tests — This form declares neither a method nor an action and discovery observed no endpoint for it, so a second submission cannot be told apart from the requests the page makes anyway."
         },
         {
@@ -735,7 +746,7 @@
         {
           "category": "reliability",
           "status": "not-covered",
-          "route": "/",
+          "route": "/patients",
           "message": "duplicate-submission tests — This form declares neither a method nor an action and discovery observed no endpoint for it, so a second submission cannot be told apart from the requests the page makes anyway."
         },
         {
@@ -753,13 +764,13 @@
         {
           "category": "security",
           "status": "human-required",
-          "route": "/",
+          "route": "/patients",
           "message": "an anti-forgery token — This form submits with script, so a token would travel in a header that the page does not declare."
         },
         {
           "category": "security",
           "status": "human-required",
-          "route": "/patients",
+          "route": "/",
           "message": "an anti-forgery token — This form submits with script, so a token would travel in a header that the page does not declare."
         },
         {
@@ -789,14 +800,14 @@
         {
           "category": "boundary",
           "status": "unknown",
-          "route": "/",
-          "message": "a length limit — Username declares no minimum or maximum length, so its length boundaries are unknown and none were invented."
+          "route": "/patients",
+          "message": "a length limit — Find a patient declares no minimum or maximum length, so its length boundaries are unknown and none were invented."
         },
         {
           "category": "boundary",
           "status": "unknown",
-          "route": "/patients",
-          "message": "a length limit — Find a patient declares no minimum or maximum length, so its length boundaries are unknown and none were invented."
+          "route": "/",
+          "message": "a length limit — Username declares no minimum or maximum length, so its length boundaries are unknown and none were invented."
         },
         {
           "category": "boundary",
@@ -851,7 +862,7 @@
           "kind": "test failure",
           "strength": "route and wording",
           "route": "/patients",
-          "message": "Input was written back into the page as live markup: 1 <qanxt-probe-8a90581a> element exists. The application does not encode what it reflects."
+          "message": "Input was written back into the page as live markup: 1 <qanxt-probe-12327bac> element exists. The application does not encode what it reflects."
         }
       },
       {
