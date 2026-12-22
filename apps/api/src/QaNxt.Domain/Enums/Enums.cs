@@ -267,6 +267,8 @@ public enum BrowserActionType
     AssertLayoutAcrossWidths = 86,
     /// <summary>An amount whose currency is named shown with decimals that currency does not have (ISO 4217).</summary>
     AssertCurrencyMinorUnits = 87,
+    /// <summary>Saving a change to one field of an edit form changed another field of the record.</summary>
+    AssertEditTouchesOnlyItsField = 88,
     ExecuteScript = 90
 }
 

@@ -80,7 +80,8 @@ public static class BrowserActionVerbs
         BrowserActionType.AssertWebVitals,
         BrowserActionType.AssertSurvivesThirdPartyFailure,
         BrowserActionType.AssertLayoutAcrossWidths,
-        BrowserActionType.AssertCurrencyMinorUnits
+        BrowserActionType.AssertCurrencyMinorUnits,
+        BrowserActionType.AssertEditTouchesOnlyItsField
     };
 
     public static bool IsAssertion(BrowserActionType action) => Assertions.Contains(action);

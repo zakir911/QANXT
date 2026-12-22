@@ -22,6 +22,7 @@ import {
 } from './authorization-oracles.js';
 import { assertBusinessRule } from './business-rules-page.js';
 import { assertNoBrokenValues } from './broken-values-oracle.js';
+import { assertEditTouchesOnlyItsField } from './edit-isolation-oracle.js';
 import { assertCurrencyMinorUnits } from './currency-oracle.js';
 import { assertLayoutAcrossWidths, assertColumnsSort, assertPagerMoves, assertWebVitals, assertSurvivesThirdPartyFailure, assertInputKeyboards, assertLayoutSound, assertLoadingEnds, assertMotionCanStop, assertNoPreTickedConsent, assertNoTrackingWithoutConsent } from './page-sweeps.js';
 import { assertResourcesLoad } from './resources-oracle.js';
@@ -645,6 +646,15 @@ async function runFormOracle(
       case 'assertCurrencyMinorUnits':
         await assertCurrencyMinorUnits(page);
         return;
+      case 'assertEditTouchesOnlyItsField': {
+        const field = await locate(page, target, timeout);
+        const address = page.url();
+        await assertEditTouchesOnlyItsField(page, field, async () => {
+          if (context.navigateInApp && !context.sessionCleared) await context.navigateInApp(page, address, timeout);
+          else await page.goto(address, { waitUntil: 'domcontentloaded', timeout });
+        }, timeout);
+        return;
+      }
       case 'assertTotalsAddUp':
         return await assertTotalsAddUp(page);
       case 'assertDisplayedCountMatches':

@@ -484,6 +484,14 @@ Bootstrap, lodash, Handlebars, Underscore, Moment and DOMPurify are compared aga
 advisories the engine carries, and the finding says the version is established while use of the
 affected function is not.
 
+**Saving one field changes only that field.** A form whose fields arrive filled with a record
+(two or more of them) is an edit form, and gets one test that reads every field, changes a plain
+text field to a marked value, saves with the form's own button, opens the form again and reads
+every field again. The edited field must hold the new value and the others what they held before;
+the old value is then put back. A save the application refused, a save that was not kept, and a
+field that now holds a value another test writes (other tests save the same record in parallel)
+each give no verdict rather than a defect, and a change must hold on a second reading.
+
 **Every amount carries its currency's decimals.** Each page is asked whether an amount whose
 currency is named, by its ISO code or by a symbol that means one currency, shows the decimals ISO
 4217 gives it: `JPY 1,200.00` invents a unit the yen does not have, `KWD 12.50` drops the fils a

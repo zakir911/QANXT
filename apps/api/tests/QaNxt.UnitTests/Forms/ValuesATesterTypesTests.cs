@@ -97,6 +97,40 @@ public class ValuesATesterTypesTests
         .Where(t => t.Technique.StartsWith(prefix))
         .ToDictionary(t => t.Technique, t => t.Steps.Last(s => s.Action == BrowserActionType.Fill).Value!);
 
+    [Fact]
+    public void An_edit_form_is_asked_whether_saving_one_field_leaves_the_others_alone()
+    {
+        // FUN-031: the fields arrive filled with the record, so it edits one and reads them all.
+        var test = Design(Field("phone", "Phone", "tel") with { DefaultValue = "0207 946 0000" },
+                Field("name", "Name", "text") with { DefaultValue = "Ada Okafor" },
+                Field("city", "City", "text") with { DefaultValue = "Leeds" })
+            .Tests.Single(t => t.Technique == "edit-touches-only-its-field");
+        test.Category.Should().Be(TestCategory.DataIntegrity);
+        test.Steps.Last().Action.Should().Be(BrowserActionType.AssertEditTouchesOnlyItsField);
+        test.Steps.Last().Target!.Value.Should().Be("Name", "the first plain text field is edited, not the phone number");
+        test.Steps.Should().NotContain(s => s.Action == BrowserActionType.Fill, "the worker types the marked value and puts the old one back itself");
+    }
+
+    [Fact]
+    public void A_blank_form_and_a_form_with_one_filled_field_are_not_edit_forms()
+    {
+        Design(Field("name", "Name", "text"), Field("city", "City", "text"))
+            .Tests.Should().NotContain(t => t.Technique == "edit-touches-only-its-field");
+        Design(Field("name", "Name", "text") with { DefaultValue = "Ada" }, Field("city", "City", "text"))
+            .Tests.Should().NotContain(t => t.Technique == "edit-touches-only-its-field", "there is nothing else filled for an edit to disturb");
+    }
+
+    [Fact]
+    public void A_field_with_a_pattern_or_no_room_for_the_marked_value_is_not_the_one_edited()
+    {
+        var patterned = Field("code", "Code", "text") with { DefaultValue = "AB12", Constraints = new() { ["pattern"] = "[A-Z]{2}[0-9]{2}" } };
+        var short_ = Field("initials", "Initials", "text") with { DefaultValue = "AO", Constraints = new() { ["maxlength"] = "4" } };
+        var city = Field("city", "City", "text") with { DefaultValue = "Leeds" };
+        Design(patterned, short_, city).Tests.Single(t => t.Technique == "edit-touches-only-its-field")
+            .Steps.Last().Target!.Value.Should().Be("City");
+        Design(patterned, short_).Tests.Should().NotContain(t => t.Technique == "edit-touches-only-its-field");
+    }
+
     private static FormFieldModel Field(string key, string label, string type) => new()
     {
         Key = key, Name = key, Label = label, ControlType = type, HasAssociatedLabel = true, Constraints = new(),

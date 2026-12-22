@@ -393,6 +393,7 @@ public static class FormTestDesigner
             Api();
             Performance();
             Responsive();
+            EditIsolation();
             Compatibility();
             Visual();
             Exploratory();
@@ -2883,6 +2884,32 @@ public static class FormTestDesigner
                 $"Turning a {phone.Name} on its side half-way through the form, and back, keeps every value already typed.",
                 "Each filled field holds its value at both orientations.",
                 steps, null, TestPriority.Medium, new[] { $"viewport:{phone.Size}", $"viewport:{rotated}", "state:partial" }, fill.Data));
+        }
+
+        /// <summary>
+        /// An edit form: saving a change to one field must leave every other field as it was
+        /// (FUN-031). An edit form is one whose fields arrive filled with the record; at least two
+        /// must, or there is nothing an edit could disturb. The field edited is a plain text field
+        /// with room for the marked value the worker types, so a refusal is about the edit rather
+        /// than about the value. The worker reads every field before and after, puts the old value
+        /// back, and treats a value another test wrote as no verdict.
+        /// </summary>
+        private void EditIsolation()
+        {
+            if (_submit is null || !CanSucceed || !Wanted(TestCategory.DataIntegrity)) return;
+            var prefilled = _fields.Where(f => f.Visible && !string.IsNullOrWhiteSpace(f.DefaultValue) && !string.IsNullOrEmpty(f.Name)
+                && f.ControlType is not ("password" or "file" or "hidden")).ToList();
+            if (prefilled.Count < 2) return;
+            var target = prefilled.FirstOrDefault(f => f.ControlType == "text" && !IsConditional(f) && !IsStepHidden(f)
+                && !f.Constraints.ContainsKey("pattern") && ValueSynthesizer.LengthLimits(f) is var (_, max) && (max is null || max >= 20));
+            if (target is null) return;
+            Add(Test(TestCategory.DataIntegrity, "edit-touches-only-its-field",
+                $"changes nothing but {target.DisplayName} when only {target.DisplayName} is edited",
+                $"Saving a change to {target.DisplayName} alone leaves every other field of the record as it was.",
+                $"After saving and reopening the form, {target.DisplayName} holds the new value and the other {prefilled.Count - 1} filled field(s) hold what they held before.",
+                Reach().Append(new DesignedStep(BrowserActionType.AssertEditTouchesOnlyItsField,
+                    $"Change {target.DisplayName} alone, save, reopen the form and read every field", target.Locator)).ToList(),
+                target.Identity, TestPriority.High, new[] { "state:edit", $"edit-isolation:{_ctx.FormId:N}" }, null));
         }
 
         private void Compatibility()
