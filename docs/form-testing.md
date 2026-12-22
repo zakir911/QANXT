@@ -59,7 +59,7 @@ serves it.
 | Functional | Complete valid submission; required fields only | accepted |
 | Negative | Empty form; each required field alone; whitespace only; typed then cleared | refused |
 | Validation | Email, URL, pattern violations, off-step numbers, wrong file type | refused |
-| Boundary | min−1/min/min+1/max−1/max/max+1 for lengths, numbers, dates; zero, negative, very large, precision | refused / accepted / value length |
+| Boundary | min−1/min/min+1/max−1/max/max+1 for lengths, numbers, dates; zero, negative, very large, precision; for a date typed as text in a stated order (DD/MM/YYYY in its placeholder, label or hint), 29 February in a common year and 31 April refused, the leap day accepted, and 13 April accepted in the stated order and refused in the other; for a date control, the leap day inside its range accepted | refused / accepted / value length |
 | Equivalence | Every option (first/middle/last above 25), both states of an optional box, a second valid value | accepted |
 | Input handling | Spaces, tabs, line breaks, Unicode, emoji, HTML and encoded characters, malformed encoding, repeated, very long, null-like | no server error |
 | Cross-field | Confirmation mismatch; reversed and equal ranges, inferred from field names | refused / accepted |

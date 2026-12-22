@@ -1356,8 +1356,16 @@ public static class FormTestDesigner
             if (_submit is null || !Wanted(TestCategory.Boundary)) return;
             foreach (var field in _fields)
             {
-                if (ValueSynthesizer.IsTextLike(field) && field.ControlType != "password" || field.ControlType == "password" && !_credentialForm)
+                if (ValueSynthesizer.TextDateFormat(field) is { } dateFormat)
+                    TextDateBoundaries(field, dateFormat);
+                else if (ValueSynthesizer.IsTextLike(field) && field.ControlType != "password" || field.ControlType == "password" && !_credentialForm)
+                {
+                    if (field.ControlType == "text" && DomainKnowledge.Words(field) is var w && (w.Contains("date") || w.Contains("dob")))
+                        Gap(TestCategory.Boundary, field.Identity, "impossible and misreadable dates",
+                            $"{field.DisplayName} looks like a date typed as text, but the screen does not say in which order it is written (DD/MM/YYYY or MM/DD/YYYY), so 29 February, 31 April and a day that reads as a month were not tried.",
+                            "Show the expected order in the field's placeholder or hint, or use a date control.", CoverageGapStatus.Unknown);
                     TextBoundaries(field);
+                }
                 else if (ValueSynthesizer.IsNumeric(field))
                     NumberBoundaries(field);
                 else if (field.ControlType is "date" or "month")
@@ -1508,6 +1516,46 @@ public static class FormTestDesigner
             }
         }
 
+        /// <summary>
+        /// A date typed as text, in an order the screen states. A browser's date control will not
+        /// hold 31 April; a text box will, so only the application stands between the user and an
+        /// impossible date. Days that do not exist must be refused, and the one that exists every
+        /// fourth year accepted. The order is asked with a day above 12, which can only be read
+        /// one way: written in the stated order it is accepted, written the other way round it is
+        /// refused. An application reading 03/04 as 4 March when it shows DD/MM fails one of the two.
+        /// Length boundaries are not asked of it: "aaaaaaaaaa" is not a date of ten characters.
+        /// </summary>
+        private void TextDateBoundaries(FormFieldModel field, string format)
+        {
+            var words = DomainKnowledge.Words(field);
+            var past = words.Contains("birth") || words.Contains("dob");
+            var (leap, common) = past ? (2000, 2001) : (2028, 2027);
+            string Write(int y, int m, int d, string f) => f.Replace("yyyy", y.ToString("D4")).Replace("MM", m.ToString("D2")).Replace("dd", d.ToString("D2"));
+            var shown = format.ToUpperInvariant();
+            BoundaryCase(field, "impossible-date-feb29", Write(common, 2, 29, format), false, $"29 February {common}, a year with no leap day ({shown})");
+            BoundaryCase(field, "impossible-date-apr31", Write(common, 4, 31, format), false, $"31 April {common}, which does not exist ({shown})");
+            BoundaryCase(field, "leap-day", Write(leap, 2, 29, format), true, $"29 February {leap}, a leap day ({shown})");
+            var swapped = format.Replace("dd", "\u0001").Replace("MM", "dd").Replace("\u0001", "MM");
+            BoundaryCase(field, "day-month-order", Write(leap, 4, 13, format), true, $"13 April {leap} written {shown}, a day that cannot be read as a month");
+            BoundaryCase(field, "day-month-order-swapped", Write(leap, 4, 13, swapped), false, $"13 April {leap} written {swapped.ToUpperInvariant()}, the other order, which has no thirteenth month");
+        }
+
+        /// <summary>A 29 February the field's range allows, nearest its start; 2028 when it has none.
+        /// The browser's control keeps impossible days out, so whether the server accepts the
+        /// one that exists only every fourth year is the question left to ask.</summary>
+        public static DateOnly? LeapDayWithin(DateOnly? min, DateOnly? max)
+        {
+            var from = min?.Year ?? (max is { } m ? m.Year - 8 : 2028);
+            var to = max?.Year ?? from + 8;
+            for (var y = from; y <= to && y <= from + 400; y++)
+            {
+                if (!DateTime.IsLeapYear(y)) continue;
+                var d = new DateOnly(y, 2, 29);
+                if ((min is null || d >= min) && (max is null || d <= max)) return d;
+            }
+            return null;
+        }
+
         private void DateBoundaries(FormFieldModel field)
         {
             var month = field.ControlType == "month";
@@ -1518,6 +1566,8 @@ public static class FormTestDesigner
 
             var min = Parse(field.Constraint("min"));
             var max = Parse(field.Constraint("max"));
+            if (!month && LeapDayWithin(min, max) is { } leapDay)
+                BoundaryCase(field, "leap-day", Format(leapDay), true, $"{Format(leapDay)} (29 February, a leap day)");
             if (min is null && max is null)
             {
                 Gap(TestCategory.Boundary, field.Identity, "a date range",

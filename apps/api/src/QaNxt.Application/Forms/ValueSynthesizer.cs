@@ -49,6 +49,17 @@ public static class ValueSynthesizer
             case "color": return Synthesis.Of(variant == 0 ? "#3366cc" : "#22aa55");
         }
 
+        if (TextDateFormat(field) is { } dateFormat)
+        {
+            // A date typed as text, in the order the screen states. "QA NXT test" in a field
+            // that says DD/MM/YYYY makes every test that needs the form accepted fail for the
+            // test's own reason.
+            var birth = DomainKnowledge.Words(field) is var w && (w.Contains("birth") || w.Contains("dob"));
+            var date = (birth ? new DateOnly(1990, 6, 15) : new DateOnly(2026, 6, 15)).AddDays(variant);
+            var text = date.ToString(dateFormat, Invariant);
+            if (field.Constraint("pattern") is not { } p || MatchesPattern(p, text)) return Synthesis.Of(text);
+        }
+
         var preferred = field.ControlType switch
         {
             "email" => variant == 0 ? "qa.nxt@example.test" : "second.user@example.test",
@@ -268,6 +279,32 @@ public static class ValueSynthesizer
             _ => new DateOnly(2027, 6, 1).AddMonths(variant)
         };
         return Synthesis.Of(value.ToString("yyyy-MM", Invariant));
+    }
+
+    private static readonly System.Text.RegularExpressions.Regex DateOrder = new(
+        @"(?<![A-Za-z])(dd|mm|yyyy)([/.\-])(dd|mm|yyyy)\2(dd|mm|yyyy)(?![A-Za-z])",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    /// <summary>
+    /// The order a text field says its date is written in (<c>dd/MM/yyyy</c>, <c>MM/dd/yyyy</c>,
+    /// <c>yyyy-MM-dd</c>...), read from what the screen tells a person: the placeholder, the label,
+    /// the hint. Null when it says nothing, because 03/04 means a different day in each order
+    /// and guessing would decide the verdict.
+    /// </summary>
+    public static string? TextDateFormat(FormFieldModel field)
+    {
+        if (field.ControlType != "text") return null;
+        foreach (var text in new[] { field.Placeholder, field.Label, field.DescribedByText, field.AccessibleName })
+        {
+            if (string.IsNullOrEmpty(text)) continue;
+            var m = DateOrder.Match(text);
+            if (!m.Success) continue;
+            var parts = new[] { m.Groups[1].Value, m.Groups[3].Value, m.Groups[4].Value }.Select(x => x.ToLowerInvariant()).ToArray();
+            if (parts.Distinct().Count() != 3) continue;
+            var sep = m.Groups[2].Value;
+            return string.Join(sep, parts.Select(x => x switch { "dd" => "dd", "mm" => "MM", _ => "yyyy" }));
+        }
+        return null;
     }
 
     public static DateOnly? ParseDate(string? text)
