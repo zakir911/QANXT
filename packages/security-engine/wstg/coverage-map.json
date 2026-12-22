@@ -809,7 +809,8 @@
       "title": "Testing GraphQL",
       "status": "covered",
       "checks": [
-        "api.graphql-introspection"
+        "api.graphql-introspection",
+        "api.graphql-limits"
       ]
     }
   ]

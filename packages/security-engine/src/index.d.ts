@@ -416,6 +416,7 @@ export namespace passive {
   const checkHttpsRedirect: (scanner: SecurityScanner, url: string, options?: { httpPort?: number | null; testId?: string }) => Promise<CheckResult>;
   const checkCleartextCredentials: (scanner: SecurityScanner, url: string, testId?: string) => Promise<CheckResult>;
   const checkGraphqlIntrospection: (scanner: SecurityScanner, baseUrl: string, options?: { actor?: unknown; paths?: string[]; testId?: string }) => Promise<CheckResult>;
+  const checkGraphqlLimits: (scanner: SecurityScanner, baseUrl: string, options?: { actor?: unknown; paths?: string[]; testId?: string; limits?: { depth: number; aliases: number; batch: number } }) => Promise<CheckResult>;
   const checkSessionInUrl: (scanner: SecurityScanner, url: string, options?: { actor?: unknown; testId?: string }) => Promise<CheckResult>;
   const checkPasswordChangeWithoutCurrent: (scanner: SecurityScanner, url: string, options?: { actor?: unknown; testId?: string }) => Promise<CheckResult>;
 }

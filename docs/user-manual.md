@@ -756,6 +756,16 @@ page reports nothing. A server that takes only POST is asked by POST only when i
 authorised; otherwise, and wherever a sign-in wall answers before the endpoint can, it is reported
 as not testable with the reason, never as clean.
 
+**The same endpoint is asked whether it limits what one request may ask** (CWE-770, OWASP
+API4:2023). Three requests, each larger than any screen sends: one query with 500 aliases of
+`__typename`, an array of 50 queries in one POST, and a query 30 levels deep along a relation the
+schema names (a field with no required argument leading back to its own type, such as
+`me { friends { friends ... } }`). Each is reported only when it is answered in full with no
+error, after a small control (`{__typename}` alone, or the same relation one level deep) was
+answered first. A refusal, an error, a truncated answer or a batch capped partway is a limit, and
+nothing is reported. Depth is not asked where introspection is off, and batching is not asked
+unless interaction is authorised; the result says which was not asked and why.
+
 **Every page is read for five things a tester notices at a glance.** None of these sends anything
 unusual; they read what the page already returns.
 

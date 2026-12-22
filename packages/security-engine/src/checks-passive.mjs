@@ -2014,6 +2014,167 @@ export async function checkGraphqlIntrospection(scanner, baseUrl, { actor = null
 }
 
 /**
+ * GraphQL queries a server should put a limit on (API-024, OWASP API4:2023).
+ *
+ * One request can ask for a great deal: a query nested thirty levels down a relation that leads
+ * back to its own type, five hundred aliases of one field, fifty queries in one array. A server
+ * with no limit on any of them does as much work as the request asks, which is how one client
+ * takes it down, and how a batch of fifty sign-in mutations gets past a limit counted per request.
+ *
+ * Each question is paired with a small control that must succeed first: `{__typename}` for width
+ * and batching, and the same relation one level deep for depth. A refusal of the large request is
+ * then about its size, and an answer to it, with data and no errors, is a server that did not
+ * stop it. Depth is built only from the schema: a field with no required arguments whose type
+ * leads back to itself. Without introspection there is no such field to name, and depth is not
+ * asked. Batching is a POST, so it is asked only where writes are authorised.
+ */
+const LIMITS_INTROSPECTION = '{__schema{queryType{name}types{name kind fields{name args{type{kind}} type{kind name ofType{kind name ofType{kind name ofType{kind name}}}}}}}}';
+export const GRAPHQL_LIMITS = { depth: 30, aliases: 500, batch: 50 };
+
+function jsonOf(result) {
+  const body = result?.responseBody ?? result?.responseText;
+  if (body && typeof body === 'object') return body;
+  try { return JSON.parse(body ?? ''); } catch { return null; }
+}
+const typenameAnswered = json => typeof json?.data?.__typename === 'string' && !(Array.isArray(json?.errors) && json.errors.length > 0);
+const unwrap = t => { while (t && !t.name && t.ofType) t = t.ofType; return t ?? null; };
+
+/**
+ * A way down from the query root to a type, and a loop from that type back to itself, using only
+ * fields that need no argument. Null when the schema has none.
+ */
+export function recursiveRelation(json) {
+  const schema = json?.data?.__schema;
+  if (!schema || !Array.isArray(schema.types) || !schema.queryType?.name) return null;
+  const types = new Map(schema.types.filter(t => t?.name && t.kind === 'OBJECT' && !t.name.startsWith('__')).map(t => [t.name, t]));
+  const edges = name => (types.get(name)?.fields ?? [])
+    .filter(f => !(f.args ?? []).some(a => a?.type?.kind === 'NON_NULL'))
+    .map(f => ({ field: f.name, to: unwrap(f.type)?.name }))
+    .filter(e => e.to && types.has(e.to));
+  const loopFrom = start => {
+    const stack = [[start, []]];
+    while (stack.length > 0) {
+      const [at, path] = stack.pop();
+      if (path.length >= 3) continue;
+      for (const e of edges(at)) {
+        if (e.to === start) return [...path, e.field];
+        if (!path.includes(e.field)) stack.push([e.to, [...path, e.field]]);
+      }
+    }
+    return null;
+  };
+  const seen = new Set([schema.queryType.name]);
+  const queue = [[schema.queryType.name, []]];
+  while (queue.length > 0) {
+    const [at, entry] = queue.shift();
+    if (entry.length > 0) { const loop = loopFrom(at); if (loop) return { entry, loop }; }
+    if (entry.length >= 3) continue;
+    for (const e of edges(at)) if (!seen.has(e.to)) { seen.add(e.to); queue.push([e.to, [...entry, e.field]]); }
+  }
+  return null;
+}
+
+/** The query that walks the entry and then the loop until it is `depth` selections deep. */
+export function nestedQuery(relation, depth) {
+  const fields = [...relation.entry];
+  while (fields.length < depth) fields.push(...relation.loop);
+  return fields.slice(0, Math.max(depth, relation.entry.length + 1)).reduceRight((inner, f) => `${f}{${inner}}`, '__typename').replace(/^/, '{') + '}';
+}
+
+export async function checkGraphqlLimits(scanner, baseUrl, { actor = null, paths = GRAPHQL_PATHS, testId = 'SECP-GRAPHQL-LIMITS', limits = GRAPHQL_LIMITS } = {}) {
+  const observations = [];
+  const send = async (path, method, query, who, note, batch = null) => {
+    const headers = { accept: 'application/json', ...(who ? authHeaders(who) : {}) };
+    const result = await scanner.request(method === 'GET'
+      ? { url: `${at(baseUrl, path)}?query=${encodeURIComponent(query)}`, method, headers, risk: SECURITY_RISK.PASSIVE,
+          as: who ? who.label : 'unauthenticated', testId: `${testId}:${note}`, note }
+      : { url: at(baseUrl, path), method, body: JSON.stringify(batch ?? { query }), headers: { ...headers, 'content-type': 'application/json' },
+          risk: SECURITY_RISK.PASSIVE, as: who ? who.label : 'unauthenticated', testId: `${testId}:${note}`, note });
+    observations.push({ path, method, note, status: result.allowed ? result.status : null, refused: !result.allowed });
+    return result;
+  };
+
+  // Where a GraphQL endpoint answers, and as whom: the smallest query there is.
+  let endpoint = null;
+  let refused = false;
+  for (const path of paths) {
+    for (const who of [null, actor].filter((w, i) => i === 0 || w)) {
+      for (const method of ['GET', 'POST']) {
+        const r = await send(path, method, '{__typename}', who, `control ${method}`);
+        if (!r.allowed) continue;
+        if (r.status === 401 || r.status === 403) refused = true;
+        if (typenameAnswered(jsonOf(r))) { endpoint = { path, method, who, control: r }; break; }
+      }
+      if (endpoint) break;
+    }
+    if (endpoint) break;
+  }
+  if (!endpoint) {
+    return refused
+      ? { skipped: false, findings: [], observations, inconclusive: true,
+          reason: `${paths.join(' and ')} answered 401 or 403 to the smallest query with no session`
+            + (actor ? ` and as ${actor.label}` : ', and there was no signed-in account to ask as')
+            + ', so whether a GraphQL endpoint is there, and what it limits, could not be asked. Nothing is reported either way.' }
+      : { skipped: false, findings: [], observations, ok: true, detail: `No GraphQL endpoint answered {__typename} at ${paths.join(' or ')}.` };
+  }
+
+  const { path, method, who } = endpoint;
+  const findings = [];
+  const notes = [];
+  const finding = (kind, title, description, exchanges) => findings.push({
+    category: 'GraphqlNoLimit', subject: `graphql:${path}:${kind}`, title, endpoint: path, httpMethod: exchanges[exchanges.length - 1].method ?? method,
+    description,
+    impact: 'One request makes the server do as much work as it asks for, so one client can exhaust it, and a limit counted per request '
+      + '(sign-in attempts, rate limits) is passed by putting many operations in one.',
+    remediation: 'Limit query depth, count aliases and fields toward a cost limit, and cap or disable array batching.',
+    cwe: 'CWE-770', cweConfidence: 'confirmed', owaspWebCategory: 'A04:2021', owaspApiCategory: 'API4:2023',
+    severityFactors: new SeverityFactors('trivial', 'limited', who ? 'authenticatedUser' : 'none', 'nonSensitive', who ? 'authenticatedUsers' : 'public'),
+    confidence: confidenceFrom({ reproduced: false, corroborated: true, unambiguous: true }),
+    exchanges
+  });
+
+  // Width: aliases of one field.
+  const wide = `{${Array.from({ length: limits.aliases }, (_, i) => `a${i}:__typename`).join(' ')}}`;
+  const w = await send(path, method, wide, who, `${limits.aliases} aliases`);
+  const wj = w.allowed ? jsonOf(w) : null;
+  if (wj?.data && Object.keys(wj.data).length >= limits.aliases && !(wj.errors?.length > 0))
+    finding('aliases', 'GraphQL answers a query with hundreds of aliases', `${method} ${path} answered one query asking for __typename under ${limits.aliases} aliases `
+      + `with all ${limits.aliases} answers and no error, after answering {__typename} alone. Nothing counts aliases toward a limit.`, [endpoint.control, w]);
+
+  // Batching: an array of queries in one POST.
+  const b = await send(path, 'POST', '', who, `${limits.batch} queries in one array`, Array.from({ length: limits.batch }, () => ({ query: '{__typename}' })));
+  if (!b.allowed) notes.push('batching was not asked, because a POST is a write and the scope does not authorise writes');
+  else {
+    const bj = jsonOf(b);
+    if (Array.isArray(bj) && bj.length >= limits.batch && bj.every(typenameAnswered))
+      finding('batch', 'GraphQL runs a batch of fifty queries sent in one request', `POST ${path} took an array of ${limits.batch} queries in one request and answered all ${limits.batch}. `
+        + 'A limit counted per request, such as on sign-in attempts, is passed fifty operations at a time.', [endpoint.control, b]);
+  }
+
+  // Depth: only along a relation the schema names.
+  const schema = await send(path, method, LIMITS_INTROSPECTION, who, 'schema for a recursive relation');
+  const relation = schema.allowed ? recursiveRelation(jsonOf(schema)) : null;
+  if (!relation) notes.push('depth was not asked: no field leading back to its own type could be read from the schema (introspection off, or no such relation)');
+  else {
+    const shallow = await send(path, method, nestedQuery(relation, relation.entry.length + relation.loop.length), who, 'one level of the relation');
+    const sj = shallow.allowed ? jsonOf(shallow) : null;
+    if (!sj || 'errors' in sj && sj.errors?.length > 0 || !('data' in sj))
+      notes.push(`depth was not asked: the relation ${[...relation.entry, ...relation.loop].join('.')} one level deep was not answered cleanly, so a refusal deeper down could not be told apart`);
+    else {
+      const deep = await send(path, method, nestedQuery(relation, limits.depth), who, `${limits.depth} levels deep`);
+      const dj = deep.allowed ? jsonOf(deep) : null;
+      if (dj && 'data' in dj && !(dj.errors?.length > 0) && deep.status >= 200 && deep.status < 300)
+        finding('depth', `GraphQL answers a query nested ${limits.depth} levels deep`, `${method} ${path} answered a query that follows ${relation.loop.join('.')} `
+          + `back to its own type until it is ${limits.depth} selections deep, with no error, as it answered the same relation one level deep. No depth limit stopped it.`,
+          [shallow, deep]);
+    }
+  }
+
+  return { skipped: false, findings, observations, ok: findings.length === 0,
+    detail: `Asked at ${method} ${path}${who ? ` as ${who.label}` : ''}.${notes.length ? ` ${notes.join('; ')}.` : ''}` };
+}
+
+/**
  * Backup copies of a page left beside it (WSTG-CONF-03, WSTG-CONF-04).
  *
  * An editor's `index.php~`, a deploy's `login.aspx.bak`, a hand-made `config.php.old`: the

@@ -135,6 +135,10 @@ public static class SecurityChecks
     /// <summary>A GraphQL endpoint that answers an introspection query with its whole schema
     /// (CWE-200). Asked once per application, read-only, by GET first.</summary>
     public const string GraphqlIntrospection = "api.graphql-introspection";
+    /// <summary>A GraphQL endpoint with no limit on query depth (along a relation the schema names),
+    /// on aliases in one query, or on queries batched in one request (CWE-770, API4:2023). Each large
+    /// request is paired with a small one that must be answered first. Asked once per application.</summary>
+    public const string GraphqlLimits = "api.graphql-limits";
     /// <summary>A backup copy of a page (<c>.bak</c>, <c>.old</c>, <c>.orig</c>, <c>~</c>,
     /// <c>.zip</c>) served beside it as source (CWE-530). Asked only of a page with a file name.</summary>
     public const string BackupFiles = "passive.backup-files";
@@ -187,7 +191,7 @@ public static class SecurityChecks
         CsrfToken, OriginValidation, UploadRestrictions, OpenRedirect, HeaderInjection, StateChangeBySafeVerb, Ssrf, HostHeaderInjection,
         SecurityHeaders, Cookies, Cors, SensitiveData, Misconfiguration, PersonalDataInUrl,
         CacheablePrivatePage, VersionDisclosure, SubresourceIntegrity, CleartextCredentials,
-        PasswordChangeWithoutCurrent, SessionInUrl, GraphqlIntrospection, BackupFiles, Tls, BrowserStorage, WebSocketOrigin,
+        PasswordChangeWithoutCurrent, SessionInUrl, GraphqlIntrospection, GraphqlLimits, BackupFiles, Tls, BrowserStorage, WebSocketOrigin,
         HttpsRedirect, SourceMaps, PasswordEcho, PrototypePollution, CsvInjection, SelfApproval,
         VulnerableLibraries, SerialisedObjects, StorageListing
     };

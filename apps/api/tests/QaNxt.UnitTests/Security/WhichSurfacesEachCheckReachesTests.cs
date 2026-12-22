@@ -389,6 +389,16 @@ public sealed class WhichSurfacesEachCheckReachesTests
     }
 
     [Fact]
+    public void Graphql_limits_are_asked_once_per_application_from_the_root()
+    {
+        var surface = Build(Page("/accounts", true), Page("/", authenticated: true), Page("/payees", true));
+        var offered = surface.Items.Where(i => i.RelevantChecks.Contains(SecurityChecks.GraphqlLimits)).ToArray();
+        offered.Should().ContainSingle();
+        offered[0].Identifier.Should().Be("/");
+        offered[0].Why.Should().Contain("limits what one request may ask");
+    }
+
+    [Fact]
     public void The_tls_handshake_is_asked_once_per_application_from_the_root()
     {
         var surface = Build(Page("/accounts", true), Page("/", authenticated: true), Page("/payees", true));

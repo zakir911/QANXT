@@ -1484,6 +1484,11 @@ export const RUNNERS: Record<string, CheckRunner> = {
     return passive.checkGraphqlIntrospection(scanner, context.baseUrl,
       { actor: a ? asActor(a) : null, testId: 'api.graphql-introspection' });
   },
+  'api.graphql-limits': async (scanner, _target, context) => {
+    const a = owner(context);
+    return passive.checkGraphqlLimits(scanner, context.baseUrl,
+      { actor: a ? asActor(a) : null, testId: 'api.graphql-limits' });
+  },
   'request.websocket-origin': async (scanner, target, context) => {
     const a = owner(context);
     if (!a) return inconclusive('A signed-in account is needed: the question is whether another site can open a socket with its session.');
