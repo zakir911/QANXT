@@ -104,8 +104,30 @@ keep it short.
 
 The **domain** says what business the application belongs to: banking, logistics,
 healthcare and about thirty others, or **Other**. The form asks for it, and you can change it
-later under the project's **Settings**. For now it labels the project and nothing more: test
-design does not read it yet.
+later under the project's **Settings**.
+
+Test design uses it to add the checks a tester from that business makes without being told,
+each named with the domain, for example *"refuses a negative amount in Transfer amount
+(Banking)"*:
+
+| Domain | Fields recognised by their label | Must refuse |
+| --- | --- | --- |
+| Banking, payments, lending, investments, accounting, insurance, e-commerce, travel, food delivery, real estate | amount, payment, transfer, deposit, price, fee, premium, loan | a negative amount; for a payment, transfer or deposit in banking, payments, lending or investments also zero |
+| Healthcare, pharma, insurance, identity, HR, banking, lending, education, government, travel | date of birth, age | a date of birth in the future, a negative age, an age of 200 |
+| Logistics, transportation, e-commerce, manufacturing, agriculture, food delivery | weight, kg, volume, length, width, height | a negative or zero weight or size |
+| Logistics, e-commerce, manufacturing, pharma, healthcare and others moving goods | quantity, qty, units, dosage | a negative quantity |
+| Identity, cybersecurity | threshold, score, confidence, already holding a number above 1 | a value above 100 |
+
+In banking, payments, lending and accounting, a box labelled IBAN, SWIFT/BIC, sort code,
+account number or routing number is also filled with a value of that shape rather than with
+generic text.
+
+Only what is true of practically every application in the business is checked. A field whose
+label says it can legitimately go the other way (adjustment, refund, credit, discount,
+balance, change) is left alone, and a field that already declares its minimum or maximum gets
+the ordinary boundary tests instead. Anything that is your company's policy, such as a limit,
+a fee or a rate, belongs in the business rules file (section 5). With no domain, or **Other**,
+none of this is added.
 
 ![The projects page listing a project with its key](images/manual/03-projects.png)
 

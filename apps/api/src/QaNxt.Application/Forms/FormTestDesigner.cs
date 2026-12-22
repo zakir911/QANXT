@@ -125,7 +125,11 @@ public sealed record FormDesignContext(
     string? ReachedAsAccount = null,
     /// <summary>Whether <see cref="ReachedAsAccount"/> is configured, so its tests can sign in as
     /// it. Then the form is designed normally and every test carries the account.</summary>
-    bool RunAsReachedAccount = false);
+    bool RunAsReachedAccount = false,
+    /// <summary>The project's business domain (a <see cref="QaNxt.Domain.Projects.BusinessDomains"/>
+    /// key), which adds the refusals a tester from that business checks without being told. See
+    /// <see cref="DomainKnowledge"/>.</summary>
+    string? Domain = null);
 
 /// <summary>What an <see cref="BrowserActionType.AssertHiddenMeansForbidden"/> step carries:
 /// the control this identity is not given, and the form to read the submission off.</summary>
@@ -375,6 +379,7 @@ public static class FormTestDesigner
             Boundary();
             Equivalence();
             InputValidation();
+            DomainExpectations();
             CrossField();
             Dynamic();
             MultiStep();
@@ -904,6 +909,8 @@ public static class FormTestDesigner
             // The owner's own value for this field, ahead of anything synthesised: they know
             // what a valid id number or account code looks like in this application.
             if (_known.ValueFor(field) is { } known) return ValueSynthesizer.Synthesis.Of(known);
+            // Then what anyone in the project's business would type: an IBAN into an IBAN box.
+            if (DomainKnowledge.ValidValueFor(_ctx.Domain, field) is { } usual) return ValueSynthesizer.Synthesis.Of(usual);
 
             switch (field.ControlType)
             {
@@ -1308,6 +1315,34 @@ public static class FormTestDesigner
                         field.Identity, TestPriority.High,
                         new[] { $"rule:{_ctx.FormId:N}/{field.Identity}/{rule}" },
                         fill.Data));
+                }
+            }
+        }
+
+        // ---- What the project's business domain expects ----------------------------------
+
+        /// <summary>The refusals a tester from the project's business checks without being told:
+        /// a negative payment, a date of birth next year, a parcel that weighs nothing. Each test
+        /// names the domain and the reason, so a failure reads as that business's expectation.</summary>
+        private void DomainExpectations()
+        {
+            if (_submit is null || _credentialForm || !Wanted(TestCategory.Validation) || !DomainKnowledge.Knows(_ctx.Domain)) return;
+            var domainLabel = QaNxt.Domain.Projects.BusinessDomains.LabelOf(_ctx.Domain)!;
+            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            foreach (var field in _fields)
+            {
+                foreach (var refusal in DomainKnowledge.RefusalsFor(_ctx.Domain, field, today))
+                {
+                    var fill = FillValid(new Dictionary<string, string> { [field.Identity] = refusal.Value });
+                    if (fill.Failure is not null) { FillGap(TestCategory.Validation, field, fill.Failure); continue; }
+                    var test = Test(TestCategory.Validation, refusal.Technique, $"refuses {refusal.What} in {field.DisplayName} ({domainLabel})",
+                        $"{refusal.Why} {field.DisplayName} refuses {refusal.What}.",
+                        $"The form is not accepted and {field.DisplayName} is reported as invalid.",
+                        Reach().Concat(fill.Steps).Append(SubmitStep()).Concat(RefusedEverywhere($"Confirm {refusal.What} was refused", refusal.What)).ToList(),
+                        field.Identity, TestPriority.High,
+                        new[] { $"domain:{_ctx.Domain}", $"rule:{_ctx.FormId:N}/{field.Identity}/{refusal.Technique}" },
+                        fill.Data);
+                    Add(test with { Tags = test.Tags.Append($"domain:{_ctx.Domain}").ToList() });
                 }
             }
         }

@@ -48,6 +48,9 @@ const targetKeys = argv.filter(a => !a.startsWith('--') && argv[argv.indexOf(a) 
  * It belongs on a synthetic target on loopback and nowhere else.
  */
 const DESTRUCTIVE = argv.includes('--destructive');
+// The business domain the project is placed in (banking, logistics, ...), which adds the
+// refusals a tester from that business checks. Unset: no domain, as before.
+const DOMAIN = flag('domain', null);
 
 const line = (text = '') => console.log(text);
 const section = (title) => { line(); line('─'.repeat(78)); line(`  ${title}`); line('─'.repeat(78)); };
@@ -92,7 +95,7 @@ async function runOne(key) {
   // ---- register ------------------------------------------------------------
   const tenant = await newTenant(`Target-${key}`);
   const project = await createProject(tenant, target.name,
-    { aiEnabled: false, aiProvider: 'local', healingPolicy: 'suggest' });
+    { aiEnabled: false, aiProvider: 'local', healingPolicy: 'suggest', ...(DOMAIN ? { domain: DOMAIN } : {}) });
   const application = await registerApplication(tenant, project.id, {
     name: target.name, baseUrl: target.baseUrl,
     strategy: target.auth.strategy,

@@ -113,7 +113,7 @@ export default function ProjectsPage() {
             <div>
               <label className="label" htmlFor="domain">Domain</label>
               <DomainSelect id="domain" required />
-              <p className="mt-1 text-xs text-ink-muted">The business the application belongs to. Choose Other if it is not listed.</p>
+              <p className="mt-1 text-xs text-ink-muted">The business the application is in. Adds the checks a tester from that business makes, such as refusing a negative payment. Choose Other if it is not listed.</p>
             </div>
             <div>
               <label className="label" htmlFor="description">Description</label>

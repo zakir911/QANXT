@@ -329,3 +329,29 @@ for every form on every application.
 **Four runs produced four verdicts on one test** — unreachable, falsely passing, abstaining,
 failing — each found by measuring rather than by review. That is the more useful number from this
 exercise than 11 or 12.
+
+## The project's domain (2026-12-22): 20 of 34 by the scorer
+
+A project now names its business domain, and the form designer adds what a tester from that
+business checks without being told (`DomainKnowledge`). Run with `--domain banking`, on the same
+build otherwise, the bank designed three such tests:
+
+| Test | Result |
+| --- | --- |
+| How much?: refuses a negative amount in Amount (£) (Banking) | **failed, correctly**: `amount=-50` reached step three of the payment wizard. This is NB_D10. |
+| Send money abroad: refuses a negative amount in Amount to send (£) (Banking) | failed: the quote screen shows nothing at all for -50, no quote and no message |
+| Send money abroad: refuses a payment of zero in Amount to send (£) (Banking) | failed, the same for 0 |
+
+**NB_D10 is credited, and the credit was checked against its finding**: *"How much?: accepts an
+invalid amount (domain-negative-amount)"*. It had been contested on every earlier run, sharing
+one wizard finding with NB_D11 and NB_D33. Compared defect by defect with the previous run:
+nothing lost, NB_D10 gained, 19 → 20.
+
+The two FX failures are not planted defects and are not false either: `/payments/international`
+computes a quote only for `amount > 0` and otherwise renders the empty form with no message, so
+a customer who types -50 and presses *Get a quote* is told nothing. That is what every refusal
+test in the product reports when an application refuses silently.
+
+The amount box is a plain text input with nothing in it. The first version recognised a figure
+only in a number box or a text box already holding a number, and would have designed nothing
+here; the bank is what showed that the field's own words are the signal.
