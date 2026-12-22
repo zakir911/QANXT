@@ -3,11 +3,11 @@
   "name": "Northwind Orders API",
   "technology": "bearer-token sign-in answering JSON rather than a cookie; X-CSRF-Token header convention; one HTML page over a JSON API",
   "domain": "order management",
-  "ranAt": "2026-12-22T06:18:49.571Z",
+  "ranAt": "2026-12-22T06:24:42.270Z",
   "planted": 4,
   "stages": {
     "application": {
-      "id": "b4482bae-1c7f-48c7-91ac-78db095be62d",
+      "id": "f7e1d551-f530-4a4e-80b4-20c9ec0052ce",
       "authStrategy": "tokenLogin",
       "budget": 180,
       "maxPages": 20
@@ -18,8 +18,8 @@
       "elements": 4,
       "endpoints": 2,
       "byKind": {
-        "link": 2,
-        "heading": 2
+        "heading": 2,
+        "link": 2
       },
       "paths": [
         "/",
@@ -35,7 +35,7 @@
       "list": []
     },
     "design": {
-      "testSuiteId": "1c7991cc-2288-45d1-b111-86b1273fd1de",
+      "testSuiteId": "aab514ca-235e-4cfa-99a4-283edc4654e6",
       "testSuiteName": "Northwind Orders API — form level",
       "forms": 0,
       "testsCreated": 18,
@@ -54,7 +54,7 @@
       "pageTests": 18,
       "perPage": [
         {
-          "pageId": "b6daa6e4-f221-4730-bce5-caa1cc3d5704",
+          "pageId": "c26e507c-2366-4f5e-b28c-e131efb7d8a4",
           "name": "Token API (/)",
           "route": "/",
           "tests": 8,
@@ -68,7 +68,7 @@
           }
         },
         {
-          "pageId": "dbd83dcd-3b0f-45a1-a8c8-47f2fadcb016",
+          "pageId": "0d5fac2d-e273-46f6-b137-37a422d5d734",
           "name": "Search (/search)",
           "route": "/search",
           "tests": 10,
@@ -87,7 +87,7 @@
     },
     "scan": {
       "ok": true,
-      "id": "2971bc2e-c39f-4a57-b6a0-4c7adcfe394d",
+      "id": "199d7b8c-d2f3-4f23-8724-9213d99092fa",
       "status": "completed",
       "requestsIssued": 220,
       "requestsBlocked": 0,
@@ -211,7 +211,7 @@
     },
     "run": {
       "ok": true,
-      "runId": "0557f69c-f7c7-4893-a163-af11d99918f3",
+      "runId": "061fd817-2666-44c9-aace-9179b89271f1",
       "status": "failed",
       "executions": 18,
       "byStatus": {
@@ -258,17 +258,17 @@
       "security": [
         {
           "severity": "high",
-          "checkId": "VerboseErrorDisclosure",
-          "route": "/api/orders/%7Bid%7D",
-          "parameter": "id",
-          "message": "An unparseable identifier returns a stack trace — parameter \"id\" — CWE-209"
-        },
-        {
-          "severity": "high",
           "checkId": "ReflectedXSS",
           "route": "/search",
           "parameter": "q",
           "message": "'q' is reflected into HTML without encoding — parameter \"q\" — CWE-79"
+        },
+        {
+          "severity": "high",
+          "checkId": "VerboseErrorDisclosure",
+          "route": "/api/orders/%7Bid%7D",
+          "parameter": "id",
+          "message": "An unparseable identifier returns a stack trace — parameter \"id\" — CWE-209"
         },
         {
           "severity": "high",
@@ -281,29 +281,8 @@
           "severity": "medium",
           "checkId": "MissingSecurityHeader",
           "route": "/",
-          "parameter": "referrer-policy",
-          "message": "referrer-policy is not set — parameter \"referrer-policy\" — CWE-200"
-        },
-        {
-          "severity": "medium",
-          "checkId": "MissingSecurityHeader",
-          "route": "/",
-          "parameter": "x-content-type-options",
-          "message": "x-content-type-options is not set — parameter \"x-content-type-options\" — CWE-693"
-        },
-        {
-          "severity": "medium",
-          "checkId": "NoAccountLockout",
-          "route": "/api/auth/token",
-          "parameter": null,
-          "message": "6 consecutive failed sign-ins were never throttled — CWE-307"
-        },
-        {
-          "severity": "medium",
-          "checkId": "VerboseErrorDisclosure",
-          "route": "/api/orders/{id}",
-          "parameter": null,
-          "message": "A stack trace is returned to the caller — CWE-209"
+          "parameter": "content-security-policy",
+          "message": "content-security-policy is not set — parameter \"content-security-policy\" — CWE-693"
         },
         {
           "severity": "medium",
@@ -316,15 +295,29 @@
           "severity": "medium",
           "checkId": "MissingSecurityHeader",
           "route": "/",
-          "parameter": "x-frame-options",
-          "message": "x-frame-options is not set — parameter \"x-frame-options\" — CWE-1021"
+          "parameter": "x-content-type-options",
+          "message": "x-content-type-options is not set — parameter \"x-content-type-options\" — CWE-693"
         },
         {
           "severity": "medium",
           "checkId": "MissingSecurityHeader",
           "route": "/",
-          "parameter": "content-security-policy",
-          "message": "content-security-policy is not set — parameter \"content-security-policy\" — CWE-693"
+          "parameter": "referrer-policy",
+          "message": "referrer-policy is not set — parameter \"referrer-policy\" — CWE-200"
+        },
+        {
+          "severity": "medium",
+          "checkId": "MissingSecurityHeader",
+          "route": "/",
+          "parameter": "x-frame-options",
+          "message": "x-frame-options is not set — parameter \"x-frame-options\" — CWE-1021"
+        },
+        {
+          "severity": "medium",
+          "checkId": "NoAccountLockout",
+          "route": "/api/auth/token",
+          "parameter": null,
+          "message": "6 consecutive failed sign-ins were never throttled — CWE-307"
         },
         {
           "severity": "medium",
@@ -332,20 +325,27 @@
           "route": "/api/orders/%7Bid%7D",
           "parameter": "id",
           "message": "An unparseable identifier makes the endpoint fail rather than refuse — parameter \"id\" — CWE-20"
+        },
+        {
+          "severity": "medium",
+          "checkId": "VerboseErrorDisclosure",
+          "route": "/api/orders/{id}",
+          "parameter": null,
+          "message": "A stack trace is returned to the caller — CWE-209"
         }
       ],
       "gaps": [
         {
           "category": "workflow",
           "status": "partially-covered",
-          "route": null,
-          "message": "journeys across several forms — End-to-end workflows are taken from recorded journeys. They are not inferred from discovery, because the order of real business steps is not visible in the page."
+          "route": "/",
+          "message": "Token API (/): navigation to the page — Discovery reached this page by its address (a listed route, the sitemap or the start page), not by clicking, so no click path is known."
         },
         {
           "category": "workflow",
           "status": "partially-covered",
-          "route": "/",
-          "message": "Token API (/): navigation to the page — Discovery reached this page by its address (a listed route, the sitemap or the start page), not by clicking, so no click path is known."
+          "route": null,
+          "message": "journeys across several forms — End-to-end workflows are taken from recorded journeys. They are not inferred from discovery, because the order of real business steps is not visible in the page."
         },
         {
           "category": "performance",
