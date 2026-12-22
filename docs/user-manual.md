@@ -913,6 +913,23 @@ account can pay and that £700 on its own is fine — so a refusal of the last p
 the day added up to. A sequence like this spends the day's limit; on a real application give it
 an account of its own, or payment tests that run after it will be refused for the limit.
 
+**A value that may be used only once.** Write `{unique}` in a value and every evaluation of the
+rule gets a fresh one, shared by its `first` and `submit` lines, so the repeat is real on every
+run and never collides with an earlier run's data. `{UNIQUE}` is the same value in capitals,
+for a rule that the repeat must be caught whatever its case:
+
+```
+rule EMAIL_REGISTERED_ONCE
+  on      /register
+  first   email = qa+{unique}@example.test, password = Valid-Pass-1
+  submit  email = QA+{UNIQUE}@EXAMPLE.TEST, password = Valid-Pass-1
+  expect  refused
+```
+
+Pair it with an `expect accepted` rule using a different value, so a form that refuses
+everything does not pass. The product does not assume a field is unique on its own: a reference
+is as often someone else's number, legitimately shared, as it is a key.
+
 **A rule can be about submissions that arrive at the same instant.** A balance check that reads,
 decides and then writes is only wrong when two requests are inside it together, so one payment at
 a time never shows it. `together` sends that many copies at once (2 to 10), and the verdict is how

@@ -5,7 +5,7 @@ covered, the rest other forms). This file says, for each one worked on, what was
 was proved. It also lists the items that cannot be closed from inside this product, each with the
 reason. A row counts as closed only when the code exists, it ran, and a test shows it can fail.
 
-## Closed or narrowed in code (39 items)
+## Closed or narrowed in code (41 items)
 
 | Items | What now happens | Proof |
 | --- | --- | --- |
@@ -26,6 +26,7 @@ reason. A row counts as closed only when the code exists, it ran, and a test sho
 | API-005, API-008, API-017 | Each field left out; the body sent as `text/plain`; PUT and DELETE sent twice | 6 mutations, 1 equivalent |
 | SEC-082 | Client libraries at a version a published advisory covers (`passive.vulnerable-libraries`) | page and twin; 6 mutations |
 | SEC-110 | Checked, not changed: the script secrets search matches token shapes, which minification leaves intact | reading the patterns |
+| FUN-036, FUN-055 | A value used only once, and an email registered twice under different case, as an owner's rule with `{unique}` and `{UNIQUE}` | 4 browser tests, 2 mutations |
 | FUN-044, FUN-045 | Sortable columns sort; Next and Previous move through the rows correctly | 12 browser tests, 7 mutations |
 
 ## Cannot be closed from inside this product
@@ -73,9 +74,8 @@ authorisation and a network scanner. WSTG-CONF-01 is marked manual for the same 
 
 These have not been worked yet. None is blocked by the environment.
 
-- **Functional:** duplicate submission of a unique value (FUN-036), case-insensitive email at
-  registration (FUN-055), the same record edited in two tabs (FUN-007), editing one field leaves
-  the rest alone (FUN-031).
+- **Functional:** the same record edited in two tabs (FUN-007), editing one field leaves the
+  rest alone (FUN-031).
 - **API:** OpenAPI import (API-001, API-002), nested and batched GraphQL (API-024).
 - **Security:** deserialisation markers (SEC-009), a signed cookie with its signature altered
   (SEC-087), bucket listing (SEC-079).

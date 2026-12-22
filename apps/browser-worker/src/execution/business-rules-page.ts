@@ -316,10 +316,16 @@ export async function checkSubmissionRule(page: Page, rule: SubmissionRule): Pro
   }
 
   const declared = new Map(candidates[0]!.declared);
+  // `{unique}` is one value made fresh for this evaluation and shared by every submission in it,
+  // so a rule that a reference or an email may be used only once can repeat a value no earlier
+  // run has used: `first code = R-{unique}` then `submit code = R-{unique}`. `{UNIQUE}` is the
+  // same value in capitals, for a rule that the repeat must be caught whatever its case.
+  const token = `qanxt${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  const withToken = (value: string) => value.replace(/\{unique\}/g, token).replace(/\{UNIQUE\}/g, token.toUpperCase());
   const overridesFor = (assignments: Array<[string, string]>) => {
     const result: Record<string, string> = {};
     // Keyed by the form's own spelling, which is how the form was matched in the first place.
-    for (const [field, value] of assignments) result[declared.get(normaliseName(field)) ?? field] = value;
+    for (const [field, value] of assignments) result[declared.get(normaliseName(field)) ?? field] = withToken(value);
     return result;
   };
   const overrides = overridesFor(rule.submit);

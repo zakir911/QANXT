@@ -2456,7 +2456,8 @@ public static class FormTestDesigner
                     + "carry the same one is a rule this form does not state. Asserting it either way would "
                     + "be the generator deciding a business rule: a reference is as often a counterparty's "
                     + "number, legitimately shared, as it is a key.",
-                    $"State the rule as a requirement and it becomes an automated test, or answer the task "
+                    $"State the rule in business-rules.txt and it becomes an automated test: a first line and a "
+                    + $"submit line both carrying {field.Name} = X-{{unique}}, then expect refused. Or answer the task "
                     + "below once by hand.",
                     CoverageGapStatus.HumanRequired);
 
