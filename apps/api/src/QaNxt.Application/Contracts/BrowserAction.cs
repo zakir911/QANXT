@@ -81,7 +81,8 @@ public static class BrowserActionVerbs
         BrowserActionType.AssertSurvivesThirdPartyFailure,
         BrowserActionType.AssertLayoutAcrossWidths,
         BrowserActionType.AssertCurrencyMinorUnits,
-        BrowserActionType.AssertEditTouchesOnlyItsField
+        BrowserActionType.AssertEditTouchesOnlyItsField,
+        BrowserActionType.AssertHoverContentReachableByTouch
     };
 
     public static bool IsAssertion(BrowserActionType action) => Assertions.Contains(action);

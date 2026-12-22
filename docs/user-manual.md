@@ -484,6 +484,14 @@ Bootstrap, lodash, Handlebars, Underscore, Moment and DOMPurify are compared aga
 advisories the engine carries, and the finding says the version is established while use of the
 affected function is not.
 
+**What hovering reveals, a tap must reach.** Every page where responsive testing is in scope is
+asked whether its hover menus work on a touch screen. Each menu that hovering opens is tapped in a
+touch-screen browser of the same size carrying the same session. A menu drawn with CSS hover alone
+opens on a tap in Chromium and passes. What fails: a menu whose script opens it for a mouse pointer
+only, and a menu whose heading is a link the tap follows to a page that does not offer the same
+links. A section page that lists its sub-pages is a sound design and passes. A page with no hover
+menu passes and says so. Swipes and pinch-zoom are not tested.
+
 **Saving one field changes only that field.** A form whose fields arrive filled with a record
 (two or more of them) is an edit form, and gets one test that reads every field, changes a plain
 text field to a marked value, saves with the form's own button, opens the form again and reads

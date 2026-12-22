@@ -283,6 +283,17 @@ public class PageTestDesignerTests
     }
 
     [Fact]
+    public void Every_page_is_asked_whether_a_touch_screen_reaches_what_hovering_reveals_where_responsive_is_in_scope()
+    {
+        var page = Page("/home", "Home", Element("Home", ElementKind.Heading));
+        var test = Design(page).Tests.Single(t => t.Technique == "hover-by-touch");
+        test.Category.Should().Be(TestCategory.Responsive);
+        test.Steps.Select(s => s.Action).Should().Equal(BrowserActionType.Navigate, BrowserActionType.AssertHoverContentReachableByTouch);
+        Design(page, profile: new TestingProfile { Mode = TestingMode.Custom, Categories = new() { TestCategory.DataIntegrity } })
+            .Tests.Should().NotContain(t => t.Technique == "hover-by-touch");
+    }
+
+    [Fact]
     public void Every_page_is_asked_whether_its_amounts_carry_their_currencys_decimals()
     {
         // JPY 1,200.00, KWD 12.50 (LOC-010). Judged only where the currency is named, so asked of

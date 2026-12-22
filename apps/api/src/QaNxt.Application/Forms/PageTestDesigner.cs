@@ -563,6 +563,14 @@ public static class PageTestDesigner
                 "No layout problem holds on a second read at any of the eight widths.",
                 new List<DesignedStep> { open, new(BrowserActionType.AssertLayoutAcrossWidths, "Step through eight common widths and check the layout at each") },
                 TestPriority.Low, $"{signedIn}{name} exists at {page.Route}.", "Each width with the problems found there."));
+
+            // What a mouse reaches by hovering, a finger must reach by tapping (MOB-006). Asked of
+            // every page: it judges only menus that hovering reveals, and passes a page with none.
+            tests.Add(Test(TestCategory.Responsive, "hover-by-touch", "lets a touch screen reach what hovering reveals",
+                $"Every menu on {name} that hovering opens also opens on a tap, or its trigger leads to a page offering the same links.",
+                "A tap on each hover menu's trigger opens it, or follows a link to a page that lists the same links.",
+                new List<DesignedStep> { open, new(BrowserActionType.AssertHoverContentReachableByTouch, "Hover each menu, then tap it on a touch screen") },
+                TestPriority.Low, $"{signedIn}{name} exists at {page.Route}.", "Each menu, what hovering showed and what a tap did."));
         }
         if (profile.Includes(TestCategory.Responsive)
             && page.Elements.Any(e => e.Kind is ElementKind.TextInput or ElementKind.NumberInput))

@@ -269,6 +269,8 @@ public enum BrowserActionType
     AssertCurrencyMinorUnits = 87,
     /// <summary>Saving a change to one field of an edit form changed another field of the record.</summary>
     AssertEditTouchesOnlyItsField = 88,
+    /// <summary>A menu hovering reveals that a tap on a touch screen cannot reach.</summary>
+    AssertHoverContentReachableByTouch = 89,
     ExecuteScript = 90
 }
 

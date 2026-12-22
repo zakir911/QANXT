@@ -22,6 +22,7 @@ import {
 } from './authorization-oracles.js';
 import { assertBusinessRule } from './business-rules-page.js';
 import { assertNoBrokenValues } from './broken-values-oracle.js';
+import { assertHoverContentReachableByTouch } from './touch-oracle.js';
 import { assertEditTouchesOnlyItsField } from './edit-isolation-oracle.js';
 import { assertCurrencyMinorUnits } from './currency-oracle.js';
 import { assertLayoutAcrossWidths, assertColumnsSort, assertPagerMoves, assertWebVitals, assertSurvivesThirdPartyFailure, assertInputKeyboards, assertLayoutSound, assertLoadingEnds, assertMotionCanStop, assertNoPreTickedConsent, assertNoTrackingWithoutConsent } from './page-sweeps.js';
@@ -645,6 +646,9 @@ async function runFormOracle(
         return await assertLayoutAcrossWidths(page);
       case 'assertCurrencyMinorUnits':
         await assertCurrencyMinorUnits(page);
+        return;
+      case 'assertHoverContentReachableByTouch':
+        await assertHoverContentReachableByTouch(page, timeout);
         return;
       case 'assertEditTouchesOnlyItsField': {
         const field = await locate(page, target, timeout);
