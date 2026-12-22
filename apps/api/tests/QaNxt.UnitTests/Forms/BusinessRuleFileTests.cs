@@ -221,6 +221,22 @@ public class BusinessRuleFileTests
     }
 
     [Fact]
+    public void Copies_sent_together_are_a_submission_rule_and_their_line_travels_to_the_worker()
+    {
+        var blocks = BusinessRuleFile.Blocks("""
+            rule PAYMENTS_AT_ONCE
+              on       /payments/transfer
+              submit   amount = 1000
+              together 4
+              expect   accepted at most 2
+            """);
+
+        blocks.Should().HaveCount(1);
+        blocks[0].Kind.Should().Be(BusinessRuleKind.Submission);
+        blocks[0].Text.Should().Contain("together 4");
+    }
+
+    [Fact]
     public void Every_spelling_of_the_two_verdicts_is_recognised()
     {
         foreach (var word in new[] { "refused", "rejected", "accepted", "allowed" })

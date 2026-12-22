@@ -127,3 +127,24 @@ rule DAILY_LIMIT_IS_A_TOTAL
   first   payeeId = pay-1, amount = 700.00, reference = Day total 2
   submit  payeeId = pay-1, amount = 700.00, reference = Day total 3
   expect  refused
+
+# ---------------------------------------------------------------------------
+# Payments sent at the same instant are decided against one another — NB_D14.
+#
+# Added after the first measurements, and recorded as that, for the same reason as the daily
+# total: the language could not ask it. Every submission rule sends one request at a time, and a
+# balance check that reads, decides and then writes is only wrong when two requests are inside it
+# together. 'together 4' sends four copies at once. The account holds £2,450 with a £500
+# arranged overdraft, so of four £1,000 payments it can cover two and no more; the per-payment
+# limit is £1,000, so each copy is acceptable on its own.
+#
+# None accepted is reported as not evaluated rather than passed. Measured live on 2026-12-22:
+# four of four accepted, and the balance read £1,450 afterwards, because the four writes each
+# started from the same £2,450.
+# ---------------------------------------------------------------------------
+rule PAYMENTS_AT_ONCE_ARE_DECIDED_TOGETHER
+  on       /payments/transfer
+  means    Payments the account cannot cover together are never all taken, however close together they arrive.
+  submit   payeeId = pay-1, amount = 1000.00, reference = At once
+  together 4
+  expect   accepted at most 2

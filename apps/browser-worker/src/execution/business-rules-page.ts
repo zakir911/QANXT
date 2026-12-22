@@ -324,6 +324,8 @@ export async function checkSubmissionRule(page: Page, rule: SubmissionRule): Pro
   };
   const overrides = overridesFor(rule.submit);
 
+  if (rule.together !== undefined) return await checkSimultaneous(page, rule, candidates[0]!.index, overrides);
+
   // The sequence before the submission under test. Each must be accepted, or the situation the
   // rule describes never arose and its last step says nothing: a daily total that was never
   // reached cannot be over the limit.
@@ -410,6 +412,49 @@ export async function checkSubmissionRule(page: Page, rule: SubmissionRule): Pro
   );
 }
 
+
+/**
+ * Sends `together` copies of one submission at the same instant and counts how many the
+ * application accepted.
+ *
+ * A check that reads the balance, decides and then writes lets every copy read the same
+ * balance before any of them writes, so two payments the account can afford one at a time are
+ * both taken. One submission at a time never shows it. The owner states how many may be
+ * accepted; more than that is the defect, with every answer as evidence.
+ *
+ * None accepted is not a pass: the situation the rule describes (the account paying at all)
+ * never arose, so it says nothing. The form is read once and every copy carries the same
+ * fields, so the copies differ only in arriving together.
+ */
+async function checkSimultaneous(page: Page, rule: SubmissionRule, formIndex: number, overrides: Record<string, string>): Promise<void> {
+  const copies = rule.together!;
+  const allowed = rule.acceptedAtMost!;
+  const submitted = rule.submit.map(([field, value]) => `${field}=${value}`).join(', ');
+  const outcomes = await Promise.all(Array.from({ length: copies }, () => submitDirectly(page, {
+    form: { strategy: 'css', value: 'form', nth: formIndex }, overrides, rule: rule.means || rule.id
+  })));
+  const accepted = outcomes.filter(o => o.verdict === 'accepted').length;
+  const failed = outcomes.filter(o => o.verdict === 'failed').length;
+  const answers = outcomes.map((o, i) => `copy ${i + 1}: ${o.verdict} (${o.status})`).join('; ');
+
+  if (accepted > allowed) {
+    throw new OracleError(
+      `${rule.means || rule.id} — ${copies} copies of ${submitted} sent at the same instant and `
+      + `${accepted} were accepted, where the rule allows at most ${allowed}. Each copy was decided as if `
+      + 'the others had not happened: the check reads, decides and then writes, so simultaneous requests all '
+      + `pass it. ${answers}.`);
+  }
+  if (failed > 0) {
+    throw new OracleError(
+      `${rule.means || rule.id} — of ${copies} copies of ${submitted} sent at the same instant, ${failed} made the `
+      + `application fail rather than decide. ${answers}.`);
+  }
+  if (accepted === 0) {
+    throw new InconclusiveError(
+      `Not evaluated: none of ${copies} copies of ${submitted} sent together was accepted, so the application `
+      + `never took even one and the rule about how many it may take says nothing. ${answers}.`);
+  }
+}
 
 /** The figures that differ between two readings, with how far each moved. */
 function movement(before: readonly FigureElsewhere[], after: readonly FigureElsewhere[]) {

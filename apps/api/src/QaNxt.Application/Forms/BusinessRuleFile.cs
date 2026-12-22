@@ -42,7 +42,7 @@ public sealed record BusinessRuleBlock(
 public static class BusinessRuleFile
 {
     private static readonly Regex RuleStart = new(@"^rule\s+(\S+)$", RegexOptions.IgnoreCase);
-    private static readonly Regex Keyed = new(@"^(on|means|expect|within|when|submit|unchanged|first|each|open)\s*:?\s+(.+)$", RegexOptions.IgnoreCase);
+    private static readonly Regex Keyed = new(@"^(on|means|expect|within|when|submit|unchanged|first|together|each|open)\s*:?\s+(.+)$", RegexOptions.IgnoreCase);
 
     public static IReadOnlyList<BusinessRuleBlock> Blocks(string? text)
     {
@@ -113,7 +113,7 @@ public static class BusinessRuleFile
                 // The one thing read out of an `expect` line here. Not the expression — that is
                 // the worker's to parse — only whether this rule sends a request, because that
                 // decides how the test is described and where it belongs in the suite.
-                if (Regex.IsMatch(value, @"^(refused|rejected|accepted|allowed)$", RegexOptions.IgnoreCase))
+                if (Regex.IsMatch(value, @"^(refused|rejected|accepted|allowed)$|^accepted\s+at\s+most\s+\d+$", RegexOptions.IgnoreCase))
                     kind = BusinessRuleKind.Submission;
             }
         }

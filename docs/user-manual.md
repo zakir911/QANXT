@@ -532,6 +532,32 @@ address that cannot exist is asked first as the control, so an application answe
 with its own page reports nothing. A route with no file name, such as `/login`, has no backup name
 to guess and is not asked.
 
+**An HTTPS application is asked whether its plain-HTTP address sends you to HTTPS.** The same
+address over `http://` is requested once. A redirect to the HTTPS address, or nothing listening, is
+correct; the application's content served over plain HTTP is reported (CWE-319). An application
+served over HTTP alone is not asked, and says so.
+
+**Each page's own scripts are asked whether they hand out their source.** What each script
+declares (a `sourceMappingURL` comment, a `SourceMap` header, or a map inlined as a data address)
+is followed, and a map is reported (CWE-540) only when it carries `sourcesContent`, the original
+files. A map holding only names and positions, or one that answers 404, is not.
+
+**A failed sign-in is checked for the password coming back.** One sign-in for the configured
+account with a wrong password made for the test. If that password appears anywhere in the answer
+(the password box's value, a hidden field, the page text), it is reported (CWE-200).
+
+**A JSON write is asked whether its body can reach the object prototype.** Only where destructive
+testing is authorised, because the effect lasts for every user until the process restarts.
+`{"__proto__": {"json spaces": 10}}` is sent after a control carrying the same object under an
+ordinary key; if later JSON answers come back indented by ten spaces where the control changed
+nothing, it is reported (CWE-1321), and the setting is put back to compact.
+
+**A value typed into a form is checked in the application's CSV exports.** Exports are found on
+the screens a stored value is read back on (a link ending `.csv`, carrying `format=csv`, or
+labelled Export), each read before and after `=7*7+qanxt1` is written through the form's own
+request. A cell beginning with the formula is reported (CWE-1236); a cell prefixed with a quote is
+the correct neutralisation. No export found is reported as not testable, never as safe.
+
 **HTML comments are read for notes that should not ship.** A comment giving a value for a
 password, secret, API key, access token or credential, or naming a private network address
 (10.x, 172.16 to 31.x, 192.168.x), is reported (CWE-615), once per value whichever page carries it.
@@ -820,6 +846,26 @@ the rule describes never arose. That requirement is also the rule's control — 
 account can pay and that £700 on its own is fine — so a refusal of the last payment is about what
 the day added up to. A sequence like this spends the day's limit; on a real application give it
 an account of its own, or payment tests that run after it will be refused for the limit.
+
+**A rule can be about submissions that arrive at the same instant.** A balance check that reads,
+decides and then writes is only wrong when two requests are inside it together, so one payment at
+a time never shows it. `together` sends that many copies at once (2 to 10), and the verdict is how
+many of them the application may accept:
+
+```
+rule PAYMENTS_AT_ONCE_ARE_DECIDED_TOGETHER
+  on       /payments/transfer
+  means    Payments the account cannot cover together are never all taken.
+  submit   payeeId = pay-1, amount = 1000.00
+  together 4
+  expect   accepted at most 2
+```
+
+More accepted than the rule allows fails, naming every copy's answer. None accepted is skipped
+rather than passed: the account never paid at all, so the rule about how many it may pay says
+nothing. A `together` rule cannot also carry `first` or `unchanged` lines, because the result
+could then not be put down to the copies arriving together. It sends real submissions, so give it
+an account whose balance does not matter.
 
 **A rule can be about the rows of a table, and across them.** A rate card, a tax table or a fee
 schedule states things no single figure carries: each band starts where the one before ends, or

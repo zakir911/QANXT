@@ -176,6 +176,16 @@ export interface SubmissionRule extends RuleIdentity {
    * of the last one is about what the sequence added up to.
    */
   first: Array<Array<[string, string]>>;
+  /**
+   * How many copies of the submission to send at the same instant: `together 2`. A balance
+   * check that reads, decides and then writes lets two simultaneous payments both pass it, and
+   * one submission at a time can never show that. With it the verdict is a count,
+   * `expect accepted at most 1`, because the question is how many of the simultaneous copies
+   * the application let through.
+   */
+  together?: number;
+  /** With `together`: the most copies the business allows to be accepted. */
+  acceptedAtMost?: number;
 }
 
 /**
@@ -461,6 +471,8 @@ export function parseRules(text: string): { rules: BusinessRule[]; problems: Rul
     mustBe?: 'refused' | 'accepted';
     unchanged: Array<{ field: string; screen: string }>;
     first: Array<Array<[string, string]>>;
+    together?: number;
+    acceptedAtMost?: number;
     table?: string;
     open?: string;
   }
@@ -547,8 +559,30 @@ export function parseRules(text: string): { rules: BusinessRule[]; problems: Rul
             + "submit (expected a 'submit <field> = <value>' line)" });
         return;
       }
+      if ((draft.together === undefined) !== (draft.acceptedAtMost === undefined)) {
+        problems.push({ line, text: '',
+          problem: draft.together !== undefined
+            ? `rule ${id} sends ${draft.together} copies together but does not say how many may be accepted `
+              + "(expected 'expect accepted at most <number>')"
+            : `rule ${id} says how many may be accepted, which only means something for copies sent at once `
+              + "(expected a 'together <number>' line)" });
+        return;
+      }
+      if (draft.together !== undefined && (draft.first.length > 0 || draft.unchanged.length > 0)) {
+        problems.push({ line, text: '',
+          problem: `rule ${id} sends copies together, and a 'first' or 'unchanged' line beside it would make the `
+            + 'result impossible to put down to the simultaneous copies; write those as a rule of their own' });
+        return;
+      }
+      if (draft.together !== undefined && draft.acceptedAtMost! >= draft.together) {
+        problems.push({ line, text: '',
+          problem: `rule ${id} allows ${draft.acceptedAtMost} of ${draft.together} copies to be accepted, so no `
+            + 'outcome could break it' });
+        return;
+      }
       rules.push({ ...identity, kind: 'submission', submit: draft.submit, mustBe: draft.mustBe,
-                   unchanged: draft.unchanged, first: draft.first });
+                   unchanged: draft.unchanged, first: draft.first,
+                   ...(draft.together !== undefined ? { together: draft.together, acceptedAtMost: draft.acceptedAtMost } : {}) });
       return;
     }
 
@@ -606,16 +640,16 @@ export function parseRules(text: string): { rules: BusinessRule[]; problems: Rul
     // line of no known shape and dropped, so the report quoted "leaves the account it" and
     // stopped. Only after `means`, and only indented: anything else is still a mistake to name.
     if (current !== null && lastKey === 'means' && /^\s/.test(raw)
-        && !/^(on|means|expect|within|when|submit|unchanged|first|each|open|rule)\b/i.test(line)) {
+        && !/^(on|means|expect|within|when|submit|unchanged|first|together|each|open|rule)\b/i.test(line)) {
       current.means = `${current.means} ${line}`.trim();
       return;
     }
 
-    const keyed = /^(on|means|expect|within|when|submit|unchanged|first|each|open)\s*:?\s+(.+)$/i.exec(line);
+    const keyed = /^(on|means|expect|within|when|submit|unchanged|first|together|each|open)\s*:?\s+(.+)$/i.exec(line);
     if (!keyed) {
       problems.push({ line: lineNumber, text: raw.trim(),
         problem: "expected 'rule <name>', or an 'on', 'means', 'when', 'first', 'submit', 'expect', "
-          + "'unchanged', 'each', 'open' or 'within' line" });
+          + "'unchanged', 'together', 'each', 'open' or 'within' line" });
       return;
     }
     if (current === null) {
@@ -638,6 +672,17 @@ export function parseRules(text: string): { rules: BusinessRule[]; problems: Rul
       } else current.table = each[1]!.trim();
     }
     else if (key === 'open') current.open = value;
+    else if (key === 'together') {
+      const copies = /^(\d+)$/.exec(value);
+      const n = copies ? Number(copies[1]) : NaN;
+      if (!(n >= 2 && n <= 10)) {
+        problems.push({ line: lineNumber, text: raw.trim(),
+          problem: `rule ${current.id}: 'together' takes how many copies to send at once, from 2 to 10, and '${value}' is not that` });
+      } else {
+        current.together = n;
+        current.expression = current.expression === '' ? `${n} together` : `${current.expression}; ${n} together`;
+      }
+    }
     else if (key === 'when') {
       // `when <something the screen shows> is <text>`, or `is not <text>`.
       const condition = /^(.+?)\s+is\s+(not\s+)?(.+)$/i.exec(value);
@@ -696,6 +741,13 @@ export function parseRules(text: string): { rules: BusinessRule[]; problems: Rul
 
       // `expect refused` and `expect accepted` make this a rule about a submission rather than
       // about the figures on a screen.
+      const atMost = /^accepted\s+at\s+most\s+(\d+)$/i.exec(value);
+      if (atMost) {
+        current.mustBe = 'accepted';
+        current.acceptedAtMost = Number(atMost[1]);
+        current.expression = `${current.expression} — at most ${current.acceptedAtMost} accepted`;
+        return;
+      }
       const verdict = /^(refused|rejected|accepted|allowed)$/i.exec(value);
       if (verdict) {
         const word = verdict[1]!.toLowerCase();
