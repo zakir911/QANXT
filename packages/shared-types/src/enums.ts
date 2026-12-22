@@ -20,7 +20,7 @@ export const BROWSER_ACTION_TYPES = [
   'assertTotalsAddUp', 'assertDisplayedCountMatches', 'assertPercentageLineConsistent',
   'assertHiddenMeansForbidden', 'assertStateForbidsAction', 'assertSavedValuesReadBack',
   'assertBusinessRule',
-  'assertPreconditionMet', 'assertStepCarriesAnswers', 'assertNoBrokenValues',
+  'assertPreconditionMet', 'assertStepCarriesAnswers', 'assertNoBrokenValues', 'assertResourcesLoad',
   'apiRequest',
   'checkAccessibility',
   'checkVisual',
@@ -38,7 +38,8 @@ export const ASSERTION_ACTIONS: readonly BrowserActionType[] = [
   'assertNoHorizontalScroll', 'assertServerEnforces', 'assertNotColourOnly',
   'assertTotalsAddUp', 'assertDisplayedCountMatches', 'assertPercentageLineConsistent',
   'assertHiddenMeansForbidden', 'assertStateForbidsAction', 'assertSavedValuesReadBack',
-  'assertBusinessRule', 'assertPreconditionMet', 'assertStepCarriesAnswers', 'assertNoBrokenValues'
+  'assertBusinessRule', 'assertPreconditionMet', 'assertStepCarriesAnswers', 'assertNoBrokenValues',
+  'assertResourcesLoad'
 ];
 
 export const LOCATOR_STRATEGIES = [

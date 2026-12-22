@@ -7,6 +7,7 @@ import type {
   ApiResponseRecord, ArtifactReport, ConsoleEventReport, NetworkEventReport
 } from '@qa-nxt/shared-types';
 import type { SecretMasker } from '../security/masker.js';
+import { PAGE_RESOURCE_TYPES, type ResourceLoad } from './resources-oracle.js';
 import type { Logger } from '../util/logger.js';
 
 /**
@@ -21,6 +22,9 @@ export class EvidenceCollector {
   private readonly artifacts: ArtifactReport[] = [];
   private readonly consoleEvents: ConsoleEventReport[] = [];
   private readonly networkEvents: NetworkEventReport[] = [];
+  /** Page files (scripts, styles, fonts, images, media) that did not load. Not part of the
+   *  network record; see {@link ResourceLoad} for why. */
+  private readonly resourceLoads: ResourceLoad[] = [];
   private currentActionOrder: number | undefined;
   /** When each request left, so a response's duration is honest when the browser's own
    *  timing is not yet complete at the moment the response event fires. */
@@ -74,6 +78,13 @@ export class EvidenceCollector {
     });
 
     page.on('requestfailed', request => {
+      if (PAGE_RESOURCE_TYPES.has(request.resourceType()) && this.resourceLoads.length < 500) {
+        this.resourceLoads.push({
+          url: this.masker.maskText(request.url()).slice(0, 2000),
+          resourceType: request.resourceType(),
+          failureText: request.failure()?.errorText ?? 'The request failed.'
+        });
+      }
       this.networkEvents.push({
         method: request.method(),
         url: this.masker.maskText(request.url()).slice(0, 2000),
@@ -102,6 +113,10 @@ export class EvidenceCollector {
     page.on('requestfailed', (request: Request) => { this.inFlight.delete(request); });
 
     page.on('response', (response: Response) => {
+      const type = response.request().resourceType();
+      if (PAGE_RESOURCE_TYPES.has(type) && response.status() >= 400 && this.resourceLoads.length < 500) {
+        this.resourceLoads.push({ url: this.masker.maskText(response.url()).slice(0, 2000), resourceType: type, statusCode: response.status() });
+      }
       const recording = this.recordResponse(response).catch(error =>
         this.logger.debug('Could not record a response', { error: String(error) }));
       this.pending.add(recording);
@@ -343,6 +358,7 @@ export class EvidenceCollector {
   getArtifacts(): ArtifactReport[] { return this.artifacts; }
   getConsoleEvents(): ConsoleEventReport[] { return this.consoleEvents; }
   getNetworkEvents(): NetworkEventReport[] { return this.networkEvents; }
+  getResourceLoads(): ResourceLoad[] { return this.resourceLoads; }
 
   /**
    * Errors the page's own script raised or logged — not the browser reporting a response.

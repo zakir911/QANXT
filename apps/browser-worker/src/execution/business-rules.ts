@@ -64,7 +64,30 @@ export type Expression =
   | { kind: 'number'; value: number }
   | { kind: 'field'; name: string }
   | { kind: 'binary'; operator: '+' | '-' | '*' | '/'; left: Expression; right: Expression }
-  | { kind: 'negate'; of: Expression };
+  | { kind: 'negate'; of: Expression }
+  /** One of a fixed set of functions, see {@link RULE_FUNCTIONS}. Never a name the rule invents. */
+  | { kind: 'call'; fn: RuleFunction; args: Expression[] };
+
+/**
+ * The functions a rule may use, each with how many arguments it takes.
+ *
+ * Policies are written in these words: chargeable weight is the higher of actual and
+ * volumetric (max), a payout is capped at the limit (min), weight is rounded up to the
+ * carrier's half kilo (ceil with a step), overtime is paid only above the threshold
+ * (max(0, hours - threshold)). Without them each of those needed two rules with `when` lines
+ * or could not be written at all. A fixed table and not a lookup of any name, so a rule
+ * cannot reach anything that is not arithmetic.
+ */
+export const RULE_FUNCTIONS = {
+  max: { min: 2, max: 20, means: 'the largest of its arguments' },
+  min: { min: 2, max: 20, means: 'the smallest of its arguments' },
+  abs: { min: 1, max: 1, means: 'the size of a figure, ignoring its sign' },
+  ceil: { min: 1, max: 2, means: 'rounded up, to a whole number or to the step given second' },
+  floor: { min: 1, max: 2, means: 'rounded down, to a whole number or to the step given second' },
+  round: { min: 1, max: 2, means: 'rounded to the nearest whole number or step given second, halves up' }
+} as const;
+export type RuleFunction = keyof typeof RULE_FUNCTIONS;
+const isRuleFunction = (name: string): name is RuleFunction => Object.prototype.hasOwnProperty.call(RULE_FUNCTIONS, name);
 
 /** A condition that decides whether a rule applies to the screen in front of it. */
 export interface RulePrecondition {
@@ -226,7 +249,7 @@ type Token =
   | { type: 'field'; name: string; at: number }
   | { type: 'operator'; value: string; at: number };
 
-const OPERATORS = ['==', '!=', '<=', '>=', '<', '>', '+', '-', '*', '/', '(', ')'];
+const OPERATORS = ['==', '!=', '<=', '>=', '<', '>', '+', '-', '*', '/', '(', ')', ','];
 
 /** Splits an expression into tokens, refusing anything it does not recognise. */
 export function tokenise(text: string): { tokens: Token[]; problem: string | null } {
@@ -284,7 +307,34 @@ export function parseExpression(text: string):
     if (token === undefined) return { problem: 'the rule stops in the middle of a calculation' };
 
     if (token.type === 'number') { take(); return { kind: 'number', value: token.value }; }
-    if (token.type === 'field') { take(); return { kind: 'field', name: token.name }; }
+    if (token.type === 'field') {
+      take();
+      const next = peek();
+      if (next?.type === 'operator' && next.value === '(') {
+        const fn = token.name.toLowerCase();
+        if (!isRuleFunction(fn)) {
+          return { problem: `'${token.name}' is not a function a rule can use (it can use ${Object.keys(RULE_FUNCTIONS).join(', ')})` };
+        }
+        take();
+        const args: Expression[] = [];
+        for (;;) {
+          const arg = parseSum();
+          if ('problem' in arg) return arg;
+          args.push(arg);
+          const separator = peek();
+          if (separator?.type === 'operator' && separator.value === ',') { take(); continue; }
+          if (separator?.type === 'operator' && separator.value === ')') { take(); break; }
+          return { problem: `${fn}( was opened and never closed` };
+        }
+        const arity = RULE_FUNCTIONS[fn];
+        if (args.length < arity.min || args.length > arity.max) {
+          const wanted = arity.min === arity.max ? `${arity.min}` : arity.max >= 20 ? `at least ${arity.min}` : `${arity.min} or ${arity.max}`;
+          return { problem: `${fn} takes ${wanted} ${arity.max === 1 ? 'figure' : 'figures'}, and was given ${args.length}` };
+        }
+        return { kind: 'call', fn, args };
+      }
+      return { kind: 'field', name: token.name };
+    }
 
     if (token.value === '-') {
       take();
@@ -363,6 +413,7 @@ export function fieldsIn(expression: Expression): string[] {
     case 'number': return [];
     case 'negate': return fieldsIn(expression.of);
     case 'binary': return [...new Set([...fieldsIn(expression.left), ...fieldsIn(expression.right)])];
+    case 'call': return [...new Set(expression.args.flatMap(fieldsIn))];
   }
 }
 
@@ -693,11 +744,32 @@ export type RuleOutcome =
   /** The rule's `when` line says it is not about this instance of the screen. */
   | { outcome: 'notApplicable'; detail: string };
 
+/**
+ * A rule function applied to figures already read. A step of zero or below is not a step, and
+ * the answer is NaN, which the comparison reports as a rule that cannot be evaluated rather
+ * than one that held. The 1e-9 nudge keeps 2.675 / 0.005 from landing a hair under a whole
+ * number and rounding the wrong way, which is binary fractions and not the rule.
+ */
+export function callRuleFunction(fn: RuleFunction, args: number[]): number {
+  const step = args[1] ?? 1;
+  if ((fn === 'ceil' || fn === 'floor' || fn === 'round') && !(step > 0)) return Number.NaN;
+  const nudge = 1e-9;
+  switch (fn) {
+    case 'max': return Math.max(...args);
+    case 'min': return Math.min(...args);
+    case 'abs': return Math.abs(args[0]!);
+    case 'ceil': return Math.ceil(args[0]! / step - nudge) * step;
+    case 'floor': return Math.floor(args[0]! / step + nudge) * step;
+    case 'round': return Math.floor(args[0]! / step + 0.5 + nudge) * step;
+  }
+}
+
 const evaluate = (expression: Expression, values: Map<string, number>): number => {
   switch (expression.kind) {
     case 'number': return expression.value;
     case 'field': return values.get(valueKey(expression.name))!;
     case 'negate': return -evaluate(expression.of, values);
+    case 'call': return callRuleFunction(expression.fn, expression.args.map(arg => evaluate(arg, values)));
     case 'binary': {
       const left = evaluate(expression.left, values);
       const right = evaluate(expression.right, values);

@@ -724,6 +724,12 @@ public sealed class RunBugReportService : IRunBugReportService
                     + "draft when a step is re-entered, a field written to the draft under one name and read under "
                     + "another, and a step handler that clears what it does not itself collect. The earlier steps were "
                     + "driven by this test, so the values looked for are ones it entered.",
+                BrowserActionType.AssertResourcesLoad => "The page answered with an error status, or a script, stylesheet, font "
+                    + "or image it asks for from its own site did not load. A missing script is usually a control that "
+                    + "does nothing; a missing stylesheet is a page drawn as plain text; a page answering 404 with normal "
+                    + "content is invisible to anyone reading only the screen. The usual causes are a file left out of "
+                    + "the deployment, a path that changed with a build hash, and a route that renders content while "
+                    + "returning the wrong status. The failure names each address and what it answered.",
                 BrowserActionType.AssertNoBrokenValues => "The page prints a value the program failed to produce — "
                     + "NaN or undefined where a figure belongs, [object Object], Invalid Date, or a template "
                     + "placeholder that was never filled. The usual causes are arithmetic on a value that arrived as "

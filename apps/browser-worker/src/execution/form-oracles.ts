@@ -1,6 +1,7 @@
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Locator, Page } from 'playwright';
+import type { ResourceLoad } from './resources-oracle.js';
 import type { ConsoleEventReport, LocatorDescriptor, NetworkEventReport } from '@qa-nxt/shared-types';
 import { buildLocator } from '../browser/locator-resolver.js';
 import { plural, word } from '../util/plural.js';
@@ -75,6 +76,11 @@ export interface Observations {
    * Sends the most recent submission matching `matches` again, exactly as the browser sent
    * it, with the browser's session. Absent where nothing can replay (a unit test's stub).
    */
+  /** Scripts, stylesheets, fonts, images and media the page asked for and did not get. Kept
+   *  apart from network(); see {@link ResourceLoad}. */
+  resources?(): ResourceLoad[];
+  /** Index into resources() at the test's most recent navigate step. */
+  resourceMarkAtLastNavigation?(): number;
   replaySubmission?(matches: (method: string, url: string) => boolean):
     Promise<{ status: number; url: string; body: string } | null>;
 }
@@ -185,7 +191,7 @@ async function signals(page: Page, form: Locator | null): Promise<FormSignals> {
   }, [handle, ERROR_SELECTOR, SUCCESS_SELECTOR] as const);
 }
 
-async function settlePage(page: Page): Promise<void> {
+export async function settlePage(page: Page): Promise<void> {
   await page.waitForLoadState('domcontentloaded', { timeout: 10_000 }).catch(() => undefined);
   await page.waitForLoadState('networkidle', { timeout: 2_500 }).catch(() => undefined);
 }

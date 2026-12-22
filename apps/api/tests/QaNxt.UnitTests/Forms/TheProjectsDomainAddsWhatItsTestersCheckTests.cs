@@ -49,7 +49,10 @@ public class TheProjectsDomainAddsWhatItsTestersCheckTests
         var tests = DomainTests(design);
         tests.Select(t => (t.FieldKey, t.Technique)).Should().BeEquivalentTo(new[]
         {
-            ("transferAmount", "domain-negative-amount"), ("transferAmount", "domain-zero-amount")
+            ("transferAmount", "domain-negative-amount"), ("transferAmount", "domain-zero-amount"),
+            // The IBAN box is asked to refuse an IBAN with a wrong check digit, see
+            // ANumberWithACheckDigitIsTypedWrongTests.
+            ("iban", "domain-check-digit")
         });
         var negative = tests.Single(t => t.Technique == "domain-negative-amount");
         negative.Name.Should().Contain("refuses a negative amount in Transfer amount (Banking)");

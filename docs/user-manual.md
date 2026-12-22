@@ -691,6 +691,20 @@ sentence, and it is what a failure report says — not an arithmetic complaint. 
 two calculations using `+ - * /`, brackets, `==`, `!=`, `<=`, `>=`, `<` and `>`. `within` is the
 rounding it tolerates; it defaults to a penny, and `within 0` suits a count.
 
+Six functions cover the way policies are usually worded, and nothing else can be called:
+
+| Function | Means | Example |
+| --- | --- | --- |
+| `max(a, b, …)` | the largest | `chargeableWeight == max(actualWeight, volumetricWeight)` |
+| `min(a, b, …)` | the smallest | `payout == min(loss - excess, policyLimit)` |
+| `abs(a)` | the size, ignoring sign | `abs(difference) <= 0.05` |
+| `ceil(a)`, `ceil(a, step)` | rounded up, to a whole number or a step | `billedWeight == ceil(chargeableWeight, 0.5)` |
+| `floor(a)`, `floor(a, step)` | rounded down | `wholeUnits == floor(quantity)` |
+| `round(a)`, `round(a, step)` | to the nearest, halves up | `interest == round(balance * rate / 365, 0.01)` |
+
+A step of zero or below cannot be evaluated, so the rule reports that rather than holding. Any
+other name followed by a bracket is refused with the list of names that are allowed.
+
 Field names are matched to what the screen shows: a summary label, a form field's name, or a
 `data-field` attribute. Letters and digits only, folded, so `Fuel surcharge`, `fuelSurcharge`
 and `fuel_surcharge` are one name. `surcharge` is a **different** name and will not match

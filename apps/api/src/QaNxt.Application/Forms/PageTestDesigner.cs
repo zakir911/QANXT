@@ -189,7 +189,14 @@ public static class PageTestDesigner
         // ---- Opens and shows its content --------------------------------------------------
         if (profile.Includes(TestCategory.Smoke))
         {
-            var steps = new List<DesignedStep> { open, new(BrowserActionType.AssertNoServerError, "Confirm the page answered without a server error"), atRoute };
+            var steps = new List<DesignedStep>
+            {
+                open, new(BrowserActionType.AssertNoServerError, "Confirm the page answered without a server error"),
+                // A page can answer 404 with an ordinary-looking body and pass everything that
+                // reads only what is drawn, so the status of the page itself is asked here.
+                new(BrowserActionType.AssertResourcesLoad, "Confirm the page itself answered successfully", Value: "{\"resources\":false}"),
+                atRoute
+            };
             steps.AddRange(landmarks.Select(l => new DesignedStep(BrowserActionType.AssertVisible, $"Confirm \"{l.Name}\" is shown", l.Locator)));
             tests.Add(Test(TestCategory.Smoke, "page-opens", "opens and shows its content",
                 $"{name} loads at {page.Route} and shows what discovery saw on it.",
@@ -201,6 +208,21 @@ public static class PageTestDesigner
                 gaps.Add(new DesignedGap(TestCategory.Smoke, null, $"{name}: content check",
                     "Discovery saw no stable heading or control on this page to look for, so the test checks only that it opens.",
                     "Add a test id or a heading to the page, or add an assertion to the test by hand.", CoverageGapStatus.PartiallyCovered));
+        }
+
+        // ---- Loads its own files -----------------------------------------------------------
+        // A page whose script, stylesheet or logo is missing still opens: the missing script is
+        // a button that does nothing, the missing stylesheet a page drawn as plain text, and the
+        // server reports nothing wrong. Its own origin only; a third-party file failing is as
+        // often the test machine's network, and the check says so by not asking.
+        if (profile.Includes(TestCategory.Smoke))
+        {
+            tests.Add(Test(TestCategory.Smoke, "resources-load", "loads every script, stylesheet and image of its own",
+                $"Every script, stylesheet, font and image {name} asks for from its own site loads.",
+                "No file the page asks for from its own site answers an error or fails to arrive, and no image is drawn broken.",
+                new List<DesignedStep> { open, new(BrowserActionType.AssertResourcesLoad, "Confirm every file of the page's own loaded", Value: "{\"document\":false}") },
+                TestPriority.Medium, $"{signedIn}{name} exists at {page.Route}.",
+                "Each file that did not load, with its address and what it answered."));
         }
 
         // ---- Reached through the application's own navigation (end to end) ---------------

@@ -67,7 +67,8 @@ public static class BrowserActionVerbs
         BrowserActionType.AssertBusinessRule,
         BrowserActionType.AssertPreconditionMet,
         BrowserActionType.AssertStepCarriesAnswers,
-        BrowserActionType.AssertNoBrokenValues
+        BrowserActionType.AssertNoBrokenValues,
+        BrowserActionType.AssertResourcesLoad
     };
 
     public static bool IsAssertion(BrowserActionType action) => Assertions.Contains(action);

@@ -22,6 +22,7 @@ import {
 } from './authorization-oracles.js';
 import { assertBusinessRule } from './business-rules-page.js';
 import { assertNoBrokenValues } from './broken-values-oracle.js';
+import { assertResourcesLoad } from './resources-oracle.js';
 import { plural } from '../util/plural.js';
 
 /**
@@ -614,6 +615,8 @@ async function runFormOracle(
         return await assertNotColourOnly(page);
       case 'assertNoBrokenValues':
         return await assertNoBrokenValues(page);
+      case 'assertResourcesLoad':
+        return await assertResourcesLoad(page, observationsOf(context), action.value);
       case 'assertTotalsAddUp':
         return await assertTotalsAddUp(page);
       case 'assertDisplayedCountMatches':

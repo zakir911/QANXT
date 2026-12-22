@@ -277,6 +277,24 @@ public class PageTestDesignerTests
     }
 
     [Fact]
+    public void Opening_a_page_asks_the_status_of_the_page_itself_and_a_second_test_asks_for_its_files()
+    {
+        // A page answering 404 with ordinary content passed "opens and shows its content", and
+        // a page missing its script or stylesheet still opens. The first half belongs to
+        // opening the page; the second is its own test, so a missing logo does not read as a
+        // page that would not open.
+        var tests = Design(Page("/orders", "Orders", Element("Orders", ElementKind.Heading))).Tests;
+
+        var opens = tests.Single(t => t.Technique == "page-opens");
+        opens.Steps.Should().Contain(s => s.Action == BrowserActionType.AssertResourcesLoad && s.Value == "{\"resources\":false}");
+
+        var files = tests.Single(t => t.Technique == "resources-load");
+        files.Category.Should().Be(TestCategory.Smoke);
+        files.Steps.Select(s => s.Action).Should().Equal(BrowserActionType.Navigate, BrowserActionType.AssertResourcesLoad);
+        files.Steps[1].Value.Should().Be("{\"document\":false}");
+    }
+
+    [Fact]
     public void A_profile_without_data_integrity_does_not_ask_about_broken_values()
         => Design(Page("/accounts", "Accounts", Element("My accounts", ElementKind.Heading)),
                 profile: new TestingProfile { Mode = TestingMode.Custom, Categories = new() { TestCategory.Smoke } })

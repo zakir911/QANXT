@@ -63,6 +63,7 @@ public static class DomainKnowledge
             else if (words.Contains("account") && words.Contains("number")) value = "31926819";
             else if (words.Contains("routing")) value = "021000021";
         }
+        value ??= CheckDigitSchemeFor(domain!, words)?.Valid;
         return value is not null && ValueSynthesizer.Satisfies(field, value) ? value : null;
     }
 
@@ -130,7 +131,46 @@ public static class DomainKnowledge
             refusals.Add(new("domain-over-percent", "101", "a value above 100%",
                 $"In {label}, a score or threshold shown as {current.ToString(CultureInfo.InvariantCulture)} is a percentage, and cannot be more than 100."));
 
+        // A number that carries a check digit, entered with one digit wrong. The scheme exists so
+        // the typo is caught where it is typed; accepting it sends the money, the container or
+        // the parcel somewhere else and is found days later. Both values are proved by
+        // CheckDigits in the tests, so a bad sample cannot make a correct application look broken.
+        if (CheckDigitSchemeFor(domain!, words) is { } scheme && ValueSynthesizer.IsTextLike(field)
+            && ValueSynthesizer.Satisfies(field, scheme.Valid) && ValueSynthesizer.Satisfies(field, scheme.Mistyped))
+            refusals.Add(new("domain-check-digit", scheme.Mistyped, $"{scheme.What} with a wrong check digit",
+                $"In {label}, {scheme.Why} The value entered is {scheme.Valid} with one digit changed."));
+
         return refusals;
+    }
+
+    /// <summary>A number scheme with a check digit, a valid sample, the same sample mistyped, and
+    /// why it matters.</summary>
+    public sealed record CheckDigitScheme(string Name, string Valid, string Mistyped, string What, string Why);
+
+    private static readonly HashSet<string> CardDomains = new(StringComparer.Ordinal)
+        { "banking", "payments", "ecommerce", "travel", "food-delivery", "insurance" };
+
+    /// <summary>The check-digit scheme a field holds in this domain, recognised by its words. Null
+    /// for almost every field.</summary>
+    public static CheckDigitScheme? CheckDigitSchemeFor(string domain, HashSet<string> words)
+    {
+        bool NumberWord() => words.Overlaps(new[] { "number", "no", "num", "id", "code" });
+        if ((PaymentDomains.Contains(domain) || domain == "accounting") && words.Contains("iban"))
+            return new("IBAN", "GB82WEST12345698765432", "GB83WEST12345698765432", "an IBAN",
+                "an IBAN carries two check digits (ISO 13616, mod 97) so a mistyped account is refused before money is sent to it.");
+        if (CardDomains.Contains(domain) && words.Contains("card") && (NumberWord() || words.Contains("pan")))
+            return new("Luhn", "4111111111111111", "4111111111111112", "a card number",
+                "every card number ends in a Luhn check digit, and a number that fails it is not a card.");
+        if (GoodsDomains.Contains(domain) && words.Contains("container") && NumberWord())
+            return new("ISO 6346", "CSQU3054383", "CSQU3054384", "a container number",
+                "a container number ends in an ISO 6346 check digit, so a mistyped one is caught before the box is booked or released.");
+        if (GoodsDomains.Contains(domain) && (words.Contains("awb") || words.Contains("waybill") && words.Contains("air")))
+            return new("AWB mod 7", "176-12345675", "176-12345676", "an air waybill number",
+                "an air waybill's last digit is its serial number modulo 7, so a mistyped one is refused before the shipment is tracked under someone else's.");
+        if ((GoodsDomains.Contains(domain) || domain == "pharma") && words.Overlaps(new[] { "gtin", "ean", "upc", "barcode" }))
+            return new("GS1", "4006381333931", "4006381333932", "a barcode number",
+                "a GTIN, EAN or UPC ends in a GS1 check digit, so a mistyped one is refused before the wrong product is listed or picked.");
+        return null;
     }
 
     private static bool LooksNumeric(FormFieldModel field)

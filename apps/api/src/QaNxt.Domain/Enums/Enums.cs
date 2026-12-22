@@ -238,6 +238,11 @@ public enum BrowserActionType
     /// "undefined" where a figure belongs, [object Object], Invalid Date, a template
     /// placeholder that was never filled. See <c>assertNoBrokenValues</c> in the worker.</summary>
     AssertNoBrokenValues = 74,
+    /// <summary>Checks that the page's own document answered 2xx and that every script,
+    /// stylesheet, font, image and media file it asked for from its own origin loaded. See
+    /// <c>assertResourcesLoad</c> in the worker. Configuration travels as JSON in the value,
+    /// where document false or resources false asks only the other half.</summary>
+    AssertResourcesLoad = 75,
     ExecuteScript = 90
 }
 

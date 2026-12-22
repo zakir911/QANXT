@@ -189,6 +189,7 @@ export class TestExecutor {
       }
 
       let navigationMark = 0;
+      let resourceMark = 0;
       let navigationUrl: string | undefined;
       // Where the user was before the last thing the test actually did, as opposed to
       // before the last thing it checked. A route change between the two is how a
@@ -213,6 +214,8 @@ export class TestExecutor {
           console: () => collector.getConsoleEvents(),
           settle: () => collector.settle(),
           networkMarkAtLastNavigation: () => navigationMark,
+          resources: () => collector.getResourceLoads(),
+          resourceMarkAtLastNavigation: () => resourceMark,
           urlAtLastNavigation: () => navigationUrl,
           urlBeforeLastAction: () => urlBeforeLastAction,
           textDigestBeforeLastAction: () => textDigestBeforeLastAction,
@@ -237,6 +240,7 @@ export class TestExecutor {
         if (step.action.action === 'navigate') {
           await collector.settle();
           navigationMark = collector.getNetworkEvents().length;
+          resourceMark = collector.getResourceLoads().length;
         }
 
         if (page && !ASSERTION_ACTIONS.includes(step.action.action)) {
