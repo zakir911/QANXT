@@ -477,6 +477,17 @@ the results are test evidence, not a certification. Every security report also s
 automated scan cannot settle, and recommends a manual penetration test before release, more
 firmly when a critical or high finding is open.
 
+**A scan as SARIF.** A finished scan's page has a *SARIF* button beside the HTML report and the
+CSV (`GET /api/v1/security/scans/{id}/sarif`). The file is SARIF 2.1.0, the format GitHub code
+scanning and other pipeline tools read. There is one rule per check that reported and one result
+per finding. Critical and High are `error`, Medium is `warning`, and Low and Informational are
+`note`. `security-severity` is set in GitHub's bands, so findings sort the same way there. Each
+result has a stable fingerprint, so a tool tracks the same finding across scans, and the address
+it was made against, relative to the application. A finding set aside as a false positive or an
+accepted risk carries a suppression with the note. A resolved finding is left out. The run records
+how many checks ran and how many were skipped, so an empty result list is not read as a clean
+application. The output validates against the published SARIF 2.1.0 schema.
+
 **Client libraries with published vulnerabilities are named.** Each script the page loads is
 read for the library and version it states, in the address it is served from or the licence
 banner at the top of the file; another site's script is never fetched. jQuery, AngularJS 1.x,

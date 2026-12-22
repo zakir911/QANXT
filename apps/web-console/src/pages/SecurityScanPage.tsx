@@ -155,6 +155,12 @@ export default function SecurityScanPage() {
                         title="Every finding of this scan as a spreadsheet">
                   CSV
                 </button>
+                <button type="button" className="btn-secondary" data-testid="security-sarif-download"
+                        onClick={() => void apiDownload(`/api/v1/security/scans/${scanId}/sarif`, `qanxt-security-${scan.reference}.sarif`)
+                          .catch(caught => setDownloadError(caught instanceof Error ? caught.message : String(caught)))}
+                        title="Every finding of this scan as SARIF, for GitHub code scanning and other tools that read it">
+                  SARIF
+                </button>
               </>
             )}
             <StatusBadge status={scan.status} />

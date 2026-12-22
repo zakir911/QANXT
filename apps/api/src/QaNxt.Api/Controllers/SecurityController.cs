@@ -136,6 +136,16 @@ public sealed class SecurityController : ApiControllerBase
             : FromResult(report);
     }
 
+    /// <summary>One scan as SARIF 2.1.0, for GitHub code scanning and other tools that read it.</summary>
+    [HttpGet("scans/{id:guid}/sarif")]
+    public async Task<IActionResult> GetScanSarif(Guid id, CancellationToken ct)
+    {
+        var sarif = await _security.GetScanSarifAsync(id, ct);
+        return sarif.IsSuccess
+            ? File(sarif.Value!.Content, sarif.Value.ContentType, sarif.Value.FileName)
+            : FromResult(sarif);
+    }
+
     /// <summary>How an application's security posture has moved across its recorded scans.</summary>
     /// <remarks>
     /// Every point carries the coverage it was measured at, and a point measured at materially

@@ -5,7 +5,7 @@ covered, the rest other forms). This file says, for each one worked on, what was
 was proved. It also lists the items that cannot be closed from inside this product, each with the
 reason. A row counts as closed only when the code exists, it ran, and a test shows it can fail.
 
-## Closed or narrowed in code (57 items)
+## Closed or narrowed in code (58 items)
 
 | Items | What now happens | Proof |
 | --- | --- | --- |
@@ -34,6 +34,7 @@ reason. A row counts as closed only when the code exists, it ran, and a test sho
 | SEC-009 | Serialised objects in cookies, hidden fields and links, by format header; nothing altered is sent (`passive.serialised-objects`) | twin servers; 5 mutations, 1 only after an off-site link case |
 | SEC-079 | Linked storage buckets asked for a listing without credentials, inside the scope only (`passive.storage-listing`) | twin buckets; WSTG-CONF-11 now partly covered |
 | REG-007 | The run's retry limit is honoured for timeouts, network, environment and third-party failures only; both attempts kept, a pass on retry is flaky, totals and the gate read the latest attempt | 3 integration tests through the worker endpoints (144 integration tests in all at that commit, not 147 as its message says), 18 policy tests; 5 mutations, 1 only after the test read the gate's metrics, which also found "new failures" counting the superseded attempt |
+| SARIF export | A scan as SARIF 2.1.0 (button and endpoint): a rule per check, a result per finding, level and GitHub security-severity from the severity, a fingerprint, a location relative to the application, suppressions for set-aside findings, resolved findings left out, checks run and skipped | 12 unit tests; 7 of 8 mutations caught at first, the eighth after a same-host case was added; the output validates against the published schema with 0 errors, and a control with a bad level fails it |
 | MOB-006 (narrowed) | Hover menus must be reachable by touch: a tap in a touch-screen context of the same size and session must open each hover menu, or its link must lead to a page offering the same links. Swipe and pinch gestures are not tested | 5 browser tests (link heading with and without a listing page, CSS hover, mouse-only script, no menu); 4 of 5 mutations caught, the fifth equivalent (the next hover moves the mouse anyway); no lab has a hover menu, so live runs on all five show only that there are no false positives |
 | REG-004 | Repeat a run with the same tests and settings (button and endpoint); the existing comparison lists what moved | 2 integration tests, including a repeat whose earlier failure passes and reads as fixed; 2 mutations caught, 1 only after the original was given a build reference |
 | FUN-031 | Edit forms (two or more filled fields): change one text field, save, reopen, every other field must be unchanged; old value restored; refusals, unsaved edits and other tests' values are no verdict | 7 browser tests against a real server (sound, clears a field, refuses, drops the save, another test, a one-read flicker); 6 oracle and 4 designer mutations caught; live on registry-records' student form: pass, record restored |
@@ -99,7 +100,7 @@ These have not been worked yet. None is blocked by the environment.
   journey (SMK-007, SMK-011, SMK-013, SAN-009, FUN-060).
 - **Localisation:** run under named locales and compare dates (LOC-009).
 - **Webhooks:** replay (INT-013 to INT-015).
-- **Reporting:** SARIF and Excel export; Jira and Azure DevOps connectors.
+- **Reporting:** Excel export; Jira and Azure DevOps connectors.
 - **Impossible dates** (NEG-015, NEG-017): a date picker cannot hold 31 February, so these need a
   text-date control type first.
 
