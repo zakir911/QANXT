@@ -3,11 +3,11 @@
   "name": "Northwind Orders API",
   "technology": "bearer-token sign-in answering JSON rather than a cookie; X-CSRF-Token header convention; one HTML page over a JSON API",
   "domain": "order management",
-  "ranAt": "2026-12-22T06:12:56.746Z",
+  "ranAt": "2026-12-22T06:18:49.571Z",
   "planted": 4,
   "stages": {
     "application": {
-      "id": "bf337366-a01e-4797-9a60-2260bb5ae737",
+      "id": "b4482bae-1c7f-48c7-91ac-78db095be62d",
       "authStrategy": "tokenLogin",
       "budget": 180,
       "maxPages": 20
@@ -35,7 +35,7 @@
       "list": []
     },
     "design": {
-      "testSuiteId": "71058d86-b84c-4d27-8a6c-756b2b35b5ee",
+      "testSuiteId": "1c7991cc-2288-45d1-b111-86b1273fd1de",
       "testSuiteName": "Northwind Orders API — form level",
       "forms": 0,
       "testsCreated": 18,
@@ -54,7 +54,7 @@
       "pageTests": 18,
       "perPage": [
         {
-          "pageId": "f48ef21c-0878-40f5-9c23-6a65f57814a3",
+          "pageId": "b6daa6e4-f221-4730-bce5-caa1cc3d5704",
           "name": "Token API (/)",
           "route": "/",
           "tests": 8,
@@ -68,7 +68,7 @@
           }
         },
         {
-          "pageId": "c113bfe0-5b8d-4fdb-b5b8-e83852bf2652",
+          "pageId": "dbd83dcd-3b0f-45a1-a8c8-47f2fadcb016",
           "name": "Search (/search)",
           "route": "/search",
           "tests": 10,
@@ -87,7 +87,7 @@
     },
     "scan": {
       "ok": true,
-      "id": "379dccc8-dcb4-4f4b-a299-87d5e251eabc",
+      "id": "2971bc2e-c39f-4a57-b6a0-4c7adcfe394d",
       "status": "completed",
       "requestsIssued": 220,
       "requestsBlocked": 0,
@@ -105,11 +105,11 @@
         "passive.pii-in-url",
         "passive.session-in-url",
         "xss.reflected",
-        "api.error-disclosure",
-        "authz.bola",
+        "api.excessive-data",
         "authz.token",
         "passive.cors",
-        "api.excessive-data",
+        "api.error-disclosure",
+        "authz.bola",
         "api.mass-assignment",
         "auth.default-credentials",
         "auth.enumeration",
@@ -191,8 +191,8 @@
         "passive.cleartext on http://127.0.0.1:4500/search?q=example: Inconclusive: Not evaluated: http://127.0.0.1:4500/search?q=example answered 403 with no password field to read.",
         "passive.cookies on http://127.0.0.1:4500/search?q=example: Inconclusive: Not evaluated: signing in was examined and no response set a cookie that looks like a session. The application may carry its session in a header or a token, which this check cannot judge.",
         "passive.sri on http://127.0.0.1:4500/search?q=example: Inconclusive: Not evaluated: http://127.0.0.1:4500/search?q=example answered 403, so the page itself was not read.",
-        "api.excessive-data on http://127.0.0.1:4500/api/orders/{id}: Inconclusive: The endpoint answered 500.",
         "authz.vertical on http://127.0.0.1:4500/api/orders: Inconclusive: A privileged and a lesser identity are needed; both were not available.",
+        "api.excessive-data on http://127.0.0.1:4500/api/orders/{id}: Inconclusive: The endpoint answered 500.",
         "api.input-validation on http://127.0.0.1:4500/api/auth/token: Inconclusive: No parameter was discovered on this endpoint to probe.",
         "auth.reset-enumeration on http://127.0.0.1:4500/api/auth/token: Inconclusive: No password-reset form was found, and the conventional /api/password-reset answered 404, so there was nothing to compare.",
         "auth.reset-predictable on http://127.0.0.1:4500/api/auth/token: Inconclusive: No password-reset form was found, so no reference could be requested. Probing a conventional address instead would report on whatever is there.",
@@ -211,7 +211,7 @@
     },
     "run": {
       "ok": true,
-      "runId": "cfb4de5c-d2a1-4629-8b7b-a8095382da37",
+      "runId": "0557f69c-f7c7-4893-a163-af11d99918f3",
       "status": "failed",
       "executions": 18,
       "byStatus": {
@@ -258,13 +258,6 @@
       "security": [
         {
           "severity": "high",
-          "checkId": "BOLA",
-          "route": "/api/orders/%7Bid%7D",
-          "parameter": "id",
-          "message": "bob can read a resource owned by alice — parameter \"id\" — CWE-639"
-        },
-        {
-          "severity": "high",
           "checkId": "VerboseErrorDisclosure",
           "route": "/api/orders/%7Bid%7D",
           "parameter": "id",
@@ -278,18 +271,25 @@
           "message": "'q' is reflected into HTML without encoding — parameter \"q\" — CWE-79"
         },
         {
-          "severity": "medium",
-          "checkId": "MissingSecurityHeader",
-          "route": "/",
-          "parameter": "content-security-policy",
-          "message": "content-security-policy is not set — parameter \"content-security-policy\" — CWE-693"
+          "severity": "high",
+          "checkId": "BOLA",
+          "route": "/api/orders/%7Bid%7D",
+          "parameter": "id",
+          "message": "bob can read a resource owned by alice — parameter \"id\" — CWE-639"
         },
         {
           "severity": "medium",
-          "checkId": "UnhandledInput",
-          "route": "/api/orders/%7Bid%7D",
-          "parameter": "id",
-          "message": "An unparseable identifier makes the endpoint fail rather than refuse — parameter \"id\" — CWE-20"
+          "checkId": "MissingSecurityHeader",
+          "route": "/",
+          "parameter": "referrer-policy",
+          "message": "referrer-policy is not set — parameter \"referrer-policy\" — CWE-200"
+        },
+        {
+          "severity": "medium",
+          "checkId": "MissingSecurityHeader",
+          "route": "/",
+          "parameter": "x-content-type-options",
+          "message": "x-content-type-options is not set — parameter \"x-content-type-options\" — CWE-693"
         },
         {
           "severity": "medium",
@@ -297,6 +297,13 @@
           "route": "/api/auth/token",
           "parameter": null,
           "message": "6 consecutive failed sign-ins were never throttled — CWE-307"
+        },
+        {
+          "severity": "medium",
+          "checkId": "VerboseErrorDisclosure",
+          "route": "/api/orders/{id}",
+          "parameter": null,
+          "message": "A stack trace is returned to the caller — CWE-209"
         },
         {
           "severity": "medium",
@@ -316,22 +323,15 @@
           "severity": "medium",
           "checkId": "MissingSecurityHeader",
           "route": "/",
-          "parameter": "referrer-policy",
-          "message": "referrer-policy is not set — parameter \"referrer-policy\" — CWE-200"
+          "parameter": "content-security-policy",
+          "message": "content-security-policy is not set — parameter \"content-security-policy\" — CWE-693"
         },
         {
           "severity": "medium",
-          "checkId": "VerboseErrorDisclosure",
-          "route": "/api/orders/{id}",
-          "parameter": null,
-          "message": "A stack trace is returned to the caller — CWE-209"
-        },
-        {
-          "severity": "medium",
-          "checkId": "MissingSecurityHeader",
-          "route": "/",
-          "parameter": "x-content-type-options",
-          "message": "x-content-type-options is not set — parameter \"x-content-type-options\" — CWE-693"
+          "checkId": "UnhandledInput",
+          "route": "/api/orders/%7Bid%7D",
+          "parameter": "id",
+          "message": "An unparseable identifier makes the endpoint fail rather than refuse — parameter \"id\" — CWE-20"
         }
       ],
       "gaps": [
