@@ -1,0 +1,96 @@
+# Testing checklist v4: where each P1 gap stands
+
+The audit of `Testing_Tool_Checklist_v4.xlsx` listed **332 P1 items** (88 not covered, 113 partly
+covered, the rest other forms). This file says, for each one worked on, what was done and how it
+was proved. It also lists the items that cannot be closed from inside this product, each with the
+reason. A row counts as closed only when the code exists, it ran, and a test shows it can fail.
+
+## Closed or narrowed in code (39 items)
+
+| Items | What now happens | Proof |
+| --- | --- | --- |
+| SMK-001, SMK-002 | A page that opens must answer 2xx and load its own scripts, styles, fonts and images | flawed page and twin; mutations |
+| SMK-004 | Plain HTTP must redirect to HTTPS (`passive.https-redirect`) | flawed server and twin |
+| SEC-018, NEG-029 | Fields the owner states must be given together are refused apart | rule tests |
+| SEC-020 | An approver approving their own record (`authz.self-approval`) | flawed server and twin |
+| UIV-025, UIV-001 (partly) | Visual baselines have an approval step; a match against an unapproved one says so | integration test; console test |
+| UIV-002, UIV-003, UIV-031, UIV-021 | Overlapping, covered, cut-off and clipped controls; spinners that never end | 16 browser tests, 17 mutations |
+| UIV-014, LOC-001 | Raw message keys and missing translations shown in place of text | browser tests |
+| CMP-014, CMP-008, CMP-017 | Pre-ticked marketing consent; tracking or personal data sent before consent | browser tests |
+| CMP-001, CBR-014 (partly) | Reports state WCAG 2.2 AA and that results are evidence, not certification | renderer tests |
+| MOB-008 | Phone keyboards: email, phone, code and amount fields | browser tests; lab sweep found 4 true cases |
+| ACC-019, ACC-030 | Moving content must be pausable (WCAG 2.2.2) | browser tests |
+| SEC-106 | Security reports say what a person still has to test | report test |
+| NEG-004, NEG-010, NEG-012, NEG-013, NEG-019, NEG-022, NEG-042 | Form tests type number formats and limits, right-to-left text, combining accents, entities, plus-tagged and subdomain email, `javascript:` and `data:` web addresses | 7 designer tests, 3 mutations |
+| API-011, API-025 | A 2xx whose body reports a failure (GraphQL `errors`, `success: false`, `error`) | 13 worker tests, 15 control-plane tests |
+| API-005, API-008, API-017 | Each field left out; the body sent as `text/plain`; PUT and DELETE sent twice | 6 mutations, 1 equivalent |
+| SEC-082 | Client libraries at a version a published advisory covers (`passive.vulnerable-libraries`) | page and twin; 6 mutations |
+| SEC-110 | Checked, not changed: the script secrets search matches token shapes, which minification leaves intact | reading the patterns |
+| FUN-044, FUN-045 | Sortable columns sort; Next and Previous move through the rows correctly | 12 browser tests, 7 mutations |
+
+## Cannot be closed from inside this product
+
+Each of these needs something the product does not and should not have. A tool that claimed one
+of them would be inventing a result.
+
+**Control of the application's servers or infrastructure.** REC-001 (restart the app server
+during use), REC-002 (stop the database, cache or queue), REC-004 (stop one server in a group),
+REC-006 (restore a backup), REC-007 (recovery time and data loss), REC-008 (fail over to standby),
+PER-016 (server CPU, memory and connection pool), SEC-089 (make the permission check itself fail),
+INT-021 (restart a batch job), DAT-012 (schema upgrade and rollback), DEP-003 (roll back an
+upgrade). These need the owner's operations team or a chaos tool with that authority. The scan's
+scope is the application's public surface.
+
+**Access to storage, code or logs.** SEC-071 (password storage), SEC-072 (encryption at rest and
+in backups), SEC-092 (security events are logged), SEC-093 (logs hold no secrets). From outside
+the application these are unobservable. A report that said "passed" here would be false.
+
+**A load generator and a stated target.** PER-006, PER-007, PER-009, PER-010, PER-019. Load
+testing is a different tool, and a pass needs a target the owner states. The product times single
+requests. It does not generate load.
+
+**A person's judgement.** UAT-012 (formally accepting known issues), ACC-002 (captions and
+transcripts are accurate), LOC-004 (right-to-left layout reads correctly; the input side is now
+typed, see NEG-022), DEP-001 (deploying from the written instructions), CMP-011 (whether test
+data is real personal data). The product can list what to check. It cannot sign the check off.
+
+**Browsers or devices this container cannot install.** CBR-001 and CBR-006 (Firefox and WebKit:
+the Playwright CDN is blocked here, which is also why `EXEC-015` and `EXEC-016` read not
+verified), CBR-003 (real Safari needs macOS), MOB-016 (real phones need a device cloud). The
+engine already accepts Firefox and WebKit. It is the environment that lacks them.
+
+**Needs the owner to state expected behaviour first.** DAT-007 (what a delete should cascade to),
+PER-009 (throughput target). With the rule stated, the business-rules format can check it.
+
+**Release engineering, not testing.** TSC-046 (signed installers), TSC-047 (self-test on the
+protected build) apply once a signed, protected release pipeline exists.
+
+**Infrastructure scanning outside the declared scope.** SEC-078 (open ports). The scope guard
+permits requests to the declared application only. A port scan needs its own written
+authorisation and a network scanner. WSTG-CONF-01 is marked manual for the same reason.
+
+## Still open and buildable
+
+These have not been worked yet. None is blocked by the environment.
+
+- **Functional:** duplicate submission of a unique value (FUN-036), case-insensitive email at
+  registration (FUN-055), the same record edited in two tabs (FUN-007), editing one field leaves
+  the rest alone (FUN-031).
+- **API:** OpenAPI import (API-001, API-002), nested and batched GraphQL (API-024).
+- **Security:** deserialisation markers (SEC-009), a signed cookie with its signature altered
+  (SEC-087), bucket listing (SEC-079).
+- **Runs:** stop at the first smoke failure (SMK-017), repeat a run (REG-004), retry with a
+  limit (REG-007), browser version printed per run (TSC-014), LCP and INP (PER-001, PER-002,
+  PER-008).
+- **Mobile:** default phone and tablet widths (MOB-001), rotation mid-form (MOB-003), touch
+  gestures (MOB-006).
+- **Settings:** a role matrix, a landing page per role, search examples, a named critical
+  journey (SMK-007, SMK-011, SMK-013, SAN-009, FUN-060).
+- **Localisation:** run under named locales (LOC-009, LOC-010).
+- **Resilience seen from the browser:** a third-party service failing, simulated by routing
+  (INT-005, REC-005); webhook replay (INT-013 to INT-015).
+- **Reporting:** SARIF and Excel export; Jira and Azure DevOps connectors.
+- **Impossible dates** (NEG-015, NEG-017): a date picker cannot hold 31 February, so these need a
+  text-date control type first.
+
+The rest of the 332 are in `AUDIT-REPORT.md` in the audit folder, in the order the audit ranked them.
