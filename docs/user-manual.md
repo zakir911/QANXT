@@ -1075,6 +1075,16 @@ The platform's own verification measures this as a **false-healing rate**, and p
 as a number rather than folding it into a success rate — see
 [§13](#13-the-verification-center).
 
+**Visual baselines are approved the same way.** A visual check stores its first capture as the
+baseline, because there was nothing to compare it with. That records what the page happened to
+look like, not what anyone agreed to, so a later run that matches it reports **matches an
+unapproved baseline** rather than a plain match. Open **Visual baselines** in the menu: the ones
+waiting for approval come first, each with its image, and anyone who may edit tests can press
+**Approve this appearance**. From then on a match means the page looks as agreed. A difference
+is reported either way. When a run stores a new image for a baseline, the earlier approval is
+cleared, because the approver never saw the new picture. Approvals are recorded in the audit
+trail with who and when.
+
 ---
 
 ## 10. Security testing

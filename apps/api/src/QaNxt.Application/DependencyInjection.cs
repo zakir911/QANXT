@@ -44,6 +44,7 @@ public static class DependencyInjection
         services.AddScoped<IExecutionIngestService, ExecutionIngestService>();
         services.AddScoped<IFailureAnalysisService, FailureAnalysisService>();
         services.AddScoped<IHealingService, HealingService>();
+        services.AddScoped<Visual.IVisualBaselineService, Visual.VisualBaselineService>();
         services.AddScoped<IJourneyImportService, JourneyImportService>();
         services.AddScoped<IQualityGateEvaluator, QualityGateEvaluator>();
         services.AddScoped<IQualityGateService, QualityGateService>();

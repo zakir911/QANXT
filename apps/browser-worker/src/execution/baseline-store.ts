@@ -16,11 +16,19 @@ import type { BaselineStore } from './visual-runner.js';
  * viewport.
  */
 export function createBaselineStore(client: ControlPlaneClient, job: ExecutionJob): BaselineStore {
+  const approvals = new Map<string, boolean>();
+  const keyOf = (name: string, viewport: { width: number; height: number }) => `${name}@${viewport.width}x${viewport.height}`;
   return {
     async load({ name, viewport }) {
-      return client.visualBaseline(job.executionId, {
+      const loaded = await client.visualBaselineWithApproval(job.executionId, {
         name, browser: job.browser, width: viewport.width, height: viewport.height
       });
+      approvals.set(keyOf(name, viewport), loaded?.approved ?? false);
+      return loaded?.png ?? null;
+    },
+
+    approved({ name, viewport }) {
+      return approvals.get(keyOf(name, viewport)) ?? false;
     },
 
     async save({ name, viewport }, png) {

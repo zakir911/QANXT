@@ -603,5 +603,7 @@ public enum AuditAction
     /// Distinct from <see cref="DefectCreated"/>, which this used to be recorded as. A defect
     /// somebody set aside and a defect the platform proposed are different events, and reading
     /// the trail to count either one has to be able to tell them apart.</summary>
-    DefectStatusChanged = 44
+    DefectStatusChanged = 44,
+    /// <summary>A person accepted a visual baseline as the appearance later runs are held to.</summary>
+    VisualBaselineApproved = 45
 }

@@ -226,6 +226,10 @@ public sealed class WorkerController : ApiControllerBase
                 return NotFound();
             }
 
+            // Whether a person agreed to this appearance. A match against a baseline nobody
+            // approved says the page looks the way it first happened to look, which is not the
+            // same verdict as "looks as agreed", and the worker reports the two apart.
+            Response.Headers["X-Baseline-Approved"] = baseline.ApprovedByUserId is null ? "false" : "true";
             return File(content, "image/png");
         }
     }
@@ -285,6 +289,10 @@ public sealed class WorkerController : ApiControllerBase
             baseline.Height = imageHeight;
             baseline.SizeBytes = stored.SizeBytes;
             baseline.SourceTestRunId = execution.TestRunId;
+            // A new image is a new appearance. An approval given to the old one does not carry
+            // over to a picture the approver never saw.
+            baseline.ApprovedByUserId = null;
+            baseline.ApprovedAt = null;
             // ApprovedByUserId stays null: a worker is not a person, and a baseline nobody
             // approved records what the page happened to look like rather than what
             // anybody decided it should look like.

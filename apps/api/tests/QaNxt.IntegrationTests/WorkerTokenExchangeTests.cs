@@ -145,6 +145,51 @@ public class WorkerTokenExchangeTests(ApiFactory factory)
             "a renewed token is scoped exactly as narrowly as the one it replaces");
     }
 
+    [Fact]
+    public async Task A_baseline_says_whether_a_person_approved_it_and_a_new_image_clears_the_approval()
+    {
+        var (_, executionId) = await QueuedExecutionAsync();
+        var issued = await (await RenewAsync(executionId, "execution", ApiFactory.WorkerToken))
+            .Content.ReadFromJsonAsync<Renewed>(ApiFactory.Json);
+        using var worker = factory.NewClient();
+        worker.DefaultRequestHeaders.Authorization = new("Bearer", issued!.Token);
+        var address = $"/api/v1/worker/executions/{executionId}/visual-baseline?name=home&browser=Chromium&width=1280&height=720";
+        var png = new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 };
+
+        async Task PutAsync()
+        {
+            using var body = new ByteArrayContent(png);
+            body.Headers.ContentType = new("image/png");
+            var put = await worker.PutAsync($"{address}&imageWidth=1280&imageHeight=720", body);
+            put.StatusCode.Should().Be(HttpStatusCode.OK, await put.Content.ReadAsStringAsync());
+        }
+        async Task<string?> ApprovedHeaderAsync()
+        {
+            var got = await worker.GetAsync(address);
+            got.StatusCode.Should().Be(HttpStatusCode.OK, await got.Content.ReadAsStringAsync());
+            return got.Headers.TryGetValues("X-Baseline-Approved", out var values) ? values.Single() : null;
+        }
+        async Task ApproveAsync()
+        {
+            using var scope = factory.Services.CreateScope();
+            var tenantContext = scope.ServiceProvider.GetRequiredService<ITenantContext>();
+            using var _ = tenantContext.EnterSystemContext("approving a baseline in a test");
+            var db = scope.ServiceProvider.GetRequiredService<QaNxtDbContext>();
+            var testCaseId = await db.TestExecutions.Where(e => e.Id == executionId).Select(e => e.TestCaseId).SingleAsync();
+            var baseline = await db.VisualBaselines.SingleAsync(v => v.Name == "home" && v.TestCaseId == testCaseId);
+            baseline.ApprovedByUserId = Guid.NewGuid();
+            baseline.ApprovedAt = DateTimeOffset.UtcNow;
+            await db.SaveChangesAsync();
+        }
+
+        await PutAsync();
+        (await ApprovedHeaderAsync()).Should().Be("false", "the first capture is what the page happened to look like");
+        await ApproveAsync();
+        (await ApprovedHeaderAsync()).Should().Be("true");
+        await PutAsync();
+        (await ApprovedHeaderAsync()).Should().Be("false", "an approval covers the image its approver saw, not a new one");
+    }
+
     private async Task<HttpResponseMessage> RenewAsync(Guid jobId, string scope, string secret)
     {
         using var client = factory.NewClient();

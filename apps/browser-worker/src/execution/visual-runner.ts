@@ -44,6 +44,11 @@ export interface BaselineKey {
 export interface BaselineStore {
   /** The stored baseline for this key, or null when there is none yet. */
   load(key: BaselineKey): Promise<Buffer | null>;
+  /**
+   * Whether a person approved the baseline the last `load` of this key returned. Optional, and
+   * absent is read as not approved, so a store that cannot say understates rather than overstates.
+   */
+  approved?(key: BaselineKey): boolean;
   /** Stores a capture as the baseline for this key. */
   save(key: BaselineKey, png: Buffer): Promise<string>;
   /** Stores an image for a reviewer to look at. Returns its storage key. */
@@ -156,9 +161,11 @@ export async function runVisualCheck(
     ? 0
     : (differingPixels / base.totalPixels) * 100;
 
-  const verdict: VisualVerdict = differencePercent > maxDifferencePercent ? 'differs' : 'match';
+  const verdict: VisualVerdict = differencePercent > maxDifferencePercent
+    ? 'differs'
+    : store.approved?.({ name, viewport }) ? 'match' : 'matchUnapproved';
 
-  if (verdict === 'match') {
+  if (verdict === 'match' || verdict === 'matchUnapproved') {
     // Nothing stored on a match. Three images per passing step is a storage bill for
     // pictures nobody opens.
     return { ...base, verdict, differingPixels, differencePercent };

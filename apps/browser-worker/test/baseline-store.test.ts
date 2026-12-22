@@ -24,11 +24,13 @@ import { createBaselineStore } from '../src/execution/baseline-store.js';
 const clientThatRecords = () => {
   const calls: Array<{ method: string; args: unknown[] }> = [];
   let baseline: Buffer | null = null;
+  let approved = false;
 
   const client = {
-    visualBaseline: async (...args: unknown[]) => {
+    // The store reads the image and its approval from one request.
+    visualBaselineWithApproval: async (...args: unknown[]) => {
       calls.push({ method: 'visualBaseline', args });
-      return baseline;
+      return baseline === null ? null : { png: baseline, approved };
     },
     putVisualBaseline: async (...args: unknown[]) => {
       calls.push({ method: 'putVisualBaseline', args });
@@ -42,7 +44,7 @@ const clientThatRecords = () => {
 
   return {
     client, calls,
-    answerWith: (png: Buffer | null) => { baseline = png; }
+    answerWith: (png: Buffer | null, isApproved = false) => { baseline = png; approved = isApproved; }
   };
 };
 
@@ -272,5 +274,27 @@ describe('the three images a reviewer looks at', () => {
     const { client } = clientThatRecords();
     await expect(createBaselineStore(client, job()).attach('d', 'diff', png(1, 1)))
       .resolves.toBe('artifacts/visual-d-diff.png');
+  });
+});
+
+describe('whether a person approved the baseline', () => {
+  test('the approval comes back with the image, per key', async () => {
+    const { client, answerWith } = clientThatRecords();
+    const store = createBaselineStore(client, job());
+    answerWith(png(1280, 720), true);
+    await store.load(key('dashboard'));
+    answerWith(png(390, 844), false);
+    await store.load(key('dashboard', 390, 844));
+    expect(store.approved!(key('dashboard'))).toBe(true);
+    expect(store.approved!(key('dashboard', 390, 844))).toBe(false);
+  });
+
+  test('a key never loaded, or with no baseline, is not approved', async () => {
+    const { client, answerWith } = clientThatRecords();
+    const store = createBaselineStore(client, job());
+    expect(store.approved!(key('dashboard'))).toBe(false);
+    answerWith(null);
+    await store.load(key('dashboard'));
+    expect(store.approved!(key('dashboard'))).toBe(false);
   });
 });

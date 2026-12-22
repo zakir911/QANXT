@@ -17,7 +17,7 @@
  */
 
 /** What a comparison decided. */
-export const VISUAL_VERDICTS = ['match', 'differs', 'newBaseline', 'sizeChanged'] as const;
+export const VISUAL_VERDICTS = ['match', 'matchUnapproved', 'differs', 'newBaseline', 'sizeChanged'] as const;
 export type VisualVerdict = (typeof VISUAL_VERDICTS)[number];
 
 /** What a difference should do to the run. */
@@ -151,6 +151,12 @@ export function describeVisual(comparison: VisualComparison): string {
       return `${where}: ${comparison.differencePercent.toFixed(3)}% of pixels differ `
         + `(${comparison.differingPixels} of ${comparison.totalPixels}), over the `
         + `${comparison.maxDifferencePercent}% allowed.`;
+
+    case 'matchUnapproved':
+      return `${where}: matches the baseline `
+        + `(${comparison.differencePercent.toFixed(3)}% differing, within ${comparison.maxDifferencePercent}%), `
+        + 'but nobody has approved that baseline, so this says the page has not changed since it was '
+        + 'first captured rather than that it looks as agreed. Approve the baseline to make it mean that.';
 
     case 'match':
       return `${where}: matches the baseline `

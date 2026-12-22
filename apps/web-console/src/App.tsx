@@ -15,6 +15,7 @@ import TestRunDetailPage from './pages/TestRunDetailPage';
 import ExecutionDetailPage from './pages/ExecutionDetailPage';
 import FailuresPage from './pages/FailuresPage';
 import HealingPage from './pages/HealingPage';
+import VisualBaselinesPage from './pages/VisualBaselinesPage';
 import AgentPage from './pages/AgentPage';
 import InsightsPage from './pages/InsightsPage';
 import SchedulesPage from './pages/SchedulesPage';
@@ -72,6 +73,7 @@ export default function App() {
         <Route path="executions/:executionId" element={<ExecutionDetailPage />} />
         <Route path="failures" element={<FailuresPage />} />
         <Route path="healing" element={<HealingPage />} />
+        <Route path="visual-baselines" element={<VisualBaselinesPage />} />
         <Route path="agent" element={<AgentPage />} />
         <Route path="insights" element={<InsightsPage />} />
         <Route path="schedules" element={<SchedulesPage />} />

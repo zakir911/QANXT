@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import {
   Activity, BadgeCheck, Bot, CalendarClock, ChevronLeft, FileSearch, FlaskConical,
   FileDown, Folder, Gauge, Layers, LifeBuoy, ListChecks, Lightbulb, Menu, Play, PanelLeft,
-  ScrollText, Settings as SettingsIcon, ShieldCheck, Sparkles, UserCheck, Wrench, X,
+  ScrollText, Settings as SettingsIcon, ShieldCheck, Sparkles, Image as ImageIcon, UserCheck, Wrench, X,
   type LucideIcon
 } from 'lucide-react';
 import { apiRequest } from '../api/client';
@@ -64,6 +64,7 @@ const SECTIONS: { heading: string; items: Item[] }[] = [
     items: [
       { to: '/schedules', label: 'Schedules', icon: CalendarClock, title: 'Runs that start on their own' },
       { to: '/healing', label: 'Healing', icon: Wrench, title: 'Repairs waiting for your approval' },
+      { to: '/visual-baselines', label: 'Visual baselines', icon: ImageIcon, title: 'Page appearances waiting for your approval' },
       { to: '/agent', label: 'Agent', icon: Bot, title: 'The autonomous agent and its proposals' },
       { to: '/insights', label: 'Insights', icon: Lightbulb, title: 'Questions answered from the records' }
     ]

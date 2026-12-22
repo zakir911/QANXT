@@ -180,6 +180,17 @@ export class ControlPlaneClient {
   async visualBaseline(executionId: string, query: {
     name: string; browser: string; width: number; height: number;
   }): Promise<Buffer | null> {
+    return (await this.visualBaselineWithApproval(executionId, query))?.png ?? null;
+  }
+
+  /**
+   * The stored baseline and whether a person approved it, from the same request. A control
+   * plane that sends no approval header is read as not approved: a match is then reported as
+   * against an unapproved baseline, which can only understate what was established.
+   */
+  async visualBaselineWithApproval(executionId: string, query: {
+    name: string; browser: string; width: number; height: number;
+  }): Promise<{ png: Buffer; approved: boolean } | null> {
     const url = `${this.baseUrl}/api/v1/worker/executions/${executionId}/visual-baseline`
       + `?name=${encodeURIComponent(query.name)}&browser=${encodeURIComponent(query.browser)}`
       + `&width=${query.width}&height=${query.height}`;
@@ -188,7 +199,10 @@ export class ControlPlaneClient {
       const response = await fetch(url, { headers: { authorization: `Bearer ${this.token}` } });
       if (response.status === 404) return null;
       await this.ensureOk(response, `read baseline ${query.name}`);
-      return Buffer.from(await response.arrayBuffer());
+      return {
+        png: Buffer.from(await response.arrayBuffer()),
+        approved: response.headers.get('x-baseline-approved') === 'true'
+      };
     });
   }
 

@@ -220,3 +220,21 @@ async function toApiError(response: Response): Promise<ApiError> {
 export function apiBaseUrl(): string {
   return API_URL;
 }
+
+/**
+ * Fetches an image the API protects and returns an object URL for an <img>, so the token never
+ * appears in a URL. The caller revokes it when the image is no longer shown.
+ */
+export async function apiBlobUrl(path: string): Promise<string> {
+  const send = (token?: string) => fetch(`${API_URL}${path}`, {
+    headers: token ? { authorization: `Bearer ${token}` } : {}
+  });
+  let session = readSession();
+  let response = await send(session?.accessToken);
+  if (response.status === 401 && session?.refreshToken) {
+    session = await refreshSession();
+    if (session) response = await send(session.accessToken);
+  }
+  if (!response.ok) throw await toApiError(response);
+  return URL.createObjectURL(await response.blob());
+}
