@@ -123,6 +123,27 @@ function runRound(round) {
   });
 }
 
+// The targets themselves. clinic-spa, permits-legacy and token-api are not managed by lab-ctl.sh:
+// each carries its own `start` in target.json, and `run-target.mjs` only reports a target it cannot
+// reach. The first version of this harness assumed something else had started them, and spun through
+// 217 rounds in 90 seconds, each one "not reachable", each one written to disk as a round. So the soak
+// starts each target it was given, restarts one that has died before every round, and records that.
+const servers = {};
+function ensureTargets(round) {
+  for (const key of targets) {
+    const live = servers[key];
+    if (live && live.exitCode === null && !live.killed) continue;
+    const spec = JSON.parse(readFileSync(join(here, key, 'target.json'), 'utf8'));
+    if (!spec.start) continue;
+    const [cmd, ...args] = spec.start.split(' ');
+    const child = spawn(cmd, args, { cwd: root, stdio: 'ignore', detached: false });
+    servers[key] = child;
+    appendFileSync(join(out, 'targets.jsonl'),
+      JSON.stringify({ at: new Date().toISOString(), round, target: key, started: spec.start, restarted: !!live }) + '\n');
+  }
+}
+process.on('exit', () => { for (const c of Object.values(servers)) { try { c.kill(); } catch { /* gone */ } } });
+
 // The committed per-target results, put back at the end.
 const committed = Object.fromEntries(targets.map(k => [k, readFileSync(join(here, k, 'run-result.json'), 'utf8')]));
 
@@ -131,12 +152,25 @@ let current = 0;
 const sampler = setInterval(() => { sample(current).catch(() => {}); }, sampleEvery);
 await sample(0);
 const rounds = [];
+let instantFailures = 0;
+let abandoned = null;
 while (Date.now() < deadline) {
   round++; current = round;
+  ensureTargets(round);
+  if (round === 1) await new Promise(r => setTimeout(r, 3000));
   const r = await runRound(round);
   rounds.push(r);
   appendFileSync(join(out, 'rounds.jsonl'), JSON.stringify(r) + '\n');
   console.log(`round ${round}: ${r.seconds}s exit ${r.exit} ` + targets.map(k => `${k} ${r.targets[k].error ? 'ERROR' : `${r.targets[k].detected}/${r.targets[k].planted}`}`).join(', '));
+  // A round that fails every target in under half a minute measured nothing. Three in a row is the
+  // harness or the stack, not a soak result, and spinning on it only writes noise to disk.
+  const allFailed = targets.every(k => r.targets[k].error);
+  instantFailures = allFailed && r.seconds < 30 ? instantFailures + 1 : 0;
+  if (instantFailures >= 3) {
+    abandoned = `stopped after round ${round}: three consecutive rounds failed every target in under 30 seconds`;
+    console.log(abandoned);
+    break;
+  }
 }
 clearInterval(sampler);
 const last = await sample(round);
@@ -147,6 +181,7 @@ const first = samples[0];
 const series = key => samples.map(s => s[key]).filter(v => typeof v === 'number' && v >= 0);
 const summary = {
   startedAt: started.toISOString(), finishedAt: new Date().toISOString(), hours, targets, rounds: rounds.length,
+  abandoned,
   roundSeconds: { first: rounds[0]?.seconds, last: rounds.at(-1)?.seconds, min: Math.min(...rounds.map(r => r.seconds)), max: Math.max(...rounds.map(r => r.seconds)) },
   roundsWithAnError: rounds.filter(r => r.exit !== 0 || Object.values(r.targets).some(t => t.error)).map(r => r.round),
   detection: Object.fromEntries(targets.map(k => [k, rounds.map(r => r.targets[k].error ? 'E' : `${r.targets[k].detected}/${r.targets[k].planted}`)])),
