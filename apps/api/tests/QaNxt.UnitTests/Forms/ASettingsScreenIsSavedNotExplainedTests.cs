@@ -144,4 +144,41 @@ public class ASettingsScreenIsSavedNotExplainedTests
         happy.Steps.Single(s => s.Action == BrowserActionType.Fill && s.Target?.Value == "Organisation")
             .Value.Should().NotMatchRegex(@"^\d+$");
     }
+    /// <summary>The fourth IdentitySense report: "refuses zero in Liveliness Threshold" failed as
+    /// Unknown with "locator.fill: Error: Malformed value". The field is a slider. A slider cannot
+    /// be moved outside its range, the browser snaps the value back, and the fill fails for a
+    /// reason that is not the application's. Out-of-range values on a slider become a named gap.</summary>
+    [Fact]
+    public void A_slider_is_never_asked_to_hold_a_value_outside_its_range_and_says_why()
+    {
+        static DiscoveredFormModel FormWith(string controlType) => new()
+        {
+            Key = "settings", Name = "Settings", Action = null, Method = "get", HasFormElement = false, HasCsrfToken = false,
+            NoValidate = false, Locator = new LocatorDescriptor { Strategy = LocatorStrategy.Css, Value = "main" },
+            Fields = new()
+            {
+                new FormFieldModel { Key = "liveness", Name = "liveness", Label = "Liveliness Threshold", ControlType = controlType,
+                    HasAssociatedLabel = true, Constraints = new() { ["min"] = "50", ["max"] = "100", ["step"] = "5" },
+                    Locator = new LocatorDescriptor { Strategy = LocatorStrategy.Label, Value = "Liveliness Threshold" } }
+            },
+            Buttons = new() { Button("Save Changes") }
+        };
+        static FormDesign DesignOf(DiscoveredFormModel form) => FormTestDesigner.Design(new FormDesignContext(Guid.NewGuid(), form,
+            "https://app.test/settings", "/settings", form.Name, false, Array.Empty<CorrelatedEndpoint>(), new TestingProfile()));
+
+        var slider = DesignOf(FormWith("range"));
+        var typedIntoSlider = slider.Tests.SelectMany(t => t.Steps)
+            .Where(s => s.Action == BrowserActionType.Fill && s.Target?.Value == "Liveliness Threshold")
+            .Select(s => decimal.Parse(s.Value!, System.Globalization.CultureInfo.InvariantCulture)).ToList();
+        typedIntoSlider.Should().OnlyContain(v => v >= 50 && v <= 100 && v % 5 == 0);
+        slider.Tests.Should().NotContain(t => t.Name.Contains("refuses zero"));
+        slider.Gaps.Should().Contain(g => g.FieldKey == "liveness" && g.Missing == "values outside the slider's range");
+
+        // The paired case: the same limits on a number box, which a person can type anything into,
+        // still get every out-of-range and off-step test.
+        var box = DesignOf(FormWith("number"));
+        box.Tests.Should().Contain(t => t.Name.Contains("refuses zero"));
+        box.Tests.Should().Contain(t => t.Technique == "min-1");
+        box.Tests.Should().Contain(t => t.Technique.StartsWith("format-"));
+    }
 }

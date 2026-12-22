@@ -185,7 +185,26 @@ export async function runAction(
 
     case 'fill': {
       const value = context.resolveValue(action.value) ?? '';
-      await locate(page, target, timeout).then(l => l.fill(value, { timeout }));
+      const field = await locate(page, target, timeout);
+      try {
+        await field.fill(value, { timeout });
+      } catch (error) {
+        // Playwright's "Malformed value" means the control would not keep what was set: a slider
+        // snaps to its range or step, a date box drops what is not a date. Said that way it read
+        // as an unexplained failure, classified Unknown at 30% (an IdentitySense report). The
+        // control refusing the value is a fact about the test's input, so it is said as one.
+        if (!/Malformed value/i.test(String(error))) throw error;
+        const held = await field.evaluate((el: Element) => {
+          const input = el as HTMLInputElement;
+          return { type: input.type ?? '', value: input.value ?? '', min: input.min ?? '', max: input.max ?? '', step: input.step ?? '' };
+        }).catch(() => null);
+        const what = held?.type === 'range' ? 'slider' : held?.type ? `${held.type} field` : 'field';
+        const limits = held && (held.min || held.max)
+          ? ` It allows ${held.min || 'any'} to ${held.max || 'any'}${held.step && held.step !== 'any' ? ` in steps of ${held.step}` : ''}.` : '';
+        throw new Error(
+          `The control will not hold "${value}": it is a ${what}, and the browser kept "${held?.value ?? ''}" instead.${limits} ` +
+          'A person cannot enter this value on the screen, so the test cannot try it here.');
+      }
       return;
     }
 

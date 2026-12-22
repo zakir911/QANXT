@@ -238,4 +238,21 @@ public class DeterministicFailureClassifierTests
 
         verdict.Category.Should().Be(FailureCategory.NetworkIssue);
     }
+    /// <summary>An IdentitySense report: a slider refusing zero was filed as Unknown at 30%.
+    /// The worker now says the control would not hold the value, and that is the test's input,
+    /// not the application, even when the page logged a script error or the call came back 500.</summary>
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(2, 0)]
+    [InlineData(0, 1)]
+    public void A_control_that_will_not_hold_the_value_is_the_tests_input_not_the_application(int consoleErrors, int serverErrors)
+    {
+        var verdict = DeterministicFailureClassifier.Classify(Input(
+            "The control will not hold \"0\": it is a slider, and the browser kept \"50\" instead. It allows 50 to 100 in steps of 5. "
+            + "A person cannot enter this value on the screen, so the test cannot try it here.",
+            failingAction: "fill", consoleErrors: consoleErrors, serverErrors: serverErrors));
+
+        verdict.Category.Should().Be(FailureCategory.TestDefect);
+        verdict.IsLikelyApplicationDefect.Should().BeFalse();
+    }
 }

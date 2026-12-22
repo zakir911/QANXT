@@ -90,6 +90,19 @@ public static class DeterministicFailureClassifier
                 IsLikelyApplicationDefect: false, IsHealable: false);
         }
 
+        // The control would not keep the value the test set, so nothing was sent: a server error
+        // or a script error elsewhere in the execution cannot be why this step failed. Decided
+        // before the API rules for the same reason as an ambiguous locator.
+        if (lowered.Contains("the control will not hold"))
+        {
+            return new DeterministicVerdict(
+                FailureCategory.TestDefect, 90,
+                "The test tried to enter a value the control cannot hold.",
+                "The control limits what can be entered (a slider snaps to its range, a date box drops what is not a date), so the value never reached the form. This says nothing about the application.",
+                message,
+                "Design the tests again: a value the screen cannot take is not tried through the screen. If the server must refuse it when sent directly, add it as a business rule.",
+                IsLikelyApplicationDefect: false, IsHealable: false);
+        }
         // The test took the network down itself and then asked whether the application said so.
         // An assertion failing here is the application saying nothing — the finding the test
         // exists for — not the environment being unavailable.

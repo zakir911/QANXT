@@ -7,7 +7,7 @@ import { Card, ConfidenceBar, ErrorNotice, PageHeader, Spinner, StatusBadge } fr
 import { formatBytes, formatDateTime, formatDuration, humanize } from '../lib/format';
 import { useSetBreadcrumbName } from '../lib/breadcrumb';
 
-interface ExecutionDetail {
+export interface ExecutionDetail {
   id: string; testRunId: string; testCaseId: string; reference: string; name: string;
   objective: string; expectedResults: string; status: string;
   startedAt?: string; completedAt?: string; durationMs: number; attempt: number;
@@ -71,6 +71,7 @@ export default function ExecutionDetailPage() {
   if (!data) return null;
 
   const screenshots = data.artifacts.filter(a => a.kind === 'screenshot');
+  const actual = actualResult(data);
 
   return (
     <>
@@ -84,6 +85,24 @@ export default function ExecutionDetailPage() {
           </div>
         }
       />
+
+      {/* What the test expected beside what happened, first, in words. A failed execution used
+          to show neither: the expectation appeared only once a test had passed, and the actual
+          outcome was left to be pieced together from the diagnosis and the step list. */}
+      <Card title="Expected and actual result" className="mb-4">
+        <dl className="grid gap-4 md:grid-cols-2">
+          <div className="kv">
+            <dt>Expected</dt>
+            <dd className="whitespace-pre-wrap">{data.expectedResults || data.objective || 'No expected result was recorded for this test.'}</dd>
+          </div>
+          <div className="kv">
+            <dt>Actual</dt>
+            <dd className={`whitespace-pre-wrap ${actual.tone === 'bad' ? 'text-bad' : actual.tone === 'good' ? 'text-good' : 'text-ink'}`}>
+              {actual.text}
+            </dd>
+          </div>
+        </dl>
+      </Card>
 
       <div className="grid gap-4 lg:grid-cols-4 mb-4">
         <Card title="Execution">
@@ -150,9 +169,6 @@ export default function ExecutionDetailPage() {
                   ? 'This execution never started: its preconditions were not met. That is an environment or configuration problem, not a product defect.'
                   : 'All steps and assertions passed.'}
             </p>
-            {data.expectedResults && (
-              <div className="kv mt-3"><dt>Expected results</dt><dd>{data.expectedResults}</dd></div>
-            )}
           </Card>
         )}
       </div>
@@ -397,4 +413,22 @@ function NetworkTab({ executionId }: { executionId: string }) {
       )}
     </Card>
   );
+}
+
+/**
+ * What happened, said beside what was expected. For a failure it is the step that failed and what
+ * that step reported, with Playwright's own prefix ("locator.fill: Error:") taken off, because a
+ * reader wants the sentence, not the API call that produced it.
+ */
+export function actualResult(data: ExecutionDetail): { text: string; tone: 'good' | 'bad' | 'neutral' } {
+  if (data.status === 'passed') return { text: 'As expected: every step and check passed.', tone: 'good' };
+  if (data.status === 'healed') return { text: 'As expected, after one or more locators were repaired on the way.', tone: 'good' };
+  if (data.status === 'blocked') return { text: 'Not run: its preconditions were not met, so nothing was checked.', tone: 'neutral' };
+  if (data.status === 'skipped') return { text: 'Not run: the test was skipped.', tone: 'neutral' };
+  if (data.status === 'running' || data.status === 'queued') return { text: 'Still running.', tone: 'neutral' };
+  const failed = data.actions.find(a => a.status === 'failed');
+  const said = (failed?.errorMessage || data.errorMessage || data.failure?.rawMessage || '')
+    .replace(/^\s*(?:[a-z]+\.[a-zA-Z]+:\s*)?(?:Error:\s*)?/, '').trim();
+  const where = failed ? `Step ${failed.order}, "${failed.description}", failed` : 'The test failed';
+  return { text: said ? `${where}: ${said}` : `${where}. No message was recorded.`, tone: 'bad' };
 }

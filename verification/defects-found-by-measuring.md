@@ -9070,3 +9070,39 @@ Removing the lock fails it. Worker 1214 passed, 26 skipped.
 
 The partial soak is kept as `verification/soak/2026-12-22T05-10-55-693Z-launch-race`. The soak
 was restarted again, on the build with both fixes.
+
+## Defect 244 — a slider was asked to hold zero, and a failed test showed no expected or actual result
+
+Reported from a real application's settings screen. "TC-0048 · Settings: refuses zero in
+Liveliness Threshold" failed as **Unknown at 30%** with `locator.fill: Error: Malformed value`,
+and its execution page showed neither what was expected nor what happened.
+
+**The test was impossible.** Liveliness Threshold is a slider (`type="range"`) with a minimum
+above zero. The designer already knew a slider cannot be typed into for a *valid* value, but the
+boundary and step tests did not ask. A slider cannot be moved outside its range or off its step:
+the browser snaps the value back, and Playwright reports the mismatch as "Malformed value". The
+failure said nothing about the application.
+
+Three parts:
+- **Designer.** A slider gets no below-minimum, zero, negative, above-maximum or off-step test. It
+  gets a named gap instead: *values outside the slider's range*, saying why and where the
+  server-side question is asked. A number box with the same limits still gets every one of those
+  tests, which is the paired assertion.
+- **Worker.** When a control will not keep a value, the step says so: *The control will not hold
+  "0": it is a slider, and the browser kept "50" instead. It allows 50 to 100 in steps of 5.* Proved
+  against a real slider in Chromium, with an in-range value set as before and a number box still
+  taking 0.
+- **Classifier.** That message is filed as a test problem at 90%, ahead of the API rules, because
+  nothing was sent, so a 500 or a script error elsewhere cannot be why the step failed. The first
+  version sat below the API rules, and its own paired case with a server error caught that.
+
+**The page.** A failed execution now opens with *Expected and actual result*. Expected is the test's
+expected result. Actual is the step that failed and what it said, with the engine's
+`locator.fill: Error:` prefix removed. Previously the expected result appeared only on a pass.
+
+The built-in failure analyser also stopped telling users to "configure a model provider for a deeper
+analysis". The product is deliberately independent of one.
+
+Mutations: removing the slider guard in either designer path fails the new test; removing the
+worker's catch fails the real-browser test. Control plane 2520 unit tests, worker 1217 passed and
+26 skipped, console 195.

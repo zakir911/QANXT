@@ -1259,8 +1259,10 @@ public static class FormTestDesigner
                 }
                 invalids.AddRange(ValueSynthesizer.PatternViolations(field).Select(v => (v.Value, v.What, "pattern")));
 
-                if (ValueSynthesizer.IsNumeric(field))
+                if (ValueSynthesizer.IsNumeric(field) && field.ControlType != "range")
                 {
+                    // Not for a slider: it snaps an off-step value to the nearest step, so the value
+                    // cannot be entered and the fill fails for a reason that is not the application's.
                     var limits = ValueSynthesizer.NumericLimitsOf(field);
                     var valid = ValueSynthesizer.Valid(field);
                     if (limits.Step is > 0 && valid.Ok)
@@ -1329,6 +1331,20 @@ public static class FormTestDesigner
         private void BoundaryCase(FormFieldModel field, string technique, string value, bool accepted, string what)
         {
             if (accepted && !CanSucceed) return;
+            if (!accepted && field.ControlType == "range")
+            {
+                // A slider cannot be put outside its own range. The browser snaps the value back to
+                // the nearest end, so the step that sets it fails with "Malformed value" and the test
+                // reports a failure that says nothing about the application. Reported by a user on a
+                // settings screen: "refuses zero in Liveliness Threshold" failed as Unknown at 30%.
+                // Out-of-range values on a slider are not something a person can enter; whether the
+                // server refuses them when sent directly is a request-level question.
+                Gap(TestCategory.Boundary, field.Identity, "values outside the slider's range",
+                    $"{field.DisplayName} is a slider, and a slider cannot be moved outside its own range, so {what} cannot be entered through the screen and was not tried.",
+                    "If the server must refuse out-of-range values sent directly, the security scan's request tampering checks ask that; or add it as a business rule.",
+                    CoverageGapStatus.PartiallyCovered);
+                return;
+            }
             var fill = FillValid(new Dictionary<string, string> { [field.Identity] = value });
             if (fill.Failure is not null) { FillGap(TestCategory.Boundary, field, fill.Failure); return; }
             Add(Test(TestCategory.Boundary, technique, $"{(accepted ? "accepts" : "refuses")} {what} in {field.DisplayName}",

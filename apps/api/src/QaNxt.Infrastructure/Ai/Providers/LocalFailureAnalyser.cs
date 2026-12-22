@@ -198,7 +198,7 @@ internal static class LocalFailureAnalyser
             summary: $"{stepSentence} failed.",
             likelyCause: "The available evidence does not identify a cause. The engine error is reproduced verbatim below.",
             evidence: string.IsNullOrWhiteSpace(message) ? "No error message was recorded." : message,
-            suggestedAction: "Review the failure screenshot, DOM snapshot and trace for this execution. Configure a model provider for a deeper analysis of failures like this one.",
+            suggestedAction: "Review the failure screenshot, DOM snapshot and trace for this execution.",
             category: "unknown", confidence: 30, isDefect: false, isHealable: false);
     }
 
