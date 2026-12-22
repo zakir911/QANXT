@@ -18,7 +18,8 @@ namespace QaNxt.Application.Diagnosis;
 public sealed record DefectSummary(
     Guid Id, string Reference, string Title, DefectSeverity Severity, DefectStatus Status, string? Category,
     int AffectedTestCount, int OccurrenceCount, DateTimeOffset? FirstSeenAt, DateTimeOffset? LastSeenAt,
-    Guid? ApplicationFormId, Guid? RegressionTestCaseId, bool ProposedByAi);
+    Guid? ApplicationFormId, Guid? RegressionTestCaseId, bool ProposedByAi,
+    string? ExternalKey = null, string? ExternalUrl = null);
 
 public sealed record DefectDetail(
     DefectSummary Summary, string Description, string StepsToReproduce, string ExpectedBehaviour, string ActualBehaviour,
@@ -589,7 +590,8 @@ public sealed class DefectService : IDefectService
 
     private static DefectSummary Summary(Defect d, int number) => new(
         d.Id, $"DEF-{number:0000}", d.Title, d.Severity, d.Status, d.Category is null ? null : Forms.TestingProfile.CategoryKey(d.Category.Value),
-        d.AffectedTestCount, d.OccurrenceCount, d.FirstSeenAt, d.LastSeenAt, d.ApplicationFormId, d.RegressionTestCaseId, d.ProposedByAi);
+        d.AffectedTestCount, d.OccurrenceCount, d.FirstSeenAt, d.LastSeenAt, d.ApplicationFormId, d.RegressionTestCaseId, d.ProposedByAi,
+        d.ExternalKey, d.ExternalUrl);
 
     public async Task<Result<DefectDetail>> GetAsync(Guid id, CancellationToken ct = default)
     {

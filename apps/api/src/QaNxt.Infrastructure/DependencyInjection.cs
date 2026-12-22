@@ -120,6 +120,8 @@ public static class DependencyInjection
 
         services.AddScoped<INotificationProvider, Notifications.WebhookNotificationProvider>();
         services.AddScoped<INotificationProvider, Notifications.SlackNotificationProvider>();
+        services.AddScoped<Application.Integrations.IIssueTracker, Integrations.JiraIssueTracker>();
+        services.AddScoped<Application.Integrations.IIssueTracker, Integrations.AzureDevOpsIssueTracker>();
 
         return services;
     }

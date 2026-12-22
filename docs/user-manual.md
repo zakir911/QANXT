@@ -1258,6 +1258,25 @@ log in the report.
 
 The same downloads are available from the API: `GET /api/v1/testruns/{id}/bug-report?format=html|zip|json`.
 
+#### Send a defect to Jira or Azure DevOps
+
+Add a tracker under the project's integrations (`POST /api/v1/integrations`):
+
+| Tracker | Settings | Credentials (encrypted, never returned) |
+| --- | --- | --- |
+| Jira Cloud or Data Center (`kind: "jira"`) | `baseUrl`, `projectKey`, optional `issueType` (default `Bug`) | `email` and `apiToken`, or `token` (Data Center access token) |
+| Azure DevOps (`kind: "azureDevOps"`) | `organizationUrl` (`https://dev.azure.com/your-org`), `project`, optional `workItemType` (default `Bug`) and `areaPath` | `pat`, with Work Items read and write |
+
+A confirmed defect then shows *Send to* a button per tracker on the Defects page
+(`POST /api/v1/defects/{id}/export` with `{ "integrationId": ... }`). The issue carries the
+title, description, steps to reproduce, expected and actual, severity and confidence. Jira gets
+labels `qanxt` and `qanxt-severity-...`. An Azure DevOps Bug gets the text as Repro Steps and a
+Severity from 1 to 4. The key the tracker returns is kept on the defect and shown as a link.
+Nothing is sent automatically. A proposed defect is refused until a person confirms it, a
+rejected or duplicate one is never sent, and a defect already sent answers with its key instead
+of making a second issue. When the tracker refuses, its own reason is shown, and the defect stays
+unsent. Tracker addresses go through the same outbound address policy as webhooks.
+
 ---
 
 ## 9. When the application changes: self-healing

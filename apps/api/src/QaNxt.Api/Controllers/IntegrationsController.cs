@@ -215,6 +215,14 @@ public sealed class IntegrationsController : ApiControllerBase
             // the channel, so it lives in encrypted storage rather than in settings.
             IntegrationKind.Slack when !Has(credentials, "webhookUrl") => Domain.Common.Error.Validation(
                 "A Slack integration needs its incoming-webhook URL, as credentials.webhookUrl."),
+            IntegrationKind.Jira when !Has(settings, "baseUrl") || !Has(settings, "projectKey") => Domain.Common.Error.Validation(
+                "A Jira integration needs settings.baseUrl (https://your-site.atlassian.net) and settings.projectKey."),
+            IntegrationKind.Jira when !(Has(credentials, "email") && Has(credentials, "apiToken")) && !Has(credentials, "token") => Domain.Common.Error.Validation(
+                "A Jira integration needs credentials.email and credentials.apiToken (Cloud), or credentials.token (a Data Center access token)."),
+            IntegrationKind.AzureDevOps when !Has(settings, "organizationUrl") || !Has(settings, "project") => Domain.Common.Error.Validation(
+                "An Azure DevOps integration needs settings.organizationUrl (https://dev.azure.com/your-org) and settings.project."),
+            IntegrationKind.AzureDevOps when !Has(credentials, "pat") => Domain.Common.Error.Validation(
+                "An Azure DevOps integration needs a personal access token with Work Items write, as credentials.pat."),
             _ => null
         };
     }

@@ -640,5 +640,8 @@ public enum AuditAction
     /// the trail to count either one has to be able to tell them apart.</summary>
     DefectStatusChanged = 44,
     /// <summary>A person accepted a visual baseline as the appearance later runs are held to.</summary>
-    VisualBaselineApproved = 45
+    VisualBaselineApproved = 45,
+    /// <summary>A person sent a defect to the team's tracker (Jira, Azure DevOps). Recorded with
+    /// the key the tracker gave it, because that is where the defect lives from then on.</summary>
+    DefectExported = 46
 }

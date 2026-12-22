@@ -12,7 +12,10 @@ interface DefectSummary {
   id: string; reference: string; title: string; severity: string; status: string; category?: string | null;
   affectedTestCount: number; occurrenceCount: number; firstSeenAt?: string | null; lastSeenAt?: string | null;
   applicationFormId?: string | null; regressionTestCaseId?: string | null;
+  externalKey?: string | null; externalUrl?: string | null;
 }
+
+interface IntegrationRow { id: string; kind: string; name: string; isEnabled: boolean }
 
 interface DefectDetail {
   summary: DefectSummary; description: string; stepsToReproduce: string; expectedBehaviour: string; actualBehaviour: string;
@@ -64,6 +67,19 @@ export default function DefectsPage() {
   };
   const setDefectStatus = useMutation({
     mutationFn: ({ id, next }: { id: string; next: string }) => apiRequest(`/api/v1/defects/${id}/status`, { method: 'POST', body: { status: next } }),
+    onSuccess: refresh, onError: setError
+  });
+  // Trackers a confirmed defect can be sent to. Only Jira and Azure DevOps take defects; the
+  // other kinds receive notifications.
+  const { data: trackers = [] } = useQuery({
+    queryKey: ['integrations', projectId],
+    queryFn: () => apiRequest<IntegrationRow[]>(`/api/v1/integrations?projectId=${projectId}`),
+    enabled: Boolean(projectId) && can(Permissions.defectWrite),
+    select: rows => rows.filter(r => r.isEnabled && ['jira', 'azureDevOps'].includes(r.kind))
+  });
+  const exportDefect = useMutation({
+    mutationFn: ({ id, integrationId }: { id: string; integrationId: string }) =>
+      apiRequest(`/api/v1/defects/${id}/export`, { method: 'POST', body: { integrationId } }),
     onSuccess: refresh, onError: setError
   });
   const regression = useMutation({
@@ -119,7 +135,7 @@ export default function DefectsPage() {
                     <td className="text-xs">{d.category ? categoryLabel(d.category) : '—'}</td>
                     <td>{d.affectedTestCount}</td>
                     <td>{d.occurrenceCount}</td>
-                    <td className="space-x-1 whitespace-nowrap">
+                    <td><div className="flex max-w-md flex-wrap gap-1">
                       {can(Permissions.defectWrite) && d.status === 'proposed' ? (
                         <>
                           <button type="button" className="btn-secondary btn-sm" onClick={() => setDefectStatus.mutate({ id: d.id, next: 'Open' })}>Confirm</button>
@@ -131,7 +147,15 @@ export default function DefectsPage() {
                           ? <Link className="btn-secondary btn-sm" to={`/tests/${d.regressionTestCaseId}`}>Regression test</Link>
                           : <button type="button" className="btn-secondary btn-sm" onClick={() => regression.mutate(d.id)}>Make regression test</button>
                       ) : null}
-                    </td>
+                      {d.externalKey ? (
+                        d.externalUrl
+                          ? <a className="btn-secondary btn-sm" href={d.externalUrl} target="_blank" rel="noreferrer" title="Open it in the tracker">In tracker: {d.externalKey}</a>
+                          : <span className="text-xs">{d.externalKey}</span>
+                      ) : can(Permissions.defectWrite) && !['proposed', 'rejected', 'duplicate'].includes(d.status) ? trackers.map(t => (
+                        <button key={t.id} type="button" className="btn-secondary btn-sm" disabled={exportDefect.isPending}
+                                onClick={() => exportDefect.mutate({ id: d.id, integrationId: t.id })}>Send to {t.name}</button>
+                      )) : null}
+                    </div></td>
                   </tr>
                 ))}
               </tbody>
