@@ -3,11 +3,11 @@
   "name": "Northwind Orders API",
   "technology": "bearer-token sign-in answering JSON rather than a cookie; X-CSRF-Token header convention; one HTML page over a JSON API",
   "domain": "order management",
-  "ranAt": "2026-12-22T06:01:05.099Z",
+  "ranAt": "2026-12-22T06:06:59.816Z",
   "planted": 4,
   "stages": {
     "application": {
-      "id": "f9a44d61-5ff0-459f-a9f8-1509557252dd",
+      "id": "aa32e655-8be7-4eff-8b5a-0c43096ed64a",
       "authStrategy": "tokenLogin",
       "budget": 180,
       "maxPages": 20
@@ -18,8 +18,8 @@
       "elements": 4,
       "endpoints": 2,
       "byKind": {
-        "heading": 2,
-        "link": 2
+        "link": 2,
+        "heading": 2
       },
       "paths": [
         "/",
@@ -35,7 +35,7 @@
       "list": []
     },
     "design": {
-      "testSuiteId": "25041652-bf62-44d1-96df-264a303cb2c9",
+      "testSuiteId": "151fa560-d711-41c1-8de8-74704d76247e",
       "testSuiteName": "Northwind Orders API — form level",
       "forms": 0,
       "testsCreated": 18,
@@ -54,7 +54,7 @@
       "pageTests": 18,
       "perPage": [
         {
-          "pageId": "d76e1566-f288-4311-a310-1412a2719165",
+          "pageId": "4c055c17-1519-423b-8657-39a0aa5ac912",
           "name": "Token API (/)",
           "route": "/",
           "tests": 8,
@@ -68,7 +68,7 @@
           }
         },
         {
-          "pageId": "346c7099-e185-4db5-93ce-d609b2d89002",
+          "pageId": "c52a7aa4-ba9b-4de1-bdf9-088b32cd35a4",
           "name": "Search (/search)",
           "route": "/search",
           "tests": 10,
@@ -87,24 +87,24 @@
     },
     "scan": {
       "ok": true,
-      "id": "07cdb2b6-fb1a-498f-9e7f-e90d9b7fef82",
+      "id": "3c93bac0-4505-4c2d-89c3-0da13c817eb3",
       "status": "completed",
       "requestsIssued": 220,
       "requestsBlocked": 0,
       "checksExecuted": [
-        "api.graphql-introspection",
+        "authz.missing",
+        "passive.cache-control",
         "passive.headers",
-        "passive.misconfiguration",
+        "passive.pii-in-url",
         "passive.sensitive-data",
-        "passive.sri",
+        "passive.session-in-url",
         "passive.version",
         "request.host-header",
         "xss.dom",
-        "authz.missing",
-        "passive.cache-control",
-        "passive.pii-in-url",
-        "passive.session-in-url",
         "xss.reflected",
+        "api.graphql-introspection",
+        "passive.misconfiguration",
+        "passive.sri",
         "api.excessive-data",
         "authz.token",
         "passive.cors",
@@ -182,15 +182,15 @@
         "xss.stored"
       ],
       "untested": [
+        "injection.sql on http://127.0.0.1:4500/search?q=example: Inconclusive: Not evaluated: the unbalanced quote answered 200 with no database error signature, and the number of rows in these answers could not be counted, so whether a tautology widens the result set could not be asked. Rows are counted from a JSON array, a table or a list; an application that renders its results some other way is not measured here. This is reported as not tested rather than as a pass.",
+        "passive.cleartext on http://127.0.0.1:4500/search?q=example: Inconclusive: Not evaluated: http://127.0.0.1:4500/search?q=example answered 403 with no password field to read.",
+        "passive.cookies on http://127.0.0.1:4500/search?q=example: Inconclusive: Not evaluated: signing in was examined and no response set a cookie that looks like a session. The application may carry its session in a header or a token, which this check cannot judge.",
+        "passive.sri on http://127.0.0.1:4500/search?q=example: Inconclusive: Not evaluated: http://127.0.0.1:4500/search?q=example answered 403, so the page itself was not read.",
         "passive.cleartext on /: Inconclusive: Not evaluated: http://127.0.0.1:4500/ answered 200 with no password field to read.",
         "passive.cookies on /: Inconclusive: Not evaluated: signing in was examined and no response set a cookie that looks like a session. The application may carry its session in a header or a token, which this check cannot judge.",
         "passive.pii-in-url on /: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
         "passive.tls on /: Inconclusive: http://127.0.0.1:4500 is served over plain HTTP, so there is no handshake to read. Whether a password crosses it in clear is asked by the cleartext check.",
         "request.websocket-origin on /: Inconclusive: No WebSocket answered a handshake at /ws, /websocket, /socket, /socket.io/?EIO=4&transport=websocket, /cable. Discovery saw the browser open no socket, so one the application opens only on a screen the crawl did not reach is not found; nothing is reported as clean.",
-        "injection.sql on http://127.0.0.1:4500/search?q=example: Inconclusive: Not evaluated: the unbalanced quote answered 200 with no database error signature, and the number of rows in these answers could not be counted, so whether a tautology widens the result set could not be asked. Rows are counted from a JSON array, a table or a list; an application that renders its results some other way is not measured here. This is reported as not tested rather than as a pass.",
-        "passive.cleartext on http://127.0.0.1:4500/search?q=example: Inconclusive: Not evaluated: http://127.0.0.1:4500/search?q=example answered 403 with no password field to read.",
-        "passive.cookies on http://127.0.0.1:4500/search?q=example: Inconclusive: Not evaluated: signing in was examined and no response set a cookie that looks like a session. The application may carry its session in a header or a token, which this check cannot judge.",
-        "passive.sri on http://127.0.0.1:4500/search?q=example: Inconclusive: Not evaluated: http://127.0.0.1:4500/search?q=example answered 403, so the page itself was not read.",
         "authz.vertical on http://127.0.0.1:4500/api/orders: Inconclusive: A privileged and a lesser identity are needed; both were not available.",
         "api.excessive-data on http://127.0.0.1:4500/api/orders/{id}: Inconclusive: The endpoint answered 500.",
         "api.input-validation on http://127.0.0.1:4500/api/auth/token: Inconclusive: No parameter was discovered on this endpoint to probe.",
@@ -211,7 +211,7 @@
     },
     "run": {
       "ok": true,
-      "runId": "93fa279a-f697-4881-b4b3-e0577eb41df4",
+      "runId": "9a0fcd68-6a86-4635-869a-28c9bcb02b82",
       "status": "failed",
       "executions": 18,
       "byStatus": {
@@ -258,6 +258,13 @@
       "security": [
         {
           "severity": "high",
+          "checkId": "VerboseErrorDisclosure",
+          "route": "/api/orders/%7Bid%7D",
+          "parameter": "id",
+          "message": "An unparseable identifier returns a stack trace — parameter \"id\" — CWE-209"
+        },
+        {
+          "severity": "high",
           "checkId": "BOLA",
           "route": "/api/orders/%7Bid%7D",
           "parameter": "id",
@@ -269,41 +276,6 @@
           "route": "/search",
           "parameter": "q",
           "message": "'q' is reflected into HTML without encoding — parameter \"q\" — CWE-79"
-        },
-        {
-          "severity": "high",
-          "checkId": "VerboseErrorDisclosure",
-          "route": "/api/orders/%7Bid%7D",
-          "parameter": "id",
-          "message": "An unparseable identifier returns a stack trace — parameter \"id\" — CWE-209"
-        },
-        {
-          "severity": "medium",
-          "checkId": "MissingSecurityHeader",
-          "route": "/",
-          "parameter": "x-frame-options",
-          "message": "x-frame-options is not set — parameter \"x-frame-options\" — CWE-1021"
-        },
-        {
-          "severity": "medium",
-          "checkId": "MissingSecurityHeader",
-          "route": "/",
-          "parameter": "x-content-type-options",
-          "message": "x-content-type-options is not set — parameter \"x-content-type-options\" — CWE-693"
-        },
-        {
-          "severity": "medium",
-          "checkId": "MissingSecurityHeader",
-          "route": "/",
-          "parameter": "content-security-policy",
-          "message": "content-security-policy is not set — parameter \"content-security-policy\" — CWE-693"
-        },
-        {
-          "severity": "medium",
-          "checkId": "NoAccountLockout",
-          "route": "/api/auth/token",
-          "parameter": null,
-          "message": "6 consecutive failed sign-ins were never throttled — CWE-307"
         },
         {
           "severity": "medium",
@@ -321,10 +293,38 @@
         },
         {
           "severity": "medium",
+          "checkId": "MissingSecurityHeader",
+          "route": "/",
+          "parameter": "content-security-policy",
+          "message": "content-security-policy is not set — parameter \"content-security-policy\" — CWE-693"
+        },
+        {
+          "severity": "medium",
+          "checkId": "MissingSecurityHeader",
+          "route": "/search",
+          "parameter": "x-content-type-options",
+          "message": "x-content-type-options is not set — parameter \"x-content-type-options\" — CWE-693"
+        },
+        {
+          "severity": "medium",
+          "checkId": "MissingSecurityHeader",
+          "route": "/",
+          "parameter": "x-frame-options",
+          "message": "x-frame-options is not set — parameter \"x-frame-options\" — CWE-1021"
+        },
+        {
+          "severity": "medium",
           "checkId": "UnhandledInput",
           "route": "/api/orders/%7Bid%7D",
           "parameter": "id",
           "message": "An unparseable identifier makes the endpoint fail rather than refuse — parameter \"id\" — CWE-20"
+        },
+        {
+          "severity": "medium",
+          "checkId": "NoAccountLockout",
+          "route": "/api/auth/token",
+          "parameter": null,
+          "message": "6 consecutive failed sign-ins were never throttled — CWE-307"
         },
         {
           "severity": "medium",
@@ -338,14 +338,14 @@
         {
           "category": "workflow",
           "status": "partially-covered",
-          "route": "/",
-          "message": "Token API (/): navigation to the page — Discovery reached this page by its address (a listed route, the sitemap or the start page), not by clicking, so no click path is known."
+          "route": null,
+          "message": "journeys across several forms — End-to-end workflows are taken from recorded journeys. They are not inferred from discovery, because the order of real business steps is not visible in the page."
         },
         {
           "category": "workflow",
           "status": "partially-covered",
-          "route": null,
-          "message": "journeys across several forms — End-to-end workflows are taken from recorded journeys. They are not inferred from discovery, because the order of real business steps is not visible in the page."
+          "route": "/",
+          "message": "Token API (/): navigation to the page — Discovery reached this page by its address (a listed route, the sitemap or the start page), not by clicking, so no click path is known."
         },
         {
           "category": "performance",
