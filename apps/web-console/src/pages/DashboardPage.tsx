@@ -21,6 +21,7 @@ interface DashboardView {
     newFailures: number; openDefects: number; pendingHealingProposals: number;
     regressionRiskScore: number; regressionRiskRationale: string;
     applicationFailures: number; testProblems: number; environmentProblems: number;
+    bugFailures?: number; reviewFailures?: number;
     proposedDefects: number;
   };
   trend: { date: string; passed: number; failed: number; healed: number; flaky: number; passRatePercent: number }[];
@@ -240,13 +241,14 @@ export default function DashboardPage() {
                 page; how many still want a person's review is the hint. "0, 9 more to review" read
                 as no bugs. */}
             <Metric label="Open bugs" value={formatCount(summary.openDefects + summary.proposedDefects)}
-                    tone={summary.openDefects + summary.proposedDefects > 0 || summary.applicationFailures > 0 ? 'bad' : 'neutral'}
+                    tone={summary.openDefects + summary.proposedDefects > 0 ? 'bad' : 'neutral'}
                     onClick={() => navigate('/defects')}
                     hint={[
-                      summary.applicationFailures > 0
-                        ? `from ${formatCount(summary.applicationFailures)} failing ${summary.applicationFailures === 1 ? 'test' : 'tests'}`
-                        : 'no test failing because of the application',
-                      summary.proposedDefects > 0 ? `${formatCount(summary.proposedDefects)} to review` : null
+                      (summary.bugFailures ?? 0) > 0
+                        ? `from ${formatCount(summary.bugFailures ?? 0)} failing ${summary.bugFailures === 1 ? 'test' : 'tests'}`
+                        : 'no bug in the application found',
+                      summary.proposedDefects > 0 ? `${formatCount(summary.proposedDefects)} to confirm` : null,
+                      (summary.reviewFailures ?? 0) > 0 ? `${formatCount(summary.reviewFailures ?? 0)} more ${summary.reviewFailures === 1 ? 'failure needs' : 'failures need'} a look` : null
                     ].filter(Boolean).join(' · ')} />
           </div>
 

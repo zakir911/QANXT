@@ -323,12 +323,17 @@ export default function ApplicationsPage() {
                 <option value="navigation">Also click navigation controls</option>
                 <option value="interactive">Click anything that does not look like it changes data</option>
               </select>
-              <p className="mt-1 text-xs text-ink-muted">
-                An application whose menu is buttons calling a client-side router has no links to
-                follow, so "links only" finds the landing page and stops. The other two click
-                controls on a running system. Nothing in any mode clicks something whose label
-                reads like delete, pay, send or submit.
-              </p>
+              <ul className="mt-1 space-y-1 text-xs text-ink-muted">
+                <li><strong className="text-ink">Follow links only:</strong> opens every link it finds and
+                  clicks nothing. The safest choice. Enough when the menu is made of ordinary links.</li>
+                <li><strong className="text-ink">Also click navigation controls:</strong> also presses buttons in
+                  the menu, sidebar and tabs. Choose this when the menu is buttons rather than links, which is
+                  common in single-page apps: with links only, discovery finds the first screen and stops.</li>
+                <li><strong className="text-ink">Click anything that does not look like it changes data:</strong> also
+                  presses other buttons on each screen, such as "View", "Details" or "Show more", to reach
+                  screens only they open. Finds the most, and clicks the most on a running system.</li>
+                <li>No choice ever presses a button whose label reads like delete, pay, send, save or submit.</li>
+              </ul>
             </div>
             <div className="sm:col-span-2">
               <label className="flex items-center gap-2 text-sm text-ink" htmlFor="respectRobotsTxt">

@@ -13,6 +13,7 @@ interface TestRunSummary {
   blockedCount: number; healedCount: number; flakyCount: number;
   qualityGatePassed?: boolean; ciBuildId?: string; ciBranch?: string;
   applicationFailureCount: number; testProblemCount: number; environmentProblemCount: number; bugCount: number;
+  reviewCount?: number;
 }
 
 type RunState = 'inProgress' | 'passed' | 'failed' | 'other';
@@ -111,7 +112,12 @@ export default function TestRunsPage() {
                     <td><StatusBadge status={run.status} /></td>
                     <td className="text-xs tabular-nums whitespace-nowrap">
                       <span className="text-good">{run.passedCount} passed</span>
-                      {run.applicationFailureCount > 0 && <span className="text-bad"> · {run.applicationFailureCount} failed</span>}
+                      {run.bugCount > 0 && <span className="text-bad"> · {run.bugCount} {run.bugCount === 1 ? 'bug' : 'bugs'}</span>}
+                      {(run.reviewCount ?? 0) > 0 && (
+                        <span className="text-warn" title="Failed, but the evidence does not say whose fault it is. Open the run and decide.">
+                          {' · '}{run.reviewCount} {run.reviewCount === 1 ? 'needs' : 'need'} a look
+                        </span>
+                      )}
                       {run.healedCount > 0 && <span className="text-info"> · {run.healedCount} healed</span>}
                       {run.testProblemCount + run.environmentProblemCount + run.blockedCount > 0 && (
                         <span className="text-warn" title="Tests that could not run as written or could not reach the application. Not bugs in the application.">

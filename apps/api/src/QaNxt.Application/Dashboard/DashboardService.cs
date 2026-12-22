@@ -26,7 +26,10 @@ public sealed record DashboardSummary(
     /// <summary>Bugs filed by a run and waiting for a person to confirm or reject them. Not
     /// open until confirmed, by design; but a dashboard reading "Open defects 0" with eight of
     /// these waiting told nobody there was anything to review.</summary>
-    int ProposedDefects = 0);
+    int ProposedDefects = 0,
+    /// <summary>Of <see cref="ApplicationFailures"/>: failed tests filed under a bug, and failed
+    /// tests whose cause the evidence does not settle. See <see cref="Diagnosis.FailureKinds.OutcomeOf"/>.</summary>
+    int BugFailures = 0, int ReviewFailures = 0);
 
 public sealed record TrendPoint(DateOnly Date, int Passed, int Failed, int Healed, int Flaky, decimal PassRatePercent);
 
@@ -120,14 +123,21 @@ public sealed class DashboardService : IDashboardService
         var skipped = statuses.Count(s => s.Status == ExecutionStatus.Skipped);
         var blocked = statuses.Count(s => s.Status == ExecutionStatus.Blocked);
 
-        var failedCategories = await executions
+        var failedOutcomes = (await executions
             .Where(e => e.Status == ExecutionStatus.Failed || e.Status == ExecutionStatus.Error)
-            .Select(e => _db.Failures.Where(f => f.TestExecutionId == e.Id)
-                .Select(f => (FailureCategory?)f.Category).FirstOrDefault())
-            .ToListAsync(ct);
-        int OfKind(string kind) => failedCategories.Count(c => Diagnosis.FailureKinds.KindOf(c) == kind);
+            .Select(e => new
+            {
+                Category = _db.Failures.Where(f => f.TestExecutionId == e.Id).Select(f => (FailureCategory?)f.Category).FirstOrDefault(),
+                Rejected = _db.Failures.Where(f => f.TestExecutionId == e.Id && f.DefectId != null)
+                    .Select(f => (bool?)_db.Defects.Any(d => d.Id == f.DefectId && d.Status == DefectStatus.Rejected)).FirstOrDefault()
+            })
+            .ToListAsync(ct))
+            .Select(f => Diagnosis.FailureKinds.OutcomeOf(f.Category, f.Rejected)).ToList();
+        int OfKind(string kind) => failedOutcomes.Count(o => o == kind);
 
-        var applicationFailures = OfKind(Diagnosis.FailureKinds.Application);
+        var bugFailures = OfKind(Diagnosis.FailureKinds.Bug);
+        var reviewFailures = OfKind(Diagnosis.FailureKinds.Review);
+        var applicationFailures = bugFailures + reviewFailures;
 
         // Blocked and skipped executions never reached a verdict, so including them in the
         // pass rate would make an unreachable environment look like a quality problem. A test
@@ -165,7 +175,7 @@ public sealed class DashboardService : IDashboardService
                 statuses.Count == 0 ? 0 : (int)statuses.Average(s => s.DurationMs),
                 newFailures, openDefects, pendingHealing, riskScore, rationale,
                 applicationFailures, OfKind(Diagnosis.FailureKinds.Test),
-                OfKind(Diagnosis.FailureKinds.Environment), proposedDefects),
+                OfKind(Diagnosis.FailureKinds.Environment), proposedDefects, bugFailures, reviewFailures),
             await BuildTrendAsync(statuses, window),
             await TopFailingAsync(projectId, since, ct),
             await TopUnstableAsync(testCases, ct),

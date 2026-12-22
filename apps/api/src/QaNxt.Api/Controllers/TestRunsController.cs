@@ -89,7 +89,9 @@ public sealed class TestRunsController : ApiControllerBase
                     .Select(f => f.Analysis!.Summary).FirstOrDefault(),
                 defectId = _db.Failures.Where(f => f.TestExecutionId == e.Id).Select(f => f.DefectId).FirstOrDefault(),
                 defectTitle = _db.Failures.Where(f => f.TestExecutionId == e.Id && f.DefectId != null)
-                    .Select(f => _db.Defects.Where(d => d.Id == f.DefectId).Select(d => d.Title).FirstOrDefault()).FirstOrDefault()
+                    .Select(f => _db.Defects.Where(d => d.Id == f.DefectId).Select(d => d.Title).FirstOrDefault()).FirstOrDefault(),
+                defectRejected = _db.Failures.Where(f => f.TestExecutionId == e.Id && f.DefectId != null)
+                    .Select(f => (bool?)_db.Defects.Any(d => d.Id == f.DefectId && d.Status == QaNxt.Domain.Enums.DefectStatus.Rejected)).FirstOrDefault()
             })
             .ToListAsync(ct))
             // Whose problem a failure is, by the same rule the run's counts and bug list use.
@@ -100,7 +102,7 @@ public sealed class TestRunsController : ApiControllerBase
                 e.ErrorMessage, e.WorkerId, e.browser, e.BrowserVersion, e.CorrelationId, e.priority, e.kind,
                 e.failureCategory, e.failureConfidence, e.failureSummary, e.defectId, e.defectTitle,
                 failureKind = e.status == QaNxt.Domain.Enums.ExecutionStatus.Failed
-                    ? QaNxt.Application.Diagnosis.FailureKinds.KindOf(e.failureCategory) : null
+                    ? QaNxt.Application.Diagnosis.FailureKinds.OutcomeOf(e.failureCategory, e.defectRejected) : null
             }));
 
     /// <summary>The evaluated quality gate for a run, rule by rule.</summary>

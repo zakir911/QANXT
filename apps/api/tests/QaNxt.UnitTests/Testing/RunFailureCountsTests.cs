@@ -84,4 +84,53 @@ public class RunFailureCountsTests
         var listed = (await service.ListAsync(project.Id, 10)).Single();
         listed.Should().BeEquivalentTo(one, "the list and the run page must not disagree");
     }
+    /// <summary>"Bugs found 8" over 39 tests "failed because of the application": the 31 others had
+    /// timed out or failed for no stated reason and were never filed as bugs. Every failed test is
+    /// now exactly one outcome, and only a test filed under a bug counts as one.</summary>
+    [Fact]
+    public async Task Only_a_test_filed_under_a_bug_counts_as_one_and_the_rest_are_named()
+    {
+        var tenant = new Tenant();
+        var db = new QaNxtDbContext(new DbContextOptionsBuilder<QaNxtDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .ConfigureWarnings(w => w.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.InMemoryEventId.TransactionIgnoredWarning))
+            .Options, tenant, new Clock());
+
+        var project = new Project { OrganizationId = OrgId, Name = "IdentitySense", Key = "IDS" };
+        var testCase = new TestCase { OrganizationId = OrgId, ProjectId = project.Id, Reference = "TC-1", Name = "t", Tags = string.Empty };
+        var run = new TestRun { OrganizationId = OrgId, ProjectId = project.Id, Name = "run", Status = ExecutionStatus.Failed, TotalCount = 5, FailedCount = 5 };
+        var bug = new Defect { OrganizationId = OrgId, ProjectId = project.Id, Title = "a", Signature = "a", Status = DefectStatus.Proposed };
+        var dismissed = new Defect { OrganizationId = OrgId, ProjectId = project.Id, Title = "b", Signature = "b", Status = DefectStatus.Rejected };
+        using (tenant.EnterSystemContext("seed"))
+        {
+            db.Projects.Add(project); db.TestCases.Add(testCase); db.TestRuns.Add(run); db.Defects.AddRange(bug, dismissed);
+            void Execution(FailureCategory category, Guid? defect)
+            {
+                var execution = new TestExecution { OrganizationId = OrgId, TestRunId = run.Id, TestCaseId = testCase.Id, Status = ExecutionStatus.Failed, Browser = BrowserType.Chromium };
+                db.TestExecutions.Add(execution);
+                db.Failures.Add(new Failure
+                {
+                    OrganizationId = OrgId, ProjectId = project.Id, TestExecutionId = execution.Id, TestCaseId = testCase.Id,
+                    RawMessage = "x", Signature = Guid.NewGuid().ToString("N"), Category = category, DefectId = defect,
+                    FirstSeenAt = Now, LastSeenAt = Now, CreatedAt = Now
+                });
+            }
+            Execution(FailureCategory.ApplicationDefect, bug.Id);
+            Execution(FailureCategory.TimingIssue, null);         // "Press Save Changes timed out"
+            Execution(FailureCategory.Unknown, null);
+            Execution(FailureCategory.ApplicationDefect, null);   // not filed: held back, or not yet correlated
+            Execution(FailureCategory.ApplicationDefect, dismissed.Id);
+            db.SaveChanges();
+        }
+
+        var service = new TestRunService(db, null!, null!, new Clock(), null!, null!, null!, null!, null!, null!, null!, null!, null!,
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<TestRunService>.Instance);
+
+        var one = (await service.GetAsync(run.Id)).Value!;
+        one.BugCount.Should().Be(1, "a bug a person marked not a bug is not counted");
+        one.BugTestCount.Should().Be(1);
+        one.ReviewCount.Should().Be(3);
+        one.DismissedCount.Should().Be(1);
+        one.ApplicationFailureCount.Should().Be(4, "the pass rate still counts every failure not known to be the test's or the environment's");
+    }
 }

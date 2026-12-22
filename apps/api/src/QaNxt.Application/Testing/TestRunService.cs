@@ -44,11 +44,20 @@ public sealed record TestRunSummary(
     /// <summary>Failed tests split by whose problem the failure is. "110 failed" beside "8
     /// bugs" left a team to discover that 87 of the 110 were one test problem; these say it.</summary>
     int ApplicationFailureCount = 0, int TestProblemCount = 0, int EnvironmentProblemCount = 0,
-    /// <summary>Distinct bugs the run's failures were filed under.</summary>
+    /// <summary>Distinct bugs the run's failures were filed under, leaving out any a person
+    /// marked "not a bug".</summary>
     int BugCount = 0,
     /// <summary>How many tests in the run were designed before this build of QA NXT, and a
     /// sentence saying what that means. Null when none were. See <see cref="DesignAge"/>.</summary>
-    int DesignedBeforeUpdateCount = 0, string? DesignAgeNote = null);
+    int DesignedBeforeUpdateCount = 0, string? DesignAgeNote = null,
+    /// <summary>Failed tests filed under one of those bugs. <see cref="ApplicationFailureCount"/>
+    /// is these plus <see cref="ReviewCount"/>: every failure not known to be the test's or the
+    /// environment's, which is what the pass rate counts against.</summary>
+    int BugTestCount = 0,
+    /// <summary>Failed tests whose cause the evidence does not settle, for a person to look at.</summary>
+    int ReviewCount = 0,
+    /// <summary>Failed tests filed under a bug a person marked "not a bug".</summary>
+    int DismissedCount = 0);
 
 public interface ITestRunService
 {
@@ -354,13 +363,13 @@ public sealed class TestRunService : ITestRunService
                 _db.Environments.Where(e => e.Id == r.EnvironmentId).Select(e => e.Key).FirstOrDefault(),
                 _db.Environments.Where(e => e.Id == r.EnvironmentId).Select(e => e.Name).FirstOrDefault(),
                 r.ContractCheckedAt, r.ContractBreakingChangeCount,
-                r.ContractPotentiallyBreakingChangeCount, r.SecurityScanId, 0, 0, 0, 0, 0, null))
+                r.ContractPotentiallyBreakingChangeCount, r.SecurityScanId, 0, 0, 0, 0, 0, null, 0, 0, 0))
             .ToListAsync(ct);
         var counts = await FailureCountsAsync(runs.Select(r => r.Id).ToList(), ct);
         return runs.Select(r => WithCounts(r, counts)).ToList();
     }
 
-    private sealed record RunFailureCounts(int Application, int Test, int Environment, int Bugs);
+    private sealed record RunFailureCounts(int Application, int Test, int Environment, int Bugs, int BugTests, int Review, int Dismissed);
 
     /// <summary>For each run: its failed tests split by whose problem each is, and the bugs
     /// they were filed under. Read in two queries for any number of runs.</summary>
@@ -373,19 +382,28 @@ public sealed class TestRunService : ITestRunService
             {
                 e.TestRunId,
                 Category = _db.Failures.Where(f => f.TestExecutionId == e.Id).Select(f => (FailureCategory?)f.Category).FirstOrDefault(),
-                DefectId = _db.Failures.Where(f => f.TestExecutionId == e.Id).Select(f => f.DefectId).FirstOrDefault()
+                DefectId = _db.Failures.Where(f => f.TestExecutionId == e.Id).Select(f => f.DefectId).FirstOrDefault(),
+                DefectRejected = _db.Failures.Where(f => f.TestExecutionId == e.Id && f.DefectId != null)
+                    .Select(f => (bool?)_db.Defects.Any(d => d.Id == f.DefectId && d.Status == DefectStatus.Rejected)).FirstOrDefault()
             })
             .ToListAsync(ct);
-        return failed.GroupBy(f => f.TestRunId).ToDictionary(g => g.Key, g => new RunFailureCounts(
-            g.Count(f => Diagnosis.FailureKinds.KindOf(f.Category) == Diagnosis.FailureKinds.Application),
-            g.Count(f => Diagnosis.FailureKinds.KindOf(f.Category) == Diagnosis.FailureKinds.Test),
-            g.Count(f => Diagnosis.FailureKinds.KindOf(f.Category) == Diagnosis.FailureKinds.Environment),
-            g.Where(f => f.DefectId != null).Select(f => f.DefectId).Distinct().Count()));
+        return failed.GroupBy(f => f.TestRunId).ToDictionary(g => g.Key, g =>
+        {
+            var outcomes = g.Select(f => (f.DefectId, Outcome: Diagnosis.FailureKinds.OutcomeOf(f.Category, f.DefectRejected))).ToList();
+            int Of(string outcome) => outcomes.Count(o => o.Outcome == outcome);
+            return new RunFailureCounts(
+                Of(Diagnosis.FailureKinds.Bug) + Of(Diagnosis.FailureKinds.Review),
+                Of(Diagnosis.FailureKinds.Test),
+                Of(Diagnosis.FailureKinds.Environment),
+                outcomes.Where(o => o.Outcome == Diagnosis.FailureKinds.Bug).Select(o => o.DefectId).Distinct().Count(),
+                Of(Diagnosis.FailureKinds.Bug), Of(Diagnosis.FailureKinds.Review), Of(Diagnosis.FailureKinds.Dismissed));
+        });
     }
 
     private static TestRunSummary WithCounts(TestRunSummary run, IReadOnlyDictionary<Guid, RunFailureCounts> counts)
         => counts.TryGetValue(run.Id, out var c)
-            ? run with { ApplicationFailureCount = c.Application, TestProblemCount = c.Test, EnvironmentProblemCount = c.Environment, BugCount = c.Bugs }
+            ? run with { ApplicationFailureCount = c.Application, TestProblemCount = c.Test, EnvironmentProblemCount = c.Environment, BugCount = c.Bugs,
+                BugTestCount = c.BugTests, ReviewCount = c.Review, DismissedCount = c.Dismissed }
             : run;
 
     public async Task<Result<TestRunSummary>> GetAsync(Guid id, CancellationToken ct = default)

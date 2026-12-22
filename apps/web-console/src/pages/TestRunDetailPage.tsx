@@ -19,20 +19,34 @@ interface TestRunSummary {
   securityScanId?: string | null;
   /** Failed tests split by whose problem the failure is, and the bugs they were filed under. */
   applicationFailureCount: number; testProblemCount: number; environmentProblemCount: number; bugCount: number;
+  /** Failed tests filed under a bug, whose cause is not settled, and filed under a bug marked "not a bug". */
+  bugTestCount?: number; reviewCount?: number; dismissedCount?: number;
   /** Said when tests in this run were designed before QA NXT was last updated. */
   designAgeNote?: string | null;
 }
 
-type Verdict = 'passed' | 'failed' | 'notRun' | 'healed' | 'application' | 'test' | 'environment' | 'bugs';
+// A failed test is exactly one of bug, review, test, environment or dismissed, decided by the
+// server (FailureKinds.OutcomeOf). The table never says a bare "Failed": "Bugs found 8" above
+// 39 rows reading "Failed" left a reader unable to say what the other 31 were.
+type Verdict = 'passed' | 'failed' | 'notRun' | 'healed' | 'bug' | 'review' | 'test' | 'environment' | 'dismissed';
 const VERDICT_LABEL: Record<Verdict, string> = {
   passed: 'Passed', failed: 'Failed', notRun: 'Not run (skipped or blocked)', healed: 'Healed',
-  application: 'Failed because of the application', test: 'Could not run as written (a test problem)',
-  environment: 'Could not run (the environment)', bugs: 'Filed as a bug'
+  bug: 'Bugs', review: 'Needs a look', test: 'Could not run as written (a test problem)',
+  environment: 'Could not run (the environment)', dismissed: 'Marked not a bug'
 };
-const KIND_LABEL: Record<string, string> = { application: 'Application', test: 'Test problem', environment: 'Environment' };
+const KIND_LABEL: Record<string, string> = {
+  bug: 'Bug', review: 'Needs a look', test: 'Test problem', environment: 'Environment problem', dismissed: 'Not a bug'
+};
 const KIND_HINT: Record<string, string> = {
+  bug: 'The application did something wrong. Open the bug to see every test it affects.',
+  review: 'The test failed, but the evidence does not say whose fault it is (for example a step timed out). Open it and decide.',
   test: 'The test itself could not run as written. Not a bug in the application.',
-  environment: 'The application could not be reached or used as configured. Not a bug in the application.'
+  environment: 'The application could not be reached or used as configured. Not a bug in the application.',
+  dismissed: 'Filed under a bug that a person marked "not a bug".'
+};
+const KIND_STYLE: Record<string, string> = {
+  bug: 'bg-bad-light text-bad', review: 'bg-warn-light text-warn', test: 'bg-surface-sunken text-ink-muted',
+  environment: 'bg-surface-sunken text-ink-muted', dismissed: 'bg-surface-sunken text-ink-muted'
 };
 const VERDICT_OF: Record<string, Verdict | undefined> = {
   passed: 'passed', flaky: 'passed', failed: 'failed', error: 'failed', timedOut: 'failed',
@@ -45,16 +59,15 @@ interface ExecutionRow {
   stepsTotal: number; stepsPassed: number; stepsFailed: number; stepsHealed: number;
   consoleErrorCount: number; networkErrorCount: number; errorMessage?: string;
   workerId?: string; browser: string; priority: string;
-  /** "application", "test" or "environment" for a failed test; null otherwise. */
+  /** "bug", "review", "test", "environment" or "dismissed" for a failed test; null otherwise. */
   failureKind?: string | null; failureSummary?: string | null; defectId?: string | null; defectTitle?: string | null;
 }
 
 /** Whether a row belongs under a tile, so the tiles, the table and the downloads agree. */
 function belongsTo(execution: ExecutionRow, verdict: Verdict | null): boolean {
   if (verdict === null) return true;
-  if (verdict === 'application' || verdict === 'test' || verdict === 'environment')
-    return VERDICT_OF[execution.status] === 'failed' && (execution.failureKind ?? 'application') === verdict;
-  if (verdict === 'bugs') return Boolean(execution.defectId);
+  if (verdict === 'bug' || verdict === 'review' || verdict === 'test' || verdict === 'environment' || verdict === 'dismissed')
+    return VERDICT_OF[execution.status] === 'failed' && (execution.failureKind ?? 'review') === verdict;
   return VERDICT_OF[execution.status] === verdict;
 }
 
@@ -151,15 +164,19 @@ export default function TestRunDetailPage() {
   const passRate = verdicts === 0 ? null : (run.passedCount + run.healedCount) * 100 / verdicts;
   const finished = executions.filter(e => !['queued', 'pending', 'running'].includes(e.status)).length;
   const couldNotRun = run.testProblemCount + run.environmentProblemCount;
+  // Counted from the rows when the server is older than these fields.
+  const bugTests = run.bugTestCount ?? executions.filter(e => belongsTo(e, 'bug')).length;
+  const review = run.reviewCount ?? executions.filter(e => belongsTo(e, 'review')).length;
+  const dismissed = run.dismissedCount ?? executions.filter(e => belongsTo(e, 'dismissed')).length;
 
   const notRunOrCouldNot = (e: ExecutionRow) => belongsTo(e, 'notRun') || belongsTo(e, 'test') || belongsTo(e, 'environment');
   const passedOrHealed = (e: ExecutionRow) => belongsTo(e, 'passed') || belongsTo(e, 'healed');
   const exportRows = (include: (e: ExecutionRow) => boolean, label: string) => {
     const rows = executions.filter(include);
     const csv = toCsv(
-      ['Test', 'Name', 'Result', 'Whose problem', 'Bug', 'What happened', 'Steps passed', 'Steps', 'Duration (ms)', 'Browser', 'Priority'],
+      ['Test', 'Name', 'Result', 'Outcome', 'Bug', 'What happened', 'Steps passed', 'Steps', 'Duration (ms)', 'Browser', 'Priority'],
       rows.map(e => [e.reference, e.name, humanize(e.status),
-        VERDICT_OF[e.status] === 'failed' ? KIND_LABEL[e.failureKind ?? 'application'] : '',
+        VERDICT_OF[e.status] === 'failed' ? KIND_LABEL[e.failureKind ?? 'review'] : '',
         e.defectTitle ?? '', e.failureSummary ?? e.errorMessage ?? '',
         e.stepsPassed, e.stepsTotal, e.durationMs, e.browser, e.priority]));
     const safe = run.name.replace(/[^\w.-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'run';
@@ -217,11 +234,15 @@ export default function TestRunDetailPage() {
             competing answers; they are one answer at two zoom levels. The bug count is the
             headline and the failing tests behind it are its detail. Clicking lists every
             failing test the application caused, which is what a reader wants to open. */}
-        <Metric label="Bugs found" value={run.bugCount} tone={run.bugCount > 0 || run.applicationFailureCount > 0 ? 'bad' : 'neutral'}
-                hint={run.applicationFailureCount === 0 ? 'no test failed because of the application'
-                  : run.bugCount === 0 ? `${run.applicationFailureCount} failing ${run.applicationFailureCount === 1 ? 'test' : 'tests'}, not yet grouped into bugs`
-                  : `from ${run.applicationFailureCount} failing ${run.applicationFailureCount === 1 ? 'test' : 'tests'}`}
-                onClick={() => verdict.toggle('application')} active={verdict.is('application')} />
+        <Metric label="Bugs found" value={run.bugCount} tone={run.bugCount > 0 ? 'bad' : 'neutral'}
+                hint={bugTests === 0 ? 'no bug in the application found'
+                  : `from ${bugTests} failing ${bugTests === 1 ? 'test' : 'tests'}`}
+                onClick={() => verdict.toggle('bug')} active={verdict.is('bug')} />
+        {/* Failures the evidence does not settle get their own tile rather than being counted as
+            the application's: a timeout is not a bug until somebody has looked. */}
+        <Metric label="Needs a look" value={review} tone={review > 0 ? 'warn' : 'neutral'}
+                hint={review === 0 ? 'every failure has a known cause' : 'failed, cause not clear: open and decide'}
+                onClick={() => verdict.toggle('review')} active={verdict.is('review')} />
         <Metric label="Could not run: test problem" value={run.testProblemCount} tone="warn"
                 hint="not a bug in the application"
                 onClick={() => verdict.toggle('test')} active={verdict.is('test')} />
@@ -242,6 +263,12 @@ export default function TestRunDetailPage() {
           about the application yet. {couldNotRun === 1 ? 'It is' : 'They are'} listed under the amber tiles with the reason for each.
         </p>
       )}
+      {!isActive && dismissed > 0 && (
+        <p className="mb-4 text-sm text-ink-muted">
+          {dismissed} failing {dismissed === 1 ? 'test is' : 'tests are'} not counted as bugs because a person marked what {dismissed === 1 ? 'it' : 'they'} found
+          "not a bug". <button type="button" className="text-brand hover:underline" onClick={() => verdict.toggle('dismissed')}>Show {dismissed === 1 ? 'it' : 'them'}</button>
+        </p>
+      )}
 
       {!isActive && executions.length > 0 && (
         <div className="mb-4 flex flex-wrap items-center gap-2 text-sm" role="group" aria-label="Download results">
@@ -249,8 +276,10 @@ export default function TestRunDetailPage() {
           <button type="button" className="btn-secondary btn-sm" onClick={() => exportRows(() => true, 'all')}>All ({executions.length})</button>
           <button type="button" className="btn-secondary btn-sm" disabled={run.passedCount + run.healedCount === 0}
                   onClick={() => exportRows(passedOrHealed, 'passed')}>Passed ({executions.filter(passedOrHealed).length})</button>
-          <button type="button" className="btn-secondary btn-sm" disabled={run.applicationFailureCount === 0}
-                  onClick={() => exportRows(e => belongsTo(e, 'application'), 'failed')}>Failing tests behind the bugs ({executions.filter(e => belongsTo(e, 'application')).length})</button>
+          <button type="button" className="btn-secondary btn-sm" disabled={bugTests === 0}
+                  onClick={() => exportRows(e => belongsTo(e, 'bug'), 'bugs')}>Tests behind the bugs ({bugTests})</button>
+          <button type="button" className="btn-secondary btn-sm" disabled={review === 0}
+                  onClick={() => exportRows(e => belongsTo(e, 'review'), 'needs-a-look')}>Needs a look ({review})</button>
           <button type="button" className="btn-secondary btn-sm" disabled={couldNotRun + run.skippedCount + run.blockedCount === 0}
                   onClick={() => exportRows(notRunOrCouldNot, 'not-run')}>Not run or could not run ({executions.filter(notRunOrCouldNot).length})</button>
         </div>
@@ -321,14 +350,17 @@ export default function TestRunDetailPage() {
                   )}
                 </td>
                 <td>
-                  <StatusBadge status={execution.status} />
-                  {VERDICT_OF[execution.status] === 'failed' && execution.failureKind && execution.failureKind !== 'application' && (
-                    <div className="mt-1 text-xs text-warn" title={KIND_HINT[execution.failureKind]}>{KIND_LABEL[execution.failureKind]}</div>
-                  )}
-                  {execution.defectId && (
-                    <Link to={`/defects?id=${execution.defectId}`} className="mt-1 block text-xs text-bad hover:underline"
-                          title={execution.defectTitle ?? undefined}>bug</Link>
-                  )}
+                  {VERDICT_OF[execution.status] === 'failed' ? (
+                    <>
+                      <span className={`badge ${KIND_STYLE[execution.failureKind ?? 'review']}`} title={KIND_HINT[execution.failureKind ?? 'review']}>
+                        {KIND_LABEL[execution.failureKind ?? 'review']}
+                      </span>
+                      {execution.defectId && execution.defectTitle && (
+                        <Link to={`/defects?id=${execution.defectId}`} className="mt-1 block max-w-56 text-xs text-bad hover:underline"
+                              title="Open the bug">{execution.defectTitle}</Link>
+                      )}
+                    </>
+                  ) : <StatusBadge status={execution.status} />}
                 </td>
                 <td className="text-xs tabular-nums whitespace-nowrap">
                   {execution.stepsPassed}/{execution.stepsTotal}
