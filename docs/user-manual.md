@@ -477,6 +477,16 @@ the results are test evidence, not a certification. Every security report also s
 automated scan cannot settle, and recommends a manual penetration test before release, more
 firmly when a critical or high finding is open.
 
+**Excel workbooks.** A finished run's page has an *Excel workbook* button
+(`GET /api/v1/testruns/{id}/xlsx`). It gives a *Summary* sheet with the run's counts, gate and
+build, and a *Tests* sheet with every attempt of every test. The *Counted* column says which
+attempt the run's totals and the quality gate use, so a filtered sum agrees with the run. A scan's
+page has an *Excel* button (`GET /api/v1/security/scans/{id}/xlsx`) that gives a *Scan* sheet
+(checks run and skipped, gate) and a *Findings* sheet: every finding by severity with what was
+seen, why it matters, how to fix it, how to see it again, and its status. Numbers are stored as
+numbers. Text from the application is stored as text and is never evaluated as a formula, which a
+CSV opened in Excel cannot promise. The header row is frozen and filtered.
+
 **A scan as SARIF.** A finished scan's page has a *SARIF* button beside the HTML report and the
 CSV (`GET /api/v1/security/scans/{id}/sarif`). The file is SARIF 2.1.0, the format GitHub code
 scanning and other pipeline tools read. There is one rule per check that reported and one result

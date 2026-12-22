@@ -136,6 +136,14 @@ public sealed class SecurityController : ApiControllerBase
             : FromResult(report);
     }
 
+    /// <summary>One scan's findings as an Excel workbook.</summary>
+    [HttpGet("scans/{id:guid}/xlsx")]
+    public async Task<IActionResult> GetScanWorkbook(Guid id, CancellationToken ct)
+    {
+        var file = await _security.GetScanWorkbookAsync(id, ct);
+        return file.IsSuccess ? File(file.Value!.Content, file.Value.ContentType, file.Value.FileName) : FromResult(file);
+    }
+
     /// <summary>One scan as SARIF 2.1.0, for GitHub code scanning and other tools that read it.</summary>
     [HttpGet("scans/{id:guid}/sarif")]
     public async Task<IActionResult> GetScanSarif(Guid id, CancellationToken ct)

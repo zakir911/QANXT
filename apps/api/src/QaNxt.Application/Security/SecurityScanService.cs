@@ -176,6 +176,9 @@ public interface ISecurityScanService
     /// <summary>One scan as a self-contained HTML report a developer can read top to bottom.</summary>
     Task<Result<SecurityScanReportFile>> GetScanReportAsync(Guid id, CancellationToken ct = default);
 
+    /// <summary>The scan's findings as an Excel workbook.</summary>
+    Task<Result<SecurityScanReportFile>> GetScanWorkbookAsync(Guid id, CancellationToken ct = default);
+
     /// <summary>The scan as SARIF 2.1.0, for code-scanning tools and pipelines.</summary>
     Task<Result<SecurityScanReportFile>> GetScanSarifAsync(Guid id, CancellationToken ct = default);
 
@@ -817,6 +820,16 @@ public sealed class SecurityScanService : ISecurityScanService
         var html = SecurityScanReport.Html(scan, application?.Name ?? "Unnamed application", application?.BaseUrl, DateTimeOffset.UtcNow);
         return Result<SecurityScanReportFile>.Success(new SecurityScanReportFile(
             System.Text.Encoding.UTF8.GetBytes(html), "text/html; charset=utf-8", SecurityScanReport.FileName(scan)));
+    }
+
+    public async Task<Result<SecurityScanReportFile>> GetScanWorkbookAsync(Guid id, CancellationToken ct = default)
+    {
+        var found = await GetScanAsync(id, ct);
+        if (!found.IsSuccess) return Result<SecurityScanReportFile>.Failure(found.Error!);
+        var scan = found.Value!;
+        var application = await _db.Applications.AsNoTracking().FirstOrDefaultAsync(a => a.Id == scan.ApplicationId, ct);
+        var content = Reporting.XlsxWriter.Write(SecurityScanWorkbook.Sheets(scan, application?.Name, application?.BaseUrl));
+        return Result<SecurityScanReportFile>.Success(new SecurityScanReportFile(content, Reporting.XlsxWriter.ContentType, $"qanxt-security-{scan.Reference}.xlsx"));
     }
 
     public async Task<Result<SecurityScanReportFile>> GetScanSarifAsync(Guid id, CancellationToken ct = default)

@@ -161,6 +161,12 @@ export default function SecurityScanPage() {
                         title="Every finding of this scan as SARIF, for GitHub code scanning and other tools that read it">
                   SARIF
                 </button>
+                <button type="button" className="btn-secondary" data-testid="security-xlsx-download"
+                        onClick={() => void apiDownload(`/api/v1/security/scans/${scanId}/xlsx`, `qanxt-security-${scan.reference}.xlsx`)
+                          .catch(caught => setDownloadError(caught instanceof Error ? caught.message : String(caught)))}
+                        title="Every finding of this scan as an Excel workbook">
+                  Excel
+                </button>
               </>
             )}
             <StatusBadge status={scan.status} />

@@ -128,3 +128,33 @@ public class ScanAsSarifTests
         invocation.GetProperty("toolExecutionNotifications")[0].GetProperty("message").GetProperty("text").GetString().Should().Be("No worker reported this scan.");
     }
 }
+
+/// <summary>The same scan as a workbook: a sheet of what the scan did and a row per finding, by severity.</summary>
+public class ScanAsWorkbookTests
+{
+    private static readonly DateTimeOffset At = new(2026, 12, 22, 10, 0, 0, TimeSpan.Zero);
+
+    private static SecurityFindingSummary Finding(string reference, SecuritySeverity severity, SecurityFindingStatus status) => new(
+        Guid.NewGuid(), reference, "fp-" + reference, "passive.headers", $"Title {reference}", severity, SecurityConfidence.High, status,
+        "CWE-693", "A05:2021", null, "/settings", null, "customer", At, At, null, null, "a note", null, true, false, null,
+        HttpMethod: "GET", TestId: "passive.headers", Description: "What was seen.", Remediation: "How to fix it.", ReproductionSteps: "curl -I /settings");
+
+    [Fact]
+    public void Every_finding_is_a_row_by_severity_with_its_fix_and_the_scan_sheet_says_how_many_checks_ran()
+    {
+        var scan = new SecurityScanSummary(Guid.NewGuid(), "SEC-7", Guid.NewGuid(), Guid.NewGuid(), null, SecurityProfile.Standard, "completed", null,
+            10, 2, 13, 19, At, At, 1, new[] { Finding("F1", SecuritySeverity.Low, SecurityFindingStatus.Confirmed), Finding("F2", SecuritySeverity.High, SecurityFindingStatus.FalsePositive) },
+            new SecurityGateResult(SecurityGateOutcome.Review, "s", Array.Empty<SecurityGateRuleResult>(), Array.Empty<string>()));
+        var sheets = SecurityScanWorkbook.Sheets(scan, "Portal", "https://app.test");
+        var summary = sheets[0].Rows.ToDictionary(r => (string)r[0]!, r => r[1]);
+        (summary["Checks run"], summary["Checks skipped"], summary["Findings"]).Should().Be((13, 19, 2));
+        var findings = sheets[1];
+        findings.Rows.Select(r => r[0]).Should().Equal("F2", "F1");
+        var row = findings.Rows[0];
+        row[Array.IndexOf(SecurityScanWorkbook.FindingColumns, "Status")].Should().Be("FalsePositive", "a set-aside finding is listed with its status");
+        row[Array.IndexOf(SecurityScanWorkbook.FindingColumns, "How to fix it")].Should().Be("How to fix it.");
+        row[Array.IndexOf(SecurityScanWorkbook.FindingColumns, "How to see it again")].Should().Be("curl -I /settings");
+        row[Array.IndexOf(SecurityScanWorkbook.FindingColumns, "Note")].Should().Be("a note");
+        findings.Rows.Should().OnlyContain(r => r.Count == SecurityScanWorkbook.FindingColumns.Length);
+    }
+}

@@ -41,6 +41,7 @@ public static class DependencyInjection
         services.AddScoped<IApiTestService, ApiTestService>();
         services.AddScoped<IApiContractService, ApiContractService>();
         services.AddScoped<ITestRunService, TestRunService>();
+        services.AddScoped<Reporting.IRunWorkbookService, Reporting.RunWorkbookService>();
         services.AddScoped<IExecutionIngestService, ExecutionIngestService>();
         services.AddScoped<IFailureAnalysisService, FailureAnalysisService>();
         services.AddScoped<IHealingService, HealingService>();

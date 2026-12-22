@@ -1,7 +1,7 @@
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { apiRequest } from '../api/client';
+import { apiDownload, apiRequest } from '../api/client';
 import { useExecutionStream, type ExecutionEvent } from '../lib/live';
 import { Card, ErrorNotice, FilterNote, Metric, PageHeader, StatusBadge, useMetricFilter} from '../components/ui';
 import { BugReportDownloads } from '../components/BugReportDownloads';
@@ -293,6 +293,9 @@ export default function TestRunDetailPage() {
                   onClick={() => exportRows(e => belongsTo(e, 'review'), 'needs-a-look')}>Needs a look ({review})</button>
           <button type="button" className="btn-secondary btn-sm" disabled={couldNotRun + run.skippedCount + run.blockedCount === 0}
                   onClick={() => exportRows(notRunOrCouldNot, 'not-run')}>Not run or could not run ({executions.filter(notRunOrCouldNot).length})</button>
+          <button type="button" className="btn-secondary btn-sm" data-testid="run-xlsx-download"
+                  title="The run as an Excel workbook: a summary sheet and every attempt of every test"
+                  onClick={() => void apiDownload(`/api/v1/testruns/${run.id}/xlsx`, `qanxt-run-${run.id}.xlsx`)}>Excel workbook</button>
         </div>
       )}
 

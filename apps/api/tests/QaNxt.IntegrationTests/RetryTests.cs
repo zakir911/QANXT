@@ -212,6 +212,40 @@ public class RetryTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task A_run_downloads_as_a_workbook_with_every_attempt_and_which_one_counts()
+    {
+        var (tenant, runId) = await StartedRunAsync();
+        var first = await ExecutionsAsync(runId);
+        await CompleteAsync(tenant.OrganizationId, first[0].Id, ExecutionStatus.Failed, Timeout);
+        await CompleteAsync(tenant.OrganizationId, first[1].Id, ExecutionStatus.Passed, null);
+        var retry = (await ExecutionsAsync(runId)).Single(e => e.Attempt == 2);
+        await CompleteAsync(tenant.OrganizationId, retry.Id, ExecutionStatus.Passed, null);
+
+        var response = await tenant.Client.GetAsync($"/api/v1/testruns/{runId}/xlsx");
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+        using var zip = new System.IO.Compression.ZipArchive(new MemoryStream(await response.Content.ReadAsByteArrayAsync()));
+        System.Xml.Linq.XNamespace m = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+        List<List<string>> Rows(string part)
+        {
+            using var stream = zip.GetEntry(part)!.Open();
+            return System.Xml.Linq.XDocument.Load(stream).Descendants(m + "row")
+                .Select(r => r.Elements(m + "c").Select(c => c.Value).ToList()).ToList();
+        }
+        var summary = Rows("xl/worksheets/sheet1.xml").ToDictionary(r => r[0], r => r.ElementAtOrDefault(1));
+        (summary["Passed"], summary["Failed"], summary["Flaky (passed on a retry)"]).Should().Be(("2", "0", "1"));
+        var tests = Rows("xl/worksheets/sheet2.xml");
+        var header = tests[0];
+        tests.Should().HaveCount(4, "a header and every attempt of every test, the superseded timeout included");
+        var status = header.IndexOf("Status"); var counted = header.IndexOf("Counted"); var attempt = header.IndexOf("Attempt");
+        tests.Skip(1).Select(r => (r[status], r[attempt], r[counted])).Should().BeEquivalentTo(new[]
+        {
+            ("Failed", "1", "No"), ("Flaky", "2", "Yes"), ("Passed", "1", "Yes")
+        });
+        (await tenant.Client.GetAsync($"/api/v1/testruns/{Guid.NewGuid()}/xlsx")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
     public async Task Repeating_a_run_that_does_not_exist_is_not_found()
     {
         var (tenant, _) = await StartedRunAsync();

@@ -66,6 +66,14 @@ public sealed class TestRunsController : ApiControllerBase
         return result.IsSuccess ? Accepted(result.Value) : FromResult(result);
     }
 
+    /// <summary>The run as an Excel workbook: a summary sheet and one row per test execution.</summary>
+    [HttpGet("{id:guid}/xlsx")]
+    public async Task<IActionResult> Workbook(Guid id, [FromServices] QaNxt.Application.Reporting.IRunWorkbookService workbooks, CancellationToken ct)
+    {
+        var file = await workbooks.ForRunAsync(id, ct);
+        return file.IsSuccess ? File(file.Value!.Content, file.Value.ContentType, file.Value.FileName) : FromResult(file);
+    }
+
     [HttpPost("{id:guid}/cancel")]
     [RequirePermission(Permissions.ExecutionCancel)]
     public async Task<IActionResult> Cancel(Guid id, CancellationToken ct) => FromResult(await _runs.CancelAsync(id, ct));
