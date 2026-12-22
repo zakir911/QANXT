@@ -9127,3 +9127,22 @@ query kept, and only a placeholder in the path makes the test. Both old behaviou
 mutations, fail the new tests. Re-run live: that test passes on clinic-spa with a 404 for
 `qanxt-nonexistent-0000`.
 
+## Defect 246 — a test could name a secret that nothing could ever set
+
+Found while building the webhook tests, which sign their deliveries with a key the test names as
+`${secret:hook_key}`. Every run reads `${secret:...}` from the environment's encrypted secrets,
+and has done since environments existed. Nothing wrote them. There was no endpoint, no screen and
+no service that set `EncryptedSecretsJson`; the only reference to the column outside the entity
+was the read. A test naming any secret other than the application's own sign-in failed with
+*"The step references the secret "x", which is not configured for this environment"*, and there
+was no way to configure it. Test-data fields of kind *secret reference* pointed at the same empty
+store.
+
+`PUT /api/v1/environments/{id}/secrets/{name}` now sets one, encrypted with the protector the run
+decrypts with, behind the existing *Configure credentials and secrets* permission and recorded in
+the audit trail without its value. `GET` returns names only and `DELETE` removes one. A name a
+test could not reference, or one a sign-in already supplies (`app_username`, `app_password`), is
+refused. Stored secrets that cannot be decrypted are left untouched rather than overwritten.
+Proved through a run: the webhook tests signed with a key set this way pass against a receiver
+that verifies signatures.
+

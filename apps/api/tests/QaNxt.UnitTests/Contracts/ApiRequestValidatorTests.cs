@@ -402,4 +402,26 @@ public class ApiRequestActionTests
         result.Errors.Should().Contain(e => e.Contains("not a supported HTTP method"));
         result.Errors.Should().Contain(e => e.Contains("must start with '/'"));
     }
+
+    private static ApiRequestDescriptor Signed(ApiSignatureDescriptor sign) => new() { Method = "POST", Path = "/hooks", Body = "{}", Sign = sign };
+    private static readonly ApiSignatureDescriptor GoodSign = new() { Algorithm = "hmacSha256", Header = "X-Hub-Signature-256", Secret = "${secret:hook_key}", Prefix = "sha256=" };
+
+    [Fact]
+    public void A_webhook_signature_names_its_key_and_never_carries_it()
+    {
+        ApiRequestValidator.Validate(Signed(GoodSign), Policy()).IsValid.Should().BeTrue();
+        ApiRequestValidator.Validate(Signed(GoodSign with { Secret = "whsec_live_9f8e7d" }), Policy()).Errors
+            .Should().Contain(e => e.Contains("signing key must be a ${secret:name} reference"));
+        ApiRequestValidator.Validate(Signed(GoodSign with { Secret = "${data:key}" }), Policy()).IsValid.Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData("md5", null, "X-Sig", "not a signing algorithm")]
+    [InlineData("hmacSha256", "base32", "X-Sig", "hex or base64")]
+    [InlineData("hmacSha256", null, "", "name of the header")]
+    [InlineData("hmacSha256", null, "X Sig", "name of the header")]
+    [InlineData("hmacSha256", null, "Host", "cannot travel in")]
+    public void A_signature_the_worker_could_not_compute_is_refused_when_written(string algorithm, string? encoding, string header, string error)
+        => ApiRequestValidator.Validate(Signed(GoodSign with { Algorithm = algorithm, Encoding = encoding, Header = header }), Policy())
+            .Errors.Should().Contain(e => e.Contains(error));
 }

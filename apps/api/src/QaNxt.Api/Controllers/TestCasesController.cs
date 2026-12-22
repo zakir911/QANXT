@@ -167,6 +167,13 @@ public sealed class TestCasesController : ApiControllerBase
     public async Task<IActionResult> GenerateFromApiDocument(Guid applicationId, [FromBody] GenerateFromApiDocumentRequest request, CancellationToken ct)
         => FromResult(await _apiTests.GenerateFromDocumentAsync(applicationId, request, ct));
 
+    /// <summary>Tests for a webhook the application receives, described by its owner: the same
+    /// event twice, a wrong signature, and events out of order (INT-013 to INT-015).</summary>
+    [HttpPost("webhooks/{applicationId:guid}/generate")]
+    [RequirePermission(Permissions.TestGenerate)]
+    public async Task<IActionResult> GenerateWebhookTests(Guid applicationId, [FromBody] GenerateWebhookTestsRequest request, CancellationToken ct)
+        => FromResult(await _apiTests.GenerateWebhookTestsAsync(applicationId, request, ct));
+
     public sealed record UpdateTestCaseBody(
         string? Name, string? Objective, string? Preconditions, string? ExpectedResults,
         TestPriority? Priority, RiskLevel? Risk, string? Tags, bool? IsEnabled,

@@ -35,6 +35,26 @@ export interface ApiRequestDescriptor {
    * binds `${data:accountId}`. This is what lets an API test chain calls.
    */
   capture?: Record<string, string>;
+  /**
+   * Signs the body as it is sent, the way a webhook provider does: an HMAC of the exact bytes,
+   * computed at run time because the body carries values made for that run.
+   */
+  sign?: ApiSignatureDescriptor;
+}
+
+export type ApiSignatureAlgorithm = 'hmacSha256' | 'hmacSha1' | 'hmacSha512';
+
+export interface ApiSignatureDescriptor {
+  algorithm: ApiSignatureAlgorithm;
+  /** The header the signature travels in, such as X-Hub-Signature-256. */
+  header: string;
+  /** A `${secret:...}` reference to the shared signing key. */
+  secret: string;
+  /** Written before the signature, such as `sha256=`. */
+  prefix?: string;
+  encoding?: 'hex' | 'base64';
+  /** Send a signature that is well formed and wrong: the right length, one character changed. */
+  tamper?: boolean;
 }
 
 export const HTTP_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'] as const;

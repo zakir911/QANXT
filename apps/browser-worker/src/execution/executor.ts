@@ -1,4 +1,5 @@
 import { mkdir, rm } from 'node:fs/promises';
+import { randomBytes } from 'node:crypto';
 import { join } from 'node:path';
 import type { BrowserContext, Page } from 'playwright';
 import type {
@@ -815,6 +816,18 @@ export function needsPage(job: ExecutionJob): boolean {
     || (step.action.apiRequest?.auth?.mode ?? 'inheritSession') === 'inheritSession');
 }
 
+/**
+ * A value made for this execution: the same everywhere `${unique:name}` appears in it, and new
+ * on every run. A webhook test needs it, because an event id a previous run already delivered
+ * is a duplicate the second time, and the test that sends it would be asking a different
+ * question than it says.
+ */
+export function uniqueValue(name: string, job: ExecutionJob): string {
+  const key = `unique.${name}`;
+  job.data[key] ??= `qanxt-${randomBytes(6).toString('hex')}`;
+  return job.data[key]!;
+}
+
 /** Resolves ${secret:x} and ${data:x} references against the job's resolved values. */
 export function resolveReference(raw: string | undefined, job: ExecutionJob): string | undefined {
   if (raw === undefined) return undefined;
@@ -827,6 +840,9 @@ export function resolveReference(raw: string | undefined, job: ExecutionJob): st
     }
     return value;
   }
+
+  const unique = /^\$\{unique:([A-Za-z0-9_.-]+)\}$/.exec(raw);
+  if (unique?.[1]) return uniqueValue(unique[1], job);
 
   const data = /^\$\{data:([A-Za-z0-9_.-]+)\}$/.exec(raw);
   if (data?.[1]) {
@@ -852,7 +868,8 @@ export function interpolateReferences(raw: string | undefined, job: ExecutionJob
   if (raw === undefined) return undefined;
   if (!raw.includes('${')) return raw;
 
-  return raw.replace(/\$\{(secret|data):([A-Za-z0-9_.-]+)\}/g, (_match, kind: string, name: string) => {
+  return raw.replace(/\$\{(secret|data|unique):([A-Za-z0-9_.-]+)\}/g, (_match, kind: string, name: string) => {
+    if (kind === 'unique') return uniqueValue(name, job);
     const source = kind === 'secret' ? job.secrets : job.data;
     const value = source[name];
     if (value === undefined) {

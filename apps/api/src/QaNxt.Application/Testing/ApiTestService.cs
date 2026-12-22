@@ -81,6 +81,7 @@ public interface IApiTestService
     Task<Result<ApiDocumentComparison>> CompareDocumentAsync(Guid applicationId, ApiDocumentRequest request, CancellationToken ct = default);
     /// <summary>Tests for every documented operation the document alone can test, and why each other one was skipped (API-001).</summary>
     Task<Result<ApiDocumentTests>> GenerateFromDocumentAsync(Guid applicationId, GenerateFromApiDocumentRequest request, CancellationToken ct = default);
+    Task<Result<WebhookTests>> GenerateWebhookTestsAsync(Guid applicationId, GenerateWebhookTestsRequest request, CancellationToken ct = default);
 }
 
 /// <summary>Authors API tests.

@@ -34,6 +34,24 @@ public sealed record ApiRequestDescriptor
     /// <summary>Pulls values out of the response for later steps: <c>{"accountId":
     /// "data[0].id"}</c> binds <c>${data:accountId}</c>.</summary>
     [JsonPropertyName("capture")] public Dictionary<string, string>? Capture { get; init; }
+
+    /// <summary>Signs the body as sent, the way a webhook provider does. Computed by the worker
+    /// at run time, because the body carries values made for that run.</summary>
+    [JsonPropertyName("sign")] public ApiSignatureDescriptor? Sign { get; init; }
+}
+
+public sealed record ApiSignatureDescriptor
+{
+    public static readonly string[] Algorithms = { "hmacSha256", "hmacSha1", "hmacSha512" };
+
+    [JsonPropertyName("algorithm")] public string Algorithm { get; init; } = "hmacSha256";
+    [JsonPropertyName("header")] public string Header { get; init; } = string.Empty;
+    /// <summary>A <c>${secret:name}</c> reference to the shared signing key, never the key.</summary>
+    [JsonPropertyName("secret")] public string Secret { get; init; } = string.Empty;
+    [JsonPropertyName("prefix")] public string? Prefix { get; init; }
+    [JsonPropertyName("encoding")] public string? Encoding { get; init; }
+    /// <summary>Send a signature that is well formed and wrong.</summary>
+    [JsonPropertyName("tamper")] public bool? Tamper { get; init; }
 }
 
 public sealed record ApiAuthDescriptor
@@ -128,6 +146,20 @@ public static class ApiRequestValidator
                 errors.Add($"The capture '{name}' has no JSON path.");
             else if (!IsJsonPath(path))
                 errors.Add($"'{path}' is not a supported JSON path. Use names, dots and [n] indexes.");
+        }
+
+        if (request.Sign is { } sign)
+        {
+            if (!ApiSignatureDescriptor.Algorithms.Contains(sign.Algorithm))
+                errors.Add($"'{sign.Algorithm}' is not a signing algorithm QA NXT computes. Use {string.Join(", ", ApiSignatureDescriptor.Algorithms)}.");
+            if (string.IsNullOrWhiteSpace(sign.Header) || !System.Text.RegularExpressions.Regex.IsMatch(sign.Header, "^[A-Za-z0-9-]{1,100}$"))
+                errors.Add("A signature needs the name of the header it travels in, in letters, digits and '-'.");
+            else if (ForbiddenHeaders.Contains(sign.Header.ToLowerInvariant()))
+                errors.Add($"The signature cannot travel in '{sign.Header}'.");
+            if (!System.Text.RegularExpressions.Regex.IsMatch(sign.Secret ?? "", @"^\$\{secret:[A-Za-z0-9_.-]+\}$"))
+                errors.Add("The signing key must be a ${secret:name} reference, so the key itself is never stored in the test.");
+            if (sign.Encoding is not (null or "hex" or "base64"))
+                errors.Add("A signature is encoded as hex or base64.");
         }
 
         if (LooksLikeACredential(request.Body))

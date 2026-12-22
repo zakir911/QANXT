@@ -53,4 +53,22 @@ public sealed class EnvironmentsController : ApiControllerBase
     [RequirePermission(Permissions.ProjectWrite)]
     public async Task<IActionResult> Delete(Guid id, CancellationToken ct)
         => FromResult(await _environments.DeleteAsync(id, ct));
+
+    /// <summary>The names of the secrets a test can reference as <c>${secret:name}</c>. Values
+    /// are never returned.</summary>
+    [HttpGet("{id:guid}/secrets")]
+    public async Task<IActionResult> SecretNames(Guid id, [FromServices] IEnvironmentSecretService secrets, CancellationToken ct)
+        => FromResult(await secrets.ListAsync(id, ct));
+
+    /// <summary>Sets a secret, encrypted at rest. Answers with the names only.</summary>
+    [HttpPut("{id:guid}/secrets/{name}")]
+    [RequirePermission(Permissions.SecretWrite)]
+    public async Task<IActionResult> SetSecret(Guid id, string name, [FromBody] SetEnvironmentSecretRequest request,
+        [FromServices] IEnvironmentSecretService secrets, CancellationToken ct)
+        => FromResult(await secrets.SetAsync(id, name, request, ct));
+
+    [HttpDelete("{id:guid}/secrets/{name}")]
+    [RequirePermission(Permissions.SecretWrite)]
+    public async Task<IActionResult> RemoveSecret(Guid id, string name, [FromServices] IEnvironmentSecretService secrets, CancellationToken ct)
+        => FromResult(await secrets.RemoveAsync(id, name, ct));
 }

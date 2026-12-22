@@ -492,6 +492,27 @@ skipped and named, because an invented identifier tests nothing but a 404. So is
 declares no success response, and a write, unless writes are allowed. A reference to another file
 is not followed, and the result says so.
 
+**Webhooks the application receives.** Describe one to
+`POST /api/v1/testcases/webhooks/{applicationId}/generate`: the path it is delivered to, a
+sample payload with `{{event}}` where its event id goes and `{{resource}}` where the record's id
+goes, and where its effect can be read (a GET path and the JSON path of a value each delivery
+changes, such as a total paid, plus optionally the value two events in sequence leave behind,
+such as a status). Add how the provider signs it (the header, an optional prefix such as
+`sha256=`, and the name of an environment secret holding the key) and a later event's payload.
+You get up to three tests, each judged by the effect rather than the status code. The same event
+delivered twice must take effect once, and the first delivery must be seen to change something.
+A delivery with a well-formed wrong signature must be refused and change nothing, and the same
+delivery signed correctly must then be accepted. Two events about one record delivered in
+reverse must leave it as they leave another record delivered in order. Event and record ids are
+made new on every run, and the signature is computed at run time over the exact body sent. What
+cannot be asked is named with the reason: no signature described, no later event, or an effect
+that is not read per record.
+
+**Environment secrets.** A test names a secret as `${secret:name}`. Set one with
+`PUT /api/v1/environments/{id}/secrets/{name}` and `{ "value": "..." }` (needs the
+*Configure credentials and secrets* permission). It is encrypted at rest. Only names come back
+(`GET .../secrets`). `DELETE .../secrets/{name}` removes one.
+
 Every run report states that accessibility is measured against **WCAG 2.2 level AA** and that
 the results are test evidence, not a certification. Every security report also says what an
 automated scan cannot settle, and recommends a manual penetration test before release, more

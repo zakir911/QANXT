@@ -1,3 +1,4 @@
+import { createHmac } from 'node:crypto';
 import { request as playwrightRequest, type APIRequestContext, type Page } from 'playwright';
 import type {
   ApiAuthDescriptor, ApiRequestDescriptor, ApiResponseRecord, HttpMethod, PlannedAssertion
@@ -110,6 +111,13 @@ export async function performApiRequest(
   const auth = resolveAuth(descriptor.auth, context);
   const headers = buildHeaders(descriptor, context, auth);
   const body = context.resolveTemplate(descriptor.body);
+  if (descriptor.sign) {
+    const key = context.resolveValue(descriptor.sign.secret);
+    if (!key || key === descriptor.sign.secret) {
+      throw new ActionError('The request is meant to be signed, and its signing key is not configured for this environment, so it was not sent: an unsigned delivery would be refused for a reason the test is not asking about.', false);
+    }
+    headers[descriptor.sign.header] = signBody(body ?? '', key, descriptor.sign);
+  }
   const timeout = descriptor.timeoutMs ?? context.defaultTimeoutMs;
 
   const api = await acquireContext(auth, context, options, session);
@@ -541,3 +549,24 @@ async function exchangeClientCredentials(
     await api.dispose();
   }
 }
+
+const HMAC_ALGORITHMS = { hmacSha256: 'sha256', hmacSha1: 'sha1', hmacSha512: 'sha512' } as const;
+
+/**
+ * The signature a webhook provider would send for this body: an HMAC of the exact bytes, in
+ * the encoding and with the prefix the receiver expects. A tampered signature keeps the form
+ * (same length, same alphabet) and changes one character, so a receiver that refuses it is
+ * checking the value and not merely that a header is there.
+ */
+export function signBody(body: string, key: string, sign: NonNullable<ApiRequestDescriptor['sign']>): string {
+  const algorithm = HMAC_ALGORITHMS[sign.algorithm];
+  if (!algorithm) throw new ActionError(`The signing algorithm "${String(sign.algorithm)}" is not one QA NXT computes.`, false);
+  let digest = createHmac(algorithm, key).update(body, 'utf8').digest(sign.encoding === 'base64' ? 'base64' : 'hex');
+  if (sign.tamper) {
+    const i = Math.floor(digest.length / 2);
+    const swap = digest[i] === 'a' ? 'b' : 'a';
+    digest = digest.slice(0, i) + swap + digest.slice(i + 1);
+  }
+  return `${sign.prefix ?? ''}${digest}`;
+}
+
