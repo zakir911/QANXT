@@ -189,7 +189,11 @@ public sealed class QualityGateEvaluator : IQualityGateEvaluator
         var finished = run.PassedCount + run.FailedCount + run.HealedCount;
         var passRate = finished == 0 ? 0m : (run.PassedCount + run.HealedCount) * 100m / finished;
 
-        var criticalFailed = await _db.TestExecutions
+        // Each test's latest attempt: a timeout that passed on retry is not a failure of the run.
+        var latest = _db.TestExecutions.Where(e => e.TestRunId == run.Id
+            && !_db.TestExecutions.Any(x => x.TestRunId == run.Id && x.TestCaseId == e.TestCaseId && x.Attempt > e.Attempt));
+
+        var criticalFailed = await latest
             .Where(e => e.TestRunId == run.Id &&
                         (e.Status == ExecutionStatus.Failed || e.Status == ExecutionStatus.Error) &&
                         e.TestCase!.Priority == TestPriority.Critical)
@@ -197,17 +201,17 @@ public sealed class QualityGateEvaluator : IQualityGateEvaluator
 
         var newFailures = await _db.Failures
             .Where(f => f.TestExecutionId != null &&
-                        _db.TestExecutions.Where(e => e.TestRunId == run.Id).Select(e => e.Id).Contains(f.TestExecutionId) &&
+                        latest.Select(e => e.Id).Contains(f.TestExecutionId) &&
                         f.IsNewFailure)
             .CountAsync(ct);
 
         var highConfidenceDefects = await _db.FailureAnalyses
             .Where(a => a.IsLikelyApplicationDefect && a.Confidence >= 80 &&
-                        _db.TestExecutions.Where(e => e.TestRunId == run.Id).Select(e => e.Id)
+                        latest.Select(e => e.Id)
                             .Contains(a.Failure!.TestExecutionId))
             .CountAsync(ct);
 
-        var criticalJourneyFailed = await _db.TestExecutions
+        var criticalJourneyFailed = await latest
             .Where(e => e.TestRunId == run.Id &&
                         (e.Status == ExecutionStatus.Failed || e.Status == ExecutionStatus.Error) &&
                         e.TestCase!.Risk == RiskLevel.Critical)
@@ -218,20 +222,20 @@ public sealed class QualityGateEvaluator : IQualityGateEvaluator
             .Select(e => (decimal?)e.DurationMs)
             .AverageAsync(ct) ?? 0m;
 
-        var executionIds = _db.TestExecutions.Where(e => e.TestRunId == run.Id).Select(e => e.Id);
+        var executionIds = latest.Select(e => e.Id);
         var failedStatuses = new[] { ExecutionStatus.Failed, ExecutionStatus.Error, ExecutionStatus.TimedOut };
 
-        var highFailed = await _db.TestExecutions
+        var highFailed = await latest
             .Where(e => e.TestRunId == run.Id && failedStatuses.Contains(e.Status)
                         && e.TestCase!.Priority == TestPriority.High)
             .CountAsync(ct);
 
-        var mediumFailed = await _db.TestExecutions
+        var mediumFailed = await latest
             .Where(e => e.TestRunId == run.Id && failedStatuses.Contains(e.Status)
                         && e.TestCase!.Priority == TestPriority.Medium)
             .CountAsync(ct);
 
-        var blocked = await _db.TestExecutions
+        var blocked = await latest
             .Where(e => e.TestRunId == run.Id && e.Status == ExecutionStatus.Blocked)
             .CountAsync(ct);
 
@@ -244,7 +248,7 @@ public sealed class QualityGateEvaluator : IQualityGateEvaluator
         // Measurable now that a test case records what it drives. Counted separately from
         // FailedCount because "the UI is fine but two endpoints are broken" and "two UI
         // journeys are broken" are different releases.
-        var apiFailed = await _db.TestExecutions
+        var apiFailed = await latest
             .Where(e => e.TestRunId == run.Id && failedStatuses.Contains(e.Status)
                         && e.TestCase!.Kind == TestCaseKind.Api)
             .CountAsync(ct);

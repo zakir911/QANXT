@@ -1,0 +1,179 @@
+using System.Net;
+using System.Net.Http.Json;
+using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using QaNxt.Application.Abstractions;
+using QaNxt.Domain.Enums;
+using QaNxt.Infrastructure.Persistence;
+using ApplicationPageEntity = QaNxt.Domain.Applications.ApplicationPage;
+using ApplicationElementEntity = QaNxt.Domain.Applications.ApplicationElement;
+
+namespace QaNxt.IntegrationTests;
+
+/// <summary>
+/// A run's retry limit is honoured, for failures a second attempt can tell apart (REG-007).
+/// The project's setting read "1 retry" and no test was ever tried twice.
+/// </summary>
+[Collection(ApiCollection.Name)]
+public class RetryTests(ApiFactory factory)
+{
+    private sealed record AppIdResponse(Guid Id);
+    private sealed record RunResponse(Guid Id);
+
+    private const string Timeout = "locator.click: Timeout 15000ms exceeded.";
+    private const string Assertion = "expect(locator).toHaveText(expected) failed. Expected: \"Paid\" Received: \"Pending\"";
+
+    private async Task CompleteAsync(Guid organizationId, Guid executionId, ExecutionStatus status, string? error, string? failingAction = null)
+    {
+        var worker = factory.WorkerClient(organizationId, executionId, "execution");
+        (await worker.PostAsJsonAsync($"/api/v1/worker/executions/{executionId}/started", new { workerId = "w" }, ApiFactory.Json))
+            .IsSuccessStatusCode.Should().BeTrue();
+        var now = DateTimeOffset.UtcNow;
+        var response = await worker.PostAsJsonAsync($"/api/v1/worker/executions/{executionId}/complete", new
+        {
+            executionId, status, startedAt = now.AddSeconds(-3), completedAt = now, durationMs = 3000,
+            browserVersion = "120.0", workerId = "w", stepsTotal = 2, stepsPassed = status == ExecutionStatus.Passed ? 2 : 1,
+            stepsFailed = status == ExecutionStatus.Passed ? 0 : 1, errorMessage = error,
+            actions = failingAction is null ? Array.Empty<object>() : new object[]
+            {
+                new { order = 1, action = failingAction, description = "check", status = ExecutionStatus.Failed, startedAt = now.AddSeconds(-1), durationMs = 900, errorMessage = error }
+            }
+        }, ApiFactory.Json);
+        response.IsSuccessStatusCode.Should().BeTrue(await response.Content.ReadAsStringAsync());
+    }
+
+    private async Task<T> ReadAsync<T>(Func<QaNxtDbContext, Task<T>> read)
+    {
+        using var scope = factory.Services.CreateScope();
+        using var _ = scope.ServiceProvider.GetRequiredService<ITenantContext>().EnterSystemContext("reading a run in a test");
+        return await read(scope.ServiceProvider.GetRequiredService<QaNxtDbContext>());
+    }
+
+    private Task<List<QaNxt.Domain.Testing.TestExecution>> ExecutionsAsync(Guid runId)
+        => ReadAsync(db => db.TestExecutions.AsNoTracking().Where(e => e.TestRunId == runId).OrderBy(e => e.Attempt).ToListAsync());
+
+    [Fact]
+    public async Task A_timeout_is_tried_again_and_a_pass_on_the_retry_is_flaky_with_both_attempts_kept()
+    {
+        var (tenant, runId) = await StartedRunAsync();
+        var first = await ExecutionsAsync(runId);
+        first.Should().HaveCount(2);
+        var (timedOut, fine) = (first[0], first[1]);
+
+        await CompleteAsync(tenant.OrganizationId, timedOut.Id, ExecutionStatus.Failed, Timeout);
+        await CompleteAsync(tenant.OrganizationId, fine.Id, ExecutionStatus.Passed, null);
+
+        var afterFirst = await ExecutionsAsync(runId);
+        var retry = afterFirst.Should().ContainSingle(e => e.TestCaseId == timedOut.TestCaseId && e.Attempt == 2).Subject;
+        retry.Status.Should().Be(ExecutionStatus.Queued);
+        retry.QueueMessageId.Should().NotBeNullOrEmpty("the retry is a real job on the queue");
+        (await ReadAsync(db => db.TestRuns.AsNoTracking().FirstAsync(r => r.Id == runId))).CompletedAt
+            .Should().BeNull("a run with a retry queued is not finished");
+
+        await CompleteAsync(tenant.OrganizationId, retry.Id, ExecutionStatus.Passed, null);
+
+        var all = await ExecutionsAsync(runId);
+        all.Should().HaveCount(3);
+        all.Single(e => e.Id == timedOut.Id).Status.Should().Be(ExecutionStatus.Failed, "the first attempt keeps its own result");
+        all.Single(e => e.Id == retry.Id).Status.Should().Be(ExecutionStatus.Flaky);
+        var run = await ReadAsync(db => db.TestRuns.AsNoTracking().FirstAsync(r => r.Id == runId));
+        run.Status.Should().Be(ExecutionStatus.Passed);
+        (run.PassedCount, run.FailedCount, run.FlakyCount).Should().Be((2, 0, 1));
+        // The gate reads each test's latest attempt: the superseded timeout is no failure and no new failure.
+        using var summary = System.Text.Json.JsonDocument.Parse(run.QualityGateSummaryJson!);
+        var metrics = summary.RootElement.EnumerateObject().First(p => p.Name.Equals("metrics", StringComparison.OrdinalIgnoreCase)).Value
+            .EnumerateObject().ToDictionary(p => p.Name.ToLowerInvariant(), p => p.Value.GetDecimal());
+        new[] { "highfailedcount", "mediumfailedcount", "criticalfailedcount", "newfailurecount" }
+            .Sum(k => metrics.GetValueOrDefault(k)).Should().Be(0, $"the gate measured {string.Join(", ", metrics.Select(m => $"{m.Key}={m.Value}"))}");
+    }
+
+    [Fact]
+    public async Task A_failure_blamed_on_the_application_is_never_tried_again()
+    {
+        var (tenant, runId) = await StartedRunAsync();
+        var first = await ExecutionsAsync(runId);
+
+        await CompleteAsync(tenant.OrganizationId, first[0].Id, ExecutionStatus.Failed, Assertion, "assertText");
+        await CompleteAsync(tenant.OrganizationId, first[1].Id, ExecutionStatus.Passed, null);
+
+        (await ReadAsync(db => db.Failures.AsNoTracking().SingleAsync(f => f.TestExecutionId == first[0].Id))).Category
+            .Should().Be(FailureCategory.ApplicationDefect);
+        (await ExecutionsAsync(runId)).Should().HaveCount(2, "a defect that shows itself one time in two is still a defect");
+        var run = await ReadAsync(db => db.TestRuns.AsNoTracking().FirstAsync(r => r.Id == runId));
+        (run.Status, run.FailedCount).Should().Be((ExecutionStatus.Failed, 1));
+    }
+
+    [Fact]
+    public async Task A_retry_that_times_out_again_is_not_tried_a_third_time()
+    {
+        var (tenant, runId) = await StartedRunAsync();
+        var first = await ExecutionsAsync(runId);
+
+        await CompleteAsync(tenant.OrganizationId, first[0].Id, ExecutionStatus.Failed, Timeout);
+        await CompleteAsync(tenant.OrganizationId, first[1].Id, ExecutionStatus.Passed, null);
+        var retry = (await ExecutionsAsync(runId)).Single(e => e.Attempt == 2);
+        await CompleteAsync(tenant.OrganizationId, retry.Id, ExecutionStatus.Failed, Timeout);
+
+        (await ExecutionsAsync(runId)).Should().HaveCount(3, "the project allows one retry");
+        var run = await ReadAsync(db => db.TestRuns.AsNoTracking().FirstAsync(r => r.Id == runId));
+        (run.Status, run.FailedCount, run.PassedCount).Should().Be((ExecutionStatus.Failed, 1, 1));
+    }
+
+    private async Task<(TestTenant Tenant, Guid RunId)> StartedRunAsync()
+    {
+        var tenant = await factory.NewTenantAsync();
+        var project = await (await tenant.Client.PostAsJsonAsync("/api/v1/projects", new
+        {
+            name = "Retry", key = $"T{Guid.NewGuid():N}"[..8].ToUpperInvariant(), description = string.Empty
+        }, ApiFactory.Json)).Content.ReadFromJsonAsync<ProjectResponse>(ApiFactory.Json);
+        var application = await (await tenant.Client.PostAsJsonAsync("/api/v1/applications", new
+        {
+            projectId = project!.Id, name = "Shop", baseUrl = "https://shop.example.test/", description = string.Empty
+        }, ApiFactory.Json)).Content.ReadFromJsonAsync<AppIdResponse>(ApiFactory.Json);
+        await SeedPageAsync(tenant, application!.Id);
+        (await tenant.Client.PostAsJsonAsync("/api/v1/testcases/generate", new { applicationId = application.Id, suiteName = "Smoke", maxScenarios = 0 }, ApiFactory.Json))
+            .StatusCode.Should().Be(HttpStatusCode.OK);
+        List<Guid> ids;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var tenantContext = scope.ServiceProvider.GetRequiredService<ITenantContext>();
+            using var _ = tenantContext.EnterSystemContext("reading test cases in a test");
+            var db = scope.ServiceProvider.GetRequiredService<QaNxtDbContext>();
+            ids = await db.TestCases.Where(t => t.ProjectId == project.Id).Select(t => t.Id).Take(2).ToListAsync();
+        }
+        var started = await tenant.Client.PostAsJsonAsync("/api/v1/testruns", new { projectId = project.Id, testCaseIds = ids, name = "Reconcile" }, ApiFactory.Json);
+        var run = await started.Content.ReadFromJsonAsync<RunResponse>(ApiFactory.Json);
+        return (tenant, run!.Id);
+    }
+
+    private async Task SeedPageAsync(TestTenant tenant, Guid applicationId)
+    {
+        using var scope = factory.Services.CreateScope();
+        var tenantContext = scope.ServiceProvider.GetRequiredService<ITenantContext>();
+        using var _ = tenantContext.EnterSystemContext("seeding a discovered page in a test");
+        var db = scope.ServiceProvider.GetRequiredService<QaNxtDbContext>();
+        var page = new ApplicationPageEntity
+        {
+            OrganizationId = tenant.OrganizationId, ApplicationId = applicationId,
+            Url = "https://shop.example.test/search", NormalizedUrl = "https://shop.example.test/search", Route = "/search",
+            Title = "Search", Kind = PageKind.Form, Depth = 0, ElementCount = 2
+        };
+        db.ApplicationPages.Add(page);
+        db.ApplicationElements.AddRange(
+            new ApplicationElementEntity
+            {
+                OrganizationId = tenant.OrganizationId, ApplicationPageId = page.Id, Kind = ElementKind.TextInput,
+                TagName = "input", AccessibleName = "Search", Label = "Search", TestId = "q", Type = "search",
+                IsVisible = true, CssSelector = "#q", StabilityScore = 90
+            },
+            new ApplicationElementEntity
+            {
+                OrganizationId = tenant.OrganizationId, ApplicationPageId = page.Id, Kind = ElementKind.Button,
+                TagName = "button", AccessibleName = "Go", AriaRole = "button", TestId = "go", IsVisible = true,
+                CssSelector = "#go", StabilityScore = 90
+            });
+        await db.SaveChangesAsync();
+    }
+
+}

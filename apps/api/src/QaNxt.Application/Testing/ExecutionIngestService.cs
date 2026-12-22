@@ -47,13 +47,15 @@ public sealed class ExecutionIngestService : IExecutionIngestService
     private readonly Applications.IApiContractService _contracts;
     private readonly Notifications.INotificationService _notifications;
     private readonly ILogger<ExecutionIngestService> _logger;
+    private readonly ITestRunService? _runs;
 
     public ExecutionIngestService(IQaNxtDbContext db, IClock clock, SecretMasker masker,
         IExecutionEventPublisher events, IFailureAnalysisService failureAnalysis, Diagnosis.IDefectService defects,
         IQualityGateEvaluator qualityGates, Applications.IApiContractService contracts,
         Notifications.INotificationService notifications,
-        ILogger<ExecutionIngestService> logger)
+        ILogger<ExecutionIngestService> logger, ITestRunService? runs = null)
     {
+        _runs = runs;
         _db = db;
         _clock = clock;
         _masker = masker;
@@ -157,7 +159,8 @@ public sealed class ExecutionIngestService : IExecutionIngestService
 
         await _db.InTransactionAsync(async token =>
         {
-            execution.Status = completion.Status;
+            execution.Status = RetryPolicy.PassedOnRetry(completion.Status, execution.Attempt)
+                ? ExecutionStatus.Flaky : completion.Status;
             execution.StartedAt ??= completion.StartedAt;
             execution.CompletedAt = completion.CompletedAt;
             execution.DurationMs = completion.DurationMs;
@@ -193,6 +196,13 @@ public sealed class ExecutionIngestService : IExecutionIngestService
             // defect, a new one proposes one. A test or environment problem proposes nothing.
             try { await _defects.CorrelateAsync(failure, ct); }
             catch (Exception ex) { _logger.LogError(ex, "Could not correlate failure {FailureId} with a defect", failure.Id); }
+
+            // Before the totals: a retry queued here keeps the run open.
+            if (_runs is not null && RetryPolicy.ShouldRetry(completion.Status, failure.Category, execution.Attempt, run.MaxRetries))
+            {
+                try { await _runs.RetryAsync(execution.Id, ct); }
+                catch (Exception ex) { _logger.LogError(ex, "Could not retry execution {ExecutionId}", execution.Id); }
+            }
         }
 
         await UpdateRunTotalsAsync(run, ct);
@@ -473,10 +483,15 @@ public sealed class ExecutionIngestService : IExecutionIngestService
 
     private async Task UpdateRunTotalsAsync(TestRun run, CancellationToken ct)
     {
-        var statuses = await _db.TestExecutions
+        // Each test's latest attempt. An earlier attempt that was retried is kept, with its
+        // own result, and is not the test's verdict.
+        var statuses = (await _db.TestExecutions
             .Where(e => e.TestRunId == run.Id)
-            .Select(e => new { e.Status, e.DurationMs })
-            .ToListAsync(ct);
+            .Select(e => new { e.TestCaseId, e.Attempt, e.Status, e.DurationMs })
+            .ToListAsync(ct))
+            .GroupBy(e => e.TestCaseId)
+            .SelectMany(g => g.Where(e => e.Attempt == g.Max(x => x.Attempt)))
+            .ToList();
 
         // Flaky and healed executions did pass; they are counted in the pass total and
         // also reported separately, so a run's headline number is not misleading.

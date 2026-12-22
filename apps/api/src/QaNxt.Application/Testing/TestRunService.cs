@@ -65,6 +65,10 @@ public interface ITestRunService
     Task<IReadOnlyList<TestRunSummary>> ListAsync(Guid? projectId, int limit, CancellationToken ct = default);
     Task<Result<TestRunSummary>> GetAsync(Guid id, CancellationToken ct = default);
     Task<Result> CancelAsync(Guid id, CancellationToken ct = default);
+
+    /// <summary>Queues another attempt of a finished execution, in the same run, as attempt
+    /// n + 1. The earlier attempt keeps its own result. See <see cref="RetryPolicy"/>.</summary>
+    Task<Result> RetryAsync(Guid executionId, CancellationToken ct = default);
 }
 
 /// <summary>Creates runs and dispatches their executions.
@@ -377,7 +381,8 @@ public sealed class TestRunService : ITestRunService
     {
         if (runIds.Count == 0) return new();
         var failed = await _db.TestExecutions
-            .Where(e => runIds.Contains(e.TestRunId) && e.Status == ExecutionStatus.Failed)
+            .Where(e => runIds.Contains(e.TestRunId) && e.Status == ExecutionStatus.Failed
+                        && !_db.TestExecutions.Any(x => x.TestRunId == e.TestRunId && x.TestCaseId == e.TestCaseId && x.Attempt > e.Attempt))
             .Select(e => new
             {
                 e.TestRunId,
@@ -421,6 +426,77 @@ public sealed class TestRunService : ITestRunService
         {
             DesignedBeforeUpdateCount = age.DesignedBeforeUpdate, DesignAgeNote = age.Note
         });
+    }
+
+    public async Task<Result> RetryAsync(Guid executionId, CancellationToken ct = default)
+    {
+        var previous = await _db.TestExecutions.FirstOrDefaultAsync(e => e.Id == executionId, ct);
+        if (previous is null) return Result.Failure(Error.NotFound("The execution"));
+        var run = await _db.TestRuns.FirstOrDefaultAsync(r => r.Id == previous.TestRunId, ct);
+        if (run is null) return Result.Failure(Error.NotFound("The test run"));
+        if (run.Status == ExecutionStatus.Cancelled || run.CompletedAt is not null)
+            return Result.Failure(Error.Validation("The run is over, so nothing more is tried in it."));
+        // One retry per attempt: a second callback for the same execution must not queue two.
+        if (await _db.TestExecutions.AnyAsync(e => e.TestRunId == run.Id && e.TestCaseId == previous.TestCaseId
+                                                   && e.Attempt > previous.Attempt, ct))
+            return Result.Success();
+
+        var testCase = await _db.TestCases.FirstOrDefaultAsync(c => c.Id == previous.TestCaseId, ct);
+        var project = await _db.Projects.FirstOrDefaultAsync(p => p.Id == run.ProjectId, ct);
+        if (testCase is null || project is null) return Result.Failure(Error.NotFound("The test case"));
+        var environment = run.EnvironmentId is null ? null
+            : await _db.Environments.FirstOrDefaultAsync(e => e.Id == run.EnvironmentId, ct);
+
+        var retry = new TestExecution
+        {
+            OrganizationId = previous.OrganizationId,
+            TestRunId = run.Id,
+            TestCaseId = previous.TestCaseId,
+            TestCaseVersion = testCase.Version,
+            Attempt = previous.Attempt + 1,
+            Status = ExecutionStatus.Queued,
+            Browser = run.Browser,
+            CorrelationId = previous.CorrelationId,
+            CreatedAt = _clock.UtcNow
+        };
+        _db.TestExecutions.Add(retry);
+        await _db.SaveChangesAsync(ct);
+
+        var steps = await _db.TestSteps.Where(s => s.TestCaseId == testCase.Id).OrderBy(s => s.Order)
+            .Include(s => s.Assertions).ToListAsync(ct);
+        var applications = testCase.ApplicationId is { } applicationId
+            ? await _db.Applications.Where(a => a.Id == applicationId).ToDictionaryAsync(a => a.Id, ct)
+            : new Dictionary<Guid, Domain.Applications.Application>();
+        var projectApplication = testCase.ApplicationId is null
+            ? await _db.Applications.FirstOrDefaultAsync(a => a.ProjectId == project.Id, ct)
+            : null;
+
+        var payload = await BuildPayloadAsync(run, retry, testCase, project, environment,
+            new Dictionary<Guid, List<TestStep>> { [testCase.Id] = steps }, applications, projectApplication,
+            new Dictionary<Guid, ApplicationCredentials>(), new Dictionary<Guid, ElementFingerprintIndex>(),
+            new Dictionary<Guid, List<TestDataField>>(), ct);
+        if (payload.IsFailure)
+        {
+            retry.Status = ExecutionStatus.Blocked;
+            retry.ErrorMessage = $"The retry could not be prepared: {payload.Error!.Message}";
+            retry.CompletedAt = _clock.UtcNow;
+            await _db.SaveChangesAsync(ct);
+            return Result.Success();
+        }
+        try
+        {
+            retry.QueueMessageId = await _queue.EnqueueAsync(QueueNames.Execution, "execution", payload.Value!, ct);
+        }
+        catch (Exception ex)
+        {
+            retry.Status = ExecutionStatus.Error;
+            retry.ErrorMessage = "The retry could not be queued. Check that the job queue is reachable.";
+            retry.CompletedAt = _clock.UtcNow;
+            _logger.LogError(ex, "Failed to queue retry of execution {ExecutionId}", previous.Id);
+        }
+        await _db.SaveChangesAsync(ct);
+        _logger.LogInformation("Execution {ExecutionId} retried as attempt {Attempt}", previous.Id, retry.Attempt);
+        return Result.Success();
     }
 
     public async Task<Result> CancelAsync(Guid id, CancellationToken ct = default)

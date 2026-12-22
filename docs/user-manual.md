@@ -1017,6 +1017,15 @@ Nothing here runs a model, and nothing here evaluates your text as code.
 
 **Test runs → New run.** Choose the tests, the browser, and how many retries to allow.
 
+**What a retry is for.** A test is tried again, up to that limit, only when its failure is blamed
+on something a second attempt can tell apart from a real fault: a timeout, the network, the test
+environment or a third-party service. A failure blamed on the application is never retried, since
+a defect that shows itself one time in two is still a defect, and neither is a test problem or a
+changed locator, which fail the same way every time. Every attempt is kept with its own result. A
+test that fails and then passes on its retry is labelled **flaky**, counts as a pass and is listed
+separately; the run's verdict, its totals and the quality gate read each test's latest attempt.
+Each execution also records the browser version it ran in, and the run report prints it.
+
 ![The test runs list, with each run's verdict and counts](images/manual/10-test-runs.png)
 
 Open a run to see its totals, the quality-gate verdict, and every test in it:
