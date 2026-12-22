@@ -1107,6 +1107,54 @@ reads exactly like a defect.
 
 Nothing here runs a model, and nothing here evaluates your text as code.
 
+### Tell it who sees what, a search that must work, and the flow that matters most
+
+Some things only the owner knows: which page each account opens on, which screens a role may
+not open, a record a search must find, and which flow is the one that must never break. Write
+them in the same business-rules file, one per line, outside any `rule` block:
+
+```
+landing  primary            /accounts
+landing  supervisor vance   /admin
+access   teller duarte      /admin                   refused
+access   supervisor vance   /admin                   allowed
+access   teller duarte      /  "Supervisor tools"    withheld
+access   supervisor vance   /  "Supervisor tools"    offered
+search   /transactions  "fennwick"  finds  "Refund — Fennwick Groceries"
+critical "Pay a payee"
+```
+
+The next test generation turns each line into a test, run as the account it names. `primary` is
+the account the application signs in with. Any other name has to be one of the application's
+configured accounts, by label or username. A name that is not configured is reported, not
+guessed at.
+
+- **`landing`** reads the page the account is on right after signing in.
+- **`access … allowed | refused`** opens the screen as that account. A screen counts as refused
+  when it answers 401, 403 or 404, when it sends the account to a sign-in page, or when the page
+  says so ("access denied", "not authorised", "you do not have permission"). A page that only
+  mentions permissions, such as a settings page titled "Permissions", is not a refusal. A server
+  error decides nothing either way, because a crash is not a permission.
+- **`access … "Control" offered | withheld`** asks whether the screen shows that button or link
+  and lets it be used. Hidden or disabled counts as withheld. This is about what the screen
+  draws. The security scan asks whether the server enforces it.
+- **`search`** types the term into the screen's search box and looks for the text. It then
+  searches for something that cannot exist. If the text is still there, the result is
+  inconclusive: the search ignored what was typed, and a page that lists everything proves
+  nothing.
+- **`critical`** names a test you recorded. It is tagged `critical` and `smoke` with Critical
+  priority, so every smoke run and every regression selection includes it. If no test has that
+  name, or more than one does, generation says so.
+
+**A refusal is only tested when it is paired.** `refused` needs some other account stated as
+`allowed` on the same screen, and `withheld` needs some other account `offered` the same control.
+On its own, a refusal also passes on a screen that does not exist, so it would prove nothing.
+Generation reports an unpaired refusal and tells you the line to add.
+
+If you state none of these, generation lists each kind as **needs review**: which accounts have
+no stated landing page, that no access is stated, that no search is stated, and that no flow is
+named critical. Leaving them out is allowed, and the coverage report says so.
+
 ---
 
 ## 6. Running tests

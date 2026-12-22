@@ -24,6 +24,7 @@ import { assertBusinessRule } from './business-rules-page.js';
 import { assertNoBrokenValues } from './broken-values-oracle.js';
 import { assertHoverContentReachableByTouch } from './touch-oracle.js';
 import { assertWorksInEveryLocale } from './locale-oracle.js';
+import { assertAccess, assertSearchFinds } from './owner-expectations-oracle.js';
 import { assertEditTouchesOnlyItsField } from './edit-isolation-oracle.js';
 import { assertCurrencyMinorUnits } from './currency-oracle.js';
 import { assertLayoutAcrossWidths, assertColumnsSort, assertPagerMoves, assertWebVitals, assertSurvivesThirdPartyFailure, assertInputKeyboards, assertLayoutSound, assertLoadingEnds, assertMotionCanStop, assertNoPreTickedConsent, assertNoTrackingWithoutConsent } from './page-sweeps.js';
@@ -651,6 +652,10 @@ async function runFormOracle(
       case 'assertHoverContentReachableByTouch':
         await assertHoverContentReachableByTouch(page, timeout);
         return;
+      case 'assertAccess':
+        return await assertAccess(page, observationsOf(context), action.value, timeout);
+      case 'assertSearchFinds':
+        return await assertSearchFinds(page, observationsOf(context), action.value, timeout);
       case 'assertWorksInEveryLocale':
         await assertWorksInEveryLocale(page, timeout);
         return;

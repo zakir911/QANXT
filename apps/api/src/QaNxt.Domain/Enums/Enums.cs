@@ -274,7 +274,13 @@ public enum BrowserActionType
     ExecuteScript = 90,
     /// <summary>The page prints a broken value or throws in another locale and time zone, and
     /// not in the default one.</summary>
-    AssertWorksInEveryLocale = 91
+    AssertWorksInEveryLocale = 91,
+    /// <summary>What the owner stated about access, read as the signed-in account: the page it
+    /// lands on, a screen open to it or refused, a control offered or withheld.</summary>
+    AssertAccess = 92,
+    /// <summary>A search the owner stated on known data shows the expected row, and a search for
+    /// something that cannot exist does not.</summary>
+    AssertSearchFinds = 93
 }
 
 public enum AssertionType

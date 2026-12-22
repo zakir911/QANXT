@@ -5,10 +5,11 @@ covered, the rest other forms). This file says, for each one worked on, what was
 was proved. It also lists the items that cannot be closed from inside this product, each with the
 reason. A row counts as closed only when the code exists, it ran, and a test shows it can fail.
 
-## Closed or narrowed in code (69 items)
+## Closed or narrowed in code (74 items)
 
 | Items | What now happens | Proof |
 | --- | --- | --- |
+| SMK-007, SMK-011, SMK-013, SAN-009, FUN-060 | The owner states, in the business-rules file, each account's landing page, which screens each account may open and which controls it is offered, a search on known data, and the critical flow. Each line becomes a test run as that account. A refusal is tested only when another account is stated to be allowed. Anything not stated is listed as needs review | 8 designer tests, 17 browser tests, 18 mutations; live on northwind-bank: 10 true statements passed; four wrong on purpose failed with the reason (a landing, a 403 on a screen stated open, a control stated offered and one stated withheld); an unpaired refusal was not designed and was named; unstated kinds read needs review. Generation itself is held by the live runs, not an integration test |
 | SMK-001, SMK-002 | A page that opens must answer 2xx and load its own scripts, styles, fonts and images | flawed page and twin; mutations |
 | SMK-004 | Plain HTTP must redirect to HTTPS (`passive.https-redirect`) | flawed server and twin |
 | SEC-018, NEG-029 | Fields the owner states must be given together are refused apart | rule tests |
@@ -107,7 +108,5 @@ These have not been worked yet. None is blocked by the environment.
   rule before it can be a verdict.
 - **API:** GraphQL schema and WSDL import (the rest of API-001).
 - **Mobile:** swipe and pinch gestures (rest of MOB-006): a swipe has no meaning the tool can check without the owner saying what it should do.
-- **Settings:** a role matrix, a landing page per role, search examples, a named critical
-  journey (SMK-007, SMK-011, SMK-013, SAN-009, FUN-060).
 
 The rest of the 332 are in `AUDIT-REPORT.md` in the audit folder, in the order the audit ranked them.

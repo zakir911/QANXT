@@ -1,0 +1,130 @@
+using System.Text.Json;
+using FluentAssertions;
+using QaNxt.Application.Forms;
+using QaNxt.Domain.Enums;
+using Xunit;
+
+namespace QaNxt.UnitTests.Forms;
+
+/// <summary>
+/// SMK-007, SMK-011, SMK-013, SAN-009 and FUN-060: what an owner states about landing pages, access,
+/// a known search and the critical flow becomes one test per line, run as the account named, and
+/// what is not stated is said to need review.
+/// </summary>
+public class OwnerExpectationsTests
+{
+    private static readonly IReadOnlySet<string> Accounts = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "teller duarte", "supervisor vance" };
+
+    private const string File = """
+        rule SURCHARGE_ON_NET
+          on      /billing/invoices/{id}
+          expect  fuelSurcharge == invoiceNet * 0.115
+        landing  primary            /accounts
+        landing  supervisor vance   /admin        # the supervisor's home
+        access   teller duarte      /admin        refused
+        access   supervisor vance   /admin        allowed
+        access   teller duarte      /admin "Freeze account" withheld
+        access   supervisor vance   /admin "Freeze account" offered
+        search   /transactions "Tesco" finds "TESCO STORES"
+        critical "Pay a payee"
+        """;
+
+    private static OwnerExpectations.Design Plan(string text, bool hasSignIn = true)
+        => OwnerExpectations.Plan(OwnerExpectations.Parse(text), "http://bank.test/", hasSignIn, Accounts, "c.okafor");
+
+    private static JsonElement Value(DesignedTest test, BrowserActionType action)
+        => JsonDocument.Parse(test.Steps.Single(s => s.Action == action).Value!).RootElement;
+
+    [Fact]
+    public void Every_line_becomes_one_test_run_as_the_account_it_names()
+    {
+        var design = Plan(File);
+        design.Tests.Select(t => t.Key).Should().BeEquivalentTo(
+            "owner:landing:primary", "owner:landing:supervisor-vance",
+            "owner:access:teller-duarte:/admin::refused", "owner:access:supervisor-vance:/admin::allowed",
+            "owner:access:teller-duarte:/admin:freeze-account:withheld", "owner:access:supervisor-vance:/admin:freeze-account:offered",
+            "owner:search:/transactions:tesco");
+        design.Tests.Single(t => t.Key == "owner:landing:primary").RunAsAccount.Should().BeNull("primary is the account a run signs in as anyway");
+        design.Tests.Single(t => t.Key.EndsWith("::refused")).RunAsAccount.Should().Be("teller duarte");
+        design.CriticalTests.Should().Equal("Pay a payee");
+        design.Gaps.Where(g => g.Reason.StartsWith("Needs review")).Should().ContainSingle("only the teller's landing is not stated")
+            .Which.Reason.Should().Contain("no landing page is stated for teller duarte,");
+    }
+
+    [Fact]
+    public void A_landing_test_reads_where_sign_in_left_the_page_without_opening_anything()
+    {
+        var landing = Plan(File).Tests.Single(t => t.Key == "owner:landing:supervisor-vance");
+        landing.Steps.Should().ContainSingle().Which.Action.Should().Be(BrowserActionType.AssertAccess);
+        Value(landing, BrowserActionType.AssertAccess).GetProperty("expect").GetString().Should().Be("lands");
+        Value(landing, BrowserActionType.AssertAccess).GetProperty("path").GetString().Should().Be("/admin");
+    }
+
+    [Fact]
+    public void An_access_test_opens_the_screen_then_reads_the_access_with_the_control_named()
+    {
+        var withheld = Plan(File).Tests.Single(t => t.Key.EndsWith(":withheld"));
+        withheld.Steps[0].Action.Should().Be(BrowserActionType.Navigate);
+        withheld.Steps[0].Url.Should().Be("http://bank.test/admin");
+        var value = Value(withheld, BrowserActionType.AssertAccess);
+        value.GetProperty("expect").GetString().Should().Be("withheld");
+        value.GetProperty("control").GetString().Should().Be("Freeze account");
+        withheld.Priority.Should().Be(TestPriority.Critical);
+        withheld.Tags.Should().Contain("role-matrix");
+    }
+
+    [Fact]
+    public void A_refusal_no_other_account_is_allowed_is_not_designed_and_says_why()
+    {
+        var design = Plan("access teller duarte /admin refused\naccess teller duarte /admin allowed");
+        design.Tests.Should().ContainSingle(t => t.Key.EndsWith("::allowed"), "the same account allowed is not a pair");
+        design.Gaps.Should().Contain(g => g.Reason.Contains("is not paired") && g.Action.Contains("allowed"));
+
+        Plan("access teller duarte /admin \"Freeze account\" withheld").Tests.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void An_unknown_account_a_placeholder_address_and_an_unreadable_line_are_each_named()
+    {
+        var design = Plan("""
+            landing auditor sima /audit
+            access supervisor vance /accounts/{id} allowed
+            access teller duarte /admin offered
+            search /transactions Tesco finds TESCO
+            """);
+        design.Tests.Should().BeEmpty();
+        design.Gaps.Should().Contain(g => g.Reason.Contains("\"auditor sima\", which is not configured") && g.Reason.Contains("supervisor vance"));
+        design.Gaps.Should().Contain(g => g.Reason.Contains("{placeholder}"));
+        design.Gaps.Should().Contain(g => g.Missing.StartsWith("line 3") && g.Reason.Contains("about a control"));
+        design.Gaps.Should().Contain(g => g.Missing.StartsWith("line 4") && g.Reason.Contains("search /path \"term\" finds"));
+    }
+
+    [Fact]
+    public void Nothing_stated_needs_review_for_each_kind_and_names_the_accounts_without_a_landing()
+    {
+        var gaps = Plan(string.Empty).Gaps;
+        gaps.Where(g => g.Reason.StartsWith("Needs review")).Select(g => g.Missing).Should().BeEquivalentTo(
+            "the page each account lands on after signing in", "which account may open which screen, and use which control",
+            "a search on known data", "the single most important business flow");
+        gaps.Single(g => g.Missing.StartsWith("the page each account")).Reason.Should().Contain("primary, supervisor vance, teller duarte");
+
+        Plan("landing c.okafor /accounts").Gaps.Single(g => g.Missing.StartsWith("the page each account")).Reason
+            .Should().NotContain("primary", "the primary's username stands for primary");
+    }
+
+    [Fact]
+    public void Without_a_sign_in_a_landing_cannot_be_asked_and_is_not_asked_for()
+    {
+        var design = Plan("landing primary /home", hasSignIn: false);
+        design.Tests.Should().BeEmpty();
+        design.Gaps.Should().Contain(g => g.Reason.Contains("no sign-in configured"));
+        design.Gaps.Should().NotContain(g => g.Missing.StartsWith("the page each account"));
+    }
+
+    [Fact]
+    public void The_rules_in_the_same_file_are_untouched_by_the_statements()
+    {
+        var rules = BusinessRuleFile.Blocks(File);
+        rules.Should().ContainSingle().Which.Text.Should().NotContain("landing").And.NotContain("access");
+    }
+}

@@ -1,0 +1,240 @@
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using QaNxt.Application.Contracts;
+using QaNxt.Domain.Enums;
+
+namespace QaNxt.Application.Forms;
+
+/// <summary>
+/// What an owner states about the application that no page says about itself, written in the
+/// same business-rules file as the rules, one statement to a line:
+/// <code>
+/// landing  teller duarte     /teller/home
+/// access   teller duarte     /admin                     refused
+/// access   supervisor vance  /admin                     allowed
+/// access   teller duarte     /admin "Freeze account"    withheld
+/// access   supervisor vance  /admin "Freeze account"    offered
+/// search   /transactions     "Tesco"  finds "TESCO STORES"
+/// critical "Pay a payee"
+/// </code>
+/// </summary>
+/// <remarks>
+/// Each line becomes one ordinary test, run as the account it names, so the run reports it like
+/// any other. A refusal is only designed where some other account is stated to be allowed the
+/// same screen (and a withheld control where another is offered it). A refusal on its own passes
+/// on a screen that does not exist, and that would be a pass about nothing. Where something is not
+/// stated at all, generation says so as a gap that needs review, because silence is the state in
+/// which a missing check goes unnoticed.
+/// </remarks>
+public static class OwnerExpectations
+{
+    public const string Primary = "primary";
+
+    public sealed record Landing(string Account, string Path, int Line);
+    public sealed record Access(string Account, string Path, string? Control, string Verdict, int Line);
+    public sealed record Search(string Path, string Term, string Finds, int Line);
+    public sealed record Critical(string Name, int Line);
+    public sealed record Problem(int Line, string Text, string Reason);
+
+    public sealed record Statements(
+        IReadOnlyList<Landing> Landings, IReadOnlyList<Access> Accesses, IReadOnlyList<Search> Searches,
+        IReadOnlyList<Critical> Criticals, IReadOnlyList<Problem> Problems)
+    {
+        public bool Any => Landings.Count + Accesses.Count + Searches.Count + Criticals.Count > 0;
+    }
+
+    private static readonly Regex Keyword = new(@"^(landing|access|search|critical)\b", RegexOptions.IgnoreCase);
+    private static readonly Regex LandingLine = new(@"^landing\s+(.+?)\s+(/\S*)$", RegexOptions.IgnoreCase);
+    private static readonly Regex AccessLine = new(@"^access\s+(.+?)\s+(/\S*)(?:\s+""([^""]+)"")?\s+(allowed|refused|offered|withheld)$", RegexOptions.IgnoreCase);
+    private static readonly Regex SearchLine = new(@"^search\s+(/\S*)\s+""([^""]+)""\s+finds\s+""([^""]+)""$", RegexOptions.IgnoreCase);
+    private static readonly Regex CriticalLine = new(@"^critical\s+""([^""]+)""$", RegexOptions.IgnoreCase);
+
+    /// <summary>The statements in a business-rules file. Lines inside a `rule` block that start
+    /// with one of these words are statements too: they are never rule keys.</summary>
+    public static Statements Parse(string? text)
+    {
+        var landings = new List<Landing>();
+        var accesses = new List<Access>();
+        var searches = new List<Search>();
+        var criticals = new List<Critical>();
+        var problems = new List<Problem>();
+        if (string.IsNullOrWhiteSpace(text)) return new(landings, accesses, searches, criticals, problems);
+
+        var number = 0;
+        foreach (var raw in text.Replace("\r\n", "\n").Split('\n'))
+        {
+            number++;
+            var line = Regex.Replace(raw, @"\s+#.*$|^#.*$", string.Empty).Trim();
+            if (!Keyword.IsMatch(line)) continue;
+            Match m;
+            if ((m = LandingLine.Match(line)).Success) landings.Add(new(m.Groups[1].Value.Trim(), m.Groups[2].Value, number));
+            else if ((m = AccessLine.Match(line)).Success)
+            {
+                var verdict = m.Groups[4].Value.ToLowerInvariant();
+                var control = m.Groups[3].Success ? m.Groups[3].Value.Trim() : null;
+                if (control is null && verdict is "offered" or "withheld")
+                    problems.Add(new(number, line, "\"offered\" and \"withheld\" are about a control: name it in quotes after the screen."));
+                else if (control is not null && verdict is "allowed" or "refused")
+                    problems.Add(new(number, line, "A named control is \"offered\" or \"withheld\"; \"allowed\" and \"refused\" are about the screen."));
+                else accesses.Add(new(m.Groups[1].Value.Trim(), m.Groups[2].Value, control, verdict, number));
+            }
+            else if ((m = SearchLine.Match(line)).Success) searches.Add(new(m.Groups[1].Value, m.Groups[2].Value, m.Groups[3].Value, number));
+            else if ((m = CriticalLine.Match(line)).Success) criticals.Add(new(m.Groups[1].Value.Trim(), number));
+            else problems.Add(new(number, line, Keyword.Match(line).Groups[1].Value.ToLowerInvariant() switch
+            {
+                "landing" => "Write it as: landing <account> /path",
+                "access" => "Write it as: access <account> /path allowed|refused, or access <account> /path \"Control\" offered|withheld",
+                "search" => "Write it as: search /path \"term\" finds \"text on the result\"",
+                _ => "Write it as: critical \"Name of the recorded test\""
+            }));
+        }
+        return new(landings, accesses, searches, criticals, problems);
+    }
+
+    public sealed record Design(IReadOnlyList<DesignedTest> Tests, IReadOnlyList<DesignedGap> Gaps, IReadOnlyList<string> CriticalTests);
+
+    /// <param name="accounts">Additional accounts that can be signed in as, by label or username.</param>
+    /// <param name="primaryUsername">The primary account's username, which may be written instead of "primary".</param>
+    public static Design Plan(Statements statements, string baseUrl, bool hasSignIn, IReadOnlySet<string> accounts, string? primaryUsername)
+    {
+        var tests = new List<DesignedTest>();
+        var gaps = new List<DesignedGap>();
+        var root = baseUrl.TrimEnd('/');
+
+        foreach (var problem in statements.Problems)
+            gaps.Add(Gap(TestCategory.Functional, $"line {problem.Line}: {problem.Text}", $"This line could not be read. {problem.Reason}", "Correct the line in the business-rules file.", CoverageGapStatus.NotCovered));
+
+        // Null for the primary account, the configured name for another, or a reason it cannot run.
+        (bool Ok, string? RunAs, string? Why) Resolve(string account, int line)
+        {
+            if (account.Equals(Primary, StringComparison.OrdinalIgnoreCase)
+                || (primaryUsername is { Length: > 0 } && account.Equals(primaryUsername, StringComparison.OrdinalIgnoreCase)))
+                return (true, null, null);
+            var match = accounts.FirstOrDefault(a => a.Equals(account, StringComparison.OrdinalIgnoreCase));
+            return match is not null ? (true, match, null)
+                : (false, null, $"line {line} names the account \"{account}\", which is not configured on this application"
+                    + (accounts.Count > 0 ? $" (configured: {string.Join(", ", accounts.Order())}, and \"primary\")" : " (only \"primary\" is)"));
+        }
+        static string? Unaddressable(string path) => Regex.IsMatch(path, @"\{[^}]*\}|/:[A-Za-z]")
+            ? "a screen to open needs a real address; a {placeholder} names no record to open" : null;
+
+        // ---- Where each account lands -----------------------------------------------------
+        foreach (var landing in statements.Landings)
+        {
+            if (!hasSignIn) { gaps.Add(Gap(TestCategory.Smoke, $"line {landing.Line}: landing for {landing.Account}", "This application has no sign-in configured, so no account lands anywhere.", "Configure the sign-in, or remove the line.", CoverageGapStatus.NotCovered)); continue; }
+            var who = Resolve(landing.Account, landing.Line);
+            if (!who.Ok) { gaps.Add(Gap(TestCategory.Smoke, $"landing for {landing.Account}", who.Why!, "Add the account to the application's accounts, or correct the name.", CoverageGapStatus.NotCovered)); continue; }
+            tests.Add(Test($"owner:landing:{Key(landing.Account)}", TestCategory.Smoke, "owner-landing",
+                $"Signing in as {landing.Account} lands on {landing.Path}",
+                $"The owner stated that {landing.Account} lands on {landing.Path} after signing in.",
+                $"After signing in, the page is {landing.Path}.", TestPriority.High, who.RunAs,
+                new[] { new DesignedStep(BrowserActionType.AssertAccess, $"Confirm the account landed on {landing.Path}", Value: Json(new { expect = "lands", path = landing.Path })) },
+                new[] { "owner-stated", "smoke" }));
+        }
+
+        // ---- Who may open which screen, and use which control -------------------------------
+        foreach (var access in statements.Accesses)
+        {
+            var label = access.Control is null ? $"{access.Path} {access.Verdict} for {access.Account}" : $"\"{access.Control}\" on {access.Path} {access.Verdict} for {access.Account}";
+            var who = Resolve(access.Account, access.Line);
+            if (!who.Ok) { gaps.Add(Gap(TestCategory.Security, label, who.Why!, "Add the account to the application's accounts, or correct the name.", CoverageGapStatus.NotCovered)); continue; }
+            if (Unaddressable(access.Path) is { } why) { gaps.Add(Gap(TestCategory.Security, label, $"line {access.Line}: {why}.", "Write the address of one record, such as /accounts/acc-1001.", CoverageGapStatus.NotCovered)); continue; }
+            var negative = access.Verdict is "refused" or "withheld";
+            if (negative)
+            {
+                var positive = access.Control is null ? "allowed" : "offered";
+                var paired = statements.Accesses.Any(a => a.Verdict == positive && !a.Account.Equals(access.Account, StringComparison.OrdinalIgnoreCase)
+                    && a.Path.Equals(access.Path, StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(a.Control, access.Control, StringComparison.OrdinalIgnoreCase)
+                    && Resolve(a.Account, a.Line).Ok);
+                if (!paired)
+                {
+                    gaps.Add(Gap(TestCategory.Security, label,
+                        $"line {access.Line} is not paired: no other configured account is stated to be {positive} the same {(access.Control is null ? "screen" : "control")}. A refusal on its own also passes on a screen that does not exist, so it would prove nothing.",
+                        $"Add: access <an account that may> {access.Path}{(access.Control is null ? "" : $" \"{access.Control}\"")} {positive}", CoverageGapStatus.NotCovered));
+                    continue;
+                }
+            }
+            var expected = access.Verdict switch
+            {
+                "allowed" => $"{access.Path} opens for {access.Account}.",
+                "refused" => $"{access.Path} is refused to {access.Account}: an error status, a move to the sign-in page, or a refusal on the page.",
+                "offered" => $"\"{access.Control}\" is shown to {access.Account} on {access.Path} and can be used.",
+                _ => $"\"{access.Control}\" is not offered to {access.Account} on {access.Path}: absent, hidden or disabled."
+            };
+            tests.Add(Test($"owner:access:{Key(access.Account)}:{access.Path.ToLowerInvariant()}:{Key(access.Control ?? "")}:{access.Verdict}",
+                TestCategory.Security, "owner-access", label.Length > 0 ? char.ToUpperInvariant(label[0]) + label[1..] : label,
+                $"The owner stated, on line {access.Line}, that {expected[..^1]}", expected,
+                negative ? TestPriority.Critical : TestPriority.High, who.RunAs,
+                new[]
+                {
+                    new DesignedStep(BrowserActionType.Navigate, $"Open {access.Path}", Url: root + access.Path),
+                    new DesignedStep(BrowserActionType.AssertAccess, $"Confirm {expected[..^1]}",
+                        Value: Json(new { expect = access.Verdict, path = access.Path, control = access.Control }))
+                },
+                new[] { "owner-stated", "role-matrix" }));
+        }
+
+        // ---- A search on known data -------------------------------------------------------
+        foreach (var search in statements.Searches)
+        {
+            if (Unaddressable(search.Path) is { } why) { gaps.Add(Gap(TestCategory.Functional, $"search on {search.Path}", $"line {search.Line}: {why}.", "Write the address of the screen with the search box.", CoverageGapStatus.NotCovered)); continue; }
+            tests.Add(Test($"owner:search:{search.Path.ToLowerInvariant()}:{Key(search.Term)}", TestCategory.Smoke, "owner-search",
+                $"Searching {search.Path} for \"{search.Term}\" finds \"{search.Finds}\"",
+                $"The owner stated, on line {search.Line}, that this search finds a known record.",
+                $"\"{search.Finds}\" is shown after searching for \"{search.Term}\", and not after searching for something that cannot exist.",
+                TestPriority.High, null,
+                new[]
+                {
+                    new DesignedStep(BrowserActionType.Navigate, $"Open {search.Path}", Url: root + search.Path),
+                    new DesignedStep(BrowserActionType.AssertSearchFinds, $"Search for \"{search.Term}\" and look for \"{search.Finds}\"",
+                        Value: Json(new { term = search.Term, finds = search.Finds }))
+                },
+                new[] { "owner-stated", "smoke" }));
+        }
+
+        // ---- Needs review: what is not stated ---------------------------------------------
+        if (hasSignIn)
+        {
+            var landed = statements.Landings.Select(l => l.Account).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var missing = new[] { Primary }.Concat(accounts.Order())
+                .Where(a => !landed.Contains(a) && !(a == Primary && primaryUsername is { Length: > 0 } && landed.Contains(primaryUsername))).ToList();
+            if (missing.Count > 0)
+                gaps.Add(Gap(TestCategory.Smoke, "the page each account lands on after signing in",
+                    $"Needs review: no landing page is stated for {string.Join(", ", missing)}, so signing in as {(missing.Count == 1 ? "it" : "them")} is checked only for succeeding.",
+                    $"Add a line per account: landing {missing[0]} /its-home-page", CoverageGapStatus.NotCovered));
+        }
+        if (accounts.Count > 0 && statements.Accesses.Count == 0)
+            gaps.Add(Gap(TestCategory.Security, "which account may open which screen, and use which control",
+                "Needs review: no access is stated. What each role may do is read only from what each is shown, which finds a control shown to the wrong role but never a screen the owner meant to restrict and did not.",
+                "Add lines such as: access <account> /admin refused, paired with access <another account> /admin allowed", CoverageGapStatus.NotCovered));
+        if (statements.Searches.Count == 0)
+            gaps.Add(Gap(TestCategory.Smoke, "a search on known data",
+                "Needs review: no search is stated, so no test searches for a record the owner knows exists.",
+                "Add: search /screen \"term\" finds \"text on the matching row\"", CoverageGapStatus.NotCovered));
+        if (statements.Criticals.Count == 0)
+            gaps.Add(Gap(TestCategory.Workflow, "the single most important business flow",
+                "Needs review: no flow is named as the critical one, so nothing makes sure it runs in every smoke and regression selection.",
+                "Record the flow, then add: critical \"name of the recorded test\"", CoverageGapStatus.NotCovered));
+
+        return new(tests, gaps, statements.Criticals.Select(c => c.Name).ToList());
+    }
+
+    private static DesignedTest Test(string key, TestCategory category, string technique, string name, string objective, string expected,
+        TestPriority priority, string? runAs, IReadOnlyList<DesignedStep> steps, IReadOnlyList<string> tags) => new()
+    {
+        Key = key, Name = name, Category = category, Technique = technique, Priority = priority,
+        Risk = priority == TestPriority.Critical ? RiskLevel.High : RiskLevel.Medium,
+        Objective = objective, Expected = expected,
+        Preconditions = runAs is null ? "The primary account is signed in." : $"Signed in as {runAs}.",
+        Steps = steps, RunAsAccount = runAs,
+        CoverageKeys = new[] { key, $"category:{TestingProfile.CategoryKey(category)}" },
+        Tags = tags
+    };
+
+    private static DesignedGap Gap(TestCategory category, string missing, string reason, string action, CoverageGapStatus status)
+        => new(category, null, missing, reason, action, status);
+
+    private static string Key(string value) => Regex.Replace(value.Trim().ToLowerInvariant(), @"\s+", "-");
+    private static string Json(object value) => JsonSerializer.Serialize(value, new JsonSerializerOptions { DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull });
+}

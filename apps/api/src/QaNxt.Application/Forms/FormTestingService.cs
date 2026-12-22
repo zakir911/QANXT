@@ -433,6 +433,80 @@ public sealed class FormTestingService : IFormTestingService
             }
         }
 
+        // ---- What the owner stated in the business-rules file beyond its rules -------------
+        // Landing pages, who may open what, a known search, the critical flow. Designed only on a
+        // whole-application generation, like the page suites, because they are about the
+        // application rather than about any one form.
+        if (designPages.Count > 0)
+        {
+            var statements = OwnerExpectations.Parse(application.BusinessRules);
+            var owner = OwnerExpectations.Plan(statements, application.BaseUrl,
+                application.AuthStrategy != AuthenticationStrategy.None, runnableAccounts, credentials.Username);
+            var designedOwnerKeys = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var designed in owner.Tests)
+            {
+                if (Invalid(designed, policy) is { } invalid)
+                {
+                    warnings.Add($"{designed.Name}: not stored, a step is not executable ({invalid}).");
+                    continue;
+                }
+                designedOwnerKeys.Add(designed.Key);
+                if (byKey.TryGetValue(designed.Key, out var testCase))
+                {
+                    switch (Reconcile(testCase, designed, null))
+                    {
+                        case Outcome.Unchanged: unchanged++; break;
+                        case Outcome.Updated: updated++; break;
+                        case Outcome.LeftAsEdited: leftAsEdited++; break;
+                    }
+                }
+                else
+                {
+                    testCase = NewTestCase(designed, suite, project.Id, application.Id, null, $"TC-{reference++:0000}");
+                    _db.TestCases.Add(testCase);
+                    WriteSteps(testCase, designed);
+                    byKey[designed.Key] = testCase;
+                    created++;
+                }
+            }
+            foreach (var testCase in existing.Where(tc => tc.GenerationKey!.StartsWith("owner:", StringComparison.Ordinal)
+                         && !designedOwnerKeys.Contains(tc.GenerationKey!)
+                         && tc.Lifecycle is TestCaseLifecycle.Active or TestCaseLifecycle.Draft && tc.Source == TestCaseSource.RuleGenerated))
+            {
+                Snapshot(testCase, "Deprecated: the owner no longer states what this test checked.");
+                testCase.SetLifecycle(TestCaseLifecycle.Deprecated);
+                deprecated++;
+            }
+            var ownerGaps = owner.Gaps.ToList();
+            // The critical flow is a test a person recorded. Naming it marks it to run in every
+            // smoke and regression selection; nothing else about it changes.
+            foreach (var name in owner.CriticalTests)
+            {
+                var named = await _db.TestCases.Where(tc => tc.ProjectId == project.Id && tc.Lifecycle != TestCaseLifecycle.Deprecated
+                        && tc.Name.ToLower() == name.ToLower()).ToListAsync(ct);
+                if (named.Count != 1)
+                {
+                    ownerGaps.Add(new DesignedGap(TestCategory.Workflow, null, $"the critical flow \"{name}\"",
+                        named.Count == 0 ? $"No test in this project is called \"{name}\", so the critical flow is not marked to run."
+                            : $"{named.Count} tests are called \"{name}\", and which one is the critical flow cannot be told.",
+                        "Record the flow under that name, or correct the name on the critical line.", CoverageGapStatus.NotCovered));
+                    continue;
+                }
+                var flow = named[0];
+                var tags = flow.Tags.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+                var changed = false;
+                foreach (var tag in new[] { "critical", "smoke" })
+                    if (!tags.Contains(tag, StringComparer.OrdinalIgnoreCase)) { tags.Add(tag); changed = true; }
+                if (flow.Priority != TestPriority.Critical) { flow.Priority = TestPriority.Critical; changed = true; }
+                if (changed) { flow.Tags = string.Join(",", tags); updated++; }
+            }
+            foreach (var gap in ownerGaps)
+            {
+                _db.CoverageGaps.Add(NewGap(project.Id, application.Id, null, gap));
+                gapCount++;
+            }
+        }
+
         // Things no form-level design can cover, said once per application.
         foreach (var gap in ApplicationGaps(profile))
         {
