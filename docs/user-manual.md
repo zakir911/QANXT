@@ -102,6 +102,11 @@ settings such as the healing policy and what evidence to capture.
 The **key** you choose (`BANK`, `RETAIL`) appears in every test reference and in the CLI, so
 keep it short.
 
+The **domain** says what business the application belongs to: banking, logistics,
+healthcare and about thirty others, or **Other**. The form asks for it, and you can change it
+later under the project's **Settings**. For now it labels the project and nothing more: test
+design does not read it yet.
+
 ![The projects page listing a project with its key](images/manual/03-projects.png)
 
 ### Register the application under test

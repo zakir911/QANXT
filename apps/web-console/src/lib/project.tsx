@@ -8,6 +8,7 @@ export interface ProjectSummary {
   name: string;
   key: string;
   description: string;
+  domain?: string | null;
   applicationCount: number;
   testCaseCount: number;
   openDefectCount: number;

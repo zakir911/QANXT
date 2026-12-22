@@ -4028,6 +4028,11 @@ namespace QaNxt.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(2000)")
                         .HasColumnName("description");
 
+                    b.Property<string>("Domain")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("domain");
+
                     b.Property<int>("HealingConfidenceThreshold")
                         .HasColumnType("integer")
                         .HasColumnName("healing_confidence_threshold");

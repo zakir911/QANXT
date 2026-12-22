@@ -9,11 +9,34 @@ import { formatDateTime, humanize } from '../lib/format';
 import { SkeletonTable } from '../components/feedback';
 
 interface ProjectDetail {
-  id: string; name: string; key: string; description: string;
+  id: string; name: string; key: string; description: string; domain: string | null;
   defaultBrowser: string; defaultRetries: number; maxParallelExecutions: number;
   defaultActionTimeoutMs: number; captureVideo: boolean; captureTrace: boolean; captureHar: boolean;
   healingPolicy: string; healingConfidenceThreshold: number;
   aiProvider: string; aiModel: string | null; aiEnabled: boolean; allowScriptExecution: boolean;
+}
+
+interface BusinessDomain { key: string; label: string }
+
+/** The business domains a project can belong to, served by the API so the dropdown and the
+ *  server's validation are one list. */
+function useBusinessDomains() {
+  return useQuery({
+    queryKey: ['project-domains'],
+    queryFn: () => apiRequest<BusinessDomain[]>('/api/v1/projects/domains'),
+    staleTime: Infinity
+  }).data ?? [];
+}
+
+/** The dropdown itself, shared by the create form and the settings. */
+function DomainSelect({ id, defaultValue, required }: { id: string; defaultValue?: string | null; required?: boolean }) {
+  const domains = useBusinessDomains();
+  return (
+    <select id={id} name="domain" required={required} defaultValue={defaultValue ?? ''} className="input">
+      <option value="" disabled={required}>Choose a domain…</option>
+      {domains.map(d => <option key={d.key} value={d.key}>{d.label}</option>)}
+    </select>
+  );
 }
 
 export default function ProjectsPage() {
@@ -24,9 +47,10 @@ export default function ProjectsPage() {
   const panel = useDisclosedPanel('new-project', creating, () => { setCreating(false); setError(null); });
   const [error, setError] = useState<unknown>(null);
   const [editing, setEditing] = useState<string | null>(null);
+  const domains = useBusinessDomains();
 
   const create = useMutation({
-    mutationFn: (body: { name: string; key: string; description: string }) =>
+    mutationFn: (body: { name: string; key: string; description: string; domain: string }) =>
       apiRequest<ProjectSummary>('/api/v1/projects', { method: 'POST', body }),
     onSuccess: async project => {
       setCreating(false);
@@ -43,7 +67,8 @@ export default function ProjectsPage() {
     create.mutate({
       name: String(form.get('name') ?? ''),
       key: String(form.get('key') ?? ''),
-      description: String(form.get('description') ?? '')
+      description: String(form.get('description') ?? ''),
+      domain: String(form.get('domain') ?? '')
     });
   };
 
@@ -85,7 +110,12 @@ export default function ProjectsPage() {
                      pattern="[A-Za-z0-9_\-]+" title="Letters, digits, hyphens and underscores only" />
               <p className="mt-1 text-xs text-ink-muted">Used by the CLI and in test references.</p>
             </div>
-            <div className="sm:col-span-2">
+            <div>
+              <label className="label" htmlFor="domain">Domain</label>
+              <DomainSelect id="domain" required />
+              <p className="mt-1 text-xs text-ink-muted">The business the application belongs to. Choose Other if it is not listed.</p>
+            </div>
+            <div>
               <label className="label" htmlFor="description">Description</label>
               <input id="description" name="description" className="input"
                      placeholder="Retail banking web regression suite" />
@@ -124,7 +154,16 @@ export default function ProjectsPage() {
             <Card
               title={project.name}
               description={project.description || 'No description'}
-              actions={<span className="badge bg-surface-sunken text-ink-muted font-mono">{project.key}</span>}
+              actions={
+                <div className="flex items-center gap-2">
+                  {project.domain && (
+                    <span className="badge bg-surface-sunken text-ink-muted">
+                      {domains.find(d => d.key === project.domain)?.label ?? project.domain}
+                    </span>
+                  )}
+                  <span className="badge bg-surface-sunken text-ink-muted font-mono">{project.key}</span>
+                </div>
+              }
               className="mb-4"
             >
               <dl className="grid grid-cols-3 gap-3 mb-4 max-w-xl">
@@ -195,6 +234,7 @@ function ProjectSettings({ projectId }: { projectId: string }) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     update.mutate({
+      domain: form.get('domain') || undefined,
       defaultBrowser: form.get('defaultBrowser'),
       healingPolicy: form.get('healingPolicy'),
       healingConfidenceThreshold: Number(form.get('healingConfidenceThreshold')),
@@ -210,6 +250,10 @@ function ProjectSettings({ projectId }: { projectId: string }) {
 
   return (
     <form onSubmit={handleSubmit} className="mt-4 pt-4 border-t border-line grid gap-3 sm:grid-cols-2">
+      <div>
+        <label className="label" htmlFor={`domain-${projectId}`}>Domain</label>
+        <DomainSelect id={`domain-${projectId}`} defaultValue={data.domain} />
+      </div>
       <div>
         <label className="label" htmlFor={`browser-${projectId}`}>Default browser</label>
         <select id={`browser-${projectId}`} name="defaultBrowser" defaultValue={data.defaultBrowser} className="input">

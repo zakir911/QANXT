@@ -11,6 +11,9 @@ public class Project : BaseEntity, ITenantOwned, IAuditable, ISoftDeletable
     public string Name { get; set; } = string.Empty;
     public string Key { get; set; } = string.Empty;          // short, unique per org; used by the CLI
     public string Description { get; set; } = string.Empty;
+    /// <summary>The business domain the application belongs to, a key from
+    /// <see cref="BusinessDomains"/>; null for a project created before it was asked.</summary>
+    public string? Domain { get; set; }
 
     // ---- Execution defaults -------------------------------------------------
     public BrowserType DefaultBrowser { get; set; } = BrowserType.Chromium;

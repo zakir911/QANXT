@@ -15,6 +15,10 @@ public sealed class ProjectsController : ApiControllerBase
     [HttpGet]
     public async Task<IActionResult> List(CancellationToken ct) => Ok(await _projects.ListAsync(ct));
 
+    /// <summary>The business domains a project can belong to, for the dropdown on the create form.</summary>
+    [HttpGet("domains")]
+    public IActionResult Domains() => Ok(QaNxt.Domain.Projects.BusinessDomains.All);
+
     [HttpGet("{id:guid}")]
     public async Task<IActionResult> Get(Guid id, CancellationToken ct) => FromResult(await _projects.GetAsync(id, ct));
 

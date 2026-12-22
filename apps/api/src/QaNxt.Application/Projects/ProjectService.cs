@@ -6,24 +6,24 @@ using Microsoft.EntityFrameworkCore;
 
 namespace QaNxt.Application.Projects;
 
-public sealed record CreateProjectRequest(string Name, string Key, string? Description);
+public sealed record CreateProjectRequest(string Name, string Key, string? Description, string? Domain = null);
 
 public sealed record UpdateProjectRequest(
     string? Name, string? Description, BrowserType? DefaultBrowser, int? DefaultRetries,
     int? MaxParallelExecutions, int? DefaultActionTimeoutMs, bool? CaptureVideo, bool? CaptureTrace,
     bool? CaptureHar, HealingPolicy? HealingPolicy, int? HealingConfidenceThreshold,
     LlmProviderKind? AiProvider, string? AiModel, bool? AiEnabled, bool? AllowScriptExecution,
-    SelfHealingGatePolicy? SelfHealingGatePolicy = null);
+    SelfHealingGatePolicy? SelfHealingGatePolicy = null, string? Domain = null);
 
 public sealed record ProjectSummary(Guid Id, string Name, string Key, string Description,
-    int ApplicationCount, int TestCaseCount, int OpenDefectCount, DateTimeOffset CreatedAt);
+    int ApplicationCount, int TestCaseCount, int OpenDefectCount, DateTimeOffset CreatedAt, string? Domain = null);
 
 public sealed record ProjectDetail(Guid Id, string Name, string Key, string Description,
     BrowserType DefaultBrowser, int DefaultRetries, int MaxParallelExecutions, int DefaultActionTimeoutMs,
     bool CaptureVideo, bool CaptureTrace, bool CaptureHar, HealingPolicy HealingPolicy,
     int HealingConfidenceThreshold, LlmProviderKind AiProvider, string? AiModel, bool AiEnabled,
     bool AllowScriptExecution, SelfHealingGatePolicy SelfHealingGatePolicy,
-    DateTimeOffset CreatedAt, DateTimeOffset? UpdatedAt);
+    DateTimeOffset CreatedAt, DateTimeOffset? UpdatedAt, string? Domain = null);
 
 public interface IProjectService
 {
@@ -61,7 +61,7 @@ public sealed class ProjectService : IProjectService
                 _db.TestCases.Count(tc => tc.ProjectId == p.Id),
                 _db.Defects.Count(d => d.ProjectId == p.Id &&
                     (d.Status == DefectStatus.Open || d.Status == DefectStatus.Triaged || d.Status == DefectStatus.InProgress)),
-                p.CreatedAt))
+                p.CreatedAt, p.Domain))
             .ToListAsync(ct);
     }
 
@@ -85,6 +85,10 @@ public sealed class ProjectService : IProjectService
         else if (!key.All(c => char.IsLetterOrDigit(c) || c == '-' || c == '_'))
             errors["key"] = new[] { "The project key may contain only letters, digits, hyphens and underscores." };
 
+        var domain = string.IsNullOrWhiteSpace(request.Domain) ? null : request.Domain.Trim().ToLowerInvariant();
+        if (domain is not null && !BusinessDomains.IsKnown(domain))
+            errors["domain"] = new[] { $"'{request.Domain}' is not a domain this product knows. Choose one from the list, or 'other'." };
+
         if (errors.Count > 0) return Error.Validation("The project details are not valid.", errors);
 
         if (await _db.Projects.AnyAsync(p => p.Key == key, ct))
@@ -96,6 +100,7 @@ public sealed class ProjectService : IProjectService
             Name = request.Name.Trim(),
             Key = key,
             Description = request.Description?.Trim() ?? string.Empty,
+            Domain = domain,
             CreatedByUserId = _currentUser.UserId,
             CreatedAt = _clock.UtcNow
         };
@@ -123,7 +128,16 @@ public sealed class ProjectService : IProjectService
         if (request.DefaultRetries is < 0 or > 5)
             return Error.Validation("Retries must be between 0 and 5.");
 
+        string? domain = null;
+        if (!string.IsNullOrWhiteSpace(request.Domain))
+        {
+            domain = request.Domain.Trim().ToLowerInvariant();
+            if (!BusinessDomains.IsKnown(domain))
+                return Error.Validation($"'{request.Domain}' is not a domain this product knows. Choose one from the list, or 'other'.");
+        }
+
         var before = Map(project);
+        if (domain is not null) project.Domain = domain;
 
         if (request.Name is not null) project.Name = request.Name.Trim();
         if (request.Description is not null) project.Description = request.Description.Trim();
@@ -193,5 +207,5 @@ public sealed class ProjectService : IProjectService
         p.Id, p.Name, p.Key, p.Description, p.DefaultBrowser, p.DefaultRetries, p.MaxParallelExecutions,
         p.DefaultActionTimeoutMs, p.CaptureVideo, p.CaptureTrace, p.CaptureHar, p.HealingPolicy,
         p.HealingConfidenceThreshold, p.AiProvider, p.AiModel, p.AiEnabled, p.AllowScriptExecution,
-        p.SelfHealingGatePolicy, p.CreatedAt, p.UpdatedAt);
+        p.SelfHealingGatePolicy, p.CreatedAt, p.UpdatedAt, p.Domain);
 }
