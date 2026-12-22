@@ -1026,6 +1026,14 @@ test that fails and then passes on its retry is labelled **flaky**, counts as a 
 separately; the run's verdict, its totals and the quality gate read each test's latest attempt.
 Each execution also records the browser version it ran in, and the run report prints it.
 
+**Stop if a critical smoke test fails.** A tick box beside *Watch in a browser window* (and
+`stopOnSmokeFailure: true` when starting a run through the API). When a smoke test of critical
+priority fails for good, the tests that have not started are recorded as **blocked**, each naming
+the smoke test that stopped the run, rather than run against an application that is not up.
+Tests already running finish and report. A smoke test is one in the Smoke category or tagged
+`smoke`. A smoke failure that is being retried stops nothing until its retry fails too. Off by
+default, because a run that stops early finds only what it reached.
+
 ![The test runs list, with each run's verdict and counts](images/manual/10-test-runs.png)
 
 Open a run to see its totals, the quality-gate verdict, and every test in it:

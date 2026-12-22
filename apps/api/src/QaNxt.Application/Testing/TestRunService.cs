@@ -15,7 +15,7 @@ namespace QaNxt.Application.Testing;
 public sealed record StartTestRunRequest(
     Guid ProjectId, Guid? TestSuiteId, Guid[]? TestCaseIds, Guid? EnvironmentId,
     BrowserType? Browser, bool? Headless, int? Parallelism, int? MaxRetries,
-    string? Name, RunTrigger? Trigger, CiContext? Ci);
+    string? Name, RunTrigger? Trigger, CiContext? Ci, bool? StopOnSmokeFailure = null);
 
 public sealed record CiContext(string? Provider, string? BuildId, string? CommitSha, string? Branch, string? ApplicationBuildRef);
 
@@ -69,6 +69,10 @@ public interface ITestRunService
     /// <summary>Queues another attempt of a finished execution, in the same run, as attempt
     /// n + 1. The earlier attempt keeps its own result. See <see cref="RetryPolicy"/>.</summary>
     Task<Result> RetryAsync(Guid executionId, CancellationToken ct = default);
+
+    /// <summary>Ends the run's tests that have not started as Blocked, naming the smoke test
+    /// whose failure stopped it (SMK-017). Tests already running finish and report.</summary>
+    Task<int> StopForSmokeFailureAsync(Guid runId, Guid failedExecutionId, CancellationToken ct = default);
 }
 
 /// <summary>Creates runs and dispatches their executions.
@@ -160,6 +164,7 @@ public sealed class TestRunService : ITestRunService
             Headless = request.Headless ?? true,
             Parallelism = Math.Clamp(request.Parallelism ?? project.MaxParallelExecutions, 1, 50),
             MaxRetries = Math.Clamp(request.MaxRetries ?? project.DefaultRetries, 0, 5),
+            StopOnSmokeFailure = request.StopOnSmokeFailure ?? false,
             Status = ExecutionStatus.Queued,
             TotalCount = cases.Count,
             CiProvider = request.Ci?.Provider,
@@ -497,6 +502,27 @@ public sealed class TestRunService : ITestRunService
         await _db.SaveChangesAsync(ct);
         _logger.LogInformation("Execution {ExecutionId} retried as attempt {Attempt}", previous.Id, retry.Attempt);
         return Result.Success();
+    }
+
+    public async Task<int> StopForSmokeFailureAsync(Guid runId, Guid failedExecutionId, CancellationToken ct = default)
+    {
+        var failed = await _db.TestExecutions.Include(e => e.TestCase).FirstOrDefaultAsync(e => e.Id == failedExecutionId, ct);
+        if (failed is null) return 0;
+        var pending = await _db.TestExecutions
+            .Where(e => e.TestRunId == runId && (e.Status == ExecutionStatus.Queued || e.Status == ExecutionStatus.Pending))
+            .ToListAsync(ct);
+        var reference = failed.TestCase is { } c ? $"{c.Reference} ({c.Name})" : "a smoke test";
+        foreach (var execution in pending)
+        {
+            execution.Status = ExecutionStatus.Blocked;
+            execution.ErrorMessage = $"Not run: the critical smoke test {reference} failed, and this run was set to stop when one does. "
+                + "It says nothing about this test; run it again once the smoke test passes.";
+            execution.CompletedAt = _clock.UtcNow;
+        }
+        await _db.SaveChangesAsync(ct);
+        _logger.LogInformation("Run {RunId} stopped by smoke test {Reference}; {Count} test(s) will not start", runId, reference, pending.Count);
+        await RemoveQueuedJobsAsync(_queue, pending, _logger, ct);
+        return pending.Count;
     }
 
     public async Task<Result> CancelAsync(Guid id, CancellationToken ct = default)

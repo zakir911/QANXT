@@ -60,6 +60,7 @@ export default function TestingPage() {
   const [lastRun, setLastRun] = useState<SelectionResult | null>(null);
   const [runBrowser, setRunBrowser] = useState('Chromium');
   const [watchRun, setWatchRun] = useState(false);
+  const [stopOnSmoke, setStopOnSmoke] = useState(false);
   const [includeSecurity, setIncludeSecurity] = useState(false);
   const [securityProfile, setSecurityProfile] = useState('Standard');
 
@@ -115,7 +116,7 @@ export default function TestingPage() {
     mutationFn: (body: { mode: string; categories?: string[] }) =>
       apiRequest<SelectionResult>(`/api/v1/applications/${applicationId}/runs`, {
         method: 'POST',
-        body: { ...body, browser: runBrowser, ...(watchRun ? { headless: false } : {}), ...(includeSecurity ? { includeSecurity: true, securityProfile } : {}) }
+        body: { ...body, browser: runBrowser, ...(watchRun ? { headless: false } : {}), ...(stopOnSmoke ? { stopOnSmokeFailure: true } : {}), ...(includeSecurity ? { includeSecurity: true, securityProfile } : {}) }
       }),
     onSuccess: result => { setError(null); setLastRun(result); },
     onError: setError
@@ -436,6 +437,10 @@ export default function TestingPage() {
             <label className="flex items-center gap-2 text-sm" title="Opens a browser window for each test on the worker's screen. A worker without a screen (Docker, a server) runs the tests headless as usual.">
               <input type="checkbox" checked={watchRun} onChange={e => setWatchRun(e.target.checked)} />
               Watch in a browser window
+            </label>
+            <label className="flex items-center gap-2 text-sm" title="When a critical-priority smoke test fails, the tests that have not started are recorded as not run, naming that test, instead of running against an application that is not up.">
+              <input type="checkbox" checked={stopOnSmoke} onChange={e => setStopOnSmoke(e.target.checked)} />
+              Stop if a critical smoke test fails
             </label>
             <button type="button" className={nextAction === 'run' ? 'btn-primary' : 'btn-secondary'} disabled={run.isPending || !testsExist} title={!testsExist ? 'Generate the tests first (step 3)' : undefined}
               onClick={() => run.mutate({ mode: 'all' })}>

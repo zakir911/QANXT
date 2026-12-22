@@ -5967,6 +5967,10 @@ namespace QaNxt.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("status");
 
+                    b.Property<bool>("StopOnSmokeFailure")
+                        .HasColumnType("boolean")
+                        .HasColumnName("stop_on_smoke_failure");
+
                     b.Property<Guid?>("TestSuiteId")
                         .HasColumnType("uuid")
                         .HasColumnName("test_suite_id");

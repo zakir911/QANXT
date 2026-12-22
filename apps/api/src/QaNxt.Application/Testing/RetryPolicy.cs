@@ -37,6 +37,14 @@ public static class RetryPolicy
            && Transient.Contains(category)
            && attempt <= maxRetries;
 
+    /// <summary>A smoke test of critical priority: P1 smoke (SMK-017). Smoke by its category or
+    /// by a "smoke" tag, so a test a person marked by hand counts too.</summary>
+    public static bool IsCriticalSmoke(Domain.Testing.TestCase testCase)
+        => testCase.Priority == TestPriority.Critical
+           && (testCase.Category == TestCategory.Smoke
+               || testCase.Tags.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                   .Contains("smoke", StringComparer.OrdinalIgnoreCase));
+
     /// <summary>A pass that came after a failed attempt of the same test in the same run.</summary>
     public static bool PassedOnRetry(ExecutionStatus status, int attempt)
         => status == ExecutionStatus.Passed && attempt > 1;

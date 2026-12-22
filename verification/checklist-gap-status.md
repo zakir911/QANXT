@@ -5,7 +5,7 @@ covered, the rest other forms). This file says, for each one worked on, what was
 was proved. It also lists the items that cannot be closed from inside this product, each with the
 reason. A row counts as closed only when the code exists, it ran, and a test shows it can fail.
 
-## Closed or narrowed in code (52 items)
+## Closed or narrowed in code (53 items)
 
 | Items | What now happens | Proof |
 | --- | --- | --- |
@@ -33,7 +33,8 @@ reason. A row counts as closed only when the code exists, it ran, and a test sho
 | MOB-003 | A phone turned mid-form, and back; every typed value is read at both orientations | 2 designer tests, 1 mutation |
 | SEC-009 | Serialised objects in cookies, hidden fields and links, by format header; nothing altered is sent (`passive.serialised-objects`) | twin servers; 5 mutations, 1 only after an off-site link case |
 | SEC-079 | Linked storage buckets asked for a listing without credentials, inside the scope only (`passive.storage-listing`) | twin buckets; WSTG-CONF-11 now partly covered |
-| REG-007 | The run's retry limit is honoured for timeouts, network, environment and third-party failures only; both attempts kept, a pass on retry is flaky, totals and the gate read the latest attempt | 3 integration tests through the worker endpoints, 18 policy tests; 5 mutations, 1 only after the test read the gate's metrics, which also found "new failures" counting the superseded attempt |
+| REG-007 | The run's retry limit is honoured for timeouts, network, environment and third-party failures only; both attempts kept, a pass on retry is flaky, totals and the gate read the latest attempt | 3 integration tests through the worker endpoints (144 integration tests in all at that commit, not 147 as its message says), 18 policy tests; 5 mutations, 1 only after the test read the gate's metrics, which also found "new failures" counting the superseded attempt |
+| SMK-017 | A run set to stop ends its not-yet-started tests as blocked, naming the critical smoke test that failed for good; a smoke failure being retried stops nothing yet | 3 integration tests (and the run without the option, as a control), 5 unit tests; 4 mutations caught. Off by default |
 | TSC-014 | Already met for the browser: every execution records its version and the run report prints it (38,803 stored executions carry one). The product's own build version is not recorded | checked in the database, not changed |
 | FUN-044, FUN-045 | Sortable columns sort; Next and Previous move through the rows correctly | 12 browser tests, 7 mutations |
 
@@ -88,7 +89,7 @@ These have not been worked yet. None is blocked by the environment.
 - **Functional:** the same record edited in two tabs (FUN-007), editing one field leaves the
   rest alone (FUN-031).
 - **API:** OpenAPI import (API-001, API-002), nested and batched GraphQL (API-024).
-- **Runs:** stop at the first smoke failure (SMK-017), repeat a run (REG-004).
+- **Runs:** repeat a run and compare (REG-004).
 - **Mobile:** touch gestures (MOB-006).
 - **Settings:** a role matrix, a landing page per role, search examples, a named critical
   journey (SMK-007, SMK-011, SMK-013, SAN-009, FUN-060).

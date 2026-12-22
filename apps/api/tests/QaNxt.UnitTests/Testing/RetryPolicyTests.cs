@@ -51,4 +51,14 @@ public class RetryPolicyTests
         RetryPolicy.PassedOnRetry(ExecutionStatus.Passed, 1).Should().BeFalse();
         RetryPolicy.PassedOnRetry(ExecutionStatus.Healed, 2).Should().BeFalse("a healed pass is reported as healed");
     }
+
+    [Theory]
+    [InlineData(TestPriority.Critical, TestCategory.Smoke, "", true)]
+    [InlineData(TestPriority.Critical, null, "ui, smoke", true)]
+    [InlineData(TestPriority.Critical, null, "SMOKE", true)]
+    [InlineData(TestPriority.High, TestCategory.Smoke, "smoke", false)]
+    [InlineData(TestPriority.Critical, TestCategory.Functional, "smokescreen", false)]
+    public void Only_a_critical_smoke_test_can_stop_a_run(TestPriority priority, TestCategory? category, string tags, bool stops)
+        => RetryPolicy.IsCriticalSmoke(new QaNxt.Domain.Testing.TestCase { Priority = priority, Category = category, Tags = tags })
+            .Should().Be(stops);
 }

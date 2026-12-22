@@ -120,7 +120,62 @@ public class RetryTests(ApiFactory factory)
         (run.Status, run.FailedCount, run.PassedCount).Should().Be((ExecutionStatus.Failed, 1, 1));
     }
 
-    private async Task<(TestTenant Tenant, Guid RunId)> StartedRunAsync()
+    /// <summary>Makes the run's first test a critical smoke test, as a person or the designer marks one.</summary>
+    private async Task MakeCriticalSmokeAsync(Guid testCaseId)
+    {
+        using var scope = factory.Services.CreateScope();
+        using var _ = scope.ServiceProvider.GetRequiredService<ITenantContext>().EnterSystemContext("marking a smoke test in a test");
+        var db = scope.ServiceProvider.GetRequiredService<QaNxtDbContext>();
+        var testCase = await db.TestCases.FirstAsync(c => c.Id == testCaseId);
+        testCase.Priority = TestPriority.Critical;
+        testCase.Category = TestCategory.Smoke;
+        await db.SaveChangesAsync();
+    }
+
+    [Fact]
+    public async Task A_critical_smoke_failure_stops_a_run_set_to_stop_and_names_itself_on_every_test_it_stopped()
+    {
+        var (tenant, runId) = await StartedRunAsync(stopOnSmokeFailure: true);
+        var first = await ExecutionsAsync(runId);
+        await MakeCriticalSmokeAsync(first[0].TestCaseId);
+
+        await CompleteAsync(tenant.OrganizationId, first[0].Id, ExecutionStatus.Failed, Assertion, "assertText");
+
+        var stopped = (await ExecutionsAsync(runId)).Single(e => e.Id == first[1].Id);
+        stopped.Status.Should().Be(ExecutionStatus.Blocked);
+        stopped.ErrorMessage.Should().Contain("Not run: the critical smoke test").And.Contain("says nothing about this test");
+        var run = await ReadAsync(db => db.TestRuns.AsNoTracking().FirstAsync(r => r.Id == runId));
+        run.CompletedAt.Should().NotBeNull("nothing is left to run");
+        (run.Status, run.FailedCount, run.BlockedCount).Should().Be((ExecutionStatus.Failed, 1, 1));
+    }
+
+    [Fact]
+    public async Task The_same_failure_in_a_run_not_set_to_stop_leaves_the_other_tests_to_run()
+    {
+        var (tenant, runId) = await StartedRunAsync();
+        var first = await ExecutionsAsync(runId);
+        await MakeCriticalSmokeAsync(first[0].TestCaseId);
+
+        await CompleteAsync(tenant.OrganizationId, first[0].Id, ExecutionStatus.Failed, Assertion, "assertText");
+
+        (await ExecutionsAsync(runId)).Single(e => e.Id == first[1].Id).Status.Should().Be(ExecutionStatus.Queued);
+    }
+
+    [Fact]
+    public async Task A_smoke_test_that_timed_out_and_is_being_retried_stops_nothing_yet()
+    {
+        var (tenant, runId) = await StartedRunAsync(stopOnSmokeFailure: true);
+        var first = await ExecutionsAsync(runId);
+        await MakeCriticalSmokeAsync(first[0].TestCaseId);
+
+        await CompleteAsync(tenant.OrganizationId, first[0].Id, ExecutionStatus.Failed, Timeout);
+
+        var after = await ExecutionsAsync(runId);
+        after.Single(e => e.Id == first[1].Id).Status.Should().Be(ExecutionStatus.Queued, "the failure is not final while its retry is queued");
+        after.Should().ContainSingle(e => e.Attempt == 2);
+    }
+
+    private async Task<(TestTenant Tenant, Guid RunId)> StartedRunAsync(bool stopOnSmokeFailure = false)
     {
         var tenant = await factory.NewTenantAsync();
         var project = await (await tenant.Client.PostAsJsonAsync("/api/v1/projects", new
@@ -142,7 +197,7 @@ public class RetryTests(ApiFactory factory)
             var db = scope.ServiceProvider.GetRequiredService<QaNxtDbContext>();
             ids = await db.TestCases.Where(t => t.ProjectId == project.Id).Select(t => t.Id).Take(2).ToListAsync();
         }
-        var started = await tenant.Client.PostAsJsonAsync("/api/v1/testruns", new { projectId = project.Id, testCaseIds = ids, name = "Reconcile" }, ApiFactory.Json);
+        var started = await tenant.Client.PostAsJsonAsync("/api/v1/testruns", new { projectId = project.Id, testCaseIds = ids, name = "Reconcile", stopOnSmokeFailure }, ApiFactory.Json);
         var run = await started.Content.ReadFromJsonAsync<RunResponse>(ApiFactory.Json);
         return (tenant, run!.Id);
     }

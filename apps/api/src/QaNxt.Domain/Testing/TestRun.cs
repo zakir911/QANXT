@@ -17,6 +17,9 @@ public class TestRun : BaseEntity, ITenantOwned, IAuditable
     public bool Headless { get; set; } = true;
     public int Parallelism { get; set; } = 1;
     public int MaxRetries { get; set; } = 1;
+    /// <summary>When a critical-priority smoke test fails for good, the tests not yet started are
+    /// ended as Blocked rather than run against an application that is not up (SMK-017).</summary>
+    public bool StopOnSmokeFailure { get; set; }
     public ExecutionStatus Status { get; set; } = ExecutionStatus.Queued;
 
     public DateTimeOffset? StartedAt { get; set; }

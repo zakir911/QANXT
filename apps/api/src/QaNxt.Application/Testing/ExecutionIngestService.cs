@@ -198,10 +198,19 @@ public sealed class ExecutionIngestService : IExecutionIngestService
             catch (Exception ex) { _logger.LogError(ex, "Could not correlate failure {FailureId} with a defect", failure.Id); }
 
             // Before the totals: a retry queued here keeps the run open.
+            var retried = false;
             if (_runs is not null && RetryPolicy.ShouldRetry(completion.Status, failure.Category, execution.Attempt, run.MaxRetries))
             {
-                try { await _runs.RetryAsync(execution.Id, ct); }
+                try { await _runs.RetryAsync(execution.Id, ct); retried = true; }
                 catch (Exception ex) { _logger.LogError(ex, "Could not retry execution {ExecutionId}", execution.Id); }
+            }
+
+            // A failure that is being retried is not final, so it stops nothing yet.
+            if (_runs is not null && run.StopOnSmokeFailure && !retried
+                && execution.TestCase is { } smoke && RetryPolicy.IsCriticalSmoke(smoke))
+            {
+                try { await _runs.StopForSmokeFailureAsync(run.Id, execution.Id, ct); }
+                catch (Exception ex) { _logger.LogError(ex, "Could not stop run {RunId} after a smoke failure", run.Id); }
             }
         }
 
