@@ -379,6 +379,7 @@ public static class FormTestDesigner
             Boundary();
             Equivalence();
             InputValidation();
+            NumberAndAddressInputs();
             DomainExpectations();
             CrossField();
             Dynamic();
@@ -1602,6 +1603,9 @@ public static class FormTestDesigner
             ("newline", "first line\nsecond line", "a line break", true),
             ("unicode", "Zoë Ñandú 李雷 Ωμέγα", "accented, CJK and Greek characters", false),
             ("emoji", "Hello 👋🏽 QA", "emoji", false),
+            ("right-to-left", "مرحبا بالعالم שלום", "Arabic and Hebrew right-to-left text", false),
+            ("combining", "Cafe\u0301 Zoe\u0308 n\u0303", "letters built from combining accents", false),
+            ("html-entities", "&amp;lt;b&amp;gt; &amp;amp; &#60;", "HTML entities that decode twice", false),
             ("html-characters", "<b>&\"'</b>", "HTML special characters", false),
             ("url-encoded", "%3Cb%3E%20%26", "URL-encoded characters", false),
             ("malformed-encoding", "%E0%A4%A", "a malformed percent-encoding", false),
@@ -1630,6 +1634,86 @@ public static class FormTestDesigner
                         "The application accepts or refuses the value cleanly. A server error, an uncaught script error or internal detail on the page is a failure.",
                         Reach().Concat(fill.Steps).Append(SubmitStep()).Append(NoServerError()).ToList(),
                         field.Identity, TestPriority.Low, new[] { $"input:{_ctx.FormId:N}/{field.Identity}/{technique}" }, fill.Data));
+                }
+            }
+        }
+
+        /// <summary>Numbers as people and other programs write them. Each is asked only to be
+        /// handled cleanly (accepted or refused, never a crash), because whether "1,000" means a
+        /// thousand is the application's decision; whether it produces a stack trace is not.
+        /// A browser's number box refuses letters and separators itself, so those go only to
+        /// text boxes that hold numbers.</summary>
+        private static readonly (string Technique, string Value, string What, bool TextOnly)[] NumberRobustnessValues =
+        {
+            ("exponent", "1e5", "exponent notation (1e5)", false),
+            ("plus-sign", "+5", "a leading plus sign", true),
+            ("leading-zeros", "007", "leading zeros", false),
+            ("negative-zero", "-0", "negative zero", false),
+            ("int32-overflow", "2147483648", "one past the largest 32-bit integer", false),
+            ("int64-overflow", "9223372036854775808", "one past the largest 64-bit integer", false),
+            ("letters", "abc", "letters", true),
+            ("thousands-separator", "1,000", "a thousands separator", true),
+            ("comma-decimal", "1.000,50", "a comma as the decimal mark", true)
+        };
+
+        private void NumberAndAddressInputs()
+        {
+            if (_submit is null || !Wanted(TestCategory.InputValidation)) return;
+            foreach (var field in _fields.Where(f => f.ControlType is "number" or "numericText" or "decimal"))
+            {
+                foreach (var (technique, value, what, textOnly) in NumberRobustnessValues)
+                {
+                    if (textOnly && field.ControlType == "number") continue;
+                    var fill = FillValid(new Dictionary<string, string> { [field.Identity] = value });
+                    if (fill.Failure is not null) { FillGap(TestCategory.InputValidation, field, fill.Failure); break; }
+                    Add(Test(TestCategory.InputValidation, $"number:{technique}", $"handles {what} in {field.DisplayName}",
+                        $"{field.DisplayName} copes with {what}: accepted or refused, but never an error.",
+                        "The application accepts or refuses the value cleanly. A server error, an uncaught script error or internal detail on the page is a failure.",
+                        Reach().Concat(fill.Steps).Append(SubmitStep()).Append(NoServerError()).ToList(),
+                        field.Identity, TestPriority.Low, new[] { $"input:{_ctx.FormId:N}/{field.Identity}/number-{technique}" }, fill.Data));
+                }
+            }
+
+            // Addresses every mail system delivers to. Refusing them turns away real customers,
+            // so these are expected to be accepted, as the second valid value already is.
+            if (!_credentialForm)
+            {
+                foreach (var field in _fields.Where(f => f.ControlType == "email"))
+                {
+                    foreach (var (technique, value, what) in new[]
+                    {
+                        ("plus-address", "qa.nxt+orders@example.test", "an address with a plus tag"),
+                        ("subdomain", "qa.nxt@mail.eu.example.test", "an address on a subdomain")
+                    })
+                    {
+                        var fill = FillValid(new Dictionary<string, string> { [field.Identity] = value });
+                        if (fill.Failure is not null) break;
+                        Add(Test(TestCategory.Equivalence, $"email:{technique}", $"accepts {what} in {field.DisplayName}",
+                            $"{field.DisplayName} accepts {what}, which is a valid, deliverable address.", "The form is accepted.",
+                            Reach().Concat(fill.Steps).Append(SubmitStep()).Append(Accepted($"Confirm {what} was accepted")).ToList(),
+                            field.Identity, TestPriority.Low, new[] { $"partition:{_ctx.FormId:N}/{field.Identity}/email-{technique}" }, fill.Data));
+                    }
+                }
+            }
+
+            // A web address field that stores javascript: or data: hands every later reader a
+            // link that runs script. The browser's own url type accepts both, so only the
+            // server can refuse them.
+            foreach (var field in _fields.Where(f => f.ControlType == "url"))
+            {
+                foreach (var (technique, value, what) in new[]
+                {
+                    ("javascript-scheme", "javascript:alert(document.domain)", "a javascript: address"),
+                    ("data-scheme", "data:text/html,<b>QA NXT</b>", "a data: address")
+                })
+                {
+                    var fill = FillValid(new Dictionary<string, string> { [field.Identity] = value });
+                    if (fill.Failure is not null) break;
+                    Add(Test(TestCategory.Validation, $"url:{technique}", $"refuses {what} in {field.DisplayName}",
+                        $"{field.DisplayName} refuses {what}: stored, it becomes a link that runs script for whoever opens it (CWE-79).",
+                        "The form is refused. Accepting it stores a link that runs script.",
+                        Reach().Concat(fill.Steps).Append(SubmitStep()).Append(Rejected($"Confirm {what} was refused")).ToList(),
+                        field.Identity, TestPriority.Medium, new[] { $"validation:{_ctx.FormId:N}/{field.Identity}/{technique}" }, fill.Data));
                 }
             }
         }
