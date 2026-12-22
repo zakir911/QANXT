@@ -3,11 +3,11 @@
   "name": "Northwind Orders API",
   "technology": "bearer-token sign-in answering JSON rather than a cookie; X-CSRF-Token header convention; one HTML page over a JSON API",
   "domain": "order management",
-  "ranAt": "2026-12-22T05:22:22.051Z",
+  "ranAt": "2026-12-22T05:28:19.623Z",
   "planted": 4,
   "stages": {
     "application": {
-      "id": "34758512-d5f0-41c5-a904-4a9ba108077d",
+      "id": "4ee956fd-164f-41c2-a4de-4d38406acbc1",
       "authStrategy": "tokenLogin",
       "budget": 180,
       "maxPages": 20
@@ -35,7 +35,7 @@
       "list": []
     },
     "design": {
-      "testSuiteId": "1f785eef-12de-4428-8b9d-c3775ff60958",
+      "testSuiteId": "9fa6f32a-6537-40d9-a2da-f029d6a3bcb4",
       "testSuiteName": "Northwind Orders API — form level",
       "forms": 0,
       "testsCreated": 18,
@@ -54,7 +54,7 @@
       "pageTests": 18,
       "perPage": [
         {
-          "pageId": "8dbe5620-5198-4523-b678-40d5611a35d8",
+          "pageId": "7a382018-28ff-4353-b154-615979706338",
           "name": "Token API (/)",
           "route": "/",
           "tests": 8,
@@ -68,7 +68,7 @@
           }
         },
         {
-          "pageId": "edc02148-64a1-4fc1-ac87-70f590b43ff3",
+          "pageId": "681d3b32-34a6-4541-8b42-0e53a9cbe184",
           "name": "Search (/search)",
           "route": "/search",
           "tests": 10,
@@ -87,7 +87,7 @@
     },
     "scan": {
       "ok": true,
-      "id": "354750f3-276d-4a4d-b1a2-e90c278ae5bc",
+      "id": "a495832b-e5b1-4a88-a5b1-1b43f526c5f9",
       "status": "completed",
       "requestsIssued": 220,
       "requestsBlocked": 0,
@@ -211,7 +211,7 @@
     },
     "run": {
       "ok": true,
-      "runId": "b485ecf0-0839-41f0-909a-1a8149feb411",
+      "runId": "5318143e-cd04-4bf1-8a41-550edc4f7545",
       "status": "failed",
       "executions": 18,
       "byStatus": {
@@ -258,6 +258,13 @@
       "security": [
         {
           "severity": "high",
+          "checkId": "ReflectedXSS",
+          "route": "/search",
+          "parameter": "q",
+          "message": "'q' is reflected into HTML without encoding — parameter \"q\" — CWE-79"
+        },
+        {
+          "severity": "high",
           "checkId": "BOLA",
           "route": "/api/orders/%7Bid%7D",
           "parameter": "id",
@@ -271,32 +278,11 @@
           "message": "An unparseable identifier returns a stack trace — parameter \"id\" — CWE-209"
         },
         {
-          "severity": "high",
-          "checkId": "ReflectedXSS",
-          "route": "/search",
-          "parameter": "q",
-          "message": "'q' is reflected into HTML without encoding — parameter \"q\" — CWE-79"
-        },
-        {
-          "severity": "medium",
-          "checkId": "MissingSecurityHeader",
-          "route": "/",
-          "parameter": "content-security-policy",
-          "message": "content-security-policy is not set — parameter \"content-security-policy\" — CWE-693"
-        },
-        {
           "severity": "medium",
           "checkId": "MissingSecurityHeader",
           "route": "/",
           "parameter": "referrer-policy",
           "message": "referrer-policy is not set — parameter \"referrer-policy\" — CWE-200"
-        },
-        {
-          "severity": "medium",
-          "checkId": "CacheablePrivatePage",
-          "route": "/search",
-          "parameter": "cache-control",
-          "message": "A page that needs a sign-in may be stored by a shared cache — parameter \"cache-control\" — CWE-525"
         },
         {
           "severity": "medium",
@@ -307,10 +293,24 @@
         },
         {
           "severity": "medium",
+          "checkId": "NoAccountLockout",
+          "route": "/api/auth/token",
+          "parameter": null,
+          "message": "6 consecutive failed sign-ins were never throttled — CWE-307"
+        },
+        {
+          "severity": "medium",
           "checkId": "MissingSecurityHeader",
           "route": "/",
-          "parameter": "x-frame-options",
-          "message": "x-frame-options is not set — parameter \"x-frame-options\" — CWE-1021"
+          "parameter": "content-security-policy",
+          "message": "content-security-policy is not set — parameter \"content-security-policy\" — CWE-693"
+        },
+        {
+          "severity": "medium",
+          "checkId": "CacheablePrivatePage",
+          "route": "/search",
+          "parameter": "cache-control",
+          "message": "A page that needs a sign-in may be stored by a shared cache — parameter \"cache-control\" — CWE-525"
         },
         {
           "severity": "medium",
@@ -321,31 +321,31 @@
         },
         {
           "severity": "medium",
-          "checkId": "NoAccountLockout",
-          "route": "/api/auth/token",
-          "parameter": null,
-          "message": "6 consecutive failed sign-ins were never throttled — CWE-307"
-        },
-        {
-          "severity": "medium",
           "checkId": "VerboseErrorDisclosure",
           "route": "/api/orders/{id}",
           "parameter": null,
           "message": "A stack trace is returned to the caller — CWE-209"
+        },
+        {
+          "severity": "medium",
+          "checkId": "MissingSecurityHeader",
+          "route": "/",
+          "parameter": "x-frame-options",
+          "message": "x-frame-options is not set — parameter \"x-frame-options\" — CWE-1021"
         }
       ],
       "gaps": [
         {
           "category": "workflow",
           "status": "partially-covered",
-          "route": "/",
-          "message": "Token API (/): navigation to the page — Discovery reached this page by its address (a listed route, the sitemap or the start page), not by clicking, so no click path is known."
+          "route": null,
+          "message": "journeys across several forms — End-to-end workflows are taken from recorded journeys. They are not inferred from discovery, because the order of real business steps is not visible in the page."
         },
         {
           "category": "workflow",
           "status": "partially-covered",
-          "route": null,
-          "message": "journeys across several forms — End-to-end workflows are taken from recorded journeys. They are not inferred from discovery, because the order of real business steps is not visible in the page."
+          "route": "/",
+          "message": "Token API (/): navigation to the page — Discovery reached this page by its address (a listed route, the sitemap or the start page), not by clicking, so no click path is known."
         },
         {
           "category": "performance",
