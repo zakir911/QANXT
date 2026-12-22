@@ -148,6 +148,21 @@ public static class SecurityChecks
     /// <summary>A WebSocket that needs the session cookie and accepts a handshake from any origin, so
     /// any site can open it as the user (CWE-1385). Asked once per application; no message is sent.</summary>
     public const string WebSocketOrigin = "request.websocket-origin";
+    /// <summary>An HTTPS application that also answers its plain-HTTP address with its content
+    /// instead of a redirect to HTTPS (CWE-319). Asked once per application.</summary>
+    public const string HttpsRedirect = "passive.https-redirect";
+    /// <summary>A script of the page's own declaring a source map that carries the original source
+    /// (CWE-540). Follows what each script declares, inline or as a file.</summary>
+    public const string SourceMaps = "passive.source-maps";
+    /// <summary>A failed sign-in that writes the typed password back into the page (CWE-200). One
+    /// wrong attempt for the configured account.</summary>
+    public const string PasswordEcho = "auth.password-echo";
+    /// <summary>A JSON body merged into the object prototype, changing every later answer of the
+    /// process (CWE-1321). Destructive: asked only where destructive testing is authorised.</summary>
+    public const string PrototypePollution = "api.prototype-pollution";
+    /// <summary>A value typed into a form written into the application's CSV export as a live
+    /// spreadsheet formula (CWE-1236).</summary>
+    public const string CsvInjection = "request.csv-injection";
 
     public static IReadOnlyList<string> All { get; } = new[]
     {
@@ -160,7 +175,8 @@ public static class SecurityChecks
         CsrfToken, OriginValidation, UploadRestrictions, OpenRedirect, HeaderInjection, StateChangeBySafeVerb, Ssrf, HostHeaderInjection,
         SecurityHeaders, Cookies, Cors, SensitiveData, Misconfiguration, PersonalDataInUrl,
         CacheablePrivatePage, VersionDisclosure, SubresourceIntegrity, CleartextCredentials,
-        PasswordChangeWithoutCurrent, SessionInUrl, GraphqlIntrospection, BackupFiles, Tls, BrowserStorage, WebSocketOrigin
+        PasswordChangeWithoutCurrent, SessionInUrl, GraphqlIntrospection, BackupFiles, Tls, BrowserStorage, WebSocketOrigin,
+        HttpsRedirect, SourceMaps, PasswordEcho, PrototypePollution, CsvInjection
     };
 
     /// <summary>Checks that only a browser-driven scan can perform. Named so a response-only

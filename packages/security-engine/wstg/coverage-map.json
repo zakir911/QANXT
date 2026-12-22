@@ -35,7 +35,8 @@
       "title": "Review page content for information leakage",
       "status": "covered",
       "checks": [
-        "passive.sensitive-data"
+        "passive.sensitive-data",
+        "passive.source-maps"
       ]
     },
     {
@@ -110,7 +111,8 @@
       ],
       "checks": [
         "passive.backup-files",
-        "passive.misconfiguration"
+        "passive.misconfiguration",
+        "passive.source-maps"
       ]
     },
     {
@@ -265,7 +267,8 @@
       "title": "Testing for browser cache weaknesses",
       "status": "covered",
       "checks": [
-        "passive.cache-control"
+        "passive.cache-control",
+        "auth.password-echo"
       ]
     },
     {
@@ -607,7 +610,8 @@
       "status": "covered",
       "checks": [
         "passive.cleartext",
-        "passive.headers"
+        "passive.headers",
+        "passive.https-redirect"
       ]
     },
     {

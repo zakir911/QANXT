@@ -2095,3 +2095,169 @@ export async function checkBackupFiles(scanner, url, testId = 'SECP-BACKUP') {
            detail: `none of ${BACKUP_SUFFIXES.length} backup names for ${page.pathname} served source or an archive`
              + (controlBody !== null ? '; the application answers 200 to any address, so each was decided on content' : '') };
 }
+
+/**
+ * The plain-HTTP door to an HTTPS application (WSTG-CRYP-03, the transport half).
+ *
+ * An application served over HTTPS that also answers the same address over plain HTTP with its
+ * content, rather than a redirect to HTTPS, lets the first request of every visit (the one a
+ * typed address or an old bookmark makes) travel readable and alterable, and an attacker on the
+ * network keeps the victim on HTTP from then on. Asked only of an HTTPS application: one served
+ * over HTTP alone has no HTTPS to send anyone to, which `passive.cleartext` reports where it
+ * matters, at the password.
+ *
+ * Decided on the answer to the HTTP request alone: a 3xx whose Location is the HTTPS address is
+ * correct; a refused connection is correct (nothing listens); 2xx with a body is the finding. A
+ * redirect to another HTTP address is followed once, because `http://a/` → `http://a/login` is
+ * still the door left open.
+ */
+export async function checkHttpsRedirect(scanner, url, { httpPort = null, testId = 'SECP-HTTPS-REDIRECT' } = {}) {
+  let secure;
+  try { secure = new URL(url); } catch { return { skipped: false, findings: [], inconclusive: true, reason: `${url} is not an address.` }; }
+  if (secure.protocol !== 'https:') {
+    return { skipped: false, findings: [], inconclusive: true,
+             reason: `${secure.origin} is served over plain HTTP, so there is no HTTPS address to redirect to; passive.cleartext asks whether a password crosses it.` };
+  }
+  const plain = new URL(secure.toString());
+  plain.protocol = 'http:';
+  plain.port = httpPort !== null ? String(httpPort) : (secure.port && secure.port !== '443' ? secure.port : '');
+  const ask = (address, note) => scanner.request({ url: address, risk: SECURITY_RISK.PASSIVE, testId, note });
+
+  let answer = await ask(plain.toString(), 'the same address over plain HTTP');
+  if (!answer.allowed) return { skipped: true, decision: answer.decision, findings: [] };
+  const exchanges = [answer];
+  const locationOf = r => String(r.responseHeaders?.location ?? '');
+  if (!answer.status) {
+    return { skipped: false, findings: [], ok: true,
+             detail: `nothing answered at ${plain.origin}, so the application cannot be reached over plain HTTP` };
+  }
+  if (answer.status >= 300 && answer.status < 400) {
+    let target;
+    try { target = new URL(locationOf(answer), plain); } catch { target = null; }
+    if (target?.protocol === 'https:') {
+      return { skipped: false, findings: [], ok: true,
+               detail: `${plain.toString()} answered ${answer.status} to ${target.toString()}` };
+    }
+    if (target?.protocol === 'http:' && target.host === plain.host) {
+      answer = await ask(target.toString(), 'where the plain-HTTP redirect led, still over HTTP');
+      if (answer.allowed) exchanges.push(answer);
+      if (answer.allowed && answer.status >= 300 && answer.status < 400) {
+        try { target = new URL(locationOf(answer), target); } catch { target = null; }
+        if (target?.protocol === 'https:') {
+          return { skipped: false, findings: [], ok: true, detail: `plain HTTP reached HTTPS after a second redirect, at ${target.toString()}` };
+        }
+      }
+    }
+  }
+  const body = typeof answer.responseText === 'string' ? answer.responseText : '';
+  if (!(answer.allowed && answer.status >= 200 && answer.status < 300 && body.trim().length > 0)) {
+    return { skipped: false, findings: [], inconclusive: true,
+             reason: `${plain.toString()} answered ${answer.status ?? 'nothing'}, which is neither a redirect to HTTPS nor the application's content.` };
+  }
+  const at = answer.url ?? plain.toString();
+  return { skipped: false, findings: [{
+    category: 'CleartextTransport',
+    subject: `http:${plain.host}`,
+    title: 'The application answers over plain HTTP instead of redirecting to HTTPS',
+    endpoint: new URL(at).pathname, httpMethod: 'GET',
+    description: `${secure.origin} is served over HTTPS, and GET ${at} over plain HTTP answered ${answer.status} with the `
+      + 'application\'s content rather than a redirect to the HTTPS address. A visit that starts from a typed address '
+      + 'or an old link stays readable and alterable on the network.',
+    impact: 'Anyone on the network path (shared Wi-Fi, a compromised router) can read and change what the user sees, '
+      + 'including the sign-in page, and can keep the user on HTTP for the rest of the visit.',
+    remediation: 'Answer every plain-HTTP request with a 301 to the same address over HTTPS, and send '
+      + 'Strict-Transport-Security so the browser stops asking over HTTP at all.',
+    cwe: 'CWE-319', cweConfidence: 'confirmed',
+    owaspWebCategory: 'A02:2021', owaspApiCategory: 'API8:2023',
+    severityFactors: new SeverityFactors('difficult', 'serious', 'none', 'credentials', 'public'),
+    confidence: confidenceFrom({ reproduced: false, corroborated: false, unambiguous: true }),
+    exchanges
+  }] };
+}
+
+/**
+ * Source maps that hand out the application's source (WSTG-INFO-05, WSTG-CONF-04).
+ *
+ * `passive.misconfiguration` asks for one conventional address. This follows what each of the
+ * page's own scripts actually declares: a `sourceMappingURL` comment or a `SourceMap` header,
+ * either a separate file or the whole map inlined as a data: address. Reported only when the map
+ * carries `sourcesContent`, the original files verbatim, because a map holding only names and
+ * positions reveals little, and a declared map that answers 404 reveals nothing.
+ */
+export function declaredSourceMap(script, scriptUrl, headers = {}) {
+  const header = headers['sourcemap'] ?? headers['x-sourcemap'];
+  const comment = [...String(script ?? '').matchAll(/[#@]\s*sourceMappingURL\s*=\s*(\S+)/g)].pop()?.[1];
+  const raw = comment ?? header;
+  if (!raw) return null;
+  if (/^data:/i.test(raw)) {
+    const m = /^data:application\/json(?:;charset=[^;,]+)?(;base64)?,(.*)$/i.exec(raw);
+    if (!m) return null;
+    try {
+      const text = m[1] ? Buffer.from(m[2], 'base64').toString('utf8') : decodeURIComponent(m[2]);
+      return { inline: true, map: JSON.parse(text) };
+    } catch { return null; }
+  }
+  try { return { inline: false, url: new URL(raw, scriptUrl).toString() }; } catch { return null; }
+}
+
+const sourcesShown = map => (Array.isArray(map?.sourcesContent) ? map.sourcesContent.filter(s => typeof s === 'string' && s.trim().length > 0) : []);
+
+export async function checkSourceMaps(scanner, url, testId = 'SECP-SOURCEMAPS') {
+  const page = await scanner.request({ url, risk: SECURITY_RISK.PASSIVE, testId, note: 'the page, to find its own scripts' });
+  if (!page.allowed) return { skipped: true, decision: page.decision, findings: [] };
+  if (page.status !== 200) {
+    return { skipped: false, findings: [], inconclusive: true, reason: `${url} answered ${page.status}, so its scripts could not be read.` };
+  }
+  const scripts = sameSiteScripts(page.responseText ?? '', url);
+  const inlineBlocks = [...String(page.responseText ?? '').matchAll(/<script\b(?![^>]*\bsrc\s*=)[^>]*>([\s\S]*?)<\/script\s*>/gi)].map(m => m[1]);
+  const findings = [];
+  const observations = [];
+  const report = (where, mapAddress, map, exchanges) => {
+    const files = sourcesShown(map);
+    const names = (Array.isArray(map.sources) ? map.sources : []).slice(0, 5).join(', ');
+    findings.push({
+      category: 'SourceCodeExposed',
+      subject: `sourcemap:${mapAddress}`,
+      title: 'A source map hands out the application\'s original source',
+      endpoint: new URL(where).pathname, httpMethod: 'GET',
+      description: `${where} declares a source map${mapAddress.startsWith('data:') ? ' inlined in the script itself' : ` at ${mapAddress}`}, and it `
+        + `carries the original text of ${plural(files.length, 'file')}${names ? ` (${names})` : ''}. Anyone can read the code as it was written, `
+        + 'with its comments.',
+      impact: 'Readable source shows how the client works, every endpoint it calls and any key or internal address '
+        + 'left in it, and makes finding the next weakness much quicker.',
+      remediation: 'Build production bundles without source maps, or without sourcesContent, or serve the maps only '
+        + 'to your own error-reporting service.',
+      cwe: 'CWE-540', cweConfidence: 'confirmed',
+      owaspWebCategory: 'A05:2021', owaspApiCategory: 'API8:2023',
+      severityFactors: new SeverityFactors('trivial', 'limited', 'none', 'nonSensitive', 'public'),
+      confidence: confidenceFrom({ reproduced: false, corroborated: true, unambiguous: true }),
+      exchanges
+    });
+  };
+
+  for (const block of inlineBlocks) {
+    const declared = declaredSourceMap(block, url);
+    if (declared?.inline && sourcesShown(declared.map).length > 0) report(url, 'data: (inline)', declared.map, [page]);
+  }
+  for (const address of scripts) {
+    const script = await scanner.request({ url: address, risk: SECURITY_RISK.PASSIVE, testId, note: 'one of the page\'s own scripts' });
+    if (!script.allowed || script.status !== 200) { observations.push({ script: address, status: script.status ?? null }); continue; }
+    const declared = declaredSourceMap(script.responseText ?? '', address, script.responseHeaders ?? {});
+    if (!declared) { observations.push({ script: address, map: null }); continue; }
+    if (declared.inline) {
+      observations.push({ script: address, map: 'inline', sources: sourcesShown(declared.map).length });
+      if (sourcesShown(declared.map).length > 0) report(address, 'data: (inline)', declared.map, [page, script]);
+      continue;
+    }
+    const mapAnswer = await scanner.request({ url: declared.url, risk: SECURITY_RISK.PASSIVE, testId, note: 'the source map the script declares' });
+    let map = null;
+    if (mapAnswer.allowed && mapAnswer.status === 200) {
+      try { map = typeof mapAnswer.responseBody === 'object' && mapAnswer.responseBody ? mapAnswer.responseBody : JSON.parse(mapAnswer.responseText ?? ''); } catch { map = null; }
+    }
+    observations.push({ script: address, map: declared.url, status: mapAnswer.status ?? null, sources: map ? sourcesShown(map).length : 0 });
+    if (map && Number.isInteger(map.version) && sourcesShown(map).length > 0) report(address, declared.url, map, [page, script, mapAnswer]);
+  }
+  if (findings.length > 0) return { skipped: false, findings, observations };
+  return { skipped: false, findings: [], ok: true, observations,
+           detail: `${plural(scripts.length, 'own script')} read; none declared a source map carrying original source` };
+}

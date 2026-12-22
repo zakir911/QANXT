@@ -626,3 +626,84 @@ export async function checkExcessiveData(scanner, { baseUrl, path, actor, testId
     }]
   };
 }
+
+/**
+ * Server-side prototype pollution (WSTG-INPV-20 adjacent, CWE-1321).
+ *
+ * A JSON body merged into an object without refusing `__proto__` sets a property on every
+ * object in the server process. Detected without harm to data by the one effect Express makes
+ * visible: `json spaces`, read off the application's settings object, which falls back to the
+ * prototype. Polluted, every JSON answer the process sends afterwards is indented.
+ *
+ * Three readings decide it. A baseline must not already be indented that way. A control body
+ * carrying the same object under an ordinary key must leave it unchanged, so an endpoint that
+ * stores what it is sent and echoes it back pretty-printed is not called polluted. Only then is
+ * `__proto__` sent, and the setting is put back to compact afterwards whatever happened.
+ *
+ * It changes the running process for every user until it restarts, so it is asked only where
+ * destructive testing is authorised; the scope guard refuses it otherwise.
+ */
+const INDENTED = /\n {10}"/;
+export async function checkPrototypePollution(scanner, { baseUrl, path, method = 'POST', readPath = null, body = {}, actor, testId = 'SECA-PROTO' }) {
+  const readAt = readPath ?? path;
+  const read = (note) => scanner.request({
+    url: at(baseUrl, `${readAt}`), risk: SECURITY_RISK.PASSIVE, headers: authHeaders(actor),
+    as: actor?.label ?? 'unauthenticated', testId: `${testId}:read`, note
+  });
+  const send = (extra, note) => scanner.request({
+    url: at(baseUrl, `${path}`), method, risk: SECURITY_RISK.DESTRUCTIVE,
+    headers: { 'content-type': 'application/json', ...authHeaders(actor) },
+    body: JSON.stringify({ ...body, ...extra }).replace('"qanxtProto":', '"__proto__":'),
+    as: actor?.label ?? 'unauthenticated', testId: `${testId}:write`, note
+  });
+  const indented = r => typeof r.responseText === 'string' && INDENTED.test(r.responseText);
+  const isJson = r => r.status === 200 && typeof r.responseBody === 'object' && r.responseBody !== null;
+
+  const baseline = await read('a JSON answer before anything is sent, to see how it is laid out');
+  if (!baseline.allowed) return { skipped: true, decision: baseline.decision, findings: [] };
+  if (!isJson(baseline)) {
+    return { skipped: false, findings: [], inconclusive: true,
+             reason: `${readAt} answered ${baseline.status} without a JSON object, so there is no layout to watch.` };
+  }
+  if (indented(baseline)) {
+    return { skipped: false, findings: [], inconclusive: true,
+             reason: `${readAt} is already indented by ten spaces, so the effect this check watches for cannot be told apart.` };
+  }
+  const control = await send({ qanxtControl: { 'json spaces': 10 } }, 'the same object under an ordinary key, the control');
+  if (!control.allowed) return { skipped: true, decision: control.decision, findings: [] };
+  const afterControl = await read('the layout after the control');
+  if (indented(afterControl)) {
+    return { skipped: false, findings: [], inconclusive: true,
+             reason: 'An ordinary key changed the layout, so the endpoint stores or reflects what it is sent and the effect would prove nothing.' };
+  }
+  const probe = await send({ qanxtProto: { 'json spaces': 10 } }, 'the same object under __proto__');
+  if (!probe.allowed) return { skipped: true, decision: probe.decision, findings: [] };
+  const afterProbe = await read('the layout after __proto__ was sent');
+  const polluted = indented(afterProbe);
+  // Put it back whatever was seen. Zero spaces is compact output again.
+  const restore = await send({ qanxtProto: { 'json spaces': 0 } }, 'putting the setting back to compact');
+  const exchanges = [baseline, control, afterControl, probe, afterProbe, ...(restore.allowed ? [restore] : [])];
+  if (!polluted) {
+    return { skipped: false, findings: [], ok: true, observations: [{ baseline: baseline.status, probe: probe.status }],
+             detail: `__proto__ sent to ${method} ${path} changed nothing the process sends afterwards` };
+  }
+  return { skipped: false, findings: [{
+    category: 'PrototypePollution',
+    subject: `proto:${method} ${path}`,
+    title: 'A request body can change the prototype of every object on the server',
+    endpoint: path, httpMethod: method, parameter: '__proto__',
+    description: `${method} ${path} with {"__proto__": {"json spaces": 10}} changed how the server lays out every JSON answer `
+      + `afterwards: ${readAt} came back indented by ten spaces where it was compact before. The same object under an ordinary `
+      + 'key changed nothing, so the body was merged into the object prototype itself. The setting was put back to compact.',
+    impact: 'Whatever the code reads from an object it did not set (a role, an isAdmin flag, a template option, a path) '
+      + 'can now be supplied by any caller, for every user, until the process restarts. It commonly leads to privilege '
+      + 'escalation or remote code execution.',
+    remediation: 'Refuse __proto__, constructor and prototype keys when merging request data, or merge into objects '
+      + 'created with Object.create(null), or use a schema validator that drops unknown keys.',
+    cwe: 'CWE-1321', cweConfidence: 'confirmed',
+    owaspWebCategory: 'A03:2021', owaspApiCategory: 'API8:2023',
+    severityFactors: new SeverityFactors('straightforward', 'severe', actor ? 'authenticatedUser' : 'none', 'credentials', actor ? 'authenticatedUsers' : 'public'),
+    confidence: confidenceFrom({ reproduced: false, corroborated: true, unambiguous: true }),
+    exchanges
+  }] };
+}

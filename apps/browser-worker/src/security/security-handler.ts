@@ -1471,6 +1471,44 @@ export const RUNNERS: Record<string, CheckRunner> = {
     return websocket.checkWebSocketOrigin(scanner, { baseUrl: context.baseUrl, actor: asActor(a), testId: 'request.websocket-origin',
       observed: target.socketPaths ?? [] });
   },
+  'passive.https-redirect': async (scanner, _target, context) =>
+    passive.checkHttpsRedirect(scanner, context.baseUrl, { testId: 'passive.https-redirect' }),
+  'passive.source-maps': async (scanner, target, context) =>
+    passive.checkSourceMaps(scanner, url(context.baseUrl, target.identifier), 'passive.source-maps'),
+  // One wrong attempt for the configured account, through the sign-in form this surface is.
+  'auth.password-echo': async (scanner, target, context) => {
+    const a = owner(context);
+    if (!a) return inconclusive('A known account name is needed to make one failed sign-in for a real account.');
+    let signInPath: string | null = null;
+    try { signInPath = new URL(target.identifier, context.baseUrl).pathname; } catch { signInPath = null; }
+    return auth.checkPasswordEcho(scanner, { baseUrl: context.baseUrl, signInPath, knownUser: a.username, testId: 'auth.password-echo' });
+  },
+  // Destructive: the scope guard refuses it unless destructive testing is authorised and the
+  // caller may run it, and the result then says it was not run.
+  'api.prototype-pollution': async (scanner, target, context) => {
+    const a = owner(context);
+    const shape = requestShapeOf(target);
+    return api.checkPrototypePollution(scanner, {
+      baseUrl: context.baseUrl, path: target.identifier, method: (target.httpMethod ?? 'POST').toUpperCase(),
+      readPath: target.witnessUrl ?? null, body: shape.body,
+      actor: a ? asActor(a) : undefined, testId: 'api.prototype-pollution'
+    });
+  },
+  // The form's own request, as the stored-XSS check sends it, and the exports found on the
+  // screens a stored value is read back on.
+  'request.csv-injection': async (scanner, target, context) => {
+    const field = target.parameters[0];
+    if (!field) return inconclusive('No field was discovered on this form to store a value in.');
+    const a = owner(context);
+    const shape = requestShapeOf(target);
+    return request.checkCsvInjection(scanner, {
+      baseUrl: context.baseUrl, writePath: target.identifier, field, alsoTry: target.parameters.slice(1),
+      body: shape.body, contentType: shape.contentType, tokenField: shape.tokenField,
+      readPaths: [target.witnessUrl ?? target.identifier,
+        ...readBackScreens(context.authenticatedPages ?? context.authenticatedAddresses)],
+      actor: a ? asActor(a) : undefined, testId: 'request.csv-injection'
+    });
+  },
   'passive.tls': async (scanner, _target, context) =>
     transport.checkTls(scanner, context.baseUrl, { testId: 'passive.tls' }),
   'passive.misconfiguration': async (scanner, _target, context) =>

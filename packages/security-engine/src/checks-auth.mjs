@@ -1616,3 +1616,87 @@ export async function checkSessionPredictable(scanner, {
     }]
   };
 }
+
+/**
+ * A password the sign-in page hands back (WSTG-ATHN-06 adjacent, CWE-200).
+ *
+ * A failed sign-in that re-renders the form with `value="<what you typed>"` in the password
+ * box, or repeats it in a hidden field or a message, puts the password in the page: in the
+ * browser's cache, in a screenshot, in the back-forward cache, and in front of anyone who opens
+ * view-source on a shared machine. One wrong attempt for the known account, with a value made
+ * for this test, so any appearance of it in the answer is the password coming back and nothing
+ * else. Where it appears is reported (password box, hidden field, text), because the fix is
+ * the same and the reader should know which.
+ */
+export async function checkPasswordEcho(scanner, { baseUrl, signInPath = null, knownUser, testId = 'SECA-PW-ECHO' }) {
+  if (!knownUser) {
+    return { skipped: false, findings: [], inconclusive: true,
+             reason: 'No account name was configured, so a failed sign-in for a real account could not be made.' };
+  }
+  const form = await scanner.findSignInForm(baseUrl, { signInPath });
+  if (form === null) {
+    return { skipped: false, findings: [], inconclusive: true,
+             reason: 'No sign-in form is served as HTML, so there is no form that could re-render a password.' };
+  }
+  const pageUrl = at(baseUrl, `${form.page}`);
+  const landing = await scanner.request({
+    url: pageUrl, risk: SECURITY_RISK.PASSIVE, as: 'unauthenticated', testId: `${testId}:visit`, note: 'opening the sign-in page'
+  });
+  if (!landing.allowed) return { skipped: true, decision: landing.decision, findings: [] };
+  const marker = `Qn${Math.random().toString(36).slice(2, 10)}Pw7!`;
+  const filled = typeof landing.responseText === 'string' ? readSignInForm(landing.responseText, knownUser, marker) : null;
+  if (filled === null) {
+    return { skipped: false, findings: [], inconclusive: true, reason: `${form.page} did not serve a sign-in form to fill.` };
+  }
+  const jar = new Map([...cookiesSetBy(landing)].filter(([, v]) => v !== null));
+  const submitted = await scanner.request({
+    url: new URL(filled.action || form.page, pageUrl).toString(), method: filled.method,
+    risk: SECURITY_RISK.ACTIVE, isAuthentication: true,
+    headers: { 'content-type': 'application/x-www-form-urlencoded', ...(jar.size ? { cookie: cookieHeader(jar) } : {}) },
+    body: new URLSearchParams(filled.fields).toString(),
+    as: 'unauthenticated', testId: `${testId}:sign-in`,
+    note: 'one sign-in with a wrong password made for this test'
+  });
+  if (!submitted.allowed) return { skipped: true, decision: submitted.decision, findings: [] };
+  const exchanges = [landing, submitted];
+  let answer = submitted;
+  if (submitted.status >= 300 && submitted.status < 400 && submitted.responseHeaders?.location) {
+    for (const [name, value] of cookiesSetBy(submitted)) if (value !== null) jar.set(name, value);
+    const next = await scanner.request({
+      url: new URL(String(submitted.responseHeaders.location), pageUrl).toString(), risk: SECURITY_RISK.PASSIVE,
+      as: 'unauthenticated', headers: jar.size ? { cookie: cookieHeader(jar) } : {},
+      testId: `${testId}:after`, note: 'where the failed sign-in led'
+    });
+    if (next.allowed) { exchanges.push(next); answer = next; }
+  }
+  const text = `${answer.responseText ?? ''}\n${submitted === answer ? '' : submitted.responseText ?? ''}`;
+  if (!text.includes(marker)) {
+    return { skipped: false, findings: [], ok: true,
+             detail: `a wrong password was submitted to ${form.page} and does not appear anywhere in the answer` };
+  }
+  const where = [];
+  for (const m of text.matchAll(/<input\b[^>]*>/gi)) {
+    if (!m[0].includes(marker)) continue;
+    const type = (/\btype\s*=\s*["']?([a-z]+)/i.exec(m[0])?.[1] ?? 'text').toLowerCase();
+    where.push(type === 'password' ? 'the password box\'s value' : type === 'hidden' ? 'a hidden field' : `a ${type} field`);
+  }
+  if (where.length === 0) where.push('the text of the page');
+  const places = [...new Set(where)].join(' and ');
+  return { skipped: false, findings: [{
+    category: 'CredentialExposure',
+    subject: `pw-echo:${form.page}`,
+    title: 'A failed sign-in hands the typed password back in the page',
+    endpoint: form.page, httpMethod: filled.method,
+    description: `A sign-in to ${form.page} for ${knownUser} with a wrong password made for this test was answered with that `
+      + `password in ${places}. It was sent nowhere else, so its appearance is the password coming back.`,
+    impact: 'The password sits in the page: in the browser cache and back-forward cache, in view-source on a shared '
+      + 'machine, and in any screenshot or recording. A user who mistyped one character has handed over a near-copy of their password.',
+    remediation: 'Never write a submitted password back into the response. Re-render a failed sign-in with the '
+      + 'password box empty and keep only the account name.',
+    cwe: 'CWE-200', cweConfidence: 'likely',
+    owaspWebCategory: 'A07:2021', owaspApiCategory: 'API2:2023',
+    severityFactors: new SeverityFactors('difficult', 'serious', 'none', 'credentials', 'public'),
+    confidence: confidenceFrom({ reproduced: false, corroborated: false, unambiguous: true }),
+    exchanges
+  }] };
+}

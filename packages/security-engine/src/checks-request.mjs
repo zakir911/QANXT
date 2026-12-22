@@ -1382,3 +1382,114 @@ export async function checkHeaderInjection(scanner, { baseUrl, path, parameter =
   return { skipped: false, findings: [], ok: true, exchanges,
            detail: `neither line break added a header (${exchanges.slice(1).map(e => e.status).join(', ')})` };
 }
+
+/**
+ * Formula injection through an export (CWE-1236).
+ *
+ * A value typed into a form comes back out in the application's CSV export. If it starts with
+ * `=`, `+`, `-` or `@` and the export writes it as is, the spreadsheet that opens the file runs
+ * it as a formula: it can read other cells, send them to an address in a HYPERLINK, or, in older
+ * spreadsheets, start a program. The value is written through the form's own request and read
+ * back out of every CSV export found on the screens given, before and after, so a formula that
+ * was already there is not the application's answer to this one.
+ *
+ * Only a cell that begins with the formula itself is reported. A cell prefixed with a quote, a
+ * tab or a space is the documented neutralisation and is correct.
+ */
+export function csvExportLinks(html, pageUrl) {
+  let page;
+  try { page = new URL(pageUrl); } catch { return []; }
+  const found = [];
+  for (const m of String(html ?? '').matchAll(/<a\b[^>]*\bhref\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
+    let address;
+    try { address = new URL(m[1].replace(/&amp;/g, '&'), page); } catch { continue; }
+    if (address.host !== page.host) continue;
+    const words = `${address.pathname}${address.search} ${m[2].replace(/<[^>]+>/g, ' ')}`;
+    if (!/\.csv\b|[?&](?:format|type|output|export)=csv\b|\bcsv\b|\bexport\b/i.test(words)) continue;
+    if (!found.includes(address.toString())) found.push(address.toString());
+  }
+  return found.slice(0, 6);
+}
+const looksCsv = r => r.status === 200 && (/csv|ms-excel/i.test(String(r.responseHeaders?.['content-type'] ?? ''))
+  || /\.csv/i.test(String(r.responseHeaders?.['content-disposition'] ?? '')));
+export function formulaCellIn(csv, marker) {
+  const escaped = marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(?:^|[,;])"?${escaped}`, 'm').test(String(csv ?? ''));
+}
+
+export async function checkCsvInjection(scanner, {
+  baseUrl, writePath, field, alsoTry = [], body = {}, contentType = 'application/x-www-form-urlencoded',
+  tokenField = null, tokenHeader = 'x-csrf-token', actor, readPaths = [], exports = [], testId = 'SECA-CSV'
+}) {
+  const as = actor?.label ?? 'unauthenticated';
+  const get = (url, note) => scanner.request({ url, risk: SECURITY_RISK.ACTIVE, headers: authHeaders(actor), as, testId: `${testId}:read`, note });
+  const candidates = [...exports.map(e => (e.startsWith('http') ? e : at(baseUrl, e)))];
+  for (const path of [...new Set(readPaths)].slice(0, 15)) {
+    const page = await get(path.startsWith('http') ? path : at(baseUrl, path), 'a screen that may offer a CSV export');
+    if (!page.allowed) continue;
+    if (page.status === 200) candidates.push(...csvExportLinks(page.responseText, page.url ?? at(baseUrl, path)));
+  }
+  const exportsFound = [];
+  const before = new Map();
+  for (const address of [...new Set(candidates)].slice(0, 6)) {
+    const first = await get(address, 'the export before anything is written');
+    if (!first.allowed) return { skipped: true, decision: first.decision, findings: [] };
+    if (!looksCsv(first)) continue;
+    exportsFound.push(address);
+    before.set(address, first);
+  }
+  if (exportsFound.length === 0) {
+    return { skipped: false, findings: [], inconclusive: true,
+             reason: candidates.length > 0
+               ? `None of ${plural(candidates.length, 'export link')} found answered with a CSV file.`
+               : 'No CSV export was found on the screens read, so there is nowhere to read a stored value back out of.' };
+  }
+  const fields = [field, ...alsoTry.filter(f => f && f !== field)].slice(0, 3);
+  const notes = [];
+  for (const [index, name] of fields.entries()) {
+    const marker = `=7*7+qanxt${index + 1}`;
+    const sent = { ...body, [name]: marker };
+    if (tokenField && actor?.csrf) sent[tokenField] = actor.csrf;
+    const write = await scanner.request({
+      url: at(baseUrl, `${writePath}`), method: 'POST', risk: SECURITY_RISK.STATE_CHANGING,
+      headers: { 'content-type': contentType, ...authHeaders(actor), ...(actor?.csrf ? { [tokenHeader]: actor.csrf } : {}) },
+      body: encodeBody(sent, contentType), as, testId: `${testId}:write`, note: `storing an inert formula in '${name}'`
+    });
+    if (!write.allowed) return { skipped: true, decision: write.decision, findings: [] };
+    if (write.status >= 400) { notes.push(`'${name}' could not be stored (${write.status})`); continue; }
+    let seenNeutralised = false;
+    for (const address of exportsFound) {
+      const after = await get(address, `the export after '${name}' was written`);
+      if (!after.allowed || !looksCsv(after)) continue;
+      if (formulaCellIn(before.get(address).responseText, marker)) continue;
+      if (formulaCellIn(after.responseText, marker)) {
+        return { skipped: false, findings: [{
+          category: 'FormulaInjection',
+          subject: `csv:${writePath}:${name}`,
+          title: `A value stored through '${name}' is exported to CSV as a live formula`,
+          endpoint: writePath, httpMethod: 'POST', parameter: name,
+          description: `${marker} was stored through '${name}' on ${writePath}, and ${new URL(address).pathname}${new URL(address).search} `
+            + 'then served it at the start of a CSV cell with nothing in front of it. A spreadsheet opening the file runs it as a '
+            + 'formula. The export did not contain it before the write.',
+          impact: 'Anyone who can type into this field can make a colleague\'s spreadsheet run a formula when they open the '
+            + 'export: read the other rows and send them to an outside address through a link, or show false figures.',
+          remediation: 'When writing CSV, prefix any cell that begins with =, +, -, @, a tab or a carriage return with a single '
+            + 'quote, and quote every cell.',
+          cwe: 'CWE-1236', cweConfidence: 'confirmed',
+          owaspWebCategory: 'A03:2021', owaspApiCategory: 'API8:2023',
+          severityFactors: new SeverityFactors('straightforward', 'limited', actor ? 'authenticatedUser' : 'none', 'personalData', 'authenticatedUsers'),
+          confidence: confidenceFrom({ reproduced: false, corroborated: true, unambiguous: true }),
+          exchanges: [before.get(address), write, after]
+        }] };
+      }
+      if (String(after.responseText ?? '').includes(marker)) seenNeutralised = true;
+    }
+    notes.push(seenNeutralised ? `'${name}' reached the export neutralised` : `'${name}' did not appear in any export`);
+  }
+  const reached = notes.some(n => n.includes('neutralised'));
+  if (!reached) {
+    return { skipped: false, findings: [], inconclusive: true,
+             reason: `No value written reached an export (${notes.join('; ')}), so the export's handling of a formula was never seen.` };
+  }
+  return { skipped: false, findings: [], ok: true, detail: `${notes.join('; ')}; ${plural(exportsFound.length, 'export')} read` };
+}

@@ -333,6 +333,7 @@ export namespace auth {
   const checkAccountLockout: Check;
   const checkSessionInvalidation: Check;
   const checkSessionFixation: Check;
+  const checkPasswordEcho: Check;
   const checkSessionPredictable: Check;
   const checkDefaultCredentials: Check;
   const checkSessionLifetime: Check;
@@ -342,6 +343,7 @@ export namespace auth {
 }
 export namespace api {
   const checkMassAssignment: Check;
+  const checkPrototypePollution: Check;
   const checkInputValidation: Check;
   const checkUnsafeMethods: Check;
   const checkRateLimit: Check;
@@ -374,6 +376,7 @@ export namespace request {
   const checkSsrf: Check;
   const checkStateChangeBySafeVerb: Check;
   const checkHostHeaderInjection: Check;
+  const checkCsvInjection: Check;
 }
 export namespace passive {
   const checkSecurityHeaders: (scanner: SecurityScanner, url: string, testId?: string) => Promise<CheckResult>;
@@ -405,6 +408,8 @@ export namespace passive {
   const checkVersionDisclosure: (scanner: SecurityScanner, url: string, testId?: string) => Promise<CheckResult>;
   const checkSubresourceIntegrity: (scanner: SecurityScanner, url: string, testId?: string) => Promise<CheckResult>;
   const checkBackupFiles: (scanner: SecurityScanner, url: string, testId?: string) => Promise<CheckResult>;
+  const checkSourceMaps: (scanner: SecurityScanner, url: string, testId?: string) => Promise<CheckResult>;
+  const checkHttpsRedirect: (scanner: SecurityScanner, url: string, options?: { httpPort?: number | null; testId?: string }) => Promise<CheckResult>;
   const checkCleartextCredentials: (scanner: SecurityScanner, url: string, testId?: string) => Promise<CheckResult>;
   const checkGraphqlIntrospection: (scanner: SecurityScanner, baseUrl: string, options?: { actor?: unknown; paths?: string[]; testId?: string }) => Promise<CheckResult>;
   const checkSessionInUrl: (scanner: SecurityScanner, url: string, options?: { actor?: unknown; testId?: string }) => Promise<CheckResult>;

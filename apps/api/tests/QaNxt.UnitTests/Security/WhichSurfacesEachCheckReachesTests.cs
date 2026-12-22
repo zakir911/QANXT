@@ -91,6 +91,7 @@ public sealed class WhichSurfacesEachCheckReachesTests
             "passive.pii-in-url",
             "passive.sensitive-data",
             "passive.session-in-url",
+            "passive.source-maps",
             "passive.sri",
             "passive.version",
             "request.host-header",
@@ -109,6 +110,7 @@ public sealed class WhichSurfacesEachCheckReachesTests
             "passive.headers",
             "passive.pii-in-url",
             "passive.sensitive-data",
+            "passive.source-maps",
             "passive.sri",
             "passive.version",
             "request.host-header",
@@ -128,6 +130,7 @@ public sealed class WhichSurfacesEachCheckReachesTests
             "passive.pii-in-url",
             "passive.sensitive-data",
             "passive.session-in-url",
+            "passive.source-maps",
             "passive.sri",
             "passive.version",
             "request.host-header",
@@ -300,6 +303,8 @@ public sealed class WhichSurfacesEachCheckReachesTests
             SecurityChecks.UnsafeMethod, SecurityChecks.RateLimit,
             SecurityChecks.StateChangeBySafeVerb, SecurityChecks.UploadRestrictions,
             SecurityChecks.TokenVerification, SecurityChecks.ExcessiveData,
+            // A write whose value comes back out in a CSV export, and a JSON body to merge.
+            SecurityChecks.CsvInjection, SecurityChecks.PrototypePollution,
             // A parameter to inject into. A page carrying a query gets these; this bare one
             // does not, which is defect 106's lesson rather than a gap.
             SecurityChecks.ReflectedXss, SecurityChecks.StoredXss,
@@ -314,7 +319,7 @@ public sealed class WhichSurfacesEachCheckReachesTests
             SecurityChecks.SessionInvalidation, SecurityChecks.SessionLifetime,
             SecurityChecks.ResetTokenReuse, SecurityChecks.ResetTokenPredictable, SecurityChecks.ResetEnumeration,
             SecurityChecks.SessionFixation, SecurityChecks.SessionPredictable, SecurityChecks.DefaultCredentials,
-            SecurityChecks.BrowserStorage,
+            SecurityChecks.BrowserStorage, SecurityChecks.PasswordEcho,
             // Only a page behind a sign-in that carries a password field.
             SecurityChecks.PasswordChangeWithoutCurrent,
             // Asked of an API answer rather than a document.
@@ -473,15 +478,20 @@ public sealed class WhichSurfacesEachCheckReachesTests
     {
         "api.excessive-data", "api.input-validation", "api.mass-assignment", "authz.missing",
         "authz.readonly", "authz.token", "authz.vertical", "injection.nosql", "injection.xml",
-        "passive.cors", "passive.sensitive-data", "request.csrf", "request.origin", "xss.stored"
+        "passive.cors", "passive.sensitive-data", "request.csrf", "request.csv-injection", "request.origin", "xss.stored"
     };
+
+    /// <summary>A write whose body is JSON is also asked whether it can reach the object
+    /// prototype; a form's urlencoded body cannot carry a nested key.</summary>
+    private static readonly string[] JsonWriteWithBody = WriteWithBody.Append("api.prototype-pollution")
+        .OrderBy(c => c, StringComparer.Ordinal).ToArray();
 
     [Fact]
     public void A_json_endpoint_taking_a_body()
     {
         EndpointOffered("POST", "/api/payments/transfer", "https://app.test/api/payments/transfer", true,
                 "application/json", "{\"amount\":1}", "https://app.test/payments/transfer", "csrf")
-            .Should().Equal(WriteWithBody);
+            .Should().Equal(JsonWriteWithBody);
     }
 
     [Fact]
@@ -491,7 +501,7 @@ public sealed class WhichSurfacesEachCheckReachesTests
         // writes (defect 199) and the malformed identifier both belong here.
         EndpointOffered("PATCH", "/api/customers/{id}", "https://app.test/api/customers/c-1", true,
                 "application/json", "{\"name\":\"x\"}")
-            .Should().Equal(WriteWithBody.Append("api.error-disclosure").Append("authz.bola")
+            .Should().Equal(JsonWriteWithBody.Append("api.error-disclosure").Append("authz.bola")
                 .OrderBy(c => c, StringComparer.Ordinal));
     }
 
@@ -541,7 +551,7 @@ public sealed class WhichSurfacesEachCheckReachesTests
         // destination is the only home of request.redirect and request.ssrf.
         EndpointOffered("GET", "/api/session/resume", "https://app.test/api/session/resume?returnUrl=/dashboard", true)
             .Should().Equal("api.excessive-data", "api.rate-limit", "auth.default-credentials",
-                "auth.enumeration", "auth.lockout", "auth.reset-enumeration", "auth.reset-predictable",
+                "auth.enumeration", "auth.lockout", "auth.password-echo", "auth.reset-enumeration", "auth.reset-predictable",
                 "auth.reset-reuse", "auth.session-fixation", "auth.session-lifetime", "auth.session-logout",
                 "auth.session-predictable", "authz.missing", "authz.token", "authz.vertical",
                 "injection.command", "injection.ldap-xpath", "injection.sql", "injection.template",
@@ -610,10 +620,10 @@ public sealed class WhichSurfacesEachCheckReachesTests
         // and answer nothing here, because every account is shown the sign-in alike (defect 153).
         Offered(BuildAll(signIn: SignIn()))
             .Should().Equal("api.input-validation", "api.mass-assignment", "auth.default-credentials",
-                "auth.enumeration", "auth.lockout", "auth.reset-enumeration", "auth.reset-predictable",
+                "auth.enumeration", "auth.lockout", "auth.password-echo", "auth.reset-enumeration", "auth.reset-predictable",
                 "auth.reset-reuse", "auth.session-fixation", "auth.session-lifetime", "auth.session-logout",
                 "auth.session-predictable", "authz.readonly", "authz.vertical", "injection.nosql",
-                "injection.xml", "passive.cors", "passive.sensitive-data", "request.csrf", "request.origin",
-                "xss.stored");
+                "injection.xml", "passive.cors", "passive.sensitive-data", "request.csrf", "request.csv-injection",
+                "request.origin", "xss.stored");
     }
 }

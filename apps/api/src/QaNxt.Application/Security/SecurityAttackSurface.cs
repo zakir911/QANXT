@@ -331,13 +331,14 @@ public static class SecurityAttackSurfaceBuilder
             {
                 RelevantChecks = items[rootAt].RelevantChecks
                     .Concat(new[] { SecurityChecks.Misconfiguration, SecurityChecks.GraphqlIntrospection, SecurityChecks.Tls,
-                        SecurityChecks.WebSocketOrigin })
+                        SecurityChecks.WebSocketOrigin, SecurityChecks.HttpsRedirect })
                     .Distinct(StringComparer.Ordinal)
                     .OrderBy(check => check, StringComparer.Ordinal)
                     .ToList(),
                 Why = $"{items[rootAt].Why}; and the application's files that should not be served "
                     + "are probed once, from here, as is whether a GraphQL endpoint hands out its schema "
-                    + "and what the TLS handshake accepts, and whether its sockets check who opens them",
+                    + "and what the TLS handshake accepts, whether its sockets check who opens them, "
+                    + "and whether its plain-HTTP address sends a visitor to HTTPS",
                 SocketPaths = observedSocketPaths is { Count: > 0 } ? observedSocketPaths.ToList() : null
             };
         }
@@ -570,7 +571,10 @@ public static class SecurityAttackSurfaceBuilder
             SecurityChecks.SubresourceIntegrity,
             // And any page may carry a password form — sign-in, change-password, re-enter to
             // confirm — that submits it unencrypted. Read off the markup.
-            SecurityChecks.CleartextCredentials
+            SecurityChecks.CleartextCredentials,
+            // And every page's own scripts may declare a source map that carries the original
+            // source. Follows what each script declares; a map holding no source is not reported.
+            SecurityChecks.SourceMaps
         };
 
         // A page served under a file name may have a copy of itself beside it — an editor's `~`, a
@@ -613,6 +617,8 @@ public static class SecurityAttackSurfaceBuilder
         {
             checks.Add(SecurityChecks.UserEnumeration);
             checks.Add(SecurityChecks.AccountLockout);
+            // One wrong attempt, to see whether the page writes the typed password back.
+            checks.Add(SecurityChecks.PasswordEcho);
             checks.Add(SecurityChecks.SessionInvalidation);
             checks.Add(SecurityChecks.SessionLifetime);
             checks.Add(SecurityChecks.SessionFixation);
@@ -856,6 +862,14 @@ public static class SecurityAttackSurfaceBuilder
             checks.Add(SecurityChecks.MassAssignment);
             checks.Add(SecurityChecks.NoSqlInjection);
             checks.Add(SecurityChecks.StoredXss);
+            // A value written here may come back out in a CSV export. The check finds the
+            // exports itself on the screens it reads, and says so when there are none.
+            checks.Add(SecurityChecks.CsvInjection);
+            // A JSON body may be merged into an object without refusing __proto__. Only a JSON
+            // request: a form's urlencoded body cannot carry a nested key. Destructive, so the
+            // scope decides whether it runs.
+            if (endpoint.RequestContentType?.Contains("json", StringComparison.OrdinalIgnoreCase) == true)
+                checks.Add(SecurityChecks.PrototypePollution);
             // A body may be parsed as XML whatever the form or sample sent: many frameworks
             // choose the parser from the Content-Type the caller sets.
             checks.Add(SecurityChecks.XmlEntityExpansion);
@@ -922,6 +936,8 @@ public static class SecurityAttackSurfaceBuilder
         {
             checks.Add(SecurityChecks.UserEnumeration);
             checks.Add(SecurityChecks.AccountLockout);
+            // One wrong attempt, to see whether the page writes the typed password back.
+            checks.Add(SecurityChecks.PasswordEcho);
             checks.Add(SecurityChecks.SessionInvalidation);
             checks.Add(SecurityChecks.SessionLifetime);
             checks.Add(SecurityChecks.SessionFixation);
