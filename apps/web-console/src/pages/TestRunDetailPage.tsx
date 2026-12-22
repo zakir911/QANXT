@@ -213,12 +213,15 @@ export default function TestRunDetailPage() {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 mb-2">
         <Metric label="Total" value={run.totalCount} onClick={() => verdict.set(null)} active={verdict.filter === null} />
         <Metric label="Passed" value={run.passedCount} tone="good" onClick={() => verdict.toggle('passed')} active={verdict.is('passed')} />
-        <Metric label="Failed: the application" value={run.applicationFailureCount} tone="bad"
-                hint="behaviour the application got wrong"
+        {/* One tile, not two. "Failed: the application 110" beside "Bugs 8" read as two
+            competing answers; they are one answer at two zoom levels. The bug count is the
+            headline and the failing tests behind it are its detail. Clicking lists every
+            failing test the application caused, which is what a reader wants to open. */}
+        <Metric label="Bugs found" value={run.bugCount} tone={run.bugCount > 0 || run.applicationFailureCount > 0 ? 'bad' : 'neutral'}
+                hint={run.applicationFailureCount === 0 ? 'no test failed because of the application'
+                  : run.bugCount === 0 ? `${run.applicationFailureCount} failing ${run.applicationFailureCount === 1 ? 'test' : 'tests'}, not yet grouped into bugs`
+                  : `from ${run.applicationFailureCount} failing ${run.applicationFailureCount === 1 ? 'test' : 'tests'}`}
                 onClick={() => verdict.toggle('application')} active={verdict.is('application')} />
-        <Metric label="Bugs" value={run.bugCount} tone="bad"
-                hint={run.applicationFailureCount > run.bugCount ? 'failures grouped by cause' : undefined}
-                onClick={() => verdict.toggle('bugs')} active={verdict.is('bugs')} />
         <Metric label="Could not run: test problem" value={run.testProblemCount} tone="warn"
                 hint="not a bug in the application"
                 onClick={() => verdict.toggle('test')} active={verdict.is('test')} />
@@ -235,8 +238,8 @@ export default function TestRunDetailPage() {
       </div>
       {!isActive && couldNotRun > 0 && (
         <p className="mb-4 text-sm text-ink-muted">
-          {couldNotRun} of the {run.failedCount} failed tests could not run as written, so they say nothing about the
-          application yet. They are listed under the amber tiles with the reason for each.
+          {couldNotRun} more {couldNotRun === 1 ? 'test' : 'tests'} could not run as written, so {couldNotRun === 1 ? 'it says' : 'they say'} nothing
+          about the application yet. {couldNotRun === 1 ? 'It is' : 'They are'} listed under the amber tiles with the reason for each.
         </p>
       )}
 
@@ -247,11 +250,9 @@ export default function TestRunDetailPage() {
           <button type="button" className="btn-secondary btn-sm" disabled={run.passedCount + run.healedCount === 0}
                   onClick={() => exportRows(passedOrHealed, 'passed')}>Passed ({executions.filter(passedOrHealed).length})</button>
           <button type="button" className="btn-secondary btn-sm" disabled={run.applicationFailureCount === 0}
-                  onClick={() => exportRows(e => belongsTo(e, 'application'), 'failed')}>Failed: the application ({executions.filter(e => belongsTo(e, 'application')).length})</button>
+                  onClick={() => exportRows(e => belongsTo(e, 'application'), 'failed')}>Failing tests behind the bugs ({executions.filter(e => belongsTo(e, 'application')).length})</button>
           <button type="button" className="btn-secondary btn-sm" disabled={couldNotRun + run.skippedCount + run.blockedCount === 0}
                   onClick={() => exportRows(notRunOrCouldNot, 'not-run')}>Not run or could not run ({executions.filter(notRunOrCouldNot).length})</button>
-          <button type="button" className="btn-secondary btn-sm" disabled={run.bugCount === 0}
-                  onClick={() => exportRows(e => belongsTo(e, 'bugs'), 'bugs')}>Bugs ({executions.filter(e => belongsTo(e, 'bugs')).length} tests)</button>
         </div>
       )}
 
