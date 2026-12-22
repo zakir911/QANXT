@@ -125,6 +125,22 @@ public sealed partial class ApiTestService
                 if (test.IsSuccess) created.Add(test.Value!);
                 else notes.Add($"{endpoint.Method} {endpoint.UrlTemplate} (not found): {test.Error!.Message}");
             }
+
+            // Writes only reach here when the caller authorised them, so these send the body
+            // discovery saw with one thing wrong, and ask the endpoint to answer cleanly.
+            if (ApiRequestValidator.MutatingMethods.Contains(endpoint.Method.ToUpperInvariant()))
+            {
+                foreach (var plan in WriteRobustnessTests(endpoint, inheritsSession))
+                {
+                    if (created.Count >= budget) break;
+                    var test = await CreateAsync(new CreateApiTestRequest(
+                        ProjectId: application.ProjectId, ApplicationId: application.Id, TestSuiteId: request.TestSuiteId,
+                        SuiteName: suiteName, Name: plan.Item1, Objective: plan.Item2, Priority: plan.Item3,
+                        Risk: RiskLevel.Medium, Tags: plan.Item4, RequirementReference: null, Steps: plan.Item5), ct);
+                    if (test.IsSuccess) created.Add(test.Value!);
+                    else notes.Add($"{endpoint.Method} {endpoint.UrlTemplate} ({plan.Item1}): {test.Error!.Message}");
+                }
+            }
         }
 
         if (created.Count == 0)
@@ -167,7 +183,7 @@ public sealed partial class ApiTestService
             RequirementReference: null,
             Steps: new[] { plan.Step }), ct);
 
-    private static (string, string, TestPriority, string, ApiTestStepRequest) PositiveTest(
+    public static (string, string, TestPriority, string, ApiTestStepRequest) PositiveTest(
         ApiEndpoint endpoint, ApiSchemaShape? shape, int status, bool inheritsSession)
     {
         var assertions = new List<ApiAssertionRequest>
@@ -178,6 +194,13 @@ public sealed partial class ApiTestService
                 Description: $"The response arrives within {ResponseTimeLimit(endpoint)}ms "
                     + $"(ten times the {endpoint.AverageDurationMs}ms observed, floored at {ResponseTimeFloorMs}ms)")
         };
+
+        // A failure answered as 200 passes every status check. Asked only where the response
+        // discovery saw reported nothing of the kind, so an endpoint whose ordinary answer
+        // carries an "error" field is not failed for doing what it always did.
+        if (status is >= 200 and <= 299 && ResponseErrorMarker.IsCleanObject(endpoint.ResponseSampleJson))
+            assertions.Add(new(AssertionType.ResponseCarriesNoError,
+                Description: "A successful response does not report a failure in its body (a GraphQL errors list, success: false, an error field)"));
 
         foreach (var path in AssertablePaths(shape).Take(MaxFieldAssertions))
         {
@@ -274,6 +297,80 @@ public sealed partial class ApiTestService
                         Description: "An identifier that does not exist produces a not-found, "
                             + "not a server error")
                 }));
+    }
+
+    /// <summary>Most fields left out of one request, so a wide body does not crowd out every
+    /// other endpoint's tests.</summary>
+    private const int MaxMissingFieldTests = 6;
+
+    /// <summary>
+    /// The body discovery saw, sent with one thing wrong: a field left out, the wrong content
+    /// type, or the same write twice. Which fields are required, and whether text/plain is
+    /// accepted, are the application's decisions, so these ask only that it answers cleanly —
+    /// refused or accepted, never a server error. A repeated PUT or DELETE is asked what HTTP
+    /// promises: that doing it again changes nothing, so the second answer is a success or
+    /// "already gone", not a crash or a conflict the first did not have.
+    /// </summary>
+    public static IEnumerable<(string, string, TestPriority, string, IReadOnlyList<ApiTestStepRequest>)> WriteRobustnessTests(
+        ApiEndpoint endpoint, bool inheritsSession)
+    {
+        var mode = endpoint.RequiresAuthentication && inheritsSession ? ApiAuthMode.InheritSession : ApiAuthMode.None;
+        var path = PathOf(endpoint.SampleUrl, endpoint.UrlTemplate);
+        var method = endpoint.Method.ToUpperInvariant();
+        ApiRequestDescriptor Request(string? body, string? contentType) => new()
+        {
+            Method = endpoint.Method, Path = path, Body = body, ContentType = contentType,
+            Auth = new ApiAuthDescriptor { Mode = mode }, FailOnErrorStatus = false
+        };
+        var cleanly = new ApiAssertionRequest(AssertionType.ResponseStatusIn, "200-499",
+            Description: "The endpoint refuses or accepts it cleanly, never with a server error");
+
+        System.Text.Json.Nodes.JsonObject? sample = null;
+        try { sample = System.Text.Json.Nodes.JsonNode.Parse(endpoint.RequestSampleJson ?? string.Empty) as System.Text.Json.Nodes.JsonObject; }
+        catch (System.Text.Json.JsonException) { sample = null; }
+
+        if (sample is not null && sample.Count > 0)
+        {
+            foreach (var name in sample.Select(p => p.Key).Take(MaxMissingFieldTests).ToList())
+            {
+                var without = (System.Text.Json.Nodes.JsonObject)sample.DeepClone();
+                without.Remove(name);
+                yield return ($"{endpoint.Method} {endpoint.UrlTemplate} without \"{name}\" answers cleanly",
+                    $"The body discovery saw, with \"{name}\" left out. Whether it is required is the application's decision; "
+                    + "a server error for a missing field is not.",
+                    TestPriority.Medium, "api,generated,negative",
+                    new[] { new ApiTestStepRequest($"{endpoint.Method} {endpoint.UrlTemplate} without {name}",
+                        Request(without.ToJsonString(), "application/json"), new[] { cleanly }) });
+            }
+
+            yield return ($"{endpoint.Method} {endpoint.UrlTemplate} sent as plain text answers cleanly",
+                "The same JSON body labelled text/plain. The expected answer is 415 or 400; accepting it is the application's "
+                + "choice, and a server error is a defect.",
+                TestPriority.Low, "api,generated,negative",
+                new[] { new ApiTestStepRequest($"{endpoint.Method} {endpoint.UrlTemplate} as text/plain",
+                    Request(sample.ToJsonString(), "text/plain"), new[] { cleanly }) });
+        }
+
+        if (method is "PUT" or "DELETE")
+        {
+            var body = method == "PUT" ? sample?.ToJsonString() : null;
+            if (method == "PUT" && body is null) yield break;
+            var again = new ApiAssertionRequest(AssertionType.ResponseStatusIn, method == "DELETE" ? "2xx,404,410" : "2xx",
+                Description: method == "DELETE"
+                    ? "Deleting it again is a success or \"already gone\", not a server error"
+                    : "Putting the same thing again succeeds, as the first did");
+            yield return ($"{endpoint.Method} {endpoint.UrlTemplate} twice is the same as once",
+                $"{method} is idempotent by definition: the same request twice must leave the same state and answer as it did. "
+                + "A crash or a conflict on the second is an endpoint that is not.",
+                TestPriority.Medium, "api,generated,reliability",
+                new[]
+                {
+                    new ApiTestStepRequest($"{endpoint.Method} {endpoint.UrlTemplate} the first time",
+                        Request(body, body is null ? null : "application/json"), new[] { cleanly }),
+                    new ApiTestStepRequest($"{endpoint.Method} {endpoint.UrlTemplate} again",
+                        Request(body, body is null ? null : "application/json"), new[] { again })
+                });
+        }
     }
 
     private static int ResponseTimeLimit(ApiEndpoint endpoint) =>

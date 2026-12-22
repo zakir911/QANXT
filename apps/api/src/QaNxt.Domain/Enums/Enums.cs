@@ -292,7 +292,11 @@ public enum AssertionType
     /// <summary>The step's own verb is the check — a form oracle — and this records it so
     /// that a report can count what a test asserts. The engine evaluates the verb; this
     /// assertion holds exactly when the step did.</summary>
-    StepVerdict = 21
+    StepVerdict = 21,
+    /// <summary>A 2xx response whose JSON body does not report a failure: no GraphQL
+    /// <c>errors</c> list, no <c>success: false</c>, <c>ok: false</c>, <c>status: "error"</c>
+    /// or non-empty <c>error</c> at the top level. Needs no expected value.</summary>
+    ResponseCarriesNoError = 22
 }
 
 /// <summary>What a test drives. An API test is still a <c>TestCase</c> — same suites, runs,

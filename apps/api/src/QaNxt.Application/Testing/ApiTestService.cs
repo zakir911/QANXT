@@ -105,7 +105,8 @@ public sealed partial class ApiTestService : IApiTestService
         AssertionType.HttpStatusEquals, AssertionType.ResponseStatusIn,
         AssertionType.ResponseTimeUnderMs, AssertionType.ResponseBodyContains,
         AssertionType.ResponseJsonPathEquals, AssertionType.ResponseJsonPathExists,
-        AssertionType.ResponseJsonPathMatches, AssertionType.ResponseHeaderEquals
+        AssertionType.ResponseJsonPathMatches, AssertionType.ResponseHeaderEquals,
+        AssertionType.ResponseCarriesNoError
     };
 
     /// <summary>Types whose subject is a JSON path.</summary>
@@ -445,6 +446,7 @@ public sealed partial class ApiTestService : IApiTestService
     {
         AssertionType.HttpStatusEquals => $"The response status is {assertion.Expected}",
         AssertionType.ResponseStatusIn => $"The response status is within {assertion.Expected}",
+        AssertionType.ResponseCarriesNoError => "A successful response does not report a failure in its body",
         AssertionType.ResponseTimeUnderMs => $"The response arrives within {assertion.Expected}ms",
         AssertionType.ResponseBodyContains => $"The response body contains \"{assertion.Expected}\"",
         AssertionType.ResponseJsonPathEquals => $"{assertion.Subject} is {assertion.Expected}",

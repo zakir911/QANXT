@@ -132,3 +132,26 @@ export function statusMatches(expected: string, status: number): boolean {
     return Number(part) === status;
   });
 }
+
+/**
+ * What a successful-looking JSON body says about having failed: a GraphQL `errors` array, or
+ * `success: false`, `ok: false`, `status: "error"`, or a non-empty `error`. Null when it says
+ * nothing of the kind. Only the top level is read, because a record can carry a field called
+ * `error` that describes something else (a payment that once failed, a log line).
+ */
+export function errorMarkerIn(body: unknown): string | null {
+  if (body === null || typeof body !== 'object' || Array.isArray(body)) return null;
+  const o = body as Record<string, unknown>;
+  if (Array.isArray(o.errors) && o.errors.length > 0) {
+    const first = o.errors[0] as { message?: unknown } | undefined;
+    const message = first && typeof first === 'object' && typeof first.message === 'string' ? `: "${first.message.slice(0, 120)}"` : '';
+    return `an "errors" list with ${o.errors.length} entr${o.errors.length === 1 ? 'y' : 'ies'}${message}`;
+  }
+  if (o.success === false) return '"success": false';
+  if (o.ok === false) return '"ok": false';
+  if (typeof o.status === 'string' && /^(?:error|fail|failed|failure)$/i.test(o.status)) return `"status": "${o.status}"`;
+  if ((typeof o.error === 'string' && o.error.trim() !== '') || (o.error !== null && typeof o.error === 'object')) {
+    return `"error": ${typeof o.error === 'string' ? `"${o.error.slice(0, 120)}"` : 'an object'}`;
+  }
+  return null;
+}

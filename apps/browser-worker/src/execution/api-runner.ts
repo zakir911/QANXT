@@ -3,7 +3,7 @@ import type {
   ApiAuthDescriptor, ApiRequestDescriptor, ApiResponseRecord, HttpMethod, PlannedAssertion
 } from '@qa-nxt/shared-types';
 import {
-  MUTATING_METHODS, RESPONSE_ASSERTION_TYPES, describeJsonValue, readJsonPath, statusMatches
+  MUTATING_METHODS, RESPONSE_ASSERTION_TYPES, describeJsonValue, errorMarkerIn, readJsonPath, statusMatches
 } from '@qa-nxt/shared-types';
 import { isUrlAllowed } from '../security/url-guard.js';
 import type { SecretMasker } from '../security/masker.js';
@@ -309,6 +309,17 @@ export function evaluateResponseAssertion(
         return actual === expected
           ? null
           : `Expected header "${name}" to be "${expected}" but it was ${actual === undefined ? '(absent)' : `"${actual}"`}.`;
+      }
+
+      case 'responseCarriesNoError': {
+        // A failure answered as success: the status says 2xx and the body says it failed.
+        // Every check that reads only the status passes it, which is why it is asked.
+        if (record.statusCode < 200 || record.statusCode > 299) return null;
+        const marker = errorMarkerIn(parsedBody);
+        return marker === null
+          ? null
+          : `The response was ${record.statusCode} but its body reports a failure: ${marker}. A caller reading the status `
+            + 'treats this as success; a GraphQL error and an error wrapped in a 200 both look like this.';
       }
 
       case 'responseSchemaMatches':
