@@ -134,6 +134,25 @@ describe('a browser does not serve a whole run', () => {
     }
   }, 90_000);
 
+  test('two requests arriving together with no browser launch one, not two', async () => {
+    // Defect 243: both awaited a launch, the second overwrote the first, and the first was
+    // never closed. Every context must come from a browser the pool still owns.
+    const p = new BrowserPool(true, logger, () => false, 10);
+    const options = { defaultTimeoutMs: 1000, navigationTimeoutMs: 5000 };
+    try {
+      const [a, b] = await Promise.all([
+        p.createContext('chromium', options),
+        p.createContext('chromium', options)
+      ]);
+      expect(a.browser()).toBe(b.browser());
+      expect(await p.acquire('chromium')).toBe(a.browser());
+      await a.close();
+      await b.close();
+    } finally {
+      await p.close().catch(() => undefined);
+    }
+  }, 90_000);
+
   test('closing the pool closes a retired browser too', async () => {
     // A retired browser waiting on a context leaked by a crashed test must not outlive
     // the pool, still holding its scratch.

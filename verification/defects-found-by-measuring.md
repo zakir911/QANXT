@@ -9046,3 +9046,27 @@ of two. Removing the identity check fails it. Worker 1213 passed, 26 skipped.
 The partial soak is kept as `verification/soak/2026-12-22T01-57-44-902Z-browser-leak`, the
 evidence for this entry. The soak was restarted on the fixed build, because a soak figure has to
 describe the build that ships.
+
+## Defect 243 — two requests arriving together launched two browsers and kept one
+
+Found by the soak restarted on defect 242's fix, in its fourth round. Detection held (all three
+targets 4 of 4), and the worker's browsers no longer grew every round, but after four rounds it
+still owned three, one of them sixteen minutes old. The worker log showed why: twice in
+twenty-five minutes, at 05:18:58 and 05:33:28, two "Launching browser" lines in the same
+millisecond. The two browsers that were too old started at exactly those moments.
+
+`acquireInternal` checks whether the pool's browser has allowance left, and if not it awaits a
+launch. Two callers arriving while no browser had allowance both passed the check before either
+stored its result. Both launched, the second overwrote the first in the pool, and the first was
+in neither the pool nor the retiring set, so nothing would ever close it. That is the same
+outcome as defect 242 through a different door: 242 lost the browser on the way out, 243 on the
+way in. With six concurrent jobs, a pool emptying at the end of an allowance is a routine
+moment, not a rare one.
+
+Acquisitions are now serialised per key. Waiting costs nothing when a browser is already there,
+because that branch does not await. A real-browser test asks for two contexts at once from an
+empty pool and requires them to share one browser, which the pool still hands out afterwards.
+Removing the lock fails it. Worker 1214 passed, 26 skipped.
+
+The partial soak is kept as `verification/soak/2026-12-22T05-10-55-693Z-launch-race`. The soak
+was restarted again, on the build with both fixes.

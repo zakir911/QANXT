@@ -39,6 +39,7 @@ export class BrowserPool {
    */
   private readonly creating = new Map<Browser, number>();
   private closing = false;
+  private readonly acquiring = new Map<string, Promise<unknown>>();
   private warnedNoDisplay = false;
 
   /**
@@ -90,7 +91,26 @@ export class BrowserPool {
    *   allowance as unspent, took the same browser, and tipped it into retirement while the
    *   first was still mid-creation.
    */
-  private async acquireInternal(
+  private acquireInternal(
+    name: BrowserName, watch: boolean | undefined, forContext: boolean
+  ): Promise<Browser> {
+    // One acquisition at a time per key. A launch awaits, and two callers arriving while no
+    // browser had allowance both passed the check before either stored its result: both
+    // launched, the second overwrote the first in the pool, and the first was in neither the
+    // pool nor the retiring set, so nothing ever closed it. The soak of 2026-12-22 logged two
+    // launches in the same millisecond twice in twenty-five minutes, and each left one
+    // browser behind (defect 243). Waiting costs nothing when a browser is already there,
+    // because that branch does not await.
+    const key = `${name}:${this.resolveHeadless(watch) ? 'headless' : 'headed'}`;
+    const previous = this.acquiring.get(key) ?? Promise.resolve();
+    const next = previous.catch(() => undefined).then(() => this.acquireNow(name, watch, forContext));
+    const settled = next.catch(() => undefined);
+    this.acquiring.set(key, settled);
+    void settled.then(() => { if (this.acquiring.get(key) === settled) this.acquiring.delete(key); });
+    return next;
+  }
+
+  private async acquireNow(
     name: BrowserName, watch: boolean | undefined, forContext: boolean
   ): Promise<Browser> {
     if (this.closing) throw new Error('The browser pool is shutting down.');
