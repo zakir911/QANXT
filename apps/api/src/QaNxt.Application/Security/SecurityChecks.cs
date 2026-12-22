@@ -169,6 +169,12 @@ public static class SecurityChecks
     /// <summary>A client library the page loads at a version a published advisory covers
     /// (CWE-1395). The version is read from the address or the file's banner, never guessed.</summary>
     public const string VulnerableLibraries = "passive.vulnerable-libraries";
+    /// <summary>A Java, .NET, PHP, Python or Ruby serialised object in a cookie, hidden field or
+    /// link parameter (CWE-502), recognised by its format header. Nothing altered is sent.</summary>
+    public const string SerialisedObjects = "passive.serialised-objects";
+    /// <summary>A cloud storage bucket the page links to that lists its contents without
+    /// credentials (CWE-732). Asked only where the scope includes the storage host.</summary>
+    public const string StorageListing = "passive.storage-listing";
 
     public static IReadOnlyList<string> All { get; } = new[]
     {
@@ -183,7 +189,7 @@ public static class SecurityChecks
         CacheablePrivatePage, VersionDisclosure, SubresourceIntegrity, CleartextCredentials,
         PasswordChangeWithoutCurrent, SessionInUrl, GraphqlIntrospection, BackupFiles, Tls, BrowserStorage, WebSocketOrigin,
         HttpsRedirect, SourceMaps, PasswordEcho, PrototypePollution, CsvInjection, SelfApproval,
-        VulnerableLibraries
+        VulnerableLibraries, SerialisedObjects, StorageListing
     };
 
     /// <summary>Checks that only a browser-driven scan can perform. Named so a response-only

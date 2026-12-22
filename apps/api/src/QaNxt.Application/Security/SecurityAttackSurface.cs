@@ -602,7 +602,11 @@ public static class SecurityAttackSurfaceBuilder
             SecurityChecks.SourceMaps,
             // And every page loads client libraries, which may be releases with published
             // advisories. Read from the address or banner; nothing is guessed.
-            SecurityChecks.VulnerableLibraries
+            SecurityChecks.VulnerableLibraries,
+            // And what the page hands the browser to send back may be a serialised object, and
+            // the storage it links to may list its contents to anyone.
+            SecurityChecks.SerialisedObjects,
+            SecurityChecks.StorageListing
         };
 
         // A page served under a file name may have a copy of itself beside it — an editor's `~`, a

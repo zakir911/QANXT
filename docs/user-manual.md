@@ -484,6 +484,16 @@ Bootstrap, lodash, Handlebars, Underscore, Moment and DOMPurify are compared aga
 advisories the engine carries, and the finding says the version is established while use of the
 affected function is not.
 
+**Serialised objects and open storage are looked for on every page.** A cookie, hidden field or
+link parameter carrying a Java, .NET, PHP, Python or Ruby serialised object is reported, recognised
+by the format's own header (CWE-502); nothing altered is sent back, and ASP.NET's view state is
+left alone because it is serialised by design. A cloud storage bucket the page links to (S3, Google
+Cloud Storage, Azure Blob) is asked for its listing without credentials when the storage host is in
+the scope; outside the scope it is reported as not checked, never as private.
+
+Altering a signed cookie's signature to see whether it is refused stays a manual test, with the
+token-tampering checks.
+
 **An address that edits a record is asked whether a stranger can change it.** Where a PUT or
 PATCH address takes a record's identifier, and interaction is authorised, the scan has the owning
 account change one text field and read it back, then has another account write a different value

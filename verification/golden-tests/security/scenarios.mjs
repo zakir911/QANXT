@@ -48,7 +48,7 @@ export const CHECKS = [
   'request.csrf', 'request.origin', 'request.upload', 'request.redirect', 'request.header-injection',
   'request.safe-verb-state-change', 'request.ssrf', 'request.host-header',
   'passive.headers', 'passive.cookies', 'passive.cors', 'passive.sensitive-data', 'passive.misconfiguration',
-  'passive.pii-in-url', 'passive.cache-control', 'passive.version', 'passive.sri', 'passive.cleartext', 'passive.password-change', 'passive.session-in-url', 'api.graphql-introspection', 'passive.backup-files', 'passive.source-maps', 'passive.vulnerable-libraries', 'passive.https-redirect', 'auth.password-echo', 'api.prototype-pollution', 'request.csv-injection', 'authz.self-approval', 'passive.tls', 'passive.browser-storage', 'request.websocket-origin'
+  'passive.pii-in-url', 'passive.cache-control', 'passive.version', 'passive.sri', 'passive.cleartext', 'passive.password-change', 'passive.session-in-url', 'api.graphql-introspection', 'passive.backup-files', 'passive.source-maps', 'passive.vulnerable-libraries', 'passive.serialised-objects', 'passive.storage-listing', 'passive.https-redirect', 'auth.password-echo', 'api.prototype-pollution', 'request.csv-injection', 'authz.self-approval', 'passive.tls', 'passive.browser-storage', 'request.websocket-origin'
 ];
 
 /** Checks only a browser-driven scan can perform. Reported as untested, never as absent. */

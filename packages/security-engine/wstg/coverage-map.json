@@ -167,8 +167,13 @@
     {
       "id": "WSTG-CONF-11",
       "title": "Test cloud storage",
-      "status": "manual",
-      "reason": "Needs the bucket names and the cloud account, which a scan of the application does not have."
+      "status": "covered",
+      "partly": [
+        "passive.storage-listing"
+      ],
+      "checks": [
+        "passive.storage-listing"
+      ]
     },
     {
       "id": "WSTG-CONF-12",

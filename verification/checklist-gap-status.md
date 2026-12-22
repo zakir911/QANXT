@@ -5,7 +5,7 @@ covered, the rest other forms). This file says, for each one worked on, what was
 was proved. It also lists the items that cannot be closed from inside this product, each with the
 reason. A row counts as closed only when the code exists, it ran, and a test shows it can fail.
 
-## Closed or narrowed in code (48 items)
+## Closed or narrowed in code (50 items)
 
 | Items | What now happens | Proof |
 | --- | --- | --- |
@@ -31,6 +31,8 @@ reason. A row counts as closed only when the code exists, it ran, and a test sho
 | INT-005, REC-005 | Other sites refused: the page's own content must still show | browser tests |
 | MOB-001 | One test checks the layout at 320, 360, 390, 430, 768, 1024, 1366 and 1920px | 3 browser tests, 3 mutations; labs: true sideways scrolling on three of five |
 | MOB-003 | A phone turned mid-form, and back; every typed value is read at both orientations | 2 designer tests, 1 mutation |
+| SEC-009 | Serialised objects in cookies, hidden fields and links, by format header; nothing altered is sent (`passive.serialised-objects`) | twin servers; 5 mutations, 1 only after an off-site link case |
+| SEC-079 | Linked storage buckets asked for a listing without credentials, inside the scope only (`passive.storage-listing`) | twin buckets; WSTG-CONF-11 now partly covered |
 | FUN-044, FUN-045 | Sortable columns sort; Next and Previous move through the rows correctly | 12 browser tests, 7 mutations |
 
 ## Cannot be closed from inside this product
@@ -70,6 +72,9 @@ PER-009 (throughput target). With the rule stated, the business-rules format can
 **Release engineering, not testing.** TSC-046 (signed installers), TSC-047 (self-test on the
 protected build) apply once a signed, protected release pipeline exists.
 
+**Kept manual on purpose.** SEC-087 (altering a signed cookie's signature) belongs with the
+token-tampering checks (SEC-038, WSTG-SESS-10), which stay with a person.
+
 **Infrastructure scanning outside the declared scope.** SEC-078 (open ports). The scope guard
 permits requests to the declared application only. A port scan needs its own written
 authorisation and a network scanner. WSTG-CONF-01 is marked manual for the same reason.
@@ -81,8 +86,6 @@ These have not been worked yet. None is blocked by the environment.
 - **Functional:** the same record edited in two tabs (FUN-007), editing one field leaves the
   rest alone (FUN-031).
 - **API:** OpenAPI import (API-001, API-002), nested and batched GraphQL (API-024).
-- **Security:** deserialisation markers (SEC-009), a signed cookie with its signature altered
-  (SEC-087), bucket listing (SEC-079).
 - **Runs:** stop at the first smoke failure (SMK-017), repeat a run (REG-004), retry with a
   limit (REG-007), browser version printed per run (TSC-014).
 - **Mobile:** touch gestures (MOB-006).

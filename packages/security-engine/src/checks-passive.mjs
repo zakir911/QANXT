@@ -2387,3 +2387,148 @@ export async function checkVulnerableLibraries(scanner, url, testId = 'SECP-LIBR
              ? `${plural(every.length, 'script')} read; none states a library version this check knows`
              : `${found.map(l => `${l.library} ${l.version}`).join(', ')} found; none is in a range a known advisory covers` };
 }
+
+/**
+ * Serialised objects handed to the browser (CWE-502, A08:2021, SEC-009).
+ *
+ * A cookie, hidden field or link parameter that carries a Java, .NET, PHP, Python or Ruby
+ * serialised object is an object the server will deserialise when it comes back, and
+ * deserialising what a client sends is how remote code execution through gadget chains
+ * happens. Recognised by the format's own header, never by a short prefix alone: Java's
+ * AC ED 00 05, BinaryFormatter's 00 01 00 00 00 FF FF FF FF, a pickle's protocol byte with
+ * its STOP at the end, Marshal's 04 08 with a type byte after it, and PHP's `O:<n>:"Class"`.
+ * ASP.NET's __VIEWSTATE is left out on purpose: it is serialised by design, and whether its
+ * MAC is enforced cannot be seen without sending a changed one. Nothing is sent back.
+ */
+export function serialisedFormat(value) {
+  const raw = String(value ?? '');
+  let text = raw;
+  try { text = decodeURIComponent(raw); } catch { /* keep raw */ }
+  if (/^(?:O:\d+:"[A-Za-z_\\][\w\\]*":\d+:\{|a:\d+:\{[is]:)/.test(text)) return 'PHP';
+  // A signed value carries its data before a separator: Rails `data--digest`, others `data.sig`.
+  for (const candidate of new Set([text, text.split('--')[0], text.split('.')[0]])) {
+    if (!/^[A-Za-z0-9+/_-]{8,}={0,2}$/.test(candidate)) continue;
+    let bytes;
+    try { bytes = Buffer.from(candidate.replace(/-/g, '+').replace(/_/g, '/'), 'base64'); } catch { continue; }
+    if (bytes.length < 6) continue;
+    if (bytes[0] === 0xac && bytes[1] === 0xed && bytes[2] === 0x00 && bytes[3] === 0x05) return 'Java';
+    if (bytes.length >= 9 && bytes.subarray(0, 9).equals(Buffer.from([0x00, 0x01, 0x00, 0x00, 0x00, 0xff, 0xff, 0xff, 0xff]))) return '.NET BinaryFormatter';
+    if (bytes[0] === 0x80 && bytes[1] >= 2 && bytes[1] <= 5 && bytes[bytes.length - 1] === 0x2e) return 'Python pickle';
+    if (bytes[0] === 0x04 && bytes[1] === 0x08 && /[\x30\x54\x46\x69\x22\x3a\x5b\x7b\x6f\x49\x75]/.test(String.fromCharCode(bytes[2]))) return 'Ruby Marshal';
+    if (/^O:\d+:"[A-Za-z_\\][\w\\]*":\d+:\{/.test(bytes.toString('latin1'))) return 'PHP';
+  }
+  return null;
+}
+
+export async function checkSerialisedObjects(scanner, url, testId = 'SECP-SERIALISED') {
+  const page = await scanner.request({ url, risk: SECURITY_RISK.PASSIVE, testId, note: 'the page, for what it hands the browser' });
+  if (!page.allowed) return { skipped: true, decision: page.decision, findings: [] };
+  const places = [];
+  const rawCookies = page.headers?.getSetCookie?.() ?? (Array.isArray(page.responseHeaders?.['set-cookie'])
+    ? page.responseHeaders['set-cookie'] : (typeof page.responseHeaders?.['set-cookie'] === 'string' ? page.responseHeaders['set-cookie'].split(/,(?=\s*[^;,=\s]+=)/) : []));
+  for (const c of rawCookies) {
+    const pair = String(c).split(';')[0];
+    const at = pair.indexOf('=');
+    if (at > 0) places.push({ where: `the cookie ${pair.slice(0, at).trim()}`, name: pair.slice(0, at).trim(), value: pair.slice(at + 1).trim() });
+  }
+  const html = String(page.responseText ?? '');
+  for (const m of html.matchAll(/<input\b[^>]*>/gi)) {
+    const tag = m[0];
+    const name = /\bname\s*=\s*["']?([^"'\s>]+)/i.exec(tag)?.[1] ?? '';
+    const value = /\bvalue\s*=\s*"([^"]*)"|\bvalue\s*=\s*'([^']*)'/i.exec(tag);
+    if (!value || /^__VIEWSTATE/i.test(name)) continue;
+    places.push({ where: `the form field ${name || '(unnamed)'}`, name, value: (value[1] ?? value[2] ?? '').replace(/&quot;/g, '"').replace(/&amp;/g, '&') });
+  }
+  for (const m of html.matchAll(/\bhref\s*=\s*["']([^"'#]*\?[^"'#]*)["']/gi)) {
+    let link;
+    try { link = new URL(m[1].replace(/&amp;/g, '&'), url); } catch { continue; }
+    if (link.host !== new URL(url).host) continue;
+    for (const [name, value] of link.searchParams) places.push({ where: `the parameter ${name} in a link to ${link.pathname}`, name, value });
+  }
+  const findings = [];
+  const seen = new Set();
+  for (const place of places) {
+    const format = serialisedFormat(place.value);
+    if (!format || seen.has(place.where)) continue;
+    seen.add(place.where);
+    findings.push({
+      category: 'InsecureDeserialisation',
+      subject: `serialised:${place.where}`,
+      title: `A serialised ${format} object is handed to the browser`,
+      endpoint: new URL(url).pathname, httpMethod: 'GET', parameter: place.name,
+      description: `${place.where} carries a ${format} serialised object, recognised by its format header. The server deserialises `
+        + 'it when the browser sends it back, so the object\'s contents are under the client\'s control. Whether the server '
+        + 'checks a signature first, and which classes it will build, was not tested: no altered value was sent.',
+      impact: 'Deserialising client-supplied objects can let an attacker build objects whose side effects run code on the server.',
+      remediation: 'Keep state on the server and give the browser an identifier, or use a data-only format such as JSON with a schema. '
+        + 'If an object must travel, sign it and verify the signature before deserialising.',
+      cwe: 'CWE-502', cweConfidence: 'likely',
+      owaspWebCategory: 'A08:2021',
+      severityFactors: new SeverityFactors('difficult', 'severe', 'none', 'nonSensitive', 'public'),
+      confidence: confidenceFrom({ reproduced: false, corroborated: false, unambiguous: true }),
+      exchanges: [page]
+    });
+  }
+  if (findings.length > 0) return { skipped: false, findings };
+  return { skipped: false, findings: [], ok: true,
+           detail: `${plural(places.length, 'cookie, field or link parameter')} read; none carries a serialised object` };
+}
+
+/**
+ * Cloud storage the page links to that lists its contents to anyone (SEC-079).
+ *
+ * Reads S3, Google Cloud Storage and Azure Blob addresses out of the page and asks each for
+ * its listing. The bucket is another host: the scope decides whether it may be asked, and a
+ * bucket outside the scope is reported as not checked, never as private.
+ */
+export function storageBucketsIn(html) {
+  const found = new Map();
+  const text = String(html ?? '');
+  for (const m of text.matchAll(/https?:\/\/([a-z0-9][a-z0-9.-]{1,61}[a-z0-9])\.s3(?:[.-][a-z0-9-]+)?\.amazonaws\.com\//gi)) found.set(`https://${m[1].toLowerCase()}.s3.amazonaws.com/`, 's3');
+  for (const m of text.matchAll(/https?:\/\/s3(?:[.-][a-z0-9-]+)?\.amazonaws\.com\/([a-z0-9][a-z0-9.-]{1,61}[a-z0-9])\//gi)) found.set(`https://s3.amazonaws.com/${m[1].toLowerCase()}/`, 's3');
+  for (const m of text.matchAll(/https?:\/\/storage\.googleapis\.com\/([a-z0-9][a-z0-9._-]{1,61}[a-z0-9])\//gi)) found.set(`https://storage.googleapis.com/${m[1].toLowerCase()}/`, 'gcs');
+  for (const m of text.matchAll(/https?:\/\/([a-z0-9]{3,24})\.blob\.core\.windows\.net\/([a-z0-9-]{3,63})\//gi)) found.set(`https://${m[1].toLowerCase()}.blob.core.windows.net/${m[2].toLowerCase()}?restype=container&comp=list`, 'azure');
+  return [...found].map(([listing, kind]) => ({ listing, kind }));
+}
+
+export async function checkStorageListing(scanner, url, testId = 'SECP-BUCKETS', options = {}) {
+  const page = await scanner.request({ url, risk: SECURITY_RISK.PASSIVE, testId, note: 'the page, for storage it links to' });
+  if (!page.allowed) return { skipped: true, decision: page.decision, findings: [] };
+  const buckets = storageBucketsIn(page.responseText).map(b => ({ ...b, listing: options.rewrite ? options.rewrite(b.listing) : b.listing }));
+  if (buckets.length === 0) return { skipped: false, findings: [], ok: true, detail: 'the page links to no cloud storage bucket' };
+  const findings = [];
+  const notAsked = [];
+  const observations = [];
+  for (const bucket of buckets) {
+    const answer = await scanner.request({ url: bucket.listing, risk: SECURITY_RISK.PASSIVE, testId, note: 'the bucket\'s listing, without credentials' });
+    if (!answer.allowed) { notAsked.push(bucket.listing); continue; }
+    const body = String(answer.responseText ?? '');
+    const lists = answer.status === 200 && /<(?:ListBucketResult|EnumerationResults)\b/.test(body);
+    const keys = [...body.matchAll(/<(?:Key|Name)>([^<]{1,200})<\/(?:Key|Name)>/g)].map(m => m[1]);
+    observations.push({ bucket: bucket.listing, status: answer.status ?? null, lists });
+    if (!lists) continue;
+    findings.push({
+      category: 'PublicStorageListing',
+      subject: `bucket:${bucket.listing}`,
+      title: 'A storage bucket the page uses lists its contents to anyone',
+      endpoint: new URL(url).pathname, httpMethod: 'GET', parameter: bucket.listing,
+      description: `The page links to ${bucket.kind === 's3' ? 'an S3' : bucket.kind === 'gcs' ? 'a Google Cloud Storage' : 'an Azure Blob'} bucket, and asking `
+        + `${bucket.listing} without credentials returned its listing (${keys.length} name${keys.length === 1 ? '' : 's'} on the first page, `
+        + `for example ${keys.slice(0, 3).map(k => `"${k}"`).join(', ') || 'none'}). Anyone can enumerate every file, not only those the page links to.`,
+      impact: 'Files never meant to be public — exports, backups, other customers\' uploads — can be found and downloaded.',
+      remediation: 'Remove public list permission from the bucket; serve files through signed, expiring addresses.',
+      cwe: 'CWE-732', cweConfidence: 'confirmed',
+      owaspWebCategory: 'A01:2021',
+      severityFactors: new SeverityFactors('trivial', 'serious', 'none', 'personalData', 'public'),
+      confidence: confidenceFrom({ reproduced: false, corroborated: true, unambiguous: true }),
+      exchanges: [page, answer]
+    });
+  }
+  if (findings.length > 0) return { skipped: false, findings, observations };
+  if (notAsked.length === buckets.length) {
+    return { skipped: false, findings: [], inconclusive: true, observations,
+             reason: `The page links to ${plural(buckets.length, 'storage bucket')} (${notAsked.join(', ')}) outside the scan's scope; add the storage host to the scope to have its listing checked.` };
+  }
+  return { skipped: false, findings: [], ok: true, observations,
+           detail: `${plural(buckets.length - notAsked.length, 'bucket')} asked for a listing without credentials; none gave one${notAsked.length ? `; ${notAsked.length} outside the scope not asked` : ''}` };
+}

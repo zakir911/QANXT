@@ -1496,6 +1496,10 @@ export const RUNNERS: Record<string, CheckRunner> = {
     passive.checkSourceMaps(scanner, url(context.baseUrl, target.identifier), 'passive.source-maps'),
   'passive.vulnerable-libraries': async (scanner, target, context) =>
     passive.checkVulnerableLibraries(scanner, url(context.baseUrl, target.identifier), 'passive.vulnerable-libraries'),
+  'passive.serialised-objects': async (scanner, target, context) =>
+    passive.checkSerialisedObjects(scanner, url(context.baseUrl, target.identifier), 'passive.serialised-objects'),
+  'passive.storage-listing': async (scanner, target, context) =>
+    passive.checkStorageListing(scanner, url(context.baseUrl, target.identifier), 'passive.storage-listing'),
   // One wrong attempt for the configured account, through the sign-in form this surface is.
   'auth.password-echo': async (scanner, target, context) => {
     const a = owner(context);
