@@ -21,7 +21,7 @@ export const BROWSER_ACTION_TYPES = [
   'assertHiddenMeansForbidden', 'assertStateForbidsAction', 'assertSavedValuesReadBack',
   'assertBusinessRule',
   'assertPreconditionMet', 'assertStepCarriesAnswers', 'assertNoBrokenValues', 'assertResourcesLoad',
-  'assertLayoutSound', 'assertLoadingEnds', 'assertNoPreTickedConsent', 'assertInputKeyboards', 'assertMotionCanStop', 'assertNoTrackingWithoutConsent', 'assertColumnsSort', 'assertPagerMoves',
+  'assertLayoutSound', 'assertLoadingEnds', 'assertNoPreTickedConsent', 'assertInputKeyboards', 'assertMotionCanStop', 'assertNoTrackingWithoutConsent', 'assertColumnsSort', 'assertPagerMoves', 'assertWebVitals', 'assertSurvivesThirdPartyFailure',
   'apiRequest',
   'checkAccessibility',
   'checkVisual',
@@ -40,7 +40,7 @@ export const ASSERTION_ACTIONS: readonly BrowserActionType[] = [
   'assertTotalsAddUp', 'assertDisplayedCountMatches', 'assertPercentageLineConsistent',
   'assertHiddenMeansForbidden', 'assertStateForbidsAction', 'assertSavedValuesReadBack',
   'assertBusinessRule', 'assertPreconditionMet', 'assertStepCarriesAnswers', 'assertNoBrokenValues',
-  'assertResourcesLoad', 'assertLayoutSound', 'assertLoadingEnds', 'assertNoPreTickedConsent', 'assertInputKeyboards', 'assertMotionCanStop', 'assertNoTrackingWithoutConsent', 'assertColumnsSort', 'assertPagerMoves'
+  'assertResourcesLoad', 'assertLayoutSound', 'assertLoadingEnds', 'assertNoPreTickedConsent', 'assertInputKeyboards', 'assertMotionCanStop', 'assertNoTrackingWithoutConsent', 'assertColumnsSort', 'assertPagerMoves', 'assertWebVitals', 'assertSurvivesThirdPartyFailure'
 ];
 
 export const LOCATOR_STRATEGIES = [

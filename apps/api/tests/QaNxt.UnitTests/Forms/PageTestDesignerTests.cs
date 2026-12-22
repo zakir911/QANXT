@@ -706,4 +706,17 @@ public class PageTestDesignerTests
         Design(screenUnderApi).Tests.Should().NotBeEmpty();
         Design(Document("/reports/summary")).Tests.Should().BeEmpty();
     }
+
+    [Fact]
+    public void Core_web_vitals_and_an_outside_outage_are_asked_where_their_categories_are_in_scope()
+    {
+        var page = Page("/accounts", "Accounts", Element("Accounts", ElementKind.Heading));
+        var all = Design(page).Tests.ToDictionary(t => t.Technique);
+        all["web-vitals"].Steps.Select(s => s.Action).Should().Contain(BrowserActionType.AssertWebVitals);
+        all["survives-third-party-failure"].Steps.Select(s => s.Action).Should().Contain(BrowserActionType.AssertSurvivesThirdPartyFailure);
+
+        var smokeOnly = Design(page, profile: new TestingProfile { Mode = TestingMode.Custom, Categories = new() { TestCategory.Smoke } })
+            .Tests.Select(t => t.Technique).ToList();
+        smokeOnly.Should().NotContain("web-vitals").And.NotContain("survives-third-party-failure");
+    }
 }

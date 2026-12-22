@@ -622,3 +622,129 @@ export async function assertPagerMoves(page: Page): Promise<void> {
     throw new OracleError(`The pager does not move through the list correctly: ${problems.join('; ')}.`);
   }
 }
+
+// ---------------------------------------------------------------------------------------
+// Core Web Vitals
+// ---------------------------------------------------------------------------------------
+
+/** Google's boundaries. A page fails only past "poor": a test machine is not a user's phone. */
+export const VITALS = {
+  lcp: { good: 2500, poor: 4000 }, cls: { good: 0.1, poor: 0.25 }, inp: { good: 200, poor: 500 }
+} as const;
+
+export interface Vitals { lcpMs: number | null; cls: number; inpMs: number | null }
+
+/** Pure: CLS as Chrome scores it — the worst window of shifts at most 1s apart, 5s long. */
+export function clsFromShifts(shifts: Array<{ t: number; value: number }>): number {
+  let worst = 0, window = 0, start = -Infinity, last = -Infinity;
+  for (const s of [...shifts].sort((a, b) => a.t - b.t)) {
+    if (s.t - last > 1000 || s.t - start > 5000) { window = 0; start = s.t; }
+    window += s.value; last = s.t; worst = Math.max(worst, window);
+  }
+  return Math.round(worst * 1000) / 1000;
+}
+
+/** Pure: which vitals are past "poor", in words. */
+export function poorVitals(v: Vitals): string[] {
+  const out: string[] = [];
+  if (v.lcpMs !== null && v.lcpMs > VITALS.lcp.poor) out.push(`the largest element took ${Math.round(v.lcpMs)} ms to appear (LCP; good is under ${VITALS.lcp.good}, poor over ${VITALS.lcp.poor})`);
+  if (v.cls > VITALS.cls.poor) out.push(`content moved by a layout shift score of ${v.cls} while the page loaded (CLS; good is under ${VITALS.cls.good}, poor over ${VITALS.cls.poor})`);
+  if (v.inpMs !== null && v.inpMs > VITALS.inp.poor) out.push(`a key press took ${Math.round(v.inpMs)} ms to be answered on screen (INP; good is under ${VITALS.inp.good}, poor over ${VITALS.inp.poor})`);
+  return out;
+}
+
+async function readVitals(page: Page): Promise<Vitals> {
+  await page.waitForLoadState('load').catch(() => undefined);
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => {
+    const w = window as unknown as { __qanxtEvents?: number[] };
+    w.__qanxtEvents = [];
+    try {
+      new PerformanceObserver(list => { for (const e of list.getEntries()) w.__qanxtEvents!.push(e.duration); })
+        .observe({ type: 'event', durationThreshold: 16 } as PerformanceObserverInit);
+    } catch { /* event timing not supported */ }
+  });
+  // A key that does nothing, so responsiveness is measured without acting on the application.
+  await page.locator('body').focus().catch(() => undefined);
+  await page.keyboard.press('Shift');
+  await page.waitForTimeout(400);
+  return page.evaluate(() => new Promise<{ lcpMs: number | null; shifts: Array<{ t: number; value: number }>; inpMs: number | null }>(resolve => {
+    let lcp: number | null = null;
+    const shifts: Array<{ t: number; value: number }> = [];
+    try {
+      new PerformanceObserver(l => { for (const e of l.getEntries()) { const x = e as PerformanceEntry & { renderTime?: number; loadTime?: number }; lcp = Math.max(lcp ?? 0, x.renderTime || x.loadTime || x.startTime); } })
+        .observe({ type: 'largest-contentful-paint', buffered: true });
+    } catch { /* unsupported */ }
+    try {
+      new PerformanceObserver(l => { for (const e of l.getEntries()) { const x = e as PerformanceEntry & { value: number; hadRecentInput: boolean }; if (!x.hadRecentInput) shifts.push({ t: x.startTime, value: x.value }); } })
+        .observe({ type: 'layout-shift', buffered: true });
+    } catch { /* unsupported */ }
+    setTimeout(() => {
+      const events = (window as unknown as { __qanxtEvents?: number[] }).__qanxtEvents ?? [];
+      resolve({ lcpMs: lcp, shifts, inpMs: events.length > 0 ? Math.max(...events) : 0 });
+    }, 300);
+  })).then(r => ({ lcpMs: r.lcpMs, cls: clsFromShifts(r.shifts), inpMs: r.inpMs }));
+}
+
+export async function assertWebVitals(page: Page): Promise<string> {
+  let vitals = await readVitals(page);
+  let poor = poorVitals(vitals);
+  if (poor.length > 0) {
+    // Once more from a fresh load: a cold cache or a busy machine is not the page's fault.
+    await page.reload({ waitUntil: 'load' }).catch(() => undefined);
+    const again = await readVitals(page);
+    vitals = { lcpMs: again.lcpMs === null || vitals.lcpMs === null ? again.lcpMs ?? vitals.lcpMs : Math.min(again.lcpMs, vitals.lcpMs),
+               cls: Math.min(again.cls, vitals.cls),
+               inpMs: again.inpMs === null || vitals.inpMs === null ? again.inpMs ?? vitals.inpMs : Math.min(again.inpMs, vitals.inpMs) };
+    poor = poorVitals(vitals);
+  }
+  const summary = `LCP ${vitals.lcpMs === null ? 'not measured' : `${Math.round(vitals.lcpMs)} ms`}, CLS ${vitals.cls}, INP ${vitals.inpMs === null ? 'not measured' : `${Math.round(vitals.inpMs)} ms`}`;
+  if (poor.length > 0) {
+    throw new OracleError(`On two loads, ${poor.join('; ')}. Measured: ${summary}. These are the figures search engines and users judge a page by.`);
+  }
+  if (vitals.lcpMs === null) throw new InconclusiveError(`This browser reported no largest contentful paint, so loading speed could not be judged (${summary}).`);
+  return summary;
+}
+
+// ---------------------------------------------------------------------------------------
+// Another site is down
+// ---------------------------------------------------------------------------------------
+
+async function ownContent(page: Page): Promise<{ text: number; headings: string[] }> {
+  return page.evaluate(() => ({
+    text: (document.body?.innerText ?? '').replace(/\s+/g, ' ').trim().length,
+    headings: Array.from(document.querySelectorAll('h1, h2')).map(h => (h as HTMLElement).innerText.trim()).filter(Boolean).slice(0, 10)
+  }));
+}
+
+export async function assertSurvivesThirdPartyFailure(page: Page): Promise<void> {
+  await settlePage(page);
+  const origin = new URL(page.url()).origin;
+  const before = await ownContent(page);
+  const others = await page.evaluate(o => [...new Set(performance.getEntriesByType('resource')
+    .map(e => { try { return new URL(e.name).origin; } catch { return o; } }).filter(x => x !== o && /^https?:/.test(x)))], origin);
+  if (others.length === 0) throw new InconclusiveError('The page loads nothing from another site, so there is no outside service to fail.');
+  if (before.text === 0) throw new InconclusiveError('The page shows no text of its own to compare.');
+
+  const blocked = (url: string) => { try { return new URL(url).origin !== origin; } catch { return false; } };
+  const handler = (route: import('playwright').Route) => blocked(route.request().url()) ? route.abort('connectionrefused') : route.continue();
+  await page.route('**/*', handler);
+  try {
+    await page.reload({ waitUntil: 'load', timeout: 20_000 }).catch(() => undefined);
+    await settlePage(page);
+    let after = await ownContent(page);
+    if (after.text < before.text * 0.3) { await page.waitForTimeout(2000); after = await ownContent(page); }
+    const lostHeadings = before.headings.filter(h => !after.headings.includes(h));
+    const problems: string[] = [];
+    if (after.text < before.text * 0.3) problems.push(`its text fell from ${before.text} to ${after.text} characters`);
+    if (before.headings.length > 0 && lostHeadings.length === before.headings.length) problems.push(`every heading it had (${before.headings.slice(0, 3).map(h => `"${h}"`).join(', ')}) disappeared`);
+    const spinning = await visibleLoadingIndicators(page);
+    if (spinning.length > 0) { await page.waitForTimeout(5000); if ((await visibleLoadingIndicators(page)).length > 0) problems.push(`it was still showing a loading indicator (${spinning[0]}) after five seconds`); }
+    if (problems.length > 0) {
+      throw new OracleError(`With ${others.length === 1 ? 'the one other site' : `the ${others.length} other sites`} it depends on unreachable (${others.slice(0, 4).join(', ')}), the page `
+        + `${problems.join(', and ')}. When an analytics, font, chat or payment provider is down, the page's own content should still show.`);
+    }
+  } finally {
+    await page.unroute('**/*', handler).catch(() => undefined);
+  }
+}

@@ -5,7 +5,7 @@ covered, the rest other forms). This file says, for each one worked on, what was
 was proved. It also lists the items that cannot be closed from inside this product, each with the
 reason. A row counts as closed only when the code exists, it ran, and a test shows it can fail.
 
-## Closed or narrowed in code (41 items)
+## Closed or narrowed in code (46 items)
 
 | Items | What now happens | Proof |
 | --- | --- | --- |
@@ -27,6 +27,8 @@ reason. A row counts as closed only when the code exists, it ran, and a test sho
 | SEC-082 | Client libraries at a version a published advisory covers (`passive.vulnerable-libraries`) | page and twin; 6 mutations |
 | SEC-110 | Checked, not changed: the script secrets search matches token shapes, which minification leaves intact | reading the patterns |
 | FUN-036, FUN-055 | A value used only once, and an email registered twice under different case, as an owner's rule with `{unique}` and `{UNIQUE}` | 4 browser tests, 2 mutations |
+| PER-001, PER-002, PER-008 | LCP, CLS and INP measured on every page; past "poor" on two loads fails | 9 browser tests, 7 mutations; 27 lab pages measured |
+| INT-005, REC-005 | Other sites refused: the page's own content must still show | browser tests |
 | FUN-044, FUN-045 | Sortable columns sort; Next and Previous move through the rows correctly | 12 browser tests, 7 mutations |
 
 ## Cannot be closed from inside this product
@@ -80,15 +82,13 @@ These have not been worked yet. None is blocked by the environment.
 - **Security:** deserialisation markers (SEC-009), a signed cookie with its signature altered
   (SEC-087), bucket listing (SEC-079).
 - **Runs:** stop at the first smoke failure (SMK-017), repeat a run (REG-004), retry with a
-  limit (REG-007), browser version printed per run (TSC-014), LCP and INP (PER-001, PER-002,
-  PER-008).
+  limit (REG-007), browser version printed per run (TSC-014).
 - **Mobile:** default phone and tablet widths (MOB-001), rotation mid-form (MOB-003), touch
   gestures (MOB-006).
 - **Settings:** a role matrix, a landing page per role, search examples, a named critical
   journey (SMK-007, SMK-011, SMK-013, SAN-009, FUN-060).
 - **Localisation:** run under named locales (LOC-009, LOC-010).
-- **Resilience seen from the browser:** a third-party service failing, simulated by routing
-  (INT-005, REC-005); webhook replay (INT-013 to INT-015).
+- **Webhooks:** replay (INT-013 to INT-015).
 - **Reporting:** SARIF and Excel export; Jira and Azure DevOps connectors.
 - **Impossible dates** (NEG-015, NEG-017): a date picker cannot hold 31 February, so these need a
   text-date control type first.

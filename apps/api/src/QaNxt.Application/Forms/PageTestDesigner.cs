@@ -312,6 +312,23 @@ public static class PageTestDesigner
                 "The page is ready within the configured budget.", $"The page loads in under {profile.PageLoadBudgetMs} ms.",
                 new List<DesignedStep> { open, new(BrowserActionType.AssertLoadTimeUnder, $"Confirm the page loaded within {profile.PageLoadBudgetMs} ms", Value: budget) },
                 TestPriority.Medium, $"{signedIn}{name} exists at {page.Route}.", "Navigation timing."));
+
+            tests.Add(Test(TestCategory.Performance, "web-vitals", "is not poor on Core Web Vitals",
+                $"{name} paints its largest element, holds still and answers input within Google's limits.",
+                "LCP at most 4 s, CLS at most 0.25 and INP at most 500 ms, on the better of two loads.",
+                new List<DesignedStep> { open, new(BrowserActionType.AssertWebVitals, "Measure LCP, CLS and INP") },
+                TestPriority.Medium, $"{signedIn}{name} exists at {page.Route}.", "The three figures from each load."));
+        }
+
+        // An outside provider's outage should not take the page's own content with it. Asked
+        // where reliability is in scope; a page loading nothing from elsewhere says so.
+        if (profile.Includes(TestCategory.Reliability))
+        {
+            tests.Add(Test(TestCategory.Reliability, "survives-third-party-failure", "keeps its own content when another site it uses is down",
+                $"With every other site {name} loads from unreachable, its own text and headings still show and nothing is left loading.",
+                "At least 30% of the text and some heading remain, and no loading indicator is left after five seconds.",
+                new List<DesignedStep> { open, new(BrowserActionType.AssertSurvivesThirdPartyFailure, "Block other sites, reload and confirm the page's own content shows") },
+                TestPriority.Low, $"{signedIn}{name} exists at {page.Route}.", "The other sites blocked, and the text and headings before and after."));
         }
 
         if (profile.Includes(TestCategory.Accessibility))

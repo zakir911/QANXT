@@ -413,6 +413,8 @@ public sealed class DefectService : IDefectService
                 BrowserActionType.AssertNoTrackingWithoutConsent => "tracks visitors or sends personal data elsewhere before consent",
                 BrowserActionType.AssertColumnsSort => "has a column that does not sort when asked",
                 BrowserActionType.AssertPagerMoves => "pages through its list wrongly",
+                BrowserActionType.AssertWebVitals => "loads slowly, shifts or answers input slowly (Core Web Vitals)",
+                BrowserActionType.AssertSurvivesThirdPartyFailure => "loses its own content when another site it uses is down",
                 BrowserActionType.AssertDisplayedCountMatches => "states a count that does not match the rows it shows",
                 BrowserActionType.AssertPercentageLineConsistent => "shows a percentage line that does not derive from any figure above it",
                 BrowserActionType.AssertHiddenMeansForbidden => "hides a control from this identity without refusing the request behind it",

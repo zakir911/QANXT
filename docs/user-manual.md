@@ -443,6 +443,15 @@ more parts, so `IN_PROGRESS`, `v1.2.3`, `docs.example.com` and `report.pdf` are 
   **Previous** must bring the first page back. A page with no sortable header or no Next says so
   rather than passing.
 
+- **Core Web Vitals**, where performance is in scope: largest contentful paint, layout shift
+  (scored over session windows, as Chrome does) and the time to answer a key press that does
+  nothing. A page fails only past Google's "poor" line (LCP over 4 s, CLS over 0.25, INP over
+  500 ms) on the better of two loads, because a test machine is not a user's phone; the figures
+  are recorded either way.
+- **Another site down**, where reliability is in scope: every request to another site is
+  refused and the page reloaded. Its own text and headings must still show, and nothing may be
+  left loading. A page that loads nothing from elsewhere says so rather than passing.
+
 **Form tests type what a tester types.** Number fields get `1e5`, `007`, `-0` and the 32-bit and
 64-bit limits plus one; text boxes that hold numbers also get `+5`, letters, `1,000` and
 `1.000,50`. Each is asked only to be handled without a server error, because whether `1,000` is

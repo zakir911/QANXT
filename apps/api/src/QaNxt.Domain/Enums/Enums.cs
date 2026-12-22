@@ -259,6 +259,10 @@ public enum BrowserActionType
     AssertColumnsSort = 82,
     /// <summary>Next showing the same rows, an empty page or overlapping rows, or Previous not bringing back the first page.</summary>
     AssertPagerMoves = 83,
+    /// <summary>Largest contentful paint, layout shift and responsiveness past Google's "poor" boundaries, on two loads.</summary>
+    AssertWebVitals = 84,
+    /// <summary>The page's own content gone, or a spinner left, when every other site it loads from is unreachable.</summary>
+    AssertSurvivesThirdPartyFailure = 85,
     ExecuteScript = 90
 }
 
