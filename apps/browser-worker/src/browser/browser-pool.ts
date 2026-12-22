@@ -132,8 +132,16 @@ export class BrowserPool {
     });
 
     browser.on('disconnected', () => {
-      this.logger.warn('Browser disconnected', { browser: name });
-      this.browsers.delete(key);
+      // Only if this browser is still the one under the key. A retired browser closes after
+      // its replacement has taken the key, and deleting by key alone evicted the replacement:
+      // it then sat in neither the pool nor the retiring set, nothing ever closed it, and the
+      // next request launched another. The soak of 2026-12-22 found ten such browsers after
+      // four rounds, one more per round (defect 242).
+      if (this.browsers.get(key) === browser) {
+        this.browsers.delete(key);
+        this.served.delete(key);
+        this.logger.warn('Browser disconnected', { browser: name });
+      }
     });
 
     this.browsers.set(key, browser);

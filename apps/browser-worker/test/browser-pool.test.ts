@@ -102,6 +102,38 @@ describe('a browser does not serve a whole run', () => {
     }
   }, 90_000);
 
+  test('the browser that replaced a retired one is still the pool\'s after the retired one closes', async () => {
+    // Found by the soak of 2026-12-22: ten browsers alive after four rounds, one more per
+    // round. The `disconnected` handler removed the pool entry by key, so when the retired
+    // browser finally closed, its event evicted the browser that had replaced it. That one
+    // was then in neither the pool nor the retiring set, nothing would ever close it, and the
+    // next request launched a third.
+    // An allowance of two, so the replacement has room left when the pool is asked again: with
+    // one, the next request would retire it correctly and the test could not tell the two apart.
+    const p = new BrowserPool(true, logger, () => false, 2);
+    const options = { defaultTimeoutMs: 1000, navigationTimeoutMs: 5000 };
+    try {
+      const first = await p.acquire('chromium');
+      const a = await p.createContext('chromium', options);
+      const b = await p.createContext('chromium', options);
+      const c = await p.createContext('chromium', options);
+      const second = c.browser()!;
+      expect(second).not.toBe(first);
+
+      const firstClosed = new Promise<void>(resolve => first.on('disconnected', () => resolve()));
+      await a.close();
+      await b.close();
+      await firstClosed;
+      await new Promise(resolve => setTimeout(resolve, 100));
+
+      // The replacement is still the one the pool hands out: no third browser.
+      expect(await p.acquire('chromium')).toBe(second);
+      await c.close();
+    } finally {
+      await p.close().catch(() => undefined);
+    }
+  }, 90_000);
+
   test('closing the pool closes a retired browser too', async () => {
     // A retired browser waiting on a context leaked by a crashed test must not outlive
     // the pool, still holding its scratch.

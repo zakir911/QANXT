@@ -9015,3 +9015,34 @@ three mutations, three caught; engine 899; lab still 34 of 34. Measured on the o
 before this correction: the four that enforce their token by redirecting back to the form were read
 correctly, and the six without a token read exploitable, which matches their `MissingCsrfToken`
 findings one for one.
+
+## Defect 242 — every browser retirement leaked the browser that replaced it
+
+Found by the first real soak, 2026-12-22, in its first twenty-five minutes. Detection held steady
+(clinic-spa, permits-legacy and token-api each 4 of 4 in all five rounds), but Chromium processes
+under the worker went **0 → 21 → 25 → 45 → 49 → 73** across those rounds, and the API's resident
+memory rose from 1.3 to 2.1 GB. The worker owned ten browser instances aged 20 seconds to 19
+minutes. It had logged 19 launches and 9 retirements since its last restart, so the ten were
+exactly the difference.
+
+The pool retires a browser once it has served its allowance of contexts. It launches a
+replacement under the same key and closes the old one when it falls idle. The `disconnected`
+handler removed the pool entry **by key**. So when the retired browser finally closed, its event
+deleted the entry that now held the *replacement*. The replacement was then in neither the pool
+nor the retiring set, nothing would ever close it, and the next request launched a third. The log
+shows that once per round: "Browser disconnected" (the retired one closing), then straight away
+"Launching browser". On a long-lived worker this grows without bound, at about a gigabyte per
+browser.
+
+The existing real-browser test already asserted that the replacement was still *connected* after
+the retired one closed. That was true, and it is the whole leak: connected and orphaned. The new
+test asks the question that matters. Once the retired browser has closed, does the pool still hand
+out the replacement? It failed on the old code and passes on the fix, which removes the entry only
+when it still holds the browser that disconnected (and clears its count with it). The first
+version of that test used an allowance of one, under which the next request correctly retires the
+replacement too, so it failed on the fixed code for the wrong reason. Rewritten with an allowance
+of two. Removing the identity check fails it. Worker 1213 passed, 26 skipped.
+
+The partial soak is kept as `verification/soak/2026-12-22T01-57-44-902Z-browser-leak`, the
+evidence for this entry. The soak was restarted on the fixed build, because a soak figure has to
+describe the build that ships.
