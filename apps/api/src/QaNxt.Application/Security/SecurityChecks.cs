@@ -166,6 +166,9 @@ public static class SecurityChecks
     /// <summary>An approver approving a record they raised themselves (CWE-863). Asked only of an
     /// approval step the owner declared, with the request that raises what it approves.</summary>
     public const string SelfApproval = "authz.self-approval";
+    /// <summary>A client library the page loads at a version a published advisory covers
+    /// (CWE-1395). The version is read from the address or the file's banner, never guessed.</summary>
+    public const string VulnerableLibraries = "passive.vulnerable-libraries";
 
     public static IReadOnlyList<string> All { get; } = new[]
     {
@@ -179,7 +182,8 @@ public static class SecurityChecks
         SecurityHeaders, Cookies, Cors, SensitiveData, Misconfiguration, PersonalDataInUrl,
         CacheablePrivatePage, VersionDisclosure, SubresourceIntegrity, CleartextCredentials,
         PasswordChangeWithoutCurrent, SessionInUrl, GraphqlIntrospection, BackupFiles, Tls, BrowserStorage, WebSocketOrigin,
-        HttpsRedirect, SourceMaps, PasswordEcho, PrototypePollution, CsvInjection, SelfApproval
+        HttpsRedirect, SourceMaps, PasswordEcho, PrototypePollution, CsvInjection, SelfApproval,
+        VulnerableLibraries
     };
 
     /// <summary>Checks that only a browser-driven scan can perform. Named so a response-only

@@ -1494,6 +1494,8 @@ export const RUNNERS: Record<string, CheckRunner> = {
     passive.checkHttpsRedirect(scanner, context.baseUrl, { testId: 'passive.https-redirect' }),
   'passive.source-maps': async (scanner, target, context) =>
     passive.checkSourceMaps(scanner, url(context.baseUrl, target.identifier), 'passive.source-maps'),
+  'passive.vulnerable-libraries': async (scanner, target, context) =>
+    passive.checkVulnerableLibraries(scanner, url(context.baseUrl, target.identifier), 'passive.vulnerable-libraries'),
   // One wrong attempt for the configured account, through the sign-in form this surface is.
   'auth.password-echo': async (scanner, target, context) => {
     const a = owner(context);

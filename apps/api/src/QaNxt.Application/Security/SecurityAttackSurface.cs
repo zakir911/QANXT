@@ -599,7 +599,10 @@ public static class SecurityAttackSurfaceBuilder
             SecurityChecks.CleartextCredentials,
             // And every page's own scripts may declare a source map that carries the original
             // source. Follows what each script declares; a map holding no source is not reported.
-            SecurityChecks.SourceMaps
+            SecurityChecks.SourceMaps,
+            // And every page loads client libraries, which may be releases with published
+            // advisories. Read from the address or banner; nothing is guessed.
+            SecurityChecks.VulnerableLibraries
         };
 
         // A page served under a file name may have a copy of itself beside it — an editor's `~`, a

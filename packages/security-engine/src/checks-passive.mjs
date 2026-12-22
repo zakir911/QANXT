@@ -2261,3 +2261,129 @@ export async function checkSourceMaps(scanner, url, testId = 'SECP-SOURCEMAPS') 
   return { skipped: false, findings: [], ok: true, observations,
            detail: `${plural(scripts.length, 'own script')} read; none declared a source map carrying original source` };
 }
+
+/**
+ * Client libraries with published vulnerabilities (WSTG-INFO-08, OWASP A06:2021).
+ *
+ * A short table kept offline on purpose: each row is a library, the range of versions an
+ * advisory covers, and the advisory. A version is read only where the library states it — the
+ * address it is served from (`jquery-1.12.4.min.js`, `/jquery/1.12.4/`, `lodash@4.17.11`) or the
+ * licence banner at the top of the file (`jQuery v1.12.4`) — never guessed from code shapes.
+ * What this cannot know is whether the application calls the affected function, and the finding
+ * says so rather than claiming an exploit.
+ */
+export const LIBRARY_ADVISORIES = [
+  { library: 'jquery', from: '1.2.0', fixed: '3.5.0', id: 'CVE-2020-11022', what: 'HTML passed to its DOM methods can run script even after sanitising' },
+  { library: 'jquery', from: '1.0.0', fixed: '3.4.0', id: 'CVE-2019-11358', what: 'jQuery.extend(true, …) lets a crafted object change Object.prototype' },
+  { library: 'jquery', from: '1.0.0', fixed: '3.0.0', id: 'CVE-2015-9251', what: 'a cross-site Ajax response with a script content type is run' },
+  { library: 'angularjs', from: '1.0.0', fixed: '1.8.0', id: 'CVE-2020-7676', what: 'its HTML sanitiser can be bypassed, allowing script injection' },
+  { library: 'bootstrap', from: '3.0.0', fixed: '3.4.1', id: 'CVE-2019-8331', what: 'tooltip and popover templates accept script' },
+  { library: 'bootstrap', from: '4.0.0', fixed: '4.3.1', id: 'CVE-2019-8331', what: 'tooltip and popover templates accept script' },
+  { library: 'lodash', from: '0.0.0', fixed: '4.17.21', id: 'CVE-2021-23337', what: '_.template can be made to run code' },
+  { library: 'lodash', from: '0.0.0', fixed: '4.17.12', id: 'CVE-2019-10744', what: '_.defaultsDeep lets a crafted object change Object.prototype' },
+  { library: 'handlebars', from: '0.0.0', fixed: '4.7.7', id: 'CVE-2021-23369', what: 'templates compiled from untrusted input can run code' },
+  { library: 'underscore', from: '1.3.2', fixed: '1.12.1', id: 'CVE-2021-23358', what: '_.template can be made to run code' },
+  { library: 'moment', from: '2.18.0', fixed: '2.29.4', id: 'CVE-2022-31129', what: 'parsing a long crafted date string takes quadratic time' },
+  { library: 'dompurify', from: '0.0.0', fixed: '2.0.17', id: 'CVE-2020-26870', what: 'crafted markup survives sanitising and runs script' }
+];
+
+const LIBRARY_ALIASES = { 'jquery': 'jquery', 'angular': 'angularjs', 'angularjs': 'angularjs', 'bootstrap': 'bootstrap',
+  'lodash': 'lodash', 'handlebars': 'handlebars', 'underscore': 'underscore', 'underscore.js': 'underscore',
+  'moment': 'moment', 'moment.js': 'moment', 'dompurify': 'dompurify', 'purify': 'dompurify' };
+
+const versionParts = v => String(v).split('.').map(n => Number.parseInt(n, 10) || 0);
+export function compareVersions(a, b) {
+  const x = versionParts(a), y = versionParts(b);
+  for (let i = 0; i < 3; i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) - (y[i] ?? 0);
+  return 0;
+}
+
+/** The library and version an address names, or null. `angular` 2+ is a different product. */
+export function libraryFromAddress(address) {
+  let path;
+  try { path = decodeURIComponent(new URL(address).pathname).toLowerCase(); } catch { return null; }
+  const patterns = [
+    /\/(?:npm\/)?(jquery|angular|angularjs|bootstrap|lodash|handlebars|underscore|moment|dompurify)@(\d+\.\d+\.\d+)\b/,
+    /\/(jquery|angular\.js|angularjs|bootstrap|lodash\.js|lodash|handlebars\.js|handlebars|underscore\.js|moment\.js|dompurify)\/(\d+\.\d+\.\d+)\//,
+    /\/(jquery|angular|bootstrap|lodash|handlebars|underscore|moment|purify)[.-](\d+\.\d+\.\d+)(?:[.-][a-z]+)*\.js$/
+  ];
+  for (const p of patterns) {
+    const m = p.exec(path);
+    if (!m) continue;
+    const library = LIBRARY_ALIASES[m[1].replace(/\.js$/, '')] ?? LIBRARY_ALIASES[m[1]];
+    if (!library) continue;
+    if (library === 'angularjs' && versionParts(m[2])[0] !== 1) return null;
+    return { library, version: m[2], from: 'address' };
+  }
+  return null;
+}
+
+/** The library and version a file's licence banner states, read from its first lines only. */
+export function libraryFromBanner(text) {
+  const head = String(text ?? '').slice(0, 1500);
+  const m = /\b(jQuery(?: JavaScript Library)?|AngularJS|Bootstrap|Lodash|Handlebars(?:\.js)?|Underscore\.js|Moment(?:\.js)?|DOMPurify)\s+v?(\d+\.\d+\.\d+)\b/i.exec(head);
+  if (!m) return null;
+  const name = m[1].toLowerCase().replace(/ javascript library$/, '');
+  const library = LIBRARY_ALIASES[name] ?? LIBRARY_ALIASES[name.replace(/\.js$/, '')];
+  return library ? { library, version: m[2], from: 'banner' } : null;
+}
+
+export function advisoriesFor({ library, version }) {
+  return LIBRARY_ADVISORIES.filter(a => a.library === library
+    && compareVersions(version, a.from) >= 0 && compareVersions(version, a.fixed) < 0);
+}
+
+export async function checkVulnerableLibraries(scanner, url, testId = 'SECP-LIBRARIES') {
+  const page = await scanner.request({ url, risk: SECURITY_RISK.PASSIVE, testId, note: 'the page, to find the scripts it loads' });
+  if (!page.allowed) return { skipped: true, decision: page.decision, findings: [] };
+  if (page.status !== 200) {
+    return { skipped: false, findings: [], inconclusive: true, reason: `${url} answered ${page.status}, so its scripts could not be read.` };
+  }
+  const html = String(page.responseText ?? '');
+  const every = [];
+  for (const m of html.matchAll(/<script\b[^>]*\bsrc\s*=\s*["']?([^"'\s>]+)/gi)) {
+    try { const a = new URL(m[1], url).toString(); if (!every.includes(a)) every.push(a); } catch { /* not an address */ }
+  }
+  const found = [];
+  const own = new Set(sameSiteScripts(html, url));
+  for (const address of every) {
+    let named = libraryFromAddress(address);
+    let exchanges = [page];
+    // A same-site file named app.js may still be jQuery; its banner says so. Another site's file
+    // is not fetched: its address is what the page asked for, and that is evidence enough.
+    if (!named && own.has(new URL(address).origin + new URL(address).pathname)) {
+      const script = await scanner.request({ url: address, risk: SECURITY_RISK.PASSIVE, testId, note: 'one of the page\'s own scripts, to read its banner' });
+      if (script.allowed && script.status === 200) { named = libraryFromBanner(script.responseText); exchanges = [page, script]; }
+    }
+    if (named) found.push({ ...named, address, exchanges });
+  }
+  const findings = [];
+  for (const lib of found) {
+    const advisories = advisoriesFor(lib);
+    if (advisories.length === 0) continue;
+    const fixedIn = advisories.map(a => a.fixed).sort(compareVersions).pop();
+    findings.push({
+      category: 'VulnerableComponent',
+      subject: `library:${lib.library}@${lib.version}`,
+      title: `${lib.library} ${lib.version} has published vulnerabilities`,
+      endpoint: new URL(url).pathname, httpMethod: 'GET', parameter: lib.address,
+      description: `The page loads ${lib.library} ${lib.version} (${lib.from === 'address' ? 'named in the address it is served from' : 'stated in the file\'s own banner'}: `
+        + `${lib.address}). Published advisories cover that version: `
+        + advisories.map(a => `${a.id}, ${a.what} (fixed in ${a.fixed})`).join('; ')
+        + '. Whether the application calls the affected functions was not established; the version is.',
+      impact: 'A known flaw in a library the page runs can be used against every visitor without finding anything new in the application.',
+      remediation: `Upgrade ${lib.library} to ${fixedIn} or later, and keep client libraries in the dependency audit.`,
+      cwe: 'CWE-1395', cweConfidence: 'confirmed',
+      owaspWebCategory: 'A06:2021',
+      severityFactors: new SeverityFactors('difficult', 'limited', 'none', 'nonSensitive', 'public'),
+      confidence: confidenceFrom({ reproduced: false, corroborated: false, unambiguous: true }),
+      exchanges: lib.exchanges
+    });
+  }
+  const observations = found.map(l => ({ library: l.library, version: l.version, from: l.from, address: l.address }));
+  if (findings.length > 0) return { skipped: false, findings, observations };
+  return { skipped: false, findings: [], ok: true, observations,
+           detail: found.length === 0
+             ? `${plural(every.length, 'script')} read; none states a library version this check knows`
+             : `${found.map(l => `${l.library} ${l.version}`).join(', ')} found; none is in a range a known advisory covers` };
+}

@@ -410,6 +410,7 @@ export namespace passive {
   const checkSubresourceIntegrity: (scanner: SecurityScanner, url: string, testId?: string) => Promise<CheckResult>;
   const checkBackupFiles: (scanner: SecurityScanner, url: string, testId?: string) => Promise<CheckResult>;
   const checkSourceMaps: (scanner: SecurityScanner, url: string, testId?: string) => Promise<CheckResult>;
+  const checkVulnerableLibraries: (scanner: SecurityScanner, url: string, testId?: string) => Promise<CheckResult>;
   const checkHttpsRedirect: (scanner: SecurityScanner, url: string, options?: { httpPort?: number | null; testId?: string }) => Promise<CheckResult>;
   const checkCleartextCredentials: (scanner: SecurityScanner, url: string, testId?: string) => Promise<CheckResult>;
   const checkGraphqlIntrospection: (scanner: SecurityScanner, baseUrl: string, options?: { actor?: unknown; paths?: string[]; testId?: string }) => Promise<CheckResult>;

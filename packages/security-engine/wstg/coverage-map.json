@@ -62,7 +62,8 @@
       "title": "Fingerprint the web application framework",
       "status": "covered",
       "checks": [
-        "passive.version"
+        "passive.version",
+        "passive.vulnerable-libraries"
       ]
     },
     {

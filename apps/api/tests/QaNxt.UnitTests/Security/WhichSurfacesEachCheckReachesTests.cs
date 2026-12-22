@@ -94,6 +94,7 @@ public sealed class WhichSurfacesEachCheckReachesTests
             "passive.source-maps",
             "passive.sri",
             "passive.version",
+            "passive.vulnerable-libraries",
             "request.host-header",
             "xss.dom");
     }
@@ -113,6 +114,7 @@ public sealed class WhichSurfacesEachCheckReachesTests
             "passive.source-maps",
             "passive.sri",
             "passive.version",
+            "passive.vulnerable-libraries",
             "request.host-header",
             "xss.dom");
     }
@@ -133,6 +135,7 @@ public sealed class WhichSurfacesEachCheckReachesTests
             "passive.source-maps",
             "passive.sri",
             "passive.version",
+            "passive.vulnerable-libraries",
             "request.host-header",
             "xss.dom");
     }
