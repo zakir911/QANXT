@@ -419,6 +419,7 @@ public sealed class DefectService : IDefectService
                 BrowserActionType.AssertCurrencyMinorUnits => "shows an amount with the wrong decimals for its currency",
                 BrowserActionType.AssertEditTouchesOnlyItsField => "changes another field when one field is edited",
                 BrowserActionType.AssertHoverContentReachableByTouch => "has a hover menu a touch screen cannot reach",
+                BrowserActionType.AssertWorksInEveryLocale => "breaks in another language or time zone",
                 BrowserActionType.AssertDisplayedCountMatches => "states a count that does not match the rows it shows",
                 BrowserActionType.AssertPercentageLineConsistent => "shows a percentage line that does not derive from any figure above it",
                 BrowserActionType.AssertHiddenMeansForbidden => "hides a control from this identity without refusing the request behind it",

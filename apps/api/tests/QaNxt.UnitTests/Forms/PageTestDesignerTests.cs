@@ -294,6 +294,19 @@ public class PageTestDesignerTests
     }
 
     [Fact]
+    public void Every_page_is_asked_whether_it_works_in_other_locales_where_compatibility_is_in_scope()
+    {
+        // LOC-009: judged against the same page in the default locale, so it can only fail by
+        // finding something a locale added.
+        var page = Page("/home", "Home", Element("Home", ElementKind.Heading));
+        var test = Design(page).Tests.Single(t => t.Technique == "every-locale");
+        test.Category.Should().Be(TestCategory.Compatibility);
+        test.Steps.Select(s => s.Action).Should().Equal(BrowserActionType.Navigate, BrowserActionType.AssertWorksInEveryLocale);
+        Design(page, profile: new TestingProfile { Mode = TestingMode.Custom, Categories = new() { TestCategory.DataIntegrity } })
+            .Tests.Should().NotContain(t => t.Technique == "every-locale");
+    }
+
+    [Fact]
     public void Every_page_is_asked_whether_its_amounts_carry_their_currencys_decimals()
     {
         // JPY 1,200.00, KWD 12.50 (LOC-010). Judged only where the currency is named, so asked of

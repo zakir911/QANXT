@@ -271,7 +271,10 @@ public enum BrowserActionType
     AssertEditTouchesOnlyItsField = 88,
     /// <summary>A menu hovering reveals that a tap on a touch screen cannot reach.</summary>
     AssertHoverContentReachableByTouch = 89,
-    ExecuteScript = 90
+    ExecuteScript = 90,
+    /// <summary>The page prints a broken value or throws in another locale and time zone, and
+    /// not in the default one.</summary>
+    AssertWorksInEveryLocale = 91
 }
 
 public enum AssertionType

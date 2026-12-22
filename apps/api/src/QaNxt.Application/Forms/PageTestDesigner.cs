@@ -572,6 +572,18 @@ public static class PageTestDesigner
                 new List<DesignedStep> { open, new(BrowserActionType.AssertHoverContentReachableByTouch, "Hover each menu, then tap it on a touch screen") },
                 TestPriority.Low, $"{signedIn}{name} exists at {page.Route}.", "Each menu, what hovering showed and what a tap did."));
         }
+        // LOC-009. How a date should look is the owner's call; a page that prints Invalid Date or
+        // stops its script only when the browser is set to German or Hindi is nobody's. Judged
+        // against the same page in the default locale, so a page broken for everyone is not
+        // reported here.
+        if (profile.Includes(TestCategory.Compatibility))
+        {
+            tests.Add(Test(TestCategory.Compatibility, "every-locale", "works in other languages and time zones",
+                $"{name} shows no broken value and throws no script error in en-US, de-DE, ja-JP or hi-IN, with a time zone for each, that it does not show in the default locale.",
+                "Each locale reads the page as cleanly as the default does; the dates each one shows are listed for review.",
+                new List<DesignedStep> { open, new(BrowserActionType.AssertWorksInEveryLocale, "Open the page in four locales and time zones and compare each with the default") },
+                TestPriority.Low, $"{signedIn}{name} exists at {page.Route}.", "Each locale, what it added, and the dates it shows."));
+        }
         if (profile.Includes(TestCategory.Responsive)
             && page.Elements.Any(e => e.Kind is ElementKind.TextInput or ElementKind.NumberInput))
         {
