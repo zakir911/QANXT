@@ -5,7 +5,7 @@ covered, the rest other forms). This file says, for each one worked on, what was
 was proved. It also lists the items that cannot be closed from inside this product, each with the
 reason. A row counts as closed only when the code exists, it ran, and a test shows it can fail.
 
-## Closed or narrowed in code (53 items)
+## Closed or narrowed in code (54 items)
 
 | Items | What now happens | Proof |
 | --- | --- | --- |
@@ -34,6 +34,7 @@ reason. A row counts as closed only when the code exists, it ran, and a test sho
 | SEC-009 | Serialised objects in cookies, hidden fields and links, by format header; nothing altered is sent (`passive.serialised-objects`) | twin servers; 5 mutations, 1 only after an off-site link case |
 | SEC-079 | Linked storage buckets asked for a listing without credentials, inside the scope only (`passive.storage-listing`) | twin buckets; WSTG-CONF-11 now partly covered |
 | REG-007 | The run's retry limit is honoured for timeouts, network, environment and third-party failures only; both attempts kept, a pass on retry is flaky, totals and the gate read the latest attempt | 3 integration tests through the worker endpoints (144 integration tests in all at that commit, not 147 as its message says), 18 policy tests; 5 mutations, 1 only after the test read the gate's metrics, which also found "new failures" counting the superseded attempt |
+| LOC-010 | Every page: an amount in a named currency must show ISO 4217's decimals for it (zero for JPY/KRW, three for KWD/BHD, two for the rest); rounded amounts, unit prices and rates are not judged | 6 browser tests with a corrected twin and a loading-frame case; 6 mutations caught, 1 only after a plain `$12` fixture, 1 equivalent (`¥` excluded twice); 26 lab pages, no false findings |
 | SMK-017 | A run set to stop ends its not-yet-started tests as blocked, naming the critical smoke test that failed for good; a smoke failure being retried stops nothing yet | 3 integration tests (and the run without the option, as a control), 5 unit tests; 4 mutations caught. Off by default |
 | TSC-014 | Already met for the browser: every execution records its version and the run report prints it (38,803 stored executions carry one). The product's own build version is not recorded | checked in the database, not changed |
 | FUN-044, FUN-045 | Sortable columns sort; Next and Previous move through the rows correctly | 12 browser tests, 7 mutations |
@@ -93,7 +94,7 @@ These have not been worked yet. None is blocked by the environment.
 - **Mobile:** touch gestures (MOB-006).
 - **Settings:** a role matrix, a landing page per role, search examples, a named critical
   journey (SMK-007, SMK-011, SMK-013, SAN-009, FUN-060).
-- **Localisation:** run under named locales (LOC-009, LOC-010).
+- **Localisation:** run under named locales and compare dates (LOC-009).
 - **Webhooks:** replay (INT-013 to INT-015).
 - **Reporting:** SARIF and Excel export; Jira and Azure DevOps connectors.
 - **Impossible dates** (NEG-015, NEG-017): a date picker cannot hold 31 February, so these need a

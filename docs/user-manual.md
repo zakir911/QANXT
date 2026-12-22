@@ -484,6 +484,14 @@ Bootstrap, lodash, Handlebars, Underscore, Moment and DOMPurify are compared aga
 advisories the engine carries, and the finding says the version is established while use of the
 affected function is not.
 
+**Every amount carries its currency's decimals.** Each page is asked whether an amount whose
+currency is named, by its ISO code or by a symbol that means one currency, shows the decimals ISO
+4217 gives it: `JPY 1,200.00` invents a unit the yen does not have, `KWD 12.50` drops the fils a
+payment settles in, `$12.5` was formatted without a currency in mind. An amount with no decimals
+is not judged, nor three decimals for a two-decimal currency (a fuel price per litre), nor four or
+more (a rate), nor anything that reads as an exchange rate; `¥` is skipped because the yuan uses
+it with two decimals.
+
 **Serialised objects and open storage are looked for on every page.** A cookie, hidden field or
 link parameter carrying a Java, .NET, PHP, Python or Ruby serialised object is reported, recognised
 by the format's own header (CWE-502); nothing altered is sent back, and ASP.NET's view state is

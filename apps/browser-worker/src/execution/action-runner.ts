@@ -22,6 +22,7 @@ import {
 } from './authorization-oracles.js';
 import { assertBusinessRule } from './business-rules-page.js';
 import { assertNoBrokenValues } from './broken-values-oracle.js';
+import { assertCurrencyMinorUnits } from './currency-oracle.js';
 import { assertLayoutAcrossWidths, assertColumnsSort, assertPagerMoves, assertWebVitals, assertSurvivesThirdPartyFailure, assertInputKeyboards, assertLayoutSound, assertLoadingEnds, assertMotionCanStop, assertNoPreTickedConsent, assertNoTrackingWithoutConsent } from './page-sweeps.js';
 import { assertResourcesLoad } from './resources-oracle.js';
 import { plural } from '../util/plural.js';
@@ -641,6 +642,9 @@ async function runFormOracle(
         return await assertSurvivesThirdPartyFailure(page);
       case 'assertLayoutAcrossWidths':
         return await assertLayoutAcrossWidths(page);
+      case 'assertCurrencyMinorUnits':
+        await assertCurrencyMinorUnits(page);
+        return;
       case 'assertTotalsAddUp':
         return await assertTotalsAddUp(page);
       case 'assertDisplayedCountMatches':

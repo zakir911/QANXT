@@ -118,7 +118,7 @@ function snippet(text: string, at: number, length: number): string {
   return `${start > 0 ? '…' : ''}${text.slice(start, end)}${end < text.length ? '…' : ''}`;
 }
 
-async function readSamples(page: Page): Promise<TextSample[]> {
+export async function readSamples(page: Page): Promise<TextSample[]> {
   return page.evaluate(() => {
     const skip = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE', 'CODE', 'PRE', 'KBD', 'SAMP', 'TEXTAREA', 'SVG']);
     const visible = (el: Element): boolean => {

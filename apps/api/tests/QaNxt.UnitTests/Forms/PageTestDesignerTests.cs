@@ -283,6 +283,19 @@ public class PageTestDesignerTests
     }
 
     [Fact]
+    public void Every_page_is_asked_whether_its_amounts_carry_their_currencys_decimals()
+    {
+        // JPY 1,200.00, KWD 12.50 (LOC-010). Judged only where the currency is named, so asked of
+        // every page in the data-integrity category, and of none outside it.
+        var page = Page("/statement", "Statement", Element("Statement", ElementKind.Heading));
+        var test = Design(page).Tests.Single(t => t.Technique == "currency-minor-units");
+        test.Category.Should().Be(TestCategory.DataIntegrity);
+        test.Steps.Select(s => s.Action).Should().Equal(BrowserActionType.Navigate, BrowserActionType.AssertCurrencyMinorUnits);
+        Design(page, profile: new TestingProfile { Mode = TestingMode.Custom, Categories = new() { TestCategory.Smoke } })
+            .Tests.Should().NotContain(t => t.Technique == "currency-minor-units");
+    }
+
+    [Fact]
     public void Opening_a_page_asks_the_status_of_the_page_itself_and_a_second_test_asks_for_its_files()
     {
         // A page answering 404 with ordinary content passed "opens and shows its content", and

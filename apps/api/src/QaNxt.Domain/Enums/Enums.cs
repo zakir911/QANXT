@@ -265,6 +265,8 @@ public enum BrowserActionType
     AssertSurvivesThirdPartyFailure = 85,
     /// <summary>Overlapping, covered or cut-off controls, clipped text or sideways scrolling at any of eight common widths from 320 to 1920px.</summary>
     AssertLayoutAcrossWidths = 86,
+    /// <summary>An amount whose currency is named shown with decimals that currency does not have (ISO 4217).</summary>
+    AssertCurrencyMinorUnits = 87,
     ExecuteScript = 90
 }
 

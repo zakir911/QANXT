@@ -389,6 +389,16 @@ public static class PageTestDesigner
                 new List<DesignedStep> { open, new(BrowserActionType.AssertNoBrokenValues, "Confirm no figure or label is a broken value") },
                 TestPriority.Medium, $"{signedIn}{name} exists at {page.Route}.",
                 "Each broken value with the element that shows it; DOM snapshot on failure."));
+
+            // An amount in a named currency carries that currency's decimals: JPY 1,200.00 and
+            // KWD 12.50 are both wrong (LOC-010). Asked of every page for the same reason: it
+            // judges only amounts whose currency it can name, and can only fail by finding one.
+            tests.Add(Test(TestCategory.DataIntegrity, "currency-minor-units", "shows each amount with its currency's decimals",
+                "Every amount whose currency is named by its code or by a symbol that means one currency shows the decimals ISO 4217 gives that currency, or none.",
+                "No yen or won amount carries decimals, no dinar amount carries fewer than three, and no two-decimal currency is shown with one.",
+                new List<DesignedStep> { open, new(BrowserActionType.AssertCurrencyMinorUnits, "Confirm each amount shows its currency's decimals") },
+                TestPriority.Low, $"{signedIn}{name} exists at {page.Route}.",
+                "Each amount, where it is shown, the decimals it has and the decimals its currency has."));
         }
 
         // A page that prints a table is making arithmetic claims about its own contents, and
