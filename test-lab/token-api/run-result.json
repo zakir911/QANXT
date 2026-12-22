@@ -3,11 +3,11 @@
   "name": "Northwind Orders API",
   "technology": "bearer-token sign-in answering JSON rather than a cookie; X-CSRF-Token header convention; one HTML page over a JSON API",
   "domain": "order management",
-  "ranAt": "2026-12-22T07:38:26.015Z",
+  "ranAt": "2026-12-22T07:44:51.585Z",
   "planted": 4,
   "stages": {
     "application": {
-      "id": "2d052dae-5021-49c1-816d-eca62f7a832f",
+      "id": "4016fdc1-6dd4-40bb-8c34-2f31f1378a29",
       "authStrategy": "tokenLogin",
       "budget": 180,
       "maxPages": 20
@@ -35,7 +35,7 @@
       "list": []
     },
     "design": {
-      "testSuiteId": "f9c2df1e-6ba2-4294-b910-f7c6bee6fcbf",
+      "testSuiteId": "beb78854-14c8-4cb7-84e6-b6d54cc8c86c",
       "testSuiteName": "Northwind Orders API — form level",
       "forms": 0,
       "testsCreated": 18,
@@ -54,7 +54,7 @@
       "pageTests": 18,
       "perPage": [
         {
-          "pageId": "171cccef-2355-4e56-8ffc-5cd07cb62454",
+          "pageId": "a4eb4e7a-791d-4be8-9529-12a08ab4a3b5",
           "name": "Token API (/)",
           "route": "/",
           "tests": 8,
@@ -68,7 +68,7 @@
           }
         },
         {
-          "pageId": "76f2f696-50ac-4c3a-b5ea-dbb5e1dbd1d3",
+          "pageId": "ad359884-a60e-479f-a598-8c042d2c6523",
           "name": "Search (/search)",
           "route": "/search",
           "tests": 10,
@@ -87,7 +87,7 @@
     },
     "scan": {
       "ok": true,
-      "id": "bcdbdf18-b855-44da-bb54-ff078c65b709",
+      "id": "38edc888-9bed-4f34-ae3c-a29ec07eb5be",
       "status": "completed",
       "requestsIssued": 220,
       "requestsBlocked": 0,
@@ -211,7 +211,7 @@
     },
     "run": {
       "ok": true,
-      "runId": "2a91d629-9bf8-4412-a4d1-8aac56576406",
+      "runId": "4e674512-feb8-469f-adf0-1e87242caaa5",
       "status": "failed",
       "executions": 18,
       "byStatus": {
@@ -279,6 +279,20 @@
         },
         {
           "severity": "medium",
+          "checkId": "MissingSecurityHeader",
+          "route": "/",
+          "parameter": "content-security-policy",
+          "message": "content-security-policy is not set — parameter \"content-security-policy\" — CWE-693"
+        },
+        {
+          "severity": "medium",
+          "checkId": "MissingSecurityHeader",
+          "route": "/",
+          "parameter": "x-frame-options",
+          "message": "x-frame-options is not set — parameter \"x-frame-options\" — CWE-1021"
+        },
+        {
+          "severity": "medium",
           "checkId": "VerboseErrorDisclosure",
           "route": "/api/orders/{id}",
           "parameter": null,
@@ -293,17 +307,17 @@
         },
         {
           "severity": "medium",
-          "checkId": "MissingSecurityHeader",
-          "route": "/",
-          "parameter": "referrer-policy",
-          "message": "referrer-policy is not set — parameter \"referrer-policy\" — CWE-200"
+          "checkId": "NoAccountLockout",
+          "route": "/api/auth/token",
+          "parameter": null,
+          "message": "6 consecutive failed sign-ins were never throttled — CWE-307"
         },
         {
           "severity": "medium",
           "checkId": "MissingSecurityHeader",
           "route": "/",
-          "parameter": "x-frame-options",
-          "message": "x-frame-options is not set — parameter \"x-frame-options\" — CWE-1021"
+          "parameter": "referrer-policy",
+          "message": "referrer-policy is not set — parameter \"referrer-policy\" — CWE-200"
         },
         {
           "severity": "medium",
@@ -318,20 +332,6 @@
           "route": "/api/orders/%7Bid%7D",
           "parameter": "id",
           "message": "An unparseable identifier makes the endpoint fail rather than refuse — parameter \"id\" — CWE-20"
-        },
-        {
-          "severity": "medium",
-          "checkId": "NoAccountLockout",
-          "route": "/api/auth/token",
-          "parameter": null,
-          "message": "6 consecutive failed sign-ins were never throttled — CWE-307"
-        },
-        {
-          "severity": "medium",
-          "checkId": "MissingSecurityHeader",
-          "route": "/",
-          "parameter": "content-security-policy",
-          "message": "content-security-policy is not set — parameter \"content-security-policy\" — CWE-693"
         }
       ],
       "gaps": [
