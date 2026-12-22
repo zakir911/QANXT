@@ -313,8 +313,10 @@
       "status": "covered",
       "checks": [
         "authz.missing",
-        "authz.vertical"
-      ]
+        "authz.vertical",
+        "authz.self-approval"
+      ],
+      "note": "authz.self-approval asks an approval step the owner declares whether its approver may approve their own record."
     },
     {
       "id": "WSTG-ATHZ-03",

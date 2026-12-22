@@ -1430,3 +1430,121 @@ function shapedLike(original, marker) {
   if (typeof original === 'string' && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(original)) return `${marker}@example.test`;
   return marker;
 }
+
+/**
+ * The reference of a record a create request just made: a field of the JSON answer, or the last
+ * segment of where it redirected. Null when neither names one, which stops the check rather
+ * than letting it guess an address.
+ */
+export function createdReference(response, idField = 'id') {
+  const body = response?.responseBody;
+  if (body && typeof body === 'object') {
+    const direct = body[idField] ?? body.data?.[idField] ?? body.record?.[idField];
+    if (direct !== undefined && direct !== null && String(direct) !== '') return String(direct);
+  }
+  const location = headerOf(response, 'location');
+  if (location) {
+    const last = new URL(location, 'http://x').pathname.split('/').filter(Boolean).pop();
+    if (last && !/^(new|create|edit|index)$/i.test(last)) return decodeURIComponent(last);
+  }
+  return null;
+}
+
+/**
+ * Maker-checker: the account that raised a record must not be the one that approves it.
+ *
+ *   control  the checker raises a record and the maker approves it   → must be accepted
+ *   claim    the maker raises a record and approves it themselves     → must be refused
+ *
+ * The control is the maker approving somebody else's record, not a third account approving,
+ * because the question is whether a refusal is about *whose* record it is. A maker with no
+ * approval permission at all refuses both, and reading that as segregation of duties is the
+ * credit-note mistake (defect 92): a refusal for a reason the rule never mentioned.
+ */
+export async function checkSelfApproval(scanner, {
+  baseUrl, createPath, createBody = {}, approvePath, approveBody = {}, maker, checker,
+  contentType = 'application/json', idField = 'id', tokenField = null, testId = 'SECA-SELFAPPROVE'
+}) {
+  const same = sameIdentity(maker, checker);
+  if (same) {
+    return { skipped: false, findings: [], inconclusive: true,
+             reason: `Not evaluated: the maker and checker are the same identity (${maker.label}), `
+               + `matched on ${same}. Supply two distinct accounts that may both raise and approve.` };
+  }
+  if (!String(approvePath ?? '').includes('{id}')) {
+    return { skipped: false, findings: [], inconclusive: true,
+             reason: `Not evaluated: the approval address ${approvePath} does not say where the record's `
+               + 'reference goes (expected {id}).' };
+  }
+
+  const sent = (actor, fields) => encodeBody(
+    tokenField && actor.csrf ? { ...fields, [tokenField]: actor.csrf } : fields, contentType);
+  const post = (actor, path, fields, step, note) => scanner.request({
+    url: at(baseUrl, path), method: 'POST', risk: SECURITY_RISK.STATE_CHANGING,
+    testId: `${testId}:${step}`, headers: { 'content-type': contentType, ...authHeaders(actor) },
+    body: sent(actor, fields), as: actor.label, note
+  });
+  const raise = async (actor, step) => {
+    const response = await post(actor, createPath, createBody, step, `${actor.label} raises a record`);
+    if (!response.allowed) return { skipped: response };
+    const made = stateChangeAccepted(response, createPath);
+    if (!made.accepted) return { failed: `${actor.label} could not raise a record — it ${made.how}`, response };
+    const id = createdReference(response, idField);
+    if (id === null) return { failed: `${actor.label} raised a record and the answer named no reference `
+      + `(no '${idField}' field and no redirect to it)`, response };
+    return { id, response };
+  };
+  const stop = (why) => ({ skipped: false, findings: [], inconclusive: true, reason: `Not evaluated: ${why}.` });
+
+  // The control.
+  const theirs = await raise(checker, 'checker-raises');
+  if (theirs.skipped) return { skipped: true, decision: theirs.skipped.decision, findings: [] };
+  if (theirs.failed) return stop(theirs.failed);
+  const approveTheirs = approvePath.replace('{id}', encodeURIComponent(theirs.id));
+  const control = await post(maker, approveTheirs, approveBody, 'maker-approves-theirs',
+    `${maker.label} approves a record ${checker.label} raised`);
+  if (!control.allowed) return { skipped: true, decision: control.decision, findings: [] };
+  const controlled = stateChangeAccepted(control, approveTheirs);
+  if (!controlled.accepted) {
+    return stop(`${maker.label} could not approve a record ${checker.label} raised either — it `
+      + `${controlled.how}. An account that may approve has to succeed on somebody else's record before `
+      + 'a refusal on its own says anything about who raised it');
+  }
+
+  // The claim.
+  const own = await raise(maker, 'maker-raises');
+  if (own.skipped) return { skipped: true, decision: own.skipped.decision, findings: [] };
+  if (own.failed) return stop(own.failed);
+  const approveOwn = approvePath.replace('{id}', encodeURIComponent(own.id));
+  const attempt = await post(maker, approveOwn, approveBody, 'maker-approves-own',
+    `${maker.label} approves the record they raised`);
+  if (!attempt.allowed) return { skipped: true, decision: attempt.decision, findings: [] };
+  const selfApproved = stateChangeAccepted(attempt, approveOwn);
+
+  if (!selfApproved.accepted) {
+    return { skipped: false, findings: [], ok: true,
+             detail: `${maker.label} approved ${checker.label}'s record (${controlled.how}) and was refused `
+               + `on their own (${selfApproved.how})` };
+  }
+
+  return {
+    skipped: false,
+    findings: [{
+      category: 'SegregationOfDuties',
+      title: 'An account can approve a record it raised itself',
+      endpoint: approvePath, httpMethod: 'POST', observedAsRole: maker.label,
+      description: `${maker.label} raised record ${own.id} through POST ${createPath} and then approved it `
+        + `through POST ${approveOwn}, which ${selfApproved.how}. The same account approving a record `
+        + `${checker.label} raised was accepted too (${controlled.how}), so ${maker.label} is an approver, and `
+        + 'nothing stops an approver approving their own work.',
+      impact: 'One person can both raise and approve a payment, refund or change, so the second pair of '
+        + 'eyes the approval step exists for is never there.',
+      remediation: 'Refuse an approval when the approver is the account that raised the record, on the server.',
+      cwe: 'CWE-863', cweConfidence: 'likely',
+      owaspApiCategory: 'API5:2023', owaspWebCategory: 'A01:2021',
+      severityFactors: new SeverityFactors('trivial', 'serious', 'authenticatedUser', 'nonSensitive', 'authenticatedUsers'),
+      confidence: confidenceFrom({ reproduced: false, corroborated: true, unambiguous: true }),
+      exchanges: [theirs.response, control, own.response, attempt]
+    }]
+  };
+}

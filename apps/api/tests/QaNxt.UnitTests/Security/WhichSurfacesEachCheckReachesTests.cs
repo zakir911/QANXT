@@ -228,7 +228,10 @@ public sealed class WhichSurfacesEachCheckReachesTests
             // A link whose own words say it changes something.
             BuildAll(links: new[] { new StateChangingLinkInput("https://app.test/permits/42/approve", Seen) }),
             // The sign-in endpoint the owner configured, which no crawl can find.
-            BuildAll(signIn: SignIn())
+            BuildAll(signIn: SignIn()),
+            // An approval step the owner declared, with the request that raises what it approves.
+            SecurityAttackSurfaceBuilder.Build(Guid.NewGuid(), new List<PageInput>(), new List<EndpointInput>(),
+                declaredApprovals: new[] { Approval() })
         };
 
         return surfaces
@@ -322,6 +325,9 @@ public sealed class WhichSurfacesEachCheckReachesTests
             SecurityChecks.BrowserStorage, SecurityChecks.PasswordEcho,
             // Only a page behind a sign-in that carries a password field.
             SecurityChecks.PasswordChangeWithoutCurrent,
+            // Only an approval step the owner declared, with the request that raises its record:
+            // nothing a crawl observes says which request approves what another one raised.
+            SecurityChecks.SelfApproval,
             // Asked of an API answer rather than a document.
             SecurityChecks.Cors
         };
@@ -625,5 +631,31 @@ public sealed class WhichSurfacesEachCheckReachesTests
                 "auth.session-predictable", "authz.readonly", "authz.vertical", "injection.nosql",
                 "injection.xml", "passive.cors", "passive.sensitive-data", "request.csrf", "request.csv-injection",
                 "request.origin", "xss.stored");
+    }
+
+    private static SecurityAttackSurfaceBuilder.DeclaredApprovalInput Approval()
+        => new(Guid.NewGuid(), "https://app.test/api/refunds/{id}/approve", "https://app.test/api/refunds");
+
+    [Fact]
+    public void A_declared_approval_step_is_asked_maker_checker_and_nothing_else()
+    {
+        var item = SecurityAttackSurfaceBuilder.Build(Guid.NewGuid(), new List<PageInput>(), new List<EndpointInput>(),
+            declaredApprovals: new[] { Approval() }).Items.Single();
+        item.RelevantChecks.Should().Equal("authz.self-approval");
+        item.HttpMethod.Should().Be("POST");
+        item.RaisedThrough.Should().Be("https://app.test/api/refunds");
+    }
+
+    [Fact]
+    public void No_other_surface_is_offered_maker_checker()
+    {
+        var surfaces = new[]
+        {
+            BuildAll(pages: new[] { Page("/refunds/rf-1", true) }),
+            BuildAll(links: new[] { new StateChangingLinkInput("https://app.test/refunds/7/approve", Seen) }),
+            BuildAll(endpoints: new[] { new EndpointInput(Guid.NewGuid(), "POST", "/api/refunds/{id}/approve",
+                "https://app.test/api/refunds/rf-1/approve", true, "application/json", "{}", Seen) })
+        };
+        surfaces.SelectMany(s => s.Items).SelectMany(i => i.RelevantChecks).Should().NotContain("authz.self-approval");
     }
 }

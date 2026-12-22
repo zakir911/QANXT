@@ -163,6 +163,9 @@ public static class SecurityChecks
     /// <summary>A value typed into a form written into the application's CSV export as a live
     /// spreadsheet formula (CWE-1236).</summary>
     public const string CsvInjection = "request.csv-injection";
+    /// <summary>An approver approving a record they raised themselves (CWE-863). Asked only of an
+    /// approval step the owner declared, with the request that raises what it approves.</summary>
+    public const string SelfApproval = "authz.self-approval";
 
     public static IReadOnlyList<string> All { get; } = new[]
     {
@@ -176,7 +179,7 @@ public static class SecurityChecks
         SecurityHeaders, Cookies, Cors, SensitiveData, Misconfiguration, PersonalDataInUrl,
         CacheablePrivatePage, VersionDisclosure, SubresourceIntegrity, CleartextCredentials,
         PasswordChangeWithoutCurrent, SessionInUrl, GraphqlIntrospection, BackupFiles, Tls, BrowserStorage, WebSocketOrigin,
-        HttpsRedirect, SourceMaps, PasswordEcho, PrototypePollution, CsvInjection
+        HttpsRedirect, SourceMaps, PasswordEcho, PrototypePollution, CsvInjection, SelfApproval
     };
 
     /// <summary>Checks that only a browser-driven scan can perform. Named so a response-only

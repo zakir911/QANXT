@@ -42,7 +42,12 @@ public sealed record ApplicationKnowledge(
     /// </summary>
     public IReadOnlyList<DeclaredApi> Apis { get; init; } = Array.Empty<DeclaredApi>();
 
-    public bool IsEmpty => SaveLabels.Count == 0 && SavedWhen.Count == 0 && Values.Count == 0 && NeverPress.Count == 0
+    /// <summary>Approval steps the owner declared, each with the request that raises the record
+    /// it approves: <c>approval: POST /api/refunds/{id}/approve after POST /api/refunds</c>. The
+    /// maker-checker check needs both halves, and neither is something a crawl may press.</summary>
+    public IReadOnlyList<DeclaredApproval> Approvals { get; init; } = Array.Empty<DeclaredApproval>();
+
+    public bool IsEmpty => SaveLabels.Count == 0 && SavedWhen.Count == 0 && Values.Count == 0 && NeverPress.Count == 0 && Approvals.Count == 0
         && Apis.Count == 0;
 
     public const string Template =
@@ -56,7 +61,9 @@ public sealed record ApplicationKnowledge(
         + "# A button that must never be pressed, for example one that sends real money or deletes data:\n"
         + "# never press: Delete account\n"
         + "# An API address no screen calls, so the security scan tests it too ({id} marks the record's reference):\n"
-        + "# api: GET /api/customers/{id}/payees\n";
+        + "# api: GET /api/customers/{id}/payees\n"
+        + "# An approval step, and the request that raises what it approves (one account must not do both):\n"
+        + "# approval: POST /api/refunds/{id}/approve after POST /api/refunds {\"amount\": \"10.00\"}\n";
 
     public static ApplicationKnowledge Parse(string? text)
     {
@@ -66,6 +73,7 @@ public sealed record ApplicationKnowledge(
         var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var never = new List<string>();
         var apis = new List<DeclaredApi>();
+        var approvals = new List<DeclaredApproval>();
         var problems = new List<string>();
 
         var number = 0;
@@ -84,6 +92,13 @@ public sealed record ApplicationKnowledge(
                 else problems.Add($"Line {number}: \"{line}\" needs a method and a path on this application, "
                     + "with at most one {placeholder} for a record's reference, as in \"api: GET /api/customers/{id}/payees\".");
             }
+            else if (After(line, "approval:") is { } approval)
+            {
+                if (DeclaredApproval.Parse(approval) is { } step) { if (!approvals.Contains(step)) approvals.Add(step); }
+                else problems.Add($"Line {number}: \"{line}\" needs the approval request, the word after, and the request "
+                    + "that raises the record, as in \"approval: POST /api/refunds/{id}/approve after POST /api/refunds\". "
+                    + "The approval's path carries {id} where the record's reference goes.");
+            }
             else if (After(line, "value for ") is { } pair)
             {
                 // The field's label can itself contain a colon only rarely; the value can (a
@@ -96,14 +111,14 @@ public sealed record ApplicationKnowledge(
                 else values[field] = value;
             }
             else problems.Add($"Line {number}: \"{line}\" is not something QA NXT understands. "
-                + "Lines start with \"save with:\", \"saved when:\", \"value for <field>:\", \"never press:\" or \"api:\".");
+                + "Lines start with \"save with:\", \"saved when:\", \"value for <field>:\", \"never press:\", \"api:\" or \"approval:\".");
         }
         foreach (var empty in save.Concat(saved).Concat(never).Where(v => v.Length == 0).Take(1))
             problems.Add("A line names nothing after its colon.");
 
         return new ApplicationKnowledge(
             save.Where(v => v.Length > 0).ToList(), saved.Where(v => v.Length > 0).ToList(), values,
-            never.Where(v => v.Length > 0).ToList(), problems) { Apis = apis };
+            never.Where(v => v.Length > 0).ToList(), problems) { Apis = apis, Approvals = approvals };
     }
 
     private static string? After(string line, string prefix)
@@ -145,5 +160,39 @@ public sealed record DeclaredApi(string Method, string Path)
         if (placeholders > 1 || path.Count(c => c == '{') != placeholders) return null;
         return new DeclaredApi(parts[0].ToUpperInvariant(),
             System.Text.RegularExpressions.Regex.Replace(path, @"\{[^{}/]*\}", "{id}"));
+    }
+}
+
+/// <summary>An approval step the owner declared: the request that approves a record, whose path
+/// carries {id}, and the request that raises one. Both are POSTs on the application's own host,
+/// because both change state and a GET that did would be its own defect.</summary>
+public sealed record DeclaredApproval(string ApprovePath, string RaisePath, string? RaiseBodyJson = null)
+{
+    public static DeclaredApproval? Parse(string text)
+    {
+        var halves = System.Text.RegularExpressions.Regex.Split(text, @"\s+after\s+",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        if (halves.Length != 2) return null;
+        var approve = DeclaredApi.Parse(halves[0]);
+        // The raise may carry the JSON body to send, after its path: a create endpoint refuses an
+        // empty body, and a refusal for that reason says nothing about who may approve.
+        var raiseText = halves[1].Trim();
+        string? bodyJson = null;
+        var brace = raiseText.IndexOf('{');
+        if (brace > 0 && char.IsWhiteSpace(raiseText[brace - 1]))
+        {
+            bodyJson = raiseText[brace..].Trim();
+            try
+            {
+                using var parsed = System.Text.Json.JsonDocument.Parse(bodyJson);
+                if (parsed.RootElement.ValueKind != System.Text.Json.JsonValueKind.Object) return null;
+            }
+            catch (System.Text.Json.JsonException) { return null; }
+            raiseText = raiseText[..brace].Trim();
+        }
+        var raise = DeclaredApi.Parse(raiseText);
+        if (approve is null || raise is null || approve.Method != "POST" || raise.Method != "POST") return null;
+        if (!approve.Path.Contains("{id}") || raise.Path.Contains('{')) return null;
+        return new DeclaredApproval(approve.Path, raise.Path, bodyJson);
     }
 }

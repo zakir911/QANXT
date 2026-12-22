@@ -1004,6 +1004,25 @@ export const RUNNERS: Record<string, CheckRunner> = {
       body: shape.body, contentType: shape.contentType, tokenField: shape.tokenField
     });
   },
+  'authz.self-approval': async (scanner, target, context) => {
+    if (!target.raisedThrough) return inconclusive('This approval step carries no request that raises what it approves.');
+    // The maker is the account declared as one, else the owner; the checker is the account declared
+    // as one, else another account that is neither read-only nor the maker. Both must be able to
+    // approve, which the check itself establishes before it claims anything.
+    const maker = byRole(context, 'maker') ?? owner(context);
+    const checker = byRole(context, 'checker', 'approver')
+      ?? [...context.identities.values()].find(i => i !== maker
+        && !['readonly', 'read-only', 'viewer', 'auditor'].includes(i.role ?? ''));
+    if (!maker || !checker || maker === checker) {
+      return inconclusive('Two accounts that may both raise and approve records are needed; only one was available.');
+    }
+    const shape = requestShapeOf(target);
+    return authz.checkSelfApproval(scanner, {
+      baseUrl: context.baseUrl, createPath: pathOnly(target.raisedThrough), approvePath: decodeURI(pathOnly(target.identifier)),
+      maker: asActor(maker), checker: asActor(checker),
+      createBody: shape.body ?? {}, contentType: shape.contentType, tokenField: shape.tokenField
+    });
+  },
   'authz.missing': async (scanner, target, context) => {
     const a = owner(context);
     if (!a) return inconclusive('An owning identity is needed to establish the control.');

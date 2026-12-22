@@ -678,6 +678,16 @@ never press: Delete account
   is otherwise on no security surface at all. A declared one gets exactly the checks an observed
   call of the same shape gets, including the object-level read when it takes a reference. One
   `{placeholder}` at most, whatever it is called, and only paths on this application.
+- `approval:` — an approval step and the request that raises what it approves, so the scan can
+  ask whether one account may do both (maker-checker):
+  `approval: POST /api/refunds/{id}/approve after POST /api/refunds {"amount": "10.00"}`.
+  The approval's path carries `{id}` where the record's reference goes, and the JSON body after
+  the raise path is what each raise sends. The check needs two accounts that may both raise and
+  approve: name them with the roles `maker` and `checker`, or it uses the owner and another
+  account that is not read-only. Its control is the maker approving a record the checker raised,
+  which must be accepted. Without that, a maker who may not approve anything would look like
+  segregation of duties. It raises and approves real records, so point it at an environment
+  where that is harmless.
 
 A line QA NXT does not understand is refused when you save, with its line number. Generate the
 tests again after changing it.

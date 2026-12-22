@@ -231,6 +231,11 @@ export interface SecurityTarget {
   requestSample?: string | null;
   requestTokenField?: string | null;
   /**
+   * On an approval the owner declared: the address that raises the record it approves. The
+   * maker-checker check raises one as each account and asks who may approve it.
+   */
+  raisedThrough?: string | null;
+  /**
    * What the application's own interface says about this write, where two accounts were read on
    * the screen whose control calls it.
    *

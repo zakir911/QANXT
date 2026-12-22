@@ -277,6 +277,8 @@ public sealed class SecurityScanLauncher : ISecurityScanLauncher
                 // The sockets discovery saw the browser open, on the item the application-wide
                 // probes are attached to. Omitted where there are none.
                 socketPaths = item.SocketPaths,
+                // On a declared approval step: where the record it approves is raised.
+                raisedThrough = item.RaisedThrough,
                 // And one address as discovery saw it, for a check that has to issue the
                 // request rather than describe it. The identifier above has the query
                 // stripped, which loses the record id on any application that puts it there.

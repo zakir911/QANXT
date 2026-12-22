@@ -153,7 +153,8 @@ public sealed class SecuritySurfaceService : ISecuritySurfaceService
             SecurityAttackSurfaceBuilder.Build(applicationId, pageInputs, endpoints, forms, signIn,
                 stateChangingLinks, DeclaredApis(application),
                 (application.ObservedSocketPaths ?? string.Empty)
-                    .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)));
+                    .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
+                DeclaredApprovals(application)));
     }
 
     /// <summary>
@@ -186,6 +187,18 @@ public sealed class SecuritySurfaceService : ISecuritySurfaceService
                     RequiresAuthentication: true, RequestContentType: null, RequestSampleJson: null,
                     LastSeenAt: application.UpdatedAt ?? application.CreatedAt);
             })
+            .ToList();
+    }
+
+    /// <summary>The approval steps the owner wrote in the knowledge box, made absolute on the
+    /// application's own host.</summary>
+    public static IReadOnlyList<SecurityAttackSurfaceBuilder.DeclaredApprovalInput> DeclaredApprovals(Domain.Applications.Application application)
+    {
+        if (!Uri.TryCreate(application.BaseUrl, UriKind.Absolute, out var baseUri)) return Array.Empty<SecurityAttackSurfaceBuilder.DeclaredApprovalInput>();
+        var host = baseUri.GetLeftPart(UriPartial.Authority);
+        return Forms.TestingProfile.FromJson(application.TestingConfigJson).Known().Approvals
+            .Select(a => new SecurityAttackSurfaceBuilder.DeclaredApprovalInput(
+                StableId($"declared-approval {host}{a.ApprovePath} {host}{a.RaisePath}"), host + a.ApprovePath, host + a.RaisePath, a.RaiseBodyJson))
             .ToList();
     }
 

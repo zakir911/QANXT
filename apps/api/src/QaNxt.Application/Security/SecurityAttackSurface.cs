@@ -52,7 +52,10 @@ public sealed record SecuritySurfaceItem(
     /// <summary>On the item the application-wide probes are attached to: the paths of the
     /// sockets discovery saw the browser open, asked before any conventional path. Null
     /// elsewhere and where none were seen.</summary>
-    IReadOnlyList<string>? SocketPaths = null);
+    IReadOnlyList<string>? SocketPaths = null,
+    /// <summary>On an approval step the owner declared: the address that raises the record it
+    /// approves. Null everywhere else.</summary>
+    string? RaisedThrough = null);
 
 /// <summary>What discovery found that is worth security testing, and what that does not cover.</summary>
 public sealed record SecurityAttackSurface(
@@ -230,6 +233,10 @@ public static class SecurityAttackSurfaceBuilder
     /// </summary>
     public sealed record SignInInput(string Endpoint, DateTimeOffset LastSeenAt);
 
+    /// <summary>An approval step the owner declared, both addresses absolute on the application's
+    /// host.</summary>
+    public sealed record DeclaredApprovalInput(Guid Id, string ApproveUrl, string RaiseUrl, string? RaiseBodyJson = null);
+
     /// <summary>The application's own entry address: `/`, or a base URL with nothing after it.</summary>
     private static bool IsApplicationRoot(string identifier)
     {
@@ -248,9 +255,27 @@ public static class SecurityAttackSurfaceBuilder
         SignInInput? signIn = null,
         IReadOnlyCollection<StateChangingLinkInput>? stateChangingLinks = null,
         IReadOnlyCollection<EndpointInput>? declaredApis = null,
-        IReadOnlyCollection<string>? observedSocketPaths = null)
+        IReadOnlyCollection<string>? observedSocketPaths = null,
+        IReadOnlyCollection<DeclaredApprovalInput>? declaredApprovals = null)
     {
         var items = new List<SecuritySurfaceItem>();
+
+        // Approval steps the owner declared. Asked one question only, maker-checker, because the
+        // approval's other questions belong to whatever observed or declared endpoint it also is,
+        // and that item is left as it is: the two are about different things.
+        foreach (var approval in declaredApprovals ?? Array.Empty<DeclaredApprovalInput>())
+        {
+            items.Add(new SecuritySurfaceItem(
+                SecuritySurfaceKind.Endpoint, approval.Id, approval.ApproveUrl, "POST",
+                RequiresAuthentication: true, ChangesState: true, AcceptsInput: true, AcceptsFileUpload: false,
+                CarriesObjectIdentifier: true, CarriesUrlParameter: false, Parameters: Array.Empty<string>(),
+                RelevantChecks: new[] { SecurityChecks.SelfApproval },
+                Why: $"an approval step the application's owner declared, with {approval.RaiseUrl} raising what it approves, "
+                    + "so whether one account may both raise and approve a record is asked here",
+                RequestContentType: approval.RaiseBodyJson is null ? null : "application/json",
+                RequestSampleJson: approval.RaiseBodyJson,
+                RaisedThrough: approval.RaiseUrl));
+        }
 
         foreach (var page in pages) items.Add(FromPage(page));
         foreach (var endpoint in endpoints) items.Add(FromEndpoint(endpoint));
