@@ -56,6 +56,19 @@ public class ASecurityScanCanBeHandedToDevelopersTests
     }
 
     [Fact]
+    public void Every_report_advises_a_manual_test_and_says_it_is_evidence_not_certification()
+    {
+        var withHigh = SecurityScanReport.Html(Scan(new[] { Finding("SF-1", "SQL injection in search", SecuritySeverity.High) }), "App", null, At);
+        withHigh.Should().Contain("With 1 critical or high finding open, a manual penetration test is recommended before release")
+            .And.Contain("test evidence from automated checks, not a legal or compliance certification");
+
+        // A clean scan is the one most likely to be read as "secure".
+        var clean = SecurityScanReport.Html(Scan(new[] { Finding("SF-2", "Missing content policy", SecuritySeverity.Medium) }), "App", null, At);
+        clean.Should().Contain("No critical or high finding is open, which is not the same as secure")
+            .And.NotContain("With 1 critical");
+    }
+
+    [Fact]
     public void What_the_application_said_is_encoded_never_rendered()
     {
         var html = SecurityScanReport.Html(Scan(new[] { Finding("SF-1", "<img src=x onerror=alert(1)>", SecuritySeverity.High) }),

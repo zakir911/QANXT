@@ -412,7 +412,34 @@ where a figure belongs, `[object Object]`, *Invalid Date*, or a template placeho
 are not figures at all. Words that are ordinary English ("the rate is undefined for closed
 accounts") are not reported, nor is anything inside code blocks or fields a user types into, and
 a value must still be on screen a second later, so one shown for a frame while loading does not
-count. A failure names the element and the label beside it.
+count. A failure names the element and the label beside it. The same check reports a **message
+key shown instead of its text** (`checkout.error.card_declined`, `ERROR_CARD_DECLINED`) and a
+**missing translation** marker. A key counts only as the whole text of an element with three or
+more parts, so `IN_PROGRESS`, `v1.2.3`, `docs.example.com` and `report.pdf` are left alone.
+
+**Every page is also asked five questions that need no knowledge of the application:**
+
+- **Layout:** no control overlaps another, sits under another element (a click at its centre
+  would land elsewhere), or runs past the window edge on a page that cannot scroll to it, and no
+  text is cut off by a box that hides the rest. An ellipsis or a `title` is the design saying
+  "there is more" and is not reported; nor is a skip link parked off screen or text hidden for
+  screen readers. Under a layer covering most of the window, such as a dialog, "covered" cannot be
+  judged and the test says so rather than passing.
+- **Loading ends:** no spinner, skeleton, indefinite progress bar or `aria-busy` region is still
+  showing ten seconds after the page loads. A progress bar that states its progress is not stuck.
+- **Moving content can be paused** (WCAG 2.2.2): a large animation, autoplaying video or
+  self-advancing carousel that runs for more than five seconds needs a pause, stop or hide control.
+- **Phone keyboards**, on pages with fields: a field labelled as an email, phone number, code or
+  amount must say so in its type, `inputmode` or `autocomplete`, so a phone shows the right keys.
+- **Consent**, on pages with checkboxes: no box asking for marketing consent is ticked before the
+  person touches it. On the entry page only, no analytics or advertising tracker loads and no
+  tracking cookie is set before consent, and no email address is sent to another site in a
+  request's address. Only the other site's name is recorded, never the address itself.
+
+Every run report states that accessibility is measured against **WCAG 2.2 level AA** and that
+the results are test evidence, not a certification. Every security report also says what an
+automated scan cannot settle, and recommends a manual penetration test before release, more
+firmly when a critical or high finding is open.
 
 **An address that edits a record is asked whether a stranger can change it.** Where a PUT or
 PATCH address takes a record's identifier, and interaction is authorised, the scan has the owning

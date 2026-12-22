@@ -243,6 +243,18 @@ public enum BrowserActionType
     /// <c>assertResourcesLoad</c> in the worker. Configuration travels as JSON in the value,
     /// where document false or resources false asks only the other half.</summary>
     AssertResourcesLoad = 75,
+    /// <summary>Controls drawn over each other, covered, cut off at the window edge, or text clipped by its box. See <c>assertLayoutSound</c> in the worker.</summary>
+    AssertLayoutSound = 76,
+    /// <summary>A spinner, skeleton, indefinite progress bar or aria-busy region that is still showing after a time limit (milliseconds in the value).</summary>
+    AssertLoadingEnds = 77,
+    /// <summary>A marketing-consent checkbox already ticked when the page opens.</summary>
+    AssertNoPreTickedConsent = 78,
+    /// <summary>A field whose label says it holds an email, phone number, code or amount, with markup that brings up a full text keyboard on a phone.</summary>
+    AssertInputKeyboards = 79,
+    /// <summary>Large content moving for more than five seconds with no pause, stop or hide control (WCAG 2.2.2).</summary>
+    AssertMotionCanStop = 80,
+    /// <summary>Analytics or advertising requests and cookies before consent, and email addresses sent to another site in a request address.</summary>
+    AssertNoTrackingWithoutConsent = 81,
     ExecuteScript = 90
 }
 

@@ -104,6 +104,14 @@ public class RunBugReportRendererTests
     }
 
     [Fact]
+    public async Task Every_report_names_the_accessibility_standard_and_says_it_is_evidence_not_certification()
+    {
+        var html = await RunBugReportRenderer.HtmlAsync(Report(), Read);
+        html.Should().Contain("WCAG 2.2 level AA").And.Contain("test evidence, not a legal, compliance or accessibility certification");
+        RunBugReportRenderer.Markdown(Report(), _ => null).Should().Contain("WCAG 2.2 level AA");
+    }
+
+    [Fact]
     public async Task Every_bug_names_its_testing_type_and_the_report_says_which_types_passed()
     {
         var security = Report().Bugs[0] with

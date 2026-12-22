@@ -53,6 +53,31 @@ const RULES: Array<{ kind: string; pattern: RegExp }> = [
 
 const WHOLE = /^-?(?:NaN|undefined|Infinity)$/;
 
+/**
+ * A message key shown where its text was meant: `checkout.error.card_declined` or
+ * `ERROR_CARD_DECLINED_TITLE`. Only ever the whole text of an element, and only with three or
+ * more parts, because two-part forms are ordinary (`IN_PROGRESS`, `v1.2`) and a dotted name
+ * that ends like a host or a file (`docs.example.com`, `report.final.pdf`) is one.
+ */
+const DOTTED_KEY = /^[a-z][a-zA-Z0-9_]*(?:\.[a-zA-Z0-9_]+){2,}$/;
+const CAPS_KEY = /^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+){2,}$/;
+const NOT_A_KEY_ENDING = new Set([
+  'com', 'org', 'net', 'io', 'in', 'uk', 'us', 'de', 'fr', 'eu', 'gov', 'edu', 'co', 'info', 'biz', 'app', 'dev', 'ai',
+  'pdf', 'csv', 'xlsx', 'xls', 'doc', 'docx', 'txt', 'json', 'xml', 'zip', 'png', 'jpg', 'jpeg', 'gif', 'svg', 'js',
+  'css', 'html', 'htm', 'md', 'log', 'gz', 'tar', 'mp4', 'mp3'
+]);
+const MISSING_TRANSLATION = /\btranslation missing:\s*\S+|\[missing "[^"]+" translation\]|\bMISSING_TRANSLATION\b|\?\?\?[A-Za-z_.]+\?\?\?/;
+
+/** Pure: does a whole element's text read as a message key rather than a message? */
+export function looksLikeMessageKey(text: string): boolean {
+  if (CAPS_KEY.test(text)) return true;
+  if (!DOTTED_KEY.test(text)) return false;
+  const parts = text.split('.');
+  // A version (`v1.2.3`) is a letter and numbers; a key names things after its first part.
+  if (!parts.slice(1).some(part => /[A-Za-z]/.test(part))) return false;
+  return !NOT_A_KEY_ENDING.has(parts[parts.length - 1]!.toLowerCase());
+}
+
 /** Pure: which samples show a broken value. Exported so the rules are testable without a browser. */
 export function findBrokenValues(samples: TextSample[]): BrokenValue[] {
   const found: BrokenValue[] = [];
@@ -65,6 +90,13 @@ export function findBrokenValues(samples: TextSample[]): BrokenValue[] {
     if (sample.whole && WHOLE.test(text)) {
       kind = /undefined/.test(text) ? 'a value that was never set' : 'a calculation that had nothing to calculate with';
       shown = text;
+    } else if (sample.whole && looksLikeMessageKey(text)) {
+      kind = 'a message key shown instead of the text it stands for';
+      shown = text;
+    } else if (MISSING_TRANSLATION.test(text)) {
+      const match = MISSING_TRANSLATION.exec(text)!;
+      kind = 'a translation that is missing';
+      shown = snippet(text, match.index, match[0].length);
     } else {
       for (const rule of RULES) {
         const match = rule.pattern.exec(text);

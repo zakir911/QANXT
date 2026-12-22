@@ -479,6 +479,67 @@ public static class PageTestDesigner
             }
         }
 
+        // ---- Asked of every page: what is drawn, whether loading ends, motion ------------
+        // Each can only fail by finding something on the page, and each steps around the
+        // common harmless shapes in the worker (an ellipsis, a parked skip link, a progress
+        // bar that states its progress), so emitting them everywhere costs a pass, not a
+        // false bug.
+        if (profile.Includes(TestCategory.Visual))
+        {
+            tests.Add(Test(TestCategory.Visual, "layout-sound", "draws every control where it can be used and every text in full",
+                $"No control on {name} overlaps another, sits under another element, or runs past the window edge, and no text is cut off.",
+                "No overlapping, covered or cut-off control and no clipped text, read twice a moment apart.",
+                new List<DesignedStep> { open, new(BrowserActionType.AssertLayoutSound, "Confirm no control is overlapped, covered or cut off and no text is clipped") },
+                TestPriority.Medium, $"{signedIn}{name} exists at {page.Route}.",
+                "Each element, what is wrong with it and what a click at its centre lands on."));
+            tests.Add(Test(TestCategory.Visual, "loading-ends", "stops showing a loading indicator once loaded",
+                $"Every spinner, skeleton and busy region on {name} goes away within ten seconds of the page loading.",
+                "No loading indicator is still showing ten seconds after load.",
+                new List<DesignedStep> { open, new(BrowserActionType.AssertLoadingEnds, "Confirm every loading indicator goes away", Value: "10000") },
+                TestPriority.Medium, $"{signedIn}{name} exists at {page.Route}.",
+                "Each indicator still showing when the time ran out."));
+        }
+        if (profile.Includes(TestCategory.Accessibility))
+        {
+            tests.Add(Test(TestCategory.Accessibility, "motion-can-stop", "lets moving content be paused (WCAG 2.2.2)",
+                $"Anything on {name} that moves on its own for more than five seconds can be paused, stopped or hidden.",
+                "No large animation, autoplaying video or self-advancing carousel runs without a pause, stop or hide control.",
+                new List<DesignedStep> { open, new(BrowserActionType.AssertMotionCanStop, "Confirm moving content can be paused") },
+                TestPriority.Low, $"{signedIn}{name} exists at {page.Route}.",
+                "Each moving element and how long it runs."));
+        }
+        // Only where discovery saw the fields these read, so a page without them gets no test
+        // that could only pass for having nothing to look at.
+        if (profile.Includes(TestCategory.Responsive)
+            && page.Elements.Any(e => e.Kind is ElementKind.TextInput or ElementKind.NumberInput))
+        {
+            tests.Add(Test(TestCategory.Responsive, "phone-keyboards", "brings up the right keyboard on a phone for each field",
+                $"Every field on {name} that holds an email, phone number, code or amount tells a phone which keyboard to show.",
+                "Each such field has a matching type, inputmode or autocomplete.",
+                new List<DesignedStep> { open, new(BrowserActionType.AssertInputKeyboards, "Confirm each field asks for the right keyboard") },
+                TestPriority.Low, $"{signedIn}{name} exists at {page.Route} and has fields.",
+                "Each field, its markup and the keyboard it should bring up."));
+        }
+        if (profile.Includes(TestCategory.Security) && page.Elements.Any(e => e.Kind == ElementKind.Checkbox))
+        {
+            tests.Add(Test(TestCategory.Security, "no-pre-ticked-consent", "leaves marketing consent for the user to give",
+                $"No box on {name} asking for marketing consent is ticked before the user touches it.",
+                "Every marketing-consent box is unticked when the page opens.",
+                new List<DesignedStep> { open, new(BrowserActionType.AssertNoPreTickedConsent, "Confirm no marketing-consent box is ticked on arrival") },
+                TestPriority.Medium, $"{signedIn}{name} exists at {page.Route} and has a checkbox.",
+                "Each ticked box and its label."));
+        }
+        // The entry page is where tracking starts; asking every page would repeat one finding.
+        if (profile.Includes(TestCategory.Security) && page.Route is "/" or "")
+        {
+            tests.Add(Test(TestCategory.Security, "no-tracking-without-consent", "does not track or share personal data before consent",
+                $"{name} loads no analytics or advertising tracker, sets no tracking cookie and sends no email address to another site before consent.",
+                "No known tracker request or cookie, and no email address in a request to another site, from the page's own load.",
+                new List<DesignedStep> { open, new(BrowserActionType.AssertNoTrackingWithoutConsent, "Confirm nothing tracks before consent") },
+                TestPriority.Medium, $"{signedIn}{name} exists at {page.Route}.",
+                "Each tracker host and cookie name, and each other site an email address was sent to (the address itself is not recorded)."));
+        }
+
         return new PageDesign(tests, gaps);
     }
 

@@ -295,6 +295,40 @@ public class PageTestDesignerTests
     }
 
     [Fact]
+    public void Every_page_is_asked_about_its_layout_its_loading_and_its_motion()
+    {
+        var techniques = Design(Page("/orders", "Orders", Element("Orders", ElementKind.Heading))).Tests
+            .ToDictionary(t => t.Technique, t => t.Steps.Last().Action);
+
+        techniques["layout-sound"].Should().Be(BrowserActionType.AssertLayoutSound);
+        techniques["loading-ends"].Should().Be(BrowserActionType.AssertLoadingEnds);
+        techniques["motion-can-stop"].Should().Be(BrowserActionType.AssertMotionCanStop);
+    }
+
+    [Fact]
+    public void Keyboards_and_consent_are_asked_only_of_pages_that_have_the_fields_they_read()
+    {
+        // A page without fields or checkboxes would pass these for having nothing to look at.
+        var bare = Design(Page("/about", "About", Element("About", ElementKind.Heading))).Tests.Select(t => t.Technique).ToList();
+        bare.Should().NotContain("phone-keyboards");
+        bare.Should().NotContain("no-pre-ticked-consent");
+
+        var form = Design(Page("/signup", "Sign up", Element("Email", ElementKind.TextInput), Element("Send me offers", ElementKind.Checkbox)))
+            .Tests.ToDictionary(t => t.Technique, t => t.Steps.Last().Action);
+        form["phone-keyboards"].Should().Be(BrowserActionType.AssertInputKeyboards);
+        form["no-pre-ticked-consent"].Should().Be(BrowserActionType.AssertNoPreTickedConsent);
+    }
+
+    [Fact]
+    public void Tracking_before_consent_is_asked_of_the_entry_page_once_rather_than_of_every_page()
+    {
+        Design(Page("/", "Home", Element("Welcome", ElementKind.Heading))).Tests
+            .Should().Contain(t => t.Technique == "no-tracking-without-consent");
+        Design(Page("/orders", "Orders", Element("Orders", ElementKind.Heading))).Tests
+            .Should().NotContain(t => t.Technique == "no-tracking-without-consent");
+    }
+
+    [Fact]
     public void A_profile_without_data_integrity_does_not_ask_about_broken_values()
         => Design(Page("/accounts", "Accounts", Element("My accounts", ElementKind.Heading)),
                 profile: new TestingProfile { Mode = TestingMode.Custom, Categories = new() { TestCategory.Smoke } })

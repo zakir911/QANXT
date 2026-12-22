@@ -22,6 +22,7 @@ import {
 } from './authorization-oracles.js';
 import { assertBusinessRule } from './business-rules-page.js';
 import { assertNoBrokenValues } from './broken-values-oracle.js';
+import { assertInputKeyboards, assertLayoutSound, assertLoadingEnds, assertMotionCanStop, assertNoPreTickedConsent, assertNoTrackingWithoutConsent } from './page-sweeps.js';
 import { assertResourcesLoad } from './resources-oracle.js';
 import { plural } from '../util/plural.js';
 
@@ -617,6 +618,18 @@ async function runFormOracle(
         return await assertNoBrokenValues(page);
       case 'assertResourcesLoad':
         return await assertResourcesLoad(page, observationsOf(context), action.value);
+      case 'assertLayoutSound':
+        return await assertLayoutSound(page);
+      case 'assertLoadingEnds':
+        return await assertLoadingEnds(page, action.value);
+      case 'assertNoPreTickedConsent':
+        return await assertNoPreTickedConsent(page);
+      case 'assertInputKeyboards':
+        return await assertInputKeyboards(page);
+      case 'assertMotionCanStop':
+        return await assertMotionCanStop(page);
+      case 'assertNoTrackingWithoutConsent':
+        return await assertNoTrackingWithoutConsent(page, observationsOf(context));
       case 'assertTotalsAddUp':
         return await assertTotalsAddUp(page);
       case 'assertDisplayedCountMatches':

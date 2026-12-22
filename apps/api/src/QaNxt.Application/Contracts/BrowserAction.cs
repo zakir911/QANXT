@@ -68,7 +68,13 @@ public static class BrowserActionVerbs
         BrowserActionType.AssertPreconditionMet,
         BrowserActionType.AssertStepCarriesAnswers,
         BrowserActionType.AssertNoBrokenValues,
-        BrowserActionType.AssertResourcesLoad
+        BrowserActionType.AssertResourcesLoad,
+        BrowserActionType.AssertLayoutSound,
+        BrowserActionType.AssertLoadingEnds,
+        BrowserActionType.AssertNoPreTickedConsent,
+        BrowserActionType.AssertInputKeyboards,
+        BrowserActionType.AssertMotionCanStop,
+        BrowserActionType.AssertNoTrackingWithoutConsent
     };
 
     public static bool IsAssertion(BrowserActionType action) => Assertions.Contains(action);
