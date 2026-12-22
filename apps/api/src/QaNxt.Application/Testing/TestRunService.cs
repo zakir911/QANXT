@@ -73,6 +73,10 @@ public interface ITestRunService
     /// <summary>Ends the run's tests that have not started as Blocked, naming the smoke test
     /// whose failure stopped it (SMK-017). Tests already running finish and report.</summary>
     Task<int> StopForSmokeFailureAsync(Guid runId, Guid failedExecutionId, CancellationToken ct = default);
+
+    /// <summary>Starts the same run again (REG-004): the same tests, browser, environment, retry
+    /// limit, stop rule and build reference. Comparing the two then says what moved.</summary>
+    Task<Result<TestRunSummary>> RepeatAsync(Guid runId, CancellationToken ct = default);
 }
 
 /// <summary>Creates runs and dispatches their executions.
@@ -502,6 +506,20 @@ public sealed class TestRunService : ITestRunService
         await _db.SaveChangesAsync(ct);
         _logger.LogInformation("Execution {ExecutionId} retried as attempt {Attempt}", previous.Id, retry.Attempt);
         return Result.Success();
+    }
+
+    public async Task<Result<TestRunSummary>> RepeatAsync(Guid runId, CancellationToken ct = default)
+    {
+        var original = await _db.TestRuns.AsNoTracking().FirstOrDefaultAsync(r => r.Id == runId, ct);
+        if (original is null) return Error.NotFound("The test run");
+        var caseIds = await _db.TestExecutions.Where(e => e.TestRunId == runId).Select(e => e.TestCaseId).Distinct().ToArrayAsync(ct);
+        if (caseIds.Length == 0) return Error.Validation("That run has no tests to repeat.");
+        var baseName = original.Name.StartsWith("Repeat of ", StringComparison.Ordinal) ? original.Name["Repeat of ".Length..] : original.Name;
+        return await StartAsync(new StartTestRunRequest(
+            original.ProjectId, original.TestSuiteId, caseIds, original.EnvironmentId, original.Browser, original.Headless,
+            original.Parallelism, original.MaxRetries, $"Repeat of {baseName}", RunTrigger.Manual,
+            new CiContext(original.CiProvider, original.CiBuildId, original.CiCommitSha, original.CiBranch, original.ApplicationBuildRef),
+            original.StopOnSmokeFailure), ct);
     }
 
     public async Task<int> StopForSmokeFailureAsync(Guid runId, Guid failedExecutionId, CancellationToken ct = default)

@@ -55,6 +55,17 @@ public sealed class TestRunsController : ApiControllerBase
         return FromResult(result, file => File(file.Content, file.ContentType, file.FileName));
     }
 
+    /// <summary>Runs the same tests again with the same settings (REG-004). Compare the two with
+    /// GET /api/v1/release/compare?run={new}&amp;previous={id}.</summary>
+    [HttpPost("{id:guid}/repeat")]
+    [RequirePermission(Permissions.ExecutionRun)]
+    [ProducesResponseType(StatusCodes.Status202Accepted)]
+    public async Task<IActionResult> Repeat(Guid id, CancellationToken ct)
+    {
+        var result = await _runs.RepeatAsync(id, ct);
+        return result.IsSuccess ? Accepted(result.Value) : FromResult(result);
+    }
+
     [HttpPost("{id:guid}/cancel")]
     [RequirePermission(Permissions.ExecutionCancel)]
     public async Task<IActionResult> Cancel(Guid id, CancellationToken ct) => FromResult(await _runs.CancelAsync(id, ct));

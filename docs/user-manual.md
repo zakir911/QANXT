@@ -1042,6 +1042,13 @@ test that fails and then passes on its retry is labelled **flaky**, counts as a 
 separately; the run's verdict, its totals and the quality gate read each test's latest attempt.
 Each execution also records the browser version it ran in, and the run report prints it.
 
+**Repeat this run.** On a finished run's page, *Repeat this run* starts the same tests again with
+the same browser, environment, retry limit, stop rule and build reference
+(`POST /api/v1/testruns/{id}/repeat`), and opens the new run. Two runs of the same build that do
+not agree point at a flaky test or an unstable environment, not at a change:
+`GET /api/v1/release/compare?run={new}&previous={old}` lists every test that moved, matched by
+test case, and says whether anything moved at all.
+
 **Stop if a critical smoke test fails.** A tick box beside *Watch in a browser window* (and
 `stopOnSmokeFailure: true` when starting a run through the API). When a smoke test of critical
 priority fails for good, the tests that have not started are recorded as **blocked**, each naming

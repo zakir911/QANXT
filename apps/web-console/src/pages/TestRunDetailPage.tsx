@@ -1,5 +1,5 @@
-import { Link, useParams } from 'react-router-dom';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { apiRequest } from '../api/client';
 import { useExecutionStream, type ExecutionEvent } from '../lib/live';
@@ -91,6 +91,11 @@ export default function TestRunDetailPage() {
   const queryClient = useQueryClient();
   const [liveStep, setLiveStep] = useState<Record<string, string>>({});
 
+  const navigate = useNavigate();
+  const repeat = useMutation({
+    mutationFn: (runId: string) => apiRequest<{ id: string }>(`/api/v1/testruns/${runId}/repeat`, { method: 'POST' }),
+    onSuccess: next => navigate(`/runs/${next.id}`)
+  });
   const { data: run, isLoading, error, refetch } = useQuery({
     queryKey: ['testrun', runId],
     queryFn: () => apiRequest<TestRunSummary>(`/api/v1/testruns/${runId}`),
@@ -196,6 +201,12 @@ export default function TestRunDetailPage() {
               </span>
             )}
             {!isActive && <BugReportDownloads runId={run.id} />}
+            {!isActive && (
+              <button type="button" className="btn-secondary" disabled={repeat.isPending} onClick={() => repeat.mutate(run.id)}
+                title="Runs the same tests again with the same browser, environment and settings, so the two runs can be compared.">
+                {repeat.isPending ? 'Starting…' : 'Repeat this run'}
+              </button>
+            )}
             <StatusBadge status={run.status} />
             <Link to="/runs" className="btn-secondary">Back</Link>
           </div>

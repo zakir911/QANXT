@@ -175,6 +175,49 @@ public class RetryTests(ApiFactory factory)
         after.Should().ContainSingle(e => e.Attempt == 2);
     }
 
+    private sealed record Comparison(bool Unchanged, string Summary, Dictionary<string, int> Counts);
+
+    [Fact]
+    public async Task A_run_repeated_runs_the_same_tests_with_the_same_settings_and_the_two_compare()
+    {
+        var (tenant, runId) = await StartedRunAsync(stopOnSmokeFailure: true);
+        var first = await ExecutionsAsync(runId);
+        await CompleteAsync(tenant.OrganizationId, first[0].Id, ExecutionStatus.Failed, Assertion, "assertText");
+        await CompleteAsync(tenant.OrganizationId, first[1].Id, ExecutionStatus.Passed, null);
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            using var _ = scope.ServiceProvider.GetRequiredService<ITenantContext>().EnterSystemContext("naming the build in a test");
+            var db = scope.ServiceProvider.GetRequiredService<QaNxtDbContext>();
+            (await db.TestRuns.FirstAsync(r => r.Id == runId)).ApplicationBuildRef = "build-42";
+            await db.SaveChangesAsync();
+        }
+
+        var response = await tenant.Client.PostAsync($"/api/v1/testruns/{runId}/repeat", null);
+        response.StatusCode.Should().Be(HttpStatusCode.Accepted, await response.Content.ReadAsStringAsync());
+        var repeatId = (await response.Content.ReadFromJsonAsync<RunResponse>(ApiFactory.Json))!.Id;
+
+        var (original, repeat) = await ReadAsync(async db => (
+            await db.TestRuns.AsNoTracking().FirstAsync(r => r.Id == runId), await db.TestRuns.AsNoTracking().FirstAsync(r => r.Id == repeatId)));
+        repeat.Name.Should().Be($"Repeat of {original.Name}");
+        (repeat.Browser, repeat.EnvironmentId, repeat.MaxRetries, repeat.StopOnSmokeFailure, repeat.ApplicationBuildRef)
+            .Should().Be((original.Browser, original.EnvironmentId, original.MaxRetries, true, "build-42"), "a repeat tests the same build");
+        var again = await ExecutionsAsync(repeatId);
+        again.Select(e => e.TestCaseId).Should().BeEquivalentTo(first.Select(e => e.TestCaseId));
+
+        foreach (var execution in again) await CompleteAsync(tenant.OrganizationId, execution.Id, ExecutionStatus.Passed, null);
+        var comparison = await tenant.Client.GetFromJsonAsync<Comparison>($"/api/v1/release/compare?run={repeatId}&previous={runId}", ApiFactory.Json);
+        comparison!.Unchanged.Should().BeFalse("the test that failed the first time passed the second");
+        comparison.Counts.Should().Contain(new KeyValuePair<string, int>("fixed", 1)).And.Contain(new KeyValuePair<string, int>("stillPassing", 1));
+    }
+
+    [Fact]
+    public async Task Repeating_a_run_that_does_not_exist_is_not_found()
+    {
+        var (tenant, _) = await StartedRunAsync();
+        (await tenant.Client.PostAsync($"/api/v1/testruns/{Guid.NewGuid()}/repeat", null)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
     private async Task<(TestTenant Tenant, Guid RunId)> StartedRunAsync(bool stopOnSmokeFailure = false)
     {
         var tenant = await factory.NewTenantAsync();
