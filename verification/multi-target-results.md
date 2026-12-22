@@ -1048,9 +1048,9 @@ across all three queues — discovery, execution and security — so a third pro
 than running, and each browser wants about a gigabyte. Ten projects on one worker would
 serialise, not fail, but nobody has measured where the useful ceiling is.
 
-Nothing here has run for longer than a few hours either. There is no soak measurement, and the
-container these runs happen in restarts often enough that a multi-day run has never been
-observed.
+Nothing here had run for longer than a few hours either. A four-hour soak has since been
+measured (2026-12-22, below). A multi-day run has never been observed, because the container
+these runs happen in restarts too often.
 
 **Storage, measured rather than estimated.** 1,431 MB of database holds 346 application runs,
 254 discovery runs and 105,308 test executions — roughly **4 MB per application run**. Ten
@@ -1074,7 +1074,52 @@ projects executed in parallel. My first version of this note said 2 and that the
 That came from the 2026-12-02 entry in CLAUDE.md, which was stale, and not from the config.
 
 **Still not measured:** a soak. No run longer than about forty minutes, and no multi-day run, has
-ever been observed.
+ever been observed. *(Superseded by the next section: a four-hour soak, 2026-12-22.)*
+
+## A four-hour soak (2026-12-22)
+
+`node test-lab/soak.mjs --hours 4` ran `clinic-spa`, `permits-legacy` and `token-api` round after
+round, sampling memory, queues, storage and API latency every minute. The record is
+`verification/soak/2026-12-22T05-43-08-136Z/` (`summary.json`, `rounds.jsonl`, `samples.jsonl`,
+one result file per target per round). It took three attempts, and the first two are the useful
+part.
+
+**Attempts one and two found two leaks in the browser pool.** Detection was 4 of 4 on every target
+in every round of both, so neither leak touched the results. Without a soak, neither would have
+been seen.
+
+- **Defect 242.** Chromium processes went 0 → 21 → 25 → 45 → 49 → 73 over the first five rounds.
+  When a retired browser closed, its cleanup removed the pool entry by key, and by then that key
+  held its replacement. The replacement was left running with nothing to close it.
+  Evidence: `verification/soak/2026-12-22T01-57-44-902Z-browser-leak/`.
+- **Defect 243.** On the build with 242's fix, the worker still owned three browsers after four
+  rounds. Two requests arriving together at an empty pool both launched a browser, and the pool
+  kept only the second. Evidence: `verification/soak/2026-12-22T05-10-55-693Z-launch-race/`.
+
+**Attempt three, on the build carrying both fixes, is the measurement.**
+
+| | |
+| --- | --- |
+| Duration | 4 h 05 min, **40 rounds**, 120 application runs |
+| Detection | **4 of 4 on all three targets in all 40 rounds** |
+| Rounds with an error | 0 |
+| Round time | 343–398 s; first 372 s, last 396 s |
+| Browsers the worker owned at each round's end | 1 every round, plus one finishing its last tests in round 8; oldest seen 101 s |
+| API resident memory | 2,207 → 2,267 MB (max 2,286); flat within ±40 MB from round 5 on |
+| Worker resident memory | 77 MB at start, 265–411 MB in use, 265 MB at the end |
+| Free memory on the machine | 13.2 → 12.7 GB (min 10.4 GB during a round) |
+| API health check | 0 failures in 247 samples, slowest 322 ms |
+| Queues | nothing left queued or running at the end. The dead-letter counts (382 execution, 82 discovery) did not move in four hours; they are older entries, not entries from this run. |
+| Storage | 1,993 → 3,237 MB on disk, database 368 → 532 MB |
+
+Storage works out at about **10 MB per application run** on disk, of which about 1.4 MB is
+database. The rest is the traces, screenshots and videos kept as evidence. The earlier figure of
+4 MB per run was database only, measured across a history of mostly smaller runs, so the two are
+not in conflict. Retention bounds the evidence, so disk does not grow for ever.
+
+**What this does not establish.** Four hours is not a multi-day run. Nothing here restarted the
+container or the database in the middle of a run. One worker served one queue of three small
+targets, so a soak under freight-sized load has not been measured.
 
 ## shift-roster (2026-12-21)
 

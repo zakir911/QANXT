@@ -168,7 +168,13 @@ cross-contamination in either direction. What that does *not* establish is a cei
 about a gigabyte. It now defaults to **6** (an earlier version of this line said 2). Three
 projects ran in parallel on 2026-12-21, each at 4 of 4, peaking at 8.3 GB. Storage
 is measured rather than guessed — 1,431 MB holds 346 application runs, so roughly **4 MB per
-run**. There is no soak measurement and no multi-day run has ever been observed.
+run** of database. **A four-hour soak ran on 2026-12-22: 40 rounds, 120 application runs, 4 of 4
+on all three small targets in every round.** API and worker memory stayed flat, the API's health
+check never failed, and the worker owned one browser at the end of every round. It took three
+attempts. The first two found two leaks in the browser pool, both invisible to detection and
+both a gigabyte at a time: a retired browser's cleanup evicting its replacement (defect 242), and
+two simultaneous requests each launching a browser, of which the pool kept one (defect 243).
+Disk grows by about 10 MB per run including evidence. No multi-day run has ever been observed.
 `multi-target-results.md` has it.
 
 **The product has no dependency on a model provider, and that is now enforced rather than
