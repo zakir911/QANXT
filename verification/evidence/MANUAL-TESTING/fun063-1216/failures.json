@@ -1,0 +1,1151 @@
+[
+  {
+    "reference": "TC-0033",
+    "name": "Feedback: sends one submission when the submit control is pressed twice quickly",
+    "form": "/accessibility",
+    "category": "reliability",
+    "technique": "rapid-repeat-submit",
+    "explainedBy": [],
+    "error": "The page stopped the second press in the browser, but the server accepted the same submission when it was resubmitted (HTTP 200) and answered with a new reference, ACC-0030, where the first answer carried ACC-0028. A duplicate submission is made into a second record: nothing in the handler recognises a repeat, so a retry, a back-button resubmit or any client that is not this browser does it twice."
+  },
+  {
+    "reference": "TC-0046",
+    "name": "Feedback: announces the error for Nickname with the field",
+    "form": "/accessibility",
+    "category": "accessibility",
+    "technique": "error-associated",
+    "field": "nickname",
+    "explainedBy": [
+      "FL-D04"
+    ],
+    "error": "The field shows an error, but assistive technology would not announce it with the field: no aria-invalid, no error referenced by aria-describedby, message beside it: \"Enter nickname.\"."
+  },
+  {
+    "reference": "TC-0165",
+    "name": "Delivery address: sends one submission when the submit control is pressed twice quickly",
+    "form": "/address",
+    "category": "reliability",
+    "technique": "rapid-repeat-submit",
+    "explainedBy": [],
+    "error": "The page stopped the second press in the browser, but the server accepted the same submission when it was resubmitted (HTTP 200) and answered with a new reference, ADD-0037, where the first answer carried ADD-0036. A duplicate submission is made into a second record: nothing in the handler recognises a repeat, so a retry, a back-button resubmit or any client that is not this browser does it twice."
+  },
+  {
+    "reference": "TC-0194",
+    "name": "Delivery address: fits a tablet screen (768x1024)",
+    "form": "/address",
+    "category": "responsive",
+    "technique": "viewport:tablet",
+    "explainedBy": [
+      "FL-D15"
+    ],
+    "error": "The page can be scrolled sideways by 154px in a 768px-wide window; the element reaching furthest is form#address, whose right edge is at 922px."
+  },
+  {
+    "reference": "TC-0195",
+    "name": "Delivery address: fits a mobile screen (390x844)",
+    "form": "/address",
+    "category": "responsive",
+    "technique": "viewport:mobile",
+    "explainedBy": [
+      "FL-D15"
+    ],
+    "error": "The page can be scrolled sideways by 532px in a 390px-wide window; the element reaching furthest is form#address, whose right edge is at 922px."
+  },
+  {
+    "reference": "TC-0359",
+    "name": "Checkout: sends one submission when the submit control is pressed twice quickly",
+    "form": "/checkout",
+    "category": "reliability",
+    "technique": "rapid-repeat-submit",
+    "explainedBy": [],
+    "error": "The page stopped the second press in the browser, but the server accepted the same submission when it was resubmitted (HTTP 200) and answered with a new reference, CHE-0054, where the first answer carried CHE-0052. A duplicate submission is made into a second record: nothing in the handler recognises a repeat, so a retry, a back-button resubmit or any client that is not this browser does it twice."
+  },
+  {
+    "reference": "TC-0401",
+    "name": "Save a preference: accepts a complete valid submission",
+    "form": "/client-dead-end",
+    "category": "functional",
+    "technique": "happy-path",
+    "explainedBy": [],
+    "error": "Expected the submission to be accepted, but the form is still shown; no field is marked invalid; no error message is shown; no confirmation is shown; the route did not change from /client-dead-end; the page did not redraw in answer to it."
+  },
+  {
+    "reference": "TC-0402",
+    "name": "Save a preference: refuses an empty submission",
+    "form": "/client-dead-end",
+    "category": "negative",
+    "technique": "submit-empty",
+    "explainedBy": [],
+    "error": "Expected the submission to be refused with a reason, but nothing told the user what was wrong: the form is still shown; no field is marked invalid; no error message is shown; no confirmation is shown."
+  },
+  {
+    "reference": "TC-0403",
+    "name": "Save a preference: refuses a submission without Preference",
+    "form": "/client-dead-end",
+    "category": "negative",
+    "technique": "required",
+    "field": "preference",
+    "explainedBy": [],
+    "error": "Expected the submission to be refused with a reason, but nothing told the user what was wrong: the form is still shown; no field is marked invalid; no error message is shown; no confirmation is shown."
+  },
+  {
+    "reference": "TC-0404",
+    "name": "Save a preference: refuses Preference containing only spaces",
+    "form": "/client-dead-end",
+    "category": "negative",
+    "technique": "whitespace-only",
+    "field": "preference",
+    "explainedBy": [],
+    "error": "Expected the submission to be refused with a reason, but nothing told the user what was wrong: the form is still shown; no field is marked invalid; no error message is shown; no confirmation is shown."
+  },
+  {
+    "reference": "TC-0405",
+    "name": "Save a preference: refuses Preference after it is typed and cleared",
+    "form": "/client-dead-end",
+    "category": "negative",
+    "technique": "required-after-clear",
+    "field": "preference",
+    "explainedBy": [],
+    "error": "Expected the submission to be refused with a reason, but nothing told the user what was wrong: the form is still shown; no field is marked invalid; no error message is shown; no confirmation is shown."
+  },
+  {
+    "reference": "TC-0406",
+    "name": "Save a preference: accepts 23 characters (one below the maximum of 24) in Preference",
+    "form": "/client-dead-end",
+    "category": "boundary",
+    "technique": "maxlength-1",
+    "field": "preference",
+    "explainedBy": [],
+    "error": "Expected the submission to be accepted, but the form is still shown; no field is marked invalid; no error message is shown; no confirmation is shown; the route did not change from /client-dead-end; the page did not redraw in answer to it."
+  },
+  {
+    "reference": "TC-0407",
+    "name": "Save a preference: accepts exactly 24 characters (the maximum) in Preference",
+    "form": "/client-dead-end",
+    "category": "boundary",
+    "technique": "maxlength",
+    "field": "preference",
+    "explainedBy": [],
+    "error": "Expected the submission to be accepted, but the form is still shown; no field is marked invalid; no error message is shown; no confirmation is shown; the route did not change from /client-dead-end; the page did not redraw in answer to it."
+  },
+  {
+    "reference": "TC-0409",
+    "name": "Save a preference: accepts a second representative valid value in Preference",
+    "form": "/client-dead-end",
+    "category": "equivalence",
+    "technique": "valid-partition",
+    "field": "preference",
+    "explainedBy": [],
+    "error": "Expected the submission to be accepted, but the form is still shown; no field is marked invalid; no error message is shown; no confirmation is shown; the route did not change from /client-dead-end; the page did not redraw in answer to it."
+  },
+  {
+    "reference": "TC-0427",
+    "name": "Save a preference: does not submit again when the result page is refreshed",
+    "form": "/client-dead-end",
+    "category": "reliability",
+    "technique": "refresh-after-submit",
+    "explainedBy": [
+      "FL-D19"
+    ],
+    "error": "Expected the submission to be accepted, but the form is still shown; no field is marked invalid; no error message is shown; no confirmation is shown; the route did not change from /client-dead-end; the page did not redraw in answer to it."
+  },
+  {
+    "reference": "TC-0428",
+    "name": "Save a preference: does not submit again on the browser's back button",
+    "form": "/client-dead-end",
+    "category": "reliability",
+    "technique": "back-after-submit",
+    "explainedBy": [
+      "FL-D19"
+    ],
+    "error": "Expected the submission to be accepted, but the form is still shown; no field is marked invalid; no error message is shown; no confirmation is shown; the route did not change from /client-dead-end; the page did not redraw in answer to it."
+  },
+  {
+    "reference": "TC-0429",
+    "name": "Save a preference: reports the missing Preference on that field",
+    "form": "/client-dead-end",
+    "category": "errorHandling",
+    "technique": "error-on-field",
+    "field": "preference",
+    "explainedBy": [],
+    "error": "Expected this field to be reported invalid, but nothing marks it: no aria-invalid, no error referenced by aria-describedby."
+  },
+  {
+    "reference": "TC-0430",
+    "name": "Save a preference: accepts the form once Preference is corrected",
+    "form": "/client-dead-end",
+    "category": "recovery",
+    "technique": "correct-and-resubmit",
+    "field": "preference",
+    "explainedBy": [],
+    "error": "Expected the submission to be refused with a reason, but nothing told the user what was wrong: the form is still shown; no field is marked invalid; no error message is shown; no confirmation is shown."
+  },
+  {
+    "reference": "TC-0431",
+    "name": "Save a preference: moves from empty to invalid to valid to submitted",
+    "form": "/client-dead-end",
+    "category": "stateTransition",
+    "technique": "empty-invalid-valid-submitted",
+    "explainedBy": [],
+    "error": "Expected the submission to be refused with a reason, but nothing told the user what was wrong: the form is still shown; no field is marked invalid; no error message is shown; no confirmation is shown."
+  },
+  {
+    "reference": "TC-0433",
+    "name": "Save a preference: is usable again after a submission and going back",
+    "form": "/client-dead-end",
+    "category": "stateTransition",
+    "technique": "submitted-back",
+    "explainedBy": [],
+    "error": "Expected the submission to be accepted, but the form is still shown; no field is marked invalid; no error message is shown; no confirmation is shown; the route did not change from /client-dead-end; the page did not redraw in answer to it."
+  },
+  {
+    "reference": "TC-0437",
+    "name": "Save a preference: announces the error for Preference with the field",
+    "form": "/client-dead-end",
+    "category": "accessibility",
+    "technique": "error-associated",
+    "field": "preference",
+    "explainedBy": [],
+    "error": "Expected an error programmatically associated with this field, but there is none: no aria-invalid, no error referenced by aria-describedby."
+  },
+  {
+    "reference": "TC-0438",
+    "name": "Save a preference: can be submitted with the keyboard alone",
+    "form": "/client-dead-end",
+    "category": "accessibility",
+    "technique": "keyboard-submit",
+    "explainedBy": [],
+    "error": "Expected the submission to be accepted, but the form is still shown; no field is marked invalid; no error message is shown; no confirmation is shown; the route did not change from /client-dead-end; the page did not redraw in answer to it."
+  },
+  {
+    "reference": "TC-0439",
+    "name": "Save a preference: sends a valid submission to POST /client-dead-end",
+    "form": "/client-dead-end",
+    "category": "api",
+    "technique": "valid-reaches-endpoint",
+    "explainedBy": [],
+    "error": "expected at least 1 POST request to \"/client-dead-end\" but saw 0 (no submission was sent at all); expected a POST request to \"/client-dead-end\" carrying \"QA NXT test\" but none did."
+  },
+  {
+    "reference": "TC-0440",
+    "name": "Save a preference: is validated by the server, not only the browser",
+    "form": "/client-dead-end",
+    "category": "api",
+    "technique": "server-validates",
+    "explainedBy": [],
+    "error": "Expected the submission to be refused with a reason, but nothing told the user what was wrong: the form is still shown; no field is marked invalid; no error message is shown; no confirmation is shown."
+  },
+  {
+    "reference": "TC-0442",
+    "name": "Save a preference: answers a submission within 2000 ms",
+    "form": "/client-dead-end",
+    "category": "performance",
+    "technique": "submit-response",
+    "explainedBy": [],
+    "error": "expected at least 1 POST request to \"/client-dead-end\" but saw 0 (no submission was sent at all)."
+  },
+  {
+    "reference": "TC-0447",
+    "name": "Save a preference: accepts a valid submission in Chromium",
+    "form": "/client-dead-end",
+    "category": "compatibility",
+    "technique": "browser:chromium",
+    "explainedBy": [],
+    "error": "Expected the submission to be accepted, but the form is still shown; no field is marked invalid; no error message is shown; no confirmation is shown; the route did not change from /client-dead-end; the page did not redraw in answer to it."
+  },
+  {
+    "reference": "TC-0456",
+    "name": "Save a preference: shows what was saved when the record is opened again",
+    "form": "/client-dead-end",
+    "category": "dataIntegrity",
+    "technique": "round-trip",
+    "explainedBy": [],
+    "error": "Expected the submission to be accepted, but the form is still shown; no field is marked invalid; no error message is shown; no confirmation is shown; the route did not change from /client-dead-end; the page did not redraw in answer to it."
+  },
+  {
+    "reference": "TC-0459",
+    "name": "Book a slot: refuses an empty submission",
+    "form": "/client-redraw",
+    "category": "negative",
+    "technique": "submit-empty",
+    "explainedBy": [],
+    "error": "Expected the submission to be refused with a reason, but nothing told the user what was wrong: the form is still shown; no field is marked invalid; no error message is shown; no confirmation is shown. The submission: it sent POST with who=\"\"."
+  },
+  {
+    "reference": "TC-0460",
+    "name": "Book a slot: refuses a submission without Name",
+    "form": "/client-redraw",
+    "category": "negative",
+    "technique": "required",
+    "field": "who",
+    "explainedBy": [],
+    "error": "Expected the submission to be refused with a reason, but nothing told the user what was wrong: the form is still shown; no field is marked invalid; no error message is shown; no confirmation is shown. The submission: it sent POST with who=\"\"."
+  },
+  {
+    "reference": "TC-0461",
+    "name": "Book a slot: refuses Name containing only spaces",
+    "form": "/client-redraw",
+    "category": "negative",
+    "technique": "whitespace-only",
+    "field": "who",
+    "explainedBy": [],
+    "error": "Expected the submission to be refused with a reason, but nothing told the user what was wrong: the form is still shown; no field is marked invalid; no error message is shown; no confirmation is shown. The submission: it sent POST with who=\"   \"."
+  },
+  {
+    "reference": "TC-0462",
+    "name": "Book a slot: refuses Name after it is typed and cleared",
+    "form": "/client-redraw",
+    "category": "negative",
+    "technique": "required-after-clear",
+    "field": "who",
+    "explainedBy": [],
+    "error": "Expected the submission to be refused with a reason, but nothing told the user what was wrong: the form is still shown; no field is marked invalid; no error message is shown; no confirmation is shown. The submission: it sent POST with who=\"\"."
+  },
+  {
+    "reference": "TC-0486",
+    "name": "Book a slot: reports the missing Name on that field",
+    "form": "/client-redraw",
+    "category": "errorHandling",
+    "technique": "error-on-field",
+    "field": "who",
+    "explainedBy": [],
+    "error": "Expected this field to be reported invalid, but nothing marks it: no aria-invalid, no error referenced by aria-describedby."
+  },
+  {
+    "reference": "TC-0487",
+    "name": "Book a slot: accepts the form once Name is corrected",
+    "form": "/client-redraw",
+    "category": "recovery",
+    "technique": "correct-and-resubmit",
+    "field": "who",
+    "explainedBy": [],
+    "error": "Expected the submission to be refused with a reason, but nothing told the user what was wrong: the form is still shown; no field is marked invalid; no error message is shown; no confirmation is shown. The submission: it sent POST with who=\"\"."
+  },
+  {
+    "reference": "TC-0488",
+    "name": "Book a slot: moves from empty to invalid to valid to submitted",
+    "form": "/client-redraw",
+    "category": "stateTransition",
+    "technique": "empty-invalid-valid-submitted",
+    "explainedBy": [],
+    "error": "Expected the submission to be refused with a reason, but nothing told the user what was wrong: the form is still shown; no field is marked invalid; no error message is shown; no confirmation is shown. The submission: it sent POST with who=\"\"."
+  },
+  {
+    "reference": "TC-0494",
+    "name": "Book a slot: announces the error for Name with the field",
+    "form": "/client-redraw",
+    "category": "accessibility",
+    "technique": "error-associated",
+    "field": "who",
+    "explainedBy": [],
+    "error": "Expected an error programmatically associated with this field, but there is none: no aria-invalid, no error referenced by aria-describedby."
+  },
+  {
+    "reference": "TC-0496",
+    "name": "Book a slot: sends a valid submission to POST /client-redraw",
+    "form": "/client-redraw",
+    "category": "api",
+    "technique": "valid-reaches-endpoint",
+    "explainedBy": [],
+    "error": "expected at least 1 POST request to \"/client-redraw\" but saw 0 (sent instead: POST http://127.0.0.1:4370/api/slots → 201); expected a POST request to \"/client-redraw\" carrying \"QA NXT test\" but none did."
+  },
+  {
+    "reference": "TC-0497",
+    "name": "Book a slot: is validated by the server, not only the browser",
+    "form": "/client-redraw",
+    "category": "api",
+    "technique": "server-validates",
+    "explainedBy": [],
+    "error": "Expected the submission to be refused with a reason, but nothing told the user what was wrong: the form is still shown; no field is marked invalid; no error message is shown; no confirmation is shown. The submission: it sent POST with who=\"\"."
+  },
+  {
+    "reference": "TC-0499",
+    "name": "Book a slot: answers a submission within 2000 ms",
+    "form": "/client-redraw",
+    "category": "performance",
+    "technique": "submit-response",
+    "explainedBy": [],
+    "error": "expected at least 1 POST request to \"/client-redraw\" but saw 0 (sent instead: POST http://127.0.0.1:4370/api/slots → 201)."
+  },
+  {
+    "reference": "TC-0516",
+    "name": "Find a consignment: refuses an empty submission",
+    "form": "/client-search",
+    "category": "negative",
+    "technique": "submit-empty",
+    "explainedBy": [],
+    "error": "Expected the submission to be refused with a reason, but nothing told the user what was wrong: the form is still shown; no field is marked invalid; no error message is shown; no confirmation is shown."
+  },
+  {
+    "reference": "TC-0517",
+    "name": "Find a consignment: refuses a submission without Reference",
+    "form": "/client-search",
+    "category": "negative",
+    "technique": "required",
+    "field": "reference",
+    "explainedBy": [],
+    "error": "Expected the submission to be refused with a reason, but nothing told the user what was wrong: the form is still shown; no field is marked invalid; no error message is shown; no confirmation is shown."
+  },
+  {
+    "reference": "TC-0518",
+    "name": "Find a consignment: refuses Reference containing only spaces",
+    "form": "/client-search",
+    "category": "negative",
+    "technique": "whitespace-only",
+    "field": "reference",
+    "explainedBy": [],
+    "error": "Expected the submission to be refused with a reason, but nothing told the user what was wrong: the form is still shown; no field is marked invalid; no error message is shown; no confirmation is shown."
+  },
+  {
+    "reference": "TC-0519",
+    "name": "Find a consignment: refuses Reference after it is typed and cleared",
+    "form": "/client-search",
+    "category": "negative",
+    "technique": "required-after-clear",
+    "field": "reference",
+    "explainedBy": [],
+    "error": "Expected the submission to be refused with a reason, but nothing told the user what was wrong: the form is still shown; no field is marked invalid; no error message is shown; no confirmation is shown."
+  },
+  {
+    "reference": "TC-0540",
+    "name": "Find a consignment: reports the missing Reference on that field",
+    "form": "/client-search",
+    "category": "errorHandling",
+    "technique": "error-on-field",
+    "field": "reference",
+    "explainedBy": [],
+    "error": "Expected this field to be reported invalid, but nothing marks it: no aria-invalid, no error referenced by aria-describedby."
+  },
+  {
+    "reference": "TC-0541",
+    "name": "Find a consignment: accepts the form once Reference is corrected",
+    "form": "/client-search",
+    "category": "recovery",
+    "technique": "correct-and-resubmit",
+    "field": "reference",
+    "explainedBy": [],
+    "error": "Expected the submission to be refused with a reason, but nothing told the user what was wrong: the form is still shown; no field is marked invalid; no error message is shown; no confirmation is shown."
+  },
+  {
+    "reference": "TC-0542",
+    "name": "Find a consignment: moves from empty to invalid to valid to submitted",
+    "form": "/client-search",
+    "category": "stateTransition",
+    "technique": "empty-invalid-valid-submitted",
+    "explainedBy": [],
+    "error": "Expected the submission to be refused with a reason, but nothing told the user what was wrong: the form is still shown; no field is marked invalid; no error message is shown; no confirmation is shown."
+  },
+  {
+    "reference": "TC-0547",
+    "name": "Find a consignment: announces the error for Reference with the field",
+    "form": "/client-search",
+    "category": "accessibility",
+    "technique": "error-associated",
+    "field": "reference",
+    "explainedBy": [],
+    "error": "Expected an error programmatically associated with this field, but there is none: no aria-invalid, no error referenced by aria-describedby."
+  },
+  {
+    "reference": "TC-0550",
+    "name": "Find a consignment: is validated by the server, not only the browser",
+    "form": "/client-search",
+    "category": "api",
+    "technique": "server-validates",
+    "explainedBy": [],
+    "error": "Expected the submission to be refused with a reason, but nothing told the user what was wrong: the form is still shown; no field is marked invalid; no error message is shown; no confirmation is shown."
+  },
+  {
+    "reference": "TC-0567",
+    "name": "Save a draft: accepts a complete valid submission",
+    "form": "/client-silent-discard",
+    "category": "functional",
+    "technique": "happy-path",
+    "explainedBy": [],
+    "error": "Expected the submission to be accepted, but the form is still shown; no field is marked invalid; no error message is shown; no confirmation is shown; the route did not change from /client-silent-discard; the page did not redraw in answer to it."
+  },
+  {
+    "reference": "TC-0568",
+    "name": "Save a draft: refuses an empty submission",
+    "form": "/client-silent-discard",
+    "category": "negative",
+    "technique": "submit-empty",
+    "explainedBy": [],
+    "error": "Expected the submission to be refused with a reason, but nothing told the user what was wrong: the form is still shown; no field is marked invalid; no error message is shown; no confirmation is shown. The submission: it sent POST with who=\"\"."
+  },
+  {
+    "reference": "TC-0569",
+    "name": "Save a draft: refuses a submission without Draft",
+    "form": "/client-silent-discard",
+    "category": "negative",
+    "technique": "required",
+    "field": "draft",
+    "explainedBy": [],
+    "error": "Expected the submission to be refused with a reason, but nothing told the user what was wrong: the form is still shown; no field is marked invalid; no error message is shown; no confirmation is shown. The submission: it sent POST with who=\"\"."
+  },
+  {
+    "reference": "TC-0570",
+    "name": "Save a draft: refuses Draft containing only spaces",
+    "form": "/client-silent-discard",
+    "category": "negative",
+    "technique": "whitespace-only",
+    "field": "draft",
+    "explainedBy": [],
+    "error": "Expected the submission to be refused with a reason, but nothing told the user what was wrong: the form is still shown; no field is marked invalid; no error message is shown; no confirmation is shown. The submission: it sent POST with who=\"   \"."
+  },
+  {
+    "reference": "TC-0571",
+    "name": "Save a draft: refuses Draft after it is typed and cleared",
+    "form": "/client-silent-discard",
+    "category": "negative",
+    "technique": "required-after-clear",
+    "field": "draft",
+    "explainedBy": [],
+    "error": "Expected the submission to be refused with a reason, but nothing told the user what was wrong: the form is still shown; no field is marked invalid; no error message is shown; no confirmation is shown. The submission: it sent POST with who=\"\"."
+  },
+  {
+    "reference": "TC-0572",
+    "name": "Save a draft: accepts 39 characters (one below the maximum of 40) in Draft",
+    "form": "/client-silent-discard",
+    "category": "boundary",
+    "technique": "maxlength-1",
+    "field": "draft",
+    "explainedBy": [],
+    "error": "Expected the submission to be accepted, but the form is still shown; no field is marked invalid; no error message is shown; no confirmation is shown; the route did not change from /client-silent-discard; the page did not redraw in answer to it."
+  },
+  {
+    "reference": "TC-0573",
+    "name": "Save a draft: accepts exactly 40 characters (the maximum) in Draft",
+    "form": "/client-silent-discard",
+    "category": "boundary",
+    "technique": "maxlength",
+    "field": "draft",
+    "explainedBy": [],
+    "error": "Expected the submission to be accepted, but the form is still shown; no field is marked invalid; no error message is shown; no confirmation is shown; the route did not change from /client-silent-discard; the page did not redraw in answer to it."
+  },
+  {
+    "reference": "TC-0575",
+    "name": "Save a draft: accepts a second representative valid value in Draft",
+    "form": "/client-silent-discard",
+    "category": "equivalence",
+    "technique": "valid-partition",
+    "field": "draft",
+    "explainedBy": [],
+    "error": "Expected the submission to be accepted, but the form is still shown; no field is marked invalid; no error message is shown; no confirmation is shown; the route did not change from /client-silent-discard; the page did not redraw in answer to it."
+  },
+  {
+    "reference": "TC-0593",
+    "name": "Save a draft: does not submit again when the result page is refreshed",
+    "form": "/client-silent-discard",
+    "category": "reliability",
+    "technique": "refresh-after-submit",
+    "explainedBy": [
+      "FL-D14"
+    ],
+    "error": "Expected the submission to be accepted, but the form is still shown; no field is marked invalid; no error message is shown; no confirmation is shown; the route did not change from /client-silent-discard; the page did not redraw in answer to it."
+  },
+  {
+    "reference": "TC-0594",
+    "name": "Save a draft: does not submit again on the browser's back button",
+    "form": "/client-silent-discard",
+    "category": "reliability",
+    "technique": "back-after-submit",
+    "explainedBy": [
+      "FL-D14"
+    ],
+    "error": "Expected the submission to be accepted, but the form is still shown; no field is marked invalid; no error message is shown; no confirmation is shown; the route did not change from /client-silent-discard; the page did not redraw in answer to it."
+  },
+  {
+    "reference": "TC-0595",
+    "name": "Save a draft: reports the missing Draft on that field",
+    "form": "/client-silent-discard",
+    "category": "errorHandling",
+    "technique": "error-on-field",
+    "field": "draft",
+    "explainedBy": [],
+    "error": "Expected this field to be reported invalid, but nothing marks it: no aria-invalid, no error referenced by aria-describedby."
+  },
+  {
+    "reference": "TC-0596",
+    "name": "Save a draft: accepts the form once Draft is corrected",
+    "form": "/client-silent-discard",
+    "category": "recovery",
+    "technique": "correct-and-resubmit",
+    "field": "draft",
+    "explainedBy": [],
+    "error": "Expected the submission to be refused with a reason, but nothing told the user what was wrong: the form is still shown; no field is marked invalid; no error message is shown; no confirmation is shown. The submission: it sent POST with who=\"\"."
+  },
+  {
+    "reference": "TC-0597",
+    "name": "Save a draft: moves from empty to invalid to valid to submitted",
+    "form": "/client-silent-discard",
+    "category": "stateTransition",
+    "technique": "empty-invalid-valid-submitted",
+    "explainedBy": [],
+    "error": "Expected the submission to be refused with a reason, but nothing told the user what was wrong: the form is still shown; no field is marked invalid; no error message is shown; no confirmation is shown. The submission: it sent POST with who=\"\"."
+  },
+  {
+    "reference": "TC-0599",
+    "name": "Save a draft: is usable again after a submission and going back",
+    "form": "/client-silent-discard",
+    "category": "stateTransition",
+    "technique": "submitted-back",
+    "explainedBy": [],
+    "error": "Expected the submission to be accepted, but the form is still shown; no field is marked invalid; no error message is shown; no confirmation is shown; the route did not change from /client-silent-discard; the page did not redraw in answer to it."
+  },
+  {
+    "reference": "TC-0603",
+    "name": "Save a draft: announces the error for Draft with the field",
+    "form": "/client-silent-discard",
+    "category": "accessibility",
+    "technique": "error-associated",
+    "field": "draft",
+    "explainedBy": [],
+    "error": "Expected an error programmatically associated with this field, but there is none: no aria-invalid, no error referenced by aria-describedby."
+  },
+  {
+    "reference": "TC-0604",
+    "name": "Save a draft: can be submitted with the keyboard alone",
+    "form": "/client-silent-discard",
+    "category": "accessibility",
+    "technique": "keyboard-submit",
+    "explainedBy": [],
+    "error": "Expected the submission to be accepted, but the form is still shown; no field is marked invalid; no error message is shown; no confirmation is shown; the route did not change from /client-silent-discard; the page did not redraw in answer to it."
+  },
+  {
+    "reference": "TC-0605",
+    "name": "Save a draft: sends a valid submission to POST /client-silent-discard",
+    "form": "/client-silent-discard",
+    "category": "api",
+    "technique": "valid-reaches-endpoint",
+    "explainedBy": [],
+    "error": "expected at least 1 POST request to \"/client-silent-discard\" but saw 0 (sent instead: POST http://127.0.0.1:4370/api/slots → 201); expected a POST request to \"/client-silent-discard\" carrying \"QA NXT test\" but none did."
+  },
+  {
+    "reference": "TC-0606",
+    "name": "Save a draft: is validated by the server, not only the browser",
+    "form": "/client-silent-discard",
+    "category": "api",
+    "technique": "server-validates",
+    "explainedBy": [],
+    "error": "Expected the submission to be refused with a reason, but nothing told the user what was wrong: the form is still shown; no field is marked invalid; no error message is shown; no confirmation is shown. The submission: it sent POST with who=\"\"."
+  },
+  {
+    "reference": "TC-0608",
+    "name": "Save a draft: answers a submission within 2000 ms",
+    "form": "/client-silent-discard",
+    "category": "performance",
+    "technique": "submit-response",
+    "explainedBy": [],
+    "error": "expected at least 1 POST request to \"/client-silent-discard\" but saw 0 (sent instead: POST http://127.0.0.1:4370/api/slots → 201)."
+  },
+  {
+    "reference": "TC-0613",
+    "name": "Save a draft: accepts a valid submission in Chromium",
+    "form": "/client-silent-discard",
+    "category": "compatibility",
+    "technique": "browser:chromium",
+    "explainedBy": [],
+    "error": "Expected the submission to be accepted, but the form is still shown; no field is marked invalid; no error message is shown; no confirmation is shown; the route did not change from /client-silent-discard; the page did not redraw in answer to it."
+  },
+  {
+    "reference": "TC-0622",
+    "name": "Save a draft: shows what was saved when the record is opened again",
+    "form": "/client-silent-discard",
+    "category": "dataIntegrity",
+    "technique": "round-trip",
+    "explainedBy": [],
+    "error": "Expected the submission to be accepted, but the form is still shown; no field is marked invalid; no error message is shown; no confirmation is shown; the route did not change from /client-silent-discard; the page did not redraw in answer to it."
+  },
+  {
+    "reference": "TC-0682",
+    "name": "Talk to sales: sends one submission when the submit control is pressed twice quickly",
+    "form": "/contact-modal",
+    "category": "reliability",
+    "technique": "rapid-repeat-submit",
+    "explainedBy": [],
+    "error": "The page stopped the second press in the browser, but the server accepted the same submission when it was resubmitted (HTTP 200) and answered with a new reference, CON-0079, where the first answer carried CON-0077. A duplicate submission is made into a second record: nothing in the handler recognises a repeat, so a retry, a back-button resubmit or any client that is not this browser does it twice."
+  },
+  {
+    "reference": "TC-0741",
+    "name": "Book leave: refuses Last day before First day",
+    "form": "/date-form",
+    "category": "crossField",
+    "technique": "ordered:startDate:endDate:reversed",
+    "field": "endDate",
+    "explainedBy": [
+      "FL-D09"
+    ],
+    "error": "Expected the submission to be refused, but it was accepted: the form is gone; no field is marked invalid; no error message is shown; confirmation: \"Thank you. We received it. Reference DAT-0086.\" (now at http://127.0.0.1:4370/date-form/done?ref=DAT-0086). The submission: it sent GET with ref=\"DAT-0086\"."
+  },
+  {
+    "reference": "TC-0743",
+    "name": "Book leave: sends one submission when the submit control is pressed twice quickly",
+    "form": "/date-form",
+    "category": "reliability",
+    "technique": "rapid-repeat-submit",
+    "explainedBy": [],
+    "error": "The page stopped the second press in the browser, but the server accepted the same submission when it was resubmitted (HTTP 200) and answered with a new reference, DAT-0089, where the first answer carried DAT-0087. A duplicate submission is made into a second record: nothing in the handler recognises a repeat, so a retry, a back-button resubmit or any client that is not this browser does it twice."
+  },
+  {
+    "reference": "TC-0789",
+    "name": "Choose a region: sends one submission when the submit control is pressed twice quickly",
+    "form": "/dependent-dropdown",
+    "category": "reliability",
+    "technique": "rapid-repeat-submit",
+    "explainedBy": [],
+    "error": "The page stopped the second press in the browser, but the server accepted the same submission when it was resubmitted (HTTP 200) and answered with a new reference, DEP-0094, where the first answer carried DEP-0092. A duplicate submission is made into a second record: nothing in the handler recognises a repeat, so a retry, a back-button resubmit or any client that is not this browser does it twice."
+  },
+  {
+    "reference": "TC-0862",
+    "name": "Transfer money: sends one submission when the submit control is pressed twice quickly",
+    "form": "/duplicate-submit",
+    "category": "reliability",
+    "technique": "rapid-repeat-submit",
+    "explainedBy": [
+      "FL-D03"
+    ],
+    "error": "expected at most 1 POST submission the server did not refuse but saw 2."
+  },
+  {
+    "reference": "TC-0956",
+    "name": "Open an account: requires Company name once it is shown",
+    "form": "/dynamic",
+    "category": "dynamic",
+    "technique": "shows:accountType=Business:companyName:required-when-shown",
+    "field": "companyName",
+    "explainedBy": [
+      "FL-D12"
+    ],
+    "error": "Expected the submission to be refused, but it was accepted: the form is gone; no field is marked invalid; no error message is shown; confirmation: \"Thank you. We received it. Reference DYN-0105.\" (now at http://127.0.0.1:4370/dynamic/done?ref=DYN-0105). The submission: it sent GET with ref=\"DYN-0105\"."
+  },
+  {
+    "reference": "TC-0960",
+    "name": "Open an account: sends one submission when the submit control is pressed twice quickly",
+    "form": "/dynamic",
+    "category": "reliability",
+    "technique": "rapid-repeat-submit",
+    "explainedBy": [],
+    "error": "The page stopped the second press in the browser, but the server accepted the same submission when it was resubmitted (HTTP 200) and answered with a new reference, DYN-0108, where the first answer carried DYN-0106. A duplicate submission is made into a second record: nothing in the handler recognises a repeat, so a retry, a back-button resubmit or any client that is not this browser does it twice."
+  },
+  {
+    "reference": "TC-1037",
+    "name": "Contact support: handles the word null in Message",
+    "form": "/error-handling",
+    "category": "inputValidation",
+    "technique": "null-like",
+    "field": "message",
+    "explainedBy": [
+      "FL-D05"
+    ],
+    "error": "Expected the application to handle this without an error, but 1 request failed on the server, first POST http://127.0.0.1:4370/error-handling → HTTP 500; the page shows internal error detail matching /\\bat [\\w$.<>]+ \\([^)]*:\\d+:\\d+\\)/."
+  },
+  {
+    "reference": "TC-1040",
+    "name": "Contact support: handles 5000 characters in Message",
+    "form": "/error-handling",
+    "category": "inputValidation",
+    "technique": "very-long",
+    "field": "message",
+    "explainedBy": [
+      "FL-D05"
+    ],
+    "error": "Expected the application to handle this without an error, but 1 request failed on the server, first POST http://127.0.0.1:4370/error-handling → HTTP 500; the page shows internal error detail matching /\\bat [\\w$.<>]+ \\([^)]*:\\d+:\\d+\\)/."
+  },
+  {
+    "reference": "TC-1041",
+    "name": "Contact support: sends one submission when the submit control is pressed twice quickly",
+    "form": "/error-handling",
+    "category": "reliability",
+    "technique": "rapid-repeat-submit",
+    "explainedBy": [],
+    "error": "The page stopped the second press in the browser, but the server accepted the same submission when it was resubmitted (HTTP 200) and answered with a new reference, ERR-0115, where the first answer carried ERR-0113. A duplicate submission is made into a second record: nothing in the handler recognises a repeat, so a retry, a back-button resubmit or any client that is not this browser does it twice."
+  },
+  {
+    "reference": "TC-1151",
+    "name": "Upload a receipt: refuses an empty .pdf file in Receipt",
+    "form": "/file-upload-loose",
+    "category": "validation",
+    "technique": "file-empty",
+    "field": "receipt",
+    "explainedBy": [
+      "FL-D17"
+    ],
+    "error": "Expected the submission to be refused, but it was accepted: the form is gone; no field is marked invalid; no error message is shown; confirmation: \"Thank you. We received it. Reference FIL-0365.\" (now at http://127.0.0.1:4370/file-upload-loose/done?ref=FIL-0365). The submission: it sent GET with ref=\"FIL-0365\"."
+  },
+  {
+    "reference": "TC-1152",
+    "name": "Upload a receipt: refuses a program named as a .pdf file in Receipt",
+    "form": "/file-upload-loose",
+    "category": "validation",
+    "technique": "file-disguised",
+    "field": "receipt",
+    "explainedBy": [
+      "FL-D17"
+    ],
+    "error": "Expected the submission to be refused, but it was accepted: the form is gone; no field is marked invalid; no error message is shown; confirmation: \"Thank you. We received it. Reference FIL-0366.\" (now at http://127.0.0.1:4370/file-upload-loose/done?ref=FIL-0366). The submission: it sent GET with ref=\"FIL-0366\"."
+  },
+  {
+    "reference": "TC-1154",
+    "name": "Upload a receipt: refuses a .pdf file over the stated limit in Receipt",
+    "form": "/file-upload-loose",
+    "category": "boundary",
+    "technique": "file-size-over",
+    "field": "receipt",
+    "explainedBy": [
+      "FL-D18"
+    ],
+    "error": "Expected the submission to be refused, but it was accepted: the form is gone; no field is marked invalid; no error message is shown; confirmation: \"Thank you. We received it. Reference FIL-0368.\" (now at http://127.0.0.1:4370/file-upload-loose/done?ref=FIL-0368). The submission: it sent GET with ref=\"FIL-0368\"."
+  },
+  {
+    "reference": "TC-1309",
+    "name": "Loan application: keeps the first step's answers after going back",
+    "form": "/multi-step",
+    "category": "multiStep",
+    "technique": "previous-keeps-answers",
+    "explainedBy": [
+      "FL-D11"
+    ],
+    "error": "Expected the value \"QA NXT test\" but found \"\" (waited 15097ms)."
+  },
+  {
+    "reference": "TC-1314",
+    "name": "Loan application: sends one submission when the submit control is pressed twice quickly",
+    "form": "/multi-step",
+    "category": "reliability",
+    "technique": "rapid-repeat-submit",
+    "explainedBy": [],
+    "error": "The page stopped the second press in the browser, but the server accepted the same submission when it was resubmitted (HTTP 200) and answered with a new reference, MUL-0133, where the first answer carried MUL-0131. A duplicate submission is made into a second record: nothing in the handler recognises a repeat, so a retry, a back-button resubmit or any client that is not this browser does it twice."
+  },
+  {
+    "reference": "TC-1428",
+    "name": "Make a payment: sends one submission when the submit control is pressed twice quickly",
+    "form": "/payment",
+    "category": "reliability",
+    "technique": "rapid-repeat-submit",
+    "explainedBy": [],
+    "error": "The page stopped the second press in the browser, but the server accepted the same submission when it was resubmitted (HTTP 200) and answered with a new reference, PAY-0139, where the first answer carried PAY-0137. A duplicate submission is made into a second record: nothing in the handler recognises a repeat, so a retry, a back-button resubmit or any client that is not this browser does it twice."
+  },
+  {
+    "reference": "TC-1441",
+    "name": "Make a payment: carries an anti-forgery token",
+    "form": "/payment",
+    "category": "security",
+    "technique": "anti-forgery-token",
+    "explainedBy": [
+      "FL-D10"
+    ],
+    "error": "Expected the element to exist on the page, but it does not."
+  },
+  {
+    "reference": "TC-1545",
+    "name": "Raise a credit note: has no serious automated accessibility violations",
+    "form": "/permission-wall",
+    "category": "accessibility",
+    "technique": "axe",
+    "explainedBy": [],
+    "error": "1 violation(s) against wcag2a, wcag2aa, wcag21aa: 1 critical. 1 at serious or worse: button-name (critical) Buttons must have discernible text at button — https://dequeuniversity.com/rules/axe/4.13/button-name?application=axeAPI."
+  },
+  {
+    "reference": "TC-1546",
+    "name": "Raise a credit note: has no serious accessibility violations while showing errors",
+    "form": "/permission-wall",
+    "category": "accessibility",
+    "technique": "axe-error-state",
+    "explainedBy": [],
+    "error": "1 violation(s) against wcag2a, wcag2aa, wcag21aa: 1 critical. 1 at serious or worse: button-name (critical) Buttons must have discernible text at button — https://dequeuniversity.com/rules/axe/4.13/button-name?application=axeAPI."
+  },
+  {
+    "reference": "TC-1552",
+    "name": "Raise a credit note: sends a valid submission to POST /permission-wall",
+    "form": "/permission-wall",
+    "category": "api",
+    "technique": "valid-reaches-endpoint",
+    "explainedBy": [],
+    "error": "expected status 2xx/3xx but POST http://127.0.0.1:4370/permission-wall returned 403."
+  },
+  {
+    "reference": "TC-1575",
+    "name": "Edit profile: refuses Display name containing only spaces",
+    "form": "/profile",
+    "category": "negative",
+    "technique": "whitespace-only",
+    "field": "displayName",
+    "explainedBy": [
+      "FL-D08"
+    ],
+    "error": "Expected the submission to be refused, but it was accepted: the form is gone; no field is marked invalid; no error message is shown; confirmation: \"Thank you. We received it. Reference PRO-0418.\" (now at http://127.0.0.1:4370/profile/done?ref=PRO-0418). The submission: it sent GET with ref=\"PRO-0418\"."
+  },
+  {
+    "reference": "TC-1636",
+    "name": "Edit profile: sends one submission when the submit control is pressed twice quickly",
+    "form": "/profile",
+    "category": "reliability",
+    "technique": "rapid-repeat-submit",
+    "explainedBy": [],
+    "error": "The page stopped the second press in the browser, but the server accepted the same submission when it was resubmitted (HTTP 200) and answered with a new reference, PRO-0155, where the first answer carried PRO-0153. A duplicate submission is made into a second record: nothing in the handler recognises a repeat, so a retry, a back-button resubmit or any client that is not this browser does it twice."
+  },
+  {
+    "reference": "TC-1704",
+    "name": "Queue an export: refuses To before From",
+    "form": "/queue-export",
+    "category": "crossField",
+    "technique": "ordered:dateFrom:dateTo:reversed",
+    "field": "dateTo",
+    "explainedBy": [],
+    "error": "Expected the submission to be refused, but it was accepted: the form is still shown; no field is marked invalid; no error message is shown; confirmation: \"Export of QA NXT test queued. You will be emailed when it is ready.\" (now at http://127.0.0.1:4370/queue-export). The submission: it sent POST with _csrf=\"fl-csrf-7c1e9a\", dataset=\"QA NXT test\", dateFrom=\"2026-06-16\", dateTo=\"2026-06-15\"."
+  },
+  {
+    "reference": "TC-1707",
+    "name": "Queue an export: does not submit again when the result page is refreshed",
+    "form": "/queue-export",
+    "category": "reliability",
+    "technique": "refresh-after-submit",
+    "explainedBy": [],
+    "error": "expected at most 1 POST submission to \"/queue-export\" the server did not refuse but saw 2."
+  },
+  {
+    "reference": "TC-1810",
+    "name": "Register a pallet: sends one submission when the submit control is pressed twice quickly",
+    "form": "/record-loses-field",
+    "category": "reliability",
+    "technique": "rapid-repeat-submit",
+    "explainedBy": [],
+    "error": "The page stopped the second press in the browser, but the server accepted the same submission when it was resubmitted (HTTP 200) and answered with a new reference, REC-0172, where the first answer carried REC-0169. A duplicate submission is made into a second record: nothing in the handler recognises a repeat, so a retry, a back-button resubmit or any client that is not this browser does it twice."
+  },
+  {
+    "reference": "TC-1847",
+    "name": "Register a pallet: shows what was saved when the record is opened again",
+    "form": "/record-loses-field",
+    "category": "dataIntegrity",
+    "technique": "round-trip",
+    "explainedBy": [
+      "FL-D16"
+    ],
+    "error": "The submission was accepted and the application moved to /record-loses-field/record?ref=REC-0177, which shows Consignee, Origin back but not Handling instructions (QANXT-6b690808). The page is showing the saved record, so a value missing from it was not saved."
+  },
+  {
+    "reference": "TC-1918",
+    "name": "Register a consignment: sends one submission when the submit control is pressed twice quickly",
+    "form": "/record-view",
+    "category": "reliability",
+    "technique": "rapid-repeat-submit",
+    "explainedBy": [],
+    "error": "The page stopped the second press in the browser, but the server accepted the same submission when it was resubmitted (HTTP 200) and answered with a new reference, REC-0181, where the first answer carried REC-0179. A duplicate submission is made into a second record: nothing in the handler recognises a repeat, so a retry, a back-button resubmit or any client that is not this browser does it twice."
+  },
+  {
+    "reference": "TC-2005",
+    "name": "Create an account: refuses Confirm password that does not match Password",
+    "form": "/registration",
+    "category": "crossField",
+    "technique": "equals:password:confirmPassword",
+    "field": "confirmPassword",
+    "explainedBy": [
+      "FL-D01"
+    ],
+    "error": "Expected the submission to be refused, but it was accepted: the form is gone; no field is marked invalid; no error message is shown; confirmation: \"Thank you. We received it. Reference REG-0188.\" (now at http://127.0.0.1:4370/registration/done?ref=REG-0188). The submission: it sent GET with ref=\"REG-0188\"."
+  },
+  {
+    "reference": "TC-2006",
+    "name": "Create an account: sends one submission when the submit control is pressed twice quickly",
+    "form": "/registration",
+    "category": "reliability",
+    "technique": "rapid-repeat-submit",
+    "explainedBy": [],
+    "error": "The page stopped the second press in the browser, but the server accepted the same submission when it was resubmitted (HTTP 200) and answered with a new reference, REG-0190, where the first answer carried REG-0189. A duplicate submission is made into a second record: nothing in the handler recognises a repeat, so a retry, a back-button resubmit or any client that is not this browser does it twice."
+  },
+  {
+    "reference": "TC-2074",
+    "name": "Search: does not reflect markup typed into Search for",
+    "form": "/search",
+    "category": "security",
+    "technique": "markup-reflection",
+    "field": "q",
+    "explainedBy": [
+      "FL-D06"
+    ],
+    "error": "Input was written back into the page as live markup: 1 <qanxt-probe-846fc709> element exists. The application does not encode what it reflects."
+  },
+  {
+    "reference": "TC-2119",
+    "name": "Session note: sends one submission when the submit control is pressed twice quickly",
+    "form": "/session-expiry",
+    "category": "reliability",
+    "technique": "rapid-repeat-submit",
+    "explainedBy": [],
+    "error": "The page stopped the second press in the browser, but the server accepted the same submission when it was resubmitted (HTTP 200) and answered with a new reference, SES-0198, where the first answer carried SES-0196. A duplicate submission is made into a second record: nothing in the handler recognises a repeat, so a retry, a back-button resubmit or any client that is not this browser does it twice."
+  },
+  {
+    "reference": "TC-2146",
+    "name": "Session note: copes with the session disappearing before submission",
+    "form": "/session-expiry",
+    "category": "exploratory",
+    "technique": "session-cleared",
+    "explainedBy": [
+      "FL-D13"
+    ],
+    "error": "Expected the application to handle this without an error, but 1 request failed on the server, first POST http://127.0.0.1:4370/session-expiry → HTTP 500; the page shows internal error detail matching /\\bat [\\w$.<>]+ \\([^)]*:\\d+:\\d+\\)/."
+  },
+  {
+    "reference": "TC-2173",
+    "name": "Simple form: sends one submission when the submit control is pressed twice quickly",
+    "form": "/simple-form",
+    "category": "reliability",
+    "technique": "rapid-repeat-submit",
+    "explainedBy": [],
+    "error": "The page stopped the second press in the browser, but the server accepted the same submission when it was resubmitted (HTTP 200) and answered with a new reference, SIM-0206, where the first answer carried SIM-0204. A duplicate submission is made into a second record: nothing in the handler recognises a repeat, so a retry, a back-button resubmit or any client that is not this browser does it twice."
+  },
+  {
+    "reference": "TC-2246",
+    "name": "Quote request: sends one submission when the submit control is pressed twice quickly",
+    "form": "/slow-form",
+    "category": "reliability",
+    "technique": "rapid-repeat-submit",
+    "explainedBy": [],
+    "error": "The page stopped the second press in the browser, but the server accepted the same submission when it was resubmitted (HTTP 200) and answered with a new reference, SLO-0215, where the first answer carried SLO-0210. A duplicate submission is made into a second record: nothing in the handler recognises a repeat, so a retry, a back-button resubmit or any client that is not this browser does it twice."
+  },
+  {
+    "reference": "TC-2266",
+    "name": "Quote request: answers a submission within 2000 ms",
+    "form": "/slow-form",
+    "category": "performance",
+    "technique": "submit-response",
+    "explainedBy": [
+      "FL-D07"
+    ],
+    "error": "expected a response within 2000 ms but POST http://127.0.0.1:4370/slow-form took 3516 ms."
+  },
+  {
+    "reference": "TC-2357",
+    "name": "Raise a claim: has no serious automated accessibility violations",
+    "form": "/unmodelled-rule",
+    "category": "accessibility",
+    "technique": "axe",
+    "explainedBy": [],
+    "error": "1 violation(s) against wcag2a, wcag2aa, wcag21aa: 1 critical. 1 at serious or worse: button-name (critical) Buttons must have discernible text at button — https://dequeuniversity.com/rules/axe/4.13/button-name?application=axeAPI."
+  },
+  {
+    "reference": "TC-2358",
+    "name": "Raise a claim: has no serious accessibility violations while showing errors",
+    "form": "/unmodelled-rule",
+    "category": "accessibility",
+    "technique": "axe-error-state",
+    "explainedBy": [],
+    "error": "1 violation(s) against wcag2a, wcag2aa, wcag21aa: 1 critical. 1 at serious or worse: button-name (critical) Buttons must have discernible text at button — https://dequeuniversity.com/rules/axe/4.13/button-name?application=axeAPI."
+  },
+  {
+    "reference": "TC-2364",
+    "name": "Raise a claim: sends a valid submission to POST /unmodelled-rule",
+    "form": "/unmodelled-rule",
+    "category": "api",
+    "technique": "valid-reaches-endpoint",
+    "explainedBy": [],
+    "error": "expected status 2xx/3xx but POST http://127.0.0.1:4370/unmodelled-rule returned 422."
+  },
+  {
+    "reference": "TC-2406",
+    "name": "Validation rules: refuses 17 (one step below the minimum of 18) in Age",
+    "form": "/validation",
+    "category": "boundary",
+    "technique": "min-1",
+    "field": "age",
+    "explainedBy": [
+      "FL-D02"
+    ],
+    "error": "Expected the submission to be refused, but it was accepted: the form is gone; no field is marked invalid; no error message is shown; confirmation: \"Thank you. We received it. Reference VAL-0226.\" (now at http://127.0.0.1:4370/validation/done?ref=VAL-0226). The submission: it sent GET with ref=\"VAL-0226\"."
+  },
+  {
+    "reference": "TC-2409",
+    "name": "Validation rules: refuses zero in Age",
+    "form": "/validation",
+    "category": "boundary",
+    "technique": "zero",
+    "field": "age",
+    "explainedBy": [
+      "FL-D02"
+    ],
+    "error": "Expected the submission to be refused, but it was accepted: the form is gone; no field is marked invalid; no error message is shown; confirmation: \"Thank you. We received it. Reference VAL-0227.\" (now at http://127.0.0.1:4370/validation/done?ref=VAL-0227). The submission: it sent GET with ref=\"VAL-0227\"."
+  },
+  {
+    "reference": "TC-2410",
+    "name": "Validation rules: refuses a negative value in Age",
+    "form": "/validation",
+    "category": "boundary",
+    "technique": "negative",
+    "field": "age",
+    "explainedBy": [
+      "FL-D02"
+    ],
+    "error": "Expected the submission to be refused, but it was accepted: the form is gone; no field is marked invalid; no error message is shown; confirmation: \"Thank you. We received it. Reference VAL-0228.\" (now at http://127.0.0.1:4370/validation/done?ref=VAL-0228). The submission: it sent GET with ref=\"VAL-0228\"."
+  },
+  {
+    "reference": "TC-2471",
+    "name": "Validation rules: sends one submission when the submit control is pressed twice quickly",
+    "form": "/validation",
+    "category": "reliability",
+    "technique": "rapid-repeat-submit",
+    "explainedBy": [],
+    "error": "The page stopped the second press in the browser, but the server accepted the same submission when it was resubmitted (HTTP 200) and answered with a new reference, VAL-0231, where the first answer carried VAL-0229. A duplicate submission is made into a second record: nothing in the handler recognises a repeat, so a retry, a back-button resubmit or any client that is not this browser does it twice."
+  },
+  {
+    "reference": "TC-2533",
+    "name": "Feedback · QA NXT Golden Form Lab (/accessibility): has no serious automated accessibility violations",
+    "form": "/accessibility",
+    "category": "accessibility",
+    "technique": "axe-page",
+    "explainedBy": [
+      "FL-D04"
+    ],
+    "error": "1 violation(s) against wcag2a, wcag2aa, wcag21aa: 1 serious. 1 at serious or worse: color-contrast (serious) Elements must meet minimum color contrast ratio thresholds at p:nth-child(5) — https://dequeuniversity.com/rules/axe/4.13/color-contrast?application=axeAPI."
+  },
+  {
+    "reference": "TC-2562",
+    "name": "Delivery address · QA NXT Golden Form Lab (/address): fits a tablet screen (768x1024)",
+    "form": "/address",
+    "category": "responsive",
+    "technique": "viewport:tablet",
+    "explainedBy": [
+      "FL-D15"
+    ],
+    "error": "The page can be scrolled sideways by 154px in a 768px-wide window; the element reaching furthest is form#address, whose right edge is at 922px."
+  },
+  {
+    "reference": "TC-2563",
+    "name": "Delivery address · QA NXT Golden Form Lab (/address): fits a mobile screen (390x844)",
+    "form": "/address",
+    "category": "responsive",
+    "technique": "viewport:mobile",
+    "explainedBy": [
+      "FL-D15"
+    ],
+    "error": "The page can be scrolled sideways by 532px in a 390px-wide window; the element reaching furthest is form#address, whose right edge is at 922px."
+  },
+  {
+    "reference": "TC-2567",
+    "name": "Delivery address · QA NXT Golden Form Lab (/address): holds together at every common screen width",
+    "form": "/address",
+    "category": "responsive",
+    "technique": "every-width",
+    "explainedBy": [
+      "FL-D15"
+    ],
+    "error": "The layout breaks at 5 of 8 common widths: at 320px: the page scrolls sideways by 602px | at 360px: the page scrolls sideways by 562px | at 390px: the page scrolls sideways by 532px | at 430px: the page scrolls sideways by 492px | at 768px: the page scrolls sideways by 154px. Each was read twice. 320px is the width WCAG 1.4.10 requires content to fit without scrolling sideways."
+  },
+  {
+    "reference": "TC-2918",
+    "name": "Raise a credit note · QA NXT Golden Form Lab (/permission-wall): has no serious automated accessibility violations",
+    "form": "/permission-wall",
+    "category": "accessibility",
+    "technique": "axe-page",
+    "explainedBy": [],
+    "error": "1 violation(s) against wcag2a, wcag2aa, wcag21aa: 1 critical. 1 at serious or worse: button-name (critical) Buttons must have discernible text at button — https://dequeuniversity.com/rules/axe/4.13/button-name?application=axeAPI."
+  },
+  {
+    "reference": "TC-3107",
+    "name": "Raise a claim · QA NXT Golden Form Lab (/unmodelled-rule): has no serious automated accessibility violations",
+    "form": "/unmodelled-rule",
+    "category": "accessibility",
+    "technique": "axe-page",
+    "explainedBy": [],
+    "error": "1 violation(s) against wcag2a, wcag2aa, wcag21aa: 1 critical. 1 at serious or worse: button-name (critical) Buttons must have discernible text at button — https://dequeuniversity.com/rules/axe/4.13/button-name?application=axeAPI."
+  }
+]
