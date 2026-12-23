@@ -375,7 +375,11 @@ public enum AssertionType
     /// filter promises. Subject: the array's path. Expected: <c>field=value</c>.</summary>
     ResponseJsonArrayAllEqual = 24,
     /// <summary>The array at the path holds at most N items: what a page size promises.</summary>
-    ResponseJsonArrayAtMost = 25
+    ResponseJsonArrayAtMost = 25,
+    /// <summary>The field at the path has one of the listed JSON types. Expected: types joined
+    /// by <c>|</c> from string, number, integer, boolean, array, object, null, and <c>absent</c>
+    /// where the field may be left out.</summary>
+    ResponseJsonPathType = 26
 }
 
 /// <summary>What a test drives. An API test is still a <c>TestCase</c> — same suites, runs,

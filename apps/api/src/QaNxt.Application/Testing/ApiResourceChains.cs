@@ -27,6 +27,8 @@ public static class ApiResourceChains
 {
     public sealed record Chain(string Name, string Objective, IReadOnlyList<ApiTestStepRequest> Steps);
 
+    private static readonly Regex Secret = new(@"pass(word)?|secret|token|pin$|cvv|cvc|otp", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
     private static readonly Regex FreeText = new(@"^(name|title|description|note|notes|label|comment|comments|reference|nickname|summary|subject|memo|remarks?|display_?name|full_?name)$",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
@@ -75,6 +77,14 @@ public static class ApiResourceChains
 
             var created = (JsonObject)body.DeepClone();
             created[marker] = "${unique:chain}";
+            // API-004: every other plain field the record was created with is read back as sent,
+            // where the read shows that field at all. A secret is never expected back.
+            var readSample = ParseObject(read.ResponseSampleJson);
+            var readBack = body.Where(p => p.Key != marker && p.Value is JsonValue && !Secret.IsMatch(p.Key))
+                .Select(p => (Path: FieldPath(readSample, p.Key), Value: p.Value is JsonValue v && v.TryGetValue<string>(out var s) ? s : p.Value!.ToJsonString()))
+                .Where(x => x.Path is not null).Take(10)
+                .Select(x => new ApiAssertionRequest(AssertionType.ResponseJsonPathEquals, x.Value, x.Path, Description: $"\"{x.Path}\" reads back as it was sent"))
+                .ToList();
             var steps = new List<ApiTestStepRequest>
             {
                 new($"Create a record at {collection} marked with a value made for this run",
@@ -82,7 +92,7 @@ public static class ApiResourceChains
                     new[] { new ApiAssertionRequest(AssertionType.ResponseStatusIn, "200-299", Description: "The create succeeds") }),
                 new($"Read it back at {collection}/{{id}}", Request("GET", itemPath, null),
                     new[] { new ApiAssertionRequest(AssertionType.HttpStatusEquals, "200", Description: "The record just created can be read"),
-                        Holds("${unique:chain}", $"the {marker} it was created with") })
+                        Holds("${unique:chain}", $"the {marker} it was created with") }.Concat(readBack).ToList())
             };
 
             var update = items.FirstOrDefault(e => e.Method.Equals("PATCH", StringComparison.OrdinalIgnoreCase))

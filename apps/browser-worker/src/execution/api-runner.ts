@@ -340,6 +340,13 @@ export function evaluateResponseAssertion(
         return arrayFailure(assertion.type, found.value, expected, path);
       }
 
+      case 'responseJsonPathType': {
+        if (parsedBody === undefined) return jsonUnavailable(record);
+        const path = assertion.attribute ?? '';
+        if (path === '') return 'This assertion needs a JSON path; none was stored.';
+        return typeFailure(readJsonPath(parsedBody, path), expected, path);
+      }
+
       case 'responseSchemaMatches':
         // Contract comparison is a separate concern with its own classification of what a
         // difference means, and it runs in the control plane where the baseline lives.
@@ -400,6 +407,21 @@ export function arrayFailure(type: string, items: unknown[], expected: string, p
     }
   }
   return null;
+}
+
+/**
+ * API-003: the field has a type the schema allows. `integer` is a number with no fraction;
+ * `number` accepts any number. `absent` lets the field be left out; `null` lets it be null.
+ * A field that is null where the schema does not say nullable is the defect this exists for:
+ * a client reading it as the declared type crashes on it.
+ */
+export function typeFailure(found: { found: boolean; value: unknown }, expected: string, path: string): string | null {
+  const allowed = expected.split('|');
+  if (!found.found) return allowed.includes('absent') ? null : `Expected "${path}" to be ${allowed.join(' or ')}, but the field was absent and the schema requires it.`;
+  const value = found.value;
+  const actual = value === null ? 'null' : Array.isArray(value) ? 'array' : typeof value === 'number' ? (Number.isInteger(value) ? 'integer' : 'number') : typeof value;
+  const ok = allowed.includes(actual) || (actual === 'integer' && allowed.includes('number'));
+  return ok ? null : `Expected "${path}" to be ${allowed.filter(t => t !== 'absent').join(' or ')}, as the schema declares, but it was ${actual} (${describeJsonValue(value, 40)}).`;
 }
 
 function jsonUnavailable(record: ApiResponseRecord): string {

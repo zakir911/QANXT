@@ -23,7 +23,8 @@ public sealed record ApiDocumentOperation(
     int? ExpectedStatus, string? RequestExampleJson, string? ResponseExampleJson, bool RequiresAuthentication,
     bool ResponseIsJson = false, bool? Writes = null, string? RequestContentType = null,
     IReadOnlyDictionary<string, string>? Headers = null, IReadOnlyList<string>? RequiredJsonPaths = null,
-    string? ResponseMustContain = null);
+    string? ResponseMustContain = null, IReadOnlyList<SchemaFieldRule>? ResponseRules = null,
+    IReadOnlyList<RequestViolation>? Violations = null);
 
 public sealed record ApiDocumentModel(string Format, string? Title, IReadOnlyList<ApiDocumentOperation> Operations, IReadOnlyList<string> Notes);
 
@@ -101,21 +102,27 @@ public static partial class ApiDocument
                 }
 
                 string? requestExample = null;
+                JsonNode? bodySchema = null;
                 if (swagger)
                 {
                     var body = parameters.FirstOrDefault(p => Str(p["in"]) == "body");
-                    if (body?["schema"] is { } schema) requestExample = SchemaExample(root, schema, notes, 0)?.ToJsonString();
+                    if (body?["schema"] is { } schema) { bodySchema = schema; requestExample = SchemaExample(root, schema, notes, 0)?.ToJsonString(); }
                 }
                 else if (Resolve(root, op["requestBody"], notes) is JsonObject requestBody)
                 {
                     requestExample = ContentExample(root, requestBody["content"] as JsonObject, notes)?.ToJsonString();
+                    bodySchema = JsonMedia(requestBody["content"] as JsonObject)?["schema"];
                 }
 
                 var (status, responseExample, responseIsJson) = SuccessResponse(root, op["responses"] as JsonObject, swagger,
                     (op["produces"] ?? root["produces"]) as JsonArray, notes);
                 var secured = op["security"] is JsonArray s ? s.Count > 0 && !s.All(r => r is JsonObject o && o.Count == 0) : rootSecured;
+                var responseRules = ResponseRules(root, SuccessSchema(root, op["responses"] as JsonObject, swagger, notes), notes);
+                var queryRules = parameters.Where(p => Str(p["in"]) == "query");
+                var violations = Violations(root, bodySchema, requestExample, queryRules, sample, notes);
                 operations.Add(new ApiDocumentOperation(method.ToUpperInvariant(), full, Str(op["summary"]) ?? Str(op["operationId"]),
-                    sample, sample is null ? missing : null, status, requestExample, responseExample?.ToJsonString(), secured, responseIsJson));
+                    sample, sample is null ? missing : null, status, requestExample, responseExample?.ToJsonString(), secured, responseIsJson,
+                    ResponseRules: responseRules.Count == 0 ? null : responseRules, Violations: violations.Count == 0 ? null : violations));
             }
         }
         return new(swagger ? "Swagger 2" : "OpenAPI 3", Str(root["info"]?["title"]), operations, notes.Distinct().ToList());
@@ -150,6 +157,19 @@ public static partial class ApiDocument
         var content = response["content"] as JsonObject;
         var isJson = content?.Any(c => c.Key.Contains("json", StringComparison.OrdinalIgnoreCase)) == true;
         return (success.Code, ContentExample(root, content, notes), isJson);
+    }
+
+    private static JsonObject? JsonMedia(JsonObject? content)
+        => content?.FirstOrDefault(c => c.Key.Contains("json", StringComparison.OrdinalIgnoreCase)).Value as JsonObject;
+
+    /// <summary>The schema of the lowest success response, where the document gives one.</summary>
+    private static JsonNode? SuccessSchema(JsonObject root, JsonObject? responses, bool swagger, List<string> notes)
+    {
+        if (responses is null) return null;
+        var success = responses.Select(r => (Code: int.TryParse(r.Key, out var c) ? c : (r.Key.Equals("2XX", StringComparison.OrdinalIgnoreCase) ? 200 : 0), r.Value))
+            .Where(r => r.Code is >= 200 and < 300).OrderBy(r => r.Code).FirstOrDefault();
+        if (success.Code == 0 || Resolve(root, success.Value, notes) is not JsonObject response) return null;
+        return swagger ? response["schema"] : JsonMedia(response["content"] as JsonObject)?["schema"];
     }
 
     private static JsonNode? ContentExample(JsonObject root, JsonObject? content, List<string> notes)

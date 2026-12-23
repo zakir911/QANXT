@@ -112,7 +112,7 @@ public sealed partial class ApiTestService : IApiTestService
         AssertionType.ResponseJsonPathEquals, AssertionType.ResponseJsonPathExists,
         AssertionType.ResponseJsonPathMatches, AssertionType.ResponseHeaderEquals,
         AssertionType.ResponseCarriesNoError, AssertionType.ResponseJsonArrayOrdered,
-        AssertionType.ResponseJsonArrayAllEqual, AssertionType.ResponseJsonArrayAtMost
+        AssertionType.ResponseJsonArrayAllEqual, AssertionType.ResponseJsonArrayAtMost, AssertionType.ResponseJsonPathType
     };
 
     /// <summary>Types whose subject is a JSON path.</summary>
@@ -120,7 +120,7 @@ public sealed partial class ApiTestService : IApiTestService
     {
         AssertionType.ResponseJsonPathEquals, AssertionType.ResponseJsonPathExists,
         AssertionType.ResponseJsonPathMatches, AssertionType.ResponseJsonArrayOrdered,
-        AssertionType.ResponseJsonArrayAllEqual, AssertionType.ResponseJsonArrayAtMost
+        AssertionType.ResponseJsonArrayAllEqual, AssertionType.ResponseJsonArrayAtMost, AssertionType.ResponseJsonPathType
     };
 
     /// <summary>Types that need an expected value to compare against.</summary>
@@ -130,8 +130,10 @@ public sealed partial class ApiTestService : IApiTestService
         AssertionType.ResponseTimeUnderMs, AssertionType.ResponseBodyContains,
         AssertionType.ResponseJsonPathEquals, AssertionType.ResponseJsonPathMatches,
         AssertionType.ResponseHeaderEquals, AssertionType.ResponseJsonArrayOrdered,
-        AssertionType.ResponseJsonArrayAllEqual, AssertionType.ResponseJsonArrayAtMost
+        AssertionType.ResponseJsonArrayAllEqual, AssertionType.ResponseJsonArrayAtMost, AssertionType.ResponseJsonPathType
     };
+
+    private static readonly HashSet<string> JsonTypeNames = new() { "string", "number", "integer", "boolean", "array", "object", "null", "absent" };
 
     private readonly IQaNxtDbContext _db;
     private readonly ITargetPolicy _targetPolicy;
@@ -368,6 +370,9 @@ public sealed partial class ApiTestService : IApiTestService
             if (assertion.Type == AssertionType.ResponseJsonArrayAllEqual && assertion.Expected is not null
                 && !System.Text.RegularExpressions.Regex.IsMatch(assertion.Expected, @"^[A-Za-z_][A-Za-z0-9_.-]*=.*$"))
                 yield return $"'{assertion.Expected}' is not a field and value: write them as 'status=open'.";
+            if (assertion.Type == AssertionType.ResponseJsonPathType && assertion.Expected is not null
+                && assertion.Expected.Split('|').Any(t => !JsonTypeNames.Contains(t)))
+                yield return $"'{assertion.Expected}' is not a list of JSON types: use string, number, integer, boolean, array, object, null or absent, joined by |.";
             if (assertion.Type == AssertionType.ResponseJsonArrayAtMost
                 && (!int.TryParse(assertion.Expected, out var most) || most < 0))
                 yield return $"'{assertion.Expected}' is not a number of items.";
@@ -474,6 +479,7 @@ public sealed partial class ApiTestService : IApiTestService
         AssertionType.ResponseJsonArrayOrdered => $"The items at {assertion.Subject} are in {assertion.Expected} order",
         AssertionType.ResponseJsonArrayAllEqual => $"Every item at {assertion.Subject} has {assertion.Expected}",
         AssertionType.ResponseJsonArrayAtMost => $"{assertion.Subject} holds at most {assertion.Expected} items",
+        AssertionType.ResponseJsonPathType => $"{assertion.Subject} is {assertion.Expected?.Replace("|", " or ")}",
         _ => Camel(assertion.Type.ToString())
     };
 

@@ -126,4 +126,16 @@ public class AResourceIsTakenThroughItsLifeTests
         chains.Should().BeEmpty();
         notes.Single().Should().Contain("creates under a parent record");
     }
+
+    [Fact]
+    public void Every_plain_field_the_record_was_created_with_is_read_back_as_sent_but_never_a_secret()
+    {
+        var create = E("POST", "/api/users", "{\"name\":\"a\",\"age\":30,\"active\":true,\"password\":\"x\",\"tags\":[1],\"city\":\"Leeds\"}", "{\"id\":1}");
+        var read = E("GET", "/api/users/{id}", response: "{\"id\":1,\"name\":\"a\",\"age\":30,\"active\":true,\"password\":\"x\",\"tags\":[1]}");
+        var step = ApiResourceChains.Plan(new[] { create, read }, true).Chains.Single().Steps[1];
+        var equals = step.Assertions!.Where(a => a.Type == AssertionType.ResponseJsonPathEquals).ToDictionary(a => a.Subject!, a => a.Expected);
+        equals.Should().Contain("name", "${unique:chain}").And.Contain("age", "30").And.Contain("active", "true");
+        equals.Should().NotContainKey("password").And.NotContainKey("tags", "an array is compared by the marker only")
+            .And.NotContainKey("city", "the read does not show the field, so its absence says nothing");
+    }
 }

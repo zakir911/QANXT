@@ -89,6 +89,7 @@ public sealed partial class ApiTestService
             };
             if (op.RequiresAuthentication) plans.Add(UnauthenticatedTest(endpoint));
             if (HasPathPlaceholder(op.Path) && op.Method == "GET") plans.Add(NotFoundTest(endpoint, inheritsSession));
+            plans.AddRange(SchemaViolationTests(op, inheritsSession));
 
             var made = 0;
             foreach (var plan in plans)
@@ -114,6 +115,34 @@ public sealed partial class ApiTestService
             outcomes.Count(o => o.TestsCreated > 0), created.Count, suiteId, outcomes, notes));
     }
 
+    /// <summary>
+    /// API-006: one request per value the schema forbids, each expected to be refused with a
+    /// 4xx. Accepting it (2xx) is the defect a schema exists to prevent, and a 5xx is the server
+    /// failing on input it should have validated. A write reaches here only when writes were
+    /// allowed, because an out-of-range value that is accepted is also stored.
+    /// </summary>
+    public static IEnumerable<(string Name, string Objective, TestPriority Priority, string Tags, ApiTestStepRequest Step)> SchemaViolationTests(
+        ApiDocumentOperation op, bool inheritsSession)
+    {
+        var mode = op.RequiresAuthentication && inheritsSession ? ApiAuthMode.InheritSession : ApiAuthMode.None;
+        foreach (var v in op.Violations ?? Array.Empty<RequestViolation>())
+        {
+            var shown = v.Value.Length > 24 ? v.Value[..21] + "…" : v.Value;
+            yield return (
+                $"{op.Method} {op.Path} refuses {v.Field}={shown}",
+                $"The schema says {v.Field} must be {v.Rule}. Sent {shown} with everything else as the document's example, the "
+                + "request must be refused with a 4xx: accepted, the value is stored; a 5xx, it reached code that did not expect it.",
+                TestPriority.Medium, "api,generated,documented,negative",
+                new ApiTestStepRequest($"Send {v.Field}={shown}", new ApiRequestDescriptor
+                {
+                    Method = op.Method, Path = v.SamplePath ?? op.SamplePath!, Body = v.Body ?? op.RequestExampleJson,
+                    ContentType = (v.Body ?? op.RequestExampleJson) is null ? null : op.RequestContentType ?? "application/json",
+                    Headers = op.Headers is null ? null : new Dictionary<string, string>(op.Headers),
+                    Auth = new ApiAuthDescriptor { Mode = mode }, FailOnErrorStatus = false
+                }, new[] { new ApiAssertionRequest(AssertionType.ResponseStatusIn, "400-499", Description: $"A {v.Field} that is not {v.Rule} is refused") }));
+        }
+    }
+
     private static (string, string, TestPriority, string, ApiTestStepRequest) DocumentedPositiveTest(
         ApiDocumentOperation op, ApiDocumentModel document, bool inheritsSession)
     {
@@ -132,6 +161,16 @@ public sealed partial class ApiTestService
             assertions.Add(new(AssertionType.ResponseCarriesNoError, Description: "A successful response does not report a failure in its body"));
         foreach (var path in AssertablePaths(shape).Take(MaxFieldAssertions))
             assertions.Add(new(AssertionType.ResponseJsonPathExists, Subject: path, Description: $"\"{path}\" is present, as the document's example shows"));
+        foreach (var rule in op.ResponseRules ?? Array.Empty<SchemaFieldRule>())
+        {
+            if (rule.Types.Count > 0)
+                assertions.Add(new(AssertionType.ResponseJsonPathType, string.Join('|', rule.Types), rule.Path,
+                    Description: $"\"{rule.Path}\" is {string.Join(" or ", rule.Types.Where(t => t != "absent"))}"
+                        + (rule.Types.Contains("absent") ? " where present" : ", and present") + ", as the schema declares"));
+            if (rule.Enum is { } values)
+                assertions.Add(new(AssertionType.ResponseJsonPathMatches, "^(?:" + string.Join('|', values.Select(System.Text.RegularExpressions.Regex.Escape)) + ")$", rule.Path,
+                    Description: $"\"{rule.Path}\" is one of the values the schema lists"));
+        }
         foreach (var path in op.RequiredJsonPaths ?? Array.Empty<string>())
             assertions.Add(new(AssertionType.ResponseJsonPathExists, Subject: path, Description: $"\"{path}\" is present and not null, as the schema declares it non-null"));
         if (op.ResponseMustContain is { Length: > 0 } text)
