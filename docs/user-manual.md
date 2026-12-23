@@ -881,7 +881,12 @@ never press: Delete account
   Discovery can only find calls a screen makes, so an endpoint nothing in the interface requests
   is otherwise on no security surface at all. A declared one gets exactly the checks an observed
   call of the same shape gets, including the object-level read when it takes a reference. One
-  `{placeholder}` at most, whatever it is called, and only paths on this application.
+  `{placeholder}` at most, whatever it is called, and only paths on this application. A POST, PUT
+  or PATCH may be followed by the JSON object a correct request sends:
+  `api: POST /api/transfers {"amount": "10.00", "payeeId": "pay-1"}`. The scan then sends a wrong
+  type, an empty value, an oversized value and an unparseable value in each field, with the rest
+  of that body around it, and tries extra privileged fields beside it. Without a body, a declared
+  write can only be asked who may call it.
 - `approval:` — an approval step and the request that raises what it approves, so the scan can
   ask whether one account may do both (maker-checker):
   `approval: POST /api/refunds/{id}/approve after POST /api/refunds {"amount": "10.00"}`.

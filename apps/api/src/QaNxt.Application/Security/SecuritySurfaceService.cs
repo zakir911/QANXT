@@ -184,7 +184,9 @@ public sealed class SecuritySurfaceService : ISecuritySurfaceService
                 var url = host + api.Path;
                 return new SecurityAttackSurfaceBuilder.EndpointInput(
                     StableId($"declared-api {api.Method} {url}"), api.Method, url, url,
-                    RequiresAuthentication: true, RequestContentType: null, RequestSampleJson: null,
+                    RequiresAuthentication: true,
+                    // The body the owner wrote is what the write checks send around each probe.
+                    RequestContentType: api.BodyJson is null ? null : "application/json", RequestSampleJson: api.BodyJson,
                     LastSeenAt: application.UpdatedAt ?? application.CreatedAt);
             })
             .ToList();

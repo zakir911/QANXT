@@ -81,6 +81,47 @@ public class DeclaredApiTests
     }
 
     [Fact]
+    public void A_declared_write_with_its_body_is_probed_in_each_field_with_wrong_types_and_extra_fields()
+    {
+        // NEG-033: a declared API used to reach the surface with no parameters, so the input
+        // probes answered "no parameter was discovered" and the extra-field check had no body.
+        var application = new Domain.Applications.Application
+        {
+            BaseUrl = "http://bank.test/",
+            TestingConfigJson = new TestingProfile { Knowledge = "api: POST /api/transfers {\"amount\": \"10.00\", \"payeeId\": \"pay-1\"}" }.ToJson()
+        };
+        var declared = SecuritySurfaceService.DeclaredApis(application).Should().ContainSingle().Subject;
+        declared.RequestContentType.Should().Be("application/json");
+        declared.RequestSampleJson.Should().Contain("payeeId");
+
+        var item = SecurityAttackSurfaceBuilder.Build(Guid.NewGuid(),
+            Array.Empty<SecurityAttackSurfaceBuilder.PageInput>(), Array.Empty<SecurityAttackSurfaceBuilder.EndpointInput>(),
+            declaredApis: new[] { declared }).Items.Should().ContainSingle().Subject;
+        item.RelevantChecks.Should().Contain(new[] { SecurityChecks.InputValidation, SecurityChecks.MassAssignment });
+        item.Parameters.Should().BeEquivalentTo(new[] { "amount", "payeeId" });
+        item.RequestSampleJson.Should().Contain("10.00");
+    }
+
+    [Theory]
+    [InlineData("api: POST /api/transfers {\"amount\": 1}", "POST", "/api/transfers", "{\"amount\": 1}")]
+    [InlineData("api: PATCH /api/customers/{customerId} {\"name\": \"x\"}", "PATCH", "/api/customers/{id}", "{\"name\": \"x\"}")]
+    [InlineData("api: POST /api/transfers", "POST", "/api/transfers", null)]
+    public void An_api_line_may_carry_a_body_after_its_path(string line, string method, string path, string? body)
+        => ApplicationKnowledge.Parse(line).Apis.Should().Equal(new DeclaredApi(method, path, body));
+
+    [Theory]
+    [InlineData("api: GET /api/a {\"x\": 1}")]          // a GET carries no body a server reads
+    [InlineData("api: POST /api/a {not json}")]
+    [InlineData("api: POST /api/a [1, 2]")]
+    [InlineData("api: POST /api/a {}")]                  // nothing to put a probe beside
+    public void A_body_that_cannot_be_used_is_a_problem(string line)
+    {
+        var known = ApplicationKnowledge.Parse(line);
+        known.Apis.Should().BeEmpty();
+        known.Problems.Should().ContainSingle(p => p.Contains("JSON object"));
+    }
+
+    [Fact]
     public void An_application_with_nothing_declared_has_no_declared_apis()
         => SecuritySurfaceService.DeclaredApis(new Domain.Applications.Application { BaseUrl = "http://bank.test" })
             .Should().BeEmpty();

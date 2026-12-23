@@ -104,9 +104,13 @@ public sealed record ApplicationKnowledge(
             else if (After(line, "never press:") is { } forbidden) never.Add(forbidden);
             else if (After(line, "api:") is { } declared)
             {
-                if (DeclaredApi.Parse(declared) is { } api) { if (!apis.Contains(api)) apis.Add(api); }
+                if (DeclaredApi.ParseWithBody(declared) is { } api)
+                {
+                    if (!apis.Any(a => a.Method == api.Method && a.Path == api.Path)) apis.Add(api);
+                }
                 else problems.Add($"Line {number}: \"{line}\" needs a method and a path on this application, "
-                    + "with at most one {placeholder} for a record's reference, as in \"api: GET /api/customers/{id}/payees\".");
+                    + "with at most one {placeholder} for a record's reference, as in \"api: GET /api/customers/{id}/payees\". "
+                    + "A POST, PUT or PATCH may be followed by the JSON object a correct request sends.");
             }
             else if (After(line, "approval:") is { } approval)
             {
@@ -169,8 +173,31 @@ public sealed record ApplicationKnowledge(
 /// <summary>An API address the owner declared: a method and a path on the application's own
 /// host. A placeholder, whatever it is called, is written as {id}, which is what the security
 /// engine substitutes a declared reference into.</summary>
-public sealed record DeclaredApi(string Method, string Path)
+public sealed record DeclaredApi(string Method, string Path, string? BodyJson = null)
 {
+    /// <summary>NEG-033: an API line may carry the JSON body a correct request sends, after its
+    /// path: <c>api: POST /api/transfers {"amount": "10.00", "payeeId": "pay-1"}</c>. Without one
+    /// the checks that send a wrong type or an extra field have no field to send it in, and a
+    /// declared write could only be asked who may call it.</summary>
+    public static DeclaredApi? ParseWithBody(string text)
+    {
+        var trimmed = text.Trim();
+        var brace = trimmed.IndexOf('{');
+        // A body starts at a brace after a space; a brace inside the path is a placeholder.
+        while (brace > 0 && !char.IsWhiteSpace(trimmed[brace - 1])) brace = trimmed.IndexOf('{', brace + 1);
+        if (brace <= 0) return Parse(trimmed);
+        var body = trimmed[brace..].Trim();
+        try
+        {
+            using var parsed = System.Text.Json.JsonDocument.Parse(body);
+            if (parsed.RootElement.ValueKind != System.Text.Json.JsonValueKind.Object || !parsed.RootElement.EnumerateObject().Any()) return null;
+        }
+        catch (System.Text.Json.JsonException) { return null; }
+        var api = Parse(trimmed[..brace]);
+        // A GET or DELETE carries no body a server reads.
+        return api is null || api.Method is "GET" or "DELETE" ? null : api with { BodyJson = body };
+    }
+
     private static readonly HashSet<string> Methods = new(StringComparer.OrdinalIgnoreCase)
         { "GET", "POST", "PUT", "PATCH", "DELETE" };
 
