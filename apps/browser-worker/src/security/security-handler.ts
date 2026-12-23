@@ -1621,6 +1621,13 @@ export const RUNNERS: Record<string, CheckRunner> = {
     const a = owner(context);
     return logic.checkClientDecidedPrice(scanner, { baseUrl: context.baseUrl, page: target.witnessUrl, actor: a ? asActor(a) : null, testId: 'request.client-price' });
   },
+  'api.form-rate': async (scanner, target, context) => {
+    if (!target.witnessUrl) return inconclusive('No page was recorded carrying this form, so it could not be submitted as a person would.');
+    const a = owner(context);
+    // A sign-up or reset is asked as a visitor, which is who uses them; a code form as the account.
+    return logic.checkFormSubmissionRate(scanner, { baseUrl: context.baseUrl, page: target.witnessUrl,
+      actor: a && /verify|otp|code|2fa|mfa/i.test(target.witnessUrl) ? asActor(a) : null, testId: 'api.form-rate' });
+  },
   'request.decimals': async (scanner, target, context) => {
     if (!target.witnessUrl) return inconclusive('No page was recorded carrying this form, so it could not be submitted as a person would.');
     const a = owner(context);

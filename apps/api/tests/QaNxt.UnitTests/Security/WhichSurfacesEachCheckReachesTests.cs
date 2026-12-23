@@ -244,7 +244,11 @@ public sealed class WhichSurfacesEachCheckReachesTests
                 // A checkout: a hidden price the server should decide, and an amount typed with pence.
                 new FormInput(Guid.NewGuid(), "/checkout", "/checkout", "post",
                     "https://app.test/checkout", true, true, Seen,
-                    "{\"hiddenFieldNames\":[\"unitPrice\"],\"fields\":[{\"key\":\"amount\",\"controlType\":\"number\"}]}")
+                    "{\"hiddenFieldNames\":[\"unitPrice\"],\"fields\":[{\"key\":\"amount\",\"controlType\":\"number\"}]}"),
+                // A sign-up, whose every submission creates an account.
+                new FormInput(Guid.NewGuid(), "/register", "/register", "post",
+                    "https://app.test/register", true, false, Seen,
+                    "{\"fields\":[{\"key\":\"email\",\"controlType\":\"email\"},{\"key\":\"password\",\"controlType\":\"password\"}]}")
             }),
             // A link whose own words say it changes something.
             BuildAll(links: new[] { new StateChangingLinkInput("https://app.test/permits/42/approve", Seen) }),
@@ -326,7 +330,7 @@ public sealed class WhichSurfacesEachCheckReachesTests
             SecurityChecks.CsrfToken, SecurityChecks.OriginValidation,
             SecurityChecks.ReadOnlyWrite, SecurityChecks.VerticalEscalation,
             SecurityChecks.MassAssignment, SecurityChecks.InputValidation, SecurityChecks.PayloadLimit,
-            SecurityChecks.ClientDecidedPrice, SecurityChecks.DecimalsKept,
+            SecurityChecks.ClientDecidedPrice, SecurityChecks.DecimalsKept, SecurityChecks.FormSubmissionRate,
             SecurityChecks.UnsafeMethod, SecurityChecks.RateLimit,
             SecurityChecks.StateChangeBySafeVerb, SecurityChecks.UploadRestrictions, SecurityChecks.ActiveContentUpload,
             SecurityChecks.TokenVerification, SecurityChecks.ExcessiveData,
@@ -640,6 +644,26 @@ public sealed class WhichSurfacesEachCheckReachesTests
                     "{\"hiddenFieldNames\":[\"_token\",\"sku\"],\"fields\":[{\"key\":\"quantity\",\"controlType\":\"number\"}]}")
             }))
             .Should().Equal(WriteWithBody);
+    }
+
+    [Theory]
+    [InlineData("/register", "{\"fields\":[{\"key\":\"email\",\"controlType\":\"email\"},{\"key\":\"password\",\"controlType\":\"password\"}]}", "sign-up")]
+    [InlineData("/forgot-password", "{\"fields\":[{\"key\":\"email\",\"controlType\":\"email\"}]}", "password reset")]
+    [InlineData("/account/verify", "{\"fields\":[{\"key\":\"otp\",\"controlType\":\"text\"}]}", "one-time code")]
+    [InlineData("/login", "{\"fields\":[{\"key\":\"email\",\"controlType\":\"email\"},{\"key\":\"password\",\"controlType\":\"password\"}]}", null)]
+    [InlineData("/login", "{\"fields\":[{\"key\":\"pin\",\"controlType\":\"text\"},{\"key\":\"password\",\"controlType\":\"password\"}]}", null)]
+    [InlineData("/contact", "{\"fields\":[{\"key\":\"email\",\"controlType\":\"email\"}]}", null)]
+    public void A_form_whose_submissions_cost_something_is_asked_whether_it_is_slowed(string route, string model, string? purpose)
+    {
+        // SEC-019: read off the form's fields and address, the same reading the engine makes.
+        var offered = Offered(BuildAll(forms: new[] { PostForm(route, hasToken: true, model) }));
+        if (purpose is null) offered.Should().NotContain(SecurityChecks.FormSubmissionRate);
+        else offered.Should().Contain(SecurityChecks.FormSubmissionRate);
+        SecurityAttackSurfaceBuilder.SubmissionPurposeOf(new FormInput(Guid.NewGuid(), route, route, "post", $"https://app.test{route}", true, false, Seen, model))
+            .Should().Be(purpose);
+        // A GET form costs nothing to submit, whatever its fields.
+        SecurityAttackSurfaceBuilder.SubmissionPurposeOf(new FormInput(Guid.NewGuid(), route, route, "get", $"https://app.test{route}", true, false, Seen, model))
+            .Should().BeNull();
     }
 
     [Fact]

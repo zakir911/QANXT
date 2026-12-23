@@ -227,6 +227,9 @@ public static class SecurityChecks
     /// <summary>A refresh token handed out at sign-in that can be spent twice (CWE-613). Asked
     /// once per application, only where signing in hands one back.</summary>
     public const string RefreshRotation = "auth.refresh-rotation";
+    /// <summary>A sign-up, password-reset or one-time-code form submitted twelve times with
+    /// distinct values and never slowed (CWE-307 for codes, CWE-799 otherwise).</summary>
+    public const string FormSubmissionRate = "api.form-rate";
 
     public static IReadOnlyList<string> All { get; } = new[]
     {
@@ -244,7 +247,7 @@ public static class SecurityChecks
         VulnerableLibraries, SerialisedObjects, StorageListing,
         HostVariants, OldApiVersions, PathVariants, UndeclaredSignIn, SqlInjectionInHeaders, ActiveContentUpload,
         PageSizeLimit, PayloadLimit, GuessedFiles, ClientDecidedPrice, DecimalsKept,
-        SensitiveChangeWithoutPassword, SessionsAfterPasswordChange, CommonPasswordAccepted, OAuthAuthorize, RefreshRotation
+        SensitiveChangeWithoutPassword, SessionsAfterPasswordChange, CommonPasswordAccepted, OAuthAuthorize, RefreshRotation, FormSubmissionRate
     };
 
     /// <summary>Checks that only a browser-driven scan can perform. Named so a response-only

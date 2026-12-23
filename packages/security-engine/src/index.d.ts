@@ -478,6 +478,7 @@ export namespace logic {
   const checkSensitiveChangeWithoutPassword: Check;
   const checkSessionsAfterPasswordChange: Check;
   const checkCommonPasswordAccepted: Check;
+  const checkFormSubmissionRate: Check;
 }
 export namespace oauth {
   const checkOAuthAuthorize: (scanner: SecurityScanner, baseUrl: string, options?: { pages?: string[]; testId?: string }) => Promise<CheckResult>;

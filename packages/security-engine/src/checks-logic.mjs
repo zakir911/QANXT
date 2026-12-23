@@ -65,7 +65,7 @@ const MONEY_NAME = /price|total|amount|cost|fee|discount|subtotal|charge|rate|pr
 const numberIn = v => (/^-?\d+(\.\d+)?$/.test(String(v).trim()) ? Number(v) : null);
 const mentions = (text, figure) => new RegExp(`(^|[^\\d.,])${figure.replace('.', '\\.')}(?![\\d])`).test(String(text ?? ''));
 
-async function submitAndRead(scanner, { baseUrl, page, actor, pick, override, testId, note }) {
+async function submitAndRead(scanner, { baseUrl, page, actor, pick, override, testId, note, risk = SECURITY_RISK.STATE_CHANGING }) {
   const headers = actor ? authHeaders(actor) : {};
   const as = actor?.label ?? 'unauthenticated';
   const fresh = await scanner.request({ url: at(baseUrl, page), risk: SECURITY_RISK.PASSIVE, headers, as, testId: `${testId}-form`, note: 'the page, for a current form' });
@@ -73,7 +73,7 @@ async function submitAndRead(scanner, { baseUrl, page, actor, pick, override, te
   const form = pick(readPostForms(fresh.responseText, at(baseUrl, page)));
   if (!form) return { noForm: true };
   const fields = { ...form.fields, ...override(form) };
-  const sent = await scanner.request({ url: form.action, method: 'POST', risk: SECURITY_RISK.STATE_CHANGING,
+  const sent = await scanner.request({ url: form.action, method: 'POST', risk,
     headers: { ...headers, 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(fields).toString(),
     as, testId, note });
   if (!sent.allowed) return { refusedByScope: sent };
@@ -400,4 +400,103 @@ export async function checkCommonPasswordAccepted(scanner, { baseUrl, page, user
   const restored = await restore(strongPassword);
   return { skipped: false, findings: [], ok: true, restored,
            detail: `'${COMMON_PASSWORD}' was refused (${weak.accepted.how}) and a strong password was accepted (${strong.accepted.how}). ${note(restored)}` };
+}
+
+// ---- speed limits on forms that cost something (SEC-019) ------------------------------------
+
+const CODE_NAME = /otp|one.?time|verif\w*.?code|^code$|auth.?code|pin|2fa|mfa|totp|sms.?code/i;
+const SIGN_UP_PATH = /sign-?up|register|registration|join|create-?account|enrol/i;
+const RESET_PATH = /forgot|reset|recover/i;
+
+/**
+ * What a form is for, when it is one whose submissions cost something: a sign-up creates an
+ * account, a reset sends a message, a one-time code is a guess at a short secret. Read from the
+ * form's own fields and the address it lives at or posts to; null for any other form.
+ */
+export function submissionPurposeOf(form, pageUrl) {
+  const names = Object.keys(form.types);
+  const visible = names.filter(n => form.types[n] !== 'hidden');
+  const where = `${new URL(pageUrl).pathname} ${new URL(form.action).pathname}`;
+  const passwords = visible.filter(n => form.types[n] === 'password').length;
+  const emailish = visible.some(n => form.types[n] === 'email' || /e-?mail|user/i.test(n));
+  if (passwords === 0 && visible.some(n => CODE_NAME.test(n) && !/csrf|token/i.test(n))) return 'one-time code';
+  if (passwords >= 1 && emailish && SIGN_UP_PATH.test(where)) return 'sign-up';
+  if (passwords === 0 && emailish && RESET_PATH.test(where)) return 'password reset';
+  return null;
+}
+
+const THROTTLE_WORDS = /too many|try again (later|in)|slow down|rate limit|temporarily (locked|blocked)|captcha|please wait/i;
+
+/**
+ * SEC-019: does a sign-up, password-reset or one-time-code form slow down a client that
+ * submits it again and again?
+ *
+ * Twelve submissions, each with its own values: a new address at example.test (a reserved domain
+ * no message is delivered to) for a sign-up or reset, a different wrong code for a code form. A
+ * 429, a throttling sentence, or any change in the answer partway through is a limit. Twelve
+ * identical answers to a form that was not refusing outright is the finding.
+ *
+ * Sign-ups and resets are destructive (they create accounts and send messages); code guesses are
+ * state-changing (they may lock the account, which is the defence being asked about).
+ */
+export async function checkFormSubmissionRate(scanner, { baseUrl, page, actor = null, attempts = 12, testId = 'SECA-FORM-RATE' }) {
+  const pageUrl = at(baseUrl, page);
+  const as = actor?.label ?? 'unauthenticated';
+  const first = await scanner.request({ url: pageUrl, risk: SECURITY_RISK.PASSIVE, headers: actor ? authHeaders(actor) : {}, as, testId: `${testId}:page`, note: 'the page, for its form' });
+  if (!first.allowed) return { skipped: true, decision: first.decision, findings: [] };
+  const form = readPostForms(first.responseText, pageUrl).find(f => submissionPurposeOf(f, pageUrl));
+  if (!form) return { skipped: false, findings: [], inconclusive: true, reason: `${page} carries no sign-up, password-reset or one-time-code form.` };
+  const purpose = submissionPurposeOf(form, pageUrl);
+  const risk = purpose === 'one-time code' ? SECURITY_RISK.STATE_CHANGING : SECURITY_RISK.DESTRUCTIVE;
+  const run = Date.now().toString(36);
+  const answers = [];
+  const exchanges = [];
+  for (let i = 1; i <= attempts; i++) {
+    const r = await submitAndRead(scanner, {
+      baseUrl, page, actor, risk, testId: `${testId}:${i}`,
+      note: `${purpose} submission ${i} of ${attempts}`,
+      pick: forms => forms.find(f => submissionPurposeOf(f, pageUrl) === purpose),
+      override: f => Object.fromEntries(Object.entries(f.types).flatMap(([name, type]) => {
+        if (type === 'hidden') return [];
+        if (type === 'email' || /e-?mail|user/i.test(name)) return [[name, `qanxt-${run}-${i}@example.test`]];
+        if (type === 'password') return [[name, `Qx7!${run}-strong`]];
+        if (CODE_NAME.test(name)) return [[name, String(100000 + i * 7919).slice(-6)]];
+        return [];
+      }))
+    });
+    if (r.refusedByScope) return { skipped: true, decision: r.refusedByScope.decision, findings: [] };
+    if (r.noForm) {
+      return { skipped: false, findings: [], ok: true, detail: `after ${i - 1} submissions the page stopped offering the ${purpose} form, which is a limit` };
+    }
+    const text = `${r.sent.responseText ?? ''} ${r.after?.responseText ?? ''}`;
+    if (r.sent.status === 429 || THROTTLE_WORDS.test(text) || r.sent.responseHeaders?.['retry-after']) {
+      return { skipped: false, findings: [], ok: true, detail: `submission ${i} of ${attempts} was slowed (${r.sent.status}${THROTTLE_WORDS.test(text) ? `, "${THROTTLE_WORDS.exec(text)[0]}"` : ''})` };
+    }
+    answers.push(r.sent.status);
+    if (i === 1 || i === attempts) exchanges.push(r.sent);
+  }
+  if (answers.every(s => [401, 403, 404, 405].includes(s))) {
+    return { skipped: false, findings: [], inconclusive: true, reason: `every submission was refused (${[...new Set(answers)].join('/')}), so the form was never reached.` };
+  }
+  if (new Set(answers).size > 1) {
+    return { skipped: false, findings: [], ok: true, detail: `the answer changed partway through (${answers.join(', ')}), which is read as a limit` };
+  }
+  const code = purpose === 'one-time code';
+  return { skipped: false, findings: [{
+    category: code ? 'OneTimeCodeGuessable' : 'NoSubmissionRateLimit', subject: `form-rate:${new URL(form.action).pathname}`,
+    title: code ? 'One-time codes can be guessed without being slowed down' : `The ${purpose} form can be submitted without limit`,
+    endpoint: new URL(form.action).pathname, httpMethod: 'POST', observedAsRole: as,
+    description: `${attempts} ${purpose} submissions to ${new URL(form.action).pathname}, each with different values, all answered ${answers[0]}, `
+      + 'with no 429, no Retry-After, no throttling message and no change in the answer.',
+    impact: code ? 'A six-digit code has a million values; with no limit, a script tries them all well within the code\'s lifetime.'
+      : purpose === 'sign-up' ? 'A script can create accounts in bulk: spam, fake reviews, free-trial abuse, and a database filled with junk.'
+      : 'A script can make the application send reset messages without limit, to any address, which floods inboxes and costs the sender\'s reputation.',
+    remediation: code ? 'Lock or slow the code after a few wrong guesses (for example five), and expire it quickly.'
+      : 'Limit submissions per address and per client, and add a challenge after a few in a row.',
+    cwe: code ? 'CWE-307' : 'CWE-799', cweConfidence: 'confirmed', owaspApiCategory: code ? 'API2:2023' : 'API6:2023', owaspWebCategory: code ? 'A07:2021' : 'A04:2021',
+    severityFactors: code ? new SeverityFactors('straightforward', 'severe', 'none', 'credentials', 'public')
+      : new SeverityFactors('straightforward', 'limited', 'none', 'none', 'public'),
+    confidence: confidenceFrom({ reproduced: true, corroborated: false, unambiguous: true }),
+    exchanges
+  }] };
 }

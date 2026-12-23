@@ -184,7 +184,10 @@ public static class SecurityAttackSurfaceBuilder
         /// person never types and the server should work out for itself.</summary>
         bool CarriesHiddenMoney = false,
         /// <summary>The form has an amount a person types, whose pence can be kept or lost.</summary>
-        bool TakesTypedAmount = false);
+        bool TakesTypedAmount = false,
+        /// <summary>"sign-up", "password reset" or "one-time code" when each submission of the
+        /// form costs something (an account, a message, a guess); null for any other form.</summary>
+        string? SubmissionPurpose = null);
 
     /// <summary>A control one account is shown on a screen and another is not.</summary>
     /// <param name="ControlName">As the application renders it, which is the only signature
@@ -521,7 +524,36 @@ public static class SecurityAttackSurfaceBuilder
             // is narrowed above for a reason that has nothing to do with uploads.
             AcceptsAFile: DeclaresAFileField(form),
             CarriesHiddenMoney: DeclaresHiddenMoney(form),
-            TakesTypedAmount: DeclaresTypedAmount(form));
+            TakesTypedAmount: DeclaresTypedAmount(form),
+            SubmissionPurpose: SubmissionPurposeOf(form));
+    }
+
+    private static readonly System.Text.RegularExpressions.Regex CodeName =
+        new(@"otp|one.?time|verif\w*.?code|^code$|auth.?code|pin|2fa|mfa|totp|sms.?code", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+    private static readonly System.Text.RegularExpressions.Regex SignUpPath =
+        new(@"sign-?up|register|registration|join|create-?account|enrol", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+    private static readonly System.Text.RegularExpressions.Regex ResetPath =
+        new(@"forgot|reset|recover", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+    /// <summary>
+    /// What a form is for when each submission costs something. The same reading the engine
+    /// makes off the markup (<c>submissionPurposeOf</c>), so the check is only offered where it
+    /// will find the form it asks about.
+    /// </summary>
+    public static string? SubmissionPurposeOf(FormInput form)
+    {
+        var model = DiscoveredFormModel.FromJson(form.ModelJson);
+        if (model is null || !string.Equals(form.Method, "post", StringComparison.OrdinalIgnoreCase)) return null;
+        var visible = model.Fields.Where(f => !string.Equals(f.ControlType, "hidden", StringComparison.OrdinalIgnoreCase)).ToList();
+        var passwords = visible.Count(f => string.Equals(f.ControlType, "password", StringComparison.OrdinalIgnoreCase));
+        var emailish = visible.Any(f => string.Equals(f.ControlType, "email", StringComparison.OrdinalIgnoreCase)
+            || System.Text.RegularExpressions.Regex.IsMatch(f.Key, "e-?mail|user", System.Text.RegularExpressions.RegexOptions.IgnoreCase));
+        var where = $"{form.PageUrl} {form.Action}";
+        if (passwords == 0 && visible.Any(f => CodeName.IsMatch(f.Key)
+            && !System.Text.RegularExpressions.Regex.IsMatch(f.Key, "csrf|token", System.Text.RegularExpressions.RegexOptions.IgnoreCase))) return "one-time code";
+        if (passwords >= 1 && emailish && SignUpPath.IsMatch(where)) return "sign-up";
+        if (passwords == 0 && emailish && ResetPath.IsMatch(where)) return "password reset";
+        return null;
     }
 
     private static readonly System.Text.RegularExpressions.Regex SensitiveDetailName =
@@ -959,6 +991,8 @@ public static class SecurityAttackSurfaceBuilder
             // amount whose pence should survive. Both submit the form through its page.
             if (endpoint.CarriesHiddenMoney) checks.Add(SecurityChecks.ClientDecidedPrice);
             if (endpoint.TakesTypedAmount) checks.Add(SecurityChecks.DecimalsKept);
+            // Twelve submissions with distinct values, looking for any sign of a limit.
+            if (endpoint.SubmissionPurpose is not null) checks.Add(SecurityChecks.FormSubmissionRate);
             checks.Add(SecurityChecks.NoSqlInjection);
             checks.Add(SecurityChecks.StoredXss);
             // A value written here may come back out in a CSV export. The check finds the
