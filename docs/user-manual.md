@@ -1122,6 +1122,34 @@ answered an error, a figure the opened screen does not show) keeps the rule from
 a rule that held on three rows of four was not seen to hold. `open` is only ever an address on the
 same application, and a table rule never submits anything.
 
+**A figure can be checked against the records behind it on another screen.** A dashboard says
+"Open orders 12" and the order list filtered to open shows eleven. Each figure is fine on its own
+screen; only reading both shows the widget is wrong. A `from` line reads a count or a sum off a
+table on another address of the same application and gives it a name the `expect` line can use:
+
+```
+rule OPEN_ORDERS_WIDGET_IS_THE_LIST
+  on      /dashboard
+  means   The open-orders tile counts the orders listed as open.
+  from    listed = count of orders on /orders?status=Open
+  expect  openOrders == listed
+  within  0
+
+rule UNPAID_TILE_IS_THE_INVOICES
+  on      /dashboard
+  from    owed = sum Amount of invoices on /invoices?status=unpaid
+  expect  unpaidTotal == owed
+```
+
+The table is named the way `each row of` names one: test id, caption or id. `sum <column>` adds
+that column by its heading. The other screen is opened in a tab of its own, so the screen the rule
+is about stays as it was read, and `{id}` in the address is taken from that screen's address. A
+listing that pages counts only the page it shows, so point `from` at an address that shows every
+row, or at a filter narrow enough to fit on one page. A screen that answers an error, a table that
+is not there, a missing column or an empty cell in a summed column makes the rule **not
+evaluated**, saying which. It is never read as zero. A `from` name the `expect` line does not use
+is reported, and `from` cannot go on a submission or table rule.
+
 **It is only as good as your rules.** Write what the business has actually stated, not what you
 assume it would say. A rule nobody agreed to still fails loudly, with arithmetic attached, and
 reads exactly like a defect.

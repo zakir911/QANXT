@@ -1,6 +1,6 @@
 import type { Page } from 'playwright';
 import { readNumberOrPercentage } from './calculation-oracles.js';
-import {
+import { type CalculationRule,
   cellsForRow, checkRule, fieldsIn, normaliseName, openAddressFor, parseRules, rowIsAskable, rulesFor,
   type RuleOutcome, type SubmissionRule, type TableRule
 } from './business-rules.js';
@@ -233,6 +233,10 @@ export async function assertBusinessRule(page: Page, ruleText: string | undefine
   if (rule.kind === 'table') return await checkTableRule(page, rule);
 
   const { values, ambiguous, texts } = namedValuesFrom(await readNamedValues(page));
+  for (const [name, value] of await readSources(page, rule)) {
+    values.set(name, value);
+    texts.set(name, String(value));
+  }
   // NEG-014: a figure the rule names, printed with a floating-point remainder. The rule's own
   // tolerance would call 0.30000000000000004 equal to 0.30, which is right about the sum and
   // wrong about the screen: a customer is being shown a number nobody would write down.
@@ -533,6 +537,60 @@ async function readFiguresElsewhere(page: Page, rule: SubmissionRule): Promise<F
   return figures;
 }
 
+
+/**
+ * FUN-076: the values a calculation rule reads off other screens, by normalised name. Each
+ * screen is opened in a tab of its own, so the rule's screen stays as it was read. Anything that
+ * keeps a value from being read — another origin, an error answer, no such table, an empty cell
+ * in a summed column — is not evaluated with the reason, never a zero.
+ */
+export async function readSources(page: Page, rule: CalculationRule): Promise<Map<string, number>> {
+  const read = new Map<string, number>();
+  if (!rule.sources || rule.sources.length === 0) return read;
+  const here = new URL(page.url());
+  const tab = await page.context().newPage();
+  try {
+    for (const source of rule.sources) {
+      const filled = source.screen.replace(/\{id\}|:id\b/g, () => idFromAddress(rule.screen, here.pathname) ?? '{id}');
+      const url = new URL(filled, here);
+      const said = `${rule.id} reads '${source.name}' from ${source.screen}`;
+      if (url.origin !== here.origin) throw new InconclusiveError(`Not evaluated: ${said}, which is not on this application.`);
+      const response = await tab.goto(url.toString(), { waitUntil: 'domcontentloaded', timeout: 15000 });
+      const status = response?.status() ?? 0;
+      if (status === 0 || status >= 400) throw new InconclusiveError(`Not evaluated: ${said}, and that screen answered ${status || 'nothing'}.`);
+      await tab.waitForLoadState('networkidle', { timeout: 3000 }).catch(() => undefined);
+      const table = await readTable(tab, source.table);
+      if ('problem' in table) throw new InconclusiveError(`Not evaluated: ${said} — ${table.problem}.`);
+      if (source.kind === 'count') { read.set(normaliseName(source.name), table.rows.length); continue; }
+      const column = normaliseName(source.column!);
+      if (!table.headings.some(h => normaliseName(h) === column)) {
+        throw new InconclusiveError(`Not evaluated: ${said}, and the table '${source.table}' has no column '${source.column}'. `
+          + `Its columns: ${table.headings.map(h => `'${h}'`).join(', ')}.`);
+      }
+      let sum = 0;
+      for (const [index, row] of table.rows.entries()) {
+        const figure = readNumberOrPercentage(row.get(column) ?? '');
+        if (figure === null) {
+          throw new InconclusiveError(`Not evaluated: ${said}, and row ${index + 1} of '${source.table}' has no figure in '${source.column}' `
+            + `('${row.get(column) ?? ''}'), so the sum is not known.`);
+        }
+        sum += figure;
+      }
+      read.set(normaliseName(source.name), Math.round(sum * 1e6) / 1e6);
+    }
+  } finally {
+    await tab.close().catch(() => undefined);
+  }
+  return read;
+}
+
+/** The `{id}` of a rule's screen, read from the address the rule is being checked on. */
+function idFromAddress(pattern: string, path: string): string | null {
+  const parts = pattern.split('?')[0]!.split('/');
+  const actual = path.split('/');
+  const at = parts.findIndex(part => part === '{id}' || part === ':id');
+  return at >= 0 && at < actual.length ? decodeURIComponent(actual[at]!) : null;
+}
 
 /** One table as the page renders it: its headings, and each body row's cells by heading. */
 export interface ReadTable {

@@ -54,6 +54,20 @@ public class BusinessRuleFileTests
     }
 
     [Fact]
+    public void A_from_line_travels_to_the_worker_with_its_rule()
+    {
+        // FUN-076: a figure read off another screen. Dropped here, the worker would report the
+        // rule's name as missing from the screen rather than comparing the widget with its list.
+        var block = BusinessRuleFile.Blocks("""
+            rule OPEN_ORDERS_WIDGET
+              on      /dashboard
+              from    listed = count of orders on /orders?status=Open
+              expect  openOrders == listed
+            """).Single();
+        block.Text.Should().Contain("from    listed = count of orders on /orders?status=Open");
+    }
+
+    [Fact]
     public void A_colon_after_the_key_is_optional_because_people_write_both_ways()
     {
         BusinessRuleFile.Blocks(File)[1].Screen.Should().Be("/billing/credit-notes/{id}");

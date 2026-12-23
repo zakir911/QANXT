@@ -136,6 +136,23 @@ export interface CalculationRule extends RuleIdentity {
   right: Expression;
   /** Rounding this rule tolerates. Money needs it; a count does not. */
   within: number;
+  /** FUN-076: values read off other screens, named for the expectation. */
+  sources: SourceValue[];
+}
+
+/**
+ * FUN-076: a value read off another screen of the same application —
+ * `from openOrders = count of orders on /orders?status=Open`, or
+ * `from unpaid = sum Amount of invoices on /invoices?status=unpaid` — so a dashboard widget
+ * can be compared with the records behind it.
+ */
+export interface SourceValue {
+  name: string;
+  kind: 'count' | 'sum';
+  /** The column summed, by heading; absent for a count. */
+  column?: string;
+  table: string;
+  screen: string;
 }
 
 /**
@@ -475,6 +492,7 @@ export function parseRules(text: string): { rules: BusinessRule[]; problems: Rul
     acceptedAtMost?: number;
     table?: string;
     open?: string;
+    sources: SourceValue[];
   }
 
   let current: Draft | null = null;
@@ -498,6 +516,13 @@ export function parseRules(text: string): { rules: BusinessRule[]; problems: Rul
 
     const rowNames = draft.comparison === undefined ? []
       : [...fieldsIn(draft.left!), ...fieldsIn(draft.right!)].filter(name => rowReference(name) !== null);
+
+    if (draft.sources.length > 0 && (draft.mustBe !== undefined || draft.table !== undefined || draft.open !== undefined)) {
+      problems.push({ line, text: '',
+        problem: `rule ${id} reads a value from another screen, which a rule about the figures on a screen can use; `
+          + 'a submission or table rule cannot, so write the comparison as a rule of its own' });
+      return;
+    }
 
     if (draft.table !== undefined || draft.open !== undefined) {
       if (draft.table === undefined) {
@@ -618,8 +643,15 @@ export function parseRules(text: string): { rules: BusinessRule[]; problems: Rul
       return;
     }
 
+    const named = new Set([...fieldsIn(draft.left!), ...fieldsIn(draft.right!)].map(normaliseName));
+    const unused = draft.sources.find(source => !named.has(normaliseName(source.name)));
+    if (unused !== undefined) {
+      problems.push({ line, text: '',
+        problem: `rule ${id} reads '${unused.name}' from ${unused.screen} and its 'expect' line never uses it` });
+      return;
+    }
     rules.push({ ...identity, kind: 'calculation', within: draft.within,
-                 comparison: draft.comparison, left: draft.left!, right: draft.right! });
+                 comparison: draft.comparison, left: draft.left!, right: draft.right!, sources: draft.sources });
   };
 
   lines.forEach((raw, index) => {
@@ -631,7 +663,7 @@ export function parseRules(text: string): { rules: BusinessRule[]; problems: Rul
     if (ruleStart) {
       finish();
       current = { id: ruleStart[1]!, screen: '', means: '', within: DEFAULT_WITHIN, when: null,
-                  line: lineNumber, sawExpect: false, expression: '', submit: [], unchanged: [], first: [] };
+                  line: lineNumber, sawExpect: false, expression: '', submit: [], unchanged: [], first: [], sources: [] };
       lastKey = 'rule';
       return;
     }
@@ -640,16 +672,16 @@ export function parseRules(text: string): { rules: BusinessRule[]; problems: Rul
     // line of no known shape and dropped, so the report quoted "leaves the account it" and
     // stopped. Only after `means`, and only indented: anything else is still a mistake to name.
     if (current !== null && lastKey === 'means' && /^\s/.test(raw)
-        && !/^(on|means|expect|within|when|submit|unchanged|first|together|each|open|rule)\b/i.test(line)) {
+        && !/^(on|means|expect|within|when|submit|unchanged|first|together|each|open|from|rule)\b/i.test(line)) {
       current.means = `${current.means} ${line}`.trim();
       return;
     }
 
-    const keyed = /^(on|means|expect|within|when|submit|unchanged|first|together|each|open)\s*:?\s+(.+)$/i.exec(line);
+    const keyed = /^(on|means|expect|within|when|submit|unchanged|first|together|each|open|from)\s*:?\s+(.+)$/i.exec(line);
     if (!keyed) {
       problems.push({ line: lineNumber, text: raw.trim(),
         problem: "expected 'rule <name>', or an 'on', 'means', 'when', 'first', 'submit', 'expect', "
-          + "'unchanged', 'together', 'each', 'open' or 'within' line" });
+          + "'unchanged', 'together', 'each', 'open', 'from' or 'within' line" });
       return;
     }
     if (current === null) {
@@ -672,6 +704,22 @@ export function parseRules(text: string): { rules: BusinessRule[]; problems: Rul
       } else current.table = each[1]!.trim();
     }
     else if (key === 'open') current.open = value;
+    else if (key === 'from') {
+      // `from <name> = count of <table> on <address>` or `from <name> = sum <column> of <table> on <address>`.
+      const source = /^([A-Za-z][A-Za-z0-9_]*)\s*=\s*(?:(count)|sum\s+(.+?))\s+of\s+(.+?)\s+on\s+(\S+)$/i.exec(value);
+      if (!source) {
+        problems.push({ line: lineNumber, text: raw.trim(),
+          problem: `rule ${current.id}: a 'from' line reads '<name> = count of <table> on <address>' or `
+            + `'<name> = sum <column> of <table> on <address>', and '${value}' is not that shape` });
+      } else if (!source[5]!.startsWith('/') || source[5]!.startsWith('//')) {
+        problems.push({ line: lineNumber, text: raw.trim(),
+          problem: `rule ${current.id}: a 'from' line reads an address on this application starting with '/', `
+            + `and '${source[5]}' is not; a rule never takes the browser somewhere else` });
+      } else {
+        current.sources.push({ name: source[1]!, kind: source[2] ? 'count' : 'sum',
+          ...(source[3] ? { column: source[3].trim() } : {}), table: source[4]!.trim(), screen: source[5]! });
+      }
+    }
     else if (key === 'together') {
       const copies = /^(\d+)$/.exec(value);
       const n = copies ? Number(copies[1]) : NaN;
