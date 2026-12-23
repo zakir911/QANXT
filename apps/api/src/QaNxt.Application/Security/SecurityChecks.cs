@@ -179,6 +179,18 @@ public static class SecurityChecks
     /// <summary>A cloud storage bucket the page links to that lists its contents without
     /// credentials (CWE-732). Asked only where the scope includes the storage host.</summary>
     public const string StorageListing = "passive.storage-listing";
+    /// <summary>The host with and without <c>www.</c> both serving the application instead of one
+    /// redirecting to the other. Asked once per application.</summary>
+    public const string HostVariants = "passive.host-variants";
+    /// <summary>An older version of a versioned API (<c>/v1/</c> beside <c>/v2/</c>) still answering,
+    /// and above all answering signed out where the current one refuses (CWE-862).</summary>
+    public const string OldApiVersions = "passive.old-api-versions";
+    /// <summary>A page refused signed out that is served when its path is spelt differently:
+    /// capitals, a doubled or trailing slash, <c>;.css</c>, an encoded letter (CWE-863).</summary>
+    public const string PathVariants = "authz.path-variants";
+    /// <summary>A sign-in endpoint the pages do not use (an old mobile or API login) that accepts
+    /// unlimited guesses (CWE-307). Bounded attempts with a nonexistent account name.</summary>
+    public const string UndeclaredSignIn = "auth.undeclared-signin";
 
     public static IReadOnlyList<string> All { get; } = new[]
     {
@@ -193,7 +205,8 @@ public static class SecurityChecks
         CacheablePrivatePage, VersionDisclosure, SubresourceIntegrity, CleartextCredentials,
         PasswordChangeWithoutCurrent, SessionInUrl, GraphqlIntrospection, GraphqlLimits, BackupFiles, Tls, BrowserStorage, WebSocketOrigin,
         HttpsRedirect, SourceMaps, PasswordEcho, PrototypePollution, CsvInjection, SelfApproval,
-        VulnerableLibraries, SerialisedObjects, StorageListing
+        VulnerableLibraries, SerialisedObjects, StorageListing,
+        HostVariants, OldApiVersions, PathVariants, UndeclaredSignIn
     };
 
     /// <summary>Checks that only a browser-driven scan can perform. Named so a response-only

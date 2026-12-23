@@ -16,6 +16,7 @@ import { SeverityFactors, confidenceFrom } from './severity.mjs';
 
 export const LEGACY_PROTOCOLS = ['TLSv1', 'TLSv1.1'];
 const HANDSHAKE_TIMEOUT_MS = 8000;
+export const EXPIRY_WARNING_DAYS = 30;
 
 /** Whether an error means this machine could not offer the protocol, rather than the server refusing it. */
 const CLIENT_CANNOT_OFFER = /NO_PROTOCOLS_AVAILABLE|UNSUPPORTED_PROTOCOL|NO_CIPHERS_AVAILABLE|NO_SUITABLE/i;
@@ -63,6 +64,20 @@ export function judgeCertificate(certificate, host, now, authorizationError) {
   const notBefore = Date.parse(certificate?.valid_from ?? '');
   if (Number.isFinite(notAfter) && notAfter < now) problems.push({ kind: 'expired', when: certificate.valid_to });
   if (Number.isFinite(notBefore) && notBefore > now) problems.push({ kind: 'not-yet-valid', when: certificate.valid_from });
+  // In date today and gone within a month: renewal has not happened yet, and one that is not
+  // automated is how certificates expire in production.
+  if (Number.isFinite(notAfter) && notAfter >= now && notAfter - now < EXPIRY_WARNING_DAYS * 86_400_000) {
+    problems.push({ kind: 'expires-soon', when: certificate.valid_to, days: Math.floor((notAfter - now) / 86_400_000) });
+  }
+  // The key's own strength. RSA below 2048 bits and elliptic curves below 256 are below every
+  // current baseline (NIST SP 800-57, CA/Browser Forum). A weak signature algorithm is not read
+  // here: the trust store refuses SHA-1 and MD5 chains at its security level, which `untrusted`
+  // reports with the store's own words.
+  const bits = Number(certificate?.bits);
+  const elliptic = Boolean(certificate?.asn1Curve || certificate?.nistCurve);
+  if (Number.isFinite(bits) && bits > 0 && bits < (elliptic ? 256 : 2048)) {
+    problems.push({ kind: 'weak-key', bits, algorithm: elliptic ? `EC ${certificate.nistCurve ?? certificate.asn1Curve}` : 'RSA' });
+  }
   if (certificate && Object.keys(certificate).length > 0 && tls.checkServerIdentity(host, certificate) !== undefined) {
     problems.push({ kind: 'name-mismatch' });
   }
@@ -88,6 +103,18 @@ const CERTIFICATE_FINDINGS = {
   'name-mismatch': () => ({
     title: 'The certificate does not name this host', cwe: 'CWE-297',
     description: 'The certificate presented names neither this host nor a wildcard that covers it.',
+    factors: new SeverityFactors('difficult', 'serious', 'none', 'credentials', 'public')
+  }),
+  'expires-soon': p => ({
+    title: `The certificate expires in ${p.days} day${p.days === 1 ? '' : 's'}`, cwe: 'CWE-298',
+    description: `The certificate presented is in date today and expires on ${p.when}. Once it does, browsers stop every `
+      + 'user at a warning.',
+    factors: new SeverityFactors('difficult', 'minimal', 'none', 'none', 'public')
+  }),
+  'weak-key': p => ({
+    title: `The certificate's key is too short (${p.algorithm}, ${p.bits} bits)`, cwe: 'CWE-326',
+    description: `The certificate's public key is ${p.algorithm} at ${p.bits} bits. The minimum in current guidance is 2048 bits `
+      + 'for RSA and 256 for elliptic curves; a shorter key can be factored or solved with resources an attacker can buy.',
     factors: new SeverityFactors('difficult', 'serious', 'none', 'credentials', 'public')
   }),
   untrusted: p => ({

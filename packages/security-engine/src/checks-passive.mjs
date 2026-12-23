@@ -866,7 +866,29 @@ const LOOKS_LIKE = {
   '/crossdomain.xml': body => /<cross-domain-policy[\s>]/i.test(String(body ?? ''))
     && /<allow-access-from\b[^>]*\bdomain\s*=\s*["']\*["']/i.test(String(body ?? '')),
   '/clientaccesspolicy.xml': body => /<access-policy[\s>]/i.test(String(body ?? ''))
-    && /<domain\b[^>]*\buri\s*=\s*["']\*["']/i.test(String(body ?? ''))
+    && /<domain\b[^>]*\buri\s*=\s*["']\*["']/i.test(String(body ?? '')),
+  // Administration consoles and the samples servers ship with. Each is recognised by the page
+  // the product itself draws, never by the status, so a shell answering every address is silent.
+  '/phpmyadmin/': body => /<title>[^<]*phpMyAdmin/i.test(String(body ?? '')),
+  '/adminer.php': body => /<title>[^<]*Adminer<\/title>|id=["']?adminer|class=["']?adminer/i.test(String(body ?? '')),
+  '/console': body => /<title>H2 Console<\/title>|H2 Console/.test(String(body ?? '')) && /jdbc:/i.test(String(body ?? '')),
+  '/jmx-console/': body => /JMX Agent View|<title>JBoss JMX/i.test(String(body ?? '')),
+  '/manager/html': body => /Tomcat Web Application Manager/i.test(String(body ?? '')),
+  '/_profiler/': body => /Symfony Profiler/i.test(String(body ?? '')),
+  '/elmah.axd': body => /Error Log for|<title>Error log/i.test(String(body ?? '')) && /ELMAH/i.test(String(body ?? '')),
+  '/trace.axd': body => /<title>Application Trace<\/title>|Application Trace/i.test(String(body ?? '')) && /Requests to this Application/i.test(String(body ?? '')),
+  '/actuator': body => {
+    try {
+      const json = typeof body === 'string' ? JSON.parse(body) : body;
+      return json !== null && typeof json === 'object' && json._links !== undefined
+        && ['env', 'heapdump', 'threaddump', 'configprops', 'beans'].some(name => name in json._links);
+    } catch { return false; }
+  },
+  '/examples/': body => /Apache Tomcat Examples/i.test(String(body ?? '')),
+  '/wp-admin/install.php': body => /WordPress[^<]*Installation|wp-install|id=["']?setup/i.test(String(body ?? '')) && /WordPress/i.test(String(body ?? '')),
+  '/solr/': body => /<title>Solr Admin<\/title>|Solr Admin/i.test(String(body ?? '')),
+  '/graphiql': body => /<title>GraphiQL<\/title>|graphiql\.min\.(js|css)/i.test(String(body ?? '')),
+  '/web.config': body => /<configuration[\s>]/.test(String(body ?? '')) && /<system\.web(Server)?[\s>]|<appSettings[\s>]|<connectionStrings[\s>]/.test(String(body ?? ''))
 };
 
 /**
@@ -952,7 +974,52 @@ export async function checkMisconfiguration(scanner, baseUrl, testId = 'SECP-MIS
       factors: () => new SeverityFactors('straightforward', 'limited', 'none', 'personalData', 'public') },
     { path: '/clientaccesspolicy.xml', category: 'PermissiveCrossDomainPolicy', cwe: 'CWE-942',
       title: 'A cross-domain policy trusts every domain',
-      factors: () => new SeverityFactors('straightforward', 'limited', 'none', 'personalData', 'public') }
+      factors: () => new SeverityFactors('straightforward', 'limited', 'none', 'personalData', 'public') },
+    // Administration consoles open to an unauthenticated request, and sample applications left
+    // installed. A console that asks for a password first is not one of these: its sign-in page
+    // is not the console's own page, so the content test does not match it.
+    { path: '/phpmyadmin/', category: 'AdminConsoleExposed', cwe: 'CWE-306',
+      title: 'A database administration console (phpMyAdmin) is served',
+      factors: () => new SeverityFactors('straightforward', 'severe', 'none', 'personalData', 'public') },
+    { path: '/adminer.php', category: 'AdminConsoleExposed', cwe: 'CWE-306',
+      title: 'A database administration console (Adminer) is served',
+      factors: () => new SeverityFactors('straightforward', 'severe', 'none', 'personalData', 'public') },
+    { path: '/console', category: 'AdminConsoleExposed', cwe: 'CWE-306',
+      title: 'The H2 database console is served',
+      factors: () => new SeverityFactors('straightforward', 'severe', 'none', 'personalData', 'public') },
+    { path: '/jmx-console/', category: 'AdminConsoleExposed', cwe: 'CWE-306',
+      title: 'The JMX console is served',
+      factors: () => new SeverityFactors('straightforward', 'severe', 'none', 'credentials', 'public') },
+    { path: '/manager/html', category: 'AdminConsoleExposed', cwe: 'CWE-306',
+      title: 'The Tomcat manager is served without signing in',
+      factors: () => new SeverityFactors('trivial', 'severe', 'none', 'credentials', 'public') },
+    { path: '/_profiler/', category: 'DebugEndpointExposed', cwe: 'CWE-489',
+      title: 'The Symfony profiler is served',
+      factors: () => new SeverityFactors('trivial', 'serious', 'none', 'credentials', 'public') },
+    { path: '/elmah.axd', category: 'DebugEndpointExposed', cwe: 'CWE-209',
+      title: 'The application\'s error log (ELMAH) is served',
+      factors: () => new SeverityFactors('trivial', 'serious', 'none', 'personalData', 'public') },
+    { path: '/trace.axd', category: 'DebugEndpointExposed', cwe: 'CWE-215',
+      title: 'ASP.NET request tracing is served',
+      factors: () => new SeverityFactors('trivial', 'serious', 'none', 'credentials', 'public') },
+    { path: '/actuator', category: 'DebugEndpointExposed', cwe: 'CWE-215',
+      title: 'Spring Boot management endpoints are listed openly',
+      factors: () => new SeverityFactors('trivial', 'serious', 'none', 'credentials', 'public') },
+    { path: '/examples/', category: 'SampleApplicationExposed', cwe: 'CWE-1188',
+      title: 'The server\'s sample applications are installed',
+      factors: () => new SeverityFactors('straightforward', 'limited', 'none', 'nonSensitive', 'public') },
+    { path: '/wp-admin/install.php', category: 'SampleApplicationExposed', cwe: 'CWE-1188',
+      title: 'An unfinished WordPress installation page is served',
+      factors: () => new SeverityFactors('trivial', 'severe', 'none', 'credentials', 'public') },
+    { path: '/solr/', category: 'AdminConsoleExposed', cwe: 'CWE-306',
+      title: 'The Solr administration console is served',
+      factors: () => new SeverityFactors('straightforward', 'serious', 'none', 'personalData', 'public') },
+    { path: '/graphiql', category: 'DebugEndpointExposed', cwe: 'CWE-489',
+      title: 'A GraphQL query console is served',
+      factors: () => new SeverityFactors('difficult', 'limited', 'none', 'nonSensitive', 'public') },
+    { path: '/web.config', category: 'ConfigurationFileExposed', cwe: 'CWE-538',
+      title: 'The server configuration file (web.config) is served',
+      factors: () => new SeverityFactors('trivial', 'severe', 'none', 'credentials', 'public') }
   ];
 
   const findings = [];

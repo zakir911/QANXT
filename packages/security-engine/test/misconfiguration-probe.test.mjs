@@ -143,6 +143,9 @@ test('the control is one request, asked once, before the probes', async () => {
   assert.deepEqual(scanner.asked.slice(1), ['/debug', '/files', '/app.js.map', '/.env',
     '/uploads/', '/backup/', '/.git/HEAD', '/backup.sql', '/dump.sql', '/phpinfo.php',
     '/server-status', '/actuator/env', '/.DS_Store', '/crossdomain.xml', '/clientaccesspolicy.xml',
+    '/phpmyadmin/', '/adminer.php', '/console', '/jmx-console/', '/manager/html', '/_profiler/',
+    '/elmah.axd', '/trace.axd', '/actuator', '/examples/', '/wp-admin/install.php', '/solr/',
+    '/graphiql', '/web.config',
     '/robots.txt']);
 });
 
@@ -171,7 +174,7 @@ test('a single-page application answering its shell to every new probe reports n
   const found = await checkMisconfiguration(serve({}, { status: 200, body: SHELL }), 'http://app.test');
   assert.deepEqual(found.findings, []);
   assert.equal(found.inconclusive, true);
-  assert.match(found.reason, /these 15 probes/);
+  assert.match(found.reason, /these 29 probes/);
 });
 
 // WSTG-CONF-08. A cross-domain policy is what the file is for; trusting every domain is the finding.
@@ -272,4 +275,36 @@ test('an ordinary page at a probe address is not the artefact, even where the co
   const page = { status: 200, body: '<html><title>Our server</title><p>Status: all good</p></html>' };
   const found = await checkMisconfiguration(serve({ '/phpinfo.php': page, '/server-status': page }), 'http://app.test');
   assert.deepEqual(found.findings, []);
+});
+
+
+// ---- Administration consoles and sample applications (SEC-074) ----------------------------
+
+const CONSOLES = {
+  '/phpmyadmin/': '<html><head><title>localhost / phpMyAdmin</title></head><body>Server: localhost</body></html>',
+  '/console': '<html><head><title>H2 Console</title></head><body>JDBC URL <input value="jdbc:h2:mem:app"></body></html>',
+  '/manager/html': '<html><head><title>/manager</title></head><body><h1>Tomcat Web Application Manager</h1></body></html>',
+  '/actuator': JSON.stringify({ _links: { self: { href: '/actuator' }, env: { href: '/actuator/env' }, heapdump: { href: '/actuator/heapdump' } } }),
+  '/examples/': '<html><head><title>Apache Tomcat Examples</title></head><body>Servlets examples</body></html>',
+  '/web.config': '<?xml version="1.0"?><configuration><connectionStrings><add name="db" connectionString="Server=db;Password=x"/></connectionStrings></configuration>'
+};
+
+test('an administration console or sample served openly is found by its own page', async () => {
+  const map = Object.fromEntries(Object.entries(CONSOLES).map(([path, body]) => [path, { status: 200, body }]));
+  const result = await checkMisconfiguration(serve(map), 'http://app.test');
+  assert.deepEqual(result.findings.map(f => f.endpoint).sort(), Object.keys(CONSOLES).sort());
+  assert.equal(result.findings.find(f => f.endpoint === '/manager/html').cwe, 'CWE-306');
+});
+
+test('the same addresses answering a sign-in page, a shell or a harmless actuator list are not consoles', async () => {
+  const signIn = '<html><head><title>Sign in</title></head><body><form><input type=password></form></body></html>';
+  const map = {
+    '/phpmyadmin/': { status: 200, body: signIn },
+    '/console': { status: 200, body: '<html><head><title>H2 Console</title></head><body>Sorry, remote connections are disabled</body></html>' },
+    '/manager/html': { status: 200, body: SHELL },
+    '/actuator': { status: 200, body: JSON.stringify({ _links: { self: { href: '/actuator' }, health: { href: '/actuator/health' } } }) },
+    '/web.config': { status: 200, body: '<html><body>configuration</body></html>' }
+  };
+  const result = await checkMisconfiguration(serve(map), 'http://app.test');
+  assert.deepEqual(result.findings, [], result.findings.map(f => f.endpoint).join(', '));
 });

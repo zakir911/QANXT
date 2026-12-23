@@ -356,14 +356,16 @@ public static class SecurityAttackSurfaceBuilder
             {
                 RelevantChecks = items[rootAt].RelevantChecks
                     .Concat(new[] { SecurityChecks.Misconfiguration, SecurityChecks.GraphqlIntrospection, SecurityChecks.GraphqlLimits, SecurityChecks.Tls,
-                        SecurityChecks.WebSocketOrigin, SecurityChecks.HttpsRedirect })
+                        SecurityChecks.WebSocketOrigin, SecurityChecks.HttpsRedirect,
+                        SecurityChecks.HostVariants, SecurityChecks.OldApiVersions, SecurityChecks.UndeclaredSignIn })
                     .Distinct(StringComparer.Ordinal)
                     .OrderBy(check => check, StringComparer.Ordinal)
                     .ToList(),
                 Why = $"{items[rootAt].Why}; and the application's files that should not be served "
                     + "are probed once, from here, as is whether a GraphQL endpoint hands out its schema or limits what one request may ask "
                     + "and what the TLS handshake accepts, whether its sockets check who opens them, "
-                    + "and whether its plain-HTTP address sends a visitor to HTTPS",
+                    + "whether its plain-HTTP address sends a visitor to HTTPS, whether it answers at both www and the bare host, "
+                    + "whether an older version of its API is still served, and whether it keeps sign-in endpoints its pages do not use",
                 SocketPaths = observedSocketPaths is { Count: > 0 } ? observedSocketPaths.ToList() : null
             };
         }
@@ -672,6 +674,9 @@ public static class SecurityAttackSurfaceBuilder
         if (page.RequiresAuthentication)
         {
             checks.Add(SecurityChecks.MissingAuthorization);
+            // The refusal a signed-out request meets is only as good as the spelling it was
+            // written for: /ADMIN and //admin are the same page to many routers.
+            checks.Add(SecurityChecks.PathVariants);
             // A page built for one account is the page a shared cache must not keep.
             checks.Add(SecurityChecks.CacheablePrivatePage);
             // And the page the session is used on is where an application that rewrites URLs

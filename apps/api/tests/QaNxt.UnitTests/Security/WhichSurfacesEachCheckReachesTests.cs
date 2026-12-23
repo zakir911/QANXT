@@ -84,6 +84,7 @@ public sealed class WhichSurfacesEachCheckReachesTests
             "api.error-disclosure",
             "authz.bola",
             "authz.missing",
+            "authz.path-variants",
             "passive.cache-control",
             "passive.cleartext",
             "passive.cookies",
@@ -129,6 +130,7 @@ public sealed class WhichSurfacesEachCheckReachesTests
         // A collection. Nothing object-level applies, and there is no identifier to malform.
         ChecksFor("/payees", authenticated: true).Should().Equal(
             "authz.missing",
+            "authz.path-variants",
             "passive.cache-control",
             "passive.cleartext",
             "passive.cookies",

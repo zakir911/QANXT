@@ -4,7 +4,7 @@ import { controlsTheSurfaceDoesNotHold, declaredControlsIn, unseenControlGap }
   from './controls-other-identities-see.js';
 import {
   SEVERITY_ORDER, CONFIDENCE_ORDER, SECURITY_RISK, SecurityScanner, at, authHeaders, isSignedIn,
-  api, auth, authz, injection, passive, request, transport, websocket, xss
+  api, auth, authz, injection, passive, request, transport, variants, websocket, xss
 } from '@qa-nxt/security-engine';
 import type { CheckResult, SecurityFinding, SecurityScanner as Scanner } from '@qa-nxt/security-engine';
 import { checkBrowserStorage } from './browser-storage.js';
@@ -104,6 +104,13 @@ export interface ScanContext {
    * signed out; a stored-XSS read-back that only saw those eight missed the statement page.
    */
   authenticatedPages?: string[];
+  /**
+   * Every address the surface mapped, and the API ones among them. A probe for an address the
+   * pages never linked to (an older API version, a second sign-in) is only "undeclared" against
+   * what the crawl did reach, and an older version is only asked of a versioned address seen.
+   */
+  mappedPaths?: string[];
+  endpointPaths?: string[];
   /**
    * A browser, for the one check that needs one.
    *
@@ -334,7 +341,9 @@ export async function handleSecurityScanJob(
     browser,
     authenticatedAddresses,
     authenticatedPages: job.targets
-      .filter(t => t.requiresAuthentication && t.kind === 'page').map(t => t.identifier)
+      .filter(t => t.requiresAuthentication && t.kind === 'page').map(t => t.identifier),
+    mappedPaths: job.targets.map(t => t.identifier),
+    endpointPaths: job.targets.filter(t => t.kind !== 'page').map(t => t.identifier)
   };
 
   const outcomes: CheckOutcome[] = [];
@@ -1506,6 +1515,22 @@ export const RUNNERS: Record<string, CheckRunner> = {
   'passive.storage-listing': async (scanner, target, context) =>
     passive.checkStorageListing(scanner, url(context.baseUrl, target.identifier), 'passive.storage-listing'),
   // One wrong attempt for the configured account, through the sign-in form this surface is.
+  'passive.host-variants': async (scanner, _target, context) =>
+    variants.checkHostVariants(scanner, context.baseUrl, { testId: 'passive.host-variants' }),
+  'passive.old-api-versions': async (scanner, _target, context) =>
+    variants.checkOldApiVersions(scanner, context.baseUrl, { endpoints: context.endpointPaths ?? [], testId: 'passive.old-api-versions' }),
+  // A refused page, signed out, under other spellings; the signed-in reading is what the
+  // protected content looks like, so the check can recognise it in a variant's answer.
+  'authz.path-variants': async (scanner, target, context) => {
+    const a = owner(context);
+    if (!a) return inconclusive('No account signed in, so the protected page could not be read to recognise it under another spelling.');
+    let path: string;
+    try { path = new URL(target.identifier, context.baseUrl).pathname; } catch { return inconclusive(`${target.identifier} is not an address.`); }
+    return variants.checkPathVariants(scanner, context.baseUrl, { path, actor: asActor(a), testId: 'authz.path-variants' });
+  },
+  // A nonexistent account name, so the guesses never count against a real account's lockout.
+  'auth.undeclared-signin': async (scanner, _target, context) =>
+    variants.checkUndeclaredSignIn(scanner, context.baseUrl, { declared: context.mappedPaths ?? [], testId: 'auth.undeclared-signin' }),
   'auth.password-echo': async (scanner, target, context) => {
     const a = owner(context);
     if (!a) return inconclusive('A known account name is needed to make one failed sign-in for a real account.');

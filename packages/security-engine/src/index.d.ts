@@ -425,6 +425,14 @@ export namespace websocket {
   const checkWebSocketOrigin: (scanner: SecurityScanner, options: { baseUrl: string; actor?: unknown; testId?: string; observed?: string[] }) => Promise<CheckResult>;
 }
 
+export namespace variants {
+  const checkHostVariants: (scanner: SecurityScanner, baseUrl: string, options?: { variantUrl?: string | null; testId?: string }) => Promise<CheckResult>;
+  const checkOldApiVersions: (scanner: SecurityScanner, baseUrl: string, options?: { endpoints?: string[]; testId?: string }) => Promise<CheckResult>;
+  const checkPathVariants: (scanner: SecurityScanner, baseUrl: string, options: { path: string; actor?: unknown; testId?: string }) => Promise<CheckResult>;
+  const checkUndeclaredSignIn: (scanner: SecurityScanner, baseUrl: string, options?: { declared?: string[]; username?: string; attempts?: number; testId?: string }) => Promise<CheckResult>;
+  const pathVariants: (path: string) => string[];
+}
+
 export namespace transport {
   const checkTls: (scanner: SecurityScanner, baseUrl: string, options?: { testId?: string }) => Promise<CheckResult>;
 }

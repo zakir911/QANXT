@@ -12,14 +12,16 @@ let dir; let hasOpenssl = true;
 const material = {};
 before(() => {
   dir = mkdtempSync(join(tmpdir(), 'qanxt-tls-'));
-  const make = (name, subject, san) => {
+  // A year, so a certificate that is merely in date is not also one that expires within the month.
+  const make = (name, subject, san, days = '365') => {
     execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', join(dir, `${name}.key`),
-      '-out', join(dir, `${name}.crt`), '-days', '30', '-subj', subject, '-addext', `subjectAltName=${san}`], { stdio: 'ignore' });
+      '-out', join(dir, `${name}.crt`), '-days', days, '-subj', subject, '-addext', `subjectAltName=${san}`], { stdio: 'ignore' });
     material[name] = { key: readFileSync(join(dir, `${name}.key`)), cert: readFileSync(join(dir, `${name}.crt`)) };
   };
   try {
     make('local', '/CN=localhost', 'DNS:localhost,IP:127.0.0.1');
     make('other', '/CN=elsewhere.example', 'DNS:elsewhere.example');
+    make('expiring', '/CN=localhost', 'DNS:localhost,IP:127.0.0.1', '20');
   } catch { hasOpenssl = false; }
 });
 after(() => rmSync(dir, { recursive: true, force: true }));
@@ -57,6 +59,13 @@ test('a server that still agrees to TLS 1.0 and 1.1 is reported once for each', 
   if (!hasOpenssl) return t.skip('openssl is not installed');
   const { result } = await run('local', { minVersion: 'TLSv1', ciphers: 'DEFAULT:@SECLEVEL=0' });
   assert.deepEqual(result.findings.map(f => [f.parameter, f.cwe]), [['TLSv1', 'CWE-327'], ['TLSv1.1', 'CWE-327']]);
+});
+
+test('a real certificate with twenty days left is reported as expiring, at Low', async t => {
+  if (!hasOpenssl) return t.skip('openssl is not installed');
+  const { result } = await run('expiring');
+  assert.deepEqual(result.findings.map(f => f.subject.split(':')[1]), ['expires-soon']);
+  assert.match(result.findings[0].title, /expires in 19|expires in 20/);
 });
 
 test('a certificate naming another host is reported', async t => {
@@ -107,15 +116,34 @@ test('a machine that cannot offer an old protocol says so rather than calling th
 test('the certificate judgement', () => {
   const now = Date.parse('2026-12-21T00:00:00Z');
   const cert = (from, to, san = 'DNS:app.example') => ({ subject: { CN: 'app.example' }, subjectaltname: san, valid_from: from, valid_to: to });
-  assert.deepEqual(judgeCertificate(cert('Jan 1 00:00:00 2026 GMT', 'Jan 1 00:00:00 2027 GMT'), 'app.example', now, null), []);
+  assert.deepEqual(judgeCertificate(cert('Jan 1 00:00:00 2026 GMT', 'Jun 1 00:00:00 2027 GMT'), 'app.example', now, null), []);
   assert.deepEqual(judgeCertificate(cert('Jan 1 00:00:00 2025 GMT', 'Dec 1 00:00:00 2026 GMT'), 'app.example', now, 'CERT_HAS_EXPIRED')
     .map(p => p.kind), ['expired'], 'an expired certificate is one finding, not two');
   assert.deepEqual(judgeCertificate(cert('Jan 1 00:00:00 2027 GMT', 'Jan 1 00:00:00 2028 GMT'), 'app.example', now, null)
     .map(p => p.kind), ['not-yet-valid']);
-  assert.deepEqual(judgeCertificate(cert('Jan 1 00:00:00 2026 GMT', 'Jan 1 00:00:00 2027 GMT', 'DNS:*.corp.example'), 'app.corp.example', now, null), [],
+  assert.deepEqual(judgeCertificate(cert('Jan 1 00:00:00 2026 GMT', 'Jun 1 00:00:00 2027 GMT', 'DNS:*.corp.example'), 'app.corp.example', now, null), [],
     'a wildcard covers the host');
-  assert.deepEqual(judgeCertificate(cert('Jan 1 00:00:00 2026 GMT', 'Jan 1 00:00:00 2027 GMT', 'DNS:other.example'), 'app.example', now,
+  assert.deepEqual(judgeCertificate(cert('Jan 1 00:00:00 2026 GMT', 'Jun 1 00:00:00 2027 GMT', 'DNS:other.example'), 'app.example', now,
     'ERR_TLS_CERT_ALTNAME_INVALID').map(p => p.kind), ['name-mismatch']);
+});
+
+test('a certificate expiring within a month, and one with a short key, are each reported; their twins are not', () => {
+  const now = Date.parse('2026-12-21T00:00:00Z');
+  const cert = (to, extra = {}) => ({ subject: { CN: 'app.example' }, subjectaltname: 'DNS:app.example',
+    valid_from: 'Jan 1 00:00:00 2026 GMT', valid_to: to, ...extra });
+  const soon = judgeCertificate(cert('Jan 10 00:00:00 2027 GMT'), 'app.example', now, null);
+  assert.deepEqual(soon.map(p => p.kind), ['expires-soon']);
+  assert.equal(soon[0].days, 20);
+  assert.deepEqual(judgeCertificate(cert('Mar 1 00:00:00 2027 GMT'), 'app.example', now, null), [], 'seventy days left is not soon');
+  assert.deepEqual(judgeCertificate(cert('Dec 1 00:00:00 2026 GMT'), 'app.example', now, null).map(p => p.kind), ['expired'],
+    'an expired certificate is not also expiring soon');
+  assert.deepEqual(judgeCertificate(cert('Mar 1 00:00:00 2027 GMT', { bits: 1024 }), 'app.example', now, null).map(p => `${p.kind}:${p.algorithm}:${p.bits}`),
+    ['weak-key:RSA:1024']);
+  assert.deepEqual(judgeCertificate(cert('Mar 1 00:00:00 2027 GMT', { bits: 2048 }), 'app.example', now, null), []);
+  assert.deepEqual(judgeCertificate(cert('Mar 1 00:00:00 2027 GMT', { bits: 256, asn1Curve: 'prime256v1', nistCurve: 'P-256' }), 'app.example', now, null), [],
+    'a 256-bit curve is not short, though 256 RSA bits would be');
+  assert.deepEqual(judgeCertificate(cert('Mar 1 00:00:00 2027 GMT', { bits: 192, asn1Curve: 'prime192v1', nistCurve: 'P-192' }), 'app.example', now, null)
+    .map(p => p.kind), ['weak-key']);
 });
 
 test('a handshake that settles on another protocol than the one offered is not counted as the old one', async () => {
