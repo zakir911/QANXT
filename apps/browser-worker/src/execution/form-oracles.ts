@@ -1511,6 +1511,17 @@ export async function assertSavedValuesReadBack(
   // value whose first characters are on the page proves the page is showing the record even
   // when it is the only value asked about, so this is decided before the confirmation-page
   // abstention below.
+  const garbled = missing
+    .map(v => ({ v, at: encodingBreak(flat, foldForComparison(v.value)) }))
+    .filter(g => g.at !== null);
+  if (garbled.length > 0) {
+    const named = garbled.map(g => `${g.v.label} (sent "${g.v.value}"; the page shows it intact up to "${g.at}" and different from there)`).join(', ');
+    throw new OracleError(
+      `The submission was accepted and the application moved to ${routeOf(landed)}, which shows ${named}. `
+      + 'The value survived until its first character outside plain ASCII, so it was stored or shown in the wrong character encoding: '
+      + 'names with accents, other scripts and emoji come back changed.');
+  }
+
   const cut = missing
     .map(v => ({ v, kept: keptPrefix(flat, foldForComparison(v.value)) }))
     .filter(c => c.kept >= MIN_PREFIX_FOR_A_CUT);
@@ -1672,7 +1683,22 @@ export async function assertStepCarriesAnswers(
 }
 
 function foldForComparison(text: string): string {
-  return collapse(text).toLowerCase();
+  // NFC as well (DAT-002): "e" followed by a combining accent and "é" are the same text, and an
+  // application that stores one and shows the other has kept the value, not changed it.
+  return collapse(text).normalize('NFC').toLowerCase();
+}
+
+/**
+ * DAT-002: a value that comes back intact up to its first character outside ASCII and different
+ * from there on was stored or shown in the wrong encoding ("Zoë" as "ZoÃ«" or "Zo?"). Returns
+ * that character when the page shows the ASCII start followed by something other than the rest.
+ */
+export function encodingBreak(page: string, value: string): string | null {
+  const first = [...value].findIndex(ch => ch.codePointAt(0)! > 0x7f);
+  if (first < 0) return null;
+  const head = [...value].slice(0, first).join('');
+  if (head.length < 8 || !page.includes(head)) return null;
+  return [...value][first]!;
 }
 
 /**

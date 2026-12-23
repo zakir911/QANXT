@@ -1117,6 +1117,34 @@ public class FormEngineTests
     }
 
     [Fact]
+    public void Text_in_other_scripts_is_read_back_unchanged_once_per_form()
+    {
+        // DAT-002: the unicode and emoji cases only asked for no error. One test per form now
+        // saves them and reads them back, in the first free-text field that takes them.
+        var form = Registration() with
+        {
+            Fields = new()
+            {
+                Field("code", "text", false, new() { ["maxlength"] = "10" }),
+                Field("name", "text", true, new() { ["maxlength"] = "60" }),
+                Field("notes", "textarea"),
+                Field("email", "email", true)
+            }
+        };
+        var test = Design(form).Tests.Should().ContainSingle(t => t.Technique == "encoding-read-back").Subject;
+        test.FieldKey.Should().Be("name", "a 10-character code cannot hold the value, so the next field that can is used");
+        var filled = test.Steps.Single(s => s.Action == BrowserActionType.Fill && s.Target!.Value == "f-name").Value!;
+        filled.Should().MatchRegex("^QANXT-[0-9a-f]{8} Zoë Ñandú 李雷 Ωμέγα 👋🏽 مرحبا$");
+        test.Steps[^2].Action.Should().Be(BrowserActionType.AssertFormAccepted);
+        test.Steps[^1].Action.Should().Be(BrowserActionType.AssertSavedValuesReadBack);
+        var asked = JsonDocument.Parse(test.Steps[^1].Value!).RootElement.GetProperty("values").EnumerateArray()
+            .Select(v => v.GetProperty("value").GetString()).ToList();
+        asked.Should().Contain(filled).And.Contain(v => v!.StartsWith("QANXT-") && v.Length == 14, "the notes field carries a marker of its own");
+        test.Category.Should().Be(TestCategory.DataIntegrity);
+        Design(SearchBox()).Tests.Should().NotContain(t => t.Technique == "encoding-read-back", "a search saves nothing to read back");
+    }
+
+    [Fact]
     public void A_submission_with_only_the_required_fields_is_read_back_for_empty_fields_stored_as_words()
     {
         // FUN-020: acceptance was checked, but an optional field saved as "null" or "undefined"

@@ -406,6 +406,7 @@ public static class FormTestDesigner
             RepeatableGroups();
             Equivalence();
             InputValidation();
+            EncodingReadBack();
             NumberAndAddressInputs();
             DomainExpectations();
             StatedFormats();
@@ -1615,6 +1616,43 @@ public static class FormTestDesigner
                         $"Reopen wherever the application went and confirm all {max} characters of {field.DisplayName} are there",
                         Value: JsonSerializer.Serialize(asked, JsonDefaults.Options))).ToList(),
                 field.Identity, TestPriority.High, new[] { $"data:{_ctx.FormId:N}/{field.Identity}/maxlength-read-back" }, fill.Data));
+        }
+
+        /// <summary>
+        /// DAT-002: text in other scripts survives the round trip. Once per form, in its first
+        /// free-text field that takes it: a marker, then accented Latin, Chinese, Greek, an emoji
+        /// with a skin tone and Arabic. The saved record has to show it unchanged (composed and
+        /// decomposed accents count as the same). Intact up to the first non-ASCII character and
+        /// different after is reported as an encoding fault; a page showing none of the
+        /// submission reaches no verdict, as for every read-back.
+        /// </summary>
+        private void EncodingReadBack()
+        {
+            if (!_transactional || !CanSucceed || _credentialForm || !Wanted(TestCategory.DataIntegrity)) return;
+            foreach (var field in _fields.Where(f => ValueSynthesizer.IsFreeText(f) && !IsConditional(f) && !IsStepHidden(f)))
+            {
+                var value = $"QANXT-{ShortHash($"{_ctx.FormId:N}/{field.Identity}/enc")} Zoë Ñandú 李雷 Ωμέγα 👋🏽 مرحبا";
+                if (!ValueSynthesizer.Satisfies(field, value)) continue;
+                var markers = new Dictionary<string, string>(StringComparer.Ordinal) { [field.Identity] = value };
+                foreach (var other in _fields.Where(f => f.Identity != field.Identity && ValueSynthesizer.IsFreeText(f) && !IsConditional(f) && !IsStepHidden(f)))
+                {
+                    var marker = $"QANXT-{ShortHash($"{_ctx.FormId:N}/{other.Identity}")}";
+                    if (ValueSynthesizer.Satisfies(other, marker)) markers[other.Identity] = marker;
+                }
+                var fill = FillValid(markers);
+                if (fill.Failure is not null) { FillGap(TestCategory.DataIntegrity, field, fill.Failure); return; }
+                var asked = new SavedValuesStep(markers.Select(pair => new SavedValue(_fields.First(f => f.Identity == pair.Key).DisplayName, pair.Value)).ToList());
+                Add(Test(TestCategory.DataIntegrity, "encoding-read-back", $"keeps accents, other scripts and emoji in {field.DisplayName} unchanged",
+                    $"{field.DisplayName} is saved with accented Latin, Chinese, Greek, an emoji and Arabic, and the saved record shows them as sent.",
+                    "The submission is accepted and the record the application moves to shows the value unchanged. Intact up to the first accented character and different after is an encoding fault; a page showing nothing submitted reaches no verdict.",
+                    Reach().Concat(fill.Steps).Append(SubmitStep())
+                        .Append(Accepted("Confirm the submission was accepted"))
+                        .Append(new DesignedStep(BrowserActionType.AssertSavedValuesReadBack,
+                            $"Reopen wherever the application went and confirm {field.DisplayName} reads back unchanged",
+                            Value: JsonSerializer.Serialize(asked, JsonDefaults.Options))).ToList(),
+                    field.Identity, TestPriority.Medium, new[] { $"data:{_ctx.FormId:N}/{field.Identity}/encoding-read-back" }, fill.Data));
+                return;
+            }
         }
 
         private void BoundaryCase(FormFieldModel field, string technique, string value, bool accepted, string what)
