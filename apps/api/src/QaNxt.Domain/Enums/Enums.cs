@@ -337,7 +337,9 @@ public enum BrowserActionType
     /// <summary>MOB-009: the page read normally and over Slow 3G; what the slow link adds is judged and both load times are recorded.</summary>
     AssertUsableOnSlowNetwork = 118,
     /// <summary>MOB-017: every field the form draws at this size is inside the window, not clipped by a container and not covered.</summary>
-    AssertFieldsInView = 119
+    AssertFieldsInView = 119,
+    /// <summary>LOC-003: every text on the page made 40% longer in place; controls and headings it cuts off, and new sideways scrolling, fail.</summary>
+    AssertTextExpands = 120
 }
 
 public enum AssertionType

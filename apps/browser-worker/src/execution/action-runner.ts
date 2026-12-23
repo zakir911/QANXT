@@ -48,6 +48,7 @@ import { assertCreatedRecordDeletes } from './delete-oracle.js';
 import { assertPermissionsHandled } from './permission-oracle.js';
 import { assertUsableOnSlowNetwork } from './slow-network-oracle.js';
 import { assertFieldsInView } from './field-widths-oracle.js';
+import { assertTextExpands } from './text-expansion-oracle.js';
 import { plural } from '../util/plural.js';
 
 /**
@@ -687,6 +688,9 @@ async function runFormOracle(
         return await assertConsentHonoured(page);
       case 'assertTimeSurvivesTimeZones':
         return await assertTimeSurvivesTimeZones(page, action.value, timeout);
+      case 'assertTextExpands':
+        await assertTextExpands(page, timeout);
+        return;
       case 'assertFieldsInView':
         await assertFieldsInView(page, await locate(page, target, timeout));
         return;

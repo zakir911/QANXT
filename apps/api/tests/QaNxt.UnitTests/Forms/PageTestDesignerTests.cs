@@ -539,6 +539,14 @@ public class PageTestDesignerTests
     }
 
     [Fact]
+    public void Longer_text_is_asked_of_every_page()
+    {
+        foreach (var route in new[] { "/", "/orders" })
+            Design(Page(route, "X", Element("X", ElementKind.Heading))).Tests
+                .Single(t => t.Technique == "text-40-percent-longer").Steps.Last().Action.Should().Be(BrowserActionType.AssertTextExpands);
+    }
+
+    [Fact]
     public void A_profile_without_data_integrity_does_not_ask_about_broken_values()
         => Design(Page("/accounts", "Accounts", Element("My accounts", ElementKind.Heading)),
                 profile: new TestingProfile { Mode = TestingMode.Custom, Categories = new() { TestCategory.Smoke } })

@@ -765,6 +765,14 @@ public static class PageTestDesigner
                 "Each locale reads the page as cleanly as the default does; the dates each one shows are listed for review.",
                 new List<DesignedStep> { open, new(BrowserActionType.AssertWorksInEveryLocale, "Open the page in four locales and time zones and compare each with the default") },
                 TestPriority.Low, $"{signedIn}{name} exists at {page.Route}.", "Each locale, what it added, and the dates it shows."));
+
+            // LOC-003: longer languages, by pseudo-translation in the page, so it is asked whether
+            // or not the application has a second language.
+            tests.Add(Test(TestCategory.Compatibility, "text-40-percent-longer", "keeps its labels whole with text 40% longer",
+                $"{name} cuts off no button, link, label, tab or heading and does not start scrolling sideways when its text is 40% longer, as German or Finnish would make it.",
+                "With every text lengthened by 40% in place, no control or heading that was whole is cut off and the page does not scroll sideways.",
+                new List<DesignedStep> { open, new(BrowserActionType.AssertTextExpands, "Lengthen every text by 40% and check nothing is cut off") },
+                TestPriority.Low, $"{signedIn}{name} exists at {page.Route}.", "Each control or heading cut off, by its original text, and any sideways scroll."));
         }
         if (profile.Includes(TestCategory.Responsive)
             && page.Elements.Any(e => e.Kind is ElementKind.TextInput or ElementKind.NumberInput))

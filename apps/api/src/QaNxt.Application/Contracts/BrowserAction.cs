@@ -106,7 +106,8 @@ public static class BrowserActionVerbs
         BrowserActionType.AssertCreatedRecordDeletes,
         BrowserActionType.AssertPermissionsHandled,
         BrowserActionType.AssertUsableOnSlowNetwork,
-        BrowserActionType.AssertFieldsInView
+        BrowserActionType.AssertFieldsInView,
+        BrowserActionType.AssertTextExpands
     };
 
     public static bool IsAssertion(BrowserActionType action) => Assertions.Contains(action);
