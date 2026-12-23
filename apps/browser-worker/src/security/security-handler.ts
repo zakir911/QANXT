@@ -4,34 +4,52 @@ import { controlsTheSurfaceDoesNotHold, declaredControlsIn, unseenControlGap }
   from './controls-other-identities-see.js';
 import {
   SEVERITY_ORDER, CONFIDENCE_ORDER, SECURITY_RISK, SecurityScanner, at, authHeaders, isSignedIn,
-  api, auth, authz, injection, limits, logic, oauth, passive, request, transport, variants, websocket, xss
+  api, auth, authz, injection, limits, logic, oauth, passive, scripts, request, transport, variants, websocket, xss
 } from '@qa-nxt/security-engine';
 import type { CheckResult, SecurityFinding, SecurityScanner as Scanner } from '@qa-nxt/security-engine';
 import { checkBrowserStorage } from './browser-storage.js';
 import { readFileSync } from 'node:fs';
 
 type ServerAdvisory = { component: string; from: string; to: string; id: string; summary: string };
-let advisoriesRead: ServerAdvisory[] | null = null;
+type ScriptEntry = { page: string; script: string; sha256: string };
+const listsRead = new Map<string, unknown[]>();
+
 /**
- * The operator's own advisories for server components, from the JSON file
- * QANXT_SERVER_ADVISORIES names, in the engine's shape. An unreadable file is reported in the
- * log and treated as none: a bad feed must not stop the scan, nor pass for an empty one silently.
+ * A list the operator keeps in a JSON file, read once per path. Entries missing a field are
+ * dropped and counted in the log; an unreadable file is reported and treated as empty. A bad file
+ * must neither stop the scan nor pass for an empty one silently.
  */
-export function operatorAdvisories(path = process.env.QANXT_SERVER_ADVISORIES): ServerAdvisory[] {
+function readOperatorList<T>(path: string | undefined, keys: string[], what: string): T[] {
   if (!path) return [];
-  if (advisoriesRead) return advisoriesRead;
+  if (listsRead.has(path)) return listsRead.get(path) as T[];
+  let list: T[] = [];
   try {
     const parsed: unknown = JSON.parse(readFileSync(path, 'utf8'));
-    const ok = (a: any): a is ServerAdvisory => a && ['component', 'from', 'to', 'id', 'summary'].every(k => typeof a[k] === 'string');
-    advisoriesRead = Array.isArray(parsed) ? parsed.filter(ok).map(a => ({ ...a, component: a.component.toLowerCase() })) : [];
-    if (!Array.isArray(parsed) || advisoriesRead.length !== parsed.length) {
-      console.warn(`[security] ${path}: ${Array.isArray(parsed) ? parsed.length - advisoriesRead.length : 'all'} advisories were not in the expected shape and were ignored.`);
+    const ok = (a: any) => a && keys.every(k => typeof a[k] === 'string');
+    list = Array.isArray(parsed) ? (parsed.filter(ok) as T[]) : [];
+    if (!Array.isArray(parsed) || list.length !== parsed.length) {
+      console.warn(`[security] ${path}: ${Array.isArray(parsed) ? parsed.length - list.length : 'all'} ${what} were not in the expected shape and were ignored.`);
     }
   } catch (error) {
-    console.warn(`[security] The advisory file ${path} could not be read (${(error as Error).message}); only the built-in advisories are used.`);
-    advisoriesRead = [];
+    console.warn(`[security] The ${what} file ${path} could not be read (${(error as Error).message}); it is treated as empty.`);
   }
-  return advisoriesRead;
+  listsRead.set(path, list);
+  return list;
+}
+
+/** The operator's own advisories for server components (QANXT_SERVER_ADVISORIES), engine shape. */
+export function operatorAdvisories(path = process.env.QANXT_SERVER_ADVISORIES): ServerAdvisory[] {
+  return readOperatorList<ServerAdvisory>(path, ['component', 'from', 'to', 'id', 'summary'], 'advisories')
+    .map(a => ({ ...a, component: a.component.toLowerCase() }));
+}
+
+/**
+ * The approved script inventory (QANXT_SCRIPT_INVENTORY), recorded with
+ * packages/security-engine/bin/record-script-inventory.mjs and reviewed. Null when none is
+ * configured, which the check reports as not asked rather than as clean.
+ */
+export function operatorScriptInventory(path = process.env.QANXT_SCRIPT_INVENTORY): ScriptEntry[] | null {
+  return path ? readOperatorList<ScriptEntry>(path, ['page', 'script', 'sha256'], 'script inventory entries') : null;
 }
 import { ControlPlaneClient } from '../api/control-plane-client.js';
 import type { WorkerConfig } from '../config.js';
@@ -1509,6 +1527,9 @@ export const RUNNERS: Record<string, CheckRunner> = {
   'passive.version': async (scanner, target, context) =>
     passive.checkVersionDisclosure(scanner, url(context.baseUrl, target.identifier), 'passive.version',
       { advisories: operatorAdvisories() }),
+  'passive.script-inventory': async (scanner, target, context) =>
+    scripts.checkScriptInventory(scanner, url(context.baseUrl, target.identifier),
+      { inventory: operatorScriptInventory(), testId: 'passive.script-inventory' }),
   'passive.backup-files': async (scanner, target, context) =>
     passive.checkBackupFiles(scanner, url(context.baseUrl, target.identifier), 'passive.backup-files'),
   'passive.sri': async (scanner, target, context) =>

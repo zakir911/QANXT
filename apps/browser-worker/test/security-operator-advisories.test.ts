@@ -26,6 +26,13 @@ describe('the operator advisory feed', () => {
     warn.mockRestore();
   });
 
+  it('a script inventory reads the same way, and none configured is null rather than empty', async () => {
+    vi.resetModules();
+    const { operatorScriptInventory } = await import('../src/security/security-handler.js');
+    expect(operatorScriptInventory(undefined)).toBeNull();
+    expect(operatorScriptInventory(file([{ page: '/checkout', script: 'inline', sha256: 'sha256-x' }, { page: '/checkout' }]))).toHaveLength(1);
+  });
+
   it('no file configured means none', async () => {
     expect((await fresh())(undefined)).toEqual([]);
   });

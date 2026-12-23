@@ -5,7 +5,7 @@ covered, the rest other forms). This file says, for each one worked on, what was
 was proved. It also lists the items that cannot be closed from inside this product, each with the
 reason. A row counts as closed only when the code exists, it ran, and a test shows it can fail.
 
-## Closed or narrowed in code (98 items)
+## Closed or narrowed in code (100 items)
 
 | Items | What now happens | Proof |
 | --- | --- | --- |
@@ -31,6 +31,7 @@ reason. A row counts as closed only when the code exists, it ran, and a test sho
 | SEC-039 | Closed. New `auth.refresh-rotation` runs where signing in returns a refresh token. It spends the token once, which must succeed: that control is what identifies the refresh endpoint. It then spends the same token again. A second access token is CWE-613. A reuse refused with a 200 that carries no token counts as a refusal. With no refresh token, or no endpoint that accepts it once, the result is inconclusive and says why. 5 tests, 3 mutations caught. |
 | SEC-083 | Closed for server components. `passive.version` now matches the name and version a header states (`Apache/2.4.49 (Unix) OpenSSL/1.0.1f`) against a short built-in list of well-documented advisories, plus the operator's own feed (a JSON file named by `QANXT_SERVER_ADVISORIES`; malformed entries are dropped and logged). A match is CWE-1104 at `likely`, because a vendor back-port keeps the number, and the finding says so. Ranges are inclusive and versions compare by number, then letter, so `1.0.1g` is out of Heartbleed's range. Script libraries were already matched by the vulnerable-library check. 4 engine and 4 worker tests, 4 mutations caught, and the file loads under each one. |
 | SEC-019 | Closed for sign-up, password reset and one-time codes. New `api.form-rate` is offered to a POST form whose fields and address mark it as one of the three; the control plane and the engine apply the same reading, and a sign-in form, including a PIN beside a password, is none of them. The form is submitted 12 times, each with a fresh anti-forgery token and distinct values (example.test addresses, different wrong codes). A 429, Retry-After, a throttling sentence, a status change, or the form disappearing counts as a limit. Twelve identical answers is CWE-307 for codes and CWE-799 otherwise. If every submission is refused, the result is inconclusive. Checkout speed is not asked, because twelve orders are twelve real orders. 11 engine tests with 7 mutations caught; 6 surface cases with 3 C# mutations caught. |
+| SEC-118, SEC-119 | Closed with an owner inventory (PCI DSS 6.4.3). New `passive.script-inventory` lists every script a page runs, external by address and inline by content, each pinned by a SHA-256 digest in integrity-attribute form, and compares them with the approved inventory (`QANXT_SCRIPT_INVENTORY`). A script not listed is CWE-829, and a listed address serving a different digest is reported as changed. A page with a card field is a payment page, whatever its address, and carries higher severity. With or without an inventory, a script with a strong obfuscation signature (a packer, or text decoded and executed in one step) is CWE-506. Minified bundles and webpack's eval development builds are not flagged. `bin/record-script-inventory.mjs` records the inventory from a trusted build, which is the build-to-build comparison SEC-118 asks for. With no inventory, the check lists the scripts for review and claims nothing. Each script is fetched once per scan. 11 tests, 10 mutations caught. |
 | FUN-007, MOB-006 (swipe and pinch) | Once the owner states the policy (`concurrent /edit-screen "Field" refused` or `last-wins`), the record is saved from two tabs opened together and the stored value read back: a silent overwrite, or a refusal nobody was told about, fails. Once the owner states a gesture (`swipe left on /gallery "Photo 1" shows "Photo 2"`, `pinch out on /map "Map"`), real touch input is sent through Chromium and the screen read; the browser zooming the whole page is not counted as the application zooming the target. Not stated, the two-tab policy reads needs review | 4 designer tests, 13 browser tests, 18 mutations; live, a correct app passes all three and its flawed twin fails all three with the reason. The first live run caught a false failure (the pinch touched a 29px navigation link named "Map"), fixed before commit |
 | SMK-001, SMK-002 | A page that opens must answer 2xx and load its own scripts, styles, fonts and images | flawed page and twin; mutations |
 | SMK-004 | Plain HTTP must redirect to HTTPS (`passive.https-redirect`) | flawed server and twin |
@@ -91,8 +92,15 @@ upgrade). These need the owner's operations team or a chaos tool with that autho
 scope is the application's public surface.
 
 **Access to storage, code or logs.** SEC-071 (password storage), SEC-072 (encryption at rest and
-in backups), SEC-092 (security events are logged), SEC-093 (logs hold no secrets). From outside
-the application these are unobservable. A report that said "passed" here would be false.
+in backups), SEC-092 (security events are logged), SEC-093 (logs hold no secrets), SEC-097 (how card
+data is stored; how it is displayed is checked, and NB_D29 is detected). From outside the application
+these are unobservable. A report that said "passed" here would be false.
+
+**An identity provider's signed assertion.** SEC-041 (SAML signature and replay). Testing a SAML
+service provider means altering or replaying a genuine assertion issued by the owner's identity
+provider to that application. The tool holds no such assertion and cannot mint one the application
+would trust, and none of the lab targets uses SAML, so any check written here could not be shown to
+fail. It stays manual. OAuth and OpenID Connect sign-in are checked (`auth.oauth`).
 
 **A load generator and a stated target.** PER-006, PER-007, PER-009, PER-010, PER-019. Load
 testing is a different tool, and a pass needs a target the owner states. The product times single
@@ -123,4 +131,4 @@ authorisation and a network scanner. WSTG-CONF-01 is marked manual for the same 
 
 ## Still open and buildable
 
-**199 of the audit's 332 P1 gaps have not been worked yet.** This file covers 133 of them: the 98 closed or narrowed above, and the 35 listed as impossible from inside the product. Every gap this file names is in one of those two lists. The other 199 are not. By area: functional 32, test-case design 25, security 18, integration 15, negative 12, accessibility 11, data 11, end to end 11, acceptance 8, API 7, UI 7, compatibility 6, mobile 5, usability 5, exploratory 4, performance 4, sanity 4, deployment 3, recovery 3, regression 3, browser 2, localisation 2, smoke 1. They are in `AUDIT-REPORT.md` in the audit folder, in the order the audit ranked them.
+**195 of the audit's 332 P1 gaps have not been worked yet.** This file covers 137 of them: the 100 closed or narrowed above, and the 37 listed as impossible from inside the product. Every gap this file names is in one of those two lists. The other 195 are not. By area: functional 32, test-case design 25, integration 15, security 14, negative 12, accessibility 11, data 11, end to end 11, acceptance 8, API 7, UI 7, compatibility 6, mobile 5, usability 5, exploratory 4, performance 4, sanity 4, deployment 3, recovery 3, regression 3, browser 2, localisation 2, smoke 1. They are in `AUDIT-REPORT.md` in the audit folder, in the order the audit ranked them.

@@ -41,3 +41,4 @@ export * as variants from './checks-variants.mjs';
 export * as limits from './checks-limits.mjs';
 export * as logic from './checks-logic.mjs';
 export * as oauth from './checks-oauth.mjs';
+export * as scripts from './checks-scripts.mjs';

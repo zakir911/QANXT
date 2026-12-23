@@ -485,3 +485,7 @@ export namespace oauth {
   const authorizeRequestsIn: (html: string, pageUrl: string) => string[];
   const checkRefreshRotation: (scanner: SecurityScanner, baseUrl: string, options: { username?: string; password?: string; endpoints?: string[]; testId?: string }) => Promise<CheckResult>;
 }
+export namespace scripts {
+  const checkScriptInventory: (scanner: SecurityScanner, url: string, options?: { inventory?: Array<{ page: string; script: string; sha256: string }> | null; testId?: string }) => Promise<CheckResult>;
+  const recordScriptInventory: (scanner: SecurityScanner, urls: string[], options?: { testId?: string }) => Promise<Array<{ page: string; script: string; sha256: string }>>;
+}

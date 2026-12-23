@@ -659,6 +659,9 @@ public static class SecurityAttackSurfaceBuilder
             // And every page may load code from another site. Read off the markup it already
             // serves; the third-party file itself is never fetched.
             SecurityChecks.SubresourceIntegrity,
+            // And every page's scripts against the approved inventory, when the operator keeps one;
+            // a strongly obfuscated script is reported either way. Each script fetched once per scan.
+            SecurityChecks.ScriptInventory,
             // And any page may carry a password form — sign-in, change-password, re-enter to
             // confirm — that submits it unencrypted. Read off the markup.
             SecurityChecks.CleartextCredentials,

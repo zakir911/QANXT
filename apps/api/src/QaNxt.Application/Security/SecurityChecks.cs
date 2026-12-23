@@ -230,6 +230,10 @@ public static class SecurityChecks
     /// <summary>A sign-up, password-reset or one-time-code form submitted twelve times with
     /// distinct values and never slowed (CWE-307 for codes, CWE-799 otherwise).</summary>
     public const string FormSubmissionRate = "api.form-rate";
+    /// <summary>The scripts a page runs against the owner's approved inventory: one not listed,
+    /// or a listed one whose digest changed (CWE-829); and, with or without an inventory, one
+    /// carrying a strong obfuscation signature (CWE-506). PCI DSS 6.4.3.</summary>
+    public const string ScriptInventory = "passive.script-inventory";
 
     public static IReadOnlyList<string> All { get; } = new[]
     {
@@ -247,7 +251,7 @@ public static class SecurityChecks
         VulnerableLibraries, SerialisedObjects, StorageListing,
         HostVariants, OldApiVersions, PathVariants, UndeclaredSignIn, SqlInjectionInHeaders, ActiveContentUpload,
         PageSizeLimit, PayloadLimit, GuessedFiles, ClientDecidedPrice, DecimalsKept,
-        SensitiveChangeWithoutPassword, SessionsAfterPasswordChange, CommonPasswordAccepted, OAuthAuthorize, RefreshRotation, FormSubmissionRate
+        SensitiveChangeWithoutPassword, SessionsAfterPasswordChange, CommonPasswordAccepted, OAuthAuthorize, RefreshRotation, FormSubmissionRate, ScriptInventory
     };
 
     /// <summary>Checks that only a browser-driven scan can perform. Named so a response-only
