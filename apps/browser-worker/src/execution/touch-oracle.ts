@@ -63,9 +63,76 @@ async function hoverReveals(page: Page): Promise<Revealed[]> {
   return found;
 }
 
+/**
+ * MOB-007: actions shown only while a mouse is over their row or card ("Edit", "Delete" on a
+ * table row). Hidden here means no size, hidden visibility or no opacity, counting ancestors.
+ */
+interface RowActions { path: string; row: string; names: string[] }
+
+const ROWS = 'main tr, table tr, [role="row"], main li, main article, main [class*="card"]';
+
+const visibleIn = (root: Element, names: string[] | null): string[] => {
+  const shown = (el: Element): boolean => {
+    const r = (el as HTMLElement).getBoundingClientRect();
+    if (r.width === 0 || r.height === 0) return false;
+    for (let e: Element | null = el; e && e !== document.body; e = e.parentElement) {
+      const cs = getComputedStyle(e);
+      if (cs.visibility === 'hidden' || Number(cs.opacity) === 0) return false;
+    }
+    return true;
+  };
+  const nameOf = (el: Element) => ((el.getAttribute('aria-label') ?? el.textContent) ?? '').trim().slice(0, 30);
+  return Array.from(root.querySelectorAll('button, a[href], [role="button"]'))
+    .filter(el => shown(el)).map(nameOf).filter(n => n && (names === null || names.includes(n)));
+};
+
+async function hoverActions(page: Page): Promise<RowActions[]> {
+  const rows: Array<{ path: string; row: string; hidden: string[] }> = await page.evaluate(({ selector, visibleSrc }) => {
+    const visible = new Function(`return (${visibleSrc})`)() as (root: Element, names: string[] | null) => string[];
+    const pathOf = (el: Element): string => {
+      const parts: string[] = [];
+      for (let e: Element | null = el; e && e !== document.body; e = e.parentElement) {
+        const parent: Element | null = e.parentElement;
+        const index = parent ? Array.from(parent.children).filter(c => c.tagName === e!.tagName).indexOf(e) + 1 : 1;
+        parts.unshift(`${e.tagName.toLowerCase()}:nth-of-type(${index})`);
+      }
+      return `body > ${parts.join(' > ')}`;
+    };
+    const nameOf = (el: Element) => ((el.getAttribute('aria-label') ?? el.textContent) ?? '').trim().slice(0, 30);
+    return Array.from(document.querySelectorAll(selector))
+      .filter(el => !el.closest('nav, header'))
+      .filter(el => { const r = (el as HTMLElement).getBoundingClientRect(); return r.width > 0 && r.height > 0; })
+      .map(el => {
+        const all = Array.from(el.querySelectorAll('button, a[href], [role="button"]')).map(nameOf).filter(Boolean);
+        const shown = new Set(visible(el, null));
+        const copy = el.cloneNode(true) as Element;
+        copy.querySelectorAll('button, a[href], [role="button"]').forEach(c => c.remove());
+        return { path: pathOf(el), row: (copy.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 30), hidden: all.filter(n => !shown.has(n)) };
+      })
+      .filter(r => r.hidden.length > 0).slice(0, 6);
+  }, { selector: ROWS, visibleSrc: visibleIn.toString() });
+
+  const found: RowActions[] = [];
+  for (const row of rows) {
+    const box = await page.locator(row.path).boundingBox().catch(() => null);
+    if (!box) continue;
+    await page.mouse.move(box.x + 3, box.y + box.height / 2);
+    await page.waitForTimeout(250);
+    const names = await page.evaluate(({ p, names, visibleSrc }) => {
+      const el = document.querySelector(p); if (!el) return [];
+      return (new Function(`return (${visibleSrc})`)() as (root: Element, n: string[]) => string[])(el, names);
+    }, { p: row.path, names: row.hidden, visibleSrc: visibleIn.toString() });
+    await page.mouse.move(0, 0);
+    await page.waitForTimeout(100);
+    if (names.length > 0) found.push({ path: row.path, row: row.row, names: [...new Set(names)] });
+  }
+  return found;
+}
+
 export async function assertHoverContentReachableByTouch(page: Page, timeoutMs = 15000): Promise<string> {
   const menus = await hoverReveals(page);
-  if (menus.length === 0) return 'Nothing on the page is revealed only by hovering.';
+  const actions = await hoverActions(page);
+  if (menus.length === 0 && actions.length === 0) return 'Nothing on the page is revealed only by hovering.';
   const browser = page.context().browser();
   if (!browser) throw new InconclusiveError('No browser to open a touch-screen context in.');
   const viewport = page.viewportSize() ?? { width: 1280, height: 720 };
@@ -95,10 +162,34 @@ export async function assertHoverContentReachableByTouch(page: Page, timeoutMs =
         }
       } finally { await tab.close(); }
     }
+    for (const row of actions) {
+      const tab = await touch.newPage();
+      try {
+        await tab.goto(page.url(), { waitUntil: 'domcontentloaded', timeout: timeoutMs });
+        const box = await tab.locator(row.path).boundingBox().catch(() => null);
+        if (!box) continue;
+        const before = tab.url();
+        await tab.touchscreen.tap(box.x + 3, box.y + box.height / 2);
+        await tab.waitForTimeout(400);
+        await tab.waitForLoadState('domcontentloaded').catch(() => undefined);
+        const navigated = tab.url() !== before;
+        const reached = await tab.evaluate(({ p, names, visibleSrc }) => {
+          const root = p ? document.querySelector(p) : document.body; if (!root) return [];
+          return (new Function(`return (${visibleSrc})`)() as (r: Element, n: string[]) => string[])(root, names);
+        }, { p: navigated ? null : row.path, names: row.names, visibleSrc: visibleIn.toString() });
+        const missing = row.names.filter(n => !reached.includes(n));
+        if (missing.length === 0) continue;
+        const names = missing.slice(0, 4).map(n => `"${n}"`).join(', ');
+        problems.push(navigated
+          ? `tapping the row "${row.row}" opens ${new URL(tab.url()).pathname}, which does not offer ${names}, the actions a mouse sees on hovering the row`
+          : `tapping the row "${row.row}" does not show ${names}, which appear only while a mouse is over it`);
+      } finally { await tab.close(); }
+    }
   } finally { await touch.close(); }
   if (problems.length > 0) {
-    throw new OracleError(`${problems.length === 1 ? 'A menu' : `${problems.length} menus`} reached by hovering cannot be reached by touch: ${problems.join('; ')}. `
+    throw new OracleError(`${problems.length === 1 ? 'Something' : `${problems.length} things`} reached by hovering cannot be reached by touch: ${problems.join('; ')}. `
       + 'The touch reading was taken in a touch-screen browser of the same size with the same session, so the pointer is the only difference.');
   }
-  return `${menus.length} menu(s) revealed by hovering also open on a tap or lead to a page offering the same links.`;
+  return [menus.length ? `${menus.length} menu(s) revealed by hovering also open on a tap or lead to a page offering the same links.` : '',
+    actions.length ? `${actions.length} row(s) whose actions appear on hover also show them on a tap.` : ''].filter(Boolean).join(' ');
 }

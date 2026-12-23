@@ -728,7 +728,7 @@ public static class PageTestDesigner
             tests.Add(Test(TestCategory.Responsive, "hover-by-touch", "lets a touch screen reach what hovering reveals",
                 $"Every menu on {name} that hovering opens also opens on a tap, or its trigger leads to a page offering the same links.",
                 "A tap on each hover menu's trigger opens it, or follows a link to a page that lists the same links.",
-                new List<DesignedStep> { open, new(BrowserActionType.AssertHoverContentReachableByTouch, "Hover each menu, then tap it on a touch screen") },
+                new List<DesignedStep> { open, new(BrowserActionType.AssertHoverContentReachableByTouch, "Hover each menu and row, then tap it on a touch screen") },
                 TestPriority.Low, $"{signedIn}{name} exists at {page.Route}.", "Each menu, what hovering showed and what a tap did."));
         }
         // LOC-009. How a date should look is the owner's call; a page that prints Invalid Date or
