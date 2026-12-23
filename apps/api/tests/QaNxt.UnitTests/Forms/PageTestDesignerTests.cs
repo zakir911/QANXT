@@ -512,6 +512,21 @@ public class PageTestDesignerTests
     }
 
     [Fact]
+    public void Refused_permissions_are_asked_of_the_entry_page_and_of_pages_with_a_control_that_asks_for_one()
+    {
+        Design(Page("/", "Home", Element("Welcome", ElementKind.Heading))).Tests
+            .Single(t => t.Technique == "permissions-refused").Steps.Last().Action.Should().Be(BrowserActionType.AssertPermissionsHandled);
+        Design(Page("/branches", "Branches", Element("Use my location", ElementKind.Button))).Tests
+            .Should().Contain(t => t.Technique == "permissions-refused");
+        Design(Page("/alerts", "Alerts", Element("Enable notifications", ElementKind.Link))).Tests
+            .Should().Contain(t => t.Technique == "permissions-refused");
+        Design(Page("/orders", "Orders", Element("Orders", ElementKind.Heading), Element("Location", ElementKind.Heading))).Tests
+            .Should().NotContain(t => t.Technique == "permissions-refused", "a heading is not a control that asks for anything");
+        Design(Page("/scan", "Scan", Element("Scan", ElementKind.Button, visible: false))).Tests
+            .Should().NotContain(t => t.Technique == "permissions-refused", "a hidden control is not pressed");
+    }
+
+    [Fact]
     public void A_profile_without_data_integrity_does_not_ask_about_broken_values()
         => Design(Page("/accounts", "Accounts", Element("My accounts", ElementKind.Heading)),
                 profile: new TestingProfile { Mode = TestingMode.Custom, Categories = new() { TestCategory.Smoke } })

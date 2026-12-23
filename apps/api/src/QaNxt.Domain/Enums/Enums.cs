@@ -331,7 +331,9 @@ public enum BrowserActionType
     /// <summary>FUN-052, DAT-004: the saved record read in two more time zones shows the same day, and the same time or the same moment.</summary>
     AssertTimeSurvivesTimeZones = 115,
     /// <summary>FUN-033: delete the record the test just created; a confirmation is asked, refusing it keeps the record, and confirming removes it from its page, the list and search.</summary>
-    AssertCreatedRecordDeletes = 116
+    AssertCreatedRecordDeletes = 116,
+    /// <summary>MOB-013: the page read with location, camera and notifications granted and refused; what refusal adds is judged.</summary>
+    AssertPermissionsHandled = 117
 }
 
 public enum AssertionType

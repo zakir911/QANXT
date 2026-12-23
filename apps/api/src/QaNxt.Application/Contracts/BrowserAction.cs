@@ -103,7 +103,8 @@ public static class BrowserActionVerbs
         BrowserActionType.AssertFocusOrderFollowsLayout,
         BrowserActionType.AssertConsentHonoured,
         BrowserActionType.AssertTimeSurvivesTimeZones,
-        BrowserActionType.AssertCreatedRecordDeletes
+        BrowserActionType.AssertCreatedRecordDeletes,
+        BrowserActionType.AssertPermissionsHandled
     };
 
     public static bool IsAssertion(BrowserActionType action) => Assertions.Contains(action);

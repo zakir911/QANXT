@@ -77,6 +77,11 @@ public sealed record PageDesign(IReadOnlyList<DesignedTest> Tests, IReadOnlyList
 /// and asserts nothing whose text is likely to change between visits.</summary>
 public static class PageTestDesigner
 {
+    /// <summary>A control that, pressed, asks the browser for a permission (MOB-013). Kept in step with ASKING_CONTROL in the worker's permission oracle.</summary>
+    private static readonly System.Text.RegularExpressions.Regex AsksForPermission = new(
+        @"\b(?:use my location|my location|locate|near me|current location|location|camera|scan|take a photo|photo|notifications?|notify|enable alerts)\b",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
     // Text with digits is usually data (a balance, a date, a count), and greetings carry the
     // user's name: neither identifies the page from one visit to the next.
     private static readonly Regex Volatile = new(@"\d|welcome|hello|hi,|good (morning|afternoon|evening)|loading|please wait", RegexOptions.IgnoreCase);
@@ -730,6 +735,15 @@ public static class PageTestDesigner
                 "A tap on each hover menu's trigger opens it, or follows a link to a page that lists the same links.",
                 new List<DesignedStep> { open, new(BrowserActionType.AssertHoverContentReachableByTouch, "Hover each menu and row, then tap it on a touch screen") },
                 TestPriority.Low, $"{signedIn}{name} exists at {page.Route}.", "Each menu, what hovering showed and what a tap did."));
+
+            // MOB-013: asked of the entry page and of any page with a control naming location,
+            // a camera or notifications, which is where a page asks for a permission.
+            if (page.Route is "/" or "" || page.Elements.Any(e => e.Visible && e.Kind is ElementKind.Button or ElementKind.Link && AsksForPermission.IsMatch(e.Name)))
+                tests.Add(Test(TestCategory.Responsive, "permissions-refused", "works when location, camera or notifications are refused",
+                    $"{name} works with location, camera, microphone and notifications granted, and still works when they are refused.",
+                    "Refusing the permission adds no script error and does not leave the page nearly empty, compared with the same page granted it. A page that asks for none reaches no verdict.",
+                    new List<DesignedStep> { open, new(BrowserActionType.AssertPermissionsHandled, "Open the page with the permissions granted, then refused, and compare") },
+                    TestPriority.Low, $"{signedIn}{name} exists at {page.Route}.", "What the page asked for, and each script error and text length with the permission granted and refused."));
         }
         // LOC-009. How a date should look is the owner's call; a page that prints Invalid Date or
         // stops its script only when the browser is set to German or Hindi is nobody's. Judged
