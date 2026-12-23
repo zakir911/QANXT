@@ -2500,6 +2500,28 @@ public static class FormTestDesigner
                     .Append(new(BrowserActionType.Reload, "Refresh the page")).Append(new(BrowserActionType.AssertRequests, $"Confirm only one {method ?? "submission"} was sent", Value: requests)).ToList(),
                 null, TestPriority.High, new[] { "state:refresh-after-success" }, fill.Data));
 
+            // NEG-030: the network drops during the submission and comes back. The user presses
+            // submit again, which must be taken, and the server must end with one submission,
+            // not one per attempt: the first never reached it, and an application that also
+            // queued it and sent it on reconnecting has made two records.
+            if (!_form.HasFormElement || _form.Action is null)
+            {
+                var once = JsonSerializer.Serialize(new { method, urlContains = path, minCount = 1, maxCount = 1, countAnsweredOnly = true, scope = "test" }, JsonDefaults.Options);
+                Add(Test(TestCategory.Reliability, "offline-then-retry", "makes one submission when it is retried after the network returns",
+                    "A submission attempted with the network down, then retried once it is back, is taken once.",
+                    "The retry is accepted, and exactly one submission reaches the server.",
+                    Reach().Concat(fill.Steps)
+                        .Append(new(BrowserActionType.SetOffline, "Disconnect the network", Value: "true"))
+                        .Append(SubmitStep())
+                        .Append(new(BrowserActionType.Wait, "Give the failed attempt a second to settle"))
+                        .Append(new(BrowserActionType.SetOffline, "Reconnect the network", Value: "false"))
+                        .Append(new(BrowserActionType.Wait, "Give the page a second to notice the network is back"))
+                        .Append(SubmitStep())
+                        .Append(Accepted("Confirm the retry was accepted"))
+                        .Append(new(BrowserActionType.AssertRequests, $"Confirm exactly one {method ?? "submission"} reached the server", Value: once)).ToList(),
+                    null, TestPriority.Medium, new[] { "state:network-offline" }, fill.Data));
+            }
+
             Add(Test(TestCategory.Reliability, "back-after-submit", "does not submit again on the browser's back button",
                 "Going back after a successful submission does not repeat it or break the application.",
                 "Only the original submission reaches the server and nothing errors.",

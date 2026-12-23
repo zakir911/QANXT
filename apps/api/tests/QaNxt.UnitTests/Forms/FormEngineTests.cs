@@ -1006,6 +1006,29 @@ public class FormEngineTests
     }
 
     [Fact]
+    public void A_form_the_page_submits_itself_is_retried_after_the_network_returns_and_counted_once()
+    {
+        // NEG-030: the offline test stopped at "the failure is reported". Going back online,
+        // retrying, and ending with one record were never asked.
+        var scripted = Design(Registration() with { Action = null }).Tests
+            .Should().ContainSingle(t => t.Technique == "offline-then-retry").Subject;
+        var steps = scripted.Steps.ToList();
+        var offline = steps.FindIndex(s => s.Action == BrowserActionType.SetOffline && s.Value == "true");
+        var online = steps.FindIndex(s => s.Action == BrowserActionType.SetOffline && s.Value == "false");
+        offline.Should().BeGreaterThan(-1);
+        online.Should().BeGreaterThan(offline);
+        steps.Skip(offline).Take(online - offline).Should().Contain(s => s.Target != null && s.Target.Value == "registration-submit",
+            "the first attempt is made with the network down");
+        steps.Skip(online).Should().Contain(s => s.Target != null && s.Target.Value == "registration-submit", "and retried once it is back");
+        steps[^2].Action.Should().Be(BrowserActionType.AssertFormAccepted);
+        steps[^1].Action.Should().Be(BrowserActionType.AssertRequests);
+        steps[^1].Value.Should().Contain("\"countAnsweredOnly\":true").And.Contain("\"maxCount\":1").And.Contain("\"minCount\":1").And.Contain("\"scope\":\"test\"");
+
+        Design(Registration()).Tests.Should().NotContain(t => t.Technique == "offline-then-retry",
+            "a form that submits by a page load shows the browser's own error page offline");
+    }
+
+    [Fact]
     public void A_submission_with_only_the_required_fields_is_read_back_for_empty_fields_stored_as_words()
     {
         // FUN-020: acceptance was checked, but an optional field saved as "null" or "undefined"

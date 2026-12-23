@@ -709,6 +709,10 @@ interface RequestExpectation {
    *  still have acted on it. Used for duplicate submission, where a second request the
    *  server refused is not a second transaction. */
   countUnrefusedOnly?: boolean;
+  /** Count only requests the server answered without refusing. A request that never got an
+   *  answer is left out: used after a submission made with the network down, which never
+   *  reached the server, so that "exactly one" counts the records the server could have made. */
+  countAnsweredOnly?: boolean;
 }
 
 /**
@@ -743,7 +747,8 @@ export async function assertRequests(page: Page, value: string | undefined, obs:
     (!expectation.method || e.method.toUpperCase() === expectation.method.toUpperCase())
     && (!expectation.urlContains || urlMatches(e.url, expectation.urlContains))
     && ['document', 'xhr', 'fetch', undefined].includes(e.resourceType)
-    && (!expectation.countUnrefusedOnly || e.statusCode === undefined || e.statusCode < 400));
+    && (!expectation.countUnrefusedOnly || e.statusCode === undefined || e.statusCode < 400)
+    && (!expectation.countAnsweredOnly || (e.statusCode !== undefined && e.statusCode < 400)));
   /**
    * The phrase naming what was counted, agreeing with the number in front of it.
    *
@@ -753,9 +758,10 @@ export async function assertRequests(page: Page, value: string | undefined, obs:
    */
   const whatFor = (count: number) =>
     `${expectation.method ?? 'any'} `
-    + `${word(count, expectation.countUnrefusedOnly ? 'submission' : 'request')}`
+    + `${word(count, expectation.countUnrefusedOnly || expectation.countAnsweredOnly ? 'submission' : 'request')}`
     + `${expectation.urlContains ? ` to "${expectation.urlContains}"` : ''}`
-    + `${expectation.countUnrefusedOnly ? ' the server did not refuse' : ''}`;
+    + `${expectation.countUnrefusedOnly ? ' the server did not refuse' : ''}`
+    + `${expectation.countAnsweredOnly ? ' the server answered and accepted' : ''}`;
 
   // Did the test manage to do the thing it is judging? Asked before anything is judged,
   // because a verdict on an attempt that did not happen is not a verdict.
