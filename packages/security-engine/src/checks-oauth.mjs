@@ -123,3 +123,59 @@ export async function checkOAuthAuthorize(scanner, baseUrl, { pages = ['/'], tes
   if (findings.length > 0) return { skipped: false, findings, notes };
   return { skipped: false, findings: [], ok: true, detail: notes.join('; ') };
 }
+
+/** Where a refresh token is usually spent. The declared sign-in's own address is tried first. */
+export const REFRESH_ENDPOINTS = ['/api/auth/refresh', '/api/token/refresh', '/api/refresh', '/auth/refresh', '/oauth/token', '/api/auth/token', '/api/token'];
+
+const refreshTokenOf = body => {
+  if (!body || typeof body !== 'object') return null;
+  for (const k of ['refresh_token', 'refreshToken']) if (typeof body[k] === 'string' && body[k].length >= 8) return body[k];
+  return null;
+};
+const accessTokenOf = body => (body && typeof body === 'object'
+  ? ['access_token', 'accessToken', 'token', 'id_token'].map(k => body[k]).find(v => typeof v === 'string' && v.length >= 8) ?? null : null);
+
+/**
+ * SEC-039: is a refresh token rotated, so that a used one stops working?
+ *
+ * Signs in; a refresh token in the answer is what makes the question askable. It is spent once,
+ * which has to work (the control: this is the refresh endpoint and the token is good). Then it is
+ * spent again. A second fresh access token for the same refresh token is the finding: a refresh
+ * token stolen once lasts for its whole life, and its owner refreshing does nothing to the thief.
+ */
+export async function checkRefreshRotation(scanner, baseUrl, { username, password, endpoints = REFRESH_ENDPOINTS, testId = 'SECA-REFRESH-ROTATION' }) {
+  if (!username || !password) return { skipped: false, findings: [], inconclusive: true, reason: 'An account with its password is needed to obtain a refresh token.' };
+  const signed = await scanner.signIn(baseUrl, username, password);
+  if (!signed) return { skipped: false, findings: [], inconclusive: true, reason: `${username} could not be signed in.` };
+  const refresh = refreshTokenOf(signed.body);
+  if (!refresh) return { skipped: false, findings: [], inconclusive: true, reason: 'Signing in handed back no refresh token, so there is nothing to rotate.' };
+  const spend = (path, suffix, note) => scanner.request({ url: at(baseUrl, path), method: 'POST', risk: SECURITY_RISK.STATE_CHANGING,
+    headers: { 'content-type': 'application/json' }, body: { refresh_token: refresh, refreshToken: refresh, grant_type: 'refresh_token' },
+    as: username, testId: `${testId}:${suffix}`, note });
+  let used = null; let first = null;
+  for (const path of endpoints) {
+    const r = await spend(path, `first-${path.replace(/\W+/g, '-')}`, 'the refresh token spent once');
+    if (!r.allowed) return { skipped: true, decision: r.decision, findings: [] };
+    if (r.status >= 200 && r.status < 300 && accessTokenOf(r.responseBody)) { used = path; first = r; break; }
+  }
+  if (!used) return { skipped: false, findings: [], inconclusive: true, reason: `No refresh endpoint among ${endpoints.join(', ')} accepted the refresh token once, so whether it is rotated could not be asked.` };
+  const again = await spend(used, 'second', 'the same refresh token spent a second time');
+  if (!again.allowed) return { skipped: true, decision: again.decision, findings: [] };
+  const rotatedTo = refreshTokenOf(first.responseBody);
+  if (again.status >= 200 && again.status < 300 && accessTokenOf(again.responseBody)) {
+    return { skipped: false, findings: [{
+      category: 'RefreshTokenNotRotated', subject: `refresh-rotation:${used}`,
+      title: 'A refresh token keeps working after it has been used',
+      endpoint: used, httpMethod: 'POST', parameter: 'refresh_token', observedAsRole: username,
+      description: `The refresh token handed out at sign-in was spent at ${used} and exchanged for a new access token (${first.status})`
+        + `${rotatedTo && rotatedTo !== refresh ? ', with a new refresh token beside it' : ''}. Spent again, the same token was exchanged again (${again.status}).`,
+      impact: 'A stolen refresh token gives access for its whole lifetime, and nothing the owner does by refreshing ends it.',
+      remediation: 'Rotate refresh tokens: issue a new one with every refresh, refuse a used one, and on reuse revoke the whole family.',
+      cwe: 'CWE-613', cweConfidence: 'confirmed', owaspApiCategory: 'API2:2023', owaspWebCategory: 'A07:2021',
+      severityFactors: new SeverityFactors('difficult', 'serious', 'authenticatedUser', 'personalData', 'authenticatedUsers'),
+      confidence: confidenceFrom({ reproduced: false, corroborated: true, unambiguous: true }),
+      exchanges: [first, again]
+    }] };
+  }
+  return { skipped: false, findings: [], ok: true, detail: `the refresh token was accepted once at ${used} (${first.status}) and refused the second time (${again.status})` };
+}

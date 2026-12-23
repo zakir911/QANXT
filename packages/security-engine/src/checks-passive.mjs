@@ -1452,7 +1452,47 @@ const SOFTWARE_HEADERS = ['server', 'x-powered-by', 'x-aspnet-version', 'x-aspne
  * cannot remove it. A version number is reported, because it lets anyone match the deployment
  * against the published advisories for that release without sending a single probe.
  */
-export async function checkVersionDisclosure(scanner, url, testId = 'SECP-VERSION') {
+/**
+ * Advisories for server components, matched on the name and version a response header gives.
+ *
+ * Deliberately short: each entry is a well-documented flaw whose affected range is not in doubt.
+ * It is not a vulnerability database and does not pretend to be one. An operator can add
+ * their own feed (the `advisories` option, or a JSON file the worker is pointed at), in the same
+ * shape: component (lower case, as the header spells it), the first and last affected versions
+ * inclusive, an identifier, and one sentence.
+ */
+export const SERVER_ADVISORIES = [
+  { component: 'apache', from: '2.4.49', to: '2.4.49', id: 'CVE-2021-41773', summary: 'path traversal and file disclosure, remote code execution where CGI is enabled' },
+  { component: 'apache', from: '2.4.50', to: '2.4.50', id: 'CVE-2021-42013', summary: 'path traversal left by the incomplete fix for CVE-2021-41773' },
+  { component: 'openssl', from: '1.0.1', to: '1.0.1f', id: 'CVE-2014-0160', summary: 'Heartbleed: process memory, including private keys, readable by anyone' },
+  { component: 'nginx', from: '0.6.18', to: '1.20.0', id: 'CVE-2021-23017', summary: 'one-byte memory overwrite in the DNS resolver' },
+  { component: 'microsoft-iis', from: '6.0', to: '6.0', id: 'CVE-2017-7269', summary: 'WebDAV buffer overflow allowing remote code execution' }
+];
+
+/** Compare dotted versions, letters after a number counted (1.0.1f > 1.0.1a > 1.0.1). */
+export function compareServerVersions(a, b) {
+  const parts = v => String(v).toLowerCase().split('.').map(p => { const m = /^(\d+)([a-z]*)$/.exec(p); return m ? [Number(m[1]), m[2]] : [0, p]; });
+  const x = parts(a); const y = parts(b);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) {
+    const [xn, xs] = x[i] ?? [0, '']; const [yn, ys] = y[i] ?? [0, ''];
+    if (xn !== yn) return xn < yn ? -1 : 1;
+    if (xs !== ys) return xs < ys ? -1 : 1;
+  }
+  return 0;
+}
+
+/** Component/version pairs in a header value: `Apache/2.4.49 (Unix) OpenSSL/1.0.1f`. */
+export function componentsIn(value) {
+  return [...String(value ?? '').matchAll(/([A-Za-z][\w.-]*)\/(\d+(?:\.\d+)*[a-z]?)/g)].map(m => ({ component: m[1].toLowerCase(), version: m[2] }));
+}
+
+export function serverAdvisoriesFor(components, advisories = SERVER_ADVISORIES) {
+  return components.flatMap(c => advisories
+    .filter(a => a.component === c.component && compareServerVersions(c.version, a.from) >= 0 && compareServerVersions(c.version, a.to) <= 0)
+    .map(a => ({ ...a, version: c.version })));
+}
+
+export async function checkVersionDisclosure(scanner, url, testId = 'SECP-VERSION', { advisories = [] } = {}) {
   const result = await scanner.request({ url, risk: SECURITY_RISK.PASSIVE, testId });
   if (!result.allowed) return { skipped: true, decision: result.decision, findings: [] };
   const headers = result.responseHeaders ?? {};
@@ -1473,6 +1513,24 @@ export async function checkVersionDisclosure(scanner, url, testId = 'SECP-VERSIO
       owaspWebCategory: 'A05:2021',
       severityFactors: new SeverityFactors('difficult', 'minimal', 'none', 'none', 'public'),
       confidence: confidenceFrom({ reproduced: false, corroborated: false, unambiguous: true }),
+      exchanges: [result]
+    });
+  }
+  // The versions named, matched against the advisories: a version is a lead, a known flaw in
+  // that version is a finding of its own.
+  const named = SOFTWARE_HEADERS.flatMap(name => componentsIn(headers[name]).map(c => ({ ...c, header: name })));
+  for (const hit of serverAdvisoriesFor(named, [...SERVER_ADVISORIES, ...advisories])) {
+    findings.push({
+      category: 'KnownVulnerableComponent', subject: `advisory:${hit.id}`,
+      title: `${hit.component} ${hit.version} is affected by ${hit.id}`,
+      endpoint: new URL(url).pathname, httpMethod: 'GET', parameter: hit.component,
+      description: `The response names ${hit.component} ${hit.version}, which is within the range ${hit.from} to ${hit.to} that ${hit.id} affects: ${hit.summary}. `
+        + 'This is read from the version the server states; a vendor back-port of the fix would not change the number, so confirm the build.',
+      impact: `If the version stated is the version running, ${hit.summary}.`,
+      remediation: `Upgrade ${hit.component} past ${hit.to}, and stop sending its version in response headers.`,
+      cwe: 'CWE-1104', cweConfidence: 'likely', owaspWebCategory: 'A06:2021',
+      severityFactors: new SeverityFactors('straightforward', 'severe', 'none', 'personalData', 'public'),
+      confidence: confidenceFrom({ reproduced: false, corroborated: false, unambiguous: false }),
       exchanges: [result]
     });
   }

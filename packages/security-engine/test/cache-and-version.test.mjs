@@ -59,8 +59,11 @@ const headersOnly = (h) => ({ async request() { return { allowed: true, status: 
 
 test('a version number in Server or X-Powered-By is reported', async () => {
   const result = await checkVersionDisclosure(headersOnly({ server: 'Apache/2.4.49 (Unix)', 'x-powered-by': 'PHP/7.4.3' }), 'http://app.test/');
-  assert.deepEqual(result.findings.map(f => f.parameter).sort(), ['server', 'x-powered-by']);
-  assert.equal(result.findings[0].cwe, 'CWE-497');
+  const disclosed = result.findings.filter(f => f.category === 'VersionDisclosure');
+  assert.deepEqual(disclosed.map(f => f.parameter).sort(), ['server', 'x-powered-by']);
+  assert.equal(disclosed[0].cwe, 'CWE-497');
+  // Apache 2.4.49 is the release CVE-2021-41773 affects, so the version is matched to it too.
+  assert.deepEqual(result.findings.filter(f => f.category === 'KnownVulnerableComponent').map(f => f.subject), ['advisory:CVE-2021-41773']);
 });
 
 test('a product name with no version is not reported', async () => {

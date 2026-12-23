@@ -80,3 +80,73 @@ test('a provider refusing the application\'s own request says nothing about redi
 test('a link carrying a client id alone is not an authorize request', () => {
   assert.deepEqual(authorizeRequestsIn('<a href="/admin/apps?client_id=web">Manage app</a>', 'http://app.test/'), []);
 });
+
+// ---- refresh rotation (SEC-039) -----------------------------------------------------------
+
+import { checkRefreshRotation } from '../src/checks-oauth.mjs';
+
+function tokenApi({ rotates, errorsAs200 = false, noRefresh = false }) {
+  const live = new Set(); let n = 0;
+  return (req, res) => {
+    let body = ''; req.on('data', c => { body += c; }); req.on('end', () => {
+      const json = (status, o) => { res.writeHead(status, { 'content-type': 'application/json' }); res.end(JSON.stringify(o)); };
+      const b = body ? JSON.parse(body) : {};
+      if (req.url === '/api/auth/token' && req.method === 'POST') {
+        if (b.username !== 'ana' || b.password !== 'lab-password') return json(401, { error: 'invalid_credentials' });
+        const r = `refresh-${++n}-xxxxxxxx`; live.add(r);
+        return json(200, noRefresh ? { access_token: `access-${n}-xxxxxxxx` } : { access_token: `access-${n}-xxxxxxxx`, refresh_token: r, token_type: 'Bearer' });
+      }
+      if (req.url === '/api/auth/refresh' && req.method === 'POST') {
+        if (!live.has(b.refresh_token)) return json(errorsAs200 ? 200 : 401, { error: 'invalid_grant' });
+        if (rotates) live.delete(b.refresh_token);
+        const r = `refresh-${++n}-xxxxxxxx`; live.add(r);
+        return json(200, { access_token: `access-${n}-xxxxxxxx`, refresh_token: r });
+      }
+      json(404, { error: 'not found' });
+    });
+  };
+}
+const tokenScanner = () => new SecurityScanner({ profile: 'deep', scope: { enabled: true, allowedDomains: ['127.0.0.1'], allowedApiDomains: ['127.0.0.1'],
+  allowActiveTesting: true, authorizationNote: 'A local server started by this test.' } });
+
+test('a refresh token that works twice is reported', async () => {
+  const lab = await serve(tokenApi({ rotates: false }));
+  try {
+    const r = await checkRefreshRotation(tokenScanner(), lab.base, { username: 'ana', password: 'lab-password' });
+    assert.equal(r.findings.length, 1, JSON.stringify(r).slice(0, 300));
+    assert.equal(r.findings[0].endpoint, '/api/auth/refresh');
+  } finally { lab.server.close(); }
+});
+
+test('the twin that rotates is sound', async () => {
+  const lab = await serve(tokenApi({ rotates: true }));
+  try {
+    const r = await checkRefreshRotation(tokenScanner(), lab.base, { username: 'ana', password: 'lab-password' });
+    assert.deepEqual(r.findings, []);
+    assert.match(r.detail, /refused the second time \(401\)/);
+  } finally { lab.server.close(); }
+});
+
+test('no refresh endpoint that accepts the token once settles nothing', async () => {
+  const lab = await serve(tokenApi({ rotates: false }));
+  try {
+    const r = await checkRefreshRotation(tokenScanner(), lab.base, { username: 'ana', password: 'lab-password', endpoints: ['/api/nope'] });
+    assert.equal(r.inconclusive, true);
+  } finally { lab.server.close(); }
+});
+
+test('a reuse refused with a 200 that carries no token is still a refusal', async () => {
+  const lab = await serve(tokenApi({ rotates: true, errorsAs200: true }));
+  try {
+    const r = await checkRefreshRotation(tokenScanner(), lab.base, { username: 'ana', password: 'lab-password' });
+    assert.deepEqual(r.findings, []);
+  } finally { lab.server.close(); }
+});
+
+test('a sign-in that hands back no refresh token says so', async () => {
+  const lab = await serve(tokenApi({ rotates: false, noRefresh: true }));
+  try {
+    const r = await checkRefreshRotation(tokenScanner(), lab.base, { username: 'ana', password: 'lab-password' });
+    assert.match(r.reason, /no refresh token/);
+  } finally { lab.server.close(); }
+});

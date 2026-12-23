@@ -408,7 +408,7 @@ export namespace passive {
   const checkMisconfiguration: (scanner: SecurityScanner, baseUrl: string, testId?: string) => Promise<CheckResult>;
   const checkCacheablePrivatePage: (scanner: SecurityScanner, url: string,
     options?: { actor?: unknown; testId?: string }) => Promise<CheckResult>;
-  const checkVersionDisclosure: (scanner: SecurityScanner, url: string, testId?: string) => Promise<CheckResult>;
+  const checkVersionDisclosure: (scanner: SecurityScanner, url: string, testId?: string, options?: { advisories?: Array<{ component: string; from: string; to: string; id: string; summary: string }> }) => Promise<CheckResult>;
   const checkSubresourceIntegrity: (scanner: SecurityScanner, url: string, testId?: string) => Promise<CheckResult>;
   const checkBackupFiles: (scanner: SecurityScanner, url: string, testId?: string) => Promise<CheckResult>;
   const checkSourceMaps: (scanner: SecurityScanner, url: string, testId?: string) => Promise<CheckResult>;
@@ -482,4 +482,5 @@ export namespace logic {
 export namespace oauth {
   const checkOAuthAuthorize: (scanner: SecurityScanner, baseUrl: string, options?: { pages?: string[]; testId?: string }) => Promise<CheckResult>;
   const authorizeRequestsIn: (html: string, pageUrl: string) => string[];
+  const checkRefreshRotation: (scanner: SecurityScanner, baseUrl: string, options: { username?: string; password?: string; endpoints?: string[]; testId?: string }) => Promise<CheckResult>;
 }

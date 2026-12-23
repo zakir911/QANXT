@@ -224,6 +224,9 @@ public static class SecurityChecks
     /// state value (CWE-352), or redirected by the provider to a swapped redirect_uri (CWE-601).
     /// Asked once per application, only where such a link is found.</summary>
     public const string OAuthAuthorize = "auth.oauth";
+    /// <summary>A refresh token handed out at sign-in that can be spent twice (CWE-613). Asked
+    /// once per application, only where signing in hands one back.</summary>
+    public const string RefreshRotation = "auth.refresh-rotation";
 
     public static IReadOnlyList<string> All { get; } = new[]
     {
@@ -241,7 +244,7 @@ public static class SecurityChecks
         VulnerableLibraries, SerialisedObjects, StorageListing,
         HostVariants, OldApiVersions, PathVariants, UndeclaredSignIn, SqlInjectionInHeaders, ActiveContentUpload,
         PageSizeLimit, PayloadLimit, GuessedFiles, ClientDecidedPrice, DecimalsKept,
-        SensitiveChangeWithoutPassword, SessionsAfterPasswordChange, CommonPasswordAccepted, OAuthAuthorize
+        SensitiveChangeWithoutPassword, SessionsAfterPasswordChange, CommonPasswordAccepted, OAuthAuthorize, RefreshRotation
     };
 
     /// <summary>Checks that only a browser-driven scan can perform. Named so a response-only

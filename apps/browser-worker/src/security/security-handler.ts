@@ -8,6 +8,31 @@ import {
 } from '@qa-nxt/security-engine';
 import type { CheckResult, SecurityFinding, SecurityScanner as Scanner } from '@qa-nxt/security-engine';
 import { checkBrowserStorage } from './browser-storage.js';
+import { readFileSync } from 'node:fs';
+
+type ServerAdvisory = { component: string; from: string; to: string; id: string; summary: string };
+let advisoriesRead: ServerAdvisory[] | null = null;
+/**
+ * The operator's own advisories for server components, from the JSON file
+ * QANXT_SERVER_ADVISORIES names, in the engine's shape. An unreadable file is reported in the
+ * log and treated as none: a bad feed must not stop the scan, nor pass for an empty one silently.
+ */
+export function operatorAdvisories(path = process.env.QANXT_SERVER_ADVISORIES): ServerAdvisory[] {
+  if (!path) return [];
+  if (advisoriesRead) return advisoriesRead;
+  try {
+    const parsed: unknown = JSON.parse(readFileSync(path, 'utf8'));
+    const ok = (a: any): a is ServerAdvisory => a && ['component', 'from', 'to', 'id', 'summary'].every(k => typeof a[k] === 'string');
+    advisoriesRead = Array.isArray(parsed) ? parsed.filter(ok).map(a => ({ ...a, component: a.component.toLowerCase() })) : [];
+    if (!Array.isArray(parsed) || advisoriesRead.length !== parsed.length) {
+      console.warn(`[security] ${path}: ${Array.isArray(parsed) ? parsed.length - advisoriesRead.length : 'all'} advisories were not in the expected shape and were ignored.`);
+    }
+  } catch (error) {
+    console.warn(`[security] The advisory file ${path} could not be read (${(error as Error).message}); only the built-in advisories are used.`);
+    advisoriesRead = [];
+  }
+  return advisoriesRead;
+}
 import { ControlPlaneClient } from '../api/control-plane-client.js';
 import type { WorkerConfig } from '../config.js';
 import type { BrowserContext } from 'playwright';
@@ -1471,13 +1496,19 @@ export const RUNNERS: Record<string, CheckRunner> = {
       baseUrl: context.baseUrl, page: target.identifier, username: a.username, password: a.password, testId: 'auth.common-password'
     });
   },
+  'auth.refresh-rotation': async (scanner, _target, context) => {
+    const a = owner(context);
+    if (!a?.password) return inconclusive('An account with a known password is needed to obtain a refresh token.');
+    return oauth.checkRefreshRotation(scanner, context.baseUrl, { username: a.username, password: a.password, testId: 'auth.refresh-rotation' });
+  },
   'auth.oauth': async (scanner, target, context) =>
     oauth.checkOAuthAuthorize(scanner, context.baseUrl, {
       pages: [target.identifier, ...(context.mappedPaths ?? []).filter(p => /sign|log|auth|account/i.test(p))].slice(0, 4),
       testId: 'auth.oauth'
     }),
   'passive.version': async (scanner, target, context) =>
-    passive.checkVersionDisclosure(scanner, url(context.baseUrl, target.identifier), 'passive.version'),
+    passive.checkVersionDisclosure(scanner, url(context.baseUrl, target.identifier), 'passive.version',
+      { advisories: operatorAdvisories() }),
   'passive.backup-files': async (scanner, target, context) =>
     passive.checkBackupFiles(scanner, url(context.baseUrl, target.identifier), 'passive.backup-files'),
   'passive.sri': async (scanner, target, context) =>
