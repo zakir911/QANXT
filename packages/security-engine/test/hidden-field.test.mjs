@@ -13,7 +13,8 @@ import { checkHiddenFieldTrusted } from '../src/checks-logic.mjs';
  * `refusesRole` refuses any role it did not issue. `echoes` keeps "member" but prints back what
  * it was sent, visibly or in a comment.
  */
-function club({ trustsRole = false, refusesRole = false, echoes = null, refuseAll = false, hideRole = false, badgeOnly = false, inPlace = false } = {}) {
+function club({ trustsRole = false, refusesRole = false, echoes = null, refuseAll = false, hideRole = false, badgeOnly = false, inPlace = false,
+  locked = false, trustsLocked = false } = {}) {
   const records = []; let n = 0; const tokens = new Set();
   return (req, res, body) => {
     const u = new URL(req.url, 'http://x');
@@ -22,7 +23,9 @@ function club({ trustsRole = false, refusesRole = false, echoes = null, refuseAl
       const t = `t${++n}`; tokens.add(t);
       return html(`<h1>Join</h1><form method="post" action="/join"><input type="hidden" name="_token" value="${t}">
         <input type="hidden" name="role" value="member"><input type="hidden" name="returnUrl" value="/members">
-        <input name="name" required><button>Join</button></form>`);
+        <input name="name" required>${locked ? `<label>Member number <input name="memberNo" value="M-100" readonly></label>
+        <label>Plan <select name="plan" disabled><option value="basic" selected>Basic</option></select></label>
+        <label>Notes <input name="notes" placeholder="not disabled, not readonly"></label>` : ''}<button>Join</button></form>`);
     }
     const form = new URLSearchParams(body);
     if (u.pathname === '/join' && req.method === 'POST') {
@@ -33,7 +36,8 @@ function club({ trustsRole = false, refusesRole = false, echoes = null, refuseAl
       const echo = echoes === 'visible' ? `<p>You asked for: ${form.get('role')}</p>` : echoes === 'comment' ? `<!-- role=${form.get('role')} -->` : '';
       const shownRole = hideRole || (badgeOnly && role === 'member') ? '' : `<p>Role: ${role}</p>`;
       if (inPlace) return html(`<h1>Thanks, ${form.get('name')}</h1><p>Role: ${form.get('role')}</p>`);
-      records.push(`<h1>${form.get('name')}</h1>${shownRole}${echo}`);
+      const lockedShown = locked ? `<p>Member number: ${trustsLocked ? form.get('memberNo') : 'M-100'}</p><p>Plan: ${trustsLocked ? form.get('plan') : 'basic'}</p>` : '';
+      records.push(`<h1>${form.get('name')}</h1>${shownRole}${echo}${lockedShown}`);
       res.writeHead(303, { location: `/members/${records.length}` }); return res.end();
     }
     const m = /^\/members\/(\d+)$/.exec(u.pathname);
@@ -119,4 +123,30 @@ test('a form refused as the page gives it says nothing about the field', async (
   const r = await run({ trustsRole: true, refuseAll: true });
   assert.deepEqual(r.findings, []);
   assert.match(r.detail, /not accepted as the page gives it/);
+});
+
+test('FUN-032: a read-only and a disabled field kept as the request sends them are reported, each by its kind', async () => {
+  const r = await run({ locked: true, trustsLocked: true });
+  const byField = Object.fromEntries(r.findings.map(f => [f.parameter, f]));
+  assert.deepEqual(Object.keys(byField).sort(), ['memberNo', 'plan'], JSON.stringify(r).slice(0, 500));
+  assert.match(byField.memberNo.title, /^The read-only memberNo/);
+  assert.match(byField.memberNo.description, /shows memberNo as a read-only field \(M-100\)/);
+  assert.match(byField.plan.title, /^The disabled plan/);
+  assert.equal(byField.plan.severityFactors.toJSON().impact, 'severe', 'a plan decides what the caller may do');
+});
+
+test('FUN-032: the twin that keeps its own member number and plan is sound', async () => {
+  const r = await run({ locked: true });
+  assert.deepEqual(r.findings, []);
+  assert.match(r.detail, /memberNo changed to .* was accepted and is not shown afterwards/);
+});
+
+test('a placeholder that says "disabled" is not a disabled field', async () => {
+  const { readPostForms } = await import('../src/checks-logic.mjs');
+  const [form] = readPostForms('<form method="post" action="/x"><input name="notes" placeholder="is disabled here"><input name="n" value="x readonly y"></form>', 'http://h/');
+  assert.equal(form.locked.size, 0);
+  // Every kind of field a person cannot change is read as such.
+  const [all] = readPostForms('<form method="post" action="/x"><input name="a" readonly value="1"><input name="b" disabled value="2">'
+    + '<select name="c" disabled><option value="z" selected>z</option></select><textarea name="d" readonly>hi</textarea></form>', 'http://h/');
+  assert.deepEqual([...all.locked], [['a', 'read-only'], ['b', 'disabled'], ['c', 'disabled'], ['d', 'read-only']]);
 });

@@ -667,6 +667,20 @@ public sealed class WhichSurfacesEachCheckReachesTests
                     "{\"hiddenFieldNames\":[\"_csrf\",\"returnUrl\",\"step\",\"unitPrice\"]}")
             }))
             .Should().NotContain("request.hidden-field");
+        // FUN-032: a read-only or a disabled field is one a person cannot change either.
+        foreach (var locked in new[] { "\"readOnly\":true", "\"disabled\":true" })
+            Offered(BuildAll(forms: new[]
+                {
+                    PostForm("/profile", hasToken: true,
+                        "{\"hiddenFieldNames\":[\"_csrf\"],\"fields\":[{\"key\":\"memberNo\",\"name\":\"memberNo\",\"controlType\":\"text\"," + locked + "}]}")
+                }))
+                .Should().Contain("request.hidden-field", locked);
+        Offered(BuildAll(forms: new[]
+            {
+                PostForm("/profile", hasToken: true,
+                    "{\"hiddenFieldNames\":[\"_csrf\"],\"fields\":[{\"key\":\"memberNo\",\"name\":\"memberNo\",\"controlType\":\"text\"}]}")
+            }))
+            .Should().NotContain("request.hidden-field", "an ordinary field a person types into is not asked");
     }
 
     [Theory]

@@ -585,11 +585,15 @@ public static class SecurityAttackSurfaceBuilder
     private static readonly System.Text.RegularExpressions.Regex HiddenNotAsked =
         new("csrf|xsrf|token|nonce|authenticity|_method|viewstate|eventvalidation|requestverification|captcha|^utm_|redirect|return|^next$|callback|^step$|^stage$|^phase$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
-    /// <summary>Whether the form sends a hidden field the hidden-field check would ask about.</summary>
+    /// <summary>Whether the form sends a hidden field, or shows a read-only or disabled one, that
+    /// the hidden-field check would ask about.</summary>
     private static bool DeclaresOtherHiddenField(FormInput form)
     {
         var model = DiscoveredFormModel.FromJson(form.ModelJson);
-        return model is not null && model.HiddenFieldNames.Any(n => !string.IsNullOrWhiteSpace(n) && !MoneyName.IsMatch(n) && !HiddenNotAsked.IsMatch(n));
+        if (model is null) return false;
+        if (model.HiddenFieldNames.Any(n => !string.IsNullOrWhiteSpace(n) && !MoneyName.IsMatch(n) && !HiddenNotAsked.IsMatch(n))) return true;
+        // FUN-032: a field drawn read-only or disabled is one a person cannot change either.
+        return model.Fields.Any(f => (f.ReadOnly || f.Disabled) && !string.IsNullOrWhiteSpace(f.Name ?? f.Key) && !HiddenNotAsked.IsMatch(f.Name ?? f.Key));
     }
 
     /// <summary>Whether the form has an amount a person types.</summary>

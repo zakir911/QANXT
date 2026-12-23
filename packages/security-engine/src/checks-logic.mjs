@@ -33,6 +33,10 @@ export function readPostForms(html, pageUrl) {
     const open = /<form\b[^>]*>/i.exec(form)[0];
     if ((attr(open, 'method') ?? 'get').toLowerCase() !== 'post') continue;
     const fields = {}; const hidden = new Set(); const types = {};
+    // Fields drawn for a person to see and not change: read-only, or disabled.
+    const locked = new Map();
+    const bare = tag => tag.replace(/"[^"]*"|'[^']*'/g, '""');
+    const lockOf = tag => /\sdisabled(?=[\s>=/])/i.test(bare(tag)) ? 'disabled' : /\sreadonly(?=[\s>=/])/i.test(bare(tag)) ? 'read-only' : null;
     for (const input of form.match(/<input\b[^>]*>/gi) ?? []) {
       const name = attr(input, 'name');
       if (!name) continue;
@@ -43,20 +47,27 @@ export function readPostForms(html, pageUrl) {
       if (value === '' && /\brequired\b/i.test(input)) value = type === 'number' ? '1' : type === 'email' ? 'qa@example.test' : 'QA NXT';
       fields[name] = value; types[name] = type;
       if (type === 'hidden') hidden.add(name);
+      else if (lockOf(input)) locked.set(name, lockOf(input));
     }
     for (const select of form.match(/<select\b[\s\S]*?<\/select>/gi) ?? []) {
       const name = attr(/<select\b[^>]*>/i.exec(select)[0], 'name');
       if (!name) continue;
       const chosen = /<option\b[^>]*\bselected\b[^>]*>/i.exec(select)?.[0] ?? /<option\b[^>]*>/i.exec(select)?.[0];
       fields[name] = chosen ? (attr(chosen, 'value') ?? '') : ''; types[name] = 'select';
+      const open = /<select\b[^>]*>/i.exec(select)[0];
+      if (lockOf(open)) locked.set(name, lockOf(open));
     }
     for (const area of form.match(/<textarea\b[\s\S]*?<\/textarea>/gi) ?? []) {
       const name = attr(/<textarea\b[^>]*>/i.exec(area)[0], 'name');
-      if (name) { fields[name] = area.replace(/^<textarea\b[^>]*>|<\/textarea>$/gi, '') || 'QA NXT'; types[name] = 'textarea'; }
+      if (name) {
+        fields[name] = area.replace(/^<textarea\b[^>]*>|<\/textarea>$/gi, '') || 'QA NXT'; types[name] = 'textarea';
+        const open = /<textarea\b[^>]*>/i.exec(area)[0];
+        if (lockOf(open)) locked.set(name, lockOf(open));
+      }
     }
     let action;
     try { action = new URL(attr(open, 'action') || pageUrl, pageUrl).toString(); } catch { continue; }
-    out.push({ action, fields, hidden, types });
+    out.push({ action, fields, hidden, types, locked });
   }
   return out;
 }
@@ -183,16 +194,21 @@ export async function checkHiddenFieldTrusted(scanner, { baseUrl, page, actor = 
   const first = await scanner.request({ url: at(baseUrl, page), risk: SECURITY_RISK.PASSIVE, headers, as: actor?.label ?? 'unauthenticated',
     testId: `${testId}:page`, note: 'the page, for its forms' });
   if (!first.allowed) return { skipped: true, decision: first.decision, findings: [] };
+  // FUN-032: a read-only or disabled field is one a person cannot change either. Money in one is
+  // asked here too: SEC-014 asks only of hidden money.
   const candidates = readPostForms(first.responseText, at(baseUrl, page))
-    .flatMap(f => [...f.hidden].filter(n => !MONEY_NAME.test(n) && !HIDDEN_NOT_ASKED.test(n)).map(n => ({ action: f.action, name: n, value: f.fields[n] })))
+    .flatMap(f => [
+      ...[...f.hidden].filter(n => !MONEY_NAME.test(n) && !HIDDEN_NOT_ASKED.test(n)).map(n => ({ action: f.action, name: n, value: f.fields[n], kind: 'hidden' })),
+      ...[...(f.locked ?? new Map())].filter(([n]) => !HIDDEN_NOT_ASKED.test(n)).map(([n, kind]) => ({ action: f.action, name: n, value: f.fields[n], kind }))
+    ])
     .slice(0, 3);
   if (candidates.length === 0) {
-    return { skipped: false, findings: [], inconclusive: true, reason: `${page} carries no form with a hidden field this check asks about.` };
+    return { skipped: false, findings: [], inconclusive: true, reason: `${page} carries no form with a hidden, read-only or disabled field this check asks about.` };
   }
   const findings = [];
   const notes = [];
-  for (const { action, name, value } of candidates) {
-    const pick = forms => forms.find(f => f.action === action && f.hidden.has(name)) ?? null;
+  for (const { action, name, value, kind } of candidates) {
+    const pick = forms => forms.find(f => f.action === action && (f.hidden.has(name) || f.locked?.has(name))) ?? null;
     const control = await submitAndRead(scanner, { baseUrl, page, actor, pick, override: () => ({}), testId: `${testId}:${name}:control`,
       note: 'the form as the page gives it' });
     if (control.refusedByScope) return { skipped: true, decision: control.refusedByScope.decision, findings };
@@ -205,7 +221,7 @@ export async function checkHiddenFieldTrusted(scanner, { baseUrl, page, actor = 
     const planted = numberIn(value) !== null ? `9${digits}7` : `qanxt-hidden-${digits}`;
     if (String(control.shown).includes(planted)) { notes.push(`the ordinary submission already shows ${planted}`); continue; }
     const changed = await submitAndRead(scanner, { baseUrl, page, actor, pick, override: () => ({ [name]: planted }), testId: `${testId}:${name}:changed`,
-      note: `the same form with the hidden ${name} changed from ${value || '(empty)'} to ${planted}` });
+      note: `the same form with the ${kind} ${name} changed from ${value || '(empty)'} to ${planted}` });
     if (changed.refusedByScope) return { skipped: true, decision: changed.refusedByScope.decision, findings };
     if (changed.noForm) { notes.push(`the form was not there on a third read`); continue; }
     if (!changed.verdict.accepted) { notes.push(`${name} changed to ${planted} was refused (${changed.verdict.how})`); continue; }
@@ -227,9 +243,9 @@ export async function checkHiddenFieldTrusted(scanner, { baseUrl, page, actor = 
     }
     findings.push({
       category: 'HiddenFieldTrusted', subject: `hidden-field:${new URL(action).pathname}:${name}`,
-      title: `The hidden ${name} is kept as the request sends it, so the caller sets it`,
+      title: `The ${kind} ${name} is kept as the request sends it, so the caller sets it`,
       endpoint: new URL(action).pathname, httpMethod: 'POST', parameter: name, observedAsRole: actor?.label ?? 'unauthenticated',
-      description: `The form on ${page} sends ${name} as a hidden field (${value || 'empty'}), which nobody using the page can change. Submitted as the page gives it, `
+      description: `The form on ${page} ${kind === 'hidden' ? `sends ${name} as a hidden field` : `shows ${name} as a ${kind} field`} (${value || 'empty'}), which nobody using the page can change. Submitted as the page gives it, `
         + `it was accepted. Submitted with ${name} changed to ${planted}, it was accepted again (${changed.verdict.how}) `
         + `and the screen it redirected to, read on a request of its own, shows ${planted}: the server kept a value it never issued without checking it.`,
       impact: `Anyone can set ${name} to a value the application never offers them, by editing one field of the request.`,
