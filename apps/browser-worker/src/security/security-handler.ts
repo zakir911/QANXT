@@ -4,7 +4,7 @@ import { controlsTheSurfaceDoesNotHold, declaredControlsIn, unseenControlGap }
   from './controls-other-identities-see.js';
 import {
   SEVERITY_ORDER, CONFIDENCE_ORDER, SECURITY_RISK, SecurityScanner, at, authHeaders, isSignedIn,
-  api, auth, authz, injection, passive, request, transport, variants, websocket, xss
+  api, auth, authz, injection, limits, passive, request, transport, variants, websocket, xss
 } from '@qa-nxt/security-engine';
 import type { CheckResult, SecurityFinding, SecurityScanner as Scanner } from '@qa-nxt/security-engine';
 import { checkBrowserStorage } from './browser-storage.js';
@@ -1546,6 +1546,20 @@ export const RUNNERS: Record<string, CheckRunner> = {
       testId: 'request.active-content-upload'
     });
   },
+  'api.page-size': async (scanner, target, context) => {
+    const a = target.requiresAuthentication ? owner(context) : null;
+    return limits.checkPageSizeLimit(scanner, { baseUrl: context.baseUrl, path: target.identifier, actor: a ? asActor(a) : null, testId: 'api.page-size' });
+  },
+  'api.payload-limit': async (scanner, target, context) => {
+    const a = target.requiresAuthentication ? owner(context) : null;
+    const shape = requestShapeOf(target);
+    return limits.checkPayloadLimit(scanner, {
+      baseUrl: context.baseUrl, path: target.identifier, method: (target.httpMethod ?? 'POST').toUpperCase(),
+      actor: a ? asActor(a) : null, sample: shape.body, testId: 'api.payload-limit'
+    });
+  },
+  'passive.guessed-files': async (scanner, _target, context) =>
+    limits.checkGuessedFiles(scanner, context.baseUrl, { fileUrls: [...(context.mappedPaths ?? []), ...(context.endpointPaths ?? [])], testId: 'passive.guessed-files' }),
   'auth.undeclared-signin': async (scanner, _target, context) =>
     variants.checkUndeclaredSignIn(scanner, context.baseUrl, { declared: context.mappedPaths ?? [], testId: 'auth.undeclared-signin' }),
   'auth.password-echo': async (scanner, target, context) => {

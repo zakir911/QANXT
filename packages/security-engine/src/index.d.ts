@@ -465,3 +465,10 @@ export function findPersonalData(text: string | null | undefined): Array<{
   cwe: string;
   sample: string;
 }>;
+export namespace limits {
+  const checkPageSizeLimit: Check;
+  const checkPayloadLimit: Check;
+  const checkGuessedFiles: (scanner: SecurityScanner, baseUrl: string, options?: { fileUrls?: string[]; testId?: string }) => Promise<CheckResult>;
+  const neighbour: (address: string, delta: number) => string | null;
+  const looksLikeFile: (address: string) => boolean;
+}

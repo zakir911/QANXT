@@ -81,7 +81,7 @@ export const COMMAND_SEPARATORS = [[';', 'metacharacter'], ['|', 'separator-pipe
  * result table is; `<li>` after it, for a list. A page that renders rows as divs is not
  * counted here and says so rather than passing.
  */
-const countRows = body => {
+export const countRows = body => {
   if (body === null || body === undefined) return null;
 
   if (typeof body === 'object') {

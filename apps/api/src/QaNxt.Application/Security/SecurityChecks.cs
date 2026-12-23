@@ -197,6 +197,15 @@ public static class SecurityChecks
     /// <summary>An upload form that keeps the anti-virus test file, a macro-enabled type, or an
     /// SVG or HTML file it then serves inline from the application's own origin (CWE-434, CWE-79).</summary>
     public const string ActiveContentUpload = "request.active-content-upload";
+    /// <summary>A listing that reads a page-size parameter and returns more rows than its own
+    /// default when asked for 5,000 (CWE-770).</summary>
+    public const string PageSizeLimit = "api.page-size";
+    /// <summary>A write that accepts a 12 MB body after accepting an ordinary one (CWE-770).
+    /// Destructive: sent only where destructive testing is authorised.</summary>
+    public const string PayloadLimit = "api.payload-limit";
+    /// <summary>A file served without a sign-in whose numbered neighbours are served too, beside a
+    /// control far off that is not (CWE-425). Asked once per application.</summary>
+    public const string GuessedFiles = "passive.guessed-files";
 
     public static IReadOnlyList<string> All { get; } = new[]
     {
@@ -212,7 +221,8 @@ public static class SecurityChecks
         PasswordChangeWithoutCurrent, SessionInUrl, GraphqlIntrospection, GraphqlLimits, BackupFiles, Tls, BrowserStorage, WebSocketOrigin,
         HttpsRedirect, SourceMaps, PasswordEcho, PrototypePollution, CsvInjection, SelfApproval,
         VulnerableLibraries, SerialisedObjects, StorageListing,
-        HostVariants, OldApiVersions, PathVariants, UndeclaredSignIn, SqlInjectionInHeaders, ActiveContentUpload
+        HostVariants, OldApiVersions, PathVariants, UndeclaredSignIn, SqlInjectionInHeaders, ActiveContentUpload,
+        PageSizeLimit, PayloadLimit, GuessedFiles
     };
 
     /// <summary>Checks that only a browser-driven scan can perform. Named so a response-only

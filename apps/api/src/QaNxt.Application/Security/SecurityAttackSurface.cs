@@ -357,7 +357,7 @@ public static class SecurityAttackSurfaceBuilder
                 RelevantChecks = items[rootAt].RelevantChecks
                     .Concat(new[] { SecurityChecks.Misconfiguration, SecurityChecks.GraphqlIntrospection, SecurityChecks.GraphqlLimits, SecurityChecks.Tls,
                         SecurityChecks.WebSocketOrigin, SecurityChecks.HttpsRedirect,
-                        SecurityChecks.HostVariants, SecurityChecks.OldApiVersions, SecurityChecks.UndeclaredSignIn, SecurityChecks.SqlInjectionInHeaders })
+                        SecurityChecks.HostVariants, SecurityChecks.OldApiVersions, SecurityChecks.UndeclaredSignIn, SecurityChecks.SqlInjectionInHeaders, SecurityChecks.GuessedFiles })
                     .Distinct(StringComparer.Ordinal)
                     .OrderBy(check => check, StringComparer.Ordinal)
                     .ToList(),
@@ -647,6 +647,13 @@ public static class SecurityAttackSurfaceBuilder
             checks.Add(SecurityChecks.UploadRestrictions);
             reasons.Add("a file input");
         }
+        // A listing rendered on the server is where most business software pages its records,
+        // so whether the caller can raise the page size is asked of it as of a JSON collection.
+        if (page.Kind == PageKind.List && !IsAuthenticationish(page.Route))
+        {
+            checks.Add(SecurityChecks.PageSizeLimit);
+            reasons.Add("a listing");
+        }
         if (IsAuthenticationish(page.Route) || page.Kind == PageKind.Login)
         {
             checks.Add(SecurityChecks.UserEnumeration);
@@ -813,6 +820,12 @@ public static class SecurityAttackSurfaceBuilder
             reasons.Add("it takes an identifier that can be made unparseable");
         }
 
+        // A collection read: whether the caller can raise its page size past the default.
+        if (method == "GET" && !identifier && !literalIdentifier && !IsAuthenticationish(PathOf(endpoint.UrlTemplate)))
+        {
+            checks.Add(SecurityChecks.PageSizeLimit);
+        }
+
         if (endpoint.RequiresAuthentication)
         {
             checks.Add(SecurityChecks.MissingAuthorization);
@@ -897,6 +910,8 @@ public static class SecurityAttackSurfaceBuilder
         {
             checks.Add(SecurityChecks.InputValidation);
             checks.Add(SecurityChecks.MassAssignment);
+            // One 12 MB body after an ordinary one. Destructive, so the scope decides whether it is sent.
+            checks.Add(SecurityChecks.PayloadLimit);
             checks.Add(SecurityChecks.NoSqlInjection);
             checks.Add(SecurityChecks.StoredXss);
             // A value written here may come back out in a CSV export. The check finds the

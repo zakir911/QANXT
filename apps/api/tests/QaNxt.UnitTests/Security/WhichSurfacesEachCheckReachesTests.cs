@@ -304,6 +304,8 @@ public sealed class WhichSurfacesEachCheckReachesTests
                 .Concat(ChecksFor("/payees", true))
                 // A page under a file name, which is the only page `passive.backup-files` asks.
                 .Concat(ChecksFor("/reports/export.php", true))
+                // A listing, which is the only page `api.page-size` asks.
+                .Concat(Build(PageWithAnInput("/transactions")).Items.Single(i => i.Identifier.EndsWith("/transactions")).RelevantChecks)
                 .Concat(Build(Page("/", true)).Items.Single(i => i.Identifier == "/").RelevantChecks));
 
         // Checks a page is never offered, each for a reason that holds. Forms, endpoints and
@@ -313,7 +315,7 @@ public sealed class WhichSurfacesEachCheckReachesTests
             // A write is needed, which a page is not. Forms and endpoints carry these.
             SecurityChecks.CsrfToken, SecurityChecks.OriginValidation,
             SecurityChecks.ReadOnlyWrite, SecurityChecks.VerticalEscalation,
-            SecurityChecks.MassAssignment, SecurityChecks.InputValidation,
+            SecurityChecks.MassAssignment, SecurityChecks.InputValidation, SecurityChecks.PayloadLimit,
             SecurityChecks.UnsafeMethod, SecurityChecks.RateLimit,
             SecurityChecks.StateChangeBySafeVerb, SecurityChecks.UploadRestrictions, SecurityChecks.ActiveContentUpload,
             SecurityChecks.TokenVerification, SecurityChecks.ExcessiveData,
@@ -503,7 +505,7 @@ public sealed class WhichSurfacesEachCheckReachesTests
     /// <summary>The write checks every state-changing request with a body is asked.</summary>
     private static readonly string[] WriteWithBody =
     {
-        "api.excessive-data", "api.input-validation", "api.mass-assignment", "authz.missing",
+        "api.excessive-data", "api.input-validation", "api.mass-assignment", "api.payload-limit", "authz.missing",
         "authz.readonly", "authz.token", "authz.vertical", "injection.nosql", "injection.xml",
         "passive.cors", "passive.sensitive-data", "request.csrf", "request.csv-injection", "request.origin", "xss.stored"
     };
@@ -553,7 +555,7 @@ public sealed class WhichSurfacesEachCheckReachesTests
     {
         // The injection family is asked of a parameter, and only of one.
         EndpointOffered("GET", "/api/transactions", "https://app.test/api/transactions?q=tea&page=2", true)
-            .Should().Equal("api.excessive-data", "api.rate-limit", "authz.missing", "authz.token",
+            .Should().Equal("api.excessive-data", "api.page-size", "api.rate-limit", "authz.missing", "authz.token",
                 "authz.vertical", "injection.command", "injection.ldap-xpath", "injection.path",
                 "injection.sql", "injection.template", "passive.cors", "passive.sensitive-data",
                 "xss.reflected");
@@ -647,7 +649,7 @@ public sealed class WhichSurfacesEachCheckReachesTests
         // reached without a session by design. authz.readonly and authz.vertical are offered
         // and answer nothing here, because every account is shown the sign-in alike (defect 153).
         Offered(BuildAll(signIn: SignIn()))
-            .Should().Equal("api.input-validation", "api.mass-assignment", "auth.default-credentials",
+            .Should().Equal("api.input-validation", "api.mass-assignment", "api.payload-limit", "auth.default-credentials",
                 "auth.enumeration", "auth.lockout", "auth.password-echo", "auth.reset-enumeration", "auth.reset-predictable",
                 "auth.reset-reuse", "auth.session-fixation", "auth.session-lifetime", "auth.session-logout",
                 "auth.session-predictable", "authz.readonly", "authz.vertical", "injection.nosql",
