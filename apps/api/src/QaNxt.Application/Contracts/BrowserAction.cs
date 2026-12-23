@@ -95,7 +95,9 @@ public static class BrowserActionVerbs
         BrowserActionType.AssertControlBoundaries,
         BrowserActionType.AssertFocusVisible,
         BrowserActionType.AssertNoKeyboardTrap,
-        BrowserActionType.AssertDialogFocus
+        BrowserActionType.AssertDialogFocus,
+        BrowserActionType.AssertStatusAnnounced,
+        BrowserActionType.AssertCustomControlsOperable
     };
 
     public static bool IsAssertion(BrowserActionType action) => Assertions.Contains(action);

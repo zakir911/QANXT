@@ -1211,6 +1211,15 @@ public static class FormTestDesigner
                     From(SubmitStep(), Rejected("Confirm the submission was refused") ),
                     priority: TestPriority.High, coverage: required.Select(f => $"rule:{_ctx.FormId:N}/{f.Identity}/required")));
 
+            // ACC-028: the same empty submission, pressed from the keyboard, asking whether what the
+            // page then says reaches a screen reader. Empty, so nothing is saved.
+            if (!_form.IsMultiStep && Wanted(TestCategory.Accessibility))
+                Add(Test(TestCategory.Accessibility, "status-announced", "announces what it says after a submission (WCAG 4.1.3)",
+                    "The messages shown when the form is submitted empty are in a live region, take focus, or are named by the field focus moves to.",
+                    "Every new message reaches a screen reader without the user going to look for it.",
+                    From(new DesignedStep(BrowserActionType.AssertStatusAnnounced, $"Press \"{_submit.Label}\" from the keyboard with the form empty and follow what it says", _submit.Locator)),
+                    priority: TestPriority.Medium));
+
             foreach (var field in required.Where(CanBeLeftEmpty))
             {
                 var fill = Omitting(field, Omit)!;

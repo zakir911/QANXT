@@ -167,13 +167,17 @@ export async function assertDialogFocus(page: Page, maxOpeners = 6): Promise<voi
       .filter(d => d.getClientRects().length > 0 && getComputedStyle(d).visibility !== 'hidden' && getComputedStyle(d).display !== 'none');
     const dialog = dialogs[dialogs.length - 1];
     if (!dialog) return null;
+    // A panel that says it is not modal leaves the page usable behind it, so neither moving focus
+    // into it nor bringing focus back is asked of it.
+    if (dialog.getAttribute('aria-modal') === 'false') return { inside: false, focusedOn: '', nonModal: true };
     dialog.setAttribute('data-qanxt-dialog', '1');
     const active = document.activeElement;
     return { inside: Boolean(active && dialog.contains(active)), focusedOn: active && active !== document.body
-      ? (active.getAttribute('aria-label') || (active as HTMLElement).innerText || active.tagName.toLowerCase()).replace(/\s+/g, ' ').trim().slice(0, 40) : 'the page itself' };
+      ? (active.getAttribute('aria-label') || (active as HTMLElement).innerText || active.tagName.toLowerCase()).replace(/\s+/g, ' ').trim().slice(0, 40) : 'the page itself', nonModal: false };
   });
 
   const problems: string[] = [];
+  const nonModal: string[] = [];
   let tried = 0;
   for (const opener of openers.slice(0, maxOpeners)) {
     const control = page.locator(`[data-qanxt-opener="${opener.key}"]`);
@@ -182,6 +186,13 @@ export async function assertDialogFocus(page: Page, maxOpeners = 6): Promise<voi
     await page.waitForTimeout(400);
     const opened = await openDialog();
     if (!opened) continue;
+    if (opened.nonModal) {
+      nonModal.push(opener.name);
+      await control.press('Enter').catch(() => undefined);
+      await page.waitForTimeout(300);
+      if (await openDialog()) await page.keyboard.press('Escape').catch(() => undefined);
+      continue;
+    }
     tried++;
     if (!opened.inside) problems.push(`"${opener.name}" opens a dialog and focus stays on ${opened.focusedOn === opener.name ? 'the button behind it' : opened.focusedOn}, outside the dialog`);
     await page.keyboard.press('Escape');
@@ -202,6 +213,9 @@ export async function assertDialogFocus(page: Page, maxOpeners = 6): Promise<voi
       const now = await page.evaluate(() => { const a = document.activeElement; return !a || a === document.body ? 'the top of the page' : (a.getAttribute('aria-label') || (a as HTMLElement).innerText || a.tagName.toLowerCase()).trim().slice(0, 40); });
       problems.push(`closing the dialog "${opener.name}" opens leaves focus on ${now}, not back on "${opener.name}"`);
     }
+  }
+  if (tried === 0 && nonModal.length > 0) {
+    throw new InconclusiveError(`${nonModal.map(n => `"${n}"`).join(', ')} open${nonModal.length === 1 ? 's' : ''} a panel declared non-modal (aria-modal="false"), which leaves the page usable behind it, so where focus goes is not asked of it.`);
   }
   if (tried === 0) {
     throw new InconclusiveError(openers.length === 0

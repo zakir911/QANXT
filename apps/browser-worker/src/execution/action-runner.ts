@@ -39,6 +39,8 @@ import { assertWorkflow } from './workflow-oracle.js';
 import { assertRepeatableGroup } from './repeatable-group-oracle.js';
 import { assertFocusVisible, assertNoKeyboardTrap } from './focus-oracles.js';
 import { assertDialogFocus } from './modal-accessibility.js';
+import { assertStatusAnnounced } from './status-message-oracle.js';
+import { assertCustomControlsOperable } from './custom-control-oracle.js';
 import { plural } from '../util/plural.js';
 
 /**
@@ -666,6 +668,10 @@ async function runFormOracle(
         return await assertNoKeyboardTrap(page);
       case 'assertDialogFocus':
         return await assertDialogFocus(page);
+      case 'assertCustomControlsOperable':
+        return await assertCustomControlsOperable(page);
+      case 'assertStatusAnnounced':
+        return await assertStatusAnnounced(page, await locate(page, target, timeout));
       case 'assertCurrencyMinorUnits':
         await assertCurrencyMinorUnits(page);
         return;

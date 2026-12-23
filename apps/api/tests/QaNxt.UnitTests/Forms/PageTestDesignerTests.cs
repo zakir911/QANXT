@@ -154,6 +154,18 @@ public class PageTestDesignerTests
     }
 
     [Fact]
+    public void A_page_with_something_to_press_has_its_own_widgets_operated_and_a_page_of_text_does_not()
+    {
+        Design(Page("/settings", "Settings", Element("Email alerts", ElementKind.Button))).Tests
+            .Single(t => t.Technique == "custom-controls").Steps.Last().Action.Should().Be(BrowserActionType.AssertCustomControlsOperable);
+        Design(Page("/settings", "Settings", Element("Summary", ElementKind.Tab))).Tests.Should().Contain(t => t.Technique == "custom-controls");
+        var switchOnly = Element("Dark mode", ElementKind.Unknown) with { Locator = new LocatorDescriptor { Strategy = LocatorStrategy.Role, Value = "switch", Name = "Dark mode" } };
+        Design(Page("/settings", "Settings", switchOnly)).Tests.Should().Contain(t => t.Technique == "custom-controls");
+        Design(Page("/about", "About", Element("About us", ElementKind.Heading), Element("Help", ElementKind.Link))).Tests
+            .Should().NotContain(t => t.Technique == "custom-controls");
+    }
+
+    [Fact]
     public void A_page_with_a_dialog_or_a_button_that_opens_one_is_asked_where_focus_goes()
     {
         Design(Page("/payees", "Payees", Element("Details", ElementKind.Button))).Tests

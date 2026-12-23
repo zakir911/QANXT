@@ -16,11 +16,11 @@ import { assertDialogFocus } from '../src/execution/modal-accessibility.js';
 const page = (mode: string) => `<body>
   <button id="open" aria-haspopup="dialog">Details</button>
   <button id="danger" aria-haspopup="dialog">Delete account</button>
-  <div id="d" role="dialog" aria-modal="true" hidden><h2>Payment details</h2><input aria-label="Reference"><button id="close">Close</button></div>
+  <div id="d" role="dialog" aria-modal="${mode.startsWith('nonmodal') ? 'false' : 'true'}" hidden><h2>Payment details</h2><input aria-label="Reference"><button id="close">Close</button></div>
   <script>
     const d = document.getElementById('d'), open = document.getElementById('open');
     const shut = () => { d.hidden = true; if ('${mode}' !== 'drops') open.focus(); else document.activeElement.blur(); };
-    open.addEventListener('click', () => { d.hidden = false; if ('${mode}' !== 'stays') d.querySelector('input').focus(); });
+    open.addEventListener('click', () => { d.hidden = '${mode}' === 'nonmodal-opens' ? false : !d.hidden; if ('${mode}' !== 'stays' && !'${mode}'.startsWith('nonmodal')) d.querySelector('input').focus(); });
     document.getElementById('danger').addEventListener('click', () => { document.title = 'deleted'; });
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && !d.hidden && '${mode}' !== 'stuck' && '${mode}' !== 'button') shut(); });
     document.getElementById('close').addEventListener('click', () => { if ('${mode}' !== 'stuck') shut(); });
@@ -59,5 +59,16 @@ describe('focus in and out of a dialog', () => {
   test('a page with nothing that opens a dialog says so', async () => {
     await pg.setContent('<button>Pay now</button><p>Nothing else.</p>');
     expect(await assertDialogFocus(pg).then(() => undefined, (e: unknown) => e as Error)).toBeInstanceOf(InconclusiveError);
+  }, 60_000);
+
+  test('a panel declared non-modal is not asked where focus goes, and says so', async () => {
+    // freight-platform's notification drawer: role=dialog, aria-modal="false", focus left on its button.
+    const e = await ask('nonmodal');
+    expect(e).toBeInstanceOf(InconclusiveError);
+    expect(e!.message).toContain('declared non-modal');
+    expect(await pg.locator('#d').isHidden()).toBe(true);
+    // One whose button only opens it is closed with Escape, so the page is left as it was found.
+    expect(await ask('nonmodal-opens')).toBeInstanceOf(InconclusiveError);
+    expect(await pg.locator('#d').isHidden()).toBe(true);
   }, 60_000);
 });

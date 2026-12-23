@@ -411,6 +411,17 @@ public static class PageTestDesigner
                     new List<DesignedStep> { open, new(BrowserActionType.AssertDialogFocus, "Open each dialog from the keyboard, close it, and follow the focus") },
                     TestPriority.Medium, $"{signedIn}{name} exists at {page.Route}.", "Where focus was when each dialog opened and closed."));
 
+            // ACC-012 and ACC-027: the widgets a page draws for itself, operated from the keyboard and
+            // with the mouse. Discovery files a role="switch" or a toggle button as a button, so any
+            // page with something to press is asked; one that draws no widget of its own says so.
+            if (page.Elements.Any(e => e.Kind is ElementKind.Button or ElementKind.Tab or ElementKind.Menu
+                    || e.Locator.Strategy == LocatorStrategy.Role && WidgetRoles.Contains(e.Locator.Value ?? string.Empty)))
+                tests.Add(Test(TestCategory.Accessibility, "custom-controls", "lets the keyboard operate its own widgets and says what state they are in (WCAG 2.1.1, 4.1.2)",
+                    "Each switch, tab list, slider or toggle the page draws for itself changes from the keyboard, and the state it exposes follows what is drawn.",
+                    "Every widget operable with the mouse is operable from the keyboard, and its aria state changes with it.",
+                    new List<DesignedStep> { open, new(BrowserActionType.AssertCustomControlsOperable, "Operate each widget from the keyboard and with the mouse, and put it back") },
+                    TestPriority.Medium, $"{signedIn}{name} exists at {page.Route}.", "The widgets that the keyboard could not operate, or that changed without saying so."));
+
             // ACC-007: the edge of a field, which axe-core does not measure. Asked where discovery
             // saw something to type into or choose from.
             if (page.Elements.Any(e => e.Kind is ElementKind.TextInput or ElementKind.PasswordInput or ElementKind.NumberInput
@@ -837,6 +848,9 @@ public static class PageTestDesigner
         }
         return changed ? string.Join('/', segments) : null;
     }
+
+    private static readonly HashSet<string> WidgetRoles = new(StringComparer.OrdinalIgnoreCase)
+        { "switch", "checkbox", "radio", "tab", "slider", "spinbutton", "menuitemcheckbox" };
 
     private static readonly Regex DialogOpenerWords = new(@"^\s*(open|view|show|details?|more|help|info(rmation)?|filters?|settings|options|preview|learn more)\b",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);

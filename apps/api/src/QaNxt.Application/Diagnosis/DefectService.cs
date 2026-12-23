@@ -422,6 +422,8 @@ public sealed class DefectService : IDefectService
                 BrowserActionType.AssertFiltersNarrow => "keeps rows a filter excludes",
                 BrowserActionType.AssertExportMatchesTable => "exports a file that does not hold what the screen shows",
                 BrowserActionType.AssertWorkflow => "lets a record move in a way its workflow does not allow",
+                BrowserActionType.AssertCustomControlsOperable => "draws a control of its own that the keyboard cannot operate or that does not say what state it is in",
+                BrowserActionType.AssertStatusAnnounced => "shows a message after a submission that no screen reader announces",
                 BrowserActionType.AssertDialogFocus => "leaves keyboard focus outside a dialog it opens, or loses it when the dialog closes",
                 BrowserActionType.AssertNoKeyboardTrap => "holds keyboard focus in a circle so the rest of the page cannot be reached",
                 BrowserActionType.AssertFocusVisible => "hides where the keyboard is: focus is not drawn, or is under something fixed to the screen",
