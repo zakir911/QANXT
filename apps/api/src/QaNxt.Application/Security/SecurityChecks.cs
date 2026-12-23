@@ -211,6 +211,9 @@ public static class SecurityChecks
     public const string ClientDecidedPrice = "request.client-price";
     /// <summary>An amount typed with pence (12.34) shown back without them (CWE-681).</summary>
     public const string DecimalsKept = "request.decimals";
+    /// <summary>A form's hidden field (not money, not a token, not a redirect) taken from the
+    /// request: changed to a value nobody could type, the screen that follows shows it (CWE-472).</summary>
+    public const string HiddenFieldTrusted = "request.hidden-field";
     /// <summary>A form holding the account's own email, phone or bank detail that changes it with
     /// no password field, and is not shown to a visitor (CWE-306). Read off the markup.</summary>
     public const string SensitiveChangeWithoutPassword = "auth.reauth-sensitive";
@@ -264,7 +267,7 @@ public static class SecurityChecks
         HttpsRedirect, SourceMaps, PasswordEcho, PrototypePollution, CsvInjection, SelfApproval,
         VulnerableLibraries, SerialisedObjects, StorageListing,
         HostVariants, OldApiVersions, PathVariants, UndeclaredSignIn, SqlInjectionInHeaders, ActiveContentUpload,
-        PageSizeLimit, PayloadLimit, GuessedFiles, ClientDecidedPrice, DecimalsKept,
+        PageSizeLimit, PayloadLimit, GuessedFiles, ClientDecidedPrice, DecimalsKept, HiddenFieldTrusted,
         SensitiveChangeWithoutPassword, SessionsAfterPasswordChange, CommonPasswordAccepted, OAuthAuthorize, RefreshRotation, FormSubmissionRate, ScriptInventory, SecondFactor, SessionLimits, ResetHost, SocketMessageRights
     };
 

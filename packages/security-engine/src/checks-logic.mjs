@@ -157,6 +157,93 @@ export async function checkClientDecidedPrice(scanner, { baseUrl, page, actor = 
   }] };
 }
 
+/** Hidden fields with checks of their own, or none worth asking: anti-forgery and framework
+ *  state, where to go next (the open-redirect check asks that), and the wizard's own step. */
+export const HIDDEN_NOT_ASKED = /csrf|xsrf|token|nonce|authenticity|_method|viewstate|eventvalidation|requestverification|captcha|^utm_|redirect|return|^next$|callback|^step$|^stage$|^phase$/i;
+
+/**
+ * NEG-032: a hidden field the server takes from the request as it comes.
+ *
+ * A person never edits a hidden field, so a server that stores and shows whatever arrives in one
+ * lets anyone set a value the page never offers them. The form is submitted as the page gives it
+ * (the control), then with one hidden field changed to a value nobody could have typed. A finding
+ * needs the control accepted, and the changed submission accepted and the new value read back on
+ * the screen it redirected to, a request of its own. Acceptance alone proves nothing, because a
+ * server may ignore the field, which is the right answer; and the value appearing on the
+ * submission's own response proves nothing either, because a page may print back what it was
+ * sent. A script may fill a hidden field legitimately (a time zone); what is reported is a
+ * server keeping a value nobody could have meant without checking it. Money fields are SEC-014's; anti-forgery, redirect and step fields have
+ * checks of their own and are not asked here.
+ */
+/** A hidden field whose value decides what the caller may do or who owns a record. */
+const PRIVILEGE_FIELD = /role|admin|permission|group|level|tier|owner|user.?id|account|plan|status|approv|verif|is_?staff|privilege/i;
+
+export async function checkHiddenFieldTrusted(scanner, { baseUrl, page, actor = null, testId = 'SECA-HIDDEN-FIELD', random = Math.random }) {
+  const headers = actor ? authHeaders(actor) : {};
+  const first = await scanner.request({ url: at(baseUrl, page), risk: SECURITY_RISK.PASSIVE, headers, as: actor?.label ?? 'unauthenticated',
+    testId: `${testId}:page`, note: 'the page, for its forms' });
+  if (!first.allowed) return { skipped: true, decision: first.decision, findings: [] };
+  const candidates = readPostForms(first.responseText, at(baseUrl, page))
+    .flatMap(f => [...f.hidden].filter(n => !MONEY_NAME.test(n) && !HIDDEN_NOT_ASKED.test(n)).map(n => ({ action: f.action, name: n, value: f.fields[n] })))
+    .slice(0, 3);
+  if (candidates.length === 0) {
+    return { skipped: false, findings: [], inconclusive: true, reason: `${page} carries no form with a hidden field this check asks about.` };
+  }
+  const findings = [];
+  const notes = [];
+  for (const { action, name, value } of candidates) {
+    const pick = forms => forms.find(f => f.action === action && f.hidden.has(name)) ?? null;
+    const control = await submitAndRead(scanner, { baseUrl, page, actor, pick, override: () => ({}), testId: `${testId}:${name}:control`,
+      note: 'the form as the page gives it' });
+    if (control.refusedByScope) return { skipped: true, decision: control.refusedByScope.decision, findings };
+    if (control.noForm || !control.verdict.accepted) {
+      notes.push(`the form was not accepted as the page gives it (${control.verdict?.how ?? 'no form on a second read'}), so ${name} was not asked`);
+      continue;
+    }
+    // A number where the page had a number, so a typed column does not simply refuse it.
+    const digits = String(Math.floor(random() * 900000) + 100000);
+    const planted = numberIn(value) !== null ? `9${digits}7` : `qanxt-hidden-${digits}`;
+    if (String(control.shown).includes(planted)) { notes.push(`the ordinary submission already shows ${planted}`); continue; }
+    const changed = await submitAndRead(scanner, { baseUrl, page, actor, pick, override: () => ({ [name]: planted }), testId: `${testId}:${name}:changed`,
+      note: `the same form with the hidden ${name} changed from ${value || '(empty)'} to ${planted}` });
+    if (changed.refusedByScope) return { skipped: true, decision: changed.refusedByScope.decision, findings };
+    if (changed.noForm) { notes.push(`the form was not there on a third read`); continue; }
+    if (!changed.verdict.accepted) { notes.push(`${name} changed to ${planted} was refused (${changed.verdict.how})`); continue; }
+    // What a person would read: comments are where a page echoes its input for debugging.
+    const visible = html => String(html ?? '').replace(/<!--[\s\S]*?-->/g, '');
+    if (!visible(changed.shown).includes(planted)) {
+      notes.push(`${name} changed to ${planted} was accepted and is not shown afterwards, so the server did not use it`);
+      continue;
+    }
+    // A page may print back what it was sent. Read back on a request of its own, the screen
+    // the submission redirected to, the value was kept rather than echoed.
+    if (!changed.after?.allowed) {
+      notes.push(`${name} changed to ${planted} is shown on the submission's own response, where a page may print back what it was sent, and was not read back on a separate request`);
+      continue;
+    }
+    if (value && visible(changed.shown).includes(value)) {
+      notes.push(`${name} changed to ${planted} is shown afterwards beside the original ${value}, which reads as an echo of the request rather than the server using it`);
+      continue;
+    }
+    findings.push({
+      category: 'HiddenFieldTrusted', subject: `hidden-field:${new URL(action).pathname}:${name}`,
+      title: `The hidden ${name} is kept as the request sends it, so the caller sets it`,
+      endpoint: new URL(action).pathname, httpMethod: 'POST', parameter: name, observedAsRole: actor?.label ?? 'unauthenticated',
+      description: `The form on ${page} sends ${name} as a hidden field (${value || 'empty'}), which nobody using the page can change. Submitted as the page gives it, `
+        + `it was accepted. Submitted with ${name} changed to ${planted}, it was accepted again (${changed.verdict.how}) `
+        + `and the screen it redirected to, read on a request of its own, shows ${planted}: the server kept a value it never issued without checking it.`,
+      impact: `Anyone can set ${name} to a value the application never offers them, by editing one field of the request.`,
+      remediation: `Decide ${name} on the server, or check that the value sent is one this user may set, and ignore or refuse anything else.`,
+      cwe: 'CWE-472', cweConfidence: 'confirmed', owaspApiCategory: 'API3:2023', owaspWebCategory: 'A04:2021',
+      severityFactors: new SeverityFactors('trivial', PRIVILEGE_FIELD.test(name) ? 'severe' : 'limited', actor ? 'authenticatedUser' : 'none', 'personalData', 'public'),
+      confidence: confidenceFrom({ reproduced: false, corroborated: true, unambiguous: true }),
+      exchanges: [control.sent, control.after, changed.sent, changed.after].filter(Boolean)
+    });
+  }
+  if (findings.length > 0) return { skipped: false, findings };
+  return { skipped: false, findings: [], ok: true, detail: notes.join('; ') };
+}
+
 const AMOUNT_NAME = /amount|price|total|value|sum|payment/i;
 
 /**

@@ -1740,6 +1740,11 @@ export const RUNNERS: Record<string, CheckRunner> = {
     return logic.checkFormSubmissionRate(scanner, { baseUrl: context.baseUrl, page: target.witnessUrl,
       actor: a && /verify|otp|code|2fa|mfa/i.test(target.witnessUrl) ? asActor(a) : null, testId: 'api.form-rate' });
   },
+  'request.hidden-field': async (scanner, target, context) => {
+    if (!target.witnessUrl) return inconclusive('No page was recorded carrying this form, so it could not be submitted as a person would.');
+    const a = owner(context);
+    return logic.checkHiddenFieldTrusted(scanner, { baseUrl: context.baseUrl, page: target.witnessUrl, actor: a ? asActor(a) : null, testId: 'request.hidden-field' });
+  },
   'request.decimals': async (scanner, target, context) => {
     if (!target.witnessUrl) return inconclusive('No page was recorded carrying this form, so it could not be submitted as a person would.');
     const a = owner(context);

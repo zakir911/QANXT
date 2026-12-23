@@ -247,7 +247,7 @@ public sealed class WhichSurfacesEachCheckReachesTests
                 // A checkout: a hidden price the server should decide, and an amount typed with pence.
                 new FormInput(Guid.NewGuid(), "/checkout", "/checkout", "post",
                     "https://app.test/checkout", true, true, Seen,
-                    "{\"hiddenFieldNames\":[\"unitPrice\"],\"fields\":[{\"key\":\"amount\",\"controlType\":\"number\"}]}"),
+                    "{\"hiddenFieldNames\":[\"unitPrice\",\"sku\"],\"fields\":[{\"key\":\"amount\",\"controlType\":\"number\"}]}"),
                 // A sign-up, whose every submission creates an account.
                 new FormInput(Guid.NewGuid(), "/register", "/register", "post",
                     "https://app.test/register", true, false, Seen,
@@ -333,7 +333,7 @@ public sealed class WhichSurfacesEachCheckReachesTests
             SecurityChecks.CsrfToken, SecurityChecks.OriginValidation,
             SecurityChecks.ReadOnlyWrite, SecurityChecks.VerticalEscalation,
             SecurityChecks.MassAssignment, SecurityChecks.InputValidation, SecurityChecks.PayloadLimit,
-            SecurityChecks.ClientDecidedPrice, SecurityChecks.DecimalsKept, SecurityChecks.FormSubmissionRate,
+            SecurityChecks.ClientDecidedPrice, SecurityChecks.DecimalsKept, SecurityChecks.HiddenFieldTrusted, SecurityChecks.FormSubmissionRate,
             SecurityChecks.UnsafeMethod, SecurityChecks.RateLimit,
             SecurityChecks.StateChangeBySafeVerb, SecurityChecks.UploadRestrictions, SecurityChecks.ActiveContentUpload,
             SecurityChecks.TokenVerification, SecurityChecks.ExcessiveData,
@@ -644,9 +644,29 @@ public sealed class WhichSurfacesEachCheckReachesTests
         Offered(BuildAll(forms: new[]
             {
                 PostForm("/checkout", hasToken: true,
-                    "{\"hiddenFieldNames\":[\"_token\",\"sku\"],\"fields\":[{\"key\":\"quantity\",\"controlType\":\"number\"}]}")
+                    "{\"hiddenFieldNames\":[\"_token\"],\"fields\":[{\"key\":\"quantity\",\"controlType\":\"number\"}]}")
             }))
             .Should().Equal(WriteWithBody);
+    }
+
+    [Fact]
+    public void A_form_sending_a_hidden_field_that_is_not_money_a_token_a_redirect_or_a_step_is_asked_whether_the_server_trusts_it()
+    {
+        // NEG-032. A hidden sku used to be asked nothing; it is what a person cannot edit and
+        // a server might take from the request as it comes.
+        Offered(BuildAll(forms: new[]
+            {
+                PostForm("/checkout", hasToken: true,
+                    "{\"hiddenFieldNames\":[\"_token\",\"sku\"],\"fields\":[{\"key\":\"quantity\",\"controlType\":\"number\"}]}")
+            }))
+            .Should().Equal(WriteWithBody.Append("request.hidden-field").OrderBy(c => c, StringComparer.Ordinal));
+        // Tokens, redirects and steps have their own checks, and money is SEC-014's.
+        Offered(BuildAll(forms: new[]
+            {
+                PostForm("/checkout", hasToken: true,
+                    "{\"hiddenFieldNames\":[\"_csrf\",\"returnUrl\",\"step\",\"unitPrice\"]}")
+            }))
+            .Should().NotContain("request.hidden-field");
     }
 
     [Theory]

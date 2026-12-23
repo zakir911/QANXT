@@ -190,6 +190,10 @@ public static class SecurityAttackSurfaceBuilder
         bool CarriesHiddenMoney = false,
         /// <summary>The form has an amount a person types, whose pence can be kept or lost.</summary>
         bool TakesTypedAmount = false,
+        /// <summary>The form sends a hidden field that is not money, an anti-forgery token, a
+        /// redirect target or a wizard step: something the person cannot edit and the server
+        /// may take from the request as it comes.</summary>
+        bool CarriesOtherHiddenField = false,
         /// <summary>"sign-up", "password reset" or "one-time code" when each submission of the
         /// form costs something (an account, a message, a guess); null for any other form.</summary>
         string? SubmissionPurpose = null);
@@ -530,6 +534,7 @@ public static class SecurityAttackSurfaceBuilder
             AcceptsAFile: DeclaresAFileField(form),
             CarriesHiddenMoney: DeclaresHiddenMoney(form),
             TakesTypedAmount: DeclaresTypedAmount(form),
+            CarriesOtherHiddenField: DeclaresOtherHiddenField(form),
             SubmissionPurpose: SubmissionPurposeOf(form));
     }
 
@@ -573,6 +578,18 @@ public static class SecurityAttackSurfaceBuilder
     {
         var model = DiscoveredFormModel.FromJson(form.ModelJson);
         return model is not null && model.HiddenFieldNames.Any(n => MoneyName.IsMatch(n));
+    }
+
+    /// <summary>Hidden fields with checks of their own or none worth asking. The same list as
+    /// the engine's HIDDEN_NOT_ASKED, so a form is only offered the check when it would ask.</summary>
+    private static readonly System.Text.RegularExpressions.Regex HiddenNotAsked =
+        new("csrf|xsrf|token|nonce|authenticity|_method|viewstate|eventvalidation|requestverification|captcha|^utm_|redirect|return|^next$|callback|^step$|^stage$|^phase$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+    /// <summary>Whether the form sends a hidden field the hidden-field check would ask about.</summary>
+    private static bool DeclaresOtherHiddenField(FormInput form)
+    {
+        var model = DiscoveredFormModel.FromJson(form.ModelJson);
+        return model is not null && model.HiddenFieldNames.Any(n => !string.IsNullOrWhiteSpace(n) && !MoneyName.IsMatch(n) && !HiddenNotAsked.IsMatch(n));
     }
 
     /// <summary>Whether the form has an amount a person types.</summary>
@@ -1000,6 +1017,7 @@ public static class SecurityAttackSurfaceBuilder
             // amount whose pence should survive. Both submit the form through its page.
             if (endpoint.CarriesHiddenMoney) checks.Add(SecurityChecks.ClientDecidedPrice);
             if (endpoint.TakesTypedAmount) checks.Add(SecurityChecks.DecimalsKept);
+            if (endpoint.CarriesOtherHiddenField) checks.Add(SecurityChecks.HiddenFieldTrusted);
             // Twelve submissions with distinct values, looking for any sign of a limit.
             if (endpoint.SubmissionPurpose is not null) checks.Add(SecurityChecks.FormSubmissionRate);
             checks.Add(SecurityChecks.NoSqlInjection);
