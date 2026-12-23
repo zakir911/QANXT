@@ -357,7 +357,7 @@ export async function checkSubmissionRule(page: Page, rule: SubmissionRule): Pro
   for (const [index, assignments] of first.entries()) {
     const prior = await submitDirectly(page, {
       form: { strategy: 'css', value: 'form', nth: candidates[0]!.index },
-      overrides: overridesFor(assignments), rule: rule.means || rule.id
+      overrides: overridesFor(assignments), rule: rule.means || rule.id, browserRefused: false
     });
     if (prior.verdict !== 'accepted') {
       throw new InconclusiveError(
@@ -377,7 +377,7 @@ export async function checkSubmissionRule(page: Page, rule: SubmissionRule): Pro
   const send = () => submitDirectly(page, {
     form: { strategy: 'css', value: 'form', nth: candidates[0]!.index },
     overrides,
-    rule: rule.means || rule.id
+    rule: rule.means || rule.id, browserRefused: false
   });
   const outcome = await send();
 
@@ -453,7 +453,7 @@ async function checkSimultaneous(page: Page, rule: SubmissionRule, formIndex: nu
   const allowed = rule.acceptedAtMost!;
   const submitted = rule.submit.map(([field, value]) => `${field}=${value}`).join(', ');
   const outcomes = await Promise.all(Array.from({ length: copies }, () => submitDirectly(page, {
-    form: { strategy: 'css', value: 'form', nth: formIndex }, overrides, rule: rule.means || rule.id
+    form: { strategy: 'css', value: 'form', nth: formIndex }, overrides, rule: rule.means || rule.id, browserRefused: false
   })));
   const accepted = outcomes.filter(o => o.verdict === 'accepted').length;
   const failed = outcomes.filter(o => o.verdict === 'failed').length;

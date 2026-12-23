@@ -1039,6 +1039,9 @@ export interface ServerEnforcementCheck {
   rule?: string;
   /** Status codes that mean the server refused. Defaults to the 4xx range. */
   refusedStatuses?: number[];
+  /** False where the browser was never asked: a stated rule or workflow sends its submission
+   *  without first seeing the form refuse it, so the report must not say the browser did. */
+  browserRefused?: boolean;
 }
 
 export interface SerialisedForm {
@@ -1121,7 +1124,8 @@ export async function submitDirectly(
 
   const method = serialised.method.toUpperCase();
   const target = new URL(serialised.action, page.url()).toString();
-  const rule = check.rule ? ` The browser refused it because ${check.rule}.` : '';
+  const browserAsked = check.browserRefused !== false;
+  const rule = check.rule && browserAsked ? ` The browser refused it because ${check.rule}.` : '';
   const payload = Object.fromEntries(fields);
 
   let response;
@@ -1180,8 +1184,8 @@ export async function submitDirectly(
     verdict: 'accepted', status, method, target,
     detail: `${method} ${target} accepted the submission: it answered ${status}`
       + `${location ? ` and redirected to ${location}` : ''} with nothing that reads as a `
-      + `rejection.${rule} The rule is enforced in the browser and not on the server, so `
-      + 'anything that is not a browser can ignore it.'
+      + `rejection.${rule}`
+      + (browserAsked ? ' The rule is enforced in the browser and not on the server, so anything that is not a browser can ignore it.' : '')
   };
 }
 

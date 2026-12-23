@@ -35,6 +35,65 @@ public class OwnerExpectationsTests
     private static JsonElement Value(DesignedTest test, BrowserActionType action)
         => JsonDocument.Parse(test.Steps.Single(s => s.Action == action).Value!).RootElement;
 
+    private const string Workflow = """
+        rule A_RULE
+          on      /payments
+          means   A rule before the workflow.
+        workflow FROZEN_ACCOUNT
+          as      supervisor vance
+          record  /accounts/acc-1001
+          status  Status
+          move    open -> frozen  on /admin  submit accountId = acc-1001  press Freeze
+          move    frozen -> open  on /admin  submit accountId = acc-1001  press Freeze
+          refuse  frozen  on /payments/transfer?step=3  submit payeeId = pay-1, amount = 1.00
+          expect  total == 1
+        """;
+
+    [Fact]
+    public void A_workflow_block_becomes_one_test_run_as_its_account_carrying_the_whole_block()
+    {
+        // FUN-073/074/075.
+        var test = Plan(Workflow).Tests.Single(t => t.Technique == "owner-workflow");
+        test.RunAsAccount.Should().Be("supervisor vance");
+        test.Category.Should().Be(TestCategory.Workflow);
+        test.Steps[0].Url.Should().Be("http://bank.test/accounts/acc-1001");
+        var text = test.Steps.Single(s => s.Action == BrowserActionType.AssertWorkflow).Value!;
+        text.Should().StartWith("workflow FROZEN_ACCOUNT");
+        text.Should().Contain("refuse  frozen  on /payments/transfer?step=3  submit payeeId = pay-1, amount = 1.00");
+        // The block ends at the first line that is not one of its keys.
+        text.Should().NotContain("expect");
+        // And a later rule's own `means` is that rule's, not another line of the workflow.
+        Plan(Workflow + "rule NEXT\n  on /x\n  means said later\n").Tests.Single(t => t.Technique == "owner-workflow")
+            .Steps.Single(s => s.Action == BrowserActionType.AssertWorkflow).Value.Should().NotContain("said later");
+        Plan(Workflow).Gaps.Should().NotContain(g => g.Missing.StartsWith("the states a record moves through"));
+        // Without an `as` line it runs as the primary account.
+        Plan(Workflow.Replace("  as      supervisor vance\n", "")).Tests.Single(t => t.Technique == "owner-workflow").RunAsAccount.Should().BeNull();
+    }
+
+    [Fact]
+    public void A_workflow_that_cannot_run_is_a_gap_saying_why_and_none_stated_needs_review()
+    {
+        Plan(Workflow.Replace("supervisor vance", "auditor nobody")).Gaps.Should().Contain(g => g.Reason.Contains("auditor nobody"));
+        Plan(Workflow.Replace("/accounts/acc-1001", "/accounts/{id}")).Gaps.Should().Contain(g => g.Reason.Contains("names no record to open"));
+        Plan(Workflow.Replace("  status  Status\n", "")).Gaps.Should().Contain(g => g.Reason.Contains("what the record screen calls its state"));
+        Plan(Workflow.Replace("  record  /accounts/acc-1001\n", "")).Gaps.Should().Contain(g => g.Reason.Contains("names no record"));
+        var noMoves = string.Join("\n", Workflow.Split('\n').Where(l => !l.TrimStart().StartsWith("move")));
+        Plan(noMoves).Gaps.Should().Contain(g => g.Reason.Contains("states no move"));
+        foreach (var broken in new[] { Workflow.Replace("supervisor vance", "auditor nobody"), noMoves })
+            Plan(broken).Tests.Should().NotContain(t => t.Technique == "owner-workflow");
+        Plan(File).Gaps.Should().Contain(g => g.Missing.StartsWith("the states a record moves through") && g.Reason.StartsWith("Needs review"));
+    }
+
+    [Fact]
+    public void A_workflow_after_a_rule_is_not_read_into_the_rule()
+    {
+        // Without the stop, the indented move lines would continue the rule's `means`.
+        BusinessRuleFile.Blocks(Workflow + "\n").Should().BeEmpty("the rule before the workflow has no expectation of its own");
+        var rule = BusinessRuleFile.Blocks(Workflow.Replace("  means   A rule before the workflow.", "  means   A rule.\n  expect  a == 1")).Single();
+        rule.Means.Should().Be("A rule.");
+        rule.Text.Should().NotContain("move");
+    }
+
     [Fact]
     public void Every_line_becomes_one_test_run_as_the_account_it_names()
     {
@@ -48,8 +107,9 @@ public class OwnerExpectationsTests
         design.Tests.Single(t => t.Key.EndsWith("::refused")).RunAsAccount.Should().Be("teller duarte");
         design.CriticalTests.Should().Equal("Pay a payee");
         design.Gaps.Where(g => g.Reason.StartsWith("Needs review")).Select(g => g.Missing).Should().BeEquivalentTo(
-            new[] { "the page each account lands on after signing in", "the same record saved from two tabs" },
-            "only the teller's landing and the two-tab policy are not stated");
+            new[] { "the page each account lands on after signing in", "the same record saved from two tabs",
+                    "the states a record moves through, and the moves allowed between them" },
+            "only the teller's landing, the two-tab policy and a workflow (FUN-073) are not stated");
         design.Gaps.Single(g => g.Missing == "the page each account lands on after signing in").Reason.Should().Contain("no landing page is stated for teller duarte,");
     }
 
@@ -107,7 +167,8 @@ public class OwnerExpectationsTests
         var gaps = Plan(string.Empty).Gaps;
         gaps.Where(g => g.Reason.StartsWith("Needs review")).Select(g => g.Missing).Should().BeEquivalentTo(
             "the page each account lands on after signing in", "which account may open which screen, and use which control",
-            "a search on known data", "the single most important business flow", "the same record saved from two tabs");
+            "a search on known data", "the single most important business flow", "the same record saved from two tabs",
+            "the states a record moves through, and the moves allowed between them");
         gaps.Single(g => g.Missing.StartsWith("the page each account")).Reason.Should().Contain("primary, supervisor vance, teller duarte");
 
         Plan("landing c.okafor /accounts").Gaps.Single(g => g.Missing.StartsWith("the page each account")).Reason

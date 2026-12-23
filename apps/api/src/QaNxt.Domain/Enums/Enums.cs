@@ -309,7 +309,12 @@ public enum BrowserActionType
     /// <summary>The page's export control is pressed and the file read: for a CSV, every row on
     /// screen (by its first cell) and every column heading must be in it. Other formats are not
     /// read and report not evaluated.</summary>
-    AssertExportMatchesTable = 101
+    AssertExportMatchesTable = 101,
+    /// <summary>A workflow the owner stated is walked on one record: every allowed move is taken
+    /// and must land where the table says, every move the table does not allow from a state is
+    /// sent there and must leave the state as it was, and every stated refusal must be
+    /// refused.</summary>
+    AssertWorkflow = 102
 }
 
 public enum AssertionType

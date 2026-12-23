@@ -75,6 +75,10 @@ public static class BusinessRuleFile
             var line = Regex.Replace(raw, "#.*$", string.Empty).Trim();
             if (line.Length == 0) continue;
 
+            // A workflow block is the owner-expectations reader's; its indented lines must not be
+            // read as the previous rule's (a `move` line would otherwise continue its `means`).
+            if (Regex.IsMatch(line, @"^workflow\s+\S+$", RegexOptions.IgnoreCase)) { Finish(); lastKey = string.Empty; continue; }
+
             var start = RuleStart.Match(line);
             if (start.Success)
             {

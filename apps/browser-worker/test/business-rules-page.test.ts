@@ -530,6 +530,8 @@ rule CREDIT_NOTE_CAP
     expect(error.message).toContain('never be raised for more than');
     expect(error.message).toContain('amount=50000');
     expect(error.message).toContain('accepted where the rule says it must be refused');
+    // The rule's submission never asked the browser, so the report must not say the browser refused it.
+    expect(error.message).not.toMatch(/browser refused it|enforced in the browser/);
   });
 
   test('a 200 carrying the form and a complaint is a refusal, not an acceptance', async () => {

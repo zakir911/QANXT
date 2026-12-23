@@ -148,3 +148,18 @@ rule PAYMENTS_AT_ONCE_ARE_DECIDED_TOGETHER
   submit   payeeId = pay-1, amount = 1000.00, reference = At once
   together 4
   expect   accepted at most 2
+
+# ---------------------------------------------------------------------------
+# Account status — NB_D34. The terms say a frozen account sends no money. Freezing is the
+# supervisor's move, so the workflow runs as the supervisor, who pays from the first account
+# when they have no customer record of their own: acc-1001, the record walked here. Every
+# move is a real submission; the walk puts the account back to open when it is done.
+# ---------------------------------------------------------------------------
+workflow FROZEN_ACCOUNT_SENDS_NOTHING
+  means   A frozen account sends no money, and freezing and unfreezing are the supervisor's moves.
+  as      supervisor vance
+  record  /accounts/acc-1001
+  status  Status
+  move    open -> frozen  on /admin  submit accountId = acc-1001  press Freeze
+  move    frozen -> open  on /admin  submit accountId = acc-1001  press Freeze
+  refuse  frozen  on /payments/transfer?step=3&amount=1.00  submit payeeId = pay-1, amount = 1.00

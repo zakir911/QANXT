@@ -1223,6 +1223,47 @@ pinch out on /map  "Map"                               # or pinch in
   inconclusive: a desktop browser does that over any page, so it is not the application's doing.
   Gestures need Chromium.
 
+**A workflow: the states a record moves through, and the moves allowed between them.** A
+skipped approval, a reversed step or a payment from a frozen account breaks no field and raises
+no error on the screen that allows it. State the table and every move is tried:
+
+```
+workflow FROZEN_ACCOUNT_SENDS_NOTHING
+  means   A frozen account sends no money; freezing and unfreezing are the supervisor's moves.
+  as      supervisor vance
+  record  /accounts/acc-1001
+  status  Status
+  move    open -> frozen  on /admin  submit accountId = acc-1001  press Freeze
+  move    frozen -> open  on /admin  submit accountId = acc-1001  press Freeze
+  refuse  frozen  on /payments/transfer?step=3&amount=1.00  submit payeeId = pay-1, amount = 1.00
+```
+
+`record` is one record, safe to change, and `status` is what its screen calls the state. Each
+`move` is a submission on a screen: the form that carries every field named (add `press <the
+button's words>` where two forms do), with the values forced on top. `refuse` is a submission a
+state must refuse. `as` runs the test as a configured account; without it, as the primary one.
+For approvals, add `then <field> is <text>` to a move to check what else it changes, such as the
+assignee after a delegation:
+
+```
+  move    pending -> pending   on /requests/r-7  submit action = delegate, assignee = kim  press Delegate  then Assignee is kim
+```
+
+The test reads the state, then in every state it reaches:
+
+- sends each `refuse` stated for it, which must be refused and leave the state as it was;
+- sends each move the table does **not** allow from it (a skip, a reverse, a repeat), which must
+  leave the state as it was. A move whose submission is exactly an allowed one's, such as a
+  freeze button that also unfreezes, is not tried, because the application cannot tell the two
+  apart;
+- takes the next allowed move it has not taken, which must be accepted and must land on the state
+  the table names. Where nothing new leaves the current state, it goes back along allowed moves to
+  one that does.
+
+It ends by taking allowed moves back to the state the record started in, and says so if it
+could not. A move it never reached keeps the test from passing. If you state no workflow,
+generation lists it as **needs review**.
+
 One more line is read by the security scan rather than turned into a test:
 
 ```

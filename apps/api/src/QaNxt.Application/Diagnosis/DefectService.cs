@@ -421,6 +421,7 @@ public sealed class DefectService : IDefectService
                 BrowserActionType.AssertFigureNotTruncated => "cuts off an amount's extra decimal instead of refusing it",
                 BrowserActionType.AssertFiltersNarrow => "keeps rows a filter excludes",
                 BrowserActionType.AssertExportMatchesTable => "exports a file that does not hold what the screen shows",
+                BrowserActionType.AssertWorkflow => "lets a record move in a way its workflow does not allow",
                 BrowserActionType.AssertEditTouchesOnlyItsField => "changes another field when one field is edited",
                 BrowserActionType.AssertHoverContentReachableByTouch => "has a hover menu a touch screen cannot reach",
                 BrowserActionType.AssertWorksInEveryLocale => "breaks in another language or time zone",

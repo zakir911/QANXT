@@ -50,6 +50,55 @@ public static class OwnerExpectations
     /// <summary>A message on a socket that only accounts holding <c>Role</c> may send. Read by the security scan.</summary>
     public sealed record SocketRule(string Path, string Message, string Role, int Line);
 
+    /// <summary>A `workflow` block: its name, the account it runs as (null for the primary), the
+    /// record it walks, and the block's text, which the worker reads.</summary>
+    public sealed record Workflow(string Id, string? Account, string Record, string Text, int Line, string? Problem);
+
+    private static readonly Regex WorkflowStart = new(@"^workflow\s+(\S+)$", RegexOptions.IgnoreCase);
+    private static readonly Regex WorkflowKey = new(@"^(means|as|record|status|move|refuse)\s+(.+)$", RegexOptions.IgnoreCase);
+
+    /// <summary>Reads every `workflow` block. A block runs until a line that is not one of its keys.
+    /// The worker reads the moves; here only the account, the record and whether the block has
+    /// what a walk needs are read, so a block that cannot run is a gap, not a test.</summary>
+    public static IReadOnlyList<Workflow> ParseWorkflows(string? text)
+    {
+        var found = new List<Workflow>();
+        if (string.IsNullOrWhiteSpace(text)) return found;
+        string? id = null; string? account = null; string record = string.Empty; var start = 0;
+        var lines = new List<string>(); var hasStatus = false; var moves = 0;
+        void Finish()
+        {
+            if (id is null) return;
+            var problem = record.Length == 0 ? "it names no record (expected: record /address-of-one-record)"
+                : !hasStatus ? "it does not say what the record screen calls its state (expected: status <name>)"
+                : moves == 0 ? "it states no move (expected: move <from> -> <to> on /screen submit <field> = <value>)"
+                : null;
+            found.Add(new Workflow(id, account, record, string.Join("\n", lines), start, problem));
+            id = null; account = null; record = string.Empty; lines = new List<string>(); hasStatus = false; moves = 0;
+        }
+        var number = 0;
+        foreach (var raw in text.Replace("\r\n", "\n").Split('\n'))
+        {
+            number++;
+            var line = Regex.Replace(raw, @"\s+#.*$|^#.*$", string.Empty).Trim();
+            if (line.Length == 0) continue;
+            if (WorkflowStart.Match(line) is { Success: true } s) { Finish(); id = s.Groups[1].Value; start = number; lines.Add(line); continue; }
+            if (id is null) continue;
+            if (WorkflowKey.Match(line) is not { Success: true } k) { Finish(); continue; }
+            lines.Add("  " + line);
+            var value = k.Groups[2].Value.Trim();
+            switch (k.Groups[1].Value.ToLowerInvariant())
+            {
+                case "as": account = value; break;
+                case "record": record = value; break;
+                case "status": hasStatus = true; break;
+                case "move": moves++; break;
+            }
+        }
+        Finish();
+        return found;
+    }
+
     public sealed record Statements(
         IReadOnlyList<Landing> Landings, IReadOnlyList<Access> Accesses, IReadOnlyList<Search> Searches,
         IReadOnlyList<Critical> Criticals, IReadOnlyList<Problem> Problems,
@@ -62,7 +111,9 @@ public static class OwnerExpectations
         public int? AbsoluteSeconds => this.SessionLimits.LastOrDefault(l => l.Kind == "absolute")?.Seconds;
         public IReadOnlyList<Concurrent> Concurrents { get; init; } = Concurrents ?? Array.Empty<Concurrent>();
         public IReadOnlyList<Gesture> Gestures { get; init; } = Gestures ?? Array.Empty<Gesture>();
-        public bool Any => Landings.Count + Accesses.Count + Searches.Count + Criticals.Count + this.Concurrents.Count + this.Gestures.Count > 0;
+        /// <summary>FUN-073/074/075: workflows the owner stated, each walked by one test.</summary>
+        public IReadOnlyList<Workflow> Workflows { get; init; } = Array.Empty<Workflow>();
+        public bool Any => this.Workflows.Count + Landings.Count + Accesses.Count + Searches.Count + Criticals.Count + this.Concurrents.Count + this.Gestures.Count > 0;
     }
 
     private static readonly Regex Keyword = new(@"^(landing|access|search|critical|concurrent|swipe|pinch|session|socket)\b", RegexOptions.IgnoreCase);
@@ -132,7 +183,8 @@ public static class OwnerExpectations
                 _ => "Write it as: critical \"Name of the recorded test\""
             }));
         }
-        return new(landings, accesses, searches, criticals, problems, concurrents, gestures, sessionLimits, socketRules);
+        return new(landings, accesses, searches, criticals, problems, concurrents, gestures, sessionLimits, socketRules)
+            { Workflows = ParseWorkflows(text) };
     }
 
     private static bool IsJsonObject(string text)
@@ -264,6 +316,27 @@ public static class OwnerExpectations
                 new[] { "owner-stated", "writes", "concurrency" }));
         }
 
+        // ---- Workflows: every allowed move taken, every other move refused ------------------
+        foreach (var wf in statements.Workflows)
+        {
+            var label = $"the {wf.Id} workflow";
+            if (wf.Problem is not null) { gaps.Add(Gap(TestCategory.Workflow, label, $"line {wf.Line}: {wf.Problem}.", "Complete the workflow block in the business-rules file.", CoverageGapStatus.NotCovered)); continue; }
+            if (Unaddressable(wf.Record) is { } why) { gaps.Add(Gap(TestCategory.Workflow, label, $"line {wf.Line}: {why}.", "Write the address of one record that is safe to change, such as /orders/ord-1.", CoverageGapStatus.NotCovered)); continue; }
+            var who = wf.Account is null ? (Ok: true, RunAs: (string?)null, Why: (string?)null) : Resolve(wf.Account, wf.Line);
+            if (!who.Ok) { gaps.Add(Gap(TestCategory.Workflow, label, who.Why!, "Add the account to the application's accounts, or correct the name.", CoverageGapStatus.NotCovered)); continue; }
+            tests.Add(Test($"owner:workflow:{Key(wf.Id)}", TestCategory.Workflow, "owner-workflow",
+                $"The {wf.Id} workflow allows only the moves it states, on {wf.Record}",
+                $"The owner stated, from line {wf.Line}, which moves a record may make from each state, and what each state refuses.",
+                "Every allowed move is accepted and lands on the state it names; every move the workflow does not allow from a state leaves the record as it was; every stated refusal is refused.",
+                TestPriority.High, who.RunAs,
+                new[]
+                {
+                    new DesignedStep(BrowserActionType.Navigate, $"Open {wf.Record}", Url: root + wf.Record),
+                    new DesignedStep(BrowserActionType.AssertWorkflow, $"Walk the {wf.Id} workflow on {wf.Record}", Value: wf.Text)
+                },
+                new[] { "owner-stated", "writes", "workflow" }));
+        }
+
         // ---- Touch gestures ---------------------------------------------------------------
         foreach (var g in statements.Gestures)
         {
@@ -306,6 +379,10 @@ public static class OwnerExpectations
             gaps.Add(Gap(TestCategory.DataIntegrity, "the same record saved from two tabs",
                 "Needs review: no policy is stated for a save made from a screen opened before someone else's save, so whether one person's change is silently lost is not checked.",
                 "Add: concurrent /an-edit-screen \"A field\" refused (or last-wins)", CoverageGapStatus.NotCovered));
+        if (statements.Workflows.Count == 0)
+            gaps.Add(Gap(TestCategory.Workflow, "the states a record moves through, and the moves allowed between them",
+                "Needs review: no workflow is stated, so no test sends a move a state should refuse (a skipped approval, a reversed step, a payment from a frozen account) or checks where an allowed move lands.",
+                "Add a workflow block: workflow NAME, record /one-record, status <what its screen calls the state>, then a move line per allowed move", CoverageGapStatus.NotCovered));
         if (statements.Criticals.Count == 0)
             gaps.Add(Gap(TestCategory.Workflow, "the single most important business flow",
                 "Needs review: no flow is named as the critical one, so nothing makes sure it runs in every smoke and regression selection.",
