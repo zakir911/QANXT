@@ -645,3 +645,96 @@ export async function checkSecondFactor(scanner, { baseUrl, username, password, 
   if (findings.length > 0) return { skipped: false, findings, notes };
   return { skipped: false, findings: [], ok: true, detail: notes.join('; ') };
 }
+
+// ---- stated session limits (SEC-034) ---------------------------------------------------------
+
+/** The longest a scan will sit waiting for a session to lapse. Longer limits are named, not asked. */
+export const LONGEST_SESSION_WAIT_SECONDS = 30 * 60;
+
+const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+/**
+ * SEC-034: does a session end when its owner says it does?
+ *
+ * Only against a stated limit (`session idle 15m`, `session absolute 8h` in the business rules):
+ * how long is right is a policy, and a tool that guessed it would invent a defect. A protected
+ * page must be served to the fresh session first (the control: the session works and the page
+ * needs one). Idle: nothing is sent for the stated time and a margin, then the page is asked for
+ * again. Absolute: the page is read at intervals shorter than the idle limit, so idleness cannot
+ * be what ends it, until the stated lifetime and a margin have passed. Served afterwards is the
+ * finding.
+ */
+export async function checkSessionLimits(scanner, { baseUrl, username, password, witness, idleSeconds = null, absoluteSeconds = null,
+  marginSeconds = 60, sleep = pause, testId = 'SECA-SESSION-LIMITS' }) {
+  if (!idleSeconds && !absoluteSeconds) {
+    return { skipped: false, findings: [], inconclusive: true, reason: 'No session limit is stated in the business rules (`session idle 15m`, `session absolute 8h`), so how long a session should last is not known and was not asked.' };
+  }
+  if (!username || !password || !witness) return { skipped: false, findings: [], inconclusive: true, reason: 'An account with its password and a page behind the sign-in are needed.' };
+  const findings = [];
+  const notes = [];
+  const read = (who, suffix, note) => scanner.request({ url: at(baseUrl, witness), risk: SECURITY_RISK.PASSIVE, headers: authHeaders(who), as: who.label, testId: `${testId}:${suffix}`, note });
+  const served = r => r.status === 200 && !/type\s*=\s*["']?password/i.test(r.responseText ?? '');
+  const fresh = async kind => {
+    const c = await scanner.signIn(baseUrl, username, password);
+    if (!c) return { failed: `${username} could not be signed in` };
+    const who = { ...c, label: username };
+    const control = await read(who, `${kind}-control`, 'the page with a fresh session, the control');
+    if (!control.allowed) return { scope: control };
+    if (!served(control)) return { failed: `${witness} was not served to a fresh session (${control.status})` };
+    const visitor = await scanner.request({ url: at(baseUrl, witness), risk: SECURITY_RISK.PASSIVE, as: 'unauthenticated', testId: `${testId}:${kind}-visitor`, note: 'the page with no session' });
+    if (visitor.allowed && served(visitor)) return { failed: `${witness} is served to a visitor too, so it says nothing about a session` };
+    return { who, control };
+  };
+  const finding = (kind, limit, waited, after, control) => ({
+    category: 'SessionOutlivesStatedLimit', subject: `session-${kind}:${witness}`,
+    title: kind === 'idle' ? 'A session left idle outlives the stated idle limit' : 'A session in use outlives its stated lifetime',
+    endpoint: witness, httpMethod: 'GET', observedAsRole: username,
+    description: kind === 'idle'
+      ? `The business rules say a session ends after ${limit} idle. ${username}'s session was served ${witness} (${control.status}), left alone for ${waited}, and was served it again (${after.status}).`
+      : `The business rules say a session lasts at most ${limit}. ${username}'s session was kept active and was still served ${witness} (${after.status}) after ${waited}.`,
+    impact: 'A session left open on a shared or stolen device stays usable longer than the policy allows.',
+    remediation: kind === 'idle' ? 'Expire the session on the server after the stated idle time.' : 'End every session at its stated maximum lifetime, however active, and ask for the password again.',
+    cwe: 'CWE-613', cweConfidence: 'confirmed', owaspApiCategory: 'API2:2023', owaspWebCategory: 'A07:2021',
+    severityFactors: new SeverityFactors('difficult', 'limited', 'none', 'personalData', 'authenticatedUsers'),
+    confidence: confidenceFrom({ reproduced: false, corroborated: true, unambiguous: true }),
+    exchanges: [control, after]
+  });
+  const human = s => (s % 3600 === 0 ? `${s / 3600}h` : s % 60 === 0 ? `${s / 60}m` : `${s}s`);
+
+  if (idleSeconds) {
+    if (idleSeconds + marginSeconds > LONGEST_SESSION_WAIT_SECONDS) notes.push(`the idle limit of ${human(idleSeconds)} is longer than a scan waits, so it was not asked`);
+    else {
+      const s = await fresh('idle');
+      if (s.scope) return { skipped: true, decision: s.scope.decision, findings: [] };
+      if (s.failed) return { skipped: false, findings: [], inconclusive: true, reason: `${s.failed}.` };
+      await sleep((idleSeconds + marginSeconds) * 1000);
+      const after = await read(s.who, 'idle-after', `the page after ${human(idleSeconds + marginSeconds)} with nothing sent`);
+      if (!after.allowed) return { skipped: true, decision: after.decision, findings: [] };
+      if (served(after)) findings.push(finding('idle', human(idleSeconds), human(idleSeconds + marginSeconds), after, s.control));
+      else notes.push(`after ${human(idleSeconds + marginSeconds)} idle the session was refused (${after.status})`);
+    }
+  }
+  if (absoluteSeconds) {
+    if (absoluteSeconds + marginSeconds > LONGEST_SESSION_WAIT_SECONDS) notes.push(`the lifetime of ${human(absoluteSeconds)} is longer than a scan waits, so it was not asked`);
+    else {
+      const s = await fresh('absolute');
+      if (s.scope) return { skipped: true, decision: s.scope.decision, findings: [] };
+      if (s.failed) return { skipped: false, findings: [], inconclusive: true, reason: `${s.failed}.` };
+      const step = Math.max(1, Math.floor((idleSeconds ?? 300) / 2));
+      let waited = 0; let after = s.control; let ended = false;
+      while (waited < absoluteSeconds + marginSeconds) {
+        const next = Math.min(step, absoluteSeconds + marginSeconds - waited);
+        await sleep(next * 1000); waited += next;
+        after = await read(s.who, `absolute-${waited}`, `the page ${human(waited)} into the session, keeping it active`);
+        if (!after.allowed) return { skipped: true, decision: after.decision, findings: [] };
+        if (!served(after)) { ended = true; break; }
+      }
+      if (!ended) findings.push(finding('absolute', human(absoluteSeconds), human(waited), after, s.control));
+      else if (waited < absoluteSeconds) notes.push(`the active session ended early, after ${human(waited)} of a stated ${human(absoluteSeconds)}, which is not a security fault`);
+      else notes.push(`the active session ended after ${human(waited)}, within the stated ${human(absoluteSeconds)} and margin`);
+    }
+  }
+  if (findings.length > 0) return { skipped: false, findings, notes };
+  if (notes.every(n => /longer than a scan waits/.test(n))) return { skipped: false, findings: [], inconclusive: true, reason: notes.join('; ') };
+  return { skipped: false, findings: [], ok: true, detail: notes.join('; ') };
+}

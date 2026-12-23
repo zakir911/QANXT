@@ -325,6 +325,12 @@ public sealed class SecurityScanLauncher : ISecurityScanLauncher
                     passwordField = declaredSignIn.PasswordField
                 }
                 : null,
+            // How long the owner says a session lasts, from the business rules. Without a stated
+            // limit the session check says it was not asked rather than guessing a policy.
+            sessionLimits = QaNxt.Application.Forms.OwnerExpectations.Parse(application.BusinessRules) is var stated
+                && (stated.IdleSeconds is not null || stated.AbsoluteSeconds is not null)
+                ? new { idleSeconds = stated.IdleSeconds, absoluteSeconds = stated.AbsoluteSeconds }
+                : null,
             callerMayRunDestructiveScans = _user.HasPermission(Permissions.SecurityScanDestructive),
             isProductionEnvironment = isProduction,
             productionTestingAuthorized = isProduction && _user.HasPermission(Permissions.SecurityProduction),

@@ -325,6 +325,8 @@ export interface SecurityScanJob {
   callbackToken: string;
   callbackBaseUrl: string;
   correlationId: string;
+  /** How long the owner says a session lasts (business rules: `session idle 15m`). */
+  sessionLimits?: { idleSeconds?: number | null; absoluteSeconds?: number | null } | null;
 }
 
 /** A sign-in the application declared, for the checks that must make one fail. */

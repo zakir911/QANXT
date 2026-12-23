@@ -122,6 +122,8 @@ export const requestShapeOf = (target: SecurityTarget): {
 
 export interface ScanContext {
   baseUrl: string;
+  /** How long the owner says a session lasts, from the business rules; null when unstated. */
+  sessionLimits?: { idleSeconds?: number | null; absoluteSeconds?: number | null } | null;
   identities: Map<string, SignedInIdentity>;
   /**
    * Every account name the owner configured, whether or not it signed in. A check that tries
@@ -386,7 +388,8 @@ export async function handleSecurityScanJob(
     authenticatedPages: job.targets
       .filter(t => t.requiresAuthentication && t.kind === 'page').map(t => t.identifier),
     mappedPaths: job.targets.map(t => t.identifier),
-    endpointPaths: job.targets.filter(t => t.kind !== 'page').map(t => t.identifier)
+    endpointPaths: job.targets.filter(t => t.kind !== 'page').map(t => t.identifier),
+    sessionLimits: job.sessionLimits ?? null
   };
 
   const outcomes: CheckOutcome[] = [];
@@ -1512,6 +1515,16 @@ export const RUNNERS: Record<string, CheckRunner> = {
     if (!a?.password) return inconclusive('An account with a known password is needed to change it and put it back.');
     return logic.checkCommonPasswordAccepted(scanner, {
       baseUrl: context.baseUrl, page: target.identifier, username: a.username, password: a.password, testId: 'auth.common-password'
+    });
+  },
+  'auth.session-limits': async (scanner, _target, context) => {
+    const a = owner(context);
+    if (!a?.password) return inconclusive('An account with a known password is needed to start a session to wait out.');
+    return logic.checkSessionLimits(scanner, {
+      baseUrl: context.baseUrl, username: a.username, password: a.password,
+      witness: context.authenticatedPages?.[0] ?? null,
+      idleSeconds: context.sessionLimits?.idleSeconds ?? null, absoluteSeconds: context.sessionLimits?.absoluteSeconds ?? null,
+      testId: 'auth.session-limits'
     });
   },
   'auth.second-factor': async (scanner, _target, context) => {

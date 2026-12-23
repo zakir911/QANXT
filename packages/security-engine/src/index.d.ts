@@ -480,6 +480,7 @@ export namespace logic {
   const checkCommonPasswordAccepted: Check;
   const checkFormSubmissionRate: Check;
   const checkSecondFactor: Check;
+  const checkSessionLimits: Check;
   const totp: (secret: string, options?: { at?: number; offset?: number; digits?: number; period?: number }) => string;
 }
 export namespace oauth {

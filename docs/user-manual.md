@@ -1195,6 +1195,21 @@ pinch out on /map  "Map"                               # or pinch in
   inconclusive: a desktop browser does that over any page, so it is not the application's doing.
   Gestures need Chromium.
 
+One more line is read by the security scan rather than turned into a test:
+
+```
+session idle 15m            # nothing sent for 15 minutes ends the session
+session absolute 8h         # no session lasts longer than 8 hours, however active
+```
+
+- **`session`** states how long a session may last. The scan signs in, checks that a page behind
+  the sign-in is served (and refused to a visitor), then waits out the limit plus a minute and asks
+  for the page again. For `absolute` it keeps the session active while it waits, so idleness is not
+  what ends it. A page still served afterwards is reported as a session that outlives the policy.
+  A scan waits at most thirty minutes for each, so a longer limit, such as `absolute 8h`, is named
+  in the result as not asked. Without a `session` line, the scan says how long a session should
+  last is not known, and does not guess.
+
 If you state none of these, generation lists each kind as **needs review**: which accounts have
 no stated landing page, that no access is stated, that no search is stated, that no flow is
 named critical, and that no two-tab policy is stated. Leaving them out is allowed, and the

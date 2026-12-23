@@ -169,4 +169,18 @@ public class OwnerExpectationsTests
         var rules = BusinessRuleFile.Blocks(File);
         rules.Should().ContainSingle().Which.Text.Should().NotContain("landing").And.NotContain("access");
     }
+
+    [Fact]
+    public void Session_limits_are_read_in_seconds_and_a_malformed_one_is_a_problem_with_the_shape()
+    {
+        var s = OwnerExpectations.Parse("session idle 15m\nsession absolute 8h\nsession idle 0m\nsession forever");
+        s.IdleSeconds.Should().Be(900);
+        s.AbsoluteSeconds.Should().Be(28800);
+        s.Problems.Select(p => p.Line).Should().Equal(3, 4);
+        s.Problems.Should().OnlyContain(p => p.Reason.Contains("session idle 15m"));
+        // They are read by the security scan, not designed into functional tests.
+        s.Any.Should().BeFalse();
+        OwnerExpectations.Parse("session idle 45s").IdleSeconds.Should().Be(45);
+        OwnerExpectations.Parse(null).IdleSeconds.Should().BeNull();
+    }
 }

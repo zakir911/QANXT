@@ -238,6 +238,9 @@ public static class SecurityChecks
     /// protected page before any code (CWE-287), and, with the test account's TOTP seed, whether a
     /// used code (CWE-294) or a five-minute-old one (CWE-613) is accepted. Once per application.</summary>
     public const string SecondFactor = "auth.second-factor";
+    /// <summary>A session against the idle and absolute limits the owner states in the business
+    /// rules, waited out up to thirty minutes each (CWE-613). Not asked without a stated limit.</summary>
+    public const string SessionLimits = "auth.session-limits";
 
     public static IReadOnlyList<string> All { get; } = new[]
     {
@@ -255,7 +258,7 @@ public static class SecurityChecks
         VulnerableLibraries, SerialisedObjects, StorageListing,
         HostVariants, OldApiVersions, PathVariants, UndeclaredSignIn, SqlInjectionInHeaders, ActiveContentUpload,
         PageSizeLimit, PayloadLimit, GuessedFiles, ClientDecidedPrice, DecimalsKept,
-        SensitiveChangeWithoutPassword, SessionsAfterPasswordChange, CommonPasswordAccepted, OAuthAuthorize, RefreshRotation, FormSubmissionRate, ScriptInventory, SecondFactor
+        SensitiveChangeWithoutPassword, SessionsAfterPasswordChange, CommonPasswordAccepted, OAuthAuthorize, RefreshRotation, FormSubmissionRate, ScriptInventory, SecondFactor, SessionLimits
     };
 
     /// <summary>Checks that only a browser-driven scan can perform. Named so a response-only
