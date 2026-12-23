@@ -338,6 +338,25 @@ public class PageTestDesignerTests
     }
 
     [Fact]
+    public void A_page_that_shows_a_link_is_asked_whether_its_links_lead_somewhere()
+    {
+        // FUN-002: link status was recorded and never judged. Asked only where discovery saw a
+        // visible link, and only in the smoke category.
+        var withLink = Page("/orders", "Orders", Element("Orders", ElementKind.Heading), Element("Reports", ElementKind.Link));
+        var test = Design(withLink).Tests.Single(t => t.Technique == "links-resolve");
+        test.Category.Should().Be(TestCategory.Smoke);
+        test.Steps.Select(s => s.Action).Should().Equal(BrowserActionType.Navigate, BrowserActionType.AssertResourcesLoad);
+        test.Steps[1].Value.Should().Be("{\"document\":false,\"resources\":false,\"links\":true}");
+
+        Design(Page("/orders", "Orders", Element("Orders", ElementKind.Heading))).Tests
+            .Should().NotContain(t => t.Technique == "links-resolve");
+        Design(Page("/orders", "Orders", Element("Orders", ElementKind.Heading), Element("Hidden", ElementKind.Link, visible: false))).Tests
+            .Should().NotContain(t => t.Technique == "links-resolve");
+        Design(withLink, profile: new TestingProfile { Mode = TestingMode.Custom, Categories = new() { TestCategory.Accessibility } })
+            .Tests.Should().NotContain(t => t.Technique == "links-resolve");
+    }
+
+    [Fact]
     public void Every_page_is_asked_about_its_layout_its_loading_and_its_motion()
     {
         var techniques = Design(Page("/orders", "Orders", Element("Orders", ElementKind.Heading))).Tests

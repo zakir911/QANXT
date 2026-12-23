@@ -27,6 +27,64 @@ interface ResourcesDescriptor {
   document?: boolean;
   /** Whether the page's own scripts, styles, fonts and images must have loaded. */
   resources?: boolean;
+  /** Whether every link the page shows to its own site must lead somewhere. Defaults to false:
+   *  it sends a request per link, so only the test that asks for it pays for it. */
+  links?: boolean;
+}
+
+/** A link as the page draws it. */
+export interface PageLink {
+  href: string;
+  text: string;
+  /** Set when the anchor is wired to do something other than open the address: a
+   *  `data-method`, a `data-confirm`, an onclick handler, or a `download`. */
+  wired?: boolean;
+}
+
+/** Words in a link's address or text meaning that following it changes something. */
+const STATE_CHANGING = /\b(log[-_ ]?out|sign[-_ ]?out|logoff|delete|remove|destroy|unsubscribe|revoke|deactivate|purge|reset)\b/i;
+
+/** The most links one page is asked about. A page with hundreds is a listing, and the same
+ *  shape repeated tells nothing the first thirty did not. */
+export const MAX_LINKS_CHECKED = 30;
+
+/**
+ * The links worth requesting: the page's own site only, each address once, without the
+ * fragment, and none whose following could change something.
+ *
+ * Another site's link is left out for the reason third-party files are: a refusal from a
+ * site that blocks automated requests, or the test machine's network, would read as the
+ * application's broken link. A link that signs out, deletes, or is wired to a script is
+ * left out because a GET to it is not a harmless question.
+ */
+export function linksToCheck(links: PageLink[], pageUrl: string): { url: string; text: string }[] {
+  let origin: string;
+  try { origin = new URL(pageUrl).origin; } catch { return []; }
+  const seen = new Set<string>();
+  const out: { url: string; text: string }[] = [];
+  for (const link of links) {
+    if (link.wired) continue;
+    let url: URL;
+    try { url = new URL(link.href, pageUrl); } catch { continue; }
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') continue;
+    if (url.origin !== origin) continue;
+    if (STATE_CHANGING.test(url.pathname + url.search) || STATE_CHANGING.test(link.text)) continue;
+    url.hash = '';
+    if (seen.has(url.href)) continue;
+    seen.add(url.href);
+    out.push({ url: url.href, text: link.text.trim().slice(0, 60) });
+    if (out.length >= MAX_LINKS_CHECKED) break;
+  }
+  return out;
+}
+
+/**
+ * Whether an answer means the link leads nowhere. 404 and 410 say the address does not exist
+ * and 5xx that it breaks; 401 and 403 are left out on purpose, because a link to a screen this
+ * account may not open can be a correct refusal, and calling it broken would be a false bug.
+ */
+export function linkIsBroken(status: number | undefined): boolean {
+  return status === 404 || status === 410 || (status !== undefined && status >= 500);
 }
 
 /**
@@ -125,7 +183,35 @@ export async function assertResourcesLoad(page: Page, obs: Observations, value?:
     }
   }
 
+  if (config.links === true) {
+    const pageUrl = page.url();
+    const drawn = await page.evaluate(() => Array.from(document.querySelectorAll('a[href]')).map(a => {
+      const el = a as HTMLAnchorElement;
+      return {
+        href: el.getAttribute('href') ?? '',
+        text: (el.innerText || el.getAttribute('aria-label') || '').trim(),
+        wired: el.hasAttribute('data-method') || el.hasAttribute('data-confirm') || el.hasAttribute('onclick') || el.hasAttribute('download')
+      };
+    })).catch(() => [] as PageLink[]);
+    const broken: string[] = [];
+    for (const link of linksToCheck(drawn, pageUrl)) {
+      try {
+        const answer = await page.request.get(link.url, { maxRedirects: 5, timeout: 10_000, failOnStatusCode: false });
+        if (linkIsBroken(answer.status())) broken.push(`"${link.text || link.url}" → ${link.url} (HTTP ${answer.status()})`);
+      } catch (error) {
+        broken.push(`"${link.text || link.url}" → ${link.url} (${(error as Error).message.split('\n')[0]})`);
+      }
+    }
+    if (broken.length > 0) {
+      problems.push(`${broken.length === 1 ? 'one link it shows leads' : `${broken.length} links it shows lead`} nowhere: `
+        + broken.slice(0, 5).join('; ') + (broken.length > 5 ? `; and ${broken.length - 5} more` : ''));
+    }
+  }
+
   if (problems.length > 0) {
-    throw new OracleError(`Expected the page to answer successfully and load its own files, but ${problems.join(', and ')}.`);
+    const asked = config.links === true && config.document === false && config.resources === false
+      ? 'Expected every link the page shows to its own site to lead somewhere'
+      : 'Expected the page to answer successfully and load its own files';
+    throw new OracleError(`${asked}, but ${problems.join(', and ')}.`);
   }
 }

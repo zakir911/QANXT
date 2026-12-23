@@ -225,6 +225,23 @@ public static class PageTestDesigner
                 "Each file that did not load, with its address and what it answered."));
         }
 
+        // ---- Every link it shows leads somewhere -------------------------------------------
+        // A link to an address that no longer exists opens nothing a person can use, and the
+        // page showing it raises no error. Asked only where discovery saw a link on the page.
+        // The worker requests each link to the page's own site once, follows redirects, and
+        // calls one broken only on 404, 410 or a server error: a refusal can be correct for
+        // this account. Links that sign out or delete are never requested.
+        if (profile.Includes(TestCategory.Smoke) && page.Elements.Any(e => e.Kind == ElementKind.Link && e.Visible))
+        {
+            tests.Add(Test(TestCategory.Smoke, "links-resolve", "has no link to an address that does not exist",
+                $"Every link {name} shows to its own site leads to a page that exists.",
+                "No link on the page to its own site answers 404, 410 or a server error.",
+                new List<DesignedStep> { open, new(BrowserActionType.AssertResourcesLoad, "Confirm every link the page shows to its own site leads somewhere",
+                    Value: "{\"document\":false,\"resources\":false,\"links\":true}") },
+                TestPriority.Medium, $"{signedIn}{name} exists at {page.Route}.",
+                "Each link that led nowhere, with its text, its address and what it answered."));
+        }
+
         // ---- Reached through the application's own navigation (end to end) ---------------
         if (profile.Includes(TestCategory.Workflow))
         {
