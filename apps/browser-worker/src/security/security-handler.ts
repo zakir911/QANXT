@@ -4,7 +4,7 @@ import { controlsTheSurfaceDoesNotHold, declaredControlsIn, unseenControlGap }
   from './controls-other-identities-see.js';
 import {
   SEVERITY_ORDER, CONFIDENCE_ORDER, SECURITY_RISK, SecurityScanner, at, authHeaders, isSignedIn,
-  api, auth, authz, injection, limits, logic, passive, request, transport, variants, websocket, xss
+  api, auth, authz, injection, limits, logic, oauth, passive, request, transport, variants, websocket, xss
 } from '@qa-nxt/security-engine';
 import type { CheckResult, SecurityFinding, SecurityScanner as Scanner } from '@qa-nxt/security-engine';
 import { checkBrowserStorage } from './browser-storage.js';
@@ -1464,6 +1464,18 @@ export const RUNNERS: Record<string, CheckRunner> = {
       username: a.username, password: a.password, testId: 'auth.sessions-after-password-change'
     });
   },
+  'auth.common-password': async (scanner, target, context) => {
+    const a = owner(context);
+    if (!a?.password) return inconclusive('An account with a known password is needed to change it and put it back.');
+    return logic.checkCommonPasswordAccepted(scanner, {
+      baseUrl: context.baseUrl, page: target.identifier, username: a.username, password: a.password, testId: 'auth.common-password'
+    });
+  },
+  'auth.oauth': async (scanner, target, context) =>
+    oauth.checkOAuthAuthorize(scanner, context.baseUrl, {
+      pages: [target.identifier, ...(context.mappedPaths ?? []).filter(p => /sign|log|auth|account/i.test(p))].slice(0, 4),
+      testId: 'auth.oauth'
+    }),
   'passive.version': async (scanner, target, context) =>
     passive.checkVersionDisclosure(scanner, url(context.baseUrl, target.identifier), 'passive.version'),
   'passive.backup-files': async (scanner, target, context) =>

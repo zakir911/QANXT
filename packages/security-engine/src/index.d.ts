@@ -477,4 +477,9 @@ export namespace logic {
   const checkDecimalsKept: Check;
   const checkSensitiveChangeWithoutPassword: Check;
   const checkSessionsAfterPasswordChange: Check;
+  const checkCommonPasswordAccepted: Check;
+}
+export namespace oauth {
+  const checkOAuthAuthorize: (scanner: SecurityScanner, baseUrl: string, options?: { pages?: string[]; testId?: string }) => Promise<CheckResult>;
+  const authorizeRequestsIn: (html: string, pageUrl: string) => string[];
 }

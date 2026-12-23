@@ -362,7 +362,7 @@ public static class SecurityAttackSurfaceBuilder
                 RelevantChecks = items[rootAt].RelevantChecks
                     .Concat(new[] { SecurityChecks.Misconfiguration, SecurityChecks.GraphqlIntrospection, SecurityChecks.GraphqlLimits, SecurityChecks.Tls,
                         SecurityChecks.WebSocketOrigin, SecurityChecks.HttpsRedirect,
-                        SecurityChecks.HostVariants, SecurityChecks.OldApiVersions, SecurityChecks.UndeclaredSignIn, SecurityChecks.SqlInjectionInHeaders, SecurityChecks.GuessedFiles })
+                        SecurityChecks.HostVariants, SecurityChecks.OldApiVersions, SecurityChecks.UndeclaredSignIn, SecurityChecks.SqlInjectionInHeaders, SecurityChecks.GuessedFiles, SecurityChecks.OAuthAuthorize })
                     .Distinct(StringComparer.Ordinal)
                     .OrderBy(check => check, StringComparer.Ordinal)
                     .ToList(),
@@ -729,6 +729,9 @@ public static class SecurityAttackSurfaceBuilder
                 // And whether changing it there ends the account's other sessions. Destructive:
                 // the scope decides whether it is sent, and the password is put back after.
                 checks.Add(SecurityChecks.SessionsAfterPasswordChange);
+                // And whether the same form lets the account choose a password every guessing
+                // list starts with. Destructive too, and put back the same way.
+                checks.Add(SecurityChecks.CommonPasswordAccepted);
             }
             // An email, phone or bank field on a page only an account reaches is usually the
             // account's own details, which should not change without the password.

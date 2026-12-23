@@ -219,7 +219,7 @@ test('an empty invite box and a hidden email on a resend button are not edits of
 
 import { checkSessionsAfterPasswordChange } from '../src/checks-logic.mjs';
 
-function accountApp({ endsOtherSessions, remembersOld = false, refusesChanges = false }) {
+function accountApp({ endsOtherSessions = true, remembersOld = false, refusesChanges = false, policy = false }) {
   const used = new Set(['lab-password']);
   const passwords = { ana: 'lab-password' };
   const sessions = new Map(); let n = 0;
@@ -244,6 +244,7 @@ function accountApp({ endsOtherSessions, remembersOld = false, refusesChanges = 
       const f = new URLSearchParams(body);
       if (passwords[who] !== f.get('currentPassword')) return html('<p>Current password is wrong</p>', 400);
       if (refusesChanges) return html('<p>Passwords are managed by your administrator.</p>', 403);
+      if (policy && (['password1', '123456', 'qwerty'].includes(f.get('newPassword')) || f.get('newPassword').length < 10)) return html('<p>Choose a less common password.</p>', 400);
       if (remembersOld && used.has(f.get('newPassword'))) return html('<p>You have used that password before.</p>', 400);
       used.add(f.get('newPassword'));
       passwords[who] = f.get('newPassword');
@@ -311,4 +312,40 @@ test('a protected page a fresh session cannot read, or a change the application 
       assert.equal(app.state.passwords.ana, 'lab-password');
     } finally { lab.server.close(); }
   }
+});
+
+// ---- common passwords (SEC-021) -----------------------------------------------------------
+
+import { checkCommonPasswordAccepted } from '../src/checks-logic.mjs';
+
+test('an application that lets an account choose password1 is reported, and the password is put back', async () => {
+  const app = accountApp({});
+  const lab = await serve(app.handler);
+  try {
+    const r = await checkCommonPasswordAccepted(destructive(), { baseUrl: lab.base, page: '/account/password', username: 'ana', password: 'lab-password' });
+    assert.equal(r.findings.length, 1);
+    assert.equal(r.findings[0].cwe, 'CWE-521');
+    assert.equal(r.restored, true);
+    assert.equal(app.state.passwords.ana, 'lab-password');
+  } finally { lab.server.close(); }
+});
+
+test('the twin with a breach-list policy is sound: password1 refused, a strong one accepted, original put back', async () => {
+  const app = accountApp({ policy: true });
+  const lab = await serve(app.handler);
+  try {
+    const r = await checkCommonPasswordAccepted(destructive(), { baseUrl: lab.base, page: '/account/password', username: 'ana', password: 'lab-password' });
+    assert.deepEqual(r.findings, []);
+    assert.equal(r.ok, true, JSON.stringify(r).slice(0, 300));
+    assert.equal(app.state.passwords.ana, 'lab-password');
+  } finally { lab.server.close(); }
+});
+
+test('a form that refuses every change says nothing about the policy', async () => {
+  const app = accountApp({ refusesChanges: true });
+  const lab = await serve(app.handler);
+  try {
+    const r = await checkCommonPasswordAccepted(destructive(), { baseUrl: lab.base, page: '/account/password', username: 'ana', password: 'lab-password' });
+    assert.equal(r.inconclusive, true);
+  } finally { lab.server.close(); }
 });

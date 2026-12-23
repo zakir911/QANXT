@@ -285,23 +285,7 @@ export async function checkSessionsAfterPasswordChange(scanner, { baseUrl, page,
   if (!before.allowed) return { skipped: true, decision: before.decision, findings: [] };
   if (!served(before)) return { skipped: false, findings: [], inconclusive: true, reason: `${witness} was not served to a fresh session (${before.status}), so losing it afterwards would say nothing.` };
 
-  const change = async (who, from, to, suffix) => {
-    const fresh = await scanner.request({ url: at(baseUrl, page), risk: SECURITY_RISK.PASSIVE, headers: authHeaders(who), as: who.label,
-      testId: `${testId}:${suffix}-form`, note: 'the change-password page' });
-    if (!fresh.allowed) return { scope: fresh };
-    const form = readPostForms(fresh.responseText, at(baseUrl, page)).find(f => Object.values(f.types).includes('password'));
-    if (!form) return { noForm: true };
-    const fields = { ...form.fields };
-    for (const [name, type] of Object.entries(form.types)) {
-      if (type !== 'password') continue;
-      fields[name] = /current|old|existing/i.test(name) ? from : to;
-    }
-    const sent = await scanner.request({ url: form.action, method: 'POST', risk: SECURITY_RISK.DESTRUCTIVE,
-      headers: { ...authHeaders(who), 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(fields).toString(),
-      as: who.label, testId: `${testId}:${suffix}`, note: suffix === 'change' ? 'the password changed through the form' : 'the original password put back' });
-    if (!sent.allowed) return { scope: sent };
-    return { sent, accepted: stateChangeAccepted(sent, new URL(form.action).pathname) };
-  };
+  const change = (who, from, to, suffix) => changePasswordThroughForm(scanner, { baseUrl, page, who, from, to, testId, suffix });
 
   const changed = `${password}Qx7!`;
   const c = await change(a, password, changed, 'change');
@@ -339,4 +323,81 @@ export async function checkSessionsAfterPasswordChange(scanner, { baseUrl, page,
     coverageNote: restoreNote,
     exchanges: [before, c.sent, after]
   }] };
+}
+
+/** Change a password through the application's own form, as `who`. Destructive. */
+async function changePasswordThroughForm(scanner, { baseUrl, page, who, from, to, testId, suffix }) {
+  const fresh = await scanner.request({ url: at(baseUrl, page), risk: SECURITY_RISK.PASSIVE, headers: authHeaders(who), as: who.label,
+    testId: `${testId}:${suffix}-form`, note: 'the change-password page' });
+  if (!fresh.allowed) return { scope: fresh };
+  const form = readPostForms(fresh.responseText, at(baseUrl, page)).find(f => Object.values(f.types).includes('password'));
+  if (!form) return { noForm: true };
+  const fields = { ...form.fields };
+  for (const [name, type] of Object.entries(form.types)) {
+    if (type !== 'password') continue;
+    fields[name] = /current|old|existing/i.test(name) ? from : to;
+  }
+  const sent = await scanner.request({ url: form.action, method: 'POST', risk: SECURITY_RISK.DESTRUCTIVE,
+    headers: { ...authHeaders(who), 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(fields).toString(),
+    as: who.label, testId: `${testId}:${suffix}`, note: suffix === 'restore' ? 'the original password put back' : `the password changed through the form (${suffix})` });
+  if (!sent.allowed) return { scope: sent };
+  return { sent, accepted: stateChangeAccepted(sent, new URL(form.action).pathname) };
+}
+
+/** One of the most common leaked passwords: eight characters, a word and a digit. */
+export const COMMON_PASSWORD = 'password1';
+
+/**
+ * SEC-021: does the application let an account choose a password every guessing list starts with?
+ *
+ * Through the change-password form, as the configured account: set `password1`. Accepted is the
+ * finding. Refused needs a control, because a form refusing everything refuses that too: the same
+ * form then sets a strong password, which must be accepted. Either way the original is put back,
+ * and the result says plainly if it could not be. Destructive.
+ */
+export async function checkCommonPasswordAccepted(scanner, { baseUrl, page, username, password, testId = 'SECA-COMMON-PASSWORD' }) {
+  if (!username || !password || !page) {
+    return { skipped: false, findings: [], inconclusive: true, reason: 'A change-password page and an account with its password are needed.' };
+  }
+  const signed = await scanner.signIn(baseUrl, username, password);
+  if (!signed) return { skipped: false, findings: [], inconclusive: true, reason: `${username} could not be signed in.` };
+  const who = { ...signed, label: username };
+  const restore = async (from) => {
+    const again = await scanner.signIn(baseUrl, username, from);
+    if (!again) return false;
+    const r = await changePasswordThroughForm(scanner, { baseUrl, page, who: { ...again, label: `${username} (restoring)` }, from, to: password, testId, suffix: 'restore' });
+    return Boolean(r.accepted?.accepted) && Boolean(await scanner.signIn(baseUrl, username, password));
+  };
+  const note = ok => (ok ? 'The original password was put back and signs in.'
+    : `THE ORIGINAL PASSWORD COULD NOT BE PUT BACK: ${username} now signs in only with the changed one.`);
+
+  const weak = await changePasswordThroughForm(scanner, { baseUrl, page, who, from: password, to: COMMON_PASSWORD, testId, suffix: 'common' });
+  if (weak.scope) return { skipped: true, decision: weak.scope.decision, findings: [] };
+  if (weak.noForm) return { skipped: false, findings: [], inconclusive: true, reason: `${page} carries no form with a password field.` };
+  if (weak.accepted.accepted) {
+    const restored = await restore(COMMON_PASSWORD);
+    return { skipped: false, restored, findings: [{
+      category: 'WeakPasswordAccepted', subject: `common-password:${page}`,
+      title: `An account can be given the password '${COMMON_PASSWORD}'`,
+      endpoint: new URL(at(baseUrl, page)).pathname, httpMethod: 'POST', observedAsRole: username,
+      description: `${username} changed their password to '${COMMON_PASSWORD}' through ${page} and it was accepted (${weak.accepted.how}). `
+        + 'It is among the first few passwords every guessing list tries.',
+      impact: 'Accounts can be opened by trying a short list of common passwords, without any lockout being reached.',
+      remediation: 'Refuse passwords found in breach lists (check against a list such as the top 100,000), and require a reasonable length.',
+      cwe: 'CWE-521', cweConfidence: 'confirmed', owaspApiCategory: 'API2:2023', owaspWebCategory: 'A07:2021',
+      severityFactors: new SeverityFactors('straightforward', 'serious', 'none', 'credentials', 'public'),
+      confidence: confidenceFrom({ reproduced: false, corroborated: true, unambiguous: true }),
+      coverageNote: note(restored), exchanges: [weak.sent]
+    }] };
+  }
+  const strongPassword = `${password}Qx7!Lm`;
+  const strong = await changePasswordThroughForm(scanner, { baseUrl, page, who, from: password, to: strongPassword, testId, suffix: 'strong' });
+  if (strong.scope) return { skipped: true, decision: strong.scope.decision, findings: [] };
+  if (!strong.accepted?.accepted) {
+    return { skipped: false, findings: [], inconclusive: true,
+             reason: `'${COMMON_PASSWORD}' was refused (${weak.accepted.how}), and so was a strong password (${strong.accepted?.how ?? 'no form'}), so the refusal was not about the password.` };
+  }
+  const restored = await restore(strongPassword);
+  return { skipped: false, findings: [], ok: true, restored,
+           detail: `'${COMMON_PASSWORD}' was refused (${weak.accepted.how}) and a strong password was accepted (${strong.accepted.how}). ${note(restored)}` };
 }

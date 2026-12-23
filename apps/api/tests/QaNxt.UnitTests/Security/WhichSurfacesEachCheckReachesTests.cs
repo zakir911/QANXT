@@ -348,7 +348,7 @@ public sealed class WhichSurfacesEachCheckReachesTests
             SecurityChecks.SessionFixation, SecurityChecks.SessionPredictable, SecurityChecks.DefaultCredentials,
             SecurityChecks.BrowserStorage, SecurityChecks.PasswordEcho,
             // Only a page behind a sign-in that carries a password field.
-            SecurityChecks.PasswordChangeWithoutCurrent, SecurityChecks.SessionsAfterPasswordChange,
+            SecurityChecks.PasswordChangeWithoutCurrent, SecurityChecks.SessionsAfterPasswordChange, SecurityChecks.CommonPasswordAccepted,
             // Only a page behind a sign-in that carries an email, phone or bank field.
             SecurityChecks.SensitiveChangeWithoutPassword,
             // Only an approval step the owner declared, with the request that raises its record:

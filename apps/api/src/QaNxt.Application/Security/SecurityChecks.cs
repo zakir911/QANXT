@@ -217,6 +217,13 @@ public static class SecurityChecks
     /// <summary>Two sessions for one account; the first changes the password; the second still
     /// reads a protected page (CWE-613). Destructive, and the password is put back.</summary>
     public const string SessionsAfterPasswordChange = "auth.sessions-after-password-change";
+    /// <summary>The change-password form accepting <c>password1</c>, with a strong password
+    /// accepted as the control when it is refused (CWE-521). Destructive, and put back.</summary>
+    public const string CommonPasswordAccepted = "auth.common-password";
+    /// <summary>The OAuth or OpenID Connect authorize link the application offers: without a
+    /// state value (CWE-352), or redirected by the provider to a swapped redirect_uri (CWE-601).
+    /// Asked once per application, only where such a link is found.</summary>
+    public const string OAuthAuthorize = "auth.oauth";
 
     public static IReadOnlyList<string> All { get; } = new[]
     {
@@ -234,7 +241,7 @@ public static class SecurityChecks
         VulnerableLibraries, SerialisedObjects, StorageListing,
         HostVariants, OldApiVersions, PathVariants, UndeclaredSignIn, SqlInjectionInHeaders, ActiveContentUpload,
         PageSizeLimit, PayloadLimit, GuessedFiles, ClientDecidedPrice, DecimalsKept,
-        SensitiveChangeWithoutPassword, SessionsAfterPasswordChange
+        SensitiveChangeWithoutPassword, SessionsAfterPasswordChange, CommonPasswordAccepted, OAuthAuthorize
     };
 
     /// <summary>Checks that only a browser-driven scan can perform. Named so a response-only
