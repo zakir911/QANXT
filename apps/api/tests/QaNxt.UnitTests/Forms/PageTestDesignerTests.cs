@@ -338,6 +338,27 @@ public class PageTestDesignerTests
     }
 
     [Fact]
+    public void A_page_with_a_control_drawn_as_disabled_is_asked_whether_it_stays_inert()
+    {
+        // FUN-010: only a form's disabled submit button was tried. A disabled menu item, tab or
+        // row action is asked about where discovery saw one, and nowhere else.
+        DesignElement Disabled(string name, ElementKind kind, bool visible = true) => Element(name, kind, visible) with { Enabled = false };
+        var page = Page("/invoices", "Invoices", Element("Invoices", ElementKind.Heading), Disabled("Approve", ElementKind.Button));
+        var test = Design(page).Tests.Single(t => t.Technique == "disabled-inert");
+        test.Category.Should().Be(TestCategory.Functional);
+        test.Steps.Select(s => s.Action).Should().Equal(BrowserActionType.Navigate, BrowserActionType.AssertDisabledControlsInert);
+
+        foreach (var kind in new[] { ElementKind.Link, ElementKind.Tab, ElementKind.Menu })
+            Design(Page("/i", "I", Disabled("X", kind))).Tests.Should().Contain(t => t.Technique == "disabled-inert", $"a disabled {kind} is a control");
+        Design(Page("/i", "I", Element("Approve", ElementKind.Button))).Tests.Should().NotContain(t => t.Technique == "disabled-inert");
+        Design(Page("/i", "I", Disabled("Approve", ElementKind.Button, visible: false))).Tests.Should().NotContain(t => t.Technique == "disabled-inert");
+        Design(Page("/i", "I", Disabled("Name", ElementKind.TextInput))).Tests.Should().NotContain(t => t.Technique == "disabled-inert",
+            "a disabled field is not a control that acts");
+        Design(page, profile: new TestingProfile { Mode = TestingMode.Custom, Categories = new() { TestCategory.Smoke } })
+            .Tests.Should().NotContain(t => t.Technique == "disabled-inert");
+    }
+
+    [Fact]
     public void A_page_that_shows_a_link_is_asked_whether_its_links_lead_somewhere()
     {
         // FUN-002: link status was recorded and never judged. Asked only where discovery saw a

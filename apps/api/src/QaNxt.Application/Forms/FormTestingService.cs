@@ -542,13 +542,13 @@ public sealed class FormTestingService : IFormTestingService
             .ToListAsync(ct);
         var ids = pages.Select(p => p.Id).ToList();
         var elements = await _db.ApplicationElements.Where(e => ids.Contains(e.ApplicationPageId) && e.PreferredLocatorJson != null)
-            .Select(e => new { e.Id, e.ApplicationPageId, e.Kind, e.AccessibleName, e.Text, e.Label, e.Name, e.IsVisible, e.PreferredLocatorJson })
+            .Select(e => new { e.Id, e.ApplicationPageId, e.Kind, e.AccessibleName, e.Text, e.Label, e.Name, e.IsVisible, e.IsEnabled, e.PreferredLocatorJson })
             .ToListAsync(ct);
         var byPage = elements.GroupBy(e => e.ApplicationPageId).ToDictionary(g => g.Key, g => g
             .Select(e => (e, locator: LocatorDescriptor.FromJson(e.PreferredLocatorJson)))
             .Where(x => x.locator is not null)
             .Select(x => new DesignElement(x.e.Id, x.e.Kind, (x.e.AccessibleName ?? x.e.Text ?? x.e.Label ?? string.Empty).Trim(), x.e.IsVisible, x.locator!,
-                string.IsNullOrWhiteSpace(x.e.Name) ? null : x.e.Name.Trim()))
+                string.IsNullOrWhiteSpace(x.e.Name) ? null : x.e.Name.Trim(), x.e.IsEnabled))
             .ToList());
         return pages.Select(p => new DesignPage(p.Id, p.Url, p.Route, p.Title, p.Kind, p.RequiresAuthentication, p.HttpStatus,
             byPage.TryGetValue(p.Id, out var list) ? list : new List<DesignElement>(), p.ReachedAsAccount)).ToList();

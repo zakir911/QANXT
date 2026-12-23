@@ -293,7 +293,11 @@ public enum BrowserActionType
     /// <summary>The form's own request is answered by the test with a 500 or a dropped connection,
     /// and the page must not report success. Target: the form; value: JSON naming the submit
     /// control and the failure. Blocked where the form submits by a page load.</summary>
-    AssertHandlesBackendFailure = 97
+    AssertHandlesBackendFailure = 97,
+    /// <summary>Every control on the page marked aria-disabled="true" is clicked and, where it
+    /// takes focus, pressed with Enter, with writes intercepted; none may navigate, send a write
+    /// or open a dialog or window.</summary>
+    AssertDisabledControlsInert = 98
 }
 
 public enum AssertionType

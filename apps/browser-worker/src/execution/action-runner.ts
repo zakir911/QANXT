@@ -31,6 +31,7 @@ import { assertEditTouchesOnlyItsField } from './edit-isolation-oracle.js';
 import { assertCurrencyMinorUnits } from './currency-oracle.js';
 import { assertLayoutAcrossWidths, assertColumnsSort, assertPagerMoves, assertWebVitals, assertSurvivesThirdPartyFailure, assertInputKeyboards, assertLayoutSound, assertLoadingEnds, assertMotionCanStop, assertNoPreTickedConsent, assertNoTrackingWithoutConsent } from './page-sweeps.js';
 import { assertResourcesLoad } from './resources-oracle.js';
+import { assertDisabledControlsInert } from './disabled-oracle.js';
 import { plural } from '../util/plural.js';
 
 /**
@@ -673,6 +674,8 @@ async function runFormOracle(
         if (outcome.failure) throw new ActionError(outcome.failure, false);
         return;
       }
+      case 'assertDisabledControlsInert':
+        return await assertDisabledControlsInert(page);
       case 'assertUrlNotReached': {
         const failure = await urlNotReached(page, action.expected ?? '', Math.min(timeout, 5000));
         if (failure) throw new ActionError(failure, false);

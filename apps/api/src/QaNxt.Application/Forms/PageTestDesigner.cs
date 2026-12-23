@@ -21,8 +21,10 @@ public sealed record DesignPage(
 /// <param name="FieldName">The control's own name attribute, which is what a form submits it
 /// under and so the only thing a query parameter can be called. Null for a control that has
 /// none, and for every element that is not a form control.</param>
+/// <param name="Enabled">False for a control discovery saw disabled, natively or by
+/// aria-disabled="true".</param>
 public sealed record DesignElement(Guid Id, ElementKind Kind, string Name, bool Visible, LocatorDescriptor Locator,
-    string? FieldName = null);
+    string? FieldName = null, bool Enabled = true);
 
 /// <summary>One click on the way to a page: from which page, on which control.</summary>
 public sealed record NavigationHop(DesignPage From, DesignElement Control, DesignPage To);
@@ -240,6 +242,21 @@ public static class PageTestDesigner
                     Value: "{\"document\":false,\"resources\":false,\"links\":true}") },
                 TestPriority.Medium, $"{signedIn}{name} exists at {page.Route}.",
                 "Each link that led nowhere, with its text, its address and what it answered."));
+        }
+
+        // ---- A control drawn as disabled does nothing ------------------------------------
+        // FUN-010. Asked only where discovery saw a visible link, button, tab or menu disabled.
+        // The worker tries only controls marked aria-disabled, because the browser keeps a
+        // natively disabled one inert by itself, and intercepts every write while it does.
+        if (profile.Includes(TestCategory.Functional)
+            && page.Elements.Any(e => !e.Enabled && e.Visible && e.Kind is ElementKind.Link or ElementKind.Button or ElementKind.Tab or ElementKind.Menu))
+        {
+            tests.Add(Test(TestCategory.Functional, "disabled-inert", "does nothing when a control drawn as disabled is used",
+                $"Every control {name} marks as disabled stays inert when clicked or pressed with Enter.",
+                "No control marked aria-disabled navigates, sends a write, or opens a dialog or window when clicked or pressed.",
+                new List<DesignedStep> { open, new(BrowserActionType.AssertDisabledControlsInert, "Click and press each control marked as disabled, and confirm none acts") },
+                TestPriority.Medium, $"{signedIn}{name} exists at {page.Route}.",
+                "Each control that acted, how it was used, and what it did; writes are stopped before they reach the server."));
         }
 
         // ---- Reached through the application's own navigation (end to end) ---------------

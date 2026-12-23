@@ -84,7 +84,8 @@ public static class BrowserActionVerbs
         BrowserActionType.AssertEditTouchesOnlyItsField,
         BrowserActionType.AssertHoverContentReachableByTouch,
         BrowserActionType.AssertWorksInEveryLocale, BrowserActionType.AssertAccess, BrowserActionType.AssertSearchFinds,
-        BrowserActionType.AssertConcurrentEdit, BrowserActionType.AssertGesture, BrowserActionType.AssertUrlNotReached, BrowserActionType.AssertHandlesBackendFailure
+        BrowserActionType.AssertConcurrentEdit, BrowserActionType.AssertGesture, BrowserActionType.AssertUrlNotReached, BrowserActionType.AssertHandlesBackendFailure,
+        BrowserActionType.AssertDisabledControlsInert
     };
 
     public static bool IsAssertion(BrowserActionType action) => Assertions.Contains(action);

@@ -403,7 +403,9 @@ export function extractPage(maxElements: number): RawPageCapture {
         width: Math.round(rect.width), height: Math.round(rect.height)
       },
       isVisible: visible,
-      isEnabled: !(element as HTMLInputElement).disabled,
+      // A control that declares itself disabled to assistive technology is disabled as far as
+      // anyone using the page is concerned, even though the browser will still deliver a click.
+      isEnabled: !(element as HTMLInputElement).disabled && element.getAttribute('aria-disabled') !== 'true',
       // Captured because a read-only control accepts nothing, from a test or a person, so
       // generating validation tests for it produces tests that can only ever fail on a
       // fill timeout and be read as application defects.
