@@ -524,6 +524,8 @@ public static class SecurityAttackSurfaceBuilder
             TakesTypedAmount: DeclaresTypedAmount(form));
     }
 
+    private static readonly System.Text.RegularExpressions.Regex SensitiveDetailName =
+        new(@"e-?mail|iban|sort.?code|account.?(number|no)\b|bank|routing|swift|bic|payout|phone|mobile", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
     private static readonly System.Text.RegularExpressions.Regex MoneyName =
         new("price|total|amount|cost|fee|discount|subtotal|charge|rate|premium", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
     private static readonly System.Text.RegularExpressions.Regex AmountName =
@@ -724,6 +726,15 @@ public static class SecurityAttackSurfaceBuilder
                     || string.Equals(e.Type, "password", StringComparison.OrdinalIgnoreCase)))
             {
                 checks.Add(SecurityChecks.PasswordChangeWithoutCurrent);
+                // And whether changing it there ends the account's other sessions. Destructive:
+                // the scope decides whether it is sent, and the password is put back after.
+                checks.Add(SecurityChecks.SessionsAfterPasswordChange);
+            }
+            // An email, phone or bank field on a page only an account reaches is usually the
+            // account's own details, which should not change without the password.
+            if (page.Elements.Any(e => SensitiveDetailName.IsMatch($"{e.Name} {e.Label}")))
+            {
+                checks.Add(SecurityChecks.SensitiveChangeWithoutPassword);
             }
             reasons.Add("it needs a session");
         }

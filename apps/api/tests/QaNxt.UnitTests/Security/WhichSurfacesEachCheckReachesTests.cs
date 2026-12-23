@@ -192,6 +192,12 @@ public sealed class WhichSurfacesEachCheckReachesTests
                     PageKind.Form, true, Seen,
                     new[] { new ElementInput(ElementKind.PasswordInput, "newPassword", "password", "New password") },
                     "https://app.test/account/password"),
+                // The account's own details: behind a sign-in, carrying an email field, which is
+                // the only shape `auth.reauth-sensitive` is offered to.
+                new PageInput(Guid.NewGuid(), "/account/details", "https://app.test/account/details",
+                    PageKind.Form, true, Seen,
+                    new[] { new ElementInput(ElementKind.TextInput, "email", "email", "Email address") },
+                    "https://app.test/account/details"),
                 // A page served under a file name, the only shape `passive.backup-files` is
                 // offered to: a route has no copy name to guess.
                 Page("/reports/export.php", true)
@@ -342,7 +348,9 @@ public sealed class WhichSurfacesEachCheckReachesTests
             SecurityChecks.SessionFixation, SecurityChecks.SessionPredictable, SecurityChecks.DefaultCredentials,
             SecurityChecks.BrowserStorage, SecurityChecks.PasswordEcho,
             // Only a page behind a sign-in that carries a password field.
-            SecurityChecks.PasswordChangeWithoutCurrent,
+            SecurityChecks.PasswordChangeWithoutCurrent, SecurityChecks.SessionsAfterPasswordChange,
+            // Only a page behind a sign-in that carries an email, phone or bank field.
+            SecurityChecks.SensitiveChangeWithoutPassword,
             // Only an approval step the owner declared, with the request that raises its record:
             // nothing a crawl observes says which request approves what another one raised.
             SecurityChecks.SelfApproval,

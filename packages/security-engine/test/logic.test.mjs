@@ -149,3 +149,166 @@ test('a twin that repeats the request\'s arithmetic beside its own total is not 
   const r = await against({ echoes: 'sum' }, base => checkClientDecidedPrice(scanner(), { baseUrl: base, page: '/checkout', actor }));
   assert.deepEqual(r.findings, []);
 });
+
+// ---- re-authentication for sensitive changes (SEC-028) -------------------------------------
+
+import { checkSensitiveChangeWithoutPassword } from '../src/checks-logic.mjs';
+
+const profile = ({ asksPassword = false, registrationForVisitors = true } = {}) => (req, res) => {
+  const signedIn = req.headers.cookie === 'sid=ok';
+  res.writeHead(200, { 'content-type': 'text/html' });
+  if (!signedIn) {
+    return res.end(registrationForVisitors
+      ? '<h1>Join</h1><form method=post action=/register><input type=email name=email required><input type=password name=password></form>'
+      : '<h1>Sign in</h1>');
+  }
+  res.end(`<h1>Your details</h1><form method=post action=/account/details>
+    <input type=email name=email value="ana@example.test"><input name=iban value="GB33BUKB20201555555555">
+    ${asksPassword ? '<input type=password name=currentPassword required>' : ''}<button>Save</button></form>`);
+};
+
+test('a details form holding the email and IBAN on file with no password is reported', async () => {
+  const lab = await serve(profile());
+  try {
+    const r = await checkSensitiveChangeWithoutPassword(scanner(), { baseUrl: lab.base, page: '/account', actor });
+    assert.equal(r.findings.length, 1);
+    assert.equal(r.findings[0].parameter, 'email, iban');
+  } finally { lab.server.close(); }
+});
+
+test('the twin that asks for the current password is sound', async () => {
+  const lab = await serve(profile({ asksPassword: true }));
+  try {
+    const r = await checkSensitiveChangeWithoutPassword(scanner(), { baseUrl: lab.base, page: '/account', actor });
+    assert.deepEqual(r.findings, []);
+  } finally { lab.server.close(); }
+});
+
+test('a registration form shown to visitors, with an empty email, is not an edit', async () => {
+  const lab = await serve((req, res) => { res.writeHead(200, { 'content-type': 'text/html' }); res.end('<form method=post action=/newsletter><input type=email name=email></form>'); });
+  try {
+    const r = await checkSensitiveChangeWithoutPassword(scanner(), { baseUrl: lab.base, page: '/', actor });
+    assert.deepEqual(r.findings, []);
+  } finally { lab.server.close(); }
+});
+
+test('the same pre-filled form shown to a visitor is not editing an account', async () => {
+  const lab = await serve((req, res) => { res.writeHead(200, { 'content-type': 'text/html' }); res.end('<form method=post action=/contact><input type=email name=email value="help@shop.test"></form>'); });
+  try {
+    const r = await checkSensitiveChangeWithoutPassword(scanner(), { baseUrl: lab.base, page: '/contact', actor });
+    assert.deepEqual(r.findings, []);
+    assert.match(r.detail, /visitor with no session too/);
+  } finally { lab.server.close(); }
+});
+
+test('an empty invite box and a hidden email on a resend button are not edits of the account', async () => {
+  const lab = await serve((req, res) => {
+    res.writeHead(200, { 'content-type': 'text/html' });
+    if (req.headers.cookie !== 'sid=ok') return res.end('<h1>Sign in</h1>');
+    res.end(`<form method=post action=/team/invite><input type=email name=inviteEmail></form>
+      <form method=post action=/verify/resend><input type=hidden name=email value="ana@example.test"><button>Resend</button></form>`);
+  });
+  try {
+    const r = await checkSensitiveChangeWithoutPassword(scanner(), { baseUrl: lab.base, page: '/team', actor });
+    assert.deepEqual(r.findings, []);
+    assert.equal(r.ok, true);
+  } finally { lab.server.close(); }
+});
+
+// ---- sessions after a password change (SEC-033) --------------------------------------------
+
+import { checkSessionsAfterPasswordChange } from '../src/checks-logic.mjs';
+
+function accountApp({ endsOtherSessions, remembersOld = false, refusesChanges = false }) {
+  const used = new Set(['lab-password']);
+  const passwords = { ana: 'lab-password' };
+  const sessions = new Map(); let n = 0;
+  const state = { passwords };
+  const handler = (req, res, body) => {
+    const u = new URL(req.url, 'http://x');
+    const sid = /sid=(\w+)/.exec(req.headers.cookie ?? '')?.[1];
+    const who = sessions.get(sid);
+    const html = (s, status = 200, headers = {}) => { res.writeHead(status, { 'content-type': 'text/html', ...headers }); res.end(s); };
+    if (u.pathname === '/login' && req.method === 'GET') return html('<form method=post action=/login><input name=username><input type=password name=password><button>Sign in</button></form>');
+    if (u.pathname === '/login' && req.method === 'POST') {
+      const f = new URLSearchParams(body);
+      if (passwords[f.get('username')] !== f.get('password')) return html('<p>Wrong</p><form method=post action=/login><input name=username><input type=password name=password></form>', 401);
+      const id = `s${++n}`; sessions.set(id, f.get('username'));
+      return html('', 302, { location: '/home', 'set-cookie': `sid=${id}; HttpOnly; Path=/` });
+    }
+    if (!who) return html('', 302, { location: '/login' });
+    if (u.pathname === '/home') return html('<h1>Your account</h1>');
+    if (u.pathname === '/admin') return html('<h1>Forbidden</h1>', 403);
+    if (u.pathname === '/account/password' && req.method === 'GET') return html('<form method=post action=/account/password><input type=password name=currentPassword><input type=password name=newPassword><button>Change</button></form>');
+    if (u.pathname === '/account/password' && req.method === 'POST') {
+      const f = new URLSearchParams(body);
+      if (passwords[who] !== f.get('currentPassword')) return html('<p>Current password is wrong</p>', 400);
+      if (refusesChanges) return html('<p>Passwords are managed by your administrator.</p>', 403);
+      if (remembersOld && used.has(f.get('newPassword'))) return html('<p>You have used that password before.</p>', 400);
+      used.add(f.get('newPassword'));
+      passwords[who] = f.get('newPassword');
+      if (endsOtherSessions) for (const [k, v] of [...sessions]) if (v === who && k !== sid) sessions.delete(k);
+      return html('', 303, { location: '/home' });
+    }
+    html('not found', 404);
+  };
+  return { handler, state };
+}
+const destructive = () => new SecurityScanner({ profile: 'deep', context: { callerMayRunDestructiveScans: true }, scope: { enabled: true, allowedDomains: ['127.0.0.1'], allowedApiDomains: ['127.0.0.1'],
+  allowActiveTesting: true, allowDestructiveTesting: true, authorizationNote: 'A local server started by this test.' } });
+
+test('a password change that leaves the other session signed in is reported, and the password is put back', async () => {
+  const app = accountApp({ endsOtherSessions: false });
+  const lab = await serve(app.handler);
+  try {
+    const r = await checkSessionsAfterPasswordChange(destructive(), { baseUrl: lab.base, page: '/account/password', witness: '/home', username: 'ana', password: 'lab-password' });
+    assert.equal(r.findings.length, 1, JSON.stringify(r).slice(0, 400));
+    assert.equal(r.findings[0].cwe, 'CWE-613');
+    assert.equal(r.restored, true);
+    assert.equal(app.state.passwords.ana, 'lab-password');
+  } finally { lab.server.close(); }
+});
+
+test('the twin that ends the other sessions is sound, and the password is put back', async () => {
+  const app = accountApp({ endsOtherSessions: true });
+  const lab = await serve(app.handler);
+  try {
+    const r = await checkSessionsAfterPasswordChange(destructive(), { baseUrl: lab.base, page: '/account/password', witness: '/home', username: 'ana', password: 'lab-password' });
+    assert.deepEqual(r.findings, []);
+    assert.equal(r.ok, true);
+    assert.match(r.detail, /session 2 was refused \/home \(302\)/);
+    assert.equal(app.state.passwords.ana, 'lab-password');
+  } finally { lab.server.close(); }
+});
+
+test('without destructive authorisation the password is never changed', async () => {
+  const app = accountApp({ endsOtherSessions: false });
+  const lab = await serve(app.handler);
+  try {
+    const r = await checkSessionsAfterPasswordChange(scanner(), { baseUrl: lab.base, page: '/account/password', witness: '/home', username: 'ana', password: 'lab-password' });
+    assert.equal(r.skipped, true);
+    assert.equal(app.state.passwords.ana, 'lab-password');
+  } finally { lab.server.close(); }
+});
+
+test('an application that refuses an old password back says loudly that the password was not restored', async () => {
+  const app = accountApp({ endsOtherSessions: true, remembersOld: true });
+  const lab = await serve(app.handler);
+  try {
+    const r = await checkSessionsAfterPasswordChange(destructive(), { baseUrl: lab.base, page: '/account/password', witness: '/home', username: 'ana', password: 'lab-password' });
+    assert.equal(r.restored, false);
+    assert.match(r.detail, /THE ORIGINAL PASSWORD COULD NOT BE PUT BACK/);
+  } finally { lab.server.close(); }
+});
+
+test('a protected page a fresh session cannot read, or a change the application refuses, settles nothing', async () => {
+  for (const [options, witness] of [[{ endsOtherSessions: false }, '/admin'], [{ endsOtherSessions: false, refusesChanges: true }, '/home']]) {
+    const app = accountApp(options);
+    const lab = await serve(app.handler);
+    try {
+      const r = await checkSessionsAfterPasswordChange(destructive(), { baseUrl: lab.base, page: '/account/password', witness, username: 'ana', password: 'lab-password' });
+      assert.equal(r.inconclusive, true, witness);
+      assert.equal(app.state.passwords.ana, 'lab-password');
+    } finally { lab.server.close(); }
+  }
+});

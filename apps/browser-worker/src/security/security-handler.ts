@@ -1452,6 +1452,18 @@ export const RUNNERS: Record<string, CheckRunner> = {
     return passive.checkPasswordChangeWithoutCurrent(scanner, url(context.baseUrl, target.identifier),
       { actor: a ? asActor(a) : null, testId: 'passive.password-change' });
   },
+  'auth.reauth-sensitive': async (scanner, target, context) => {
+    const a = owner(context);
+    return logic.checkSensitiveChangeWithoutPassword(scanner, { baseUrl: context.baseUrl, page: target.identifier, actor: a ? asActor(a) : null, testId: 'auth.reauth-sensitive' });
+  },
+  'auth.sessions-after-password-change': async (scanner, target, context) => {
+    const a = owner(context);
+    if (!a?.password) return inconclusive('An account with a known password is needed to change it and put it back.');
+    return logic.checkSessionsAfterPasswordChange(scanner, {
+      baseUrl: context.baseUrl, page: target.identifier, witness: target.witnessUrl ?? context.mappedPaths?.find(p => p !== target.identifier) ?? '/',
+      username: a.username, password: a.password, testId: 'auth.sessions-after-password-change'
+    });
+  },
   'passive.version': async (scanner, target, context) =>
     passive.checkVersionDisclosure(scanner, url(context.baseUrl, target.identifier), 'passive.version'),
   'passive.backup-files': async (scanner, target, context) =>

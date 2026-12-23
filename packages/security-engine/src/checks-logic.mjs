@@ -203,3 +203,140 @@ export async function checkDecimalsKept(scanner, { baseUrl, page, actor = null, 
     exchanges: [r.sent, r.after].filter(Boolean)
   }] };
 }
+
+const SENSITIVE_FIELD = /e-?mail|iban|sort.?code|account.?(?:number|no)\b|bank|routing|swift|bic|payout|phone|mobile/i;
+
+/** Forms that change a sign-in or payment detail already on file, and ask for no password. */
+export function sensitiveChangesWithoutPassword(html, pageUrl) {
+  return readPostForms(html, pageUrl)
+    .filter(f => !Object.values(f.types).includes('password'))
+    .map(f => ({ form: f, fields: Object.keys(f.fields).filter(n => !f.hidden.has(n) && SENSITIVE_FIELD.test(n) && String(f.fields[n]).trim() !== '' && f.fields[n] !== 'QA NXT' && f.fields[n] !== 'qa@example.test') }))
+    .filter(x => x.fields.length > 0);
+}
+
+/**
+ * SEC-028: an email address, phone number or bank detail changed without the password.
+ *
+ * Read off the markup; nothing is submitted, because submitting would move the account's own
+ * email or payout account. The form has to be an *edit*: the field already holds the account's
+ * value. And the control is the same page with no session: a registration form asks for an email
+ * without a password-to-confirm only because it is creating one, and a visitor is shown it.
+ * `likely`, because an application can ask again after the form, which markup cannot show.
+ */
+export async function checkSensitiveChangeWithoutPassword(scanner, { baseUrl, page, actor = null, testId = 'SECA-SENSITIVE-CHANGE' }) {
+  if (!actor) return { skipped: false, findings: [], inconclusive: true, reason: 'No signed-in account was available, so a form shown only to an account could not be read.' };
+  const mine = await scanner.request({ url: at(baseUrl, page), risk: SECURITY_RISK.PASSIVE, headers: authHeaders(actor), as: actor.label,
+    testId: `${testId}:account`, note: 'the page as the signed-in account sees it' });
+  if (!mine.allowed) return { skipped: true, decision: mine.decision, findings: [] };
+  const found = mine.status === 200 ? sensitiveChangesWithoutPassword(mine.responseText, at(baseUrl, page)) : [];
+  if (found.length === 0) {
+    return { skipped: false, findings: [], ok: true,
+             detail: mine.status === 200 ? 'no form on this page changes an email, phone or bank detail on file without a password' : `the page answered ${mine.status}` };
+  }
+  const anonymous = await scanner.request({ url: at(baseUrl, page), risk: SECURITY_RISK.PASSIVE, as: 'unauthenticated',
+    testId: `${testId}:anonymous`, note: 'the same page with no session' });
+  if (!anonymous.allowed) return { skipped: true, decision: anonymous.decision, findings: [] };
+  if (anonymous.status === 200 && sensitiveChangesWithoutPassword(anonymous.responseText, at(baseUrl, page)).length > 0) {
+    return { skipped: false, findings: [], ok: true, detail: 'the form is shown to a visitor with no session too, so it is not editing an account' };
+  }
+  return { skipped: false, findings: found.map(({ form, fields }) => ({
+    category: 'SensitiveChangeWithoutReauthentication', subject: `reauth:${new URL(form.action).pathname}`,
+    title: `${fields.join(', ')} can be changed without the password`,
+    endpoint: new URL(form.action).pathname, httpMethod: 'POST', parameter: fields.join(', '), observedAsRole: actor.label,
+    description: `${page} shows ${actor.label} a form holding their current ${fields.join(', ')} with no password field. A visitor with no session `
+      + `is not shown it (${anonymous.status}), so it edits the signed-in account.`,
+    impact: 'Anyone holding the session for a moment can move the account\'s email or payout details to their own, then reset the password or receive the money.',
+    remediation: 'Ask for the current password, or a fresh sign-in, before changing an email address, phone number or bank detail, and tell the old address.',
+    cwe: 'CWE-306', cweConfidence: 'likely', owaspApiCategory: 'API2:2023', owaspWebCategory: 'A07:2021',
+    severityFactors: new SeverityFactors('difficult', 'serious', 'authenticatedUser', 'personalData', 'authenticatedUsers'),
+    confidence: confidenceFrom({ reproduced: false, corroborated: true, unambiguous: false }),
+    exchanges: [mine, anonymous]
+  })) };
+}
+
+const SIGN_IN_WORDS = /<input\b[^>]*type\s*=\s*["']?password/i;
+
+/**
+ * SEC-033: does changing the password end the account's other sessions?
+ *
+ * Two sessions for one account. The second reads a protected page (the control: it is a working
+ * session). The first changes the password through the application's own form. The second reads
+ * the page again: still served is the finding, because whoever stole that session keeps it
+ * after the owner has done the one thing they would do about it.
+ *
+ * Destructive: it changes the account's password. The original is put back afterwards through
+ * the same form, and the result says plainly if that did not work, because every later test
+ * signing in as this account would then fail for a reason that has nothing to do with them.
+ */
+export async function checkSessionsAfterPasswordChange(scanner, { baseUrl, page, witness, username, password, testId = 'SECA-PW-CHANGE-SESSIONS' }) {
+  if (!username || !password || !page || !witness) {
+    return { skipped: false, findings: [], inconclusive: true,
+             reason: 'A change-password page, a protected page to read, and an account with its password are all needed.' };
+  }
+  const first = await scanner.signIn(baseUrl, username, password);
+  const second = await scanner.signIn(baseUrl, username, password);
+  if (!first || !second) return { skipped: false, findings: [], inconclusive: true, reason: `${username} could not be signed in twice.` };
+  const a = { ...first, label: `${username} (session 1)` };
+  const b = { ...second, label: `${username} (session 2)` };
+  const read = (who, suffix) => scanner.request({ url: at(baseUrl, witness), risk: SECURITY_RISK.PASSIVE, headers: authHeaders(who), as: who.label,
+    testId: `${testId}:${suffix}`, note: `${witness} as ${who.label}` });
+  const served = r => r.allowed && r.status >= 200 && r.status < 300 && !SIGN_IN_WORDS.test(r.responseText ?? '');
+  const before = await read(b, 'before');
+  if (!before.allowed) return { skipped: true, decision: before.decision, findings: [] };
+  if (!served(before)) return { skipped: false, findings: [], inconclusive: true, reason: `${witness} was not served to a fresh session (${before.status}), so losing it afterwards would say nothing.` };
+
+  const change = async (who, from, to, suffix) => {
+    const fresh = await scanner.request({ url: at(baseUrl, page), risk: SECURITY_RISK.PASSIVE, headers: authHeaders(who), as: who.label,
+      testId: `${testId}:${suffix}-form`, note: 'the change-password page' });
+    if (!fresh.allowed) return { scope: fresh };
+    const form = readPostForms(fresh.responseText, at(baseUrl, page)).find(f => Object.values(f.types).includes('password'));
+    if (!form) return { noForm: true };
+    const fields = { ...form.fields };
+    for (const [name, type] of Object.entries(form.types)) {
+      if (type !== 'password') continue;
+      fields[name] = /current|old|existing/i.test(name) ? from : to;
+    }
+    const sent = await scanner.request({ url: form.action, method: 'POST', risk: SECURITY_RISK.DESTRUCTIVE,
+      headers: { ...authHeaders(who), 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(fields).toString(),
+      as: who.label, testId: `${testId}:${suffix}`, note: suffix === 'change' ? 'the password changed through the form' : 'the original password put back' });
+    if (!sent.allowed) return { scope: sent };
+    return { sent, accepted: stateChangeAccepted(sent, new URL(form.action).pathname) };
+  };
+
+  const changed = `${password}Qx7!`;
+  const c = await change(a, password, changed, 'change');
+  if (c.scope) return { skipped: true, decision: c.scope.decision, findings: [] };
+  if (c.noForm) return { skipped: false, findings: [], inconclusive: true, reason: `${page} carries no form with a password field.` };
+  if (!c.accepted.accepted) return { skipped: false, findings: [], inconclusive: true, reason: `The password change was not accepted (${c.accepted.how}).` };
+
+  const after = await read(b, 'after');
+
+  // Put it back, whatever the verdict.
+  let restored = false;
+  const third = await scanner.signIn(baseUrl, username, changed);
+  if (third) {
+    const r = await change({ ...third, label: `${username} (restoring)` }, changed, password, 'restore');
+    restored = Boolean(r.accepted?.accepted) && Boolean(await scanner.signIn(baseUrl, username, password));
+  }
+  const restoreNote = restored ? 'The original password was put back and signs in.'
+    : `THE ORIGINAL PASSWORD COULD NOT BE PUT BACK: ${username} now signs in only with the changed one. Later tests signing in as this account will fail until it is reset.`;
+
+  if (!served(after)) {
+    return { skipped: false, findings: [], ok: true, restored,
+             detail: `after the password changed in session 1, session 2 was refused ${witness} (${after.status}). ${restoreNote}` };
+  }
+  return { skipped: false, restored, findings: [{
+    category: 'SessionKeptAfterPasswordChange', subject: `sessions-after-password-change:${page}`,
+    title: 'Changing the password leaves the account\'s other sessions signed in',
+    endpoint: new URL(at(baseUrl, page)).pathname, httpMethod: 'POST', observedAsRole: username,
+    description: `${username} was signed in twice. Session 2 read ${witness} (${before.status}). Session 1 changed the password through ${page} `
+      + `(${c.accepted.how}). Session 2 then read ${witness} again and was served it (${after.status}).`,
+    impact: 'Someone who has stolen a session keeps it after the owner changes their password, which is what the owner does when they suspect it.',
+    remediation: 'End every other session of the account when its password changes, and offer a way to sign out everywhere.',
+    cwe: 'CWE-613', cweConfidence: 'confirmed', owaspApiCategory: 'API2:2023', owaspWebCategory: 'A07:2021',
+    severityFactors: new SeverityFactors('difficult', 'serious', 'authenticatedUser', 'personalData', 'authenticatedUsers'),
+    confidence: confidenceFrom({ reproduced: false, corroborated: true, unambiguous: true }),
+    coverageNote: restoreNote,
+    exchanges: [before, c.sent, after]
+  }] };
+}
