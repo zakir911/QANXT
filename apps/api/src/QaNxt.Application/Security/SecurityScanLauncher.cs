@@ -286,6 +286,9 @@ public sealed class SecurityScanLauncher : ISecurityScanLauncher
                 socketPaths = item.SocketPaths,
                 // On a declared approval step: where the record it approves is raised.
                 raisedThrough = item.RaisedThrough,
+                // A page reached only as another account: which one, so a stored value can be
+                // read back on it as the account that reviews it (SEC-003).
+                reachedAs = item.ReachedAs,
                 // And one address as discovery saw it, for a check that has to issue the
                 // request rather than describe it. The identifier above has the query
                 // stripped, which loses the record id on any application that puts it there.

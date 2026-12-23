@@ -134,6 +134,8 @@ export interface ScanContext {
   sessionLimits?: { idleSeconds?: number | null; absoluteSeconds?: number | null } | null;
   /** Socket messages the owner restricts to one role. */
   socketRules?: Array<{ path: string; message: string; role: string }>;
+  /** Pages discovery reached only as another account, by that account's label. */
+  pagesReachedAs?: Map<string, string[]>;
   identities: Map<string, SignedInIdentity>;
   /**
    * Every account name the owner configured, whether or not it signed in. A check that tries
@@ -223,6 +225,33 @@ export interface SignedInIdentity extends SecurityIdentity {
  * whole class of application — HTTP Basic, bearer tokens — produced no identity and every
  * authorization check reported inconclusive.
  */
+/** Pages discovery reached only as another account, grouped by that account's label. */
+export function pagesByAccount(targets: ReadonlyArray<{ kind: string; identifier: string; reachedAs?: string | null }>): Map<string, string[]> {
+  const out = new Map<string, string[]>();
+  for (const t of targets) {
+    if (t.kind !== 'page' || !t.reachedAs) continue;
+    const key = t.reachedAs.trim().toLowerCase();
+    if (!out.has(key)) out.set(key, []);
+    if (!out.get(key)!.includes(t.identifier)) out.get(key)!.push(t.identifier);
+  }
+  return out;
+}
+
+/**
+ * Who reads a stored value on the screens only they reach (SEC-003): each signed-in account
+ * other than the writer that discovery recorded as reaching pages, matched by label, or by
+ * username where discovery wrote the account as "label (username)".
+ */
+export function readersOf(context: Pick<ScanContext, 'identities' | 'pagesReachedAs'>, writer?: SignedInIdentity) {
+  const readers: Array<{ actor: ReturnType<typeof asActor>; paths: string[] }> = [];
+  for (const [account, paths] of context.pagesReachedAs ?? new Map<string, string[]>()) {
+    const who = [...context.identities.values()].find(i => i !== writer
+      && (i.label.toLowerCase() === account || (!!i.username && account.includes(`(${i.username.toLowerCase()})`))));
+    if (who) readers.push({ actor: asActor(who), paths });
+  }
+  return readers;
+}
+
 export const asActor = (identity: SignedInIdentity) =>
   // The anti-forgery token travels with the identity, because a check that sends this
   // identity's state-changing request has to send it the way this identity's own page would:
@@ -402,7 +431,8 @@ export async function handleSecurityScanJob(
     mappedPaths: job.targets.map(t => t.identifier),
     endpointPaths: job.targets.filter(t => t.kind !== 'page').map(t => t.identifier),
     sessionLimits: job.sessionLimits ?? null,
-    socketRules: job.socketRules ?? []
+    socketRules: job.socketRules ?? [],
+    pagesReachedAs: pagesByAccount(job.targets)
   };
 
   const outcomes: CheckOutcome[] = [];
@@ -1294,6 +1324,8 @@ export const RUNNERS: Record<string, CheckRunner> = {
       readPath: target.witnessUrl ?? target.identifier,
       field, alsoTry: target.parameters.slice(1),
       alsoRead: readBackScreens(context.authenticatedPages ?? context.authenticatedAddresses),
+      readers: readersOf(context, a),
+      inbox: operatorInbox(),
       body: shape.body, contentType: shape.contentType, tokenField: shape.tokenField,
       actor: a ? asActor(a) : undefined
     });

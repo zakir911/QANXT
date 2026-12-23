@@ -173,6 +173,17 @@ export async function checkStoredXss(scanner, {
    * attributed to the field that wrote it and never to the next field tried.
    */
   alsoRead = [],
+  /**
+   * Further accounts and the screens only they reach, read as that account after each write
+   * (SEC-003). A value an applicant stores is most dangerous on the screen an administrator
+   * reviews it on, and the writer cannot read that screen at all. `[{ actor, paths }]`.
+   */
+  readers = [],
+  /**
+   * The test mailbox (Mailpit or MailHog), read after each write for an email carrying the
+   * marker unencoded: a notification that pastes a stored value into its HTML (SEC-003).
+   */
+  inbox = null,
   testId = 'SECA-XSS-S'
 }) {
   const payload = PAYLOADS[0];
@@ -186,6 +197,7 @@ export async function checkStoredXss(scanner, {
 
   for (const name of fields) {
     const marker = markerFor(name);
+    const writtenAt = Date.now() - 1000;
     const fieldsSent = { ...body, [name]: marker };
     if (tokenField && actor?.csrf) fieldsSent[tokenField] = actor.csrf;
     const write = await scanner.request({
@@ -255,8 +267,45 @@ export async function checkStoredXss(scanner, {
         };
       }
     }
+    for (const reader of readers.slice(0, 3)) {
+      for (const path of [...new Set(reader.paths ?? [])].slice(0, 10)) {
+        const other = await scanner.request({
+          url: at(baseUrl, `${path}`), risk: SECURITY_RISK.ACTIVE, testId: `${testId}:read-as`,
+          headers: authHeaders(reader.actor), as: reader.actor?.label ?? 'another account',
+          note: `reading ${path} as ${reader.actor?.label}, where a value stored in '${name}' may be reviewed`
+        });
+        if (!other.allowed) continue;
+        if ((other.responseText ?? '').includes(marker) && reflectionVerdict(other, payload) === 'unencoded') {
+          exchanges.push(other);
+          const found = storedFinding(name, path, payload, write, other);
+          found.description += ` The value was written as ${actor?.label ?? 'a visitor'} and rendered to ${reader.actor?.label}, `
+            + 'who reaches that screen and the writer does not.';
+          found.observedAsRole = reader.actor?.label ?? found.observedAsRole;
+          return { skipped: false, findings: [...(reflected ? [reflected] : []), found] };
+        }
+      }
+    }
+
+    if (inbox) {
+      let mail = [];
+      try { mail = await inbox.messages({ since: writtenAt }); } catch (error) { notes.push(`the test mailbox could not be read (${error.message})`); }
+      // The marker carries its angle brackets, so finding it whole in a message is finding it
+      // unencoded; an email that encodes it no longer contains it.
+      const hit = mail.find(m => m.body.includes(marker));
+      if (hit) {
+        const found = storedFinding(name, `email: ${hit.subject || '(no subject)'}`, payload, write, write);
+        found.title = `'${name}' is pasted into an email without encoding`;
+        found.description = `An inert marker written in '${name}' arrived in an email to ${hit.to.join(', ')} ("${hit.subject}") with its angle brackets intact. `
+          + 'A mail client that renders HTML shows whatever markup the writer chose, in a message that comes from the application itself.';
+        found.endpoint = writePath;
+        return { skipped: false, findings: [...(reflected ? [reflected] : []), found] };
+      }
+    }
+
     notes.push(`'${name}' was stored and rendered ${verdict}`
-      + (elsewhere.length > 0 ? `, and on none of ${elsewhere.length} other screens unencoded` : ''));
+      + (elsewhere.length > 0 ? `, and on none of ${elsewhere.length} other screens unencoded` : '')
+      + (readers.length > 0 ? `; read as ${readers.slice(0, 3).map(r => r.actor?.label).join(', ')} on the screens only they reach, unencoded on none` : '')
+      + (inbox ? '; no email after the write carried it unencoded' : ''));
   }
 
   if (reflected) return { skipped: false, findings: [reflected] };

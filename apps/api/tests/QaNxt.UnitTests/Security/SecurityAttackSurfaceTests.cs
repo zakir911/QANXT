@@ -1283,6 +1283,19 @@ public class SecurityAttackSurfaceTests
     }
 
     [Fact]
+    public void A_page_reached_only_as_another_account_carries_that_account()
+    {
+        // SEC-003: a value stored as one account is read back as the account that reviews it,
+        // and the scan can only do that if the surface says who reached the screen.
+        var admin = new PageInput(Guid.NewGuid(), "/admin/review", "https://app.test/admin/review",
+            PageKind.List, true, Seen, Array.Empty<ElementInput>(), ReachedAs: "supervisor vance");
+        var items = Build(new[] { admin, Page("/dashboard") }).Items.Where(i => i.Kind == SecuritySurfaceKind.Page).ToList();
+
+        items.Single(i => i.Identifier.EndsWith("/admin/review")).ReachedAs.Should().Be("supervisor vance");
+        items.Single(i => i.Identifier.EndsWith("/dashboard")).ReachedAs.Should().BeNull();
+    }
+
+    [Fact]
     public void A_page_with_no_query_string_still_carries_no_url_parameter()
     {
         var item = Build(new[] { Page("/dashboard") })

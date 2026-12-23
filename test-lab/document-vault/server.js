@@ -7,6 +7,8 @@
  *   control /preview?file=    the same documents, confined to the folder
  *   DV_D02  POST /api/import  expands entities declared in the document's own DOCTYPE
  *   control POST /api/import/strict  refuses any document carrying a DOCTYPE
+ *   DV_D03  /admin/comments   shows each stored comment to the administrator unencoded
+ *   control /comments         the editor's own list encodes it
  *
  * Deliberately vulnerable. Listens on loopback only.
  */
@@ -20,12 +22,13 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const PORT = Number(process.env.PORT ?? 4970);
 const DOCS = path.join(__dirname, 'documents');
-const USER = { username: 'r.osei', password: 'Vault!2026' };
+const USERS = new Map([['r.osei', { password: 'Vault!2026', role: 'editor' }], ['a.mensah', { password: 'Vault!2026', role: 'admin' }]]);
 let sessions = new Map();
 let imported = [];
+let comments = [];
 
-const page = (title, body) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${title} · Document Vault</title></head>
-<body><header><nav><a href="/">Home</a> <a href="/documents">Documents</a> <a href="/import">Import</a> <form method="post" action="/logout" style="display:inline"><button>Sign out</button></form></nav></header>
+const page = (title, body, admin = false) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${title} · Document Vault</title></head>
+<body><header><nav><a href="/">Home</a> <a href="/documents">Documents</a> <a href="/import">Import</a> <a href="/comments">Comments</a>${admin ? ' <a href="/admin/comments">Review comments</a>' : ''} <form method="post" action="/logout" style="display:inline"><button>Sign out</button></form></nav></header>
 <main><h1>${title}</h1>${body}</main></body></html>`;
 const escape = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
@@ -62,20 +65,38 @@ http.createServer((req, res) => {
     try { u = new URL(`http://127.0.0.1:${PORT}${req.url.startsWith('/') ? '' : '/'}${req.url}`); } catch { res.writeHead(400); return res.end('bad request'); }
     if (process.env.VAULT_LOG) console.log(new Date().toISOString(), req.method, u.pathname + u.search, (req.headers.cookie ?? '').includes('vault_sid') ? 'with-session' : 'no-session');
     if (u.pathname === '/health') return send(res, 200, 'ok');
-    if (u.pathname === '/__reset') { sessions = new Map(); imported = []; return send(res, 200, 'reset'); }
+    if (u.pathname === '/__reset') { sessions = new Map(); imported = []; comments = []; return send(res, 200, 'reset'); }
     if (u.pathname === '/login' && req.method === 'GET') {
       return send(res, 200, page('Sign in', '<form method="post" action="/login"><label>Username <input name="username" autocomplete="username"></label> <label>Password <input type="password" name="password" autocomplete="current-password"></label> <button>Sign in</button></form>'));
     }
     if (u.pathname === '/login' && req.method === 'POST') {
       const f = new URLSearchParams(body);
-      if (f.get('username') !== USER.username || f.get('password') !== USER.password) return send(res, 401, page('Sign in', '<p>Those details are not right.</p><p><a href="/login">Try again</a></p>'));
-      const sid = crypto.randomBytes(18).toString('hex'); sessions.set(sid, USER.username);
+      const user = USERS.get(f.get('username') ?? '');
+      if (!user || user.password !== f.get('password')) return send(res, 401, page('Sign in', '<p>Those details are not right.</p><p><a href="/login">Try again</a></p>'));
+      const sid = crypto.randomBytes(18).toString('hex'); sessions.set(sid, f.get('username'));
       return send(res, 303, '', { location: '/documents', 'set-cookie': `vault_sid=${sid}; Path=/; HttpOnly; SameSite=Lax` });
     }
     const who = sessions.get(/vault_sid=(\w+)/.exec(req.headers.cookie ?? '')?.[1]);
     if (!who) return u.pathname.startsWith('/api/') ? (res.writeHead(401, { 'content-type': 'application/json' }), res.end('{"error":"sign in"}')) : send(res, 303, '', { location: '/login' });
+    const admin = USERS.get(who)?.role === 'admin';
+    // Comments. The paired control: the editor's own screen encodes each comment.
+    if (u.pathname === '/comments' && req.method === 'POST') {
+      const text = new URLSearchParams(body).get('comment') ?? '';
+      if (!text.trim()) return send(res, 400, page('Comments', '<p>Write a comment.</p>', admin));
+      comments.push({ by: who, text });
+      return send(res, 303, '', { location: '/comments' });
+    }
+    if (u.pathname === '/comments') {
+      return send(res, 200, page('Comments', `<form method="post" action="/comments"><label>Comment <textarea name="comment" rows="3"></textarea></label> <button>Leave comment</button></form>`
+        + `<ul>${comments.filter(c => c.by === who).map(c => `<li>${escape(c.text)}</li>`).join('')}</ul>`, admin));
+    }
+    // DEFECT DV_D03: the administrator's review screen writes each comment out as it was typed.
+    if (u.pathname === '/admin/comments') {
+      if (!admin) return send(res, 403, page('Not allowed', '<p>Only the administrator reviews comments.</p>'));
+      return send(res, 200, page('Review comments', `<table><tr><th>By</th><th>Comment</th></tr>${comments.map(c => `<tr><td>${escape(c.by)}</td><td>${c.text}</td></tr>`).join('')}</table>`, true));
+    }
     if (u.pathname === '/logout') { sessions.delete(/vault_sid=(\w+)/.exec(req.headers.cookie ?? '')?.[1]); return send(res, 303, '', { location: '/login' }); }
-    if (u.pathname === '/') return send(res, 200, page('Home', `<p>Signed in as ${escape(who)}.</p><p><a href="/documents">The team's documents</a></p>`));
+    if (u.pathname === '/') return send(res, 200, page('Home', `<p>Signed in as ${escape(who)}.</p><p><a href="/documents">The team's documents</a></p>`, admin));
     if (u.pathname === '/documents') {
       const rows = fs.readdirSync(DOCS).sort().map(n => `<li>${escape(n)}: <a href="/download?file=${encodeURIComponent(n)}">Download</a> · <a href="/preview?file=${encodeURIComponent(n)}">Preview</a></li>`).join('');
       return send(res, 200, page('Documents', `<ul>${rows}</ul><h2>Imported</h2><ul>${imported.map(t => `<li>${escape(t)}</li>`).join('')}</ul>`));

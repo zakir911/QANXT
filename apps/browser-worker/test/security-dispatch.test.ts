@@ -316,6 +316,22 @@ describe('stored XSS is written in one place and read in another', () => {
   });
 });
 
+describe('a stored value is read where another account reviews it (SEC-003)', () => {
+  test('a screen only the supervisor reaches is read with the supervisor\'s session', async () => {
+    const scanner = quietScanner();
+    const okafor = identity('customer okafor', 'owner');
+    const vance = identity('supervisor vance', 'admin');
+    await RUNNERS['xss.stored']!(
+      scanner as never,
+      target({ identifier: '/disputes', httpMethod: 'POST', parameters: ['details'] }),
+      { ...context([okafor, vance]), pagesReachedAs: new Map([['supervisor vance', ['/admin/disputes']]]) });
+
+    const read = scanner.sent.find(s => String(s.url) === 'http://app.test/admin/disputes');
+    expect(read).toBeDefined();
+    expect(read!.as).toBe('supervisor vance');
+  });
+});
+
 describe('which screens a stored value is looked for on', () => {
   test('listings first, then the rest, with no template and no sign-out', () => {
     expect(readBackScreens([

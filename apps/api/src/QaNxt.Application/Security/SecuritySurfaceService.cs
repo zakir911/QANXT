@@ -36,7 +36,7 @@ public sealed class SecuritySurfaceService : ISecuritySurfaceService
             .Select(p => new
             {
                 p.Id, p.Route, p.NormalizedUrl, p.Kind, p.RequiresAuthentication, p.LastSeenAt, p.Url,
-                p.ControlsOfferedByAccountJson
+                p.ControlsOfferedByAccountJson, p.ReachedAsAccount
             })
             .ToListAsync(ct);
 
@@ -141,7 +141,7 @@ public sealed class SecuritySurfaceService : ISecuritySurfaceService
             elementsByPage.TryGetValue(p.Id, out var found)
                 ? found
                 : Array.Empty<SecurityAttackSurfaceBuilder.ElementInput>(),
-            p.Url)).ToList();
+            p.Url, p.ReachedAsAccount)).ToList();
 
         // Where the application signs in, from its own configuration: the login URL, or the
         // token endpoint a JSON sign-in declares in its login flow. A crawl cannot find this

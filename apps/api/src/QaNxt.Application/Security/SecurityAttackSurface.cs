@@ -55,7 +55,11 @@ public sealed record SecuritySurfaceItem(
     IReadOnlyList<string>? SocketPaths = null,
     /// <summary>On an approval step the owner declared: the address that raises the record it
     /// approves. Null everywhere else.</summary>
-    string? RaisedThrough = null);
+    string? RaisedThrough = null,
+    /// <summary>On a page discovery reached only as another configured account: that account.
+    /// A check that stores a value as one account reads these screens as the account that
+    /// reaches them, which is where a stored value is reviewed (SEC-003). Null elsewhere.</summary>
+    string? ReachedAs = null);
 
 /// <summary>What discovery found that is worth security testing, and what that does not cover.</summary>
 public sealed record SecurityAttackSurface(
@@ -137,7 +141,8 @@ public static class SecurityAttackSurfaceBuilder
         Guid Id, string Route, string NormalizedUrl, PageKind Kind,
         bool RequiresAuthentication, DateTimeOffset LastSeenAt,
         IReadOnlyList<ElementInput> Elements,
-        string? Url = null);
+        string? Url = null,
+        string? ReachedAs = null);
 
     public sealed record ElementInput(ElementKind Kind, string? Name, string? Type, string? Label);
 
@@ -840,7 +845,8 @@ public static class SecurityAttackSurfaceBuilder
             CarriesUrlParameter: queryParameters.Count > 0,
             Parameters: parameters,
             RelevantChecks: checks.ToList(),
-            Why: string.Join("; ", reasons));
+            Why: string.Join("; ", reasons),
+            ReachedAs: string.IsNullOrWhiteSpace(page.ReachedAs) ? null : page.ReachedAs);
     }
 
     /// <summary>The query parameter names a discovered URL carries, if any.

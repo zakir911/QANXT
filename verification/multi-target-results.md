@@ -1145,3 +1145,21 @@ defects before the figure meant anything:
 | 4 | 6 | **2 of 2** | both controls clean; ten other findings true of the lab and not planted |
 
 Run with `--destructive`. Not a blind target.
+
+### document-vault, third defect: a stored value read as the account that reviews it (SEC-003)
+
+DV_D03 was written into `target.json` before the comment form existed. An editor's comment is shown
+to the administrator on `/admin/comments` without encoding. The editor's own `/comments` encodes it,
+and the editor gets 403 on the administrator's screen. A second account, `administrator mensah`, was
+added to the target for this.
+
+The stored-XSS check used to read back only the writer's own screens, so this shape was invisible by
+construction. The scan's targets now carry the account discovery reached each page as
+(`reachedAs`). After each write, `xss.stored` reads those screens as that account, and it reads the
+test mailbox when `QANXT_INBOX_URL` names one.
+
+Run with `--destructive`: **3 of 3**, each credit checked. DV_D03 is credited to `'comment' is stored
+and rendered without encoding` on `/admin/comments`. The check's note on the other forms reads *"read
+as administrator mensah on the screens only they reach, unencoded on none"*. Nothing is reported on
+`/comments`. The email half is proved only against a stand-in mailbox in
+`test/stored-xss-elsewhere.test.mjs`, because no mail catcher runs in this container.

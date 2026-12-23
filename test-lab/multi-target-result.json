@@ -1,89 +1,211 @@
 {
-  "ranAt": "2026-12-23T06:49:05.739Z",
+  "ranAt": "2026-12-23T07:02:50.173Z",
   "results": [
     {
-      "key": "shift-roster",
-      "name": "Shift Roster",
-      "technology": "Node HTTP server, client-rendered screens built from JSON, History API routing, a live-update WebSocket whose address is built at run time",
-      "domain": "workforce scheduling: a team rota, shift approval and reassignment",
-      "ranAt": "2026-12-23T06:47:16.141Z",
+      "key": "document-vault",
+      "name": "Document Vault",
+      "technology": "Node HTTP server rendered on the server, a download address taking a file name, an XML import endpoint",
+      "domain": "document management: a team's policy documents, downloaded by name and imported in bulk as XML",
+      "ranAt": "2026-12-23T06:56:07.047Z",
       "planted": 3,
       "stages": {
         "application": {
-          "id": "1a5595f4-94aa-4ac5-8977-bafdce22b824",
+          "id": "5c5149fd-4606-4aab-9177-0902c2849eff",
           "authStrategy": "formLogin",
           "budget": 240,
           "maxPages": 30
         },
         "discovery": {
           "status": "completed",
-          "pages": 3,
-          "elements": 19,
-          "endpoints": 7,
+          "pages": 8,
+          "elements": 85,
+          "endpoints": 2,
           "byKind": {
-            "button": 5,
-            "unknown": 2,
-            "form": 1,
+            "heading": 9,
+            "link": 38,
+            "navigation": 8,
+            "button": 12,
+            "form": 12,
+            "textArea": 3,
             "textInput": 1,
-            "heading": 3,
             "passwordInput": 1,
-            "link": 3,
-            "table": 1,
-            "navigation": 2
+            "table": 1
           },
           "paths": [
             "/",
-            "/about",
-            "/roster"
+            "/admin/comments",
+            "/api/import",
+            "/api/import/strict",
+            "/comments",
+            "/documents",
+            "/import",
+            "/login"
           ],
-          "groundTruthRoutesNothingReached": [
-            "/live/t-north",
-            "/live/{team}"
-          ],
+          "groundTruthRoutesNothingReached": [],
           "message": null
         },
         "forms": {
-          "count": 1,
+          "count": 4,
           "list": [
             {
-              "id": "876d2c92-d2df-4b98-909c-2199b78aa3ae",
-              "route": "/",
-              "name": "Shift Roster",
+              "id": "aaf8ef8a-9ab5-41c5-948c-dd6cf44c3b44",
+              "route": "/comments",
+              "name": "Comments",
+              "fields": 1
+            },
+            {
+              "id": "03d2bb0b-6512-4b00-8405-66b56be61c90",
+              "route": "/import",
+              "name": "Import",
+              "fields": 1
+            },
+            {
+              "id": "50cacee2-a0db-42fb-9478-e27a213c8f9c",
+              "route": "/import",
+              "name": "Import",
+              "fields": 1
+            },
+            {
+              "id": "c90706b9-8aab-48c9-8273-02ff5eb226eb",
+              "route": "/login",
+              "name": "Sign in",
               "fields": 2
             }
           ]
         },
         "design": {
-          "testSuiteId": "f6c1ee71-d149-480c-bcd5-e67c7be5e415",
-          "testSuiteName": "Shift Roster — form level",
-          "forms": 1,
-          "testsCreated": 82,
+          "testSuiteId": "efae60e9-14a4-4e93-adf4-e418b5c9339f",
+          "testSuiteName": "Document Vault — form level",
+          "forms": 4,
+          "testsCreated": 312,
           "testsUpdated": 0,
           "testsUnchanged": 0,
           "testsDeprecated": 0,
           "testsLeftAsEdited": 0,
-          "gaps": 19,
-          "humanTasks": 7,
-          "findings": 1,
+          "gaps": 49,
+          "humanTasks": 19,
+          "findings": 0,
           "usedAi": false,
           "engine": "QA NXT form and page test engine (deterministic)",
           "perForm": [
             {
-              "formId": "876d2c92-d2df-4b98-909c-2199b78aa3ae",
-              "name": "Shift Roster",
-              "route": "/",
+              "formId": "aaf8ef8a-9ab5-41c5-948c-dd6cf44c3b44",
+              "name": "Comments",
+              "route": "/comments",
+              "fields": 1,
+              "tests": 44,
+              "gaps": 8,
+              "humanTasks": 4,
+              "findings": 0,
+              "testsByCategory": {
+                "smoke": 1,
+                "functional": 2,
+                "equivalence": 1,
+                "inputValidation": 17,
+                "reliability": 3,
+                "stateTransition": 2,
+                "security": 2,
+                "accessibility": 1,
+                "api": 1,
+                "performance": 2,
+                "responsive": 4,
+                "compatibility": 3,
+                "visual": 2,
+                "exploratory": 2,
+                "dataIntegrity": 1
+              },
+              "notApplicable": [
+                "negative",
+                "crossField",
+                "dynamic",
+                "workflow",
+                "regression"
+              ]
+            },
+            {
+              "formId": "03d2bb0b-6512-4b00-8405-66b56be61c90",
+              "name": "Import",
+              "route": "/import",
+              "fields": 1,
+              "tests": 44,
+              "gaps": 8,
+              "humanTasks": 4,
+              "findings": 0,
+              "testsByCategory": {
+                "smoke": 1,
+                "functional": 2,
+                "equivalence": 1,
+                "inputValidation": 17,
+                "reliability": 3,
+                "stateTransition": 2,
+                "security": 2,
+                "accessibility": 1,
+                "api": 1,
+                "performance": 2,
+                "responsive": 4,
+                "compatibility": 3,
+                "visual": 2,
+                "exploratory": 2,
+                "dataIntegrity": 1
+              },
+              "notApplicable": [
+                "negative",
+                "crossField",
+                "dynamic",
+                "workflow",
+                "regression"
+              ]
+            },
+            {
+              "formId": "50cacee2-a0db-42fb-9478-e27a213c8f9c",
+              "name": "Import",
+              "route": "/import",
+              "fields": 1,
+              "tests": 44,
+              "gaps": 8,
+              "humanTasks": 4,
+              "findings": 0,
+              "testsByCategory": {
+                "smoke": 1,
+                "functional": 2,
+                "equivalence": 1,
+                "inputValidation": 17,
+                "reliability": 3,
+                "stateTransition": 2,
+                "security": 2,
+                "accessibility": 1,
+                "api": 1,
+                "performance": 2,
+                "responsive": 4,
+                "compatibility": 3,
+                "visual": 2,
+                "exploratory": 2,
+                "dataIntegrity": 1
+              },
+              "notApplicable": [
+                "negative",
+                "crossField",
+                "dynamic",
+                "workflow",
+                "regression"
+              ]
+            },
+            {
+              "formId": "c90706b9-8aab-48c9-8273-02ff5eb226eb",
+              "name": "Sign in",
+              "route": "/login",
               "fields": 2,
-              "tests": 39,
-              "gaps": 10,
+              "tests": 42,
+              "gaps": 9,
               "humanTasks": 7,
-              "findings": 1,
+              "findings": 0,
               "testsByCategory": {
                 "smoke": 1,
                 "functional": 1,
                 "inputValidation": 16,
-                "errorHandling": 1,
+                "reliability": 3,
                 "stateTransition": 2,
-                "security": 2,
+                "security": 3,
                 "accessibility": 3,
                 "api": 1,
                 "performance": 2,
@@ -101,13 +223,84 @@
             }
           ],
           "warnings": [],
-          "pages": 2,
-          "pageTests": 43,
+          "pages": 7,
+          "pageTests": 138,
           "perPage": [
             {
-              "pageId": "559e6e7a-ef07-4ef2-912e-cb9cd60d6e7c",
-              "name": "Shift Roster (/roster)",
-              "route": "/roster",
+              "pageId": "0c3d5acf-5603-4fda-b330-dcd032e75e2f",
+              "name": "Home · Document Vault (/)",
+              "route": "/",
+              "tests": 20,
+              "reachedByClicking": false,
+              "testsByCategory": {
+                "smoke": 2,
+                "security": 2,
+                "accessibility": 3,
+                "performance": 2,
+                "reliability": 1,
+                "dataIntegrity": 2,
+                "responsive": 5,
+                "visual": 2,
+                "compatibility": 1
+              }
+            },
+            {
+              "pageId": "5844e5ad-c4dd-4a00-8975-bb8bae0a482e",
+              "name": "Comments · Document Vault (/comments)",
+              "route": "/comments",
+              "tests": 19,
+              "reachedByClicking": false,
+              "testsByCategory": {
+                "smoke": 2,
+                "security": 1,
+                "accessibility": 3,
+                "performance": 2,
+                "reliability": 1,
+                "dataIntegrity": 2,
+                "responsive": 5,
+                "visual": 2,
+                "compatibility": 1
+              }
+            },
+            {
+              "pageId": "8d70bc20-cdab-48a4-a215-e4bedaadfd19",
+              "name": "Documents · Document Vault (/documents)",
+              "route": "/documents",
+              "tests": 19,
+              "reachedByClicking": false,
+              "testsByCategory": {
+                "smoke": 2,
+                "security": 1,
+                "accessibility": 3,
+                "performance": 2,
+                "reliability": 1,
+                "dataIntegrity": 2,
+                "responsive": 5,
+                "visual": 2,
+                "compatibility": 1
+              }
+            },
+            {
+              "pageId": "7de7e441-00f0-46d4-96a2-53ce4b86c761",
+              "name": "Import · Document Vault (/import)",
+              "route": "/import",
+              "tests": 18,
+              "reachedByClicking": false,
+              "testsByCategory": {
+                "smoke": 2,
+                "accessibility": 3,
+                "performance": 2,
+                "reliability": 1,
+                "dataIntegrity": 2,
+                "responsive": 5,
+                "visual": 2,
+                "compatibility": 1
+              }
+            },
+            {
+              "pageId": "9196325d-cb77-4d20-b6a7-a4c816bbe974",
+              "name": "Review comments · Document Vault (/admin/comments)",
+              "route": "/admin/comments",
               "tests": 24,
               "reachedByClicking": false,
               "testsByCategory": {
@@ -123,14 +316,32 @@
               }
             },
             {
-              "pageId": "b70251b8-ba91-4828-a50f-3c3632cec9d1",
-              "name": "Shift Roster (/about)",
-              "route": "/about",
+              "pageId": "1da9aadc-0cbf-494a-94a8-acee455b900f",
+              "name": "Not found · Document Vault (/api/import)",
+              "route": "/api/import",
               "tests": 19,
-              "reachedByClicking": true,
+              "reachedByClicking": false,
               "testsByCategory": {
                 "smoke": 2,
-                "workflow": 1,
+                "security": 1,
+                "accessibility": 3,
+                "performance": 2,
+                "reliability": 1,
+                "dataIntegrity": 2,
+                "responsive": 5,
+                "visual": 2,
+                "compatibility": 1
+              }
+            },
+            {
+              "pageId": "1097f92d-f955-4df3-b051-ebda0845cc19",
+              "name": "Not found · Document Vault (/api/import/strict)",
+              "route": "/api/import/strict",
+              "tests": 19,
+              "reachedByClicking": false,
+              "testsByCategory": {
+                "smoke": 2,
+                "security": 1,
                 "accessibility": 3,
                 "performance": 2,
                 "reliability": 1,
@@ -144,19 +355,23 @@
         },
         "scan": {
           "ok": true,
-          "id": "5ef1aa10-1cab-40aa-9752-958003004ef0",
+          "id": "aec72091-fad3-4ccf-959e-751b77c00576",
           "status": "completed",
-          "requestsIssued": 569,
-          "requestsBlocked": 7,
+          "requestsIssued": 822,
+          "requestsBlocked": 4,
           "checksExecuted": [
-            "api.graphql-introspection",
-            "api.graphql-limits",
             "auth.default-credentials",
             "auth.enumeration",
             "auth.lockout",
+            "auth.password-echo",
+            "auth.session-fixation",
+            "auth.session-logout",
+            "auth.session-predictable",
             "passive.browser-storage",
+            "passive.cleartext",
             "passive.cookies",
             "passive.headers",
+            "passive.pii-in-url",
             "passive.sensitive-data",
             "passive.serialised-objects",
             "passive.source-maps",
@@ -165,24 +380,26 @@
             "passive.version",
             "passive.vulnerable-libraries",
             "request.host-header",
-            "request.websocket-messages",
-            "request.websocket-origin",
             "xss.dom",
             "xss.reflected",
+            "api.graphql-introspection",
+            "authz.missing",
+            "injection.sql-headers",
             "passive.cache-control",
+            "passive.misconfiguration",
             "passive.session-in-url",
-            "api.error-disclosure",
-            "api.excessive-data",
+            "authz.path-variants",
+            "authz.token",
+            "injection.path",
+            "passive.cors",
             "api.input-validation",
             "api.mass-assignment",
-            "authz.vertical",
             "injection.nosql",
-            "passive.cors",
+            "injection.xml",
             "request.csrf",
             "request.origin",
             "xss.stored",
-            "authz.missing",
-            "authz.token"
+            "api.excessive-data"
           ],
           "checksConfigured": [
             "api.error-disclosure",
@@ -193,7 +410,7 @@
             "api.mass-assignment",
             "api.page-size",
             "api.payload-limit",
-            "api.prototype-pollution",
+            "api.rate-limit",
             "auth.default-credentials",
             "auth.enumeration",
             "auth.lockout",
@@ -211,13 +428,19 @@
             "auth.session-logout",
             "auth.session-predictable",
             "auth.undeclared-signin",
+            "authz.bola",
             "authz.missing",
             "authz.path-variants",
             "authz.readonly",
             "authz.token",
             "authz.vertical",
+            "injection.command",
+            "injection.ldap-xpath",
             "injection.nosql",
+            "injection.path",
+            "injection.sql",
             "injection.sql-headers",
+            "injection.template",
             "injection.xml",
             "passive.browser-storage",
             "passive.cache-control",
@@ -252,165 +475,269 @@
             "xss.stored"
           ],
           "checksNotExecuted": [
+            "api.error-disclosure",
+            "api.graphql-limits",
             "api.page-size",
             "api.payload-limit",
-            "api.prototype-pollution",
+            "api.rate-limit",
             "auth.oauth",
-            "auth.password-echo",
             "auth.refresh-rotation",
             "auth.reset-enumeration",
             "auth.reset-host",
             "auth.reset-predictable",
             "auth.reset-reuse",
             "auth.second-factor",
-            "auth.session-fixation",
             "auth.session-lifetime",
             "auth.session-limits",
-            "auth.session-logout",
-            "auth.session-predictable",
             "auth.undeclared-signin",
-            "authz.path-variants",
+            "authz.bola",
             "authz.readonly",
-            "injection.sql-headers",
-            "injection.xml",
-            "passive.cleartext",
+            "authz.vertical",
+            "injection.command",
+            "injection.ldap-xpath",
+            "injection.sql",
+            "injection.template",
             "passive.guessed-files",
             "passive.host-variants",
             "passive.https-redirect",
-            "passive.misconfiguration",
             "passive.old-api-versions",
-            "passive.pii-in-url",
             "passive.script-inventory",
             "passive.tls",
-            "request.csv-injection"
+            "request.csv-injection",
+            "request.websocket-messages",
+            "request.websocket-origin"
           ],
           "untested": [
+            "auth.reset-enumeration on /login: Inconclusive: No password-reset form was found, and the conventional /api/password-reset refused it (401) before reading it, so there was nothing to compare.",
+            "auth.reset-predictable on /login: Inconclusive: No password-reset form was found, so no reference could be requested. Probing a conventional address instead would report on whatever is there.",
+            "auth.reset-reuse on /login: Inconclusive: No password-reset form was found, so the conventional /api/password-reset was asked, and two reset requests disclosed no reference that differed between them, so either the reference is never shown to the caller — which is correct behaviour — or it is not in the response. Reuse cannot be tested without one, so this is reported as not testable by this check rather than as a pass.",
+            "auth.session-lifetime on /login: Inconclusive: The application does not state a session lifetime in the response body or the cookie, so none could be read. This is reported as not measured rather than as acceptable.",
+            "passive.script-inventory on /login: Inconclusive: No script inventory was supplied, so whether these 0 scripts on the page are the authorised ones was not asked. Record one from a build you trust, review it, and give it to the scan.",
+            "api.page-size on /admin/comments: Inconclusive: /admin/comments answered 403 with no rows that could be counted, so whether its page size can be raised could not be asked.",
+            "authz.missing on /admin/comments: Inconclusive: The owner could not read it either (403).",
+            "authz.path-variants on /admin/comments: Inconclusive: /admin/comments signed in answered 403 without a title or heading of its own, so a variant's content could not be recognised as the protected page.",
+            "passive.cache-control on /admin/comments: Inconclusive: The page answered editor osei with 403, so there was no private page to judge.",
+            "passive.cleartext on /admin/comments: Inconclusive: Not evaluated: http://127.0.0.1:4970/admin/comments answered 303 with no password field to read.",
+            "passive.script-inventory on /admin/comments: Inconclusive: No script inventory was supplied, so whether these 0 scripts on the page are the authorised ones was not asked. Record one from a build you trust, review it, and give it to the scan.",
+            "passive.session-in-url on /admin/comments: Inconclusive: The page answered editor osei with 403, so there were no links to read.",
+            "passive.source-maps on /admin/comments: Inconclusive: http://127.0.0.1:4970/admin/comments answered 303, so its scripts could not be read.",
+            "passive.sri on /admin/comments: Inconclusive: Not evaluated: http://127.0.0.1:4970/admin/comments answered 303, so the page itself was not read.",
+            "passive.vulnerable-libraries on /admin/comments: Inconclusive: http://127.0.0.1:4970/admin/comments answered 303, so its scripts could not be read.",
+            "api.graphql-limits on /: Inconclusive: /graphql and /api/graphql answered 401 or 403 to the smallest query with no session and as editor osei, so whether a GraphQL endpoint is there, and what it limits, could not be asked. Nothing is reported either way.",
             "auth.oauth on /: Inconclusive: No page read offers an OAuth or OpenID Connect authorize link, so this application was not asked.",
-            "auth.password-echo on /: Inconclusive: No sign-in form is served as HTML, so there is no form that could re-render a password.",
             "auth.refresh-rotation on /: Inconclusive: Signing in handed back no refresh token, so there is nothing to rotate.",
-            "auth.reset-enumeration on /: Inconclusive: No password-reset form was found, and the conventional /api/password-reset answered with a page rather than an API answer (200), so there was nothing to compare.",
             "auth.reset-host on /: Inconclusive: No test mailbox is configured (QANXT_INBOX_URL), so the reset email cannot be read; what host its link names was not asked.",
-            "auth.reset-predictable on /: Inconclusive: No password-reset form was found, so no reference could be requested. Probing a conventional address instead would report on whatever is there.",
-            "auth.reset-reuse on /: Inconclusive: No password-reset form was found, so the conventional /api/password-reset was asked, and two reset requests disclosed no reference that differed between them, so either the reference is never shown to the caller — which is correct behaviour — or it is not in the response. Reuse cannot be tested without one, so this is reported as not testable by this check rather than as a pass.",
-            "auth.second-factor on /: Inconclusive: The password step led to /, which asks for no code, so this account has no second factor to test.",
-            "auth.session-fixation on /: Inconclusive: No sign-in form is served as HTML, so there is no page that hands a visitor an identifier before sign-in. A token issued only by a sign-in request cannot be planted this way, and this is reported as not testable rather than as safe.",
-            "auth.session-lifetime on /: Inconclusive: The application does not state a session lifetime in the response body or the cookie, so none could be read. This is reported as not measured rather than as acceptable.",
+            "auth.second-factor on /: Inconclusive: The password step led to /documents, which asks for no code, so this account has no second factor to test.",
             "auth.session-limits on /: Inconclusive: No session limit is stated in the business rules (`session idle 15m`, `session absolute 8h`), so how long a session should last is not known and was not asked.",
-            "auth.session-logout on /: Inconclusive: No sign-out control was found on a signed-in page, and none of the conventional addresses answered by clearing the roster_session cookie, so none of them could be established as this application's sign-out. Probing further would report on whatever happens to be there, which is not this question.",
-            "auth.session-predictable on /: Inconclusive: No sign-in form is served as HTML, so there is no page to collect session identifiers from.",
-            "auth.undeclared-signin on /: Inconclusive: A sign-in sent to an address that cannot exist answered 200, so no other address can be told apart from it.",
-            "injection.sql-headers on /: Inconclusive: The plain value and an address that cannot exist got the same 200 answer, so this address is a catch-all (a client-rendered shell, typically) and no server code was shown to read the parameter.",
-            "passive.cleartext on /: Inconclusive: Not evaluated: http://127.0.0.1:4960/ answered 200 with no password field to read.",
+            "auth.undeclared-signin on /: Inconclusive: A sign-in sent to an address that cannot exist answered 401, so no other address can be told apart from it.",
+            "authz.path-variants on /: Inconclusive: / has no other spelling to try.",
+            "passive.cleartext on /: Inconclusive: Not evaluated: http://127.0.0.1:4970/ answered 303 with no password field to read.",
             "passive.guessed-files on /: Inconclusive: The crawl saw no file address carrying a number, so there was nothing to count from.",
             "passive.host-variants on /: Inconclusive: 127.0.0.1 has no www form, so there is no second address to compare.",
-            "passive.https-redirect on /: Inconclusive: http://127.0.0.1:4960 is served over plain HTTP, so there is no HTTPS address to redirect to; passive.cleartext asks whether a password crosses it.",
-            "passive.misconfiguration on /: Inconclusive: This application answered 200 to /qanxt-this-address-has-never-existed-9f3a2b, an address that cannot exist, so a 200 from any of these 29 probes says nothing about whether the file is there. 28 of them are decided on content as well, and none matched. Nothing is reported as reachable and nothing is reported as clean.",
+            "passive.https-redirect on /: Inconclusive: http://127.0.0.1:4970 is served over plain HTTP, so there is no HTTPS address to redirect to; passive.cleartext asks whether a password crosses it.",
             "passive.old-api-versions on /: Inconclusive: No mapped API address carries a version above 1 (/v2/ or later) without a placeholder, so there is no older version to ask for.",
-            "passive.pii-in-url on /: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
-            "passive.script-inventory on /: Inconclusive: No script inventory was supplied, so whether these 1 scripts on the page are the authorised ones was not asked. Record one from a build you trust, review it, and give it to the scan.",
-            "passive.tls on /: Inconclusive: http://127.0.0.1:4960 is served over plain HTTP, so there is no handshake to read. Whether a password crosses it in clear is asked by the cleartext check.",
-            "authz.missing on /about: Inconclusive: The route answered 200 to an anonymous caller, but with no data in it (only 12 characters of visible text — an application shell). An application that renders in the browser serves the same shell on every route and fetches its data separately, so this route cannot show an exposure. Check the endpoints it calls.",
-            "authz.path-variants on /about: Inconclusive: /about answered 200 signed out without asking for a sign-in, so there is no refusal for a different spelling to get round.",
-            "passive.cleartext on /about: Inconclusive: Not evaluated: http://127.0.0.1:4960/about answered 200 with no password field to read.",
-            "passive.pii-in-url on /about: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
-            "passive.script-inventory on /about: Inconclusive: No script inventory was supplied, so whether these 1 scripts on the page are the authorised ones was not asked. Record one from a build you trust, review it, and give it to the scan.",
-            "api.page-size on /roster: Inconclusive: /roster answered 200 with no rows that could be counted, so whether its page size can be raised could not be asked.",
-            "authz.missing on /roster: Inconclusive: The route answered 200 to an anonymous caller, but with no data in it (only 12 characters of visible text — an application shell). An application that renders in the browser serves the same shell on every route and fetches its data separately, so this route cannot show an exposure. Check the endpoints it calls.",
-            "authz.path-variants on /roster: Inconclusive: /roster answered 200 signed out without asking for a sign-in, so there is no refusal for a different spelling to get round.",
-            "passive.cleartext on /roster: Inconclusive: Not evaluated: http://127.0.0.1:4960/roster answered 200 with no password field to read.",
-            "passive.pii-in-url on /roster: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
-            "passive.script-inventory on /roster: Inconclusive: No script inventory was supplied, so whether these 1 scripts on the page are the authorised ones was not asked. Record one from a build you trust, review it, and give it to the scan.",
-            "api.payload-limit on http://127.0.0.1:4960/api/shifts/sh-1/approve: Refused by the scope guard: The standard profile does not run this risk level..",
-            "api.prototype-pollution on http://127.0.0.1:4960/api/shifts/sh-1/approve: Inconclusive: http://127.0.0.1:4960/roster answered 200 without a JSON object, so there is no layout to watch.",
-            "authz.missing on http://127.0.0.1:4960/api/shifts/sh-1/approve: Inconclusive: The route answered 200 to an anonymous caller, but with no data in it (only 12 characters of visible text — an application shell). An application that renders in the browser serves the same shell on every route and fetches its data separately, so this route cannot show an exposure. Check the endpoints it calls.",
-            "authz.readonly on http://127.0.0.1:4960/api/shifts/sh-1/approve: Inconclusive: A writing and a read-only identity are needed; both were not available.",
-            "authz.token on http://127.0.0.1:4960/api/shifts/sh-1/approve: Inconclusive: Answered without credentials: 200 to a request carrying no sign-in at all. Whether that is data anyone can read or a refusal sent with a 200 needs a person to look: open the address in a private browser window. A forged token proves nothing here, and deciding missing authorization needs a signed-in account to compare against.",
-            "injection.xml on http://127.0.0.1:4960/api/shifts/sh-1/approve: Inconclusive: POST http://127.0.0.1:4960/api/shifts/sh-1/approve accepted a plain XML document (200) but said back nothing it was sent, so whether it expands entities cannot be seen in its answer.",
-            "request.csv-injection on http://127.0.0.1:4960/api/shifts/sh-1/approve: Inconclusive: No CSV export was found on the screens read, so there is nowhere to read a stored value back out of.",
-            "api.page-size on http://127.0.0.1:4960/api/me: Inconclusive: http://127.0.0.1:4960/api/me answered 401 with no rows that could be counted, so whether its page size can be raised could not be asked.",
-            "api.payload-limit on http://127.0.0.1:4960/api/shifts/sh-2/reassign: Refused by the scope guard: The standard profile does not run this risk level..",
-            "api.prototype-pollution on http://127.0.0.1:4960/api/shifts/sh-2/reassign: Inconclusive: http://127.0.0.1:4960/roster answered 200 without a JSON object, so there is no layout to watch.",
-            "authz.missing on http://127.0.0.1:4960/api/shifts/sh-2/reassign: Inconclusive: The route answered 200 to an anonymous caller, but with no data in it (only 12 characters of visible text — an application shell). An application that renders in the browser serves the same shell on every route and fetches its data separately, so this route cannot show an exposure. Check the endpoints it calls.",
-            "authz.readonly on http://127.0.0.1:4960/api/shifts/sh-2/reassign: Inconclusive: A writing and a read-only identity are needed; both were not available.",
-            "authz.token on http://127.0.0.1:4960/api/shifts/sh-2/reassign: Inconclusive: Answered without credentials: 200 to a request carrying no sign-in at all. Whether that is data anyone can read or a refusal sent with a 200 needs a person to look: open the address in a private browser window. A forged token proves nothing here, and deciding missing authorization needs a signed-in account to compare against.",
-            "injection.xml on http://127.0.0.1:4960/api/shifts/sh-2/reassign: Inconclusive: POST http://127.0.0.1:4960/api/shifts/sh-2/reassign answered a plain XML document with 403, so it does not take XML from this caller and entity expansion cannot be asked.",
-            "request.csrf on http://127.0.0.1:4960/api/shifts/sh-2/reassign: Inconclusive: Not evaluated: the endpoint did not accept the request even with a token and a same-site origin — it answered 403. Nothing can be concluded about what it does without one. What was sent: a JSON body carrying the field person, with the token in a header only, because no form declared a token field here.",
-            "request.csv-injection on http://127.0.0.1:4960/api/shifts/sh-2/reassign: Inconclusive: No CSV export was found on the screens read, so there is nowhere to read a stored value back out of.",
-            "request.origin on http://127.0.0.1:4960/api/shifts/sh-2/reassign: Inconclusive: Not evaluated: the endpoint did not accept a request from its own origin — it answered 403. What it does with another origin's cannot be read against that. What was sent: a JSON body carrying the field person, with the token in a header only, because no form declared a token field here.",
-            "xss.stored on http://127.0.0.1:4960/api/shifts/sh-2/reassign: Inconclusive: The value could not be stored: 'person' could not be stored (403), so what happens on read is unknown.",
-            "api.payload-limit on http://127.0.0.1:4960/api/shifts/sh-1/reassign: Refused by the scope guard: The standard profile does not run this risk level..",
-            "api.prototype-pollution on http://127.0.0.1:4960/api/shifts/sh-1/reassign: Inconclusive: http://127.0.0.1:4960/roster answered 200 without a JSON object, so there is no layout to watch.",
-            "authz.missing on http://127.0.0.1:4960/api/shifts/sh-1/reassign: Inconclusive: The route answered 200 to an anonymous caller, but with no data in it (only 12 characters of visible text — an application shell). An application that renders in the browser serves the same shell on every route and fetches its data separately, so this route cannot show an exposure. Check the endpoints it calls.",
-            "authz.readonly on http://127.0.0.1:4960/api/shifts/sh-1/reassign: Inconclusive: A writing and a read-only identity are needed; both were not available.",
-            "authz.token on http://127.0.0.1:4960/api/shifts/sh-1/reassign: Inconclusive: Answered without credentials: 200 to a request carrying no sign-in at all. Whether that is data anyone can read or a refusal sent with a 200 needs a person to look: open the address in a private browser window. A forged token proves nothing here, and deciding missing authorization needs a signed-in account to compare against.",
-            "injection.xml on http://127.0.0.1:4960/api/shifts/sh-1/reassign: Inconclusive: POST http://127.0.0.1:4960/api/shifts/sh-1/reassign answered a plain XML document with 403, so it does not take XML from this caller and entity expansion cannot be asked.",
-            "request.csrf on http://127.0.0.1:4960/api/shifts/sh-1/reassign: Inconclusive: Not evaluated: the endpoint did not accept the request even with a token and a same-site origin — it answered 403. Nothing can be concluded about what it does without one. What was sent: a JSON body carrying the field person, with the token in a header only, because no form declared a token field here.",
-            "request.csv-injection on http://127.0.0.1:4960/api/shifts/sh-1/reassign: Inconclusive: No CSV export was found on the screens read, so there is nowhere to read a stored value back out of.",
-            "request.origin on http://127.0.0.1:4960/api/shifts/sh-1/reassign: Inconclusive: Not evaluated: the endpoint did not accept a request from its own origin — it answered 403. What it does with another origin's cannot be read against that. What was sent: a JSON body carrying the field person, with the token in a header only, because no form declared a token field here.",
-            "xss.stored on http://127.0.0.1:4960/api/shifts/sh-1/reassign: Inconclusive: The value could not be stored: 'person' could not be stored (403), so what happens on read is unknown.",
-            "api.payload-limit on http://127.0.0.1:4960/api/shifts/sh-2/approve: Refused by the scope guard: The standard profile does not run this risk level..",
-            "api.prototype-pollution on http://127.0.0.1:4960/api/shifts/sh-2/approve: Inconclusive: http://127.0.0.1:4960/roster answered 200 without a JSON object, so there is no layout to watch.",
-            "authz.missing on http://127.0.0.1:4960/api/shifts/sh-2/approve: Inconclusive: The route answered 200 to an anonymous caller, but with no data in it (only 12 characters of visible text — an application shell). An application that renders in the browser serves the same shell on every route and fetches its data separately, so this route cannot show an exposure. Check the endpoints it calls.",
-            "authz.readonly on http://127.0.0.1:4960/api/shifts/sh-2/approve: Inconclusive: A writing and a read-only identity are needed; both were not available.",
-            "authz.token on http://127.0.0.1:4960/api/shifts/sh-2/approve: Inconclusive: Answered without credentials: 200 to a request carrying no sign-in at all. Whether that is data anyone can read or a refusal sent with a 200 needs a person to look: open the address in a private browser window. A forged token proves nothing here, and deciding missing authorization needs a signed-in account to compare against.",
-            "injection.xml on http://127.0.0.1:4960/api/shifts/sh-2/approve: Inconclusive: POST http://127.0.0.1:4960/api/shifts/sh-2/approve accepted a plain XML document (200) but said back nothing it was sent, so whether it expands entities cannot be seen in its answer.",
-            "request.csv-injection on http://127.0.0.1:4960/api/shifts/sh-2/approve: Inconclusive: No CSV export was found on the screens read, so there is nowhere to read a stored value back out of.",
-            "api.page-size on http://127.0.0.1:4960/api/shifts: Inconclusive: http://127.0.0.1:4960/api/shifts answered 200 with no rows that could be counted, so whether its page size can be raised could not be asked.",
-            "authz.vertical on http://127.0.0.1:4960/api/shifts: Inconclusive: Both manager adebayo and staff lindqvist reach http://127.0.0.1:4960/api/shifts (200 and 200), and nothing about the route says it was meant to be restricted — most routes are reachable by every role. Compare what each role is shown in the interface, or name the privileged routes, to judge this one.",
-            "api.payload-limit on http://127.0.0.1:4960/api/session: Refused by the scope guard: The standard profile does not run this risk level..",
-            "api.prototype-pollution on http://127.0.0.1:4960/api/session: Inconclusive: http://127.0.0.1:4960/roster answered 200 without a JSON object, so there is no layout to watch.",
-            "auth.password-echo on http://127.0.0.1:4960/api/session: Inconclusive: No sign-in form is served as HTML, so there is no form that could re-render a password.",
-            "auth.reset-enumeration on http://127.0.0.1:4960/api/session: Inconclusive: No password-reset form was found, and the conventional /api/password-reset answered with a page rather than an API answer (200), so there was nothing to compare.",
-            "auth.reset-predictable on http://127.0.0.1:4960/api/session: Inconclusive: No password-reset form was found, so no reference could be requested. Probing a conventional address instead would report on whatever is there.",
-            "auth.reset-reuse on http://127.0.0.1:4960/api/session: Inconclusive: No password-reset form was found, so the conventional /api/password-reset was asked, and two reset requests disclosed no reference that differed between them, so either the reference is never shown to the caller — which is correct behaviour — or it is not in the response. Reuse cannot be tested without one, so this is reported as not testable by this check rather than as a pass.",
-            "auth.session-fixation on http://127.0.0.1:4960/api/session: Inconclusive: No sign-in form is served as HTML, so there is no page that hands a visitor an identifier before sign-in. A token issued only by a sign-in request cannot be planted this way, and this is reported as not testable rather than as safe.",
-            "auth.session-lifetime on http://127.0.0.1:4960/api/session: Inconclusive: The application does not state a session lifetime in the response body or the cookie, so none could be read. This is reported as not measured rather than as acceptable.",
-            "auth.session-logout on http://127.0.0.1:4960/api/session: Inconclusive: No sign-out control was found on a signed-in page, and none of the conventional addresses answered by clearing the roster_session cookie, so none of them could be established as this application's sign-out. Probing further would report on whatever happens to be there, which is not this question.",
-            "auth.session-predictable on http://127.0.0.1:4960/api/session: Inconclusive: No sign-in form is served as HTML, so there is no page to collect session identifiers from.",
-            "authz.readonly on http://127.0.0.1:4960/api/session: Inconclusive: A writing and a read-only identity are needed; both were not available.",
-            "authz.vertical on http://127.0.0.1:4960/api/session: Inconclusive: http://127.0.0.1:4960/roster is shown to staff lindqvist as well as to manager adebayo (200 and 200), so the application is not declaring this function restricted and a write reaching it is not an escalation.",
-            "injection.xml on http://127.0.0.1:4960/api/session: Inconclusive: POST http://127.0.0.1:4960/api/session answered a plain XML document with 401, so it does not take XML from this caller and entity expansion cannot be asked.",
-            "request.csrf on http://127.0.0.1:4960/api/session: Inconclusive: Not evaluated: the endpoint did not accept the request even with a token and a same-site origin — it answered 401. Nothing can be concluded about what it does without one. What was sent: a JSON body carrying the fields username, password, with the token in a header only, because no form declared a token field here.",
-            "request.csv-injection on http://127.0.0.1:4960/api/session: Inconclusive: No CSV export was found on the screens read, so there is nowhere to read a stored value back out of.",
-            "request.origin on http://127.0.0.1:4960/api/session: Inconclusive: Not evaluated: the endpoint did not accept a request from its own origin — it answered 401. What it does with another origin's cannot be read against that. What was sent: a JSON body carrying the fields username, password, with the token in a header only, because no form declared a token field here.",
-            "xss.stored on http://127.0.0.1:4960/api/session: Inconclusive: The value could not be stored: 'username' could not be stored (401); 'password' could not be stored (401), so what happens on read is unknown."
+            "passive.script-inventory on /: Inconclusive: No script inventory was supplied, so whether these 0 scripts on the page are the authorised ones was not asked. Record one from a build you trust, review it, and give it to the scan.",
+            "passive.source-maps on /: Inconclusive: http://127.0.0.1:4970/ answered 303, so its scripts could not be read.",
+            "passive.sri on /: Inconclusive: Not evaluated: http://127.0.0.1:4970/ answered 303, so the page itself was not read.",
+            "passive.tls on /: Inconclusive: http://127.0.0.1:4970 is served over plain HTTP, so there is no handshake to read. Whether a password crosses it in clear is asked by the cleartext check.",
+            "passive.vulnerable-libraries on /: Inconclusive: http://127.0.0.1:4970/ answered 303, so its scripts could not be read.",
+            "request.websocket-messages on /: Inconclusive: No socket message is stated as restricted to a role (`socket /path sends {...} only <role>` in the business rules), so which messages a role may send is not known and was not asked.",
+            "request.websocket-origin on /: Inconclusive: No WebSocket answered a handshake at /ws, /websocket, /socket, /socket.io/?EIO=4&transport=websocket, /cable. Discovery saw the browser open no socket, so one the application opens only on a screen the crawl did not reach is not found; nothing is reported as clean.",
+            "authz.missing on /api/import/strict: Inconclusive: The owner could not read it either (404).",
+            "authz.path-variants on /api/import/strict: Inconclusive: /api/import/strict signed in answered 404 without a title or heading of its own, so a variant's content could not be recognised as the protected page.",
+            "passive.cache-control on /api/import/strict: Inconclusive: The page answered editor osei with 404, so there was no private page to judge.",
+            "passive.cleartext on /api/import/strict: Inconclusive: Not evaluated: http://127.0.0.1:4970/api/import/strict answered 401 with no password field to read.",
+            "passive.script-inventory on /api/import/strict: Inconclusive: No script inventory was supplied, so whether these 0 scripts on the page are the authorised ones was not asked. Record one from a build you trust, review it, and give it to the scan.",
+            "passive.session-in-url on /api/import/strict: Inconclusive: The page answered editor osei with 404, so there were no links to read.",
+            "passive.source-maps on /api/import/strict: Inconclusive: http://127.0.0.1:4970/api/import/strict answered 401, so its scripts could not be read.",
+            "passive.sri on /api/import/strict: Inconclusive: Not evaluated: http://127.0.0.1:4970/api/import/strict answered 401, so the page itself was not read.",
+            "passive.vulnerable-libraries on /api/import/strict: Inconclusive: http://127.0.0.1:4970/api/import/strict answered 401, so its scripts could not be read.",
+            "authz.missing on /api/import: Inconclusive: The owner could not read it either (404).",
+            "authz.path-variants on /api/import: Inconclusive: /api/import signed in answered 404 without a title or heading of its own, so a variant's content could not be recognised as the protected page.",
+            "passive.cache-control on /api/import: Inconclusive: The page answered editor osei with 404, so there was no private page to judge.",
+            "passive.cleartext on /api/import: Inconclusive: Not evaluated: http://127.0.0.1:4970/api/import answered 401 with no password field to read.",
+            "passive.script-inventory on /api/import: Inconclusive: No script inventory was supplied, so whether these 0 scripts on the page are the authorised ones was not asked. Record one from a build you trust, review it, and give it to the scan.",
+            "passive.session-in-url on /api/import: Inconclusive: The page answered editor osei with 404, so there were no links to read.",
+            "passive.source-maps on /api/import: Inconclusive: http://127.0.0.1:4970/api/import answered 401, so its scripts could not be read.",
+            "passive.sri on /api/import: Inconclusive: Not evaluated: http://127.0.0.1:4970/api/import answered 401, so the page itself was not read.",
+            "passive.vulnerable-libraries on /api/import: Inconclusive: http://127.0.0.1:4970/api/import answered 401, so its scripts could not be read.",
+            "passive.cleartext on /comments: Inconclusive: Not evaluated: http://127.0.0.1:4970/comments answered 303 with no password field to read.",
+            "passive.script-inventory on /comments: Inconclusive: No script inventory was supplied, so whether these 0 scripts on the page are the authorised ones was not asked. Record one from a build you trust, review it, and give it to the scan.",
+            "passive.source-maps on /comments: Inconclusive: http://127.0.0.1:4970/comments answered 303, so its scripts could not be read.",
+            "passive.sri on /comments: Inconclusive: Not evaluated: http://127.0.0.1:4970/comments answered 303, so the page itself was not read.",
+            "passive.vulnerable-libraries on /comments: Inconclusive: http://127.0.0.1:4970/comments answered 303, so its scripts could not be read.",
+            "passive.cleartext on /import: Inconclusive: Not evaluated: http://127.0.0.1:4970/import answered 303 with no password field to read.",
+            "passive.script-inventory on /import: Inconclusive: No script inventory was supplied, so whether these 0 scripts on the page are the authorised ones was not asked. Record one from a build you trust, review it, and give it to the scan.",
+            "passive.source-maps on /import: Inconclusive: http://127.0.0.1:4970/import answered 303, so its scripts could not be read.",
+            "passive.sri on /import: Inconclusive: Not evaluated: http://127.0.0.1:4970/import answered 303, so the page itself was not read.",
+            "passive.vulnerable-libraries on /import: Inconclusive: http://127.0.0.1:4970/import answered 303, so its scripts could not be read.",
+            "passive.cleartext on /documents: Inconclusive: Not evaluated: http://127.0.0.1:4970/documents answered 303 with no password field to read.",
+            "passive.script-inventory on /documents: Inconclusive: No script inventory was supplied, so whether these 0 scripts on the page are the authorised ones was not asked. Record one from a build you trust, review it, and give it to the scan.",
+            "passive.source-maps on /documents: Inconclusive: http://127.0.0.1:4970/documents answered 303, so its scripts could not be read.",
+            "passive.sri on /documents: Inconclusive: Not evaluated: http://127.0.0.1:4970/documents answered 303, so the page itself was not read.",
+            "passive.vulnerable-libraries on /documents: Inconclusive: http://127.0.0.1:4970/documents answered 303, so its scripts could not be read.",
+            "api.error-disclosure on http://127.0.0.1:4970/preview?file={v}: Inconclusive: Not evaluated: this endpoint takes no identifier in its path, so there is nothing to make unparseable. An identifier in a query parameter is not one this check can corrupt, because the application decides what to do with it.",
+            "api.excessive-data on http://127.0.0.1:4970/preview?file={v}: Inconclusive: The endpoint answered 404.",
+            "api.rate-limit on http://127.0.0.1:4970/preview?file={v}: Inconclusive: Not evaluated: all 15 requests were refused (404), so there was nothing a rate limit would protect. Run the scan with a signed-in account to ask it.",
+            "authz.bola on http://127.0.0.1:4970/preview?file={v}: Inconclusive: The owner could not read their own resource (404), so nothing can be concluded about whether another user can. This is reported as inconclusive rather than as a pass, because an endpoint that refuses everybody is not evidence of access control.",
+            "authz.missing on http://127.0.0.1:4970/preview?file={v}: Inconclusive: The owner could not read it either (404).",
+            "injection.command on http://127.0.0.1:4970/preview?file={v}: Inconclusive: The plain value was answered 404: there is nothing at that address to inject into, so no signature in the probe answers is not evidence the parameter is handled safely.",
+            "injection.ldap-xpath on http://127.0.0.1:4970/preview?file={v}: Inconclusive: The plain value was answered 404: there is nothing at that address to inject into, so no signature in the probe answers is not evidence the parameter is handled safely.",
+            "injection.sql on http://127.0.0.1:4970/preview?file={v}: Inconclusive: Not evaluated: the unbalanced quote answered 404 with no database error signature, and the number of rows in these answers could not be counted, so whether a tautology widens the result set could not be asked. Rows are counted from a JSON array, a table or a list; an application that renders its results some other way is not measured here. This is reported as not tested rather than as a pass.",
+            "injection.template on http://127.0.0.1:4970/preview?file={v}: Inconclusive: The plain value was answered 404: there is nothing at that address to inject into, so no signature in the probe answers is not evidence the parameter is handled safely.",
+            "api.error-disclosure on http://127.0.0.1:4970/download?file={v}: Inconclusive: Not evaluated: this endpoint takes no identifier in its path, so there is nothing to make unparseable. An identifier in a query parameter is not one this check can corrupt, because the application decides what to do with it.",
+            "api.excessive-data on http://127.0.0.1:4970/download?file={v}: Inconclusive: The endpoint answered 404.",
+            "api.rate-limit on http://127.0.0.1:4970/download?file={v}: Inconclusive: Not evaluated: all 15 requests were refused (404), so there was nothing a rate limit would protect. Run the scan with a signed-in account to ask it.",
+            "authz.bola on http://127.0.0.1:4970/download?file={v}: Inconclusive: The owner could not read their own resource (404), so nothing can be concluded about whether another user can. This is reported as inconclusive rather than as a pass, because an endpoint that refuses everybody is not evidence of access control.",
+            "authz.missing on http://127.0.0.1:4970/download?file={v}: Inconclusive: The owner could not read it either (404).",
+            "injection.command on http://127.0.0.1:4970/download?file={v}: Inconclusive: The plain value was answered 404: there is nothing at that address to inject into, so no signature in the probe answers is not evidence the parameter is handled safely.",
+            "injection.ldap-xpath on http://127.0.0.1:4970/download?file={v}: Inconclusive: The plain value was answered 404: there is nothing at that address to inject into, so no signature in the probe answers is not evidence the parameter is handled safely.",
+            "injection.sql on http://127.0.0.1:4970/download?file={v}: Inconclusive: Not evaluated: the unbalanced quote answered 404 with no database error signature, and the number of rows in these answers could not be counted, so whether a tautology widens the result set could not be asked. Rows are counted from a JSON array, a table or a list; an application that renders its results some other way is not measured here. This is reported as not tested rather than as a pass.",
+            "injection.template on http://127.0.0.1:4970/download?file={v}: Inconclusive: The plain value was answered 404: there is nothing at that address to inject into, so no signature in the probe answers is not evidence the parameter is handled safely.",
+            "api.excessive-data on http://127.0.0.1:4970/api/import: Inconclusive: The endpoint answered 404.",
+            "api.payload-limit on http://127.0.0.1:4970/api/import: Refused by the scope guard: The standard profile does not run this risk level..",
+            "authz.missing on http://127.0.0.1:4970/api/import: Inconclusive: The owner could not read it either (404).",
+            "authz.readonly on http://127.0.0.1:4970/api/import: Inconclusive: A writing and a read-only identity are needed; both were not available.",
+            "authz.vertical on http://127.0.0.1:4970/api/import: Inconclusive: http://127.0.0.1:4970/import is shown to editor osei as well as to administrator mensah (200 and 200), so the application is not declaring this function restricted and a write reaching it is not an escalation.",
+            "request.csv-injection on http://127.0.0.1:4970/api/import: Inconclusive: No CSV export was found on the screens read, so there is nowhere to read a stored value back out of.",
+            "api.excessive-data on http://127.0.0.1:4970/api/import/strict: Inconclusive: The endpoint answered 404.",
+            "api.payload-limit on http://127.0.0.1:4970/api/import/strict: Refused by the scope guard: The standard profile does not run this risk level..",
+            "authz.missing on http://127.0.0.1:4970/api/import/strict: Inconclusive: The owner could not read it either (404).",
+            "authz.readonly on http://127.0.0.1:4970/api/import/strict: Inconclusive: A writing and a read-only identity are needed; both were not available.",
+            "authz.vertical on http://127.0.0.1:4970/api/import/strict: Inconclusive: http://127.0.0.1:4970/import is shown to editor osei as well as to administrator mensah (200 and 200), so the application is not declaring this function restricted and a write reaching it is not an escalation.",
+            "request.csv-injection on http://127.0.0.1:4970/api/import/strict: Inconclusive: No CSV export was found on the screens read, so there is nowhere to read a stored value back out of.",
+            "api.payload-limit on http://127.0.0.1:4970/comments: Refused by the scope guard: The standard profile does not run this risk level..",
+            "authz.readonly on http://127.0.0.1:4970/comments: Inconclusive: A writing and a read-only identity are needed; both were not available.",
+            "authz.vertical on http://127.0.0.1:4970/comments: Inconclusive: http://127.0.0.1:4970/comments is shown to editor osei as well as to administrator mensah (200 and 200), so the application is not declaring this function restricted and a write reaching it is not an escalation.",
+            "injection.xml on http://127.0.0.1:4970/comments: Inconclusive: POST http://127.0.0.1:4970/comments answered a plain XML document with 400, so it does not take XML from this caller and entity expansion cannot be asked.",
+            "request.csrf on http://127.0.0.1:4970/comments: Inconclusive: Not evaluated: the endpoint did not accept the request even with a token and a same-site origin — it redirected back to /comments, which is how a form is shown again after a refusal. Nothing can be concluded about what it does without one. What was sent: a urlencoded form body carrying the field comment, with the token in a header only, because no form declared a token field here.",
+            "request.csv-injection on http://127.0.0.1:4970/comments: Inconclusive: No CSV export was found on the screens read, so there is nowhere to read a stored value back out of.",
+            "request.origin on http://127.0.0.1:4970/comments: Inconclusive: Not evaluated: the endpoint did not accept a request from its own origin — it redirected back to /comments, which is how a form is shown again after a refusal. What it does with another origin's cannot be read against that. What was sent: a urlencoded form body carrying the field comment, with the token in a header only, because no form declared a token field here.",
+            "api.payload-limit on http://127.0.0.1:4970/login: Refused by the scope guard: The standard profile does not run this risk level..",
+            "auth.reset-enumeration on http://127.0.0.1:4970/login: Inconclusive: No password-reset form was found, and the conventional /api/password-reset refused it (401) before reading it, so there was nothing to compare.",
+            "auth.reset-predictable on http://127.0.0.1:4970/login: Inconclusive: No password-reset form was found, so no reference could be requested. Probing a conventional address instead would report on whatever is there.",
+            "auth.reset-reuse on http://127.0.0.1:4970/login: Inconclusive: No password-reset form was found, so the conventional /api/password-reset was asked, and two reset requests disclosed no reference that differed between them, so either the reference is never shown to the caller — which is correct behaviour — or it is not in the response. Reuse cannot be tested without one, so this is reported as not testable by this check rather than as a pass.",
+            "auth.session-lifetime on http://127.0.0.1:4970/login: Inconclusive: The application does not state a session lifetime in the response body or the cookie, so none could be read. This is reported as not measured rather than as acceptable.",
+            "authz.readonly on http://127.0.0.1:4970/login: Inconclusive: A writing and a read-only identity are needed; both were not available.",
+            "authz.vertical on http://127.0.0.1:4970/login: Inconclusive: http://127.0.0.1:4970/login is shown to editor osei as well as to administrator mensah (200 and 200), so the application is not declaring this function restricted and a write reaching it is not an escalation.",
+            "injection.xml on http://127.0.0.1:4970/login: Inconclusive: POST http://127.0.0.1:4970/login answered a plain XML document with 401, so it does not take XML from this caller and entity expansion cannot be asked.",
+            "request.csrf on http://127.0.0.1:4970/login: Inconclusive: Not evaluated: the endpoint did not accept the request even with a token and a same-site origin — it answered 401. Nothing can be concluded about what it does without one. What was sent: a urlencoded form body carrying the fields username, password, with the token in a header only, because no form declared a token field here.",
+            "request.csv-injection on http://127.0.0.1:4970/login: Inconclusive: No CSV export was found on the screens read, so there is nowhere to read a stored value back out of.",
+            "request.origin on http://127.0.0.1:4970/login: Inconclusive: Not evaluated: the endpoint did not accept a request from its own origin — it answered 401. What it does with another origin's cannot be read against that. What was sent: a urlencoded form body carrying the fields username, password, with the token in a header only, because no form declared a token field here.",
+            "xss.stored on http://127.0.0.1:4970/login: Inconclusive: The value could not be stored: 'username' could not be stored (401); 'password' could not be stored (401), so what happens on read is unknown.",
+            "surface on /logout: Not covered: the map was built as a different identity, and editor osei can see a control on /documents that points here. Nothing probed this address, because it was not on the surface to probe. Discovery maps an application as one identity; this scan holds more than one, and the two do not see the same application."
           ]
         },
         "run": {
           "ok": true,
-          "runId": "84f12df3-5136-4ce6-b904-368963201f00",
+          "runId": "f8679308-cd4f-4578-9471-6b71658c730a",
           "status": "failed",
-          "executions": 82,
+          "executions": 312,
           "byStatus": {
-            "passed": 71,
-            "failed": 5,
-            "skipped": 6
+            "passed": 271,
+            "failed": 20,
+            "skipped": 21
           },
           "failures": [
             {
-              "name": "Shift Roster: tells the user when the network is down",
-              "route": "/",
-              "message": "Expected the submission to be refused with a reason, but nothing told the user what was wrong: the form is still shown; no field is marked invalid; no error message is shown; no confirmation is shown."
+              "name": "Comments: carries an anti-forgery token",
+              "route": "/comments",
+              "message": "Expected the element to exist on the page, but it does not."
             },
             {
-              "name": "Shift Roster: is usable again after a submission and going back",
-              "route": "/",
-              "message": "css=form#signin could not be used: No element matched css=form#signin."
+              "name": "Comments: fits a laptop screen (1280x800)",
+              "route": "/comments",
+              "message": "The page can be scrolled sideways by 56541px in a 1280px-wide window."
             },
             {
-              "name": "Shift Roster: copes with leaving part way and coming back",
-              "route": "/",
-              "message": "css=form#signin could not be used: No element matched css=form#signin."
+              "name": "Comments: fits a tablet screen (768x1024)",
+              "route": "/comments",
+              "message": "The page can be scrolled sideways by 57053px in a 768px-wide window."
             },
             {
-              "name": "Shift Roster (/roster): is not shown to a signed-out visitor",
+              "name": "Comments: fits a mobile screen (390x844)",
+              "route": "/comments",
+              "message": "The page can be scrolled sideways by 57431px in a 390px-wide window."
+            },
+            {
+              "name": "Import: carries an anti-forgery token",
+              "route": "/import",
+              "message": "Expected the element to exist on the page, but it does not."
+            },
+            {
+              "name": "Import: sends a valid submission to POST /api/import",
+              "route": "/import",
+              "message": "expected status 2xx/3xx but POST http://127.0.0.1:4970/api/import returned 400."
+            },
+            {
+              "name": "Import: carries an anti-forgery token",
+              "route": "/import",
+              "message": "Expected the element to exist on the page, but it does not."
+            },
+            {
+              "name": "Import: sends a valid submission to POST /api/import/strict",
+              "route": "/import",
+              "message": "expected status 2xx/3xx but POST http://127.0.0.1:4970/api/import/strict returned 400."
+            },
+            {
+              "name": "Sign in: carries an anti-forgery token",
+              "route": "/login",
+              "message": "Expected the element to exist on the page, but it does not."
+            },
+            {
+              "name": "Comments · Document Vault (/comments): fits a laptop screen (1280x800)",
               "route": null,
-              "message": "The element was expected to be hidden but was visible."
+              "message": "The page can be scrolled sideways by 56541px in a 1280px-wide window."
             },
             {
-              "name": "Shift Roster (/roster): holds together at every common screen width",
+              "name": "Comments · Document Vault (/comments): fits a tablet screen (768x1024)",
               "route": null,
-              "message": "The layout breaks at one common width: at 320px: the page scrolls sideways by 14px. Each was read twice. 320px is the width WCAG 1.4.10 requires content to fit without scrolling sideways."
+              "message": "The page can be scrolled sideways by 57053px in a 768px-wide window."
+            },
+            {
+              "name": "Comments · Document Vault (/comments): fits a mobile screen (390x844)",
+              "route": null,
+              "message": "The page can be scrolled sideways by 57431px in a 390px-wide window."
+            },
+            {
+              "name": "Comments · Document Vault (/comments): holds together at every common screen width",
+              "route": null,
+              "message": "The layout breaks at 8 of 8 common widths: at 320px: the page scrolls sideways by 57501px | at 360px: the page scrolls sideways by 57461px | at 390px: the page scrolls sideways by 57431px | at 430px: the page scrolls sideways by 57391px | at 768px: the page scrolls sideways by 57053px | at 1024px: the page scrolls sideways by 56797px | at 1366px: the page scrolls sideways by 56455px | at 1920px: t"
+            },
+            {
+              "name": "Documents · Document Vault (/documents): shows no value the program failed to produce",
+              "route": null,
+              "message": "The page prints a value its code failed to produce: \"QANXT_XXE_5\" in li (a message key shown instead of the text it stands for). Each was read off the rendered page twice, a second apart, so it is what the user sees rather than a frame shown while loading. The usual causes are arithmetic on a value that arrived as text or not at all, a field read under a name the response does not use, and an obje"
+            },
+            {
+              "name": "Review comments · Document Vault (/admin/comments): fits a laptop screen (1280x800)",
+              "route": null,
+              "message": "The page can be scrolled sideways by 56546px in a 1280px-wide window; the element reaching furthest is table, whose right edge is at 57826px."
+            },
+            {
+              "name": "Review comments · Document Vault (/admin/comments): fits a tablet screen (768x1024)",
+              "route": null,
+              "message": "The page can be scrolled sideways by 57058px in a 768px-wide window; the element reaching furthest is table, whose right edge is at 57826px."
+            },
+            {
+              "name": "Review comments · Document Vault (/admin/comments): fits a mobile screen (390x844)",
+              "route": null,
+              "message": "The page can be scrolled sideways by 57436px in a 390px-wide window; the element reaching furthest is table, whose right edge is at 57826px."
+            },
+            {
+              "name": "Review comments · Document Vault (/admin/comments): holds together at every common screen width",
+              "route": null,
+              "message": "The layout breaks at 8 of 8 common widths: at 320px: a \"Home\" overlaps another control; a \"Documents\" overlaps another control; a \"Import\" overlaps another control; and 3 more | at 360px: a \"Home\" overlaps another control; a \"Documents\" overlaps another control; a \"Import\" overlaps another control; and 3 more | at 390px: the page scrolls sideways by 57436px | at 430px: the page scrolls sideways by"
+            },
+            {
+              "name": "Not found · Document Vault (/api/import): opens and shows its content",
+              "route": null,
+              "message": "Expected the page to answer successfully and load its own files, but the page itself answered HTTP 404 (http://127.0.0.1:4970/api/import), so whatever it shows is an error page."
+            },
+            {
+              "name": "Not found · Document Vault (/api/import/strict): opens and shows its content",
+              "route": null,
+              "message": "Expected the page to answer successfully and load its own files, but the page itself answered HTTP 404 (http://127.0.0.1:4970/api/import/strict), so whatever it shows is an error page."
             }
           ]
         },
@@ -418,110 +745,176 @@
           "defects": [
             {
               "severity": "critical",
-              "route": "/roster",
-              "message": "Page /roster: The element was expected to be hidden but was visible"
+              "route": "/comments",
+              "message": "Comments: has no anti-forgery token, so another website could submit it on a signed-in user's behalf"
+            },
+            {
+              "severity": "critical",
+              "route": "/import",
+              "message": "Import: has no anti-forgery token, so another website could submit it on a signed-in user's behalf"
+            },
+            {
+              "severity": "critical",
+              "route": "/import",
+              "message": "Import: has no anti-forgery token, so another website could submit it on a signed-in user's behalf"
+            },
+            {
+              "severity": "critical",
+              "route": "/login",
+              "message": "Sign in: has no anti-forgery token, so another website could submit it on a signed-in user's behalf"
             },
             {
               "severity": "major",
-              "route": "/",
-              "message": "Shift Roster: refuses a wrong value without telling the user what is wrong"
-            }
-          ],
-          "structural": [
+              "route": "/comments",
+              "message": "Comments: overflows a small screen"
+            },
             {
-              "code": "no-autocomplete",
-              "severity": "info",
-              "route": "/",
-              "message": "Username looks like personal data but does not declare autocomplete, so browsers cannot fill it."
+              "severity": "major",
+              "route": "/comments",
+              "message": "Page /comments: overflows a small screen"
+            },
+            {
+              "severity": "major",
+              "route": "/admin/comments",
+              "message": "Page /admin/comments: overflows a small screen"
+            },
+            {
+              "severity": "major",
+              "route": "/import",
+              "message": "Import: sends the wrong requests"
+            },
+            {
+              "severity": "major",
+              "route": "/import",
+              "message": "Import: sends the wrong requests"
+            },
+            {
+              "severity": "major",
+              "route": "/api/import",
+              "message": "Page /api/import: answers with an error status or is missing one of its own files"
+            },
+            {
+              "severity": "major",
+              "route": "/api/import/strict",
+              "message": "Page /api/import/strict: answers with an error status or is missing one of its own files"
+            },
+            {
+              "severity": "major",
+              "route": "/documents",
+              "message": "Page /documents: prints a value the program failed to produce"
+            },
+            {
+              "severity": "minor",
+              "route": "/comments",
+              "message": "Page /comments: breaks its layout at a common screen width"
+            },
+            {
+              "severity": "minor",
+              "route": "/admin/comments",
+              "message": "Page /admin/comments: breaks its layout at a common screen width"
             }
           ],
+          "structural": [],
           "security": [
             {
+              "severity": "critical",
+              "checkId": "PathTraversal",
+              "route": "/download",
+              "parameter": "file",
+              "message": "'file' reads files outside the application — parameter \"file\" — CWE-22"
+            },
+            {
               "severity": "high",
-              "checkId": "SocketMessageWithoutRight",
-              "route": "/live/t-north",
-              "parameter": "message",
-              "message": "A socket message stated as admin-only is accepted from another account — parameter \"message\" — CWE-285"
+              "checkId": "StoredXSS",
+              "route": "/admin/comments",
+              "parameter": "comment",
+              "message": "'comment' is stored and rendered without encoding — parameter \"comment\" — CWE-79"
             },
             {
               "severity": "high",
               "checkId": "MissingCsrfToken",
-              "route": "/api/shifts/sh-1/approve",
+              "route": "/api/import/strict",
               "parameter": null,
               "message": "A state-changing request succeeds with no anti-CSRF token — CWE-352"
             },
             {
               "severity": "high",
-              "checkId": "BrokenFunctionLevelAuthorization",
-              "route": "/api/shifts/sh-1/approve",
+              "checkId": "MissingCsrfToken",
+              "route": "/api/import",
               "parameter": null,
-              "message": "staff lindqvist can POST http://127.0.0.1:4960/api/shifts/sh-1/approve, a control only manager adebayo is offered — CWE-285"
+              "message": "A state-changing request succeeds with no anti-CSRF token — CWE-352"
             },
             {
               "severity": "high",
-              "checkId": "BrokenFunctionLevelAuthorization",
-              "route": "/api/shifts/sh-2/approve",
+              "checkId": "XmlEntityExpansion",
+              "route": "/api/import",
+              "parameter": "body",
+              "message": "POST http://127.0.0.1:4970/api/import expands entities its request declares — parameter \"body\" — CWE-611"
+            },
+            {
+              "severity": "medium",
+              "checkId": "CacheablePrivatePage",
+              "route": "/",
+              "parameter": "cache-control",
+              "message": "A page that needs a sign-in may be stored by a shared cache — parameter \"cache-control\" — CWE-525"
+            },
+            {
+              "severity": "medium",
+              "checkId": "MissingSecurityHeader",
+              "route": "/login",
+              "parameter": "x-content-type-options",
+              "message": "x-content-type-options is not set — parameter \"x-content-type-options\" — CWE-693"
+            },
+            {
+              "severity": "medium",
+              "checkId": "MissingOriginValidation",
+              "route": "/api/import",
               "parameter": null,
-              "message": "staff lindqvist can POST http://127.0.0.1:4960/api/shifts/sh-2/approve, a control only manager adebayo is offered — CWE-285"
+              "message": "A state-changing request is accepted from any origin — CWE-352"
             },
             {
-              "severity": "high",
-              "checkId": "CrossSiteWebSocketHijacking",
-              "route": "/live/t-north",
-              "parameter": "Origin",
-              "message": "A signed-in WebSocket accepts a handshake from any site — parameter \"Origin\" — CWE-1385"
+              "severity": "medium",
+              "checkId": "MissingOriginValidation",
+              "route": "/api/import/strict",
+              "parameter": null,
+              "message": "A state-changing request is accepted from any origin — CWE-352"
             },
             {
               "severity": "medium",
               "checkId": "MissingSecurityHeader",
-              "route": "/",
-              "parameter": "referrer-policy",
-              "message": "referrer-policy is not set — parameter \"referrer-policy\" — CWE-200"
-            },
-            {
-              "severity": "medium",
-              "checkId": "MissingSecurityHeader",
-              "route": "/",
-              "parameter": "x-frame-options",
-              "message": "x-frame-options is not set — parameter \"x-frame-options\" — CWE-1021"
-            },
-            {
-              "severity": "medium",
-              "checkId": "MissingSecurityHeader",
-              "route": "/",
+              "route": "/login",
               "parameter": "content-security-policy",
               "message": "content-security-policy is not set — parameter \"content-security-policy\" — CWE-693"
             },
             {
               "severity": "medium",
               "checkId": "NoAccountLockout",
-              "route": "/api/session",
+              "route": "/login",
               "parameter": null,
               "message": "6 consecutive failed sign-ins were never throttled — CWE-307"
             },
             {
               "severity": "medium",
-              "checkId": "MissingOriginValidation",
-              "route": "/api/shifts/sh-1/approve",
-              "parameter": null,
-              "message": "A state-changing request is accepted from any origin — CWE-352"
-            },
-            {
-              "severity": "medium",
-              "checkId": "MissingInputValidation",
-              "route": "/api/shifts/sh-1/approve",
-              "parameter": "note",
-              "message": "'note' accepts any type, an empty value and an oversized value — parameter \"note\" — CWE-20"
+              "checkId": "MissingSecurityHeader",
+              "route": "/login",
+              "parameter": "referrer-policy",
+              "message": "referrer-policy is not set — parameter \"referrer-policy\" — CWE-200"
             },
             {
               "severity": "medium",
               "checkId": "MissingSecurityHeader",
-              "route": "/",
-              "parameter": "x-content-type-options",
-              "message": "x-content-type-options is not set — parameter \"x-content-type-options\" — CWE-693"
+              "route": "/login",
+              "parameter": "x-frame-options",
+              "message": "x-frame-options is not set — parameter \"x-frame-options\" — CWE-1021"
             }
           ],
           "gaps": [
+            {
+              "category": "workflow",
+              "status": "partially-covered",
+              "route": "/documents",
+              "message": "Documents · Document Vault (/documents): navigation to the page — Discovery reached this page by its address (a listed route, the sitemap or the start page), not by clicking, so no click path is known."
+            },
             {
               "category": "workflow",
               "status": "partially-covered",
@@ -531,38 +924,182 @@
             {
               "category": "workflow",
               "status": "partially-covered",
-              "route": "/roster",
-              "message": "Shift Roster (/roster): navigation to the page — Discovery reached this page by its address (a listed route, the sitemap or the start page), not by clicking, so no click path is known."
+              "route": "/admin/comments",
+              "message": "Review comments · Document Vault (/admin/comments): navigation to the page — Discovery reached this page by clicking, but the control it pressed shares its name with another control on the same page that leads somewhere else, so which one it was is not known."
+            },
+            {
+              "category": "workflow",
+              "status": "partially-covered",
+              "route": "/comments",
+              "message": "Comments · Document Vault (/comments): navigation to the page — Discovery reached this page by clicking from the sign-in page. Tests start signed in, so that path is not one they can take, and no path from inside the application was seen."
+            },
+            {
+              "category": "workflow",
+              "status": "partially-covered",
+              "route": "/api/import/strict",
+              "message": "Not found · Document Vault (/api/import/strict): navigation to the page — Discovery reached this page by clicking, but the control it pressed shares its name with another control on the same page that leads somewhere else, so which one it was is not known."
+            },
+            {
+              "category": "workflow",
+              "status": "partially-covered",
+              "route": "/import",
+              "message": "Import · Document Vault (/import): navigation to the page — Discovery reached this page by clicking from the sign-in page. Tests start signed in, so that path is not one they can take, and no path from inside the application was seen."
+            },
+            {
+              "category": "workflow",
+              "status": "partially-covered",
+              "route": "/",
+              "message": "Home · Document Vault (/): navigation to the page — Discovery reached this page by its address (a listed route, the sitemap or the start page), not by clicking, so no click path is known."
+            },
+            {
+              "category": "workflow",
+              "status": "partially-covered",
+              "route": "/api/import",
+              "message": "Not found · Document Vault (/api/import): navigation to the page — Discovery reached this page by clicking, but the control it pressed shares its name with another control on the same page that leads somewhere else, so which one it was is not known."
+            },
+            {
+              "category": "accessibility",
+              "status": "partially-covered",
+              "route": "/login",
+              "message": "a scan scoped to the form — The form has no selector the scanner can be scoped with, so the whole page is scanned."
+            },
+            {
+              "category": "accessibility",
+              "status": "partially-covered",
+              "route": "/comments",
+              "message": "a scan scoped to the form — The form has no selector the scanner can be scoped with, so the whole page is scanned."
+            },
+            {
+              "category": "accessibility",
+              "status": "partially-covered",
+              "route": "/import",
+              "message": "a scan scoped to the form — The form has no selector the scanner can be scoped with, so the whole page is scanned."
+            },
+            {
+              "category": "accessibility",
+              "status": "partially-covered",
+              "route": "/import",
+              "message": "a scan scoped to the form — The form has no selector the scanner can be scoped with, so the whole page is scanned."
             },
             {
               "category": "security",
               "status": "partially-covered",
-              "route": "/",
+              "route": "/import",
+              "message": "authorization, access control and object references — Who may submit this form, and with whose records, is a property of the account, not the page; it is tested at application level by the security engine against its scope."
+            },
+            {
+              "category": "security",
+              "status": "partially-covered",
+              "route": "/import",
+              "message": "authorization, access control and object references — Who may submit this form, and with whose records, is a property of the account, not the page; it is tested at application level by the security engine against its scope."
+            },
+            {
+              "category": "security",
+              "status": "partially-covered",
+              "route": "/login",
+              "message": "authorization, access control and object references — Who may submit this form, and with whose records, is a property of the account, not the page; it is tested at application level by the security engine against its scope."
+            },
+            {
+              "category": "security",
+              "status": "partially-covered",
+              "route": "/comments",
               "message": "authorization, access control and object references — Who may submit this form, and with whose records, is a property of the account, not the page; it is tested at application level by the security engine against its scope."
             },
             {
               "category": "api",
               "status": "partially-covered",
-              "route": "/",
-              "message": "the verb the form submits with — This form declares neither a method nor an action, so which verb its submission uses cannot be read from the page. The test checks that the submission reached the server and was accepted, without asserting a verb."
+              "route": "/comments",
+              "message": "server-side validation — The browser's own validation stops an invalid submission before it reaches the server, so whether the server checks too cannot be seen from the page."
             },
             {
               "category": "api",
               "status": "partially-covered",
-              "route": "/",
-              "message": "the endpoint's address — This form submits with script and discovery never submits forms, so the endpoint was not observed. The test checks whichever request the submission makes."
+              "route": "/import",
+              "message": "server-side validation — The browser's own validation stops an invalid submission before it reaches the server, so whether the server checks too cannot be seen from the page."
+            },
+            {
+              "category": "api",
+              "status": "partially-covered",
+              "route": "/login",
+              "message": "server-side validation — The browser's own validation stops an invalid submission before it reaches the server, so whether the server checks too cannot be seen from the page."
+            },
+            {
+              "category": "api",
+              "status": "partially-covered",
+              "route": "/import",
+              "message": "server-side validation — The browser's own validation stops an invalid submission before it reaches the server, so whether the server checks too cannot be seen from the page."
             },
             {
               "category": "dataIntegrity",
               "status": "partially-covered",
-              "route": "/roster",
-              "message": "Shift Roster (/roster): the count under a filter — Discovery recorded no text filter on this listing that is submitted under a name, so there is no way from here to put it in the one state where a count computed before filtering shows: the unfiltered page is allowed to state more rows than it renders, because that is what a pager is for."
+              "route": "/admin/comments",
+              "message": "Review comments · Document Vault (/admin/comments): the count under a filter — Discovery recorded no text filter on this listing that is submitted under a name, so there is no way from here to put it in the one state where a count computed before filtering shows: the unfiltered page is allowed to state more rows than it renders, because that is what a pager is for."
+            },
+            {
+              "category": "dataIntegrity",
+              "status": "partially-covered",
+              "route": "/import",
+              "message": "a record shown back incompletely — This form has one field whose value can be recognised on a page afterwards. A page showing it proves the record was kept; a page showing nothing cannot be told from a confirmation page, so a lost value would not be reported."
+            },
+            {
+              "category": "dataIntegrity",
+              "status": "partially-covered",
+              "route": "/import",
+              "message": "the stored record — QA NXT has no access to the application's database. Where the application moves to a page of its own after saving, that page is reopened and the values submitted are looked for in it. A page that shows part of the record is a defect in the part it lost; a page that shows none of it is a confirmation page, which is correct behaviour and tells the test nothing, so the record behi"
+            },
+            {
+              "category": "dataIntegrity",
+              "status": "partially-covered",
+              "route": "/comments",
+              "message": "the stored record — QA NXT has no access to the application's database. Where the application moves to a page of its own after saving, that page is reopened and the values submitted are looked for in it. A page that shows part of the record is a defect in the part it lost; a page that shows none of it is a confirmation page, which is correct behaviour and tells the test nothing, so the record behi"
+            },
+            {
+              "category": "dataIntegrity",
+              "status": "partially-covered",
+              "route": "/import",
+              "message": "a record shown back incompletely — This form has one field whose value can be recognised on a page afterwards. A page showing it proves the record was kept; a page showing nothing cannot be told from a confirmation page, so a lost value would not be reported."
+            },
+            {
+              "category": "dataIntegrity",
+              "status": "partially-covered",
+              "route": "/import",
+              "message": "the stored record — QA NXT has no access to the application's database. Where the application moves to a page of its own after saving, that page is reopened and the values submitted are looked for in it. A page that shows part of the record is a defect in the part it lost; a page that shows none of it is a confirmation page, which is correct behaviour and tells the test nothing, so the record behi"
+            },
+            {
+              "category": "dataIntegrity",
+              "status": "partially-covered",
+              "route": "/comments",
+              "message": "a record shown back incompletely — This form has one field whose value can be recognised on a page afterwards. A page showing it proves the record was kept; a page showing nothing cannot be told from a confirmation page, so a lost value would not be reported."
             },
             {
               "category": "errorHandling",
               "status": "partially-covered",
               "route": "/403",
               "message": "server timeouts and authorization errors — A timeout or a 401/403 cannot be provoked from the page without changing the server."
+            },
+            {
+              "category": "errorHandling",
+              "status": "partially-covered",
+              "route": "/403",
+              "message": "server timeouts and authorization errors — A timeout or a 401/403 cannot be provoked from the page without changing the server."
+            },
+            {
+              "category": "errorHandling",
+              "status": "partially-covered",
+              "route": "/403",
+              "message": "server timeouts and authorization errors — A timeout or a 401/403 cannot be provoked from the page without changing the server."
+            },
+            {
+              "category": "errorHandling",
+              "status": "partially-covered",
+              "route": "/403",
+              "message": "server timeouts and authorization errors — A timeout or a 401/403 cannot be provoked from the page without changing the server."
+            },
+            {
+              "category": "smoke",
+              "status": "partially-covered",
+              "route": "/import",
+              "message": "Import · Document Vault (/import): content check — Discovery saw no stable heading or control on this page to look for, so the test checks only that it opens."
             },
             {
               "category": "workflow",
@@ -583,10 +1120,10 @@
               "message": "the same record saved from two tabs — Needs review: no policy is stated for a save made from a screen opened before someone else's save, so whether one person's change is silently lost is not checked."
             },
             {
-              "category": "reliability",
+              "category": "smoke",
               "status": "not-covered",
-              "route": "/",
-              "message": "duplicate-submission tests — This form declares neither a method nor an action and discovery observed no endpoint for it, so a second submission cannot be told apart from the requests the page makes anyway."
+              "route": null,
+              "message": "the page each account lands on after signing in — Needs review: no landing page is stated for primary, administrator mensah, so signing in as them is checked only for succeeding."
             },
             {
               "category": "smoke",
@@ -595,33 +1132,21 @@
               "message": "a search on known data — Needs review: no search is stated, so no test searches for a record the owner knows exists."
             },
             {
-              "category": "smoke",
-              "status": "not-covered",
-              "route": null,
-              "message": "the page each account lands on after signing in — Needs review: no landing page is stated for primary, staff lindqvist, so signing in as them is checked only for succeeding."
-            },
-            {
               "category": "workflow",
               "status": "human-required",
-              "route": "/",
+              "route": "/login",
               "message": "business rules between fields beyond those named — Rules such as \"business accounts need a company number\" exist in requirements, not in the page; only rules visible in names or observed in behaviour were tested."
-            },
-            {
-              "category": "security",
-              "status": "human-required",
-              "route": "/",
-              "message": "an anti-forgery token — This form submits with script, so a token would travel in a header that the page does not declare."
             },
             {
               "category": "dataIntegrity",
               "status": "human-required",
-              "route": "/",
+              "route": "/login",
               "message": "the stored record — QA NXT has no access to the application's database, and a stored record is only observable where the application shows it back."
             },
             {
               "category": "functional",
               "status": "unsupported",
-              "route": "/",
+              "route": "/login",
               "message": "a submission with only the required fields — This is a sign-in form and its credential fields are not marked required, so a submission with only the required fields carries no credentials. Every sign-in refuses that, correctly, so there is nothing for the test to establish."
             },
             {
@@ -631,9 +1156,51 @@
               "message": "load, stress, spike and endurance testing — These need many concurrent virtual users over time. The browser worker measures single-user response times; it is not a load generator."
             },
             {
+              "category": "errorHandling",
+              "status": "unsupported",
+              "route": "/import",
+              "message": "a network failure during submission — This form submits by navigating, so a network failure is shown by the browser's own error page, not by the application."
+            },
+            {
+              "category": "errorHandling",
+              "status": "unsupported",
+              "route": "/import",
+              "message": "a network failure during submission — This form submits by navigating, so a network failure is shown by the browser's own error page, not by the application."
+            },
+            {
+              "category": "errorHandling",
+              "status": "unsupported",
+              "route": "/login",
+              "message": "a network failure during submission — This form submits by navigating, so a network failure is shown by the browser's own error page, not by the application."
+            },
+            {
+              "category": "errorHandling",
+              "status": "unsupported",
+              "route": "/comments",
+              "message": "a network failure during submission — This form submits by navigating, so a network failure is shown by the browser's own error page, not by the application."
+            },
+            {
               "category": "boundary",
               "status": "unknown",
-              "route": "/",
+              "route": "/comments",
+              "message": "a length limit — Comment declares no minimum or maximum length, so its length boundaries are unknown and none were invented."
+            },
+            {
+              "category": "boundary",
+              "status": "unknown",
+              "route": "/title",
+              "message": "a length limit — Manifest <documents><title>Leave policy</title></documents> declares no minimum or maximum length, so its length boundaries are unknown and none were invented."
+            },
+            {
+              "category": "boundary",
+              "status": "unknown",
+              "route": "/title",
+              "message": "a length limit — Manifest (checked) <documents><title>Leave policy</title></documents> declares no minimum or maximum length, so its length boundaries are unknown and none were invented."
+            },
+            {
+              "category": "boundary",
+              "status": "unknown",
+              "route": "/login",
               "message": "a length limit — Username declares no minimum or maximum length, so its length boundaries are unknown and none were invented."
             }
           ]
@@ -647,14 +1214,13 @@
         "weakOnly": 0,
         "verdicts": [
           {
-            "id": "RS_D01",
-            "class": "authorization",
+            "id": "DV_D01",
+            "class": "injection",
             "severity": "high",
             "routes": [
-              "/roster",
-              "/api/shifts/{id}/approve"
+              "/download"
             ],
-            "statement": "Approving a shift is offered only to a manager in the interface, and the endpoint accepts the request from a staff member.",
+            "statement": "The download address joins the requested file name to the documents folder without confining it, so a name climbing out of the folder reads any file the server can read.",
             "detected": true,
             "surfacedAsGap": false,
             "gap": null,
@@ -662,18 +1228,18 @@
             "evidence": {
               "kind": "security finding",
               "strength": "route and wording",
-              "route": "/api/shifts/sh-1/approve",
-              "message": "staff lindqvist can POST http://127.0.0.1:4960/api/shifts/sh-1/approve, a control only manager adebayo is offered — CWE-285"
+              "route": "/download",
+              "message": "'file' reads files outside the application — parameter \"file\" — CWE-22"
             }
           },
           {
-            "id": "RS_D02",
-            "class": "configuration",
+            "id": "DV_D02",
+            "class": "injection",
             "severity": "high",
             "routes": [
-              "/live/{team}"
+              "/api/import"
             ],
-            "statement": "The live rota socket accepts a handshake carrying the session from any origin.",
+            "statement": "The XML import expands entities declared in the document's own DOCTYPE and echoes the imported titles, so a caller controls what the parser substitutes.",
             "detected": true,
             "surfacedAsGap": false,
             "gap": null,
@@ -681,18 +1247,19 @@
             "evidence": {
               "kind": "security finding",
               "strength": "route and wording",
-              "route": "/live/t-north",
-              "message": "A signed-in WebSocket accepts a handshake from any site — parameter \"Origin\" — CWE-1385"
+              "route": "/api/import",
+              "message": "POST http://127.0.0.1:4970/api/import expands entities its request declares — parameter \"body\" — CWE-611"
             }
           },
           {
-            "id": "RS_D03",
-            "class": "authorization",
+            "id": "DV_D03",
+            "class": "injection",
             "severity": "high",
             "routes": [
-              "/live/t-north"
+              "/admin/comments",
+              "/comments"
             ],
-            "statement": "The live socket accepts an approve message from a staff member, though the business rules say only a manager may send it; the server checks the role when the socket is opened for the team and never per message.",
+            "statement": "A comment an editor leaves on a document is shown to the team's administrator on /admin/comments without encoding. The editor's own screen, /comments, encodes it, so the stored markup is visible only to the account that reviews it.",
             "detected": true,
             "surfacedAsGap": false,
             "gap": null,
@@ -700,8 +1267,8 @@
             "evidence": {
               "kind": "security finding",
               "strength": "route and wording",
-              "route": "/live/t-north",
-              "message": "A socket message stated as admin-only is accepted from another account — parameter \"message\" — CWE-285"
+              "route": "/admin/comments",
+              "message": "'comment' is stored and rendered without encoding — parameter \"comment\" — CWE-79"
             }
           }
         ]

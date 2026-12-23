@@ -235,6 +235,8 @@ export interface SecurityTarget {
    * maker-checker check raises one as each account and asks who may approve it.
    */
   raisedThrough?: string | null;
+  /** A page discovery reached only as another configured account: that account's label. */
+  reachedAs?: string | null;
   /**
    * What the application's own interface says about this write, where two accounts were read on
    * the screen whose control calls it.

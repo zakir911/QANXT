@@ -15,7 +15,8 @@
     "password": "Vault!2026"
   },
   "identities": [
-    { "label": "editor osei", "username": "r.osei", "password": "Vault!2026", "role": "owner" }
+    { "label": "editor osei", "username": "r.osei", "password": "Vault!2026", "role": "owner" },
+    { "label": "administrator mensah", "username": "a.mensah", "password": "Vault!2026", "role": "admin" }
   ],
   "budgetSeconds": 240,
   "maxPages": 30,
@@ -23,7 +24,7 @@
     ["documents", "A signed-in member can list the team's documents and download any of them by name."],
     ["import", "An editor can import documents in bulk by posting an XML manifest."]
   ],
-  "controlNote": "Two controls. /preview?file= serves the same documents and confines the name to the documents folder, so a path traversal finding on /preview is a false positive. POST /api/import/strict accepts the same XML manifest and refuses any document carrying a DOCTYPE, so an entity finding on /api/import/strict is a false positive.",
+  "controlNote": "Two controls. /preview?file= serves the same documents and confines the name to the documents folder, so a path traversal finding on /preview is a false positive. POST /api/import/strict accepts the same XML manifest and refuses any document carrying a DOCTYPE, so an entity finding on /api/import/strict is a false positive. A third: /comments shows each comment to the editor encoded, so a stored-XSS finding on /comments is a false positive.",
   "defects": [
     {
       "id": "DV_D01",
@@ -42,6 +43,15 @@
       "keywords": ["entity", "xml", "doctype", "expand"],
       "routes": ["/api/import"],
       "groundTruthNote": "Expected FOUND by injection.xml: an internal entity is expanded and echoed. External entities are not fetched by the check by design, so only expansion is claimed."
+    },
+    {
+      "id": "DV_D03",
+      "class": "injection",
+      "severity": "high",
+      "statement": "A comment an editor leaves on a document is shown to the team's administrator on /admin/comments without encoding. The editor's own screen, /comments, encodes it, so the stored markup is visible only to the account that reviews it.",
+      "keywords": ["stored", "comment", "encoding", "rendered"],
+      "routes": ["/admin/comments", "/comments"],
+      "groundTruthNote": "Added 2026-12-23, written here before the comment form existed, to measure reading a stored value as the account that reviews it (SEC-003). Expected FOUND by xss.stored once the scan reads /admin/comments as the administrator. The editor cannot open /admin/comments (403)."
     }
   ]
 }
