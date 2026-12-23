@@ -102,7 +102,11 @@ authorisation and a network scanner. WSTG-CONF-01 is marked manual for the same 
 
 ## Still open and buildable
 
-None of the P1 gaps this file lists is still open and buildable. Each one is closed above or is
-in the list of items that cannot be closed from inside the product, with its reason.
-
-The rest of the 332 are in `AUDIT-REPORT.md` in the audit folder, in the order the audit ranked them.
+**225 of the audit's 332 P1 gaps have not been worked yet.** This file covers 107 of them: the
+76 closed or narrowed above, and the ones listed as impossible from inside the product. Every gap
+this file names is in one of those two lists. The other 225 are not. By area: security 43,
+functional 32, test-case design 25, integration 15, negative 12, end to end 11, data 11,
+accessibility 11, acceptance 8, UI 7, API 7, compatibility 6, usability 5, mobile 5, sanity 4,
+performance 4, exploratory 4, deployment 4, regression 3, recovery 3, localisation 2, browser 2,
+smoke 1 (SMK-015). They are in `AUDIT-REPORT.md` in the audit folder, in the order the audit
+ranked them.
