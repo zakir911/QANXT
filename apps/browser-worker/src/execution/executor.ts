@@ -202,6 +202,7 @@ export class TestExecutor {
         navigateInApp: inApp ? async (p, url, timeoutMs) => { await navigateInApp(p, url, timeoutMs); } : undefined,
         defaultTimeoutMs: job.defaultTimeoutMs,
         allowScriptExecution: job.allowScriptExecution,
+        allowDestructive: job.allowMutatingApiRequests !== false,
         credentialsOutliveTheSession: credentialsSentOnEveryRequest(job.auth),
         allowedHosts: job.allowedHosts,
         allowPrivateNetworks: job.allowPrivateNetworks,

@@ -408,6 +408,7 @@ public static class FormTestDesigner
             InputValidation();
             EncodingReadBack();
             TimeZoneReadBack();
+            DeleteOwnRecord();
             NumberAndAddressInputs();
             DomainExpectations();
             StatedFormats();
@@ -1694,6 +1695,32 @@ public static class FormTestDesigner
                     field.Identity, TestPriority.Medium, new[] { $"data:{_ctx.FormId:N}/{field.Identity}/time-zone-read-back" }, fill.Data));
                 return;
             }
+        }
+
+        /// <summary>
+        /// FUN-033: the record this test creates is deleted again. The save carries a marker in
+        /// the form's first free-text field, and the delete step acts only on a page showing that
+        /// marker, so nothing but the test's own record is ever removed. The worker refuses the
+        /// step where the environment does not permit destructive tests.
+        /// </summary>
+        private void DeleteOwnRecord()
+        {
+            if (!_transactional || !CanSucceed || _credentialForm || !Wanted(TestCategory.Functional)) return;
+            var field = _fields.FirstOrDefault(f => ValueSynthesizer.IsFreeText(f) && !IsConditional(f) && !IsStepHidden(f)
+                && ValueSynthesizer.Satisfies(f, $"QANXT-{ShortHash($"{_ctx.FormId:N}/{f.Identity}/delete")}"));
+            if (field is null) return;
+            var marker = $"QANXT-{ShortHash($"{_ctx.FormId:N}/{field.Identity}/delete")}";
+            var fill = FillValid(new Dictionary<string, string> { [field.Identity] = marker });
+            if (fill.Failure is not null) { FillGap(TestCategory.Functional, field, fill.Failure); return; }
+            Add(Test(TestCategory.Functional, "delete-own-record", $"deletes a {_ctx.FormName} record it created, after asking",
+                $"A record saved through {_ctx.FormName} can be deleted: the application asks first, refusing keeps it, and confirming removes it.",
+                "Delete asks for confirmation; refusing leaves the record in place; after confirming, the record's address answers 404/410 or no longer shows it, and neither the page the application moved to nor its search finds it. Runs only where destructive tests are permitted, and only on the test's own record.",
+                Reach().Concat(fill.Steps).Append(SubmitStep())
+                    .Append(Accepted("Confirm the submission was accepted"))
+                    .Append(new DesignedStep(BrowserActionType.AssertCreatedRecordDeletes,
+                        "Delete the record just created and confirm it is gone",
+                        Value: JsonSerializer.Serialize(new { marker }, JsonDefaults.Options))).ToList(),
+                field.Identity, TestPriority.Medium, new[] { $"functional:{_ctx.FormId:N}/delete-own-record" }, fill.Data));
         }
 
         private void BoundaryCase(FormFieldModel field, string technique, string value, bool accepted, string what)

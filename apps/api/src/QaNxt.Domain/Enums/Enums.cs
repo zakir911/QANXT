@@ -329,7 +329,9 @@ public enum BrowserActionType
     /// <summary>CMP-002: reject, accept and withdraw consent in fresh windows, reading trackers after each.</summary>
     AssertConsentHonoured = 114,
     /// <summary>FUN-052, DAT-004: the saved record read in two more time zones shows the same day, and the same time or the same moment.</summary>
-    AssertTimeSurvivesTimeZones = 115
+    AssertTimeSurvivesTimeZones = 115,
+    /// <summary>FUN-033: delete the record the test just created; a confirmation is asked, refusing it keeps the record, and confirming removes it from its page, the list and search.</summary>
+    AssertCreatedRecordDeletes = 116
 }
 
 public enum AssertionType

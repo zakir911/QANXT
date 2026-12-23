@@ -1165,6 +1165,24 @@ public class FormEngineTests
     }
 
     [Fact]
+    public void The_record_a_test_creates_is_deleted_by_its_own_marker()
+    {
+        // FUN-033: nothing ever deleted a record.
+        var form = Registration() with { Fields = new() { Field("code", "text", true, new() { ["maxlength"] = "4" }), Field("name", "text", true), Field("email", "email", true) } };
+        var test = Design(form).Tests.Should().ContainSingle(t => t.Technique == "delete-own-record").Subject;
+        test.FieldKey.Should().Be("name", "a 4-character field cannot hold the marker");
+        var marker = test.Steps.Single(s => s.Action == BrowserActionType.Fill && s.Target!.Value == "f-name").Value!;
+        marker.Should().MatchRegex("^QANXT-[0-9a-f]{8}$");
+        test.Steps[^2].Action.Should().Be(BrowserActionType.AssertFormAccepted);
+        test.Steps[^1].Action.Should().Be(BrowserActionType.AssertCreatedRecordDeletes);
+        test.Steps[^1].Value.Should().Be($"{{\"marker\":\"{marker}\"}}", "the step deletes only the record carrying the marker it saved");
+        test.Category.Should().Be(TestCategory.Functional);
+        Design(SearchBox()).Tests.Should().NotContain(t => t.Technique == "delete-own-record", "a search saves no record");
+        Design(Registration() with { Fields = new() { Field("email", "email", true), Field("age", "number") } }).Tests
+            .Should().NotContain(t => t.Technique == "delete-own-record", "with no free text there is nowhere to put the marker");
+    }
+
+    [Fact]
     public void A_submission_with_only_the_required_fields_is_read_back_for_empty_fields_stored_as_words()
     {
         // FUN-020: acceptance was checked, but an optional field saved as "null" or "undefined"

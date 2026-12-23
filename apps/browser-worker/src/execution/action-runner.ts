@@ -44,6 +44,7 @@ import { assertCustomControlsOperable } from './custom-control-oracle.js';
 import { assertFocusOrderFollowsLayout, assertMeaningfulAlternatives, assertStructureCoded } from './structure-oracles.js';
 import { assertConsentHonoured } from './consent-oracle.js';
 import { assertTimeSurvivesTimeZones } from './timezone-oracle.js';
+import { assertCreatedRecordDeletes } from './delete-oracle.js';
 import { plural } from '../util/plural.js';
 
 /**
@@ -68,6 +69,8 @@ export interface ActionContext {
   navigateInApp?: (page: Page, url: string, timeoutMs: number) => Promise<void>;
   /** Set when a step cleared the session: from then on pages are loaded, signed out. */
   sessionCleared?: boolean;
+  /** Whether the environment permits destructive tests (FUN-033). Absent means it does not. */
+  allowDestructive?: boolean;
   /**
    * Why clearing the session cannot sign this browser out, when it cannot: the credentials
    * go with every request (HTTP Basic, a fixed bearer header) rather than in a cookie.
@@ -681,6 +684,8 @@ async function runFormOracle(
         return await assertConsentHonoured(page);
       case 'assertTimeSurvivesTimeZones':
         return await assertTimeSurvivesTimeZones(page, action.value, timeout);
+      case 'assertCreatedRecordDeletes':
+        return await assertCreatedRecordDeletes(page, action.value, context.allowDestructive === true);
       case 'assertCustomControlsOperable':
         return await assertCustomControlsOperable(page);
       case 'assertStatusAnnounced':

@@ -427,6 +427,7 @@ public sealed class DefectService : IDefectService
                 BrowserActionType.AssertFocusOrderFollowsLayout => "moves keyboard focus in an order that does not follow the layout",
                 BrowserActionType.AssertConsentHonoured => "keeps tracking after consent is refused or withdrawn",
                 BrowserActionType.AssertTimeSurvivesTimeZones => "shows a saved date or time wrongly in another time zone",
+                BrowserActionType.AssertCreatedRecordDeletes => "deletes a record without asking, or keeps showing it after deleting it",
                 BrowserActionType.AssertCustomControlsOperable => "draws a control of its own that the keyboard cannot operate or that does not say what state it is in",
                 BrowserActionType.AssertStatusAnnounced => "shows a message after a submission that no screen reader announces",
                 BrowserActionType.AssertDialogFocus => "leaves keyboard focus outside a dialog it opens, or loses it when the dialog closes",
