@@ -40,7 +40,7 @@ public static class OwnerExpectations
 
     public sealed record Landing(string Account, string Path, int Line);
     public sealed record Access(string Account, string Path, string? Control, string Verdict, int Line);
-    public sealed record Search(string Path, string Term, string Finds, int Line);
+    public sealed record Search(string Path, string Term, string Finds, int Line, bool Exact = false);
     public sealed record Critical(string Name, int Line);
     public sealed record Concurrent(string Path, string Field, string Verdict, int Line);
     public sealed record Gesture(string Kind, string Direction, string Path, string Target, string? Shows, int Line);
@@ -124,7 +124,7 @@ public static class OwnerExpectations
     private static readonly Regex PinchLine = new(@"^pinch\s+(out|in)\s+on\s+(/\S*)\s+""([^""]+)""$", RegexOptions.IgnoreCase);
     private static readonly Regex LandingLine = new(@"^landing\s+(.+?)\s+(/\S*)$", RegexOptions.IgnoreCase);
     private static readonly Regex AccessLine = new(@"^access\s+(.+?)\s+(/\S*)(?:\s+""([^""]+)"")?\s+(allowed|refused|offered|withheld)$", RegexOptions.IgnoreCase);
-    private static readonly Regex SearchLine = new(@"^search\s+(/\S*)\s+""([^""]+)""\s+finds\s+""([^""]+)""$", RegexOptions.IgnoreCase);
+    private static readonly Regex SearchLine = new(@"^search\s+(/\S*)\s+""([^""]+)""\s+finds\s+""([^""]+)""(\s+exact)?$", RegexOptions.IgnoreCase);
     private static readonly Regex CriticalLine = new(@"^critical\s+""([^""]+)""$", RegexOptions.IgnoreCase);
 
     /// <summary>The statements in a business-rules file. Lines inside a `rule` block that start
@@ -160,7 +160,7 @@ public static class OwnerExpectations
                     problems.Add(new(number, line, "A named control is \"offered\" or \"withheld\"; \"allowed\" and \"refused\" are about the screen."));
                 else accesses.Add(new(m.Groups[1].Value.Trim(), m.Groups[2].Value, control, verdict, number));
             }
-            else if ((m = SearchLine.Match(line)).Success) searches.Add(new(m.Groups[1].Value, m.Groups[2].Value, m.Groups[3].Value, number));
+            else if ((m = SearchLine.Match(line)).Success) searches.Add(new(m.Groups[1].Value, m.Groups[2].Value, m.Groups[3].Value, number, m.Groups[4].Success));
             else if ((m = CriticalLine.Match(line)).Success) criticals.Add(new(m.Groups[1].Value.Trim(), number));
             else if ((m = ConcurrentLine.Match(line)).Success) concurrents.Add(new(m.Groups[1].Value, m.Groups[2].Value.Trim(), m.Groups[3].Value.ToLowerInvariant(), number));
             else if ((m = SwipeLine.Match(line)).Success) gestures.Add(new("swipe", m.Groups[1].Value.ToLowerInvariant(), m.Groups[2].Value, m.Groups[3].Value.Trim(), m.Groups[4].Value.Trim(), number));
@@ -174,7 +174,7 @@ public static class OwnerExpectations
             {
                 "landing" => "Write it as: landing <account> /path",
                 "access" => "Write it as: access <account> /path allowed|refused, or access <account> /path \"Control\" offered|withheld",
-                "search" => "Write it as: search /path \"term\" finds \"text on the result\"",
+                "search" => "Write it as: search /path \"term\" finds \"text on the result\", with exact at the end if only the whole term as typed should match",
                 "concurrent" => "Write it as: concurrent /edit-screen \"Field\" refused (or last-wins)",
                 "swipe" => "Write it as: swipe left|right|up|down on /path \"what to touch\" shows \"what should come into view\"",
                 "pinch" => "Write it as: pinch out|in on /path \"what to pinch\"",
@@ -290,7 +290,7 @@ public static class OwnerExpectations
                 {
                     new DesignedStep(BrowserActionType.Navigate, $"Open {search.Path}", Url: root + search.Path),
                     new DesignedStep(BrowserActionType.AssertSearchFinds, $"Search for \"{search.Term}\" and look for \"{search.Finds}\"",
-                        Value: Json(new { term = search.Term, finds = search.Finds }))
+                        Value: Json(new { term = search.Term, finds = search.Finds, exact = search.Exact ? true : (bool?)null }))
                 },
                 new[] { "owner-stated", "smoke" }));
         }

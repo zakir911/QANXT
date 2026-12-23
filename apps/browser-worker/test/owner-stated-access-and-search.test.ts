@@ -7,7 +7,7 @@ import { EvidenceCollector } from '../src/execution/evidence-collector.js';
 import { SecretMasker } from '../src/security/masker.js';
 import { Logger } from '../src/util/logger.js';
 import { InconclusiveError, OracleError, type Observations } from '../src/execution/form-oracles.js';
-import { assertAccess, assertSearchFinds, pathMatches, refusalReasons } from '../src/execution/owner-expectations-oracle.js';
+import { assertAccess, assertSearchFinds, searchVariants, pathMatches, refusalReasons } from '../src/execution/owner-expectations-oracle.js';
 
 /**
  * What an owner stated about access and search, read in a real browser. The shapes that must be
@@ -37,12 +37,30 @@ function site(): Server {
       case '/accounts/acc-1001': return html(200, '<h1>Account</h1>');
       case '/transactions':
       case '/transactions-ignores': {
-        const q = (url.searchParams.get('q') ?? '').toLowerCase();
+        const q = (url.searchParams.get('q') ?? '').trim().toLowerCase();
         const shown = url.pathname === '/transactions-ignores' ? ROWS : ROWS.filter(r => r.toLowerCase().includes(q));
         return html(200, `<form><label>Search <input type=search name=q value=""></label></form><ul>${shown.map(r => `<li>${r}</li>`).join('')}</ul>`);
       }
+      // A filter drawn in the page that does nothing at all for a term with capitals in it, so
+      // whatever the previous search left on the screen stays there.
+      case '/tx-stale': return html(200, `<input type=search aria-label=Search id=q><ul id=l></ul><script>
+        const rows = ${JSON.stringify(ROWS)};
+        const draw = v => { document.getElementById('l').innerHTML = rows.filter(r => r.toLowerCase().includes(v.trim().toLowerCase())).map(r => '<li>' + r + '</li>').join(''); };
+        draw('');
+        document.getElementById('q').addEventListener('input', e => { if (!/[A-Z]/.test(e.target.value)) draw(e.target.value); });
+      </script>`);
+      // FUN-039: one way each of getting a typed search wrong.
+      case '/tx-untrimmed':
+      case '/tx-case':
+      case '/tx-whole': {
+        const raw = url.searchParams.get('q') ?? '';
+        const shown = ROWS.filter(r => url.pathname === '/tx-untrimmed' ? r.toLowerCase().includes(raw.toLowerCase())
+          : url.pathname === '/tx-case' ? r.includes(raw.trim())
+          : r.toLowerCase().split(/\s+/).includes(raw.trim().toLowerCase()));
+        return html(200, `<form><label>Search <input type=search name=q value=""></label></form><ul>${shown.map(r => `<li>${r}</li>`).join('')}</ul>`);
+      }
       case '/labelled-search': {
-        const q = (url.searchParams.get('q') ?? '').toLowerCase();
+        const q = (url.searchParams.get('q') ?? '').trim().toLowerCase();
         return html(200, `<form method=get><label for=q>Description contains</label><input id=q name=q><button type=submit>Search</button></form>`
           + `<table>${ROWS.filter(r => r.toLowerCase().includes(q)).map(r => `<tr><td>${r}</td></tr>`).join('')}</table>`);
       }
@@ -169,6 +187,38 @@ describe('owner-stated access and search, in a browser', () => {
     const failure = await assertSearchFinds(page, obs(), JSON.stringify({ term: 'sainsbury', finds: 'SAINSBURY' }), 4000).catch(e => e);
     expect(failure).toBeInstanceOf(OracleError);
     expect(failure.message).toBe('Searching for "sainsbury" did not show "SAINSBURY".');
+  });
+
+  test('a search that misses the term typed with spaces, in another case or in part fails, naming each', async () => {
+    const ask = async (path: string, term: string, exact?: boolean) => {
+      await open(path);
+      return assertSearchFinds(page, obs(), JSON.stringify({ term, finds: 'TESCO STORES', ...(exact ? { exact } : {}) }), 4000).then(() => 'passed', e => e);
+    };
+    const untrimmed = await ask('/tx-untrimmed', 'tesco');
+    expect(untrimmed).toBeInstanceOf(OracleError);
+    expect(untrimmed.message).toContain('searching for "  tesco  " (with spaces around it) does not');
+    const caseBound = await ask('/tx-case', 'TESCO');
+    expect(caseBound).toBeInstanceOf(OracleError);
+    expect(caseBound.message).toContain('"tesco" (in a different case)');
+    expect(caseBound.message).toContain('add "exact" to the search line');
+    const whole = await ask('/tx-whole', 'tesco');
+    expect(whole).toBeInstanceOf(OracleError);
+    expect(whole.message).toContain('"tes" (its first part)');
+    // A variant that leaves the screen as it was must not pass on what the search before it showed.
+    const stale = await ask('/tx-stale', 'tesco');
+    expect(stale).toBeInstanceOf(OracleError);
+    expect(stale.message).toContain('"TESCO" (in a different case)');
+    // Stated exact, a whole-term search is right; stray spaces are still asked.
+    expect(await ask('/tx-whole', 'tesco', true)).toBe('passed');
+    expect(await ask('/tx-case', 'TESCO', true)).toBe('passed');
+    expect((await ask('/tx-untrimmed', 'tesco', true)).message).toContain('with spaces around it');
+  }, 60_000);
+
+  test('the variants of a term', () => {
+    expect(searchVariants('Tesco', false)).toEqual([
+      { term: '  Tesco  ', what: 'with spaces around it' }, { term: 'tESCO', what: 'in a different case' }, { term: 'Tes', what: 'its first part' }]);
+    expect(searchVariants('123', false)).toEqual([{ term: '  123  ', what: 'with spaces around it' }]);
+    expect(searchVariants('Tesco', true)).toEqual([{ term: '  Tesco  ', what: 'with spaces around it' }]);
   });
 
   test('a page that shows the row whatever is searched proves nothing about the search', async () => {

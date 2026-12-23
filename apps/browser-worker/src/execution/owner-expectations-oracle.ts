@@ -139,7 +139,9 @@ export async function assertAccess(page: Page, obs: Observations, value: string 
   }
 }
 
-export interface SearchDescriptor { term: string; finds: string }
+export interface SearchDescriptor {
+  /** Matched only as the whole term, as typed: no case or partial variants are tried. */
+  exact?: boolean; term: string; finds: string }
 
 const fold = (s: string) => s.replace(/\s+/g, ' ').trim().toLowerCase();
 
@@ -189,4 +191,30 @@ export async function assertSearchFinds(page: Page, obs: Observations, value: st
   await runSearch(page, obs, nonsense, timeoutMs);
   if ((await text()).includes(fold(config.finds)))
     throw new InconclusiveError(`"${config.finds}" is shown after searching for "${nonsense}" as well, so finding it says nothing about the search: either the search did not run, or it ignores what is typed.`);
+
+  // FUN-039: the same search as people type it. Each variant runs after a search that shows
+  // nothing, so a result left on the screen by the one before cannot pass it.
+  const missed: string[] = [];
+  for (const variant of searchVariants(config.term, config.exact === true)) {
+    await runSearch(page, obs, nonsense, timeoutMs);
+    await runSearch(page, obs, variant.term, timeoutMs);
+    if (!(await text()).includes(fold(config.finds))) missed.push(`"${variant.term}" (${variant.what})`);
+  }
+  if (missed.length > 0) {
+    throw new OracleError(`Searching for "${config.term}" shows "${config.finds}", and searching for ${missed.join(', ')} does not. `
+      + 'People type a search in any case, with stray spaces, and often only the start of a word.'
+      + (config.exact ? '' : ' If this search is meant to match only the whole term exactly as typed, add "exact" to the search line.'));
+  }
+}
+
+/** The forms of a term people actually type. `exact` keeps only the one every search should
+ *  survive: stray spaces. */
+export function searchVariants(term: string, exact: boolean): Array<{ term: string; what: string }> {
+  const variants: Array<{ term: string; what: string }> = [{ term: `  ${term}  `, what: 'with spaces around it' }];
+  if (exact) return variants;
+  const swapped = [...term].map(c => c === c.toLowerCase() ? c.toUpperCase() : c.toLowerCase()).join('');
+  if (swapped !== term) variants.push({ term: swapped, what: 'in a different case' });
+  const part = term.trim().slice(0, Math.max(3, Math.ceil(term.trim().length * 0.6)));
+  if (part.length < term.trim().length) variants.push({ term: part, what: 'its first part' });
+  return variants;
 }

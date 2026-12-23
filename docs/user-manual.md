@@ -1210,7 +1210,11 @@ guessed at.
 - **`search`** types the term into the screen's search box and looks for the text. It then
   searches for something that cannot exist. If the text is still there, the result is
   inconclusive: the search ignored what was typed, and a page that lists everything proves
-  nothing.
+  nothing. Then it searches the way people type: the term with spaces around it, in the
+  other case, and its first part (at least three characters). Each is run after a search that
+  shows nothing, so a result left on the screen cannot pass it, and each must find the text. Add
+  `exact` at the end of the line when only the whole term, as typed, is meant to match; stray
+  spaces are still tried.
 - **`critical`** names a test you recorded. It is tagged `critical` and `smoke` with Critical
   priority, so every smoke run and every regression selection includes it. If no test has that
   name, or more than one does, generation says so.

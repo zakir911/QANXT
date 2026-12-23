@@ -50,6 +50,16 @@ public class OwnerExpectationsTests
         """;
 
     [Fact]
+    public void A_search_line_marked_exact_asks_for_the_term_only_as_typed()
+    {
+        // FUN-039: without "exact" the worker also tries the term in another case and in part.
+        Value(Plan("search /transactions \"Tesco\" finds \"TESCO STORES\" exact").Tests.Single(), BrowserActionType.AssertSearchFinds)
+            .GetProperty("exact").GetBoolean().Should().BeTrue();
+        Value(Plan("search /transactions \"Tesco\" finds \"TESCO STORES\"").Tests.Single(), BrowserActionType.AssertSearchFinds)
+            .TryGetProperty("exact", out _).Should().BeFalse();
+    }
+
+    [Fact]
     public void A_workflow_block_becomes_one_test_run_as_its_account_carrying_the_whole_block()
     {
         // FUN-073/074/075.
