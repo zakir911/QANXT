@@ -9199,3 +9199,37 @@ Re-measured on document-vault: **2 of 2**, each credit checked against its findi
 `/api/import/strict` refuses a DOCTYPE). The ten other findings are true of the lab as written and
 were not planted: missing security headers and cache-control, no lockout, and no anti-forgery token
 or origin check on the two import endpoints. The ground truth is left as written.
+
+## Defect 250 — the form lab's own verification had drifted, and could not start
+
+Measuring FUN-064 meant running `verify-complete-manual-testing` for the first time since
+2026-10-16. It stopped twice before testing anything, and once it ran, five of its checks failed.
+None of the five is the upload change: the corrected upload form had no failures, and the planted
+FL-D17 was detected by both new tests.
+
+**It could not start.** `scripts/migrate.sh` installs `dotnet-ef`, which cannot be installed here,
+so the script stops at "The database could not be migrated". `stack-up` brings the stack up without
+it, and the run was made that way, with `QANXT_FORCE_AI_DISABLED=1` and `/api/v1/meta` confirming
+`aiDisabled: true`. Then the lab's self-test failed on forms added since it was last kept: nine
+forms answered 422 to a "valid" submission the self-test built without their fields, and a client
+search with no `action` was posted to `http://127.0.0.1:4370undefined`. The self-test was brought
+up to date, and now passes. A form refused by design (a rule or a permission) is checked against
+that refusal, not against acceptance.
+
+**Five checks failed**, all read rather than explained away:
+
+- `FAIL-002`, 86 failures no declared defect explains. About 40 are on `/client-dead-end`, all one
+  cause: the submission is swallowed. Its ground truth credits that defect to `reliability` only, so
+  the same defect failing a functional or validation test reads as unexplained. That is my error in
+  the ground truth, and it is **left as written**, because widening `detectedBy` after seeing the
+  result is the edit that improves the score. 18 are the double-submit test finding that the lab's
+  server accepts a replayed POST and answers with a second reference; that is true of the lab as
+  written. Two are a button with no name on `/permission-wall`, also true of the lab.
+- `GEN-003` (`/client-search` has no security category), `EXEC-002` (155 skipped where 40 were
+  expected), `FALSE-001` (one failure on the correct dialog form) and `DEF-004` (two boundary tests
+  grouped where three were) are not yet worked to a cause.
+
+**Two planted defects share one id.** `FL-D12` names both the conditional company-name field on
+`/dynamic` and the swallowed submission on `/client-dead-end`. The scorer keys detections by id, so
+one entry overwrites the other and a miss on either could be hidden by a hit on the other. Found by
+reading, not by a check. Renaming one can only expose a miss, never hide one, and is the next step.

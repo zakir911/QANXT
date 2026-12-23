@@ -152,6 +152,12 @@ check(Date.now() - started >= 3400, 'FL-D07 manifests: submission takes at least
   check(accepted(p), `FL-D17 present: the receipt upload accepts a program named receipt.pdf (HTTP ${p.status})`);
   check((await submit(byId('file-upload'), {}, { file: empty })).status === 422, 'FL-D17 control: the document upload refuses an empty file');
   check((await submit(byId('file-upload'), {}, { file: program })).status === 422, 'FL-D17 control: the document upload refuses a program named as a PDF');
+  // FL-D18 and its twin: a file over the 1 MB both uploads state.
+  const large = { name: 'large.pdf', size: 1_101_005 };
+  const l = await submit(byId('file-upload-loose'), {}, { file: large });
+  check(accepted(l), `FL-D18 present: the receipt upload accepts a file over its stated 1 MB (HTTP ${l.status})`);
+  check((await submit(byId('file-upload'), {}, { file: large })).status === 422, 'FL-D18 control: the document upload refuses a file over its stated 1 MB');
+  check(accepted(await submit(byId('file-upload'), {}, { file: { name: 'fits.pdf', size: 998_976 } })), 'FL-D18 control: the document upload accepts a file just under 1 MB');
 }
 
 // FL-D17 fixed means the receipt upload reads the content too.
@@ -166,6 +172,7 @@ check((await submit(byId('date-form'), { startDate: '2026-02-10', endDate: '2026
 check((await submit(byId('payment'), { _csrf: undefined })).status === 422, 'FL-D10 fixed: payment now requires its token');
 check((await submit(byId('payment'), { _csrf: CSRF })).status === 303, 'FL-D10 fixed: payment accepted with its token');
 check((await submit(byId('file-upload-loose'), {}, { file: { name: 'receipt.pdf', bytes: Buffer.from('MZ\\x90junk', 'latin1') } })).status === 422, 'FL-D17 fixed: the receipt upload refuses a program named as a PDF');
+check((await submit(byId('file-upload-loose'), {}, { file: { name: 'large.pdf', size: 1_101_005 } })).status === 422, 'FL-D18 fixed: the receipt upload refuses a file over 1 MB');
 check((await submit(byId('dynamic'), { accountType: 'Business' })).status === 422, 'FL-D12 fixed: company name required');
 check((await submit(byId('error-handling'), { message: 'null' })).status === 303, 'FL-D05 fixed: "null" handled');
 check((await submit(byId('session-expiry'), {}, { cookie: '' })).status === 401, 'FL-D13 fixed: expired session asks to sign in');

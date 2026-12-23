@@ -324,6 +324,41 @@ public static class ValueSynthesizer
         return Synthesis.Of(Contracts.UploadFixture.For(extension, 2048));
     }
 
+    private static readonly System.Text.RegularExpressions.Regex SizeLimit = new(
+        @"(?:up\s+to|max(?:imum)?(?:\s+(?:file\s+)?size)?(?:\s+(?:is|of))?|no\s+(?:larger|bigger|more)\s+than|not\s+(?:larger|bigger|more)\s+than|limit(?:ed)?\s+to|≤)\s*:?\s*(\d+(?:\.\d+)?)\s*(KB|MB|GB|K|M)\b",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    /// <summary>A file size limit an upload states to a person, with the two byte counts a
+    /// test can rely on whichever way the application counts: <paramref name="Under"/> is
+    /// below the limit read in thousands, and <paramref name="Over"/> is above it read in 1024s.</summary>
+    public sealed record UploadLimit(string Stated, long Under, long Over);
+
+    /// <summary>
+    /// The largest file an upload says it takes ("up to 1 MB", "maximum size 5MB", "no larger
+    /// than 500 KB"), read from its label, hint and placeholder. Null when it states none,
+    /// because a limit nobody declared cannot be tested without inventing one.
+    /// "1 MB" means 1,000,000 bytes to some servers and 1,048,576 to others, so a file meant to
+    /// be accepted stays under the smaller reading, and one meant to be refused goes over the
+    /// larger with room to spare.
+    /// </summary>
+    public static UploadLimit? DeclaredUploadLimit(FormFieldModel field)
+    {
+        if (field.ControlType != "file") return null;
+        foreach (var text in new[] { field.DescribedByText, field.Label, field.Placeholder, field.AccessibleName })
+        {
+            if (string.IsNullOrEmpty(text)) continue;
+            var m = SizeLimit.Match(text);
+            if (!m.Success) continue;
+            var amount = decimal.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
+            var power = char.ToUpperInvariant(m.Groups[2].Value[0]) switch { 'K' => 1, 'M' => 2, _ => 3 };
+            var under = (long)(amount * (decimal)Math.Pow(1000, power)) - 1024;
+            var over = (long)Math.Ceiling(amount * (decimal)Math.Pow(1024, power) * 1.05m);
+            if (under <= 0) continue;
+            return new UploadLimit(m.Value.Trim(), under, over);
+        }
+        return null;
+    }
+
     public static IReadOnlyList<string> AcceptedExtensions(FormFieldModel field)
     {
         var accept = field.Constraint("accept");

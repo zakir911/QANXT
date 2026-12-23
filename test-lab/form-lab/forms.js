@@ -196,12 +196,14 @@ export const FORMS = [
     multipart: true,
     fields: [
       { name: 'reference', label: 'Receipt reference', type: 'text', required: true, attrs: { maxlength: 40 } },
-      { name: 'receipt', label: 'Receipt', type: 'file', required: true, attrs: { accept: '.pdf,.png' }, help: 'PDF or PNG.' }
+      { name: 'receipt', label: 'Receipt', type: 'file', required: true, attrs: { accept: '.pdf,.png' }, help: 'PDF or PNG, up to 1 MB.' }
     ],
     serverOnlyRules: [],
     submitLabel: 'Upload receipt',
     defects: [
-      { id: 'FL-D17', description: 'The receipt upload checks only the file name: an empty file, and a program named receipt.pdf, are both accepted.', detectedBy: ['validation'], trustsFileName: 'receipt' }
+      { id: 'FL-D17', description: 'The receipt upload checks only the file name: an empty file, and a program named receipt.pdf, are both accepted.', detectedBy: ['validation'], trustsFileName: 'receipt' },
+      // Added 2026-12-23, before the server handled it, to measure FUN-063.
+      { id: 'FL-D18', description: 'The receipt upload states "up to 1 MB" and accepts a larger file.', detectedBy: ['boundary'], ignoresSizeLimit: 'receipt' }
     ]
   },
   {

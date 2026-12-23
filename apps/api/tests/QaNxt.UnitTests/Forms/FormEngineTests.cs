@@ -947,6 +947,64 @@ public class FormEngineTests
 
     /// <summary>FUN-064. An upload is asked about an empty file (when required) and a program
     /// named as an accepted type, beside the wrong-type test it already had.</summary>
+    [Theory]
+    [InlineData("PDF or PNG, up to 1 MB.", "up to 1 MB", 998_976, 1_101_005)]
+    [InlineData("Maximum file size: 500 KB", "Maximum file size: 500 KB", 498_976, 537_600)]
+    [InlineData("Images no larger than 2.5MB", "no larger than 2.5MB", 2_498_976, 2_752_512)]
+    [InlineData("Archives up to 1 GB", "up to 1 GB", 999_998_976, 1_127_428_916)]
+    public void A_stated_upload_limit_is_read_with_a_margin_on_each_side(string hint, string stated, long under, long over)
+    {
+        var field = Field("doc", "file", true, new() { ["accept"] = ".pdf" }) with { DescribedByText = hint };
+        var limit = ValueSynthesizer.DeclaredUploadLimit(field)!;
+        limit.Stated.Should().Be(stated);
+        limit.Under.Should().Be(under);
+        limit.Over.Should().Be(over);
+    }
+
+    [Theory]
+    [InlineData("Upload your statement")]
+    [InlineData("We keep files for up to 30 days")]
+    [InlineData("Size matters: 5 MB is typical")]
+    [InlineData("Share with up to 10 members")]
+    public void An_upload_that_states_no_limit_has_none_invented(string hint)
+    {
+        var field = Field("doc", "file", true, new() { ["accept"] = ".pdf" }) with { DescribedByText = hint };
+        ValueSynthesizer.DeclaredUploadLimit(field).Should().BeNull();
+    }
+
+    [Fact]
+    public void A_size_stated_beside_a_field_that_is_not_an_upload_is_not_an_upload_limit()
+    {
+        var field = Field("quota", "text", true) with { DescribedByText = "Storage up to 1 MB" };
+        ValueSynthesizer.DeclaredUploadLimit(field).Should().BeNull();
+    }
+
+    [Fact]
+    public void An_upload_with_a_stated_limit_gets_a_file_under_it_accepted_and_one_over_it_refused()
+    {
+        // FUN-063, FUN-064: a size limit was always a gap, even where the page stated it.
+        DiscoveredFormModel With(string? hint) => Registration() with
+        {
+            Fields = new() { Field("name", "text", true), Field("statement", "file", true, new() { ["accept"] = ".pdf" }) with { DescribedByText = hint } }
+        };
+        var design = Design(With("PDF only, up to 1 MB."));
+        var under = design.Tests.Should().ContainSingle(t => t.Key.Contains("file-size-under")).Subject;
+        under.Steps.Should().Contain(s => s.Action == BrowserActionType.Upload && s.Value == "fixture:pdf:998976");
+        under.Steps.Last().Action.Should().Be(BrowserActionType.AssertFormAccepted);
+        var over = design.Tests.Should().ContainSingle(t => t.Key.Contains("file-size-over")).Subject;
+        over.Steps.Should().Contain(s => s.Action == BrowserActionType.Upload && s.Value == "fixture:pdf:1101005");
+        over.Steps.Last().Action.Should().Be(BrowserActionType.AssertFormRejected);
+        design.Gaps.Should().NotContain(g => g.Missing == "a maximum file size");
+
+        var silent = Design(With("PDF only."));
+        silent.Tests.Should().NotContain(t => t.Key.Contains("file-size"));
+        silent.Gaps.Should().Contain(g => g.Missing == "a maximum file size" && g.Status == CoverageGapStatus.Unknown);
+
+        var huge = Design(With("Up to 50 MB"));
+        huge.Tests.Should().NotContain(t => t.Key.Contains("file-size"));
+        huge.Gaps.Should().Contain(g => g.Missing == "a maximum file size" && g.Status == CoverageGapStatus.Unsupported);
+    }
+
     [Fact]
     public void A_submission_with_only_the_required_fields_is_read_back_for_empty_fields_stored_as_words()
     {

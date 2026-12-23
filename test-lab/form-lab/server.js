@@ -95,7 +95,8 @@ function validateField(form, field, body) {
       const extension = `.${file.filename.split('.').pop()?.toLowerCase()}`;
       if (!allowed.includes(extension)) return `${label} must be one of: ${attrs.accept}.`;
     }
-    if (file.size > MAX_UPLOAD_BYTES) return `${label} must be no larger than 1 MB.`;
+    // DEFECT FL-D18 where the form ignores the limit it states.
+    if (file.size > MAX_UPLOAD_BYTES && !defect('ignoresSizeLimit')) return `${label} must be no larger than 1 MB.`;
     // DEFECT FL-D17 where the form trusts the name: otherwise an empty file is refused, and the
     // first bytes must be what the extension says.
     if (!defect('trustsFileName')) {

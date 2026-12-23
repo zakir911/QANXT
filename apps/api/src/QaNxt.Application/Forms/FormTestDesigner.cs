@@ -1375,10 +1375,37 @@ public static class FormTestDesigner
                                 field.Identity, TestPriority.Medium, new[] { $"rule:{_ctx.FormId:N}/{field.Identity}/{key}" }, steps.Data));
                         }
                     }
-                    Gap(TestCategory.Boundary, field.Identity, "a maximum file size",
-                        "A file size limit is never declared in the page, so it cannot be discovered.",
-                        "If the application limits upload size, verify the limit by hand or add it as a business rule.",
-                        CoverageGapStatus.Unknown);
+                    // FUN-063 and FUN-064: where the upload states its limit, a file just under it
+                    // must be taken and one over it refused. A limit it does not state stays a gap.
+                    var limit = ValueSynthesizer.DeclaredUploadLimit(field);
+                    if (limit is null || expected is null)
+                    {
+                        Gap(TestCategory.Boundary, field.Identity, "a maximum file size",
+                            "The page states no file size limit for this upload, so there is no limit to test without inventing one.",
+                            "If the application limits upload size, say so beside the field, or verify the limit by hand.",
+                            CoverageGapStatus.Unknown);
+                    }
+                    else if (limit.Over > UploadFixture.MaxBytes)
+                    {
+                        Gap(TestCategory.Boundary, field.Identity, "a maximum file size",
+                            $"The page states \"{limit.Stated}\", and a file over that is larger than the {UploadFixture.MaxBytes / (1024 * 1024)} MB the test engine will send.",
+                            "Verify the limit by hand.", CoverageGapStatus.Unsupported);
+                    }
+                    else
+                    {
+                        foreach (var (key, bytes, accept) in new[] { ("file-size-under", limit.Under, true), ("file-size-over", limit.Over, false) })
+                        {
+                            var steps = FillValid(new Dictionary<string, string> { [field.Identity] = UploadFixture.For(expected, (int)bytes) });
+                            if (steps.Failure is not null) continue;
+                            var what = accept ? $"a .{expected} file just under the stated limit" : $"a .{expected} file over the stated limit";
+                            Add(Test(TestCategory.Boundary, key, accept ? $"accepts {what} in {field.DisplayName}" : $"refuses {what} in {field.DisplayName}",
+                                $"{field.DisplayName} states \"{limit.Stated}\".",
+                                accept ? $"The form is accepted with a {bytes:N0}-byte file." : $"The form is not accepted with a {bytes:N0}-byte file.",
+                                Reach().Concat(steps.Steps).Append(SubmitStep())
+                                    .Append(accept ? Accepted("Confirm a file within the limit was accepted") : Rejected("Confirm a file over the limit was refused")).ToList(),
+                                field.Identity, TestPriority.Medium, new[] { $"rule:{_ctx.FormId:N}/{field.Identity}/max-size" }, steps.Data));
+                        }
+                    }
                     continue;
                 }
 
