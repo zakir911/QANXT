@@ -334,6 +334,9 @@ public sealed class SecurityScanLauncher : ISecurityScanLauncher
                 && (stated.IdleSeconds is not null || stated.AbsoluteSeconds is not null)
                 ? new { idleSeconds = stated.IdleSeconds, absoluteSeconds = stated.AbsoluteSeconds }
                 : null,
+            // Socket messages the owner says only one role may send (SEC-066).
+            socketRules = QaNxt.Application.Forms.OwnerExpectations.Parse(application.BusinessRules).SocketRules
+                .Select(r => new { path = r.Path, message = r.Message, role = r.Role }).ToList(),
             callerMayRunDestructiveScans = _user.HasPermission(Permissions.SecurityScanDestructive),
             isProductionEnvironment = isProduction,
             productionTestingAuthorized = isProduction && _user.HasPermission(Permissions.SecurityProduction),

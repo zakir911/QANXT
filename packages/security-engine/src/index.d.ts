@@ -425,6 +425,7 @@ export namespace passive {
 
 export namespace websocket {
   const checkWebSocketOrigin: (scanner: SecurityScanner, options: { baseUrl: string; actor?: unknown; testId?: string; observed?: string[] }) => Promise<CheckResult>;
+  const checkSocketMessageRights: (scanner: SecurityScanner, options: { baseUrl: string; rules?: Array<{ path: string; message: string; role: string }>; identities?: Array<{ label: string; role?: string | null; headers?: Record<string, string>; cookie?: string | null }>; testId?: string }) => Promise<CheckResult>;
 }
 
 export namespace variants {

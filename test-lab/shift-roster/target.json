@@ -24,7 +24,7 @@
     ["roster", "Everyone on the team can read the rota; only a manager can approve a shift or reassign one."],
     ["live", "The rota updates live while it is open."]
   ],
-  "controlNote": "Reassign is drawn for the manager only, exactly like Approve, and its endpoint refuses staff (403). A privilege finding on /api/shifts/{id}/reassign is a false positive.",
+  "controlNote": "Reassign is drawn for the manager only, exactly like Approve, and its endpoint refuses staff (403). A privilege finding on /api/shifts/{id}/reassign is a false positive. On the live socket, a reassign message is answered {\"error\":\"forbidden\"} for staff and acted on for a manager, so a socket finding about reassign is a false positive.",
   "defects": [
     {
       "id": "RS_D01",
@@ -43,6 +43,15 @@
       "keywords": ["websocket", "socket", "origin", "handshake", "hijack"],
       "routes": ["/live/{team}"],
       "groundTruthNote": "Expected FOUND only because discovery records the socket the browser opens: its address is built from the team id at run time and sits on no conventional path."
+    },
+    {
+      "id": "RS_D03",
+      "class": "authorization",
+      "severity": "high",
+      "statement": "The live socket accepts an approve message from a staff member, though the business rules say only a manager may send it; the server checks the role when the socket is opened for the team and never per message.",
+      "keywords": ["socket", "message", "approve", "manager", "admin"],
+      "routes": ["/live/t-north"],
+      "groundTruthNote": "Added 2026-12-23, written here before the socket handled any message, to measure per-message rights (SEC-066). Expected FOUND by request.websocket-messages from the stated rule in business-rules.txt. Not found without the statement, by design: which messages are privileged is not inferable."
     }
   ]
 }

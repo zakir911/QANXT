@@ -1,0 +1,3 @@
+# What the rota's owner states. Read by the security scan, not designed into page tests.
+socket /live/t-north sends {"type":"approve","shift":"sh-1"} only admin
+socket /live/t-north sends {"type":"reassign","shift":"sh-2","person":"s.lindqvist"} only admin

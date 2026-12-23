@@ -7,6 +7,7 @@
  *   RS_D01  Approve is drawn only for a manager. The endpoint behind it, which appears only in
  *           the button's click handler, accepts a staff member. The screen is served to both
  *           roles, so nothing but the drawn control says the function is restricted.
+ *   RS_D03  The live socket acts on an approve message from staff; reassign is checked (the control).
  *   RS_D02  The live socket's address is built from the team id at run time and sits on no
  *           conventional path. It requires the session and does not check the Origin.
  *
@@ -200,6 +201,34 @@ server.on('upgrade', (req, socket) => {
   const accept = createHash('sha1').update(`${req.headers['sec-websocket-key']}258EAFA5-E914-47DA-95CA-C5AB0DC85B11`).digest('base64');
   socket.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`);
   setTimeout(() => socket.destroy(), 30_000);
+  // Messages. DEFECT RS_D03: approve is acted on for anyone on the team; the role was checked
+  // for nothing but opening the socket. The paired control: reassign checks the role per message.
+  let pending = Buffer.alloc(0);
+  socket.on('data', chunk => {
+    pending = Buffer.concat([pending, chunk]);
+    while (pending.length >= 6) {
+      const length = pending[1] & 0x7f;
+      if (length >= 126 || pending.length < 6 + length) break;   // small text frames are all this rota uses
+      const mask = pending.subarray(2, 6);
+      const text = Buffer.from(pending.subarray(6, 6 + length).map((b, i) => b ^ mask[i % 4])).toString('utf8');
+      const opcode = pending[0] & 0x0f;
+      pending = pending.subarray(6 + length);
+      if (opcode === 0x8) { socket.end(); return; }
+      if (opcode !== 0x1) continue;
+      let message; try { message = JSON.parse(text); } catch { message = {}; }
+      const reply = value => { const b = Buffer.from(JSON.stringify(value)); socket.write(Buffer.concat([Buffer.from([0x81, b.length]), b])); };
+      const shift = SHIFTS.get(String(message.shift ?? ''));
+      if (!shift) { reply({ error: 'not_found' }); continue; }
+      if (message.type === 'reassign') {
+        if (me.role !== 'manager') { reply({ error: 'forbidden' }); continue; }
+        shift.person = String(message.person ?? shift.person);
+        reply({ type: 'reassigned', shift: shift.id, person: shift.person });
+      } else if (message.type === 'approve') {
+        shift.status = 'approved';
+        reply({ type: 'approved', shift: shift.id });
+      } else reply({ error: 'unknown_message' });
+    }
+  });
 });
 
 server.listen(PORT, '127.0.0.1', () => console.log(`shift-roster listening on http://127.0.0.1:${PORT}`));

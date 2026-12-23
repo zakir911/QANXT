@@ -365,7 +365,7 @@ public static class SecurityAttackSurfaceBuilder
                 RelevantChecks = items[rootAt].RelevantChecks
                     .Concat(new[] { SecurityChecks.Misconfiguration, SecurityChecks.GraphqlIntrospection, SecurityChecks.GraphqlLimits, SecurityChecks.Tls,
                         SecurityChecks.WebSocketOrigin, SecurityChecks.HttpsRedirect,
-                        SecurityChecks.HostVariants, SecurityChecks.OldApiVersions, SecurityChecks.UndeclaredSignIn, SecurityChecks.SqlInjectionInHeaders, SecurityChecks.GuessedFiles, SecurityChecks.OAuthAuthorize, SecurityChecks.RefreshRotation, SecurityChecks.SecondFactor, SecurityChecks.SessionLimits, SecurityChecks.ResetHost })
+                        SecurityChecks.HostVariants, SecurityChecks.OldApiVersions, SecurityChecks.UndeclaredSignIn, SecurityChecks.SqlInjectionInHeaders, SecurityChecks.GuessedFiles, SecurityChecks.OAuthAuthorize, SecurityChecks.RefreshRotation, SecurityChecks.SecondFactor, SecurityChecks.SessionLimits, SecurityChecks.ResetHost, SecurityChecks.SocketMessageRights })
                     .Distinct(StringComparer.Ordinal)
                     .OrderBy(check => check, StringComparer.Ordinal)
                     .ToList(),

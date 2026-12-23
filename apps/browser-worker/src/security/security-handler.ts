@@ -132,6 +132,8 @@ export interface ScanContext {
   baseUrl: string;
   /** How long the owner says a session lasts, from the business rules; null when unstated. */
   sessionLimits?: { idleSeconds?: number | null; absoluteSeconds?: number | null } | null;
+  /** Socket messages the owner restricts to one role. */
+  socketRules?: Array<{ path: string; message: string; role: string }>;
   identities: Map<string, SignedInIdentity>;
   /**
    * Every account name the owner configured, whether or not it signed in. A check that tries
@@ -399,7 +401,8 @@ export async function handleSecurityScanJob(
       .filter(t => t.requiresAuthentication && t.kind === 'page').map(t => t.identifier),
     mappedPaths: job.targets.map(t => t.identifier),
     endpointPaths: job.targets.filter(t => t.kind !== 'page').map(t => t.identifier),
-    sessionLimits: job.sessionLimits ?? null
+    sessionLimits: job.sessionLimits ?? null,
+    socketRules: job.socketRules ?? []
   };
 
   const outcomes: CheckOutcome[] = [];
@@ -1537,6 +1540,12 @@ export const RUNNERS: Record<string, CheckRunner> = {
       baseUrl: context.baseUrl, page: target.identifier, username: a.username, password: a.password, testId: 'auth.common-password'
     });
   },
+  'request.websocket-messages': async (scanner, _target, context) =>
+    websocket.checkSocketMessageRights(scanner, {
+      baseUrl: context.baseUrl, rules: context.socketRules ?? [],
+      identities: [...context.identities.values()].map(i => ({ ...asActor(i), role: i.role })),
+      testId: 'request.websocket-messages'
+    }),
   'auth.reset-host': async (scanner, _target, context) => {
     const a = owner(context);
     if (!a) return inconclusive('A configured account is needed whose reset email can be read.');

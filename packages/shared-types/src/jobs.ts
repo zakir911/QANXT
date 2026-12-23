@@ -329,6 +329,8 @@ export interface SecurityScanJob {
   correlationId: string;
   /** How long the owner says a session lasts (business rules: `session idle 15m`). */
   sessionLimits?: { idleSeconds?: number | null; absoluteSeconds?: number | null } | null;
+  /** Socket messages only one role may send (business rules: `socket /path sends {...} only <role>`). */
+  socketRules?: Array<{ path: string; message: string; role: string }>;
 }
 
 /** A sign-in the application declared, for the checks that must make one fail. */

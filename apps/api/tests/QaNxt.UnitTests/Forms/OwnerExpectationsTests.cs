@@ -183,4 +183,18 @@ public class OwnerExpectationsTests
         OwnerExpectations.Parse("session idle 45s").IdleSeconds.Should().Be(45);
         OwnerExpectations.Parse(null).IdleSeconds.Should().BeNull();
     }
+
+    [Fact]
+    public void A_socket_rule_needs_a_path_a_json_object_and_a_role()
+    {
+        var s = OwnerExpectations.Parse(
+            "socket /live/t-1 sends {\"type\":\"approve\",\"shift\":\"s-1\"} only admin\n"
+            + "socket /live/t-1 sends {not json} only admin\n"
+            + "socket /live/t-1 sends {\"type\":\"approve\"}");
+        s.SocketRules.Should().ContainSingle().Which.Should().Be(
+            new OwnerExpectations.SocketRule("/live/t-1", "{\"type\":\"approve\",\"shift\":\"s-1\"}", "admin", 1));
+        s.Problems.Select(p => p.Line).Should().Equal(2, 3);
+        s.Problems.Should().OnlyContain(p => p.Reason.Contains("only <role>"));
+        s.Any.Should().BeFalse("they are read by the security scan, not designed into functional tests");
+    }
 }

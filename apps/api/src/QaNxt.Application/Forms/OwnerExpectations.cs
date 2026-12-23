@@ -21,6 +21,7 @@ namespace QaNxt.Application.Forms;
 /// pinch out on /map "Map"
 /// session idle 15m
 /// session absolute 8h
+/// socket /live/t-1 sends {"type":"approve","shift":"s-1"} only admin
 /// </code>
 /// The session lines are read by the security scan, which waits out each stated limit (up to
 /// thirty minutes) and asks whether the session has ended.
@@ -46,13 +47,16 @@ public static class OwnerExpectations
     public sealed record Problem(int Line, string Text, string Reason);
     /// <summary>How long a session may last: <c>idle</c> with nothing sent, or <c>absolute</c> however active.</summary>
     public sealed record SessionLimit(string Kind, int Seconds, int Line);
+    /// <summary>A message on a socket that only accounts holding <c>Role</c> may send. Read by the security scan.</summary>
+    public sealed record SocketRule(string Path, string Message, string Role, int Line);
 
     public sealed record Statements(
         IReadOnlyList<Landing> Landings, IReadOnlyList<Access> Accesses, IReadOnlyList<Search> Searches,
         IReadOnlyList<Critical> Criticals, IReadOnlyList<Problem> Problems,
         IReadOnlyList<Concurrent>? Concurrents = null, IReadOnlyList<Gesture>? Gestures = null,
-        IReadOnlyList<SessionLimit>? SessionLimits = null)
+        IReadOnlyList<SessionLimit>? SessionLimits = null, IReadOnlyList<SocketRule>? SocketRules = null)
     {
+        public IReadOnlyList<SocketRule> SocketRules { get; init; } = SocketRules ?? Array.Empty<SocketRule>();
         public IReadOnlyList<SessionLimit> SessionLimits { get; init; } = SessionLimits ?? Array.Empty<SessionLimit>();
         public int? IdleSeconds => this.SessionLimits.LastOrDefault(l => l.Kind == "idle")?.Seconds;
         public int? AbsoluteSeconds => this.SessionLimits.LastOrDefault(l => l.Kind == "absolute")?.Seconds;
@@ -61,7 +65,8 @@ public static class OwnerExpectations
         public bool Any => Landings.Count + Accesses.Count + Searches.Count + Criticals.Count + this.Concurrents.Count + this.Gestures.Count > 0;
     }
 
-    private static readonly Regex Keyword = new(@"^(landing|access|search|critical|concurrent|swipe|pinch|session)\b", RegexOptions.IgnoreCase);
+    private static readonly Regex Keyword = new(@"^(landing|access|search|critical|concurrent|swipe|pinch|session|socket)\b", RegexOptions.IgnoreCase);
+    private static readonly Regex SocketLine = new(@"^socket\s+(/\S+)\s+sends\s+(\{.*\})\s+only\s+([\w-]+)$", RegexOptions.IgnoreCase);
     private static readonly Regex SessionLine = new(@"^session\s+(idle|absolute)\s+(\d+)\s*(s|m|h)$", RegexOptions.IgnoreCase);
     private static readonly Regex ConcurrentLine = new(@"^concurrent\s+(/\S*)\s+""([^""]+)""\s+(refused|last-wins)$", RegexOptions.IgnoreCase);
     private static readonly Regex SwipeLine = new(@"^swipe\s+(left|right|up|down)\s+on\s+(/\S*)\s+""([^""]+)""\s+shows\s+""([^""]+)""$", RegexOptions.IgnoreCase);
@@ -83,7 +88,8 @@ public static class OwnerExpectations
         var concurrents = new List<Concurrent>();
         var gestures = new List<Gesture>();
         var sessionLimits = new List<SessionLimit>();
-        if (string.IsNullOrWhiteSpace(text)) return new(landings, accesses, searches, criticals, problems, concurrents, gestures, sessionLimits);
+        var socketRules = new List<SocketRule>();
+        if (string.IsNullOrWhiteSpace(text)) return new(landings, accesses, searches, criticals, problems, concurrents, gestures, sessionLimits, socketRules);
 
         var number = 0;
         foreach (var raw in text.Replace("\r\n", "\n").Split('\n'))
@@ -108,6 +114,8 @@ public static class OwnerExpectations
             else if ((m = ConcurrentLine.Match(line)).Success) concurrents.Add(new(m.Groups[1].Value, m.Groups[2].Value.Trim(), m.Groups[3].Value.ToLowerInvariant(), number));
             else if ((m = SwipeLine.Match(line)).Success) gestures.Add(new("swipe", m.Groups[1].Value.ToLowerInvariant(), m.Groups[2].Value, m.Groups[3].Value.Trim(), m.Groups[4].Value.Trim(), number));
             else if ((m = PinchLine.Match(line)).Success) gestures.Add(new("pinch", m.Groups[1].Value.ToLowerInvariant(), m.Groups[2].Value, m.Groups[3].Value.Trim(), null, number));
+            else if ((m = SocketLine.Match(line)).Success && IsJsonObject(m.Groups[2].Value))
+                socketRules.Add(new(m.Groups[1].Value, m.Groups[2].Value, m.Groups[3].Value, number));
             else if ((m = SessionLine.Match(line)).Success && int.Parse(m.Groups[2].Value) > 0)
                 sessionLimits.Add(new(m.Groups[1].Value.ToLowerInvariant(),
                     int.Parse(m.Groups[2].Value) * (m.Groups[3].Value.ToLowerInvariant() switch { "h" => 3600, "m" => 60, _ => 1 }), number));
@@ -120,10 +128,17 @@ public static class OwnerExpectations
                 "swipe" => "Write it as: swipe left|right|up|down on /path \"what to touch\" shows \"what should come into view\"",
                 "pinch" => "Write it as: pinch out|in on /path \"what to pinch\"",
                 "session" => "Write it as: session idle 15m, or session absolute 8h (s, m or h, more than zero)",
+                "socket" => "Write it as: socket /path sends {\"type\":\"...\"} only <role>, with the message as one JSON object",
                 _ => "Write it as: critical \"Name of the recorded test\""
             }));
         }
-        return new(landings, accesses, searches, criticals, problems, concurrents, gestures, sessionLimits);
+        return new(landings, accesses, searches, criticals, problems, concurrents, gestures, sessionLimits, socketRules);
+    }
+
+    private static bool IsJsonObject(string text)
+    {
+        try { return System.Text.Json.JsonDocument.Parse(text).RootElement.ValueKind == System.Text.Json.JsonValueKind.Object; }
+        catch (System.Text.Json.JsonException) { return false; }
     }
 
     public sealed record Design(IReadOnlyList<DesignedTest> Tests, IReadOnlyList<DesignedGap> Gaps, IReadOnlyList<string> CriticalTests);

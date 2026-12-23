@@ -1210,6 +1210,14 @@ session absolute 8h         # no session lasts longer than 8 hours, however acti
   in the result as not asked. Without a `session` line, the scan says how long a session should
   last is not known, and does not guess.
 
+- **`socket`** names a message on a live connection that only one role may send, for example
+  `socket /live/t-1 sends {"type":"approve","shift":"sh-1"} only admin`. The scan sends it first as
+  an account with that role. It must be answered and not refused, which proves the address and
+  message are right. Then it sends the message as an account without the role. An answer that is
+  not a refusal is reported. A refusal is a closed connection, no answer, or a reply saying error,
+  forbidden, denied or the like. Pair a refused message with an accepted one in the same way as
+  refusal rules: if the first account is refused too, the check says so and claims nothing.
+
 If you state none of these, generation lists each kind as **needs review**: which accounts have
 no stated landing page, that no access is stated, that no search is stated, that no flow is
 named critical, and that no two-tab policy is stated. Leaving them out is allowed, and the

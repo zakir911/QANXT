@@ -155,3 +155,153 @@ export async function checkWebSocketOrigin(scanner, { baseUrl, actor, testId = '
   }
   return { skipped: false, findings: [], ok: true, observations, detail: sockets.join('; ') };
 }
+
+// ---- per-message rights (SEC-066) ------------------------------------------------------------
+
+/** Encodes one masked text frame, as a client must send it (RFC 6455 section 5.3). */
+export function textFrame(text) {
+  const payload = Buffer.from(String(text), 'utf8');
+  const mask = randomBytes(4);
+  const length = payload.length;
+  const head = length < 126 ? Buffer.from([0x81, 0x80 | length])
+    : length < 65536 ? Buffer.from([0x81, 0x80 | 126, length >> 8, length & 0xff])
+    : (() => { const b = Buffer.alloc(10); b[0] = 0x81; b[1] = 0x80 | 127; b.writeBigUInt64BE(BigInt(length), 2); return b; })();
+  const body = Buffer.alloc(length);
+  for (let i = 0; i < length; i++) body[i] = payload[i] ^ mask[i % 4];
+  return Buffer.concat([head, mask, body]);
+}
+
+/** Reads the server's frames out of a buffer: text, and close with its code. Unmasked, as a server sends them. */
+export function readFrames(buffer) {
+  const frames = [];
+  let at = 0;
+  while (buffer.length - at >= 2) {
+    const opcode = buffer[at] & 0x0f;
+    const masked = (buffer[at + 1] & 0x80) !== 0;
+    let length = buffer[at + 1] & 0x7f;
+    let offset = at + 2;
+    if (length === 126) { if (buffer.length < offset + 2) break; length = buffer.readUInt16BE(offset); offset += 2; }
+    else if (length === 127) { if (buffer.length < offset + 8) break; length = Number(buffer.readBigUInt64BE(offset)); offset += 8; }
+    const maskKey = masked ? buffer.subarray(offset, offset + 4) : null;
+    if (masked) offset += 4;
+    if (buffer.length < offset + length) break;
+    let payload = buffer.subarray(offset, offset + length);
+    if (maskKey) payload = Buffer.from(payload.map((b, i) => b ^ maskKey[i % 4]));
+    if (opcode === 0x1) frames.push({ type: 'text', text: payload.toString('utf8') });
+    else if (opcode === 0x8) frames.push({ type: 'close', code: payload.length >= 2 ? payload.readUInt16BE(0) : null, text: payload.subarray(2).toString('utf8') });
+    at = offset + length;
+  }
+  return frames;
+}
+
+/**
+ * Opens a socket with these headers, sends one text message, and returns what came back within
+ * the wait: `{ status, replies: [text], closed: code|null }`. Nothing else is sent.
+ */
+export function sendOnSocket(url, headers, message, waitMs = 1500) {
+  return new Promise(resolve => {
+    let settled = false; let data = Buffer.alloc(0); let socketRef = null;
+    const finish = extra => {
+      if (settled) return; settled = true;
+      const frames = readFrames(data);
+      try { socketRef?.destroy(); } catch { /* closed already */ }
+      resolve({ status: 101, replies: frames.filter(f => f.type === 'text').map(f => f.text),
+                closed: frames.find(f => f.type === 'close')?.code ?? (extra?.ended ? 1006 : null) });
+    };
+    const target = new URL(url.replace(/^ws/, 'http'));
+    const client = target.protocol === 'https:' ? https : http;
+    let request;
+    try {
+      request = client.request(target, { method: 'GET', headers: {
+        connection: 'Upgrade', upgrade: 'websocket', 'sec-websocket-version': '13',
+        'sec-websocket-key': randomBytes(16).toString('base64'), ...headers } });
+    } catch (error) { return resolve({ status: 0, replies: [], closed: null, error: String(error.message ?? error) }); }
+    request.setTimeout(6000, () => { if (!settled) { settled = true; resolve({ status: 0, replies: [], closed: null, error: 'timed out' }); } request.destroy(); });
+    request.on('response', response => { settled = true; resolve({ status: response.statusCode ?? 0, replies: [], closed: null }); response.resume(); request.destroy(); });
+    request.on('error', error => { if (!settled) { settled = true; resolve({ status: 0, replies: [], closed: null, error: String(error.code ?? error.message) }); } });
+    request.on('upgrade', (response, socket, head) => {
+      socketRef = socket;
+      data = Buffer.from(head ?? []);
+      socket.on('data', chunk => { data = Buffer.concat([data, chunk]); });
+      socket.on('end', () => finish({ ended: true }));
+      socket.on('close', () => finish({ ended: true }));
+      socket.on('error', () => finish({ ended: true }));
+      socket.write(textFrame(message));
+      setTimeout(() => finish(), waitMs);
+    });
+    request.end();
+  });
+}
+
+const REFUSAL_WORDS = /\b(error|denied|forbidden|not allowed|not permitted|unauthori[sz]ed|permissions?|refused|rejected|403|401)\b/i;
+
+/** Whether a socket's answer to a message refuses it: closed, unanswered, or saying so. */
+export function socketRefused(answer) {
+  if (!answer || answer.status !== 101) return 'the socket would not open';
+  if (answer.closed && answer.closed !== 1000) return `the socket was closed (${answer.closed})`;
+  if (answer.replies.length === 0) return answer.closed ? 'the socket was closed without a reply' : 'nothing came back';
+  for (const reply of answer.replies) {
+    try {
+      const v = JSON.parse(reply);
+      if (v && typeof v === 'object' && (v.ok === false || v.success === false || v.status === 'error' || v.status === 'denied' || v.status === 'forbidden')) return `it answered ${reply.slice(0, 120)}`;
+    } catch { /* not JSON */ }
+    if (REFUSAL_WORDS.test(reply)) return `it answered ${reply.slice(0, 120)}`;
+  }
+  return null;
+}
+
+/**
+ * SEC-066: may an account send a message on a socket that only another role should be able to?
+ *
+ * Only against a statement (`socket /live/t-1 sends {"type":"approve","shift":"s-1"} only admin`):
+ * which messages are privileged is a fact about the application's protocol that no crawl can
+ * infer, and guessing would invent defects. The message is sent first as an account holding the
+ * stated role, which must be answered and not refused (the control: the address and message are
+ * right and the socket acts on it). Then as an account without the role. An answer that does not
+ * refuse is the finding.
+ */
+export async function checkSocketMessageRights(scanner, { baseUrl, rules = [], identities = [], send = sendOnSocket, testId = 'SECA-WS-MESSAGE' }) {
+  if (rules.length === 0) return { skipped: false, findings: [], inconclusive: true, reason: 'No socket message is stated as restricted to a role (`socket /path sends {...} only <role>` in the business rules), so which messages a role may send is not known and was not asked.' };
+  const findings = []; const notes = [];
+  for (const rule of rules) {
+    const holder = identities.find(i => (i.role ?? '').toLowerCase() === rule.role.toLowerCase());
+    const other = identities.find(i => (i.role ?? '').toLowerCase() !== rule.role.toLowerCase());
+    if (!holder || !other) { notes.push(`${rule.path}: needs one account with the role ${rule.role} and one without`); continue; }
+    const url = at(baseUrl, rule.path).replace(/^http/, 'ws');
+    const ask = async (who, label) => {
+      const decision = await scanner.authorize({ url: at(baseUrl, rule.path), method: 'GET', risk: SECURITY_RISK.STATE_CHANGING, testId: `${testId}:${label}` });
+      if (!decision.allowed) return { refused: decision };
+      const answer = await send(url, { ...authHeaders(who), origin: new URL(baseUrl).origin }, rule.message);
+      const exchange = scanner.record({ method: 'GET', url: at(baseUrl, rule.path), testId: `${testId}:${label}`, as: who.label,
+        note: `WebSocket message sent as ${who.label}: ${rule.message}`, requestHeaders: {}, requestBody: rule.message,
+        status: answer.status, responseHeaders: {}, responseBody: answer.replies.join('\n') || null, durationMs: 0 });
+      return { answer, exchange };
+    };
+    const control = await ask(holder, 'holder');
+    if (control.refused) return { skipped: true, decision: control.refused.decision, findings: [] };
+    const controlRefused = socketRefused(control.answer);
+    if (controlRefused) { notes.push(`${rule.path}: sent as ${holder.label} (${rule.role}), ${controlRefused}, so a refusal for anyone else proves nothing`); continue; }
+    const probe = await ask(other, 'other');
+    if (probe.refused) return { skipped: true, decision: probe.refused.decision, findings: [] };
+    const refused = socketRefused(probe.answer);
+    if (refused) { notes.push(`${rule.path}: ${other.label} was refused (${refused}) and ${holder.label} was answered`); continue; }
+    findings.push({
+      category: 'SocketMessageWithoutRight', subject: `ws-message:${rule.path}:${rule.message.slice(0, 60)}`,
+      title: `A socket message stated as ${rule.role}-only is accepted from another account`,
+      endpoint: rule.path, httpMethod: 'GET', parameter: 'message', observedAsRole: other.label,
+      description: `The business rules say only ${rule.role} may send ${rule.message} on ${rule.path}. Sent as ${holder.label}, it was answered `
+        + `${control.answer.replies[0].slice(0, 160)}. Sent as ${other.label}, who does not hold ${rule.role}, it was answered `
+        + `${probe.answer.replies[0].slice(0, 160)}, with no refusal.`,
+      impact: 'Any signed-in account can perform the privileged action by sending the message itself, whatever the interface shows it.',
+      remediation: 'Check the sender\'s permission for every message on the server, not only when the socket is opened.',
+      cwe: 'CWE-285', cweConfidence: 'confirmed', owaspWebCategory: 'A01:2021', owaspApiCategory: 'API5:2023',
+      severityFactors: new SeverityFactors('straightforward', 'serious', 'authenticatedUser', 'personalData', 'authenticatedUsers'),
+      confidence: confidenceFrom({ reproduced: false, corroborated: true, unambiguous: true }),
+      exchanges: [control.exchange, probe.exchange]
+    });
+  }
+  if (findings.length) return { skipped: false, findings, notes };
+  const asked = notes.filter(n => / was refused \(/.test(n));
+  if (asked.length === 0) return { skipped: false, findings: [], inconclusive: true, reason: notes.join('; ') };
+  return { skipped: false, findings: [], ok: true, detail: notes.join('; ') };
+}

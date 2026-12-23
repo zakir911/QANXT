@@ -245,6 +245,9 @@ public static class SecurityChecks
     /// person requests it and once with a forged X-Forwarded-Host: a link to that host is
     /// CWE-640. Not asked without a mailbox.</summary>
     public const string ResetHost = "auth.reset-host";
+    /// <summary>A socket message the business rules restrict to one role, sent as that role (the
+    /// control) and as another account (CWE-285). Not asked without a statement.</summary>
+    public const string SocketMessageRights = "request.websocket-messages";
 
     public static IReadOnlyList<string> All { get; } = new[]
     {
@@ -262,7 +265,7 @@ public static class SecurityChecks
         VulnerableLibraries, SerialisedObjects, StorageListing,
         HostVariants, OldApiVersions, PathVariants, UndeclaredSignIn, SqlInjectionInHeaders, ActiveContentUpload,
         PageSizeLimit, PayloadLimit, GuessedFiles, ClientDecidedPrice, DecimalsKept,
-        SensitiveChangeWithoutPassword, SessionsAfterPasswordChange, CommonPasswordAccepted, OAuthAuthorize, RefreshRotation, FormSubmissionRate, ScriptInventory, SecondFactor, SessionLimits, ResetHost
+        SensitiveChangeWithoutPassword, SessionsAfterPasswordChange, CommonPasswordAccepted, OAuthAuthorize, RefreshRotation, FormSubmissionRate, ScriptInventory, SecondFactor, SessionLimits, ResetHost, SocketMessageRights
     };
 
     /// <summary>Checks that only a browser-driven scan can perform. Named so a response-only
