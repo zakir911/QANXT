@@ -65,7 +65,7 @@ const MONEY_NAME = /price|total|amount|cost|fee|discount|subtotal|charge|rate|pr
 const numberIn = v => (/^-?\d+(\.\d+)?$/.test(String(v).trim()) ? Number(v) : null);
 const mentions = (text, figure) => new RegExp(`(^|[^\\d.,])${figure.replace('.', '\\.')}(?![\\d])`).test(String(text ?? ''));
 
-async function submitAndRead(scanner, { baseUrl, page, actor, pick, override, testId, note, risk = SECURITY_RISK.STATE_CHANGING }) {
+async function submitAndRead(scanner, { baseUrl, page, actor, pick, override, testId, note, risk = SECURITY_RISK.STATE_CHANGING, extraHeaders = {} }) {
   const headers = actor ? authHeaders(actor) : {};
   const as = actor?.label ?? 'unauthenticated';
   const fresh = await scanner.request({ url: at(baseUrl, page), risk: SECURITY_RISK.PASSIVE, headers, as, testId: `${testId}-form`, note: 'the page, for a current form' });
@@ -74,7 +74,7 @@ async function submitAndRead(scanner, { baseUrl, page, actor, pick, override, te
   if (!form) return { noForm: true };
   const fields = { ...form.fields, ...override(form) };
   const sent = await scanner.request({ url: form.action, method: 'POST', risk,
-    headers: { ...headers, 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(fields).toString(),
+    headers: { ...headers, ...extraHeaders, 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(fields).toString(),
     as, testId, note });
   if (!sent.allowed) return { refusedByScope: sent };
   const verdict = stateChangeAccepted(sent, new URL(form.action).pathname);
@@ -737,4 +737,76 @@ export async function checkSessionLimits(scanner, { baseUrl, username, password,
   if (findings.length > 0) return { skipped: false, findings, notes };
   if (notes.every(n => /longer than a scan waits/.test(n))) return { skipped: false, findings: [], inconclusive: true, reason: notes.join('; ') };
   return { skipped: false, findings: [], ok: true, detail: notes.join('; ') };
+}
+
+// ---- password reset links built from a forged host (SEC-027) ---------------------------------
+
+import { linksIn } from './inbox.mjs';
+
+export const FORGED_RESET_HOST = 'qanxt-reset-probe.invalid';
+
+/**
+ * SEC-027: does the reset email build its link from a host the requester chose?
+ *
+ * Needs the test mailbox the application's mail goes to. The application's own reset form is
+ * submitted for the configured account twice. First plainly: an email must arrive (the control:
+ * the mail reaches the inbox and the form works), and its links show which host a reset link
+ * normally names. Then with X-Forwarded-Host set to a host that does not resolve. A link in the
+ * second email naming that host is the finding: whoever sends the request receives the victim's
+ * reset token when the victim clicks.
+ */
+export async function checkResetHostPoisoning(scanner, { baseUrl, page = null, pages = [], email, inbox, timeoutMs = 15000, testId = 'SECA-RESET-HOST' }) {
+  if (!inbox) return { skipped: false, findings: [], inconclusive: true, reason: 'No test mailbox is configured (QANXT_INBOX_URL), so the reset email cannot be read; what host its link names was not asked.' };
+  if (!email || !email.includes('@')) return { skipped: false, findings: [], inconclusive: true, reason: 'The configured account has no email address to reset.' };
+  // The reset page: the one named, else the first mapped page whose address reads like a reset
+  // and carries a reset form. Tried in that order, with the address-named ones first.
+  const candidates = page ? [page] : [...pages].sort((a, b) => Number(/forgot|reset|recover/i.test(b)) - Number(/forgot|reset|recover/i.test(a))).slice(0, 12);
+  let pageUrl = null;
+  for (const candidate of candidates) {
+    const r = await scanner.request({ url: at(baseUrl, candidate), risk: SECURITY_RISK.PASSIVE, as: 'unauthenticated', testId: `${testId}:find`, note: 'looking for the password-reset form' });
+    if (!r.allowed) continue;
+    if (readPostForms(r.responseText ?? "", at(baseUrl, candidate)).some(f => submissionPurposeOf(f, at(baseUrl, candidate)) === 'password reset')) { page = candidate; pageUrl = at(baseUrl, candidate); break; }
+  }
+  if (!pageUrl) return { skipped: false, findings: [], inconclusive: true, reason: `No mapped page carries a password-reset form (${candidates.length} looked at).` };
+  const send = async (suffix, extraHeaders, note) => {
+    const since = Date.now() - 1000;
+    const r = await submitAndRead(scanner, { baseUrl, page, extraHeaders, testId: `${testId}:${suffix}`, note,
+      pick: forms => forms.find(f => submissionPurposeOf(f, pageUrl) === 'password reset'),
+      override: f => Object.fromEntries(Object.keys(f.types).filter(n => f.types[n] !== 'hidden' && (f.types[n] === 'email' || /e-?mail|user/i.test(n))).map(n => [n, email])) });
+    if (r.refusedByScope) return { scope: r.refusedByScope };
+    if (r.noForm) return { noForm: true };
+    let message;
+    try { message = await inbox.waitFor({ to: email, since, timeoutMs }); } catch (e) { return { inboxError: e.message }; }
+    return { r, message };
+  };
+  const plain = await send('plain', {}, 'the reset form, as a person submits it, the control');
+  if (plain.scope) return { skipped: true, decision: plain.scope.decision, findings: [] };
+  if (plain.noForm) return { skipped: false, findings: [], inconclusive: true, reason: `${page} carries no password-reset form.` };
+  if (plain.inboxError) return { skipped: false, findings: [], inconclusive: true, reason: `The test mailbox could not be read: ${plain.inboxError}.` };
+  if (!plain.message) return { skipped: false, findings: [], inconclusive: true, reason: `No email reached the test mailbox for ${email} within ${timeoutMs / 1000}s of the reset (${plain.r.sent.status}), so the application's mail may not be sent there.` };
+  const hostsOf = m => [...new Set(linksIn(m.body).map(u => { try { return new URL(u).host; } catch { return null; } }).filter(Boolean))];
+  const usual = hostsOf(plain.message);
+  const forged = await send('forged', { 'x-forwarded-host': FORGED_RESET_HOST, forwarded: `host=${FORGED_RESET_HOST}` },
+    `the same reset with X-Forwarded-Host: ${FORGED_RESET_HOST}`);
+  if (forged.scope) return { skipped: true, decision: forged.scope.decision, findings: [] };
+  if (forged.inboxError || !forged.message || forged.message.id === plain.message.id) {
+    return { skipped: false, findings: [], inconclusive: true, reason: `The plain reset produced an email, the forged one ${forged.inboxError ? `could not be read (${forged.inboxError})` : 'produced none'}, so the two cannot be compared.` };
+  }
+  const poisoned = linksIn(forged.message.body).filter(u => { try { return new URL(u).host === FORGED_RESET_HOST; } catch { return false; } });
+  if (poisoned.length === 0) {
+    return { skipped: false, findings: [], ok: true, detail: `the reset email links to ${usual.join(', ') || 'no address'} whether or not the request names another host` };
+  }
+  return { skipped: false, findings: [{
+    category: 'ResetLinkHostPoisoning', subject: `reset-host:${new URL(pageUrl).pathname}`,
+    title: 'The password reset email links to whatever host the request names',
+    endpoint: new URL(pageUrl).pathname, httpMethod: 'POST', parameter: 'X-Forwarded-Host',
+    description: `A plain reset for ${email} produced an email linking to ${usual.join(', ') || 'no host'}. The same reset sent with X-Forwarded-Host: ${FORGED_RESET_HOST} `
+      + `produced an email whose link points at ${FORGED_RESET_HOST} (${poisoned[0].replace(/([?&](token|code|key)=)[^&]+/i, '$1…')}).`,
+    impact: 'Anyone can request a reset for any account with their own host in the header; when the victim clicks the genuine-looking email, the reset token goes to the attacker, who takes over the account.',
+    remediation: 'Build links in emails from a configured public address, never from Host or X-Forwarded-Host, and only trust forwarding headers from your own proxy.',
+    cwe: 'CWE-640', cweConfidence: 'confirmed', owaspApiCategory: 'API2:2023', owaspWebCategory: 'A07:2021',
+    severityFactors: new SeverityFactors('straightforward', 'severe', 'none', 'credentials', 'public'),
+    confidence: confidenceFrom({ reproduced: false, corroborated: true, unambiguous: true }),
+    exchanges: [plain.r.sent, forged.r.sent]
+  }] };
 }

@@ -4,7 +4,7 @@ import { controlsTheSurfaceDoesNotHold, declaredControlsIn, unseenControlGap }
   from './controls-other-identities-see.js';
 import {
   SEVERITY_ORDER, CONFIDENCE_ORDER, SECURITY_RISK, SecurityScanner, at, authHeaders, isSignedIn,
-  api, auth, authz, injection, limits, logic, oauth, passive, scripts, request, transport, variants, websocket, xss
+  api, auth, authz, inbox, injection, limits, logic, oauth, passive, scripts, request, transport, variants, websocket, xss
 } from '@qa-nxt/security-engine';
 import type { CheckResult, SecurityFinding, SecurityScanner as Scanner } from '@qa-nxt/security-engine';
 import { checkBrowserStorage } from './browser-storage.js';
@@ -48,6 +48,14 @@ export function operatorAdvisories(path = process.env.QANXT_SERVER_ADVISORIES): 
  * packages/security-engine/bin/record-script-inventory.mjs and reviewed. Null when none is
  * configured, which the check reports as not asked rather than as clean.
  */
+/**
+ * The test mailbox the application's email goes to (Mailpit or MailHog), from QANXT_INBOX_URL.
+ * Null when unset: the checks that read email then say so rather than guessing.
+ */
+export function operatorInbox(address = process.env.QANXT_INBOX_URL) {
+  return address && /^https?:\/\//i.test(address) ? inbox.mailCatcher(address) : null;
+}
+
 export function operatorScriptInventory(path = process.env.QANXT_SCRIPT_INVENTORY): ScriptEntry[] | null {
   return path ? readOperatorList<ScriptEntry>(path, ['page', 'script', 'sha256'], 'script inventory entries') : null;
 }
@@ -1527,6 +1535,14 @@ export const RUNNERS: Record<string, CheckRunner> = {
     if (!a?.password) return inconclusive('An account with a known password is needed to change it and put it back.');
     return logic.checkCommonPasswordAccepted(scanner, {
       baseUrl: context.baseUrl, page: target.identifier, username: a.username, password: a.password, testId: 'auth.common-password'
+    });
+  },
+  'auth.reset-host': async (scanner, _target, context) => {
+    const a = owner(context);
+    if (!a) return inconclusive('A configured account is needed whose reset email can be read.');
+    return logic.checkResetHostPoisoning(scanner, {
+      baseUrl: context.baseUrl, pages: (context.mappedPaths ?? []).filter(p => !p.includes('{')),
+      email: a.username, inbox: operatorInbox(), testId: 'auth.reset-host'
     });
   },
   'auth.session-limits': async (scanner, _target, context) => {

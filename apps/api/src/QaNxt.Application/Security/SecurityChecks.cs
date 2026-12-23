@@ -241,6 +241,10 @@ public static class SecurityChecks
     /// <summary>A session against the idle and absolute limits the owner states in the business
     /// rules, waited out up to thirty minutes each (CWE-613). Not asked without a stated limit.</summary>
     public const string SessionLimits = "auth.session-limits";
+    /// <summary>The password-reset email read from the test mailbox (QANXT_INBOX_URL), once as a
+    /// person requests it and once with a forged X-Forwarded-Host: a link to that host is
+    /// CWE-640. Not asked without a mailbox.</summary>
+    public const string ResetHost = "auth.reset-host";
 
     public static IReadOnlyList<string> All { get; } = new[]
     {
@@ -258,7 +262,7 @@ public static class SecurityChecks
         VulnerableLibraries, SerialisedObjects, StorageListing,
         HostVariants, OldApiVersions, PathVariants, UndeclaredSignIn, SqlInjectionInHeaders, ActiveContentUpload,
         PageSizeLimit, PayloadLimit, GuessedFiles, ClientDecidedPrice, DecimalsKept,
-        SensitiveChangeWithoutPassword, SessionsAfterPasswordChange, CommonPasswordAccepted, OAuthAuthorize, RefreshRotation, FormSubmissionRate, ScriptInventory, SecondFactor, SessionLimits
+        SensitiveChangeWithoutPassword, SessionsAfterPasswordChange, CommonPasswordAccepted, OAuthAuthorize, RefreshRotation, FormSubmissionRate, ScriptInventory, SecondFactor, SessionLimits, ResetHost
     };
 
     /// <summary>Checks that only a browser-driven scan can perform. Named so a response-only

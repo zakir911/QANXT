@@ -481,12 +481,22 @@ export namespace logic {
   const checkFormSubmissionRate: Check;
   const checkSecondFactor: Check;
   const checkSessionLimits: Check;
+  const checkResetHostPoisoning: Check;
   const totp: (secret: string, options?: { at?: number; offset?: number; digits?: number; period?: number }) => string;
 }
 export namespace oauth {
   const checkOAuthAuthorize: (scanner: SecurityScanner, baseUrl: string, options?: { pages?: string[]; testId?: string }) => Promise<CheckResult>;
   const authorizeRequestsIn: (html: string, pageUrl: string) => string[];
   const checkRefreshRotation: (scanner: SecurityScanner, baseUrl: string, options: { username?: string; password?: string; endpoints?: string[]; testId?: string }) => Promise<CheckResult>;
+}
+export interface InboxMessage { id: string; to: string[]; subject: string; at: Date; body: string }
+export interface Inbox {
+  messages(options?: { to?: string | null; since?: number }): Promise<InboxMessage[]>;
+  waitFor(options: { to: string; since: number; timeoutMs?: number; pollMs?: number }): Promise<InboxMessage | null>;
+}
+export namespace inbox {
+  const mailCatcher: (baseUrl: string) => Inbox;
+  const linksIn: (body: string) => string[];
 }
 export namespace scripts {
   const checkScriptInventory: (scanner: SecurityScanner, url: string, options?: { inventory?: Array<{ page: string; script: string; sha256: string }> | null; testId?: string }) => Promise<CheckResult>;
