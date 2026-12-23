@@ -25,6 +25,20 @@ public static class CheckDigits
         return BigInteger.Parse(digits) % 97 == 1;
     }
 
+    /// <summary>A UK VAT registration number: nine digits, the first seven weighted 8 down to 2 and
+    /// added to the last two, which must come to a multiple of 97 (or, in the newer series, to one
+    /// once 55 is added).</summary>
+    public static bool IsValidGbVat(string value)
+    {
+        var s = new string(value.Where(char.IsLetterOrDigit).ToArray()).ToUpperInvariant();
+        if (s.StartsWith("GB", StringComparison.Ordinal)) s = s[2..];
+        if (s.Length != 9 || !s.All(char.IsDigit)) return false;
+        var sum = 0;
+        for (var i = 0; i < 7; i++) sum += (s[i] - '0') * (8 - i);
+        sum += int.Parse(s[7..]);
+        return sum % 97 == 0 || (sum + 55) % 97 == 0;
+    }
+
     /// <summary>Luhn, as card numbers use it: double every second digit from the right.</summary>
     public static bool IsValidLuhn(string value)
     {

@@ -150,26 +150,43 @@ public static class DomainKnowledge
     private static readonly HashSet<string> CardDomains = new(StringComparer.Ordinal)
         { "banking", "payments", "ecommerce", "travel", "food-delivery", "insurance" };
 
+    private static readonly CheckDigitScheme Iban = new("IBAN", "GB82WEST12345698765432", "GB83WEST12345698765432", "an IBAN",
+        "an IBAN carries two check digits (ISO 13616, mod 97) so a mistyped account is refused before money is sent to it.");
+    private static readonly CheckDigitScheme Card = new("Luhn", "4111111111111111", "4111111111111112", "a card number",
+        "every card number ends in a Luhn check digit, and a number that fails it is not a card.");
+    private static readonly CheckDigitScheme Container = new("ISO 6346", "CSQU3054383", "CSQU3054384", "a container number",
+        "a container number ends in an ISO 6346 check digit, so a mistyped one is caught before the box is booked or released.");
+    private static readonly CheckDigitScheme Awb = new("AWB mod 7", "176-12345675", "176-12345676", "an air waybill number",
+        "an air waybill's last digit is its serial number modulo 7, so a mistyped one is refused before the shipment is tracked under someone else's.");
+    private static readonly CheckDigitScheme Gtin = new("GS1", "4006381333931", "4006381333932", "a barcode number",
+        "a GTIN, EAN or UPC ends in a GS1 check digit, so a mistyped one is refused before the wrong product is listed or picked.");
+    private static readonly CheckDigitScheme GbVat = new("UK VAT", "GB123456782", "GB123456783", "a UK VAT number",
+        "a UK VAT number's last two digits check the first seven (mod 97), so a mistyped one is refused before an invoice carries it.");
+
+    /// <summary>NEG-021: the schemes an owner can name on a `format for` line, by the words they
+    /// would write.</summary>
+    public static readonly IReadOnlyDictionary<string, CheckDigitScheme> SchemesByName = new Dictionary<string, CheckDigitScheme>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["card"] = Card, ["luhn"] = Card, ["iban"] = Iban, ["container"] = Container, ["iso6346"] = Container,
+        ["awb"] = Awb, ["gtin"] = Gtin, ["ean"] = Gtin, ["upc"] = Gtin, ["gb-vat"] = GbVat, ["uk-vat"] = GbVat
+    };
+
+    /// <summary>Words on a field that suggest a number with a check digit. A field carrying them,
+    /// with no scheme stated and none recognised, is said to need review rather than guessed.</summary>
+    public static bool MayCarryCheckDigit(FormFieldModel field)
+        => Words(field).Overlaps(new[] { "iban", "card", "vat", "container", "awb", "waybill", "gtin", "ean", "upc", "barcode" })
+           && ValueSynthesizer.IsTextLike(field) && field.ControlType is not ("email" or "url" or "password");
+
     /// <summary>The check-digit scheme a field holds in this domain, recognised by its words. Null
     /// for almost every field.</summary>
     public static CheckDigitScheme? CheckDigitSchemeFor(string domain, HashSet<string> words)
     {
         bool NumberWord() => words.Overlaps(new[] { "number", "no", "num", "id", "code" });
-        if ((PaymentDomains.Contains(domain) || domain == "accounting") && words.Contains("iban"))
-            return new("IBAN", "GB82WEST12345698765432", "GB83WEST12345698765432", "an IBAN",
-                "an IBAN carries two check digits (ISO 13616, mod 97) so a mistyped account is refused before money is sent to it.");
-        if (CardDomains.Contains(domain) && words.Contains("card") && (NumberWord() || words.Contains("pan")))
-            return new("Luhn", "4111111111111111", "4111111111111112", "a card number",
-                "every card number ends in a Luhn check digit, and a number that fails it is not a card.");
-        if (GoodsDomains.Contains(domain) && words.Contains("container") && NumberWord())
-            return new("ISO 6346", "CSQU3054383", "CSQU3054384", "a container number",
-                "a container number ends in an ISO 6346 check digit, so a mistyped one is caught before the box is booked or released.");
-        if (GoodsDomains.Contains(domain) && (words.Contains("awb") || words.Contains("waybill") && words.Contains("air")))
-            return new("AWB mod 7", "176-12345675", "176-12345676", "an air waybill number",
-                "an air waybill's last digit is its serial number modulo 7, so a mistyped one is refused before the shipment is tracked under someone else's.");
-        if ((GoodsDomains.Contains(domain) || domain == "pharma") && words.Overlaps(new[] { "gtin", "ean", "upc", "barcode" }))
-            return new("GS1", "4006381333931", "4006381333932", "a barcode number",
-                "a GTIN, EAN or UPC ends in a GS1 check digit, so a mistyped one is refused before the wrong product is listed or picked.");
+        if ((PaymentDomains.Contains(domain) || domain == "accounting") && words.Contains("iban")) return Iban;
+        if (CardDomains.Contains(domain) && words.Contains("card") && (NumberWord() || words.Contains("pan"))) return Card;
+        if (GoodsDomains.Contains(domain) && words.Contains("container") && NumberWord()) return Container;
+        if (GoodsDomains.Contains(domain) && (words.Contains("awb") || words.Contains("waybill") && words.Contains("air"))) return Awb;
+        if ((GoodsDomains.Contains(domain) || domain == "pharma") && words.Overlaps(new[] { "gtin", "ean", "upc", "barcode" })) return Gtin;
         return null;
     }
 

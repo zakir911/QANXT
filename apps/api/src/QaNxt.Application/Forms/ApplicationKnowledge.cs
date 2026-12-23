@@ -47,7 +47,20 @@ public sealed record ApplicationKnowledge(
     /// maker-checker check needs both halves, and neither is something a crawl may press.</summary>
     public IReadOnlyList<DeclaredApproval> Approvals { get; init; } = Array.Empty<DeclaredApproval>();
 
-    public bool IsEmpty => SaveLabels.Count == 0 && SavedWhen.Count == 0 && Values.Count == 0 && NeverPress.Count == 0 && Approvals.Count == 0
+    /// <summary>NEG-021: the check-digit scheme a field holds, by its label, as the owner states it:
+    /// <c>format for VAT number: gb-vat</c>.</summary>
+    public IReadOnlyDictionary<string, DomainKnowledge.CheckDigitScheme> Formats { get; init; } = new Dictionary<string, DomainKnowledge.CheckDigitScheme>();
+
+    /// <summary>The scheme the owner stated for a field, looked up the way <see cref="ValueFor"/> is.</summary>
+    public DomainKnowledge.CheckDigitScheme? FormatFor(FormFieldModel field)
+    {
+        foreach (var name in new[] { field.Label, field.AccessibleName, field.Placeholder, field.Name, field.ElementId, field.Key })
+            if (!string.IsNullOrWhiteSpace(name) && Formats.TryGetValue(name.Trim().TrimEnd('*', ':').Trim(), out var scheme))
+                return scheme;
+        return null;
+    }
+
+    public bool IsEmpty => Formats.Count == 0 && SaveLabels.Count == 0 && SavedWhen.Count == 0 && Values.Count == 0 && NeverPress.Count == 0 && Approvals.Count == 0
         && Apis.Count == 0;
 
     public const string Template =
@@ -58,6 +71,8 @@ public sealed record ApplicationKnowledge(
         + "# saved when: Settings saved\n"
         + "# A valid value for a field, by its label as the screen shows it:\n"
         + "# value for Aadhaar number: 234123412346\n"
+        + "# A number with a check digit, so a mistyped one is tried (card, iban, container, awb, gtin, gb-vat):\n"
+        + "# format for VAT number: gb-vat\n"
         + "# A button that must never be pressed, for example one that sends real money or deletes data:\n"
         + "# never press: Delete account\n"
         + "# An API address no screen calls, so the security scan tests it too ({id} marks the record's reference):\n"
@@ -75,6 +90,7 @@ public sealed record ApplicationKnowledge(
         var apis = new List<DeclaredApi>();
         var approvals = new List<DeclaredApproval>();
         var problems = new List<string>();
+        var formats = new Dictionary<string, DomainKnowledge.CheckDigitScheme>(StringComparer.OrdinalIgnoreCase);
 
         var number = 0;
         foreach (var raw in text.Split('\n'))
@@ -99,6 +115,15 @@ public sealed record ApplicationKnowledge(
                     + "that raises the record, as in \"approval: POST /api/refunds/{id}/approve after POST /api/refunds\". "
                     + "The approval's path carries {id} where the record's reference goes.");
             }
+            else if (After(line, "format for ") is { } stated)
+            {
+                var colon = stated.LastIndexOf(':');
+                var field = colon < 0 ? string.Empty : stated[..colon].Trim();
+                var name = colon < 0 ? string.Empty : stated[(colon + 1)..].Trim();
+                if (field.Length > 0 && DomainKnowledge.SchemesByName.TryGetValue(name, out var scheme)) formats[field] = scheme;
+                else problems.Add($"Line {number}: \"{line}\" needs a field and one of the formats QA NXT can check: "
+                    + $"{string.Join(", ", DomainKnowledge.SchemesByName.Keys.Order())}, as in \"format for VAT number: gb-vat\".");
+            }
             else if (After(line, "value for ") is { } pair)
             {
                 // The field's label can itself contain a colon only rarely; the value can (a
@@ -111,14 +136,14 @@ public sealed record ApplicationKnowledge(
                 else values[field] = value;
             }
             else problems.Add($"Line {number}: \"{line}\" is not something QA NXT understands. "
-                + "Lines start with \"save with:\", \"saved when:\", \"value for <field>:\", \"never press:\", \"api:\" or \"approval:\".");
+                + "Lines start with \"save with:\", \"saved when:\", \"value for <field>:\", \"format for <field>:\", \"never press:\", \"api:\" or \"approval:\".");
         }
         foreach (var empty in save.Concat(saved).Concat(never).Where(v => v.Length == 0).Take(1))
             problems.Add("A line names nothing after its colon.");
 
         return new ApplicationKnowledge(
             save.Where(v => v.Length > 0).ToList(), saved.Where(v => v.Length > 0).ToList(), values,
-            never.Where(v => v.Length > 0).ToList(), problems) { Apis = apis, Approvals = approvals };
+            never.Where(v => v.Length > 0).ToList(), problems) { Apis = apis, Approvals = approvals, Formats = formats };
     }
 
     private static string? After(string line, string prefix)

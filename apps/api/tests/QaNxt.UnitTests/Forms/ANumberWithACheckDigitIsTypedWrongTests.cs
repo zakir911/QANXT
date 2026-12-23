@@ -54,6 +54,72 @@ public class ANumberWithACheckDigitIsTypedWrongTests
     public void Gtin(string value, bool valid) => CheckDigits.IsValidGtin(value).Should().Be(valid);
 
     [Theory]
+    [InlineData("GB123456782", true)]               // 112 + 82 = 194 = 2 × 97
+    [InlineData("123 4567 82", true)]
+    [InlineData("GB 999 9999 73", true)]            // 9 × 35 = 315, + 73 = 388 = 4 × 97
+    [InlineData("GB123456727", true)]               // the newer series: 112 + 27 + 55 = 194 = 2 × 97
+    [InlineData("GB123456783", false)]
+    [InlineData("GB12345678", false)]
+    public void UK_VAT(string value, bool valid) => CheckDigits.IsValidGbVat(value).Should().Be(valid);
+
+    [Fact]
+    public void Every_scheme_an_owner_can_name_has_a_valid_sample_and_a_mistyped_twin()
+    {
+        // NEG-021: the same proof as the recognised schemes, for every name a `format for` line accepts.
+        foreach (var (name, scheme) in DomainKnowledge.SchemesByName)
+        {
+            Func<string, bool> valid = scheme.Name switch
+            {
+                "IBAN" => CheckDigits.IsValidIban, "Luhn" => CheckDigits.IsValidLuhn, "ISO 6346" => CheckDigits.IsValidContainerNumber,
+                "AWB mod 7" => CheckDigits.IsValidAirWaybill, "GS1" => CheckDigits.IsValidGtin, "UK VAT" => CheckDigits.IsValidGbVat, _ => _ => false
+            };
+            valid(scheme.Valid).Should().BeTrue($"{name}: {scheme.Valid} must be valid");
+            valid(scheme.Mistyped).Should().BeFalse($"{name}: {scheme.Mistyped} must not be");
+            scheme.Mistyped.Zip(scheme.Valid).Count(p => p.First != p.Second).Should().Be(1);
+        }
+    }
+
+    [Fact]
+    public void A_format_the_owner_states_is_asked_in_any_domain_whatever_the_field_is_called()
+    {
+        var design = DesignKnowing(null, "format for Supplier tax reference: gb-vat", Field("taxRef", "Supplier tax reference"));
+        var refusal = design.Tests.Single(t => t.Technique == "stated-check-digit");
+        refusal.Steps.Should().Contain(s => s.Action == BrowserActionType.Fill && s.Value == "GB123456783");
+        refusal.Objective.Should().Contain("The owner stated").And.Contain("UK VAT number");
+        design.Tests.Single(t => t.Technique == "happy-path").Steps.Single(s => s.Action == BrowserActionType.Fill).Value.Should().Be("GB123456782");
+    }
+
+    [Fact]
+    public void A_stated_format_on_a_recognised_field_is_asked_once()
+    {
+        var design = DesignKnowing("banking", "format for IBAN: iban", Field("iban", "IBAN"));
+        design.Tests.Count(t => t.Technique is "stated-check-digit" or "domain-check-digit").Should().Be(1);
+        design.Tests.Should().Contain(t => t.Technique == "stated-check-digit");
+    }
+
+    [Fact]
+    public void A_field_that_may_carry_a_check_digit_with_nothing_stated_needs_review_and_a_box_too_short_says_so()
+    {
+        DesignKnowing(null, null, Field("vatNo", "VAT number")).Gaps.Should().Contain(g => g.Reason.StartsWith("Needs review") && g.Action.Contains("format for VAT number"));
+        DesignKnowing("banking", null, Field("iban", "IBAN")).Gaps.Should().NotContain(g => g.Reason.StartsWith("Needs review") && g.Reason.Contains("check digit"),
+            "a field the domain already recognises is asked, not reviewed");
+        DesignKnowing(null, "format for VAT number: gb-vat", Field("vatNo", "VAT number")).Gaps.Should().NotContain(g => g.Reason.StartsWith("Needs review"));
+        DesignKnowing(null, null, Field("firstName", "First name")).Gaps.Should().NotContain(g => g.Reason.Contains("check digit"));
+        var tooShort = DesignKnowing(null, "format for VAT number: gb-vat", Field("vatNo", "VAT number", new() { ["maxlength"] = "5" }));
+        tooShort.Tests.Should().NotContain(t => t.Technique == "stated-check-digit");
+        tooShort.Gaps.Should().Contain(g => g.Reason.Contains("its own limits refuse the sample"));
+    }
+
+    [Fact]
+    public void A_format_line_naming_no_known_scheme_is_a_problem_listing_the_ones_there_are()
+    {
+        var known = ApplicationKnowledge.Parse("format for Postcode: uk-postcode");
+        known.Formats.Should().BeEmpty();
+        known.Problems.Should().ContainSingle(p => p.Contains("gb-vat") && p.Contains("iban"));
+        ApplicationKnowledge.Parse("format for Card: luhn").Formats.Should().ContainKey("Card");
+    }
+
+    [Theory]
     [InlineData("banking", "iban", "Payee IBAN")]
     [InlineData("payments", "cardNumber", "Card number")]
     [InlineData("logistics", "containerNo", "Container number")]
@@ -107,7 +173,9 @@ public class ANumberWithACheckDigitIsTypedWrongTests
         Locator = new LocatorDescriptor { Strategy = LocatorStrategy.Label, Value = label }
     };
 
-    private static FormDesign Design(string? domain, params FormFieldModel[] fields)
+    private static FormDesign Design(string? domain, params FormFieldModel[] fields) => DesignKnowing(domain, null, fields);
+
+    private static FormDesign DesignKnowing(string? domain, string? knowledge, params FormFieldModel[] fields)
     {
         var form = new DiscoveredFormModel
         {
@@ -118,6 +186,6 @@ public class ANumberWithACheckDigitIsTypedWrongTests
                 Locator = new LocatorDescriptor { Strategy = LocatorStrategy.Role, Value = "button", Name = "Submit" } } }
         };
         return FormTestDesigner.Design(new FormDesignContext(Guid.NewGuid(), form, "https://app.test/f", "/f", "Form", false,
-            Array.Empty<CorrelatedEndpoint>(), new TestingProfile(), Domain: domain));
+            Array.Empty<CorrelatedEndpoint>(), new TestingProfile { Knowledge = knowledge }, Domain: domain));
     }
 }

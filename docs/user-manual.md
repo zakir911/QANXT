@@ -868,6 +868,13 @@ never press: Delete account
 - `saved when:` — text the screen shows once a save worked; the valid-submission test checks it.
 - `value for <field>:` — a valid value, by the field's label as the screen shows it. Used ahead of
   anything QA NXT would make up.
+- `format for <field>:` — the field holds a number with a check digit: `card`, `iban`, `container`,
+  `awb`, `gtin` (or `ean`, `upc`) or `gb-vat`. The field is filled with a valid sample, and a
+  test types the same sample with one digit changed and expects it refused, in any business and
+  whatever the field is called. A field whose words suggest such a number (VAT, card, IBAN,
+  barcode and the like), with no format stated and none recognised from the project's business,
+  is listed as needing review. Postcodes and most tax ids have no check digit, so there is
+  nothing to state for them.
 - `never press:` — a button no test may press, matched by its whole label ("Delete" does not
   forbid "Delete filter").
 - `api:` — an API address no screen calls, as a method and a path: `api: GET /api/customers/{id}/payees`.

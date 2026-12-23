@@ -407,6 +407,7 @@ public static class FormTestDesigner
             InputValidation();
             NumberAndAddressInputs();
             DomainExpectations();
+            StatedFormats();
             CrossField();
             Dynamic();
             MultiStep();
@@ -961,6 +962,7 @@ public static class FormTestDesigner
             // The owner's own value for this field, ahead of anything synthesised: they know
             // what a valid id number or account code looks like in this application.
             if (_known.ValueFor(field) is { } known) return ValueSynthesizer.Synthesis.Of(known);
+            if (_known.FormatFor(field) is { } format && ValueSynthesizer.Satisfies(field, format.Valid)) return ValueSynthesizer.Synthesis.Of(format.Valid);
             // Then what anyone in the project's business would type: an IBAN into an IBAN box.
             if (DomainKnowledge.ValidValueFor(_ctx.Domain, field) is { } usual) return ValueSynthesizer.Synthesis.Of(usual);
 
@@ -1440,6 +1442,8 @@ public static class FormTestDesigner
             {
                 foreach (var refusal in DomainKnowledge.RefusalsFor(_ctx.Domain, field, today))
                 {
+                    // A scheme the owner stated is asked by StatedFormats, once.
+                    if (refusal.Technique == "domain-check-digit" && _known.FormatFor(field) is not null) continue;
                     var fill = FillValid(new Dictionary<string, string> { [field.Identity] = refusal.Value });
                     if (fill.Failure is not null) { FillGap(TestCategory.Validation, field, fill.Failure); continue; }
                     var test = Test(TestCategory.Validation, refusal.Technique, $"refuses {refusal.What} in {field.DisplayName} ({domainLabel})",
@@ -1450,6 +1454,44 @@ public static class FormTestDesigner
                         new[] { $"domain:{_ctx.Domain}", $"rule:{_ctx.FormId:N}/{field.Identity}/{refusal.Technique}" },
                         fill.Data);
                     Add(test with { Tags = test.Tags.Append($"domain:{_ctx.Domain}").ToList() });
+                }
+            }
+        }
+
+        /// <summary>NEG-021: a field the owner said carries a check digit gets the valid sample with
+        /// one digit changed, in any domain and whatever it is called. A field that looks as if it
+        /// might carry one, with nothing stated and nothing recognised, is said to need review.</summary>
+        private void StatedFormats()
+        {
+            if (_submit is null || _credentialForm || !Wanted(TestCategory.Validation)) return;
+            foreach (var field in _fields)
+            {
+                if (_known.FormatFor(field) is { } scheme)
+                {
+                    if (!ValueSynthesizer.Satisfies(field, scheme.Valid) || !ValueSynthesizer.Satisfies(field, scheme.Mistyped))
+                    {
+                        Gap(TestCategory.Validation, field.Identity, $"{scheme.What} with a wrong check digit",
+                            $"{field.DisplayName} is stated to hold {scheme.What} ({scheme.Name}), and its own limits refuse the sample {scheme.Valid}, so a mistyped one cannot be typed into it.",
+                            "Check the stated format, or the field's length and pattern.", CoverageGapStatus.Unknown);
+                        continue;
+                    }
+                    var what = $"{scheme.What} with a wrong check digit";
+                    var fill = FillValid(new Dictionary<string, string> { [field.Identity] = scheme.Mistyped });
+                    if (fill.Failure is not null) { FillGap(TestCategory.Validation, field, fill.Failure); continue; }
+                    Add(Test(TestCategory.Validation, "stated-check-digit", $"refuses {what} in {field.DisplayName}",
+                        $"The owner stated that {field.DisplayName} holds {scheme.What}: {scheme.Why} The value entered is {scheme.Valid} with one digit changed.",
+                        $"The form is not accepted and {field.DisplayName} is reported as invalid.",
+                        Reach().Concat(fill.Steps).Append(SubmitStep()).Concat(RefusedEverywhere($"Confirm {what} was refused", what)).ToList(),
+                        field.Identity, TestPriority.High,
+                        new[] { $"rule:{_ctx.FormId:N}/{field.Identity}/stated-check-digit" },
+                        fill.Data));
+                }
+                else if (DomainKnowledge.MayCarryCheckDigit(field)
+                         && DomainKnowledge.CheckDigitSchemeFor(_ctx.Domain ?? string.Empty, DomainKnowledge.Words(field)) is null)
+                {
+                    Gap(TestCategory.Validation, field.Identity, "a mistyped check digit",
+                        $"Needs review: {field.DisplayName} looks as if it may hold a number with a check digit, and no format is stated for it, so a mistyped one was not tried.",
+                        $"If it does, add to the application's knowledge: format for {field.DisplayName}: card, iban, container, awb, gtin or gb-vat", CoverageGapStatus.Unknown);
                 }
             }
         }
