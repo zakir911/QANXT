@@ -1020,9 +1020,24 @@ public class FormEngineTests
         steps.Skip(offline).Take(online - offline).Should().Contain(s => s.Target != null && s.Target.Value == "registration-submit",
             "the first attempt is made with the network down");
         steps.Skip(online).Should().Contain(s => s.Target != null && s.Target.Value == "registration-submit", "and retried once it is back");
-        steps[^2].Action.Should().Be(BrowserActionType.AssertFormAccepted);
-        steps[^1].Action.Should().Be(BrowserActionType.AssertRequests);
-        steps[^1].Value.Should().Contain("\"countAnsweredOnly\":true").And.Contain("\"maxCount\":1").And.Contain("\"minCount\":1").And.Contain("\"scope\":\"test\"");
+        // MOB-010, REC-010 added the read-back after the count, so the count is one from the end.
+        steps[^3].Action.Should().Be(BrowserActionType.AssertFormAccepted);
+        steps[^2].Action.Should().Be(BrowserActionType.AssertRequests);
+        steps[^2].Value.Should().Contain("\"countAnsweredOnly\":true").And.Contain("\"maxCount\":1").And.Contain("\"minCount\":1").And.Contain("\"scope\":\"test\"");
+        steps[^1].Action.Should().Be(BrowserActionType.AssertSavedValuesReadBack, "what was typed before the network dropped must be what was saved");
+        var typed = steps.Single(s => s.Action == BrowserActionType.Fill && s.Target!.Value == "f-fullName").Value!;
+        typed.Should().MatchRegex("^QANXT-[0-9a-f]{8}$");
+        steps[^1].Value.Should().Contain(typed);
+
+        var withCode = Design(Registration() with { Action = null, Fields = new() { Field("name", "text", true), Field("code", "text", true, new() { ["maxlength"] = "4" }) } }).Tests
+            .Single(t => t.Technique == "offline-then-retry").Steps;
+        withCode[^1].Action.Should().Be(BrowserActionType.AssertSavedValuesReadBack);
+        withCode[^1].Value.Should().NotContain("\"code\"", "a 4-character field cannot hold a marker, so it is filled as usual and not read back");
+        withCode.Single(s => s.Action == BrowserActionType.Fill && s.Target!.Value == "f-code").Value!.Length.Should().BeLessThanOrEqualTo(4);
+
+        var noFreeText = Design(Registration() with { Action = null, Fields = new() { Field("email", "email", true), Field("age", "number", true) } }).Tests
+            .Single(t => t.Technique == "offline-then-retry").Steps;
+        noFreeText[^1].Action.Should().Be(BrowserActionType.AssertRequests, "with nowhere to put a marker there is nothing to read back");
 
         Design(Registration()).Tests.Should().NotContain(t => t.Technique == "offline-then-retry",
             "a form that submits by a page load shows the browser's own error page offline");
