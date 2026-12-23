@@ -159,6 +159,18 @@ public sealed record StateForbidsStep(
 /// verification task. There is no cap on the number of tests; the form decides it.</summary>
 public static class FormTestDesigner
 {
+    private static readonly System.Text.RegularExpressions.Regex SensitiveField = new(
+        @"\b(price|amount|total|subtotal|cost|fee|charge|discount|coupon|promo|voucher|quantity|qty|rate|interest|credit|refund|limit|licen[cs]e|seats?)\b",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+    /// <summary>The fields whose names say the server must decide or check their value.</summary>
+    public static IReadOnlyList<string> SensitiveFieldNames(IEnumerable<FormFieldModel> fields)
+        => fields.Select(f => f.Name ?? f.Key)
+            .Where(n => !string.IsNullOrWhiteSpace(n)
+                && SensitiveField.IsMatch(System.Text.RegularExpressions.Regex.Replace(
+                    System.Text.RegularExpressions.Regex.Replace(n, "([a-z])([A-Z])", "$1 $2"), "[_\\-.]", " ")))
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+
     private static readonly Regex SavesWords = new(
         @"^(save|submit|update|apply|send|create|add|confirm|sign ?in|log ?in|register|sign ?up|done|ok|finish|place|pay|book|request|search|go)\b",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
@@ -508,6 +520,30 @@ public static class FormTestDesigner
 
         private void Human(TestCategory category, string technique, string title, string reason, string steps, string expected)
             => _human.Add(new DesignedHumanTask(Key(category, technique), category, Truncate($"{Title}: {title}", 300), reason, steps, expected));
+
+        /// <summary>
+        /// SEC-112: where a form carries a price, a discount, a quantity or a limit and no rule is
+        /// stated, the gap names those fields and gives the owner a pair of rules to start from:
+        /// the figure the server must work out, and the submission it must refuse. The security
+        /// scan already asks whether a client-sent price is trusted; what only the owner can say
+        /// is what the right figure is.
+        /// </summary>
+        private void SensitiveRuleChecklist()
+        {
+            var sensitive = SensitiveFieldNames(_fields);
+            if (sensitive.Count == 0) return;
+            var first = sensitive[0];
+            Gap(TestCategory.Workflow, null, "server-side rules for price, discount and limits",
+                $"{Title} sends {Say.Word(sensitive.Count, "a field", "fields")} whose value the server must decide or check itself "
+                + $"({string.Join(", ", sensitive)}), and no rule says what the right value is, so a total worked out wrongly, a discount "
+                + "beyond its cap or a quantity past its limit would pass every test here.",
+                $"State the rules in the business rules file. For example: `rule {first.ToUpperInvariant()}_IS_CAPPED`, `on {_ctx.Route}`, "
+                + $"`submit {first} = <a value beyond the cap>`, `expect refused`, paired with the same rule at an allowed value and "
+                + "`expect accepted`; and for a figure the screen shows, `expect total == quantity * price` in the policy's own terms. "
+                + "Check also: is a coupon refused once used, is a refund refused above what was paid, is a licence or seat limit "
+                + "enforced on the server.",
+                CoverageGapStatus.HumanRequired);
+        }
 
         private DesignedStep Open() => new(BrowserActionType.Navigate, $"Open {Title}", Url: _ctx.PageUrl);
 
@@ -3302,6 +3338,7 @@ public static class FormTestDesigner
                     Human(TestCategory.Workflow, "business-rules", "apply its business rules",
                         "Business correctness is defined by requirements the application does not expose.",
                         $"Walk through {Title} against its requirements.", "Every documented rule is enforced.");
+                    SensitiveRuleChecklist();
                 }
                 else
                 {

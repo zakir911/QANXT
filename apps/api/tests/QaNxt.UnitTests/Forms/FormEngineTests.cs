@@ -931,6 +931,43 @@ public class FormEngineTests
             .Should().Be("Business correctness is defined by requirements the application does not expose.");
     }
 
+    private static DiscoveredFormModel Order() => Registration() with
+    {
+        Key = "order", Name = "Place an order", Action = "http://lab/orders",
+        Fields = new()
+        {
+            Field("productId", "text", true),
+            Field("quantity", "number", true, new() { ["min"] = "1" }),
+            Field("unitPrice", "number", true),
+            Field("coupon_code", "text"),
+            Field("notes", "textarea")
+        }
+    };
+
+    /// <summary>
+    /// SEC-112. A form sending a price, a quantity and a coupon with no rule stated gets a gap that
+    /// names those fields and gives the owner a pair of rules to start from.
+    /// </summary>
+    [Fact]
+    public void A_form_sending_price_quantity_and_coupon_with_no_rule_gets_the_sensitive_rule_checklist()
+    {
+        var design = DesignWithStatedRules(Order());
+        var gap = design.Gaps.Single(g => g.Missing == "server-side rules for price, discount and limits");
+        gap.Reason.Should().Contain("quantity, unitPrice, coupon_code").And.NotContain("notes").And.NotContain("productId");
+        gap.Action.Should().Contain("rule QUANTITY_IS_CAPPED").And.Contain("on /registration")
+            .And.Contain("expect refused").And.Contain("expect accepted");
+        gap.Status.Should().Be(CoverageGapStatus.HumanRequired);
+    }
+
+    [Fact]
+    public void The_checklist_is_not_given_to_a_form_with_nothing_sensitive_or_with_rules_stated()
+    {
+        DesignWithStatedRules(Registration()).Gaps.Should().NotContain(g => g.Missing.StartsWith("server-side rules"));
+        DesignWithStatedRules(Order(), "QUANTITY_IS_CAPPED").Gaps.Should().NotContain(g => g.Missing.StartsWith("server-side rules"));
+        FormTestDesigner.SensitiveFieldNames(new[] { Field("totalAmount", "number"), Field("seat-count", "number"), Field("seats", "number"), Field("ratingStars", "number"), Field("legalName", "text") })
+            .Should().Equal("totalAmount", "seat-count", "seats");
+    }
+
     private static FormDesign DesignWithStatedRules(DiscoveredFormModel form, params string[] rules)
         => FormTestDesigner.Design(new FormDesignContext(Guid.Parse("11111111-1111-1111-1111-111111111111"), form,
             "http://lab/registration", "/registration", form.Name, false, Array.Empty<CorrelatedEndpoint>(),
