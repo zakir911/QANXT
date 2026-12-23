@@ -47,6 +47,7 @@ public static class BusinessRuleFile
     public static IReadOnlyList<BusinessRuleBlock> Blocks(string? text)
     {
         if (string.IsNullOrWhiteSpace(text)) return Array.Empty<BusinessRuleBlock>();
+        text = ExpandDecisionTables(text);
 
         var blocks = new List<BusinessRuleBlock>();
         string? id = null;
@@ -131,6 +132,76 @@ public static class BusinessRuleFile
         return blocks.Where(block => seen.Add(block.Id)).ToList();
     }
 
+    private static readonly Regex TableStart = new(@"^table\s+(\S+)$", RegexOptions.IgnoreCase);
+    private static readonly Regex TableKey = new(@"^(on|means|columns|row)\s+(.+)$", RegexOptions.IgnoreCase);
+
+    /// <summary>NEG-036: a decision table, one submission rule per row.
+    /// <code>
+    /// table SHIPPING_LIMITS
+    ///   on       /checkout
+    ///   means    Parcels over 20 kg go only to the UK.
+    ///   columns  country | weight
+    ///   row      UK | 25  => accepted
+    ///   row      FR | 25  => refused
+    ///   row      FR | 5   => accepted
+    /// </code>
+    /// Each row becomes <c>rule SHIPPING_LIMITS_ROW_2</c> submitting <c>country = FR, weight = 25</c>
+    /// and expecting it refused, so every combination is its own test with its own verdict. A row
+    /// whose cells do not match the columns, or whose outcome is not accepted or refused, becomes a
+    /// rule with no expectation: it is counted as incomplete rather than guessed at.</summary>
+    public static string ExpandDecisionTables(string text)
+    {
+        var output = new List<string>();
+        string? id = null; string screen = string.Empty, means = string.Empty;
+        string[] columns = Array.Empty<string>();
+        var rows = new List<string>();
+        void Flush()
+        {
+            if (id is null) return;
+            for (var i = 0; i < rows.Count; i++)
+            {
+                var m = Regex.Match(rows[i], @"^(.*?)\s*=>\s*(accepted|allowed|refused|rejected)$", RegexOptions.IgnoreCase);
+                var cells = m.Success ? m.Groups[1].Value.Split('|').Select(c => c.Trim()).ToArray() : Array.Empty<string>();
+                var ok = m.Success && columns.Length > 0 && cells.Length == columns.Length && cells.All(c => !c.Contains(','));
+                var assignments = ok ? string.Join(", ", columns.Zip(cells, (c, v) => $"{c} = {v}")) : string.Empty;
+                output.Add($"rule {id}_ROW_{i + 1}");
+                if (screen.Length > 0) output.Add($"  on      {screen}");
+                output.Add($"  means   {(means.Length > 0 ? means + " " : string.Empty)}Row {i + 1} of the {id} table: {(ok ? assignments : rows[i])}.");
+                if (ok)
+                {
+                    output.Add($"  submit  {assignments}");
+                    output.Add($"  expect  {m.Groups[2].Value.ToLowerInvariant()}");
+                }
+            }
+            id = null; screen = means = string.Empty; columns = Array.Empty<string>(); rows = new List<string>();
+        }
+        foreach (var raw in text.Replace("\r\n", "\n").Split('\n'))
+        {
+            var line = Regex.Replace(raw, "#.*$", string.Empty).Trim();
+            if (TableStart.Match(line) is { Success: true } start) { Flush(); id = start.Groups[1].Value; continue; }
+            if (id is not null)
+            {
+                if (line.Length == 0) continue;
+                if (TableKey.Match(line) is { Success: true } k)
+                {
+                    var value = k.Groups[2].Value.Trim();
+                    switch (k.Groups[1].Value.ToLowerInvariant())
+                    {
+                        case "on": screen = value; break;
+                        case "means": means = value; break;
+                        case "columns": columns = value.Split('|').Select(c => c.Trim()).Where(c => c.Length > 0).ToArray(); break;
+                        default: rows.Add(value); break;
+                    }
+                    continue;
+                }
+                Flush();
+            }
+            output.Add(raw);
+        }
+        Flush();
+        return string.Join("\n", output);
+    }
+
     /// <summary>How many rules the file holds, and how many `rule` blocks the reader could not
     /// complete because they name no screen or state no expectation.
     ///
@@ -141,6 +212,7 @@ public static class BusinessRuleFile
     public static (int Rules, int Incomplete) Summarise(string? text)
     {
         if (string.IsNullOrWhiteSpace(text)) return (0, 0);
+        text = ExpandDecisionTables(text);
         var declared = text.Replace("\r\n", "\n").Split('\n')
             .Count(line => RuleStart.IsMatch(Regex.Replace(line, "#.*$", string.Empty).Trim()));
         var usable = Blocks(text).Count;

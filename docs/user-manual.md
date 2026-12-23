@@ -1014,6 +1014,26 @@ rule SMALL_CREDIT_NOTE_IS_ACCEPTED
 
 That pairing found exactly this mistake on the first live run of the feature.
 
+**A decision table: one rule, every combination.** Where the outcome depends on several fields
+together, a table is shorter than a rule per case, and each row is still its own test:
+
+```
+table SHIPPING_LIMITS
+  on       /checkout
+  means    Parcels over 20 kg go only to the UK.
+  columns  country | weight
+  row      UK | 25  => accepted
+  row      FR | 25  => refused
+  row      FR | 5   => accepted
+```
+
+Each row becomes a submission rule named `SHIPPING_LIMITS_ROW_1`, `_ROW_2` and so on, submitting
+its cells under the column names and expecting the outcome after `=>`, so the report says which
+combination broke. Cells are separated by `|`, and a cell may not contain a comma. A row whose
+cells do not match the columns, or whose outcome is not `accepted` or `refused`, is counted as an
+incomplete rule rather than guessed at. Keep at least one accepted row in a table with refusals,
+for the reason given below.
+
 **A refusal can be checked for what it left behind.** An endpoint that debits the account and
 then refuses the payment answers exactly like one that refuses first, so the response alone
 cannot tell them apart. Add an `unchanged` line naming a figure and the screen that shows it:

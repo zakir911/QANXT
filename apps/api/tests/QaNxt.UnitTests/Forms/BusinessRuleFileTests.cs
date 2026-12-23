@@ -54,6 +54,47 @@ public class BusinessRuleFileTests
     }
 
     [Fact]
+    public void A_decision_table_becomes_one_submission_rule_per_row()
+    {
+        // NEG-036.
+        const string table = """
+            table SHIPPING_LIMITS
+              on       /checkout
+              means    Parcels over 20 kg go only to the UK.
+              columns  country | weight
+              row      UK | 25  => accepted
+              row      FR | 25  => refused
+              row      FR | 5   => allowed
+            rule AFTER
+              on      /basket
+              expect  total == lines
+            """;
+        var blocks = BusinessRuleFile.Blocks(table);
+        blocks.Select(b => b.Id).Should().Equal("SHIPPING_LIMITS_ROW_1", "SHIPPING_LIMITS_ROW_2", "SHIPPING_LIMITS_ROW_3", "AFTER");
+        blocks.Take(3).Should().OnlyContain(b => b.Kind == BusinessRuleKind.Submission && b.Screen == "/checkout");
+        blocks[1].Text.Should().Contain("submit  country = FR, weight = 25").And.Contain("expect  refused");
+        blocks[1].Means.Should().Be("Parcels over 20 kg go only to the UK. Row 2 of the SHIPPING_LIMITS table: country = FR, weight = 25.");
+        blocks[3].Text.Should().NotContain("row").And.Contain("expect  total == lines");
+        BusinessRuleFile.Summarise(table).Should().Be((4, 0));
+    }
+
+    [Fact]
+    public void A_decision_table_row_that_cannot_be_read_is_counted_incomplete_not_guessed()
+    {
+        const string table = """
+            table T
+              on       /checkout
+              columns  country | weight
+              row      UK | 25 | extra  => accepted
+              row      FR | 25  => maybe
+              row      DE, 1 | 2 => refused
+              row      ES | 3  => refused
+            """;
+        BusinessRuleFile.Blocks(table).Select(b => b.Id).Should().Equal("T_ROW_4");
+        BusinessRuleFile.Summarise(table).Should().Be((1, 3));
+    }
+
+    [Fact]
     public void A_from_line_travels_to_the_worker_with_its_rule()
     {
         // FUN-076: a figure read off another screen. Dropped here, the worker would report the
