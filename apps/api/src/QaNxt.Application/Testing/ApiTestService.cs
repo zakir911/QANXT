@@ -111,14 +111,16 @@ public sealed partial class ApiTestService : IApiTestService
         AssertionType.ResponseTimeUnderMs, AssertionType.ResponseBodyContains,
         AssertionType.ResponseJsonPathEquals, AssertionType.ResponseJsonPathExists,
         AssertionType.ResponseJsonPathMatches, AssertionType.ResponseHeaderEquals,
-        AssertionType.ResponseCarriesNoError
+        AssertionType.ResponseCarriesNoError, AssertionType.ResponseJsonArrayOrdered,
+        AssertionType.ResponseJsonArrayAllEqual, AssertionType.ResponseJsonArrayAtMost
     };
 
     /// <summary>Types whose subject is a JSON path.</summary>
     private static readonly IReadOnlySet<AssertionType> PathAssertions = new HashSet<AssertionType>
     {
         AssertionType.ResponseJsonPathEquals, AssertionType.ResponseJsonPathExists,
-        AssertionType.ResponseJsonPathMatches
+        AssertionType.ResponseJsonPathMatches, AssertionType.ResponseJsonArrayOrdered,
+        AssertionType.ResponseJsonArrayAllEqual, AssertionType.ResponseJsonArrayAtMost
     };
 
     /// <summary>Types that need an expected value to compare against.</summary>
@@ -127,7 +129,8 @@ public sealed partial class ApiTestService : IApiTestService
         AssertionType.HttpStatusEquals, AssertionType.ResponseStatusIn,
         AssertionType.ResponseTimeUnderMs, AssertionType.ResponseBodyContains,
         AssertionType.ResponseJsonPathEquals, AssertionType.ResponseJsonPathMatches,
-        AssertionType.ResponseHeaderEquals
+        AssertionType.ResponseHeaderEquals, AssertionType.ResponseJsonArrayOrdered,
+        AssertionType.ResponseJsonArrayAllEqual, AssertionType.ResponseJsonArrayAtMost
     };
 
     private readonly IQaNxtDbContext _db;
@@ -315,7 +318,7 @@ public sealed partial class ApiTestService : IApiTestService
 
     /// <summary>Everything wrong with a step's assertions, named individually rather than
     /// as a single "invalid assertions".</summary>
-    private static IEnumerable<string> AssertionProblems(IReadOnlyList<ApiAssertionRequest> assertions)
+    public static IEnumerable<string> AssertionProblems(IReadOnlyList<ApiAssertionRequest> assertions)
     {
         foreach (var assertion in assertions)
         {
@@ -358,6 +361,16 @@ public sealed partial class ApiTestService : IApiTestService
             {
                 yield return $"'{assertion.Expected}' is not a millisecond limit.";
             }
+
+            if (assertion.Type == AssertionType.ResponseJsonArrayOrdered && assertion.Expected is not null
+                && !System.Text.RegularExpressions.Regex.IsMatch(assertion.Expected, @"^[A-Za-z_][A-Za-z0-9_.-]* (asc|desc)$"))
+                yield return $"'{assertion.Expected}' is not an order: write the item's field and asc or desc, as in 'name asc'.";
+            if (assertion.Type == AssertionType.ResponseJsonArrayAllEqual && assertion.Expected is not null
+                && !System.Text.RegularExpressions.Regex.IsMatch(assertion.Expected, @"^[A-Za-z_][A-Za-z0-9_.-]*=.*$"))
+                yield return $"'{assertion.Expected}' is not a field and value: write them as 'status=open'.";
+            if (assertion.Type == AssertionType.ResponseJsonArrayAtMost
+                && (!int.TryParse(assertion.Expected, out var most) || most < 0))
+                yield return $"'{assertion.Expected}' is not a number of items.";
 
             if (assertion.Type == AssertionType.ResponseJsonPathMatches
                 && assertion.Expected is not null
@@ -458,6 +471,9 @@ public sealed partial class ApiTestService : IApiTestService
         AssertionType.ResponseJsonPathExists => $"{assertion.Subject} is present",
         AssertionType.ResponseJsonPathMatches => $"{assertion.Subject} matches /{assertion.Expected}/",
         AssertionType.ResponseHeaderEquals => $"The {assertion.Subject} header is \"{assertion.Expected}\"",
+        AssertionType.ResponseJsonArrayOrdered => $"The items at {assertion.Subject} are in {assertion.Expected} order",
+        AssertionType.ResponseJsonArrayAllEqual => $"Every item at {assertion.Subject} has {assertion.Expected}",
+        AssertionType.ResponseJsonArrayAtMost => $"{assertion.Subject} holds at most {assertion.Expected} items",
         _ => Camel(assertion.Type.ToString())
     };
 

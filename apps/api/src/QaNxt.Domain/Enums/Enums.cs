@@ -366,7 +366,16 @@ public enum AssertionType
     /// <summary>A 2xx response whose JSON body does not report a failure: no GraphQL
     /// <c>errors</c> list, no <c>success: false</c>, <c>ok: false</c>, <c>status: "error"</c>
     /// or non-empty <c>error</c> at the top level. Needs no expected value.</summary>
-    ResponseCarriesNoError = 22
+    ResponseCarriesNoError = 22,
+    /// <summary>The array at the path is in order by one field of its items. Subject: the
+    /// array's path (<c>$</c> for a top-level array). Expected: <c>field asc</c> or
+    /// <c>field desc</c>. Numbers compare as numbers, dates as dates, text by locale.</summary>
+    ResponseJsonArrayOrdered = 23,
+    /// <summary>Every item of the array at the path has one field equal to a value: what a
+    /// filter promises. Subject: the array's path. Expected: <c>field=value</c>.</summary>
+    ResponseJsonArrayAllEqual = 24,
+    /// <summary>The array at the path holds at most N items: what a page size promises.</summary>
+    ResponseJsonArrayAtMost = 25
 }
 
 /// <summary>What a test drives. An API test is still a <c>TestCase</c> — same suites, runs,

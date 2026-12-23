@@ -126,6 +126,23 @@ public sealed partial class ApiTestService
                 else notes.Add($"{endpoint.Method} {endpoint.UrlTemplate} (not found): {test.Error!.Message}");
             }
 
+            // API-018: a list that takes paging, sorting or filtering parameters is asked what
+            // those parameters promise. Reads only, so no authorisation is needed.
+            {
+                var (listChecks, listNotes) = ApiListChecks.Plan(endpoint, inheritsSession);
+                notes.AddRange(listNotes);
+                foreach (var check in listChecks)
+                {
+                    if (created.Count >= budget) break;
+                    var test = await CreateAsync(new CreateApiTestRequest(
+                        ProjectId: application.ProjectId, ApplicationId: application.Id, TestSuiteId: request.TestSuiteId,
+                        SuiteName: suiteName, Name: check.Name, Objective: check.Objective, Priority: TestPriority.Medium,
+                        Risk: RiskLevel.Medium, Tags: "api,generated,list", RequirementReference: null, Steps: check.Steps), ct);
+                    if (test.IsSuccess) created.Add(test.Value!);
+                    else notes.Add($"{check.Name}: {test.Error!.Message}");
+                }
+            }
+
             // Writes only reach here when the caller authorised them, so these send the body
             // discovery saw with one thing wrong, and ask the endpoint to answer cleanly.
             if (ApiRequestValidator.MutatingMethods.Contains(endpoint.Method.ToUpperInvariant()))
@@ -140,6 +157,24 @@ public sealed partial class ApiTestService
                     if (test.IsSuccess) created.Add(test.Value!);
                     else notes.Add($"{endpoint.Method} {endpoint.UrlTemplate} ({plan.Item1}): {test.Error!.Message}");
                 }
+            }
+        }
+
+        // API-021: with changes allowed, each resource whose pieces discovery saw is taken
+        // through its whole life in one test.
+        if (request.IncludeMutating)
+        {
+            var (chains, chainNotes) = ApiResourceChains.Plan(endpoints, inheritsSession);
+            notes.AddRange(chainNotes);
+            foreach (var chain in chains)
+            {
+                if (created.Count >= budget) break;
+                var test = await CreateAsync(new CreateApiTestRequest(
+                    ProjectId: application.ProjectId, ApplicationId: application.Id, TestSuiteId: request.TestSuiteId,
+                    SuiteName: suiteName, Name: chain.Name, Objective: chain.Objective, Priority: TestPriority.High,
+                    Risk: RiskLevel.High, Tags: "api,generated,workflow,crud", RequirementReference: null, Steps: chain.Steps), ct);
+                if (test.IsSuccess) created.Add(test.Value!);
+                else notes.Add($"{chain.Name}: {test.Error!.Message}");
             }
         }
 

@@ -258,6 +258,9 @@ public static class ApiRequestValidator
     public static bool IsJsonPath(string path)
     {
         if (path.Length > 200) return false;
+        // A top-level array is indexed straight after the root: $[0].id.
+        if (path.StartsWith("$[", StringComparison.Ordinal))
+            return System.Text.RegularExpressions.Regex.IsMatch(path[1..], @"^\[\d+\](\[\d+\]|\.[A-Za-z_][A-Za-z0-9_-]*|\.\d+)*$");
         var body = path.StartsWith("$.", StringComparison.Ordinal) ? path[2..]
             : path == "$" ? string.Empty
             : path;

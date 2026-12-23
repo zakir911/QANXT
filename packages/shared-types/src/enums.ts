@@ -95,7 +95,8 @@ export const ASSERTION_TYPES = [
   'httpStatusEquals', 'noConsoleErrors',
   'responseStatusIn', 'responseTimeUnderMs', 'responseBodyContains',
   'responseJsonPathEquals', 'responseJsonPathExists', 'responseJsonPathMatches',
-  'responseHeaderEquals', 'responseSchemaMatches', 'stepVerdict', 'responseCarriesNoError'
+  'responseHeaderEquals', 'responseSchemaMatches', 'stepVerdict', 'responseCarriesNoError',
+  'responseJsonArrayOrdered', 'responseJsonArrayAllEqual', 'responseJsonArrayAtMost'
 ] as const;
 export type AssertionType = (typeof ASSERTION_TYPES)[number];
 
@@ -103,7 +104,8 @@ export type AssertionType = (typeof ASSERTION_TYPES)[number];
 export const RESPONSE_ASSERTION_TYPES: readonly AssertionType[] = [
   'httpStatusEquals', 'responseStatusIn', 'responseTimeUnderMs', 'responseBodyContains',
   'responseJsonPathEquals', 'responseJsonPathExists', 'responseJsonPathMatches',
-  'responseHeaderEquals', 'responseSchemaMatches', 'responseCarriesNoError'
+  'responseHeaderEquals', 'responseSchemaMatches', 'responseCarriesNoError',
+  'responseJsonArrayOrdered', 'responseJsonArrayAllEqual', 'responseJsonArrayAtMost'
 ];
 
 export const TEST_CASE_KINDS = ['ui', 'api', 'mixed'] as const;

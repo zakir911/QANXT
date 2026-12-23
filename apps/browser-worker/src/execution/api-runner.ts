@@ -330,6 +330,16 @@ export function evaluateResponseAssertion(
             + 'treats this as success; a GraphQL error and an error wrapped in a 200 both look like this.';
       }
 
+      case 'responseJsonArrayOrdered':
+      case 'responseJsonArrayAllEqual':
+      case 'responseJsonArrayAtMost': {
+        if (parsedBody === undefined) return jsonUnavailable(record);
+        const path = assertion.attribute ?? '$';
+        const found = readJsonPath(parsedBody, path);
+        if (!found.found || !Array.isArray(found.value)) return `Expected a list at "${path}" but it was ${found.found ? describeJsonValue(found.value) : 'absent'}.`;
+        return arrayFailure(assertion.type, found.value, expected, path);
+      }
+
       case 'responseSchemaMatches':
         // Contract comparison is a separate concern with its own classification of what a
         // difference means, and it runs in the control plane where the baseline lives.
@@ -349,6 +359,47 @@ export function evaluateResponseAssertion(
       : { failure: null, isLocatorFailure: false };
   }
   return { failure: assertion.negate ? null : failure, isLocatorFailure: false };
+}
+
+/**
+ * What a list promises: an order (API-018 sort), a filter (every item matches), a page size
+ * (at most N). An item without the field fails, because a sort or filter that drops the field
+ * cannot be said to have applied. Fewer than two items cannot be out of order and pass; the
+ * designer asks for a page large enough to have two where it can.
+ */
+export function arrayFailure(type: string, items: unknown[], expected: string, path: string): string | null {
+  if (type === 'responseJsonArrayAtMost') {
+    const most = Number(expected);
+    return items.length <= most ? null : `Expected at most ${most} items at "${path}" but there were ${items.length}.`;
+  }
+  const fieldOf = (item: unknown, field: string) => readJsonPath(item, field);
+  if (type === 'responseJsonArrayAllEqual') {
+    const eq = expected.indexOf('=');
+    const field = expected.slice(0, eq), value = expected.slice(eq + 1);
+    const wrong = items.map((item, i) => ({ i, f: fieldOf(item, field) }))
+      .filter(x => !x.f.found || !jsonEquals(x.f.value, value) && String(x.f.value).toLowerCase() !== value.toLowerCase());
+    return wrong.length === 0 ? null
+      : `Expected every item at "${path}" to have ${field}=${value}, but ${wrong.length} of ${items.length} did not: `
+        + wrong.slice(0, 3).map(x => `item ${x.i} has ${x.f.found ? describeJsonValue(x.f.value, 40) : 'no ' + field}`).join(', ') + '.';
+  }
+  const [field = '', direction = 'asc'] = expected.split(' ');
+  const values = items.map(item => fieldOf(item, field));
+  const missing = values.findIndex(v => !v.found || v.value === null);
+  if (missing >= 0) return `Expected every item at "${path}" to carry "${field}" to be ordered by, but item ${missing} did not.`;
+  const raw = values.map(v => v.value);
+  const allNumbers = raw.every(v => typeof v === 'number' || typeof v === 'string' && v.trim() !== '' && !Number.isNaN(Number(v)));
+  const allDates = !allNumbers && raw.every(v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v) && !Number.isNaN(Date.parse(v)));
+  const compare = (a: unknown, b: unknown): number => allNumbers ? Number(a) - Number(b)
+    : allDates ? Date.parse(String(a)) - Date.parse(String(b))
+    : String(a).localeCompare(String(b), undefined, { sensitivity: 'base', numeric: true });
+  for (let i = 1; i < raw.length; i++) {
+    const c = compare(raw[i - 1], raw[i]);
+    if (direction === 'asc' ? c > 0 : c < 0) {
+      return `Expected the items at "${path}" in ${field} ${direction} order, but item ${i - 1} (${describeJsonValue(raw[i - 1], 40)}) `
+        + `comes before item ${i} (${describeJsonValue(raw[i], 40)}).`;
+    }
+  }
+  return null;
 }
 
 function jsonUnavailable(record: ApiResponseRecord): string {
