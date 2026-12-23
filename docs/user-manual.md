@@ -1172,9 +1172,33 @@ guessed at.
 On its own, a refusal also passes on a screen that does not exist, so it would prove nothing.
 Generation reports an unpaired refusal and tells you the line to add.
 
+Two more lines cover behaviour only the owner can call right or wrong:
+
+```
+concurrent /customers/c-1/edit  "Name"  refused        # or last-wins
+swipe left on /gallery  "Photo 1"  shows  "Photo 2"
+pinch out on /map  "Map"                               # or pinch in
+```
+
+- **`concurrent`** opens the edit screen in two tabs, saves the field from the first, then saves
+  it from the second, which was opened before that save. Then it reloads the record and reads what
+  stuck. With `refused`, it fails if the second value replaced the first, and also if the second
+  save was dropped without telling the person who made it. A conflict counts as said when the
+  answer is 409, 412 or 428, or the page says the record changed since it was opened. With
+  `last-wins`, it fails if the first value is still there. If neither value was stored, the field
+  is not known to save at all, and the result is inconclusive. It saves the record twice, so name
+  a record that is safe to change.
+- **`swipe`** and **`pinch`** send real touch input through Chromium, then read the screen. A swipe
+  passes when the named text comes into view, inside whatever clips it. It is inconclusive when
+  that text was already in view, because then seeing it proves nothing. A pinch passes when the
+  target's own size or scale changes the right way. If only the whole page zoomed, the result is
+  inconclusive: a desktop browser does that over any page, so it is not the application's doing.
+  Gestures need Chromium.
+
 If you state none of these, generation lists each kind as **needs review**: which accounts have
-no stated landing page, that no access is stated, that no search is stated, and that no flow is
-named critical. Leaving them out is allowed, and the coverage report says so.
+no stated landing page, that no access is stated, that no search is stated, that no flow is
+named critical, and that no two-tab policy is stated. Leaving them out is allowed, and the
+coverage report says so.
 
 ---
 

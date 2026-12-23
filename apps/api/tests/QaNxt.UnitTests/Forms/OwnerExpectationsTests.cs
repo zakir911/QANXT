@@ -47,8 +47,10 @@ public class OwnerExpectationsTests
         design.Tests.Single(t => t.Key == "owner:landing:primary").RunAsAccount.Should().BeNull("primary is the account a run signs in as anyway");
         design.Tests.Single(t => t.Key.EndsWith("::refused")).RunAsAccount.Should().Be("teller duarte");
         design.CriticalTests.Should().Equal("Pay a payee");
-        design.Gaps.Where(g => g.Reason.StartsWith("Needs review")).Should().ContainSingle("only the teller's landing is not stated")
-            .Which.Reason.Should().Contain("no landing page is stated for teller duarte,");
+        design.Gaps.Where(g => g.Reason.StartsWith("Needs review")).Select(g => g.Missing).Should().BeEquivalentTo(
+            new[] { "the page each account lands on after signing in", "the same record saved from two tabs" },
+            "only the teller's landing and the two-tab policy are not stated");
+        design.Gaps.Single(g => g.Missing == "the page each account lands on after signing in").Reason.Should().Contain("no landing page is stated for teller duarte,");
     }
 
     [Fact]
@@ -105,11 +107,51 @@ public class OwnerExpectationsTests
         var gaps = Plan(string.Empty).Gaps;
         gaps.Where(g => g.Reason.StartsWith("Needs review")).Select(g => g.Missing).Should().BeEquivalentTo(
             "the page each account lands on after signing in", "which account may open which screen, and use which control",
-            "a search on known data", "the single most important business flow");
+            "a search on known data", "the single most important business flow", "the same record saved from two tabs");
         gaps.Single(g => g.Missing.StartsWith("the page each account")).Reason.Should().Contain("primary, supervisor vance, teller duarte");
 
         Plan("landing c.okafor /accounts").Gaps.Single(g => g.Missing.StartsWith("the page each account")).Reason
             .Should().NotContain("primary", "the primary's username stands for primary");
+    }
+
+    [Fact]
+    public void A_two_tab_policy_becomes_a_test_that_opens_the_screen_and_saves_twice()
+    {
+        var test = Plan("concurrent /customers/c-1/edit \"Name\" refused").Tests.Single();
+        test.Key.Should().Be("owner:concurrent:/customers/c-1/edit:name");
+        test.Category.Should().Be(TestCategory.DataIntegrity);
+        test.Tags.Should().Contain("writes", "it saves the record twice");
+        test.Steps[0].Url.Should().Be("http://bank.test/customers/c-1/edit");
+        var value = Value(test, BrowserActionType.AssertConcurrentEdit);
+        value.GetProperty("field").GetString().Should().Be("Name");
+        value.GetProperty("expect").GetString().Should().Be("refused");
+        Value(Plan("concurrent /customers/c-1/edit \"Name\" last-wins").Tests.Single(), BrowserActionType.AssertConcurrentEdit)
+            .GetProperty("expect").GetString().Should().Be("last-wins");
+        Plan("concurrent /customers/c-1/edit \"Name\" refused").Gaps.Should().NotContain(g => g.Missing == "the same record saved from two tabs");
+    }
+
+    [Fact]
+    public void A_swipe_and_a_pinch_become_gesture_tests_with_what_should_follow()
+    {
+        var design = Plan("swipe left on /gallery \"Photo 1\" shows \"Photo 2\"\npinch in on /map \"Map\"");
+        var swipe = Value(design.Tests.Single(t => t.Technique == "owner-gesture" && t.Key.Contains("swipe")), BrowserActionType.AssertGesture);
+        swipe.GetProperty("gesture").GetString().Should().Be("swipe");
+        swipe.GetProperty("direction").GetString().Should().Be("left");
+        swipe.GetProperty("target").GetString().Should().Be("Photo 1");
+        swipe.GetProperty("shows").GetString().Should().Be("Photo 2");
+        var pinch = design.Tests.Single(t => t.Key.Contains("pinch"));
+        Value(pinch, BrowserActionType.AssertGesture).GetProperty("direction").GetString().Should().Be("in");
+        Value(pinch, BrowserActionType.AssertGesture).TryGetProperty("shows", out _).Should().BeFalse();
+        pinch.Expected.Should().Contain("\"Map\" shrinks");
+    }
+
+    [Fact]
+    public void A_misspelt_two_tab_or_gesture_line_is_named_with_the_shape_to_write()
+    {
+        var gaps = Plan("concurrent /customers/c-1/edit Name refused\nswipe left /gallery \"Photo 1\"\npinch sideways on /map \"Map\"").Gaps;
+        gaps.Should().Contain(g => g.Missing.StartsWith("line 1") && g.Reason.Contains("refused (or last-wins)"));
+        gaps.Should().Contain(g => g.Missing.StartsWith("line 2") && g.Reason.Contains("shows \"what should come into view\""));
+        gaps.Should().Contain(g => g.Missing.StartsWith("line 3") && g.Reason.Contains("pinch out|in"));
     }
 
     [Fact]

@@ -5,11 +5,12 @@ covered, the rest other forms). This file says, for each one worked on, what was
 was proved. It also lists the items that cannot be closed from inside this product, each with the
 reason. A row counts as closed only when the code exists, it ran, and a test shows it can fail.
 
-## Closed or narrowed in code (74 items)
+## Closed or narrowed in code (76 items)
 
 | Items | What now happens | Proof |
 | --- | --- | --- |
 | SMK-007, SMK-011, SMK-013, SAN-009, FUN-060 | The owner states, in the business-rules file, each account's landing page, which screens each account may open and which controls it is offered, a search on known data, and the critical flow. Each line becomes a test run as that account. A refusal is tested only when another account is stated to be allowed. Anything not stated is listed as needs review | 8 designer tests, 17 browser tests, 18 mutations; live on northwind-bank: 10 true statements passed; four wrong on purpose failed with the reason (a landing, a 403 on a screen stated open, a control stated offered and one stated withheld); an unpaired refusal was not designed and was named; unstated kinds read needs review. Generation itself is held by the live runs, not an integration test |
+| FUN-007, MOB-006 (swipe and pinch) | Once the owner states the policy (`concurrent /edit-screen "Field" refused` or `last-wins`), the record is saved from two tabs opened together and the stored value read back: a silent overwrite, or a refusal nobody was told about, fails. Once the owner states a gesture (`swipe left on /gallery "Photo 1" shows "Photo 2"`, `pinch out on /map "Map"`), real touch input is sent through Chromium and the screen read; the browser zooming the whole page is not counted as the application zooming the target. Not stated, the two-tab policy reads needs review | 4 designer tests, 13 browser tests, 18 mutations; live, a correct app passes all three and its flawed twin fails all three with the reason. The first live run caught a false failure (the pinch touched a 29px navigation link named "Map"), fixed before commit |
 | SMK-001, SMK-002 | A page that opens must answer 2xx and load its own scripts, styles, fonts and images | flawed page and twin; mutations |
 | SMK-004 | Plain HTTP must redirect to HTTPS (`passive.https-redirect`) | flawed server and twin |
 | SEC-018, NEG-029 | Fields the owner states must be given together are refused apart | rule tests |
@@ -101,11 +102,7 @@ authorisation and a network scanner. WSTG-CONF-01 is marked manual for the same 
 
 ## Still open and buildable
 
-These have not been worked yet. None is blocked by the environment.
-
-- **Functional:** the same record edited in two tabs (FUN-007). Buildable as an observation,
-  but whether a silent last-write-wins is a defect is the owner's policy, so it needs a stated
-  rule before it can be a verdict.
-- **Mobile:** swipe and pinch gestures (rest of MOB-006): a swipe has no meaning the tool can check without the owner saying what it should do.
+None of the P1 gaps this file lists is still open and buildable. Each one is closed above or is
+in the list of items that cannot be closed from inside the product, with its reason.
 
 The rest of the 332 are in `AUDIT-REPORT.md` in the audit folder, in the order the audit ranked them.

@@ -21,7 +21,7 @@ export const BROWSER_ACTION_TYPES = [
   'assertHiddenMeansForbidden', 'assertStateForbidsAction', 'assertSavedValuesReadBack',
   'assertBusinessRule',
   'assertPreconditionMet', 'assertStepCarriesAnswers', 'assertNoBrokenValues', 'assertResourcesLoad',
-  'assertLayoutSound', 'assertLoadingEnds', 'assertNoPreTickedConsent', 'assertInputKeyboards', 'assertMotionCanStop', 'assertNoTrackingWithoutConsent', 'assertColumnsSort', 'assertPagerMoves', 'assertWebVitals', 'assertSurvivesThirdPartyFailure', 'assertLayoutAcrossWidths', 'assertCurrencyMinorUnits', 'assertEditTouchesOnlyItsField', 'assertHoverContentReachableByTouch', 'assertWorksInEveryLocale', 'assertAccess', 'assertSearchFinds',
+  'assertLayoutSound', 'assertLoadingEnds', 'assertNoPreTickedConsent', 'assertInputKeyboards', 'assertMotionCanStop', 'assertNoTrackingWithoutConsent', 'assertColumnsSort', 'assertPagerMoves', 'assertWebVitals', 'assertSurvivesThirdPartyFailure', 'assertLayoutAcrossWidths', 'assertCurrencyMinorUnits', 'assertEditTouchesOnlyItsField', 'assertHoverContentReachableByTouch', 'assertWorksInEveryLocale', 'assertAccess', 'assertSearchFinds', 'assertConcurrentEdit', 'assertGesture',
   'apiRequest',
   'checkAccessibility',
   'checkVisual',
@@ -40,7 +40,7 @@ export const ASSERTION_ACTIONS: readonly BrowserActionType[] = [
   'assertTotalsAddUp', 'assertDisplayedCountMatches', 'assertPercentageLineConsistent',
   'assertHiddenMeansForbidden', 'assertStateForbidsAction', 'assertSavedValuesReadBack',
   'assertBusinessRule', 'assertPreconditionMet', 'assertStepCarriesAnswers', 'assertNoBrokenValues',
-  'assertResourcesLoad', 'assertLayoutSound', 'assertLoadingEnds', 'assertNoPreTickedConsent', 'assertInputKeyboards', 'assertMotionCanStop', 'assertNoTrackingWithoutConsent', 'assertColumnsSort', 'assertPagerMoves', 'assertWebVitals', 'assertSurvivesThirdPartyFailure', 'assertLayoutAcrossWidths', 'assertCurrencyMinorUnits', 'assertEditTouchesOnlyItsField', 'assertHoverContentReachableByTouch', 'assertWorksInEveryLocale', 'assertAccess', 'assertSearchFinds'
+  'assertResourcesLoad', 'assertLayoutSound', 'assertLoadingEnds', 'assertNoPreTickedConsent', 'assertInputKeyboards', 'assertMotionCanStop', 'assertNoTrackingWithoutConsent', 'assertColumnsSort', 'assertPagerMoves', 'assertWebVitals', 'assertSurvivesThirdPartyFailure', 'assertLayoutAcrossWidths', 'assertCurrencyMinorUnits', 'assertEditTouchesOnlyItsField', 'assertHoverContentReachableByTouch', 'assertWorksInEveryLocale', 'assertAccess', 'assertSearchFinds', 'assertConcurrentEdit', 'assertGesture'
 ];
 
 export const LOCATOR_STRATEGIES = [

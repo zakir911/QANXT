@@ -423,6 +423,8 @@ public sealed class DefectService : IDefectService
                 BrowserActionType.AssertWorksInEveryLocale => "breaks in another language or time zone",
                 BrowserActionType.AssertAccess => "does not give this account the access its owner stated",
                 BrowserActionType.AssertSearchFinds => "search does not find a record it should",
+                BrowserActionType.AssertConcurrentEdit => "handles the same record saved from two tabs other than its owner states",
+                BrowserActionType.AssertGesture => "does not respond to a touch gesture as its owner states",
                 BrowserActionType.AssertDisplayedCountMatches => "states a count that does not match the rows it shows",
                 BrowserActionType.AssertPercentageLineConsistent => "shows a percentage line that does not derive from any figure above it",
                 BrowserActionType.AssertHiddenMeansForbidden => "hides a control from this identity without refusing the request behind it",

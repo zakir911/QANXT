@@ -280,7 +280,13 @@ public enum BrowserActionType
     AssertAccess = 92,
     /// <summary>A search the owner stated on known data shows the expected row, and a search for
     /// something that cannot exist does not.</summary>
-    AssertSearchFinds = 93
+    AssertSearchFinds = 93,
+    /// <summary>The owner's policy for the same record saved from two tabs: the later save, made
+    /// from a screen opened before the earlier one was saved, is refused or wins.</summary>
+    AssertConcurrentEdit = 94,
+    /// <summary>A swipe or pinch the owner described, sent as real touch input, and its result
+    /// read off the screen.</summary>
+    AssertGesture = 95
 }
 
 public enum AssertionType

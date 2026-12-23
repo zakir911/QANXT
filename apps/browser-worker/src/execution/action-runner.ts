@@ -25,6 +25,7 @@ import { assertNoBrokenValues } from './broken-values-oracle.js';
 import { assertHoverContentReachableByTouch } from './touch-oracle.js';
 import { assertWorksInEveryLocale } from './locale-oracle.js';
 import { assertAccess, assertSearchFinds } from './owner-expectations-oracle.js';
+import { assertConcurrentEdit, assertGesture } from './owner-behaviour-oracle.js';
 import { assertEditTouchesOnlyItsField } from './edit-isolation-oracle.js';
 import { assertCurrencyMinorUnits } from './currency-oracle.js';
 import { assertLayoutAcrossWidths, assertColumnsSort, assertPagerMoves, assertWebVitals, assertSurvivesThirdPartyFailure, assertInputKeyboards, assertLayoutSound, assertLoadingEnds, assertMotionCanStop, assertNoPreTickedConsent, assertNoTrackingWithoutConsent } from './page-sweeps.js';
@@ -656,6 +657,10 @@ async function runFormOracle(
         return await assertAccess(page, observationsOf(context), action.value, timeout);
       case 'assertSearchFinds':
         return await assertSearchFinds(page, observationsOf(context), action.value, timeout);
+      case 'assertConcurrentEdit':
+        return await assertConcurrentEdit(page, action.value, timeout);
+      case 'assertGesture':
+        return await assertGesture(page, action.value, timeout);
       case 'assertWorksInEveryLocale':
         await assertWorksInEveryLocale(page, timeout);
         return;

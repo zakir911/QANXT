@@ -16,6 +16,9 @@ namespace QaNxt.Application.Forms;
 /// access   supervisor vance  /admin "Freeze account"    offered
 /// search   /transactions     "Tesco"  finds "TESCO STORES"
 /// critical "Pay a payee"
+/// concurrent /customers/c-1/edit "Name" refused      # or last-wins
+/// swipe left on /gallery "Photo 1" shows "Photo 2"
+/// pinch out on /map "Map"
 /// </code>
 /// </summary>
 /// <remarks>
@@ -34,16 +37,24 @@ public static class OwnerExpectations
     public sealed record Access(string Account, string Path, string? Control, string Verdict, int Line);
     public sealed record Search(string Path, string Term, string Finds, int Line);
     public sealed record Critical(string Name, int Line);
+    public sealed record Concurrent(string Path, string Field, string Verdict, int Line);
+    public sealed record Gesture(string Kind, string Direction, string Path, string Target, string? Shows, int Line);
     public sealed record Problem(int Line, string Text, string Reason);
 
     public sealed record Statements(
         IReadOnlyList<Landing> Landings, IReadOnlyList<Access> Accesses, IReadOnlyList<Search> Searches,
-        IReadOnlyList<Critical> Criticals, IReadOnlyList<Problem> Problems)
+        IReadOnlyList<Critical> Criticals, IReadOnlyList<Problem> Problems,
+        IReadOnlyList<Concurrent>? Concurrents = null, IReadOnlyList<Gesture>? Gestures = null)
     {
-        public bool Any => Landings.Count + Accesses.Count + Searches.Count + Criticals.Count > 0;
+        public IReadOnlyList<Concurrent> Concurrents { get; init; } = Concurrents ?? Array.Empty<Concurrent>();
+        public IReadOnlyList<Gesture> Gestures { get; init; } = Gestures ?? Array.Empty<Gesture>();
+        public bool Any => Landings.Count + Accesses.Count + Searches.Count + Criticals.Count + this.Concurrents.Count + this.Gestures.Count > 0;
     }
 
-    private static readonly Regex Keyword = new(@"^(landing|access|search|critical)\b", RegexOptions.IgnoreCase);
+    private static readonly Regex Keyword = new(@"^(landing|access|search|critical|concurrent|swipe|pinch)\b", RegexOptions.IgnoreCase);
+    private static readonly Regex ConcurrentLine = new(@"^concurrent\s+(/\S*)\s+""([^""]+)""\s+(refused|last-wins)$", RegexOptions.IgnoreCase);
+    private static readonly Regex SwipeLine = new(@"^swipe\s+(left|right|up|down)\s+on\s+(/\S*)\s+""([^""]+)""\s+shows\s+""([^""]+)""$", RegexOptions.IgnoreCase);
+    private static readonly Regex PinchLine = new(@"^pinch\s+(out|in)\s+on\s+(/\S*)\s+""([^""]+)""$", RegexOptions.IgnoreCase);
     private static readonly Regex LandingLine = new(@"^landing\s+(.+?)\s+(/\S*)$", RegexOptions.IgnoreCase);
     private static readonly Regex AccessLine = new(@"^access\s+(.+?)\s+(/\S*)(?:\s+""([^""]+)"")?\s+(allowed|refused|offered|withheld)$", RegexOptions.IgnoreCase);
     private static readonly Regex SearchLine = new(@"^search\s+(/\S*)\s+""([^""]+)""\s+finds\s+""([^""]+)""$", RegexOptions.IgnoreCase);
@@ -58,7 +69,9 @@ public static class OwnerExpectations
         var searches = new List<Search>();
         var criticals = new List<Critical>();
         var problems = new List<Problem>();
-        if (string.IsNullOrWhiteSpace(text)) return new(landings, accesses, searches, criticals, problems);
+        var concurrents = new List<Concurrent>();
+        var gestures = new List<Gesture>();
+        if (string.IsNullOrWhiteSpace(text)) return new(landings, accesses, searches, criticals, problems, concurrents, gestures);
 
         var number = 0;
         foreach (var raw in text.Replace("\r\n", "\n").Split('\n'))
@@ -80,15 +93,21 @@ public static class OwnerExpectations
             }
             else if ((m = SearchLine.Match(line)).Success) searches.Add(new(m.Groups[1].Value, m.Groups[2].Value, m.Groups[3].Value, number));
             else if ((m = CriticalLine.Match(line)).Success) criticals.Add(new(m.Groups[1].Value.Trim(), number));
+            else if ((m = ConcurrentLine.Match(line)).Success) concurrents.Add(new(m.Groups[1].Value, m.Groups[2].Value.Trim(), m.Groups[3].Value.ToLowerInvariant(), number));
+            else if ((m = SwipeLine.Match(line)).Success) gestures.Add(new("swipe", m.Groups[1].Value.ToLowerInvariant(), m.Groups[2].Value, m.Groups[3].Value.Trim(), m.Groups[4].Value.Trim(), number));
+            else if ((m = PinchLine.Match(line)).Success) gestures.Add(new("pinch", m.Groups[1].Value.ToLowerInvariant(), m.Groups[2].Value, m.Groups[3].Value.Trim(), null, number));
             else problems.Add(new(number, line, Keyword.Match(line).Groups[1].Value.ToLowerInvariant() switch
             {
                 "landing" => "Write it as: landing <account> /path",
                 "access" => "Write it as: access <account> /path allowed|refused, or access <account> /path \"Control\" offered|withheld",
                 "search" => "Write it as: search /path \"term\" finds \"text on the result\"",
+                "concurrent" => "Write it as: concurrent /edit-screen \"Field\" refused (or last-wins)",
+                "swipe" => "Write it as: swipe left|right|up|down on /path \"what to touch\" shows \"what should come into view\"",
+                "pinch" => "Write it as: pinch out|in on /path \"what to pinch\"",
                 _ => "Write it as: critical \"Name of the recorded test\""
             }));
         }
-        return new(landings, accesses, searches, criticals, problems);
+        return new(landings, accesses, searches, criticals, problems, concurrents, gestures);
     }
 
     public sealed record Design(IReadOnlyList<DesignedTest> Tests, IReadOnlyList<DesignedGap> Gaps, IReadOnlyList<string> CriticalTests);
@@ -193,6 +212,46 @@ public static class OwnerExpectations
                 new[] { "owner-stated", "smoke" }));
         }
 
+        // ---- The same record saved from two tabs --------------------------------------------
+        foreach (var c in statements.Concurrents)
+        {
+            if (Unaddressable(c.Path) is { } why) { gaps.Add(Gap(TestCategory.DataIntegrity, $"two saves on {c.Path}", $"line {c.Line}: {why}.", "Write the address of one record's edit screen.", CoverageGapStatus.NotCovered)); continue; }
+            var policy = c.Verdict == "refused"
+                ? "the later save is refused, and the person who made it is told; the first save is kept"
+                : "the later save replaces the earlier one";
+            tests.Add(Test($"owner:concurrent:{c.Path.ToLowerInvariant()}:{Key(c.Field)}", TestCategory.DataIntegrity, "owner-concurrent",
+                $"\"{c.Field}\" on {c.Path} saved from two tabs: {(c.Verdict == "refused" ? "the stale save is refused" : "the last save wins")}",
+                $"The owner stated, on line {c.Line}, what happens when the record is saved from a screen opened before someone else's save.",
+                $"Saved from two tabs opened together, {policy}.",
+                TestPriority.High, null,
+                new[]
+                {
+                    new DesignedStep(BrowserActionType.Navigate, $"Open {c.Path}", Url: root + c.Path),
+                    new DesignedStep(BrowserActionType.AssertConcurrentEdit, $"Save \"{c.Field}\" from this tab, then from a second tab opened before that save",
+                        Value: Json(new { path = c.Path, field = c.Field, expect = c.Verdict }))
+                },
+                new[] { "owner-stated", "writes", "concurrency" }));
+        }
+
+        // ---- Touch gestures ---------------------------------------------------------------
+        foreach (var g in statements.Gestures)
+        {
+            if (Unaddressable(g.Path) is { } why) { gaps.Add(Gap(TestCategory.Responsive, $"{g.Kind} on {g.Path}", $"line {g.Line}: {why}.", "Write the address of the screen.", CoverageGapStatus.NotCovered)); continue; }
+            var outcome = g.Kind == "swipe" ? $"\"{g.Shows}\" comes into view" : $"\"{g.Target}\" {(g.Direction == "out" ? "grows" : "shrinks")}";
+            tests.Add(Test($"owner:{g.Kind}:{g.Direction}:{g.Path.ToLowerInvariant()}:{Key(g.Target)}", TestCategory.Responsive, "owner-gesture",
+                $"{char.ToUpperInvariant(g.Kind[0])}{g.Kind[1..]} {g.Direction} on \"{g.Target}\" at {g.Path}: {outcome}",
+                $"The owner stated, on line {g.Line}, what this gesture does.",
+                $"After a real {g.Kind} {g.Direction} on \"{g.Target}\", {outcome}.",
+                TestPriority.Medium, null,
+                new[]
+                {
+                    new DesignedStep(BrowserActionType.Navigate, $"Open {g.Path}", Url: root + g.Path),
+                    new DesignedStep(BrowserActionType.AssertGesture, $"{char.ToUpperInvariant(g.Kind[0])}{g.Kind[1..]} {g.Direction} on \"{g.Target}\"",
+                        Value: Json(new { gesture = g.Kind, direction = g.Direction, target = g.Target, shows = g.Shows }))
+                },
+                new[] { "owner-stated", "touch" }));
+        }
+
         // ---- Needs review: what is not stated ---------------------------------------------
         if (hasSignIn)
         {
@@ -212,6 +271,10 @@ public static class OwnerExpectations
             gaps.Add(Gap(TestCategory.Smoke, "a search on known data",
                 "Needs review: no search is stated, so no test searches for a record the owner knows exists.",
                 "Add: search /screen \"term\" finds \"text on the matching row\"", CoverageGapStatus.NotCovered));
+        if (statements.Concurrents.Count == 0)
+            gaps.Add(Gap(TestCategory.DataIntegrity, "the same record saved from two tabs",
+                "Needs review: no policy is stated for a save made from a screen opened before someone else's save, so whether one person's change is silently lost is not checked.",
+                "Add: concurrent /an-edit-screen \"A field\" refused (or last-wins)", CoverageGapStatus.NotCovered));
         if (statements.Criticals.Count == 0)
             gaps.Add(Gap(TestCategory.Workflow, "the single most important business flow",
                 "Needs review: no flow is named as the critical one, so nothing makes sure it runs in every smoke and regression selection.",
