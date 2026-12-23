@@ -3394,8 +3394,11 @@ public static class FormTestDesigner
                 steps.AddRange(_fields.Where(f => f.Visible && f.ControlType != "radio")
                     .Select(f => new DesignedStep(BrowserActionType.AssertVisible, $"Confirm {f.DisplayName} is shown", f.Locator)));
                 if (_submit is { Visible: true }) steps.Add(new(BrowserActionType.AssertVisible, $"Confirm \"{_submit.Label}\" is shown", _submit.Locator));
+                // MOB-017: shown is not usable. Every field drawn must also sit inside the window,
+                // uncut by a clipping container and uncovered.
+                steps.Add(new(BrowserActionType.AssertFieldsInView, "Confirm every field is inside the window, uncut and uncovered", _form.Locator));
                 Add(Test(TestCategory.Responsive, $"viewport:{viewport.Name}", $"fits a {viewport.Name} screen ({viewport.Size})",
-                    $"The form is usable at {viewport.Size} without sideways scrolling.", "Nothing overflows and every field is shown.",
+                    $"The form is usable at {viewport.Size} without sideways scrolling.", "Nothing overflows, every field is shown, and none is off the window, cut off or covered.",
                     steps, null, TestPriority.Medium, new[] { $"viewport:{viewport.Size}", $"responsive:{_ctx.FormId:N}/{viewport.Name}" }));
             }
             Rotation(smaller[^1]);

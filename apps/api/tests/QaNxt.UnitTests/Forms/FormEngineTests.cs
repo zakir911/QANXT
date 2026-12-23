@@ -1641,6 +1641,21 @@ public class FormEngineTests
     }
 
     [Fact]
+    public void Each_viewport_test_also_asks_that_every_field_is_inside_the_window_uncut_and_uncovered()
+    {
+        // MOB-017: the viewport tests asked only that each field was visible.
+        var viewports = Design(Registration()).Tests.Where(t => t.Category == TestCategory.Responsive && t.Technique.StartsWith("viewport:")).ToList();
+        viewports.Should().NotBeEmpty();
+        foreach (var test in viewports)
+        {
+            test.Steps[0].Action.Should().Be(BrowserActionType.SetViewport);
+            var last = test.Steps[^1];
+            last.Action.Should().Be(BrowserActionType.AssertFieldsInView, "after the fields are confirmed shown");
+            last.Target!.Value.Should().Be("registration-form", "the fields judged are the form's own");
+        }
+    }
+
+    [Fact]
     public void A_form_hidden_behind_nothing_gets_no_tests_and_says_why()
     {
         // Every test of a form nobody can open waits for an invisible field and times out,
