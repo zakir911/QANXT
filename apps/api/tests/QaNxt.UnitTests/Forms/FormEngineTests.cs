@@ -1029,6 +1029,32 @@ public class FormEngineTests
     }
 
     [Fact]
+    public void A_date_with_no_declared_range_is_tried_at_1900_2999_and_today_without_a_verdict_on_whether_they_are_allowed()
+    {
+        // NEG-016: no range meant no extreme date at all. Whether 1900 is allowed is the
+        // application's decision; that the answer breaks nothing is not.
+        DiscoveredFormModel With(Dictionary<string, string>? range) => Registration() with
+        {
+            Fields = new() { Field("name", "text", true), Field("start", "date", true, range) }
+        };
+        var design = Design(With(null));
+        foreach (var (technique, value) in new[] { ("far-past", "1900-01-01"), ("far-future", "2999-12-31"), ("today", DateTime.UtcNow.ToString("yyyy-MM-dd")) })
+        {
+            var test = design.Tests.Should().ContainSingle(t => t.Technique == technique).Subject;
+            test.Steps.Should().Contain(s => s.Action == BrowserActionType.Fill && s.Value == value);
+            test.Steps.TakeLast(2).Select(s => s.Action).Should().Equal(BrowserActionType.AssertNoServerError, BrowserActionType.AssertNoBrokenValues);
+            test.Steps.Should().NotContain(s => s.Action == BrowserActionType.AssertFormAccepted || s.Action == BrowserActionType.AssertFormRejected,
+                "no rule says whether it is allowed, so neither answer is a failure");
+        }
+        design.HumanTasks.Should().ContainSingle(h => h.Key.Contains("date-extremes")).Which.Steps.Should().Contain("1900-01-01").And.Contain("2999-12-31");
+        design.Gaps.Should().Contain(g => g.Missing == "a date range");
+
+        var ranged = Design(With(new() { ["min"] = "2026-01-01", ["max"] = "2026-12-31" }));
+        ranged.Tests.Should().NotContain(t => t.Technique == "far-past" || t.Technique == "far-future" || t.Technique == "today");
+        ranged.HumanTasks.Should().NotContain(h => h.Key.Contains("date-extremes"));
+    }
+
+    [Fact]
     public void A_submission_with_only_the_required_fields_is_read_back_for_empty_fields_stored_as_words()
     {
         // FUN-020: acceptance was checked, but an optional field saved as "null" or "undefined"

@@ -1678,6 +1678,33 @@ public static class FormTestDesigner
                 Gap(TestCategory.Boundary, field.Identity, "a date range",
                     $"{field.DisplayName} declares no earliest or latest date, so its boundaries are unknown and none were invented.",
                     "If the application limits it, declare min/max or verify the range by hand.", CoverageGapStatus.Unknown);
+                // NEG-016: with no range declared, whether 1900, 2999 or today is allowed is the
+                // application's decision and no verdict on it is invented. What is asked is that
+                // the answer, whichever it is, does not break: no server error, and no date
+                // drawn as "Invalid Date" or NaN on the screen the submission lands on.
+                var today = DateOnly.FromDateTime(DateTime.UtcNow);
+                foreach (var (technique, date, what) in new[]
+                {
+                    ("far-past", new DateOnly(1900, 1, 1), "a date in 1900"),
+                    ("far-future", new DateOnly(2999, 12, 31), "a date in 2999"),
+                    ("today", today, "today's date")
+                })
+                {
+                    var value = Format(date);
+                    var fill = FillValid(new Dictionary<string, string> { [field.Identity] = value });
+                    if (fill.Failure is not null) { FillGap(TestCategory.Boundary, field, fill.Failure); break; }
+                    Add(Test(TestCategory.Boundary, technique, $"answers {what} in {field.DisplayName} without breaking",
+                        $"{field.DisplayName} declares no range, so whether {value} is allowed is the application's decision; whichever it makes, nothing breaks.",
+                        "No server error, and no date shown as \"Invalid Date\" or NaN, whether the form takes the value or refuses it.",
+                        Reach().Concat(fill.Steps).Append(SubmitStep())
+                            .Append(new(BrowserActionType.AssertNoServerError, $"Confirm {value} caused no server error"))
+                            .Append(new(BrowserActionType.AssertNoBrokenValues, $"Confirm no date on the page is drawn as Invalid Date or NaN after {value}")).ToList(),
+                        field.Identity, TestPriority.Low, new[] { $"boundary:{_ctx.FormId:N}/{field.Identity}/{technique}" }, fill.Data));
+                }
+                Human(TestCategory.Boundary, $"date-extremes-{field.Identity}", $"decide whether {field.DisplayName} may be in 1900, in 2999, or today",
+                    $"{field.DisplayName} declares no earliest or latest date. The automated tests check that 1900-01-01, 2999-12-31 and today break nothing; whether each should be allowed is a business decision they cannot make.",
+                    $"Enter {Format(new DateOnly(1900, 1, 1))}, then {Format(new DateOnly(2999, 12, 31))}, then today's date in {field.DisplayName}, submitting each time.",
+                    "Each is accepted or refused as the business intends, and an accepted one is shown back with the same date.");
                 return;
             }
             if (min is { } lo)
