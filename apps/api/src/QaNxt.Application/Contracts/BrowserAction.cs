@@ -90,7 +90,12 @@ public static class BrowserActionVerbs
         BrowserActionType.AssertFiltersNarrow,
         BrowserActionType.AssertExportMatchesTable,
         BrowserActionType.AssertWorkflow,
-        BrowserActionType.AssertRepeatableGroup
+        BrowserActionType.AssertRepeatableGroup,
+        BrowserActionType.AssertTextResizes,
+        BrowserActionType.AssertControlBoundaries,
+        BrowserActionType.AssertFocusVisible,
+        BrowserActionType.AssertNoKeyboardTrap,
+        BrowserActionType.AssertDialogFocus
     };
 
     public static bool IsAssertion(BrowserActionType action) => Assertions.Contains(action);

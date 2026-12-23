@@ -315,7 +315,12 @@ public enum BrowserActionType
     /// sent there and must leave the state as it was, and every stated refusal must be
     /// refused.</summary>
     AssertWorkflow = 102,
-    AssertRepeatableGroup = 103
+    AssertRepeatableGroup = 103,
+    AssertTextResizes = 104,
+    AssertControlBoundaries = 105,
+    AssertFocusVisible = 106,
+    AssertNoKeyboardTrap = 107,
+    AssertDialogFocus = 108
 }
 
 public enum AssertionType

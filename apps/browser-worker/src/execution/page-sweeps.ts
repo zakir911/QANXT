@@ -793,3 +793,145 @@ export async function assertLayoutAcrossWidths(page: Page, widths: readonly numb
       + `${found.join(' | ')}. Each was read twice. 320px is the width WCAG 1.4.10 requires content to fit without scrolling sideways.`);
   }
 }
+
+/**
+ * ACC-009, WCAG 1.4.4: text made twice as large, alone, without the page zooming with it.
+ *
+ * Whole-page zoom is reflow, which the widths above cover: 200% of a 1280px window lays out as
+ * 640px. What they cannot see is a person who enlarges text only, which every browser offers and
+ * which breaks a layout built from boxes of fixed height. The root font size is doubled, so
+ * everything sized in rem or em grows as it would; the page is then read for text cut off,
+ * controls overlapping and sideways scrolling, at a desktop width so a problem is the text's and
+ * not the window's. A problem that was already there before the text grew is not counted.
+ *
+ * Text sized in pixels does not grow this way, and it is not a failure: browsers scale it with
+ * the whole page. Where body text grows by less than half, nothing was enlarged, and the check
+ * says so rather than passing.
+ */
+export async function assertTextResizes(page: Page): Promise<void> {
+  await settlePage(page);
+  const original = page.viewportSize();
+  const sizeOfText = () => page.evaluate(() => {
+    const candidates = Array.from(document.querySelectorAll('p, li, td, label, a, span, h1, h2, h3, button'))
+      .filter(el => (el.textContent ?? '').trim().length > 2 && (el as HTMLElement).offsetParent !== null).slice(0, 40);
+    if (candidates.length === 0) return 0;
+    return candidates.reduce((sum, el) => sum + parseFloat(getComputedStyle(el).fontSize || '0'), 0) / candidates.length;
+  });
+  try {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.waitForTimeout(300);
+    const before = new Set(await problemsAtWidth(page));
+    const textBefore = await sizeOfText();
+    await page.evaluate(() => {
+      const style = document.createElement('style');
+      style.id = 'qanxt-text-200';
+      style.textContent = 'html { font-size: 200% !important; }';
+      document.head.appendChild(style);
+    });
+    await page.waitForTimeout(400);
+    const textAfter = await sizeOfText();
+    if (textBefore === 0 || textAfter < textBefore * 1.5) {
+      throw new InconclusiveError(`Doubling the text size changed the page's text from ${textBefore.toFixed(1)}px to ${textAfter.toFixed(1)}px on average: `
+        + 'it is sized in pixels, which browsers enlarge with the whole page rather than on its own, and the reflow widths cover that.');
+    }
+    const first = (await problemsAtWidth(page)).filter(p => !before.has(p));
+    if (first.length > 0) {
+      await page.waitForTimeout(500);
+      const again = new Set(await problemsAtWidth(page));
+      const held = first.filter(p => again.has(p));
+      if (held.length > 0) {
+        throw new OracleError(`With text at 200% (${textBefore.toFixed(1)}px to ${textAfter.toFixed(1)}px on average) at 1280px: `
+          + `${held.slice(0, 4).join('; ')}${held.length > 4 ? `; and ${held.length - 4} more` : ''}. None of these was there before the text grew, `
+          + 'and each was read twice. WCAG 1.4.4 asks that text can be doubled without losing content or function.');
+      }
+    }
+  } finally {
+    await page.evaluate(() => document.getElementById('qanxt-text-200')?.remove()).catch(() => undefined);
+    if (original) await page.setViewportSize(original).catch(() => undefined);
+  }
+}
+
+/**
+ * ACC-007, WCAG 1.4.11: a box a person types into has to be seen to be one.
+ *
+ * axe-core measures the contrast of text, not of the edge of a field, so a text box drawn with a
+ * pale grey border on white passes every automated rule and is invisible to someone with low
+ * vision. Each visible text box, list and text area is read for what draws its edge: a border at
+ * least one pixel wide, on any side (an underline is a boundary), or a fill that differs from what
+ * is behind it. The stronger of the two has to reach 3:1 against the background behind the field.
+ *
+ * Buttons are not asked: their text identifies them. Checkboxes and radio buttons drawn by the
+ * browser itself are exempt under the criterion. A field over a background image is not judged,
+ * because the colour behind it is not one colour, and the result counts it.
+ */
+export async function assertControlBoundaries(page: Page): Promise<void> {
+  await settlePage(page);
+  const read = await page.evaluate(() => {
+    const rgba = (value: string): [number, number, number, number] | null => {
+      const m = value.match(/rgba?\(([^)]+)\)/);
+      if (!m) return null;
+      const parts = m[1]!.split(/[\s,/]+/).filter(Boolean).map(Number);
+      return [parts[0] ?? 0, parts[1] ?? 0, parts[2] ?? 0, parts.length > 3 ? parts[3]! : 1];
+    };
+    const lum = ([r, g, b]: number[]) => {
+      const c = [r!, g!, b!].map(v => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; });
+      return 0.2126 * c[0]! + 0.7152 * c[1]! + 0.0722 * c[2]!;
+    };
+    const ratio = (a: number[], b: number[]) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x! + 0.05) / (y! + 0.05); };
+    const over = (top: number[], below: number[]) => { const a = top[3] ?? 1; return [0, 1, 2].map(i => top[i]! * a + below[i]! * (1 - a)); };
+    /** What is painted behind an element: the first ancestor with a fill, blended down to white. */
+    const behind = (el: Element): number[] | 'image' => {
+      const layers: number[][] = [];
+      for (let node = el.parentElement; node; node = node.parentElement) {
+        const style = getComputedStyle(node);
+        if (style.backgroundImage && style.backgroundImage !== 'none') return 'image';
+        const c = rgba(style.backgroundColor);
+        if (c && c[3] > 0) { layers.push(c); if (c[3] >= 1) break; }
+      }
+      return layers.reverse().reduce((acc, layer) => over(layer, acc), [255, 255, 255]);
+    };
+    const describe = (el: Element) => {
+      const label = (el as HTMLInputElement).labels?.[0]?.textContent?.trim()
+        || el.getAttribute('aria-label') || el.getAttribute('placeholder') || el.getAttribute('name') || el.id || el.tagName.toLowerCase();
+      return `"${label.replace(/\s+/g, ' ').slice(0, 40)}"`;
+    };
+    const fields = Array.from(document.querySelectorAll('input, select, textarea')).filter(el => {
+      const type = (el as HTMLInputElement).type?.toLowerCase() ?? '';
+      if (/^(hidden|checkbox|radio|submit|button|reset|image|range|color|file)$/.test(type)) return false;
+      const r = el.getBoundingClientRect();
+      const s = getComputedStyle(el);
+      return r.width > 4 && r.height > 4 && s.visibility !== 'hidden' && s.display !== 'none' && Number(s.opacity) > 0;
+    }).slice(0, 60);
+    const weak: string[] = [];
+    let judged = 0; let overImages = 0;
+    for (const el of fields) {
+      const back = behind(el);
+      if (back === 'image') { overImages++; continue; }
+      const s = getComputedStyle(el);
+      if (s.backgroundImage && s.backgroundImage !== 'none') { overImages++; continue; }
+      judged++;
+      let best = 1;
+      for (const side of ['Top', 'Right', 'Bottom', 'Left']) {
+        const width = parseFloat(s.getPropertyValue(`border-${side.toLowerCase()}-width`));
+        const style = s.getPropertyValue(`border-${side.toLowerCase()}-style`);
+        const colour = rgba(s.getPropertyValue(`border-${side.toLowerCase()}-color`));
+        if (width >= 1 && style !== 'none' && style !== 'hidden' && colour && colour[3] > 0) best = Math.max(best, ratio(over(colour, back), back));
+      }
+      const fill = rgba(s.backgroundColor);
+      if (fill && fill[3] > 0) best = Math.max(best, ratio(over(fill, back), back));
+      if (best < 3) weak.push(`${describe(el)} (${best.toFixed(2)}:1)`);
+    }
+    return { weak, judged, overImages };
+  });
+  if (read.judged === 0) {
+    throw new InconclusiveError(read.overImages > 0
+      ? `Every field on the page sits over a background image (${read.overImages}), so the colour behind its edge is not one colour and was not judged.`
+      : 'The page has no visible text box, list or text area to judge.');
+  }
+  if (read.weak.length > 0) {
+    throw new OracleError(`${read.weak.length} of ${read.judged} field${read.judged === 1 ? '' : 's'} cannot be told from the page around ${read.weak.length === 1 ? 'it' : 'them'}: `
+      + `${read.weak.slice(0, 6).join(', ')}${read.weak.length > 6 ? `, and ${read.weak.length - 6} more` : ''}. Neither the border nor the fill of each reaches 3:1 against the background `
+      + 'behind it, which WCAG 1.4.11 asks of what identifies a control.'
+      + (read.overImages > 0 ? ` ${read.overImages} field${read.overImages === 1 ? '' : 's'} over a background image ${read.overImages === 1 ? 'was' : 'were'} not judged.` : ''));
+  }
+}

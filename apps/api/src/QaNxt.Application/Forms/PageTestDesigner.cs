@@ -381,6 +381,45 @@ public static class PageTestDesigner
                 new List<DesignedStep> { open, new(BrowserActionType.AssertNotColourOnly, "Confirm nothing is distinguished by colour alone") },
                 TestPriority.Medium, $"{signedIn}{name} exists at {page.Route}.",
                 "DOM snapshot on failure, screenshot on failure."));
+
+            // ACC-016: focus that can be seen, which axe-core cannot, because the style that hides it
+            // applies only while a control is focused. Asked where discovery saw a control.
+            if (page.Elements.Any(e => e.Kind is ElementKind.Link or ElementKind.Button or ElementKind.TextInput or ElementKind.PasswordInput
+                    or ElementKind.NumberInput or ElementKind.DateInput or ElementKind.Select or ElementKind.TextArea or ElementKind.Checkbox
+                    or ElementKind.Radio or ElementKind.Tab or ElementKind.Menu))
+                tests.Add(Test(TestCategory.Accessibility, "focus-visible", "shows where the keyboard is on every control (WCAG 2.4.7, 2.4.11)",
+                    "Walked with Tab, each control looks different focused than unfocused, and none is under something fixed to the screen.",
+                    "Every control reached by Tab changes visibly when focused and is not covered.",
+                    new List<DesignedStep> { open, new(BrowserActionType.AssertFocusVisible, "Walk the page with Tab and compare each control focused and unfocused") },
+                    TestPriority.Medium, $"{signedIn}{name} exists at {page.Route}.", "The controls whose focus cannot be seen or is covered."));
+            // ACC-013: the same walk, asking whether it can always get away.
+            if (page.Elements.Count(e => e.Kind is ElementKind.Link or ElementKind.Button or ElementKind.TextInput or ElementKind.Select
+                    or ElementKind.TextArea or ElementKind.Checkbox or ElementKind.Radio or ElementKind.Tab or ElementKind.Menu) >= 2)
+                tests.Add(Test(TestCategory.Accessibility, "no-keyboard-trap", "lets the keyboard reach every control and leave (WCAG 2.1.2)",
+                    "Walked with Tab from the top, focus never goes round in a circle while controls on the page are left unreached.",
+                    "Tab walks off the end of the page, or round every control, or holds focus only inside an open dialog.",
+                    new List<DesignedStep> { open, new(BrowserActionType.AssertNoKeyboardTrap, "Walk the page with Tab and check focus is never held") },
+                    TestPriority.Medium, $"{signedIn}{name} exists at {page.Route}.", "The controls Tab goes round and those it cannot reach."));
+
+            // ACC-017: where focus goes when a dialog opens and closes. Asked where discovery saw a
+            // dialog, or a button whose words open something to look at.
+            if (page.Elements.Any(e => e.Kind == ElementKind.Dialog)
+                || page.Elements.Any(e => e.Kind == ElementKind.Button && DialogOpenerWords.IsMatch(e.Name ?? string.Empty)))
+                tests.Add(Test(TestCategory.Accessibility, "dialog-focus", "moves focus into a dialog and back when it closes",
+                    "A dialog opened from the keyboard takes focus inside it, closes with Escape or its own Close control, and returns focus to what opened it.",
+                    "Focus is inside each dialog while it is open and back on its opener once it closes.",
+                    new List<DesignedStep> { open, new(BrowserActionType.AssertDialogFocus, "Open each dialog from the keyboard, close it, and follow the focus") },
+                    TestPriority.Medium, $"{signedIn}{name} exists at {page.Route}.", "Where focus was when each dialog opened and closed."));
+
+            // ACC-007: the edge of a field, which axe-core does not measure. Asked where discovery
+            // saw something to type into or choose from.
+            if (page.Elements.Any(e => e.Kind is ElementKind.TextInput or ElementKind.PasswordInput or ElementKind.NumberInput
+                    or ElementKind.DateInput or ElementKind.Select or ElementKind.TextArea))
+                tests.Add(Test(TestCategory.Accessibility, "field-boundaries", "draws every field so it can be told from the page (WCAG 1.4.11)",
+                    "Each text box, list and text area has a border or fill reaching 3:1 against the background behind it.",
+                    "No field's border or fill falls below 3:1.",
+                    new List<DesignedStep> { open, new(BrowserActionType.AssertControlBoundaries, "Measure the contrast of each field's edge") },
+                    TestPriority.Medium, $"{signedIn}{name} exists at {page.Route}.", "The fields below 3:1, with their ratios."));
         }
 
         // Rules the owner stated about this screen. One test each, named after the rule and
@@ -644,6 +683,13 @@ public static class PageTestDesigner
                 new List<DesignedStep> { open, new(BrowserActionType.AssertLayoutAcrossWidths, "Step through eight common widths and check the layout at each") },
                 TestPriority.Low, $"{signedIn}{name} exists at {page.Route}.", "Each width with the problems found there."));
 
+            // ACC-009: text enlarged on its own, which the widths above cannot show.
+            tests.Add(Test(TestCategory.Responsive, "text-200", "keeps its content and controls with text at 200%",
+                $"{name} loses no text, overlaps no control and does not scroll sideways when its text alone is made twice as large (WCAG 1.4.4).",
+                "No layout problem that was not there before holds on a second read with text at 200%.",
+                new List<DesignedStep> { open, new(BrowserActionType.AssertTextResizes, "Double the text size and check the layout") },
+                TestPriority.Low, $"{signedIn}{name} exists at {page.Route}.", "The problems found with text at 200%."));
+
             // What a mouse reaches by hovering, a finger must reach by tapping (MOB-006). Asked of
             // every page: it judges only menus that hovering reveals, and passes a page with none.
             tests.Add(Test(TestCategory.Responsive, "hover-by-touch", "lets a touch screen reach what hovering reveals",
@@ -791,6 +837,9 @@ public static class PageTestDesigner
         }
         return changed ? string.Join('/', segments) : null;
     }
+
+    private static readonly Regex DialogOpenerWords = new(@"^\s*(open|view|show|details?|more|help|info(rmation)?|filters?|settings|options|preview|learn more)\b",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private static readonly Regex RecordSegment = new(
         @"^(\d{3,}|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|[0-9a-fA-F]{16,}|[A-Za-z]{1,6}[-_]\d{2,})$",

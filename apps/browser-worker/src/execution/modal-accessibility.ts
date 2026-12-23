@@ -1,5 +1,6 @@
 import type { Page } from 'playwright';
 import type { AccessibilityViolation } from '@qa-nxt/shared-types';
+import { InconclusiveError, OracleError } from './form-oracles.js';
 
 /**
  * A modal that nothing but the eye can tell is a modal.
@@ -115,4 +116,95 @@ export async function modalViolations(page: Page, ignoredRules: readonly string[
     }
   }
   return violations;
+}
+
+/**
+ * ACC-017: focus goes into a dialog when it opens, and back to what opened it when it closes.
+ *
+ * A dialog that opens while focus stays on the button behind it leaves a keyboard or
+ * screen-reader user on the page the dialog has covered; one that closes and drops focus on the
+ * body sends them back to the top of the page. Neither is visible in markup, so each is asked by
+ * opening the dialog.
+ *
+ * Only a control that says it opens one is pressed, because pressing buttons to see what they
+ * do is how a test changes data: `aria-haspopup="dialog"`, `aria-controls` naming a dialog, a
+ * framework's modal toggle, or words that open something to look at ("Details", "Help",
+ * "Filters") on a button that does not submit. Words that act ("Delete", "Pay", "Confirm") are
+ * never pressed. It is then closed with Escape, or with its own Close or Cancel control where
+ * Escape does nothing.
+ */
+const OPENER_WORDS = /^\s*(open|view|show|details?|more|help|info(rmation)?|filters?|settings|options|preview|learn more|about|edit profile)\b/i;
+const ACTING_WORDS = /\b(delete|remove|pay|send|transfer|confirm|submit|approve|reject|cancel order|close account|sign out|log ?out|buy|purchase)\b/i;
+
+export async function assertDialogFocus(page: Page, maxOpeners = 6): Promise<void> {
+  const openers = await page.evaluate(({ opener, acting }) => {
+    const openerWords = new RegExp(opener, 'i');
+    const actingWords = new RegExp(acting, 'i');
+    const candidates = Array.from(document.querySelectorAll<HTMLElement>('button, [role="button"], a[href="#"], a[role="button"]')).filter(el => {
+      if ((el as HTMLButtonElement).disabled || el.getClientRects().length === 0) return false;
+      if (el instanceof HTMLButtonElement && el.type === 'submit' && el.form) return false;
+      const words = (el.getAttribute('aria-label') || el.innerText || '').replace(/\s+/g, ' ').trim();
+      if (actingWords.test(words)) return false;
+      const popup = el.getAttribute('aria-haspopup');
+      const controls = el.getAttribute('aria-controls');
+      const controlled = controls ? document.getElementById(controls) : null;
+      return popup === 'dialog' || popup === 'true' && controlled?.matches('dialog,[role=dialog],[role=alertdialog]')
+        || Boolean(controlled?.matches('dialog,[role=dialog],[role=alertdialog]'))
+        || el.hasAttribute('data-bs-toggle') && el.getAttribute('data-bs-toggle') === 'modal'
+        || el.hasAttribute('data-toggle') && el.getAttribute('data-toggle') === 'modal'
+        || openerWords.test(words);
+    });
+    return candidates.map((el, i) => {
+      el.setAttribute('data-qanxt-opener', String(i));
+      return { key: String(i), name: (el.getAttribute('aria-label') || el.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 40) };
+    });
+  }, { opener: OPENER_WORDS.source, acting: ACTING_WORDS.source });
+
+  const openDialog = () => page.evaluate(() => {
+    const dialogs = Array.from(document.querySelectorAll<HTMLElement>('dialog[open], [role="dialog"], [role="alertdialog"], [aria-modal="true"]'))
+      .filter(d => d.getClientRects().length > 0 && getComputedStyle(d).visibility !== 'hidden' && getComputedStyle(d).display !== 'none');
+    const dialog = dialogs[dialogs.length - 1];
+    if (!dialog) return null;
+    dialog.setAttribute('data-qanxt-dialog', '1');
+    const active = document.activeElement;
+    return { inside: Boolean(active && dialog.contains(active)), focusedOn: active && active !== document.body
+      ? (active.getAttribute('aria-label') || (active as HTMLElement).innerText || active.tagName.toLowerCase()).replace(/\s+/g, ' ').trim().slice(0, 40) : 'the page itself' };
+  });
+
+  const problems: string[] = [];
+  let tried = 0;
+  for (const opener of openers.slice(0, maxOpeners)) {
+    const control = page.locator(`[data-qanxt-opener="${opener.key}"]`);
+    await control.focus().catch(() => undefined);
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(400);
+    const opened = await openDialog();
+    if (!opened) continue;
+    tried++;
+    if (!opened.inside) problems.push(`"${opener.name}" opens a dialog and focus stays on ${opened.focusedOn === opener.name ? 'the button behind it' : opened.focusedOn}, outside the dialog`);
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(300);
+    if (await openDialog()) {
+      const close = page.locator('[data-qanxt-dialog] button, [data-qanxt-dialog] [role="button"]').filter({ hasText: /close|cancel|dismiss|done|ok|×|✕/i }).first();
+      const closeByLabel = page.locator('[data-qanxt-dialog] [aria-label*="close" i]').first();
+      if (await close.count()) await close.press('Enter').catch(() => undefined);
+      else if (await closeByLabel.count()) await closeByLabel.press('Enter').catch(() => undefined);
+      await page.waitForTimeout(300);
+    }
+    if (await openDialog()) {
+      problems.push(`the dialog "${opener.name}" opens closes neither with Escape nor with a Close or Cancel control of its own`);
+      break;
+    }
+    const back = await page.evaluate(key => document.activeElement?.getAttribute('data-qanxt-opener') === key, opener.key);
+    if (!back) {
+      const now = await page.evaluate(() => { const a = document.activeElement; return !a || a === document.body ? 'the top of the page' : (a.getAttribute('aria-label') || (a as HTMLElement).innerText || a.tagName.toLowerCase()).trim().slice(0, 40); });
+      problems.push(`closing the dialog "${opener.name}" opens leaves focus on ${now}, not back on "${opener.name}"`);
+    }
+  }
+  if (tried === 0) {
+    throw new InconclusiveError(openers.length === 0
+      ? 'No control on the page says it opens a dialog, so there was nothing to open.'
+      : `${openers.length} control${openers.length === 1 ? '' : 's'} that might open a dialog ${openers.length === 1 ? 'was' : 'were'} pressed and none opened one.`);
+  }
+  if (problems.length > 0) throw new OracleError(`${problems.join('; ')}. Each dialog was opened and closed from the keyboard.`);
 }

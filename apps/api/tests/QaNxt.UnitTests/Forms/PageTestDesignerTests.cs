@@ -154,6 +154,47 @@ public class PageTestDesignerTests
     }
 
     [Fact]
+    public void A_page_with_a_dialog_or_a_button_that_opens_one_is_asked_where_focus_goes()
+    {
+        Design(Page("/payees", "Payees", Element("Details", ElementKind.Button))).Tests
+            .Single(t => t.Technique == "dialog-focus").Steps.Last().Action.Should().Be(BrowserActionType.AssertDialogFocus);
+        Design(Page("/payees", "Payees", Element("Add payee", ElementKind.Dialog))).Tests.Should().Contain(t => t.Technique == "dialog-focus");
+        Design(Page("/payees", "Payees", Element("Pay now", ElementKind.Button))).Tests.Should().NotContain(t => t.Technique == "dialog-focus");
+    }
+
+    [Fact]
+    public void A_page_with_a_control_is_walked_for_visible_focus_and_one_without_is_not()
+    {
+        Design(Page("/statements", "Statements", Element("Download", ElementKind.Button))).Tests
+            .Single(t => t.Technique == "focus-visible").Steps.Last().Action.Should().Be(BrowserActionType.AssertFocusVisible);
+        Design(Page("/about", "About", Element("About us", ElementKind.Heading), Element("Founded in 1990", ElementKind.Text))).Tests
+            .Should().NotContain(t => t.Technique == "focus-visible");
+        // A trap needs somewhere to escape to: one control alone cannot hold focus away from anything.
+        Design(Page("/statements", "Statements", Element("Download", ElementKind.Button))).Tests.Should().NotContain(t => t.Technique == "no-keyboard-trap");
+        Design(Page("/statements", "Statements", Element("Download", ElementKind.Button), Element("Help", ElementKind.Link))).Tests
+            .Single(t => t.Technique == "no-keyboard-trap").Steps.Last().Action.Should().Be(BrowserActionType.AssertNoKeyboardTrap);
+    }
+
+    [Fact]
+    public void A_page_with_a_field_is_asked_whether_its_edges_can_be_seen_and_one_without_is_not()
+    {
+        Design(Page("/payees/new", "New payee", Element("Payee name", ElementKind.TextInput))).Tests
+            .Single(t => t.Technique == "field-boundaries").Steps.Last().Action.Should().Be(BrowserActionType.AssertControlBoundaries);
+        Design(Page("/payees", "Payees", Element("Country", ElementKind.Select))).Tests.Should().Contain(t => t.Technique == "field-boundaries");
+        Design(Page("/statements", "Statements", Element("Download", ElementKind.Button), Element("Statements", ElementKind.Heading))).Tests
+            .Should().NotContain(t => t.Technique == "field-boundaries");
+    }
+
+    [Fact]
+    public void Every_page_is_asked_to_keep_its_content_with_text_at_200_percent()
+    {
+        var test = Design(Page("/statements", "Statements", Element("Statements", ElementKind.Heading)))
+            .Tests.Should().ContainSingle(t => t.Technique == "text-200").Subject;
+        test.Category.Should().Be(TestCategory.Responsive);
+        test.Steps.Select(s => s.Action).Should().Equal(BrowserActionType.Navigate, BrowserActionType.AssertTextResizes);
+    }
+
+    [Fact]
     public void A_journey_checks_the_parameters_it_carries_arrive_and_leaves_out_a_record_s_reference()
     {
         // SAN-006: "Open orders" on the dashboard leads to /orders?status=open&sort=due; a link

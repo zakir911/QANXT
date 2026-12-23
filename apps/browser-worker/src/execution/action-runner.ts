@@ -29,7 +29,7 @@ import { assertConcurrentEdit, assertGesture } from './owner-behaviour-oracle.js
 import { urlNotReached } from './url-oracle.js';
 import { assertEditTouchesOnlyItsField } from './edit-isolation-oracle.js';
 import { assertCurrencyMinorUnits } from './currency-oracle.js';
-import { assertLayoutAcrossWidths, assertColumnsSort, assertPagerMoves, assertWebVitals, assertSurvivesThirdPartyFailure, assertInputKeyboards, assertLayoutSound, assertLoadingEnds, assertMotionCanStop, assertNoPreTickedConsent, assertNoTrackingWithoutConsent } from './page-sweeps.js';
+import { assertControlBoundaries, assertTextResizes, assertLayoutAcrossWidths, assertColumnsSort, assertPagerMoves, assertWebVitals, assertSurvivesThirdPartyFailure, assertInputKeyboards, assertLayoutSound, assertLoadingEnds, assertMotionCanStop, assertNoPreTickedConsent, assertNoTrackingWithoutConsent } from './page-sweeps.js';
 import { assertResourcesLoad } from './resources-oracle.js';
 import { assertDisabledControlsInert } from './disabled-oracle.js';
 import { assertFigureNotTruncated } from './truncation-oracle.js';
@@ -37,6 +37,8 @@ import { assertFiltersNarrow } from './filter-oracle.js';
 import { assertExportMatchesTable } from './export-oracle.js';
 import { assertWorkflow } from './workflow-oracle.js';
 import { assertRepeatableGroup } from './repeatable-group-oracle.js';
+import { assertFocusVisible, assertNoKeyboardTrap } from './focus-oracles.js';
+import { assertDialogFocus } from './modal-accessibility.js';
 import { plural } from '../util/plural.js';
 
 /**
@@ -654,6 +656,16 @@ async function runFormOracle(
         return await assertSurvivesThirdPartyFailure(page);
       case 'assertLayoutAcrossWidths':
         return await assertLayoutAcrossWidths(page);
+      case 'assertTextResizes':
+        return await assertTextResizes(page);
+      case 'assertControlBoundaries':
+        return await assertControlBoundaries(page);
+      case 'assertFocusVisible':
+        return await assertFocusVisible(page);
+      case 'assertNoKeyboardTrap':
+        return await assertNoKeyboardTrap(page);
+      case 'assertDialogFocus':
+        return await assertDialogFocus(page);
       case 'assertCurrencyMinorUnits':
         await assertCurrencyMinorUnits(page);
         return;
