@@ -100,7 +100,8 @@ public static class BrowserActionVerbs
         BrowserActionType.AssertCustomControlsOperable,
         BrowserActionType.AssertMeaningfulAlternatives,
         BrowserActionType.AssertStructureCoded,
-        BrowserActionType.AssertFocusOrderFollowsLayout
+        BrowserActionType.AssertFocusOrderFollowsLayout,
+        BrowserActionType.AssertConsentHonoured
     };
 
     public static bool IsAssertion(BrowserActionType action) => Assertions.Contains(action);

@@ -425,6 +425,7 @@ public sealed class DefectService : IDefectService
                 BrowserActionType.AssertMeaningfulAlternatives => "gives an image or icon a text alternative that says nothing, such as a file name",
                 BrowserActionType.AssertStructureCoded => "draws headings or lists that are not coded as headings or lists",
                 BrowserActionType.AssertFocusOrderFollowsLayout => "moves keyboard focus in an order that does not follow the layout",
+                BrowserActionType.AssertConsentHonoured => "keeps tracking after consent is refused or withdrawn",
                 BrowserActionType.AssertCustomControlsOperable => "draws a control of its own that the keyboard cannot operate or that does not say what state it is in",
                 BrowserActionType.AssertStatusAnnounced => "shows a message after a submission that no screen reader announces",
                 BrowserActionType.AssertDialogFocus => "leaves keyboard focus outside a dialog it opens, or loses it when the dialog closes",

@@ -358,14 +358,14 @@ export async function assertMotionCanStop(page: Page, watchMs = 6000): Promise<v
 // Tracking before consent, and personal data sent to other sites
 // ---------------------------------------------------------------------------------------
 
-const TRACKER_HOSTS = [
+export const TRACKER_HOSTS = [
   'google-analytics.com', 'googletagmanager.com', 'doubleclick.net', 'googleadservices.com', 'connect.facebook.net',
   'facebook.com/tr', 'hotjar.com', 'hotjar.io', 'cdn.segment.com', 'api.segment.io', 'mixpanel.com', 'clarity.ms',
   'snap.licdn.com', 'px.ads.linkedin.com', 'static.ads-twitter.com', 'analytics.tiktok.com', 'amplitude.com',
   'fullstory.com', 'heapanalytics.com', 'criteo.com', 'criteo.net', 'taboola.com', 'outbrain.com', 'bat.bing.com',
   'quantserve.com', 'scorecardresearch.com'
 ];
-const TRACKER_COOKIES = /^(?:_ga|_ga_\w+|_gid|_gat\w*|_gcl_\w+|_fbp|_fbc|_hj\w+|_clck|_clsk|ajs_anonymous_id|ajs_user_id|mp_\w+_mixpanel|amplitude_id\w*|_uetsid|_uetvid|IDE|li_sugr|_ttp|_pin_unauth|__qca)$/;
+export const TRACKER_COOKIES = /^(?:_ga|_ga_\w+|_gid|_gat\w*|_gcl_\w+|_fbp|_fbc|_hj\w+|_clck|_clsk|ajs_anonymous_id|ajs_user_id|mp_\w+_mixpanel|amplitude_id\w*|_uetsid|_uetvid|IDE|li_sugr|_ttp|_pin_unauth|__qca)$/;
 const EMAIL = /[A-Za-z0-9._%+-]+(?:@|%40)[A-Za-z0-9.-]+\.[A-Za-z]{2,}/;
 
 /** Pure: which requested addresses go to a known tracker. */

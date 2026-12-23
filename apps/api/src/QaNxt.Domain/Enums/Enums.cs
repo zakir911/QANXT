@@ -325,7 +325,9 @@ public enum BrowserActionType
     AssertCustomControlsOperable = 110,
     AssertMeaningfulAlternatives = 111,
     AssertStructureCoded = 112,
-    AssertFocusOrderFollowsLayout = 113
+    AssertFocusOrderFollowsLayout = 113,
+    /// <summary>CMP-002: reject, accept and withdraw consent in fresh windows, reading trackers after each.</summary>
+    AssertConsentHonoured = 114
 }
 
 public enum AssertionType

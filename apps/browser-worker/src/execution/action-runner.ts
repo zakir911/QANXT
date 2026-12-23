@@ -42,6 +42,7 @@ import { assertDialogFocus } from './modal-accessibility.js';
 import { assertStatusAnnounced } from './status-message-oracle.js';
 import { assertCustomControlsOperable } from './custom-control-oracle.js';
 import { assertFocusOrderFollowsLayout, assertMeaningfulAlternatives, assertStructureCoded } from './structure-oracles.js';
+import { assertConsentHonoured } from './consent-oracle.js';
 import { plural } from '../util/plural.js';
 
 /**
@@ -675,6 +676,8 @@ async function runFormOracle(
         return await assertStructureCoded(page);
       case 'assertFocusOrderFollowsLayout':
         return await assertFocusOrderFollowsLayout(page);
+      case 'assertConsentHonoured':
+        return await assertConsentHonoured(page);
       case 'assertCustomControlsOperable':
         return await assertCustomControlsOperable(page);
       case 'assertStatusAnnounced':

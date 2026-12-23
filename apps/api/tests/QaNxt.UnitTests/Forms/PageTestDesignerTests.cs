@@ -502,6 +502,16 @@ public class PageTestDesignerTests
     }
 
     [Fact]
+    public void Consent_choices_are_asked_of_the_entry_page_once_with_their_own_check()
+    {
+        var home = Design(Page("/", "Home", Element("Welcome", ElementKind.Heading))).Tests.Single(t => t.Technique == "consent-choices");
+        home.Steps.Last().Action.Should().Be(BrowserActionType.AssertConsentHonoured);
+        home.Category.Should().Be(TestCategory.Security);
+        Design(Page("/orders", "Orders", Element("Orders", ElementKind.Heading))).Tests
+            .Should().NotContain(t => t.Technique == "consent-choices");
+    }
+
+    [Fact]
     public void A_profile_without_data_integrity_does_not_ask_about_broken_values()
         => Design(Page("/accounts", "Accounts", Element("My accounts", ElementKind.Heading)),
                 profile: new TestingProfile { Mode = TestingMode.Custom, Categories = new() { TestCategory.Smoke } })

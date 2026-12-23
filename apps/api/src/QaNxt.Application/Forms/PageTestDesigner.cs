@@ -771,6 +771,12 @@ public static class PageTestDesigner
                 new List<DesignedStep> { open, new(BrowserActionType.AssertNoTrackingWithoutConsent, "Confirm nothing tracks before consent") },
                 TestPriority.Medium, $"{signedIn}{name} exists at {page.Route}.",
                 "Each tracker host and cookie name, and each other site an email address was sent to (the address itself is not recorded)."));
+            tests.Add(Test(TestCategory.Security, "consent-choices", "honours a refusal and a withdrawal of consent",
+                $"Rejecting cookies on {name} stops tracking, and withdrawing consent after accepting stops it on the next visit.",
+                "After Reject and a reload, no tracker request or cookie. After Accept, then the page's own cookie settings and a refusal, no tracker request on the next visit. Each choice is made in a fresh window; tracker addresses are answered by a stub, never contacted.",
+                new List<DesignedStep> { open, new(BrowserActionType.AssertConsentHonoured, "Reject, accept and withdraw consent, reading trackers after each") },
+                TestPriority.Medium, $"{name} exists at {page.Route}.",
+                "Each tracker host and cookie name seen after each choice, and the labels of the controls pressed."));
         }
 
         return new PageDesign(tests, gaps);
