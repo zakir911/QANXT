@@ -126,6 +126,33 @@ public class RegressionSelectionServiceTests
             return this;
         }
 
+        private Domain.Applications.Application? _app;
+        private readonly Dictionary<string, Guid> _pages = new();
+
+        /// <summary>SAN-006: a navigation discovery recorded, from one page to another.</summary>
+        public Harness WithHop(string from, string to)
+        {
+            using (_tenant.EnterSystemContext("seed"))
+            {
+                if (_app is null)
+                {
+                    _app = new Domain.Applications.Application { OrganizationId = OrgId, ProjectId = Project.Id, Name = "Freight", BaseUrl = "http://freight.test" };
+                    Db.Applications.Add(_app);
+                }
+                Guid Page(string route)
+                {
+                    if (_pages.TryGetValue(route, out var id)) return id;
+                    var page = new Domain.Applications.ApplicationPage { OrganizationId = OrgId, ApplicationId = _app.Id, Route = route, Url = "http://freight.test" + route };
+                    Db.ApplicationPages.Add(page);
+                    return _pages[route] = page.Id;
+                }
+                Db.PageTransitions.Add(new Domain.Applications.PageTransition
+                    { OrganizationId = OrgId, ApplicationId = _app.Id, FromPageId = Page(from), ToPageId = Page(to) });
+                Db.SaveChanges();
+            }
+            return this;
+        }
+
         public Task<Result<RegressionSelection>> Select(
             RegressionMode mode = RegressionMode.Impacted,
             string[]? changed = null, int? maxTests = null, int? minScore = null,
@@ -439,6 +466,41 @@ public class RegressionSelectionServiceTests
             harness.Project.Id, null, new[] { "src/pages/orders/list.tsx" }));
 
         impact.Value!.Impacts.Where(i => i.Value == "/orders").Should().OnlyContain(i => i.IsDeclared);
+    }
+
+    [Fact]
+    public async Task The_pages_either_side_of_a_recorded_hop_to_or_from_a_changed_page_are_affected_and_say_why()
+    {
+        var harness = new Harness().WithRule("src/pages/orders/**", ImpactKind.Route, "/orders")
+            .WithHop("/dashboard", "/orders")      // links to the changed page
+            .WithHop("/orders", "/orders/{id}")    // the changed page links to it
+            .WithHop("/orders", "/dashboard")      // the same neighbour twice is one impact
+            .WithHop("/settings", "/profile");     // nowhere near the change
+
+        var impact = (await harness.Service.AnalyseImpactAsync(new ChangeImpactRequest(
+            harness.Project.Id, null, new[] { "src/pages/orders/list.tsx" }))).Value!;
+
+        impact.AffectedRoutes.Should().BeEquivalentTo(new[] { "/orders", "/dashboard", "/orders/{id}" });
+        impact.Impacts.Single(i => i.Value == "/dashboard").Reason.Should().Contain("/dashboard links to /orders");
+        impact.Impacts.Single(i => i.Value == "/orders/{id}").Reason.Should().Contain("/orders links to /orders/{id}");
+        impact.Impacts.Where(i => i.Value is "/dashboard" or "/orders/{id}").Should().OnlyContain(i => !i.IsDeclared && i.Path == "src/pages/orders/list.tsx");
+        impact.Notes.Should().Contain(n => n.StartsWith("2 routes added because discovery recorded a navigation"));
+        impact.Notes.Should().NotContain(n => n.Contains("inferred from file and directory names"), "a recorded hop is not a guess from a file name");
+    }
+
+    [Fact]
+    public async Task A_neighbour_s_tests_are_selected_with_the_changed_page_s()
+    {
+        var result = await new Harness()
+            .WithTest("T-ORDERS", route: "/orders")
+            .WithTest("T-DASH", route: "/dashboard")
+            .WithTest("T-SETTINGS", route: "/settings")
+            .WithRule("src/pages/orders/**", ImpactKind.Route, "/orders")
+            .WithHop("/dashboard", "/orders")
+            .WithHop("/settings", "/profile")
+            .Select(changed: new[] { "src/pages/orders/list.tsx" });
+
+        result.Value!.Selected.Select(t => t.Reference).Should().Contain(new[] { "T-ORDERS", "T-DASH" }).And.NotContain("T-SETTINGS");
     }
 
     [Fact]

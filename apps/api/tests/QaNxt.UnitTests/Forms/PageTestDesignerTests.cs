@@ -154,6 +154,27 @@ public class PageTestDesignerTests
     }
 
     [Fact]
+    public void A_journey_checks_the_parameters_it_carries_arrive_and_leaves_out_a_record_s_reference()
+    {
+        // SAN-006: "Open orders" on the dashboard leads to /orders?status=open&sort=due; a link
+        // that drops the filter lands on every order and the path alone would still pass.
+        var dashboard = Page("/dashboard", "Dashboard", Element("Open orders", ElementKind.Link));
+        var orders = PageAt("https://bank.test/orders?status=open&sort=due&after=ord-4471&ref=ord%2D4472&page=&q=a%20b", "/orders", "Orders",
+            Element("Orders", ElementKind.Heading));
+        var e2e = Design(orders, new[] { new NavigationHop(dashboard, dashboard.Elements[0], orders) })
+            .Tests.Single(t => t.Technique == "navigation");
+
+        e2e.Steps.Where(s => s.Action == BrowserActionType.AssertUrl).Select(s => s.Expected)
+            .Should().Equal("/orders", "status=open", "sort=due", "q=a%20b");
+        e2e.Steps.Should().Contain(s => s.Description == "Confirm the address still carries status=open");
+    }
+
+    [Fact]
+    public void Opening_a_page_by_its_address_adds_no_parameter_checks()
+        => Design(PageAt("https://bank.test/orders?status=open", "/orders", "Orders", Element("Orders", ElementKind.Heading)))
+            .Tests.SelectMany(t => t.Steps).Should().NotContain(s => s.Description.Contains("still carries"));
+
+    [Fact]
     public void A_journey_that_ends_on_one_record_is_held_to_the_screen_and_not_to_that_record()
     {
         // IdentitySense: "View" on the first row of a live list of recent verifications. The test

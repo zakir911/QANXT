@@ -182,6 +182,47 @@ public sealed class RegressionSelectionService : IRegressionSelectionService
             }
         }
 
+        // SAN-006: a page that links to a changed page, or that a changed page links to, is
+        // reached through it, so a broken hop shows on the neighbour's tests and not on its own.
+        // One hop of the navigation discovery recorded, each side, and marked as a neighbour.
+        var neighbourCount = 0;
+        if (applicationId is not null)
+        {
+            var affected = impacts.Where(i => i.Kind == ImpactKind.Route).Select(i => i.Value)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            if (affected.Count > 0)
+            {
+                var pages = await _db.ApplicationPages.Where(p => p.ApplicationId == applicationId)
+                    .Select(p => new { p.Id, p.Route }).ToListAsync(ct);
+                var routeOf = pages.ToDictionary(p => p.Id, p => p.Route);
+                var changedIds = pages.Where(p => affected.Contains(p.Route)).Select(p => p.Id).ToHashSet();
+                var hops = await _db.PageTransitions.Where(t => t.ApplicationId == applicationId)
+                    .Select(t => new { t.FromPageId, t.ToPageId }).ToListAsync(ct);
+                var neighbours = new List<PathImpact>();
+                foreach (var hop in hops)
+                {
+                    var fromChanged = changedIds.Contains(hop.FromPageId);
+                    var toChanged = changedIds.Contains(hop.ToPageId);
+                    if (fromChanged == toChanged) continue;
+                    var other = fromChanged ? hop.ToPageId : hop.FromPageId;
+                    var changed = fromChanged ? hop.FromPageId : hop.ToPageId;
+                    if (!routeOf.TryGetValue(other, out var route) || !routeOf.TryGetValue(changed, out var via)) continue;
+                    if (affected.Contains(route) || neighbours.Any(n => string.Equals(n.Value, route, StringComparison.OrdinalIgnoreCase))) continue;
+                    var source = impacts.First(i => i.Kind == ImpactKind.Route && string.Equals(i.Value, via, StringComparison.OrdinalIgnoreCase)).Path;
+                    neighbours.Add(new PathImpact(source, ImpactKind.Route, route, IsDeclared: false,
+                        fromChanged ? $"{via} links to {route}, so the hop from the changed page is tested there"
+                                    : $"{route} links to {via}, so the hop to the changed page is tested from there"));
+                }
+                if (neighbours.Count > 0)
+                {
+                    neighbourCount = Math.Min(neighbours.Count, 50);
+                    impacts.AddRange(neighbours.Take(50));
+                    notes.Add($"{Say.Count(Math.Min(neighbours.Count, 50), "route")} added because discovery recorded a "
+                        + "navigation to or from a changed page; a broken link or a lost parameter shows on the page either side of it.");
+                }
+            }
+        }
+
         var unmatched = paths.Where(path => !matched.Contains(path)).ToList();
         if (unmatched.Count > 0)
         {
@@ -190,7 +231,7 @@ public sealed class RegressionSelectionService : IRegressionSelectionService
                 + "visible; add a rule for them, or accept that a narrowed run does not cover them.");
         }
 
-        var inferredCount = impacts.Count(i => !i.IsDeclared);
+        var inferredCount = impacts.Count(i => !i.IsDeclared) - neighbourCount;
         if (inferredCount > 0)
         {
             notes.Add($"{Say.CountWas(inferredCount, "mapping")} inferred from file and directory names "

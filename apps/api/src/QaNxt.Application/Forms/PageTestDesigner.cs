@@ -276,6 +276,10 @@ public static class PageTestDesigner
                 var shape = RecordShape(UrlFragment(page));
                 steps.Add(shape is null ? atRoute
                     : new DesignedStep(BrowserActionType.AssertUrl, $"Confirm the address is {shape}", Expected: shape));
+                // SAN-006: the parameters the journey carries to this screen arrive with it. A
+                // record's reference among them is left out, for the same reason as above.
+                steps.AddRange(CarriedParameters(page).Select(pair =>
+                    new DesignedStep(BrowserActionType.AssertUrl, $"Confirm the address still carries {pair}", Expected: pair)));
                 // And a landmark that names the record ("Verification 554376799327") belongs to
                 // that record, not to the screen.
                 var recordIds = UrlFragment(page).Split('/').Where(segment => RecordSegment.IsMatch(segment)).ToList();
@@ -791,6 +795,16 @@ public static class PageTestDesigner
     private static readonly Regex RecordSegment = new(
         @"^(\d{3,}|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|[0-9a-fA-F]{16,}|[A-Za-z]{1,6}[-_]\d{2,})$",
         RegexOptions.Compiled);
+
+    /// <summary>The query parameters a page's address carried when discovery reached it, as
+    /// written there, leaving out empty ones and any whose value is one record's reference.</summary>
+    internal static IReadOnlyList<string> CarriedParameters(DesignPage page)
+        => !Uri.TryCreate(page.Url, UriKind.Absolute, out var uri) || uri.Query.Length < 2 ? Array.Empty<string>()
+            : uri.Query[1..].Split('&', StringSplitOptions.RemoveEmptyEntries)
+                .Select(pair => (pair, parts: pair.Split('=', 2)))
+                .Where(p => p.parts.Length == 2 && p.parts[0].Length > 0 && p.parts[1].Length > 0
+                            && !RecordSegment.IsMatch(p.parts[1]))
+                .Select(p => p.pair).Distinct().Take(4).ToList();
 
     private static string UrlFragment(DesignPage page)
         => Uri.TryCreate(page.Url, UriKind.Absolute, out var uri) && uri.AbsolutePath.Length > 1 ? uri.AbsolutePath : page.Route;
