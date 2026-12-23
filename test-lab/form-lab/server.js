@@ -96,6 +96,15 @@ function validateField(form, field, body) {
       if (!allowed.includes(extension)) return `${label} must be one of: ${attrs.accept}.`;
     }
     if (file.size > MAX_UPLOAD_BYTES) return `${label} must be no larger than 1 MB.`;
+    // DEFECT FL-D17 where the form trusts the name: otherwise an empty file is refused, and the
+    // first bytes must be what the extension says.
+    if (!defect('trustsFileName')) {
+      if (file.size === 0) return `${label} is empty.`;
+      const extension = file.filename.split('.').pop()?.toLowerCase();
+      const head = String(file.head ?? '');
+      const matches = extension === 'pdf' ? head.startsWith('%PDF') : extension === 'png' ? head.includes('PNG') : true;
+      if (!matches) return `${label} is not a real .${extension} file.`;
+    }
     return null;
   }
 

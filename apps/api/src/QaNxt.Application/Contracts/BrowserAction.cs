@@ -265,14 +265,21 @@ public static class UploadFixture
 {
     public const int MaxBytes = 20 * 1024 * 1024;
     private static readonly System.Text.RegularExpressions.Regex Shape =
-        new(@"^fixture:([a-z0-9]{1,8}):(\d{1,9})$", System.Text.RegularExpressions.RegexOptions.Compiled);
+        new(@"^fixture:([a-z0-9]{1,8}):(\d{1,9})(:disguised)?$", System.Text.RegularExpressions.RegexOptions.Compiled);
 
     public static bool IsValid(string? value)
     {
         if (string.IsNullOrEmpty(value)) return false;
         var match = Shape.Match(value);
-        return match.Success && long.Parse(match.Groups[2].Value) is > 0 and <= MaxBytes;
+        return match.Success && long.Parse(match.Groups[2].Value) is >= 0 and <= MaxBytes;
     }
+
+    /// <summary>A file of this type with nothing in it (FUN-064).</summary>
+    public static string Empty(string extension) => $"fixture:{extension}:0";
+
+    /// <summary>A file named as this type whose content is a Windows program (FUN-064): the
+    /// name says one thing and the bytes another, which only a server reading the content sees.</summary>
+    public static string Disguised(string extension, int bytes) => $"fixture:{extension}:{bytes}:disguised";
 
     public static string For(string extension, int bytes) => $"fixture:{extension}:{bytes}";
 }

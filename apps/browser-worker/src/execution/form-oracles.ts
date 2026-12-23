@@ -960,14 +960,17 @@ const PNG_HEADER = Buffer.from('89504e470d0a1a0a0000000d494844520000000100000001
 
 /** Writes the file a `fixture:<ext>:<bytes>` upload asks for, and returns its path. */
 export async function materialiseFixture(spec: string, workDir: string): Promise<string> {
-  const match = /^fixture:([a-z0-9]{1,8}):(\d{1,9})$/.exec(spec);
+  const match = /^fixture:([a-z0-9]{1,8}):(\d{1,9})(:disguised)?$/.exec(spec);
   if (!match) throw new OracleError(`"${spec}" is not an upload fixture; expected fixture:<extension>:<bytes>.`);
   const extension = match[1]!;
   const size = Math.min(Number(match[2]), 20 * 1024 * 1024);
-  const header = extension === 'png' ? PNG_HEADER : extension === 'pdf' ? Buffer.from('%PDF-1.4\n') : Buffer.alloc(0);
+  const disguised = match[3] !== undefined;
+  // A disguised file starts as a Windows program does, whatever its name says.
+  const header = disguised ? Buffer.from('MZ\x90\x00\x03\x00\x00\x00', 'latin1')
+    : extension === 'png' ? PNG_HEADER : extension === 'pdf' ? Buffer.from('%PDF-1.4\n') : Buffer.alloc(0);
   const body = Buffer.alloc(Math.max(0, size - header.length), extension === 'txt' || extension === 'csv' ? 0x61 : 0x20);
-  const path = join(workDir, `qanxt-fixture-${size}.${extension}`);
-  await writeFile(path, Buffer.concat([header, body]).subarray(0, Math.max(size, header.length)));
+  const path = join(workDir, `qanxt-fixture-${size}${disguised ? '-disguised' : ''}.${extension}`);
+  await writeFile(path, size === 0 ? Buffer.alloc(0) : Buffer.concat([header, body]).subarray(0, Math.max(size, header.length)));
   return path;
 }
 

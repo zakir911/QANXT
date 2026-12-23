@@ -220,7 +220,9 @@ function parseMultipart(raw, contentType) {
     const value = part.slice(part.indexOf('\r\n\r\n') + 4).replace(/\r\n$/, '');
     fields[header[1]] = header[2] === undefined
       ? value
-      : { filename: header[2], size: Buffer.byteLength(value), contentType: /Content-Type: ([^\r\n]+)/i.exec(part)?.[1] ?? null };
+      : { filename: header[2], size: Buffer.byteLength(value), contentType: /Content-Type: ([^\r\n]+)/i.exec(part)?.[1] ?? null,
+          // The first bytes, for a lab that reads what a file is rather than what it is called.
+          head: value.slice(0, 8) };
   }
   return fields;
 }

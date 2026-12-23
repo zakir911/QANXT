@@ -179,15 +179,30 @@ export const FORMS = [
   },
   {
     id: 'file-upload', route: '/file-upload', title: 'Upload a document',
-    purpose: 'A file input restricted to PDF and PNG. The 1 MB limit exists only on the server.',
+    purpose: 'A file input restricted to PDF and PNG. The 1 MB limit exists only on the server, which also refuses an empty file and reads the first bytes, so a file whose content is not the type its name says is refused.',
     multipart: true,
     fields: [
       { name: 'title', label: 'Document title', type: 'text', required: true, attrs: { maxlength: 60 } },
       { name: 'document', label: 'Document', type: 'file', required: true, attrs: { accept: '.pdf,.png' }, help: 'PDF or PNG, up to 1 MB.' }
     ],
-    serverOnlyRules: ['document: no larger than 1 MB'],
+    serverOnlyRules: ['document: no larger than 1 MB', 'document: not empty', 'document: content matches its type'],
     submitLabel: 'Upload',
     defects: []
+  },
+  {
+    // Added 2026-12-23, written here before the server handled it, to measure FUN-064.
+    id: 'file-upload-loose', route: '/file-upload-loose', title: 'Upload a receipt',
+    purpose: 'The same PDF or PNG restriction as the document upload, checked on the file name alone.',
+    multipart: true,
+    fields: [
+      { name: 'reference', label: 'Receipt reference', type: 'text', required: true, attrs: { maxlength: 40 } },
+      { name: 'receipt', label: 'Receipt', type: 'file', required: true, attrs: { accept: '.pdf,.png' }, help: 'PDF or PNG.' }
+    ],
+    serverOnlyRules: [],
+    submitLabel: 'Upload receipt',
+    defects: [
+      { id: 'FL-D17', description: 'The receipt upload checks only the file name: an empty file, and a program named receipt.pdf, are both accepted.', detectedBy: ['validation'], trustsFileName: 'receipt' }
+    ]
   },
   {
     id: 'date-form', route: '/date-form', title: 'Book leave',

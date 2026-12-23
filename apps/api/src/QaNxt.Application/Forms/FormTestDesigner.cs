@@ -1347,6 +1347,29 @@ public static class FormTestDesigner
                                 field.Identity, TestPriority.High, new[] { $"rule:{_ctx.FormId:N}/{field.Identity}/accept" }, steps.Data));
                         }
                     }
+                    // FUN-064: an empty file, and a file named as an accepted type whose bytes are
+                    // a program. A required upload given nothing, or given a program under a
+                    // harmless name, must be refused; only a server that reads the content can.
+                    var expected = accepted.FirstOrDefault(e => e != "exe");
+                    if (expected is not null)
+                    {
+                        foreach (var (key, value, what, why) in new[]
+                        {
+                            ("file-empty", UploadFixture.Empty(expected), $"an empty .{expected} file", "an empty file carries nothing to accept"),
+                            ("file-disguised", UploadFixture.Disguised(expected, 2048), $"a program named as a .{expected} file",
+                                "the name says one type and the content is a Windows program")
+                        })
+                        {
+                            if (key == "file-empty" && !field.Required) continue;
+                            var steps = FillValid(new Dictionary<string, string> { [field.Identity] = value });
+                            if (steps.Failure is not null) continue;
+                            Add(Test(TestCategory.Validation, key, $"refuses {what} in {field.DisplayName}",
+                                $"{field.DisplayName} accepts {field.Constraint("accept")}, and {why}.",
+                                "The form is not accepted.",
+                                Reach().Concat(steps.Steps).Append(SubmitStep()).Append(Rejected($"Confirm {what} was refused")).ToList(),
+                                field.Identity, TestPriority.Medium, new[] { $"rule:{_ctx.FormId:N}/{field.Identity}/{key}" }, steps.Data));
+                        }
+                    }
                     Gap(TestCategory.Boundary, field.Identity, "a maximum file size",
                         "A file size limit is never declared in the page, so it cannot be discovered.",
                         "If the application limits upload size, verify the limit by hand or add it as a business rule.",

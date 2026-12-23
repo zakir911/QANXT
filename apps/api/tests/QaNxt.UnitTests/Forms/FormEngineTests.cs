@@ -945,6 +945,32 @@ public class FormEngineTests
         Design(Registration()).Tests.Should().NotContain(t => t.Key.Contains("server-failure"));
     }
 
+    /// <summary>FUN-064. An upload is asked about an empty file (when required) and a program
+    /// named as an accepted type, beside the wrong-type test it already had.</summary>
+    [Fact]
+    public void An_upload_is_given_an_empty_file_and_a_disguised_program()
+    {
+        DiscoveredFormModel With(bool required) => Registration() with
+        {
+            Fields = new() { Field("name", "text", true), Field("statement", "file", required, new() { ["accept"] = ".pdf" }) }
+        };
+        var required = Design(With(true)).Tests;
+        var empty = required.Should().ContainSingle(t => t.Key.Contains("file-empty")).Subject;
+        empty.Steps.Should().Contain(s => s.Action == BrowserActionType.Upload && s.Value == "fixture:pdf:0");
+        empty.Steps.Last().Action.Should().Be(BrowserActionType.AssertFormRejected);
+        var disguised = required.Should().ContainSingle(t => t.Key.Contains("file-disguised")).Subject;
+        disguised.Steps.Should().Contain(s => s.Action == BrowserActionType.Upload && s.Value == "fixture:pdf:2048:disguised");
+        required.Should().Contain(t => t.Key.Contains("file-type"));
+
+        var optional = Design(With(false)).Tests;
+        optional.Should().NotContain(t => t.Key.Contains("file-empty"), "an optional upload may be left with nothing in it");
+        optional.Should().Contain(t => t.Key.Contains("file-disguised"));
+
+        UploadFixture.IsValid("fixture:pdf:0").Should().BeTrue();
+        UploadFixture.IsValid("fixture:pdf:10:disguised").Should().BeTrue();
+        UploadFixture.IsValid("fixture:pdf:10:other").Should().BeFalse();
+    }
+
     private static DiscoveredFormModel Order() => Registration() with
     {
         Key = "order", Name = "Place an order", Action = "http://lab/orders",

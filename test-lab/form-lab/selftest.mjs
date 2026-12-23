@@ -28,7 +28,11 @@ const VALID = {
   startDate: '2026-01-10', endDate: '2026-01-12', startTime: '09:00',
   region: 'England', age: '30', subject: 'Help', message: 'Please call me back.',
   nickname: 'Ada', when: 'Morning', company: 'Acme', seats: '10', payee: 'Acme Ltd', note: 'Remember the milk',
-  workEmail: 'ada@example.test', requirement: 'A demo for our team.'
+  workEmail: 'ada@example.test', requirement: 'A demo for our team.', reference: 'RCPT-1',
+  // Forms added after this self-test was last kept up to date.
+  who: 'Ada Lovelace', shipment: 'SHP-1001', detail: 'Two pallets', invoice: 'INV-1001', reason: 'Damaged goods',
+  dataset: 'Shipments', dateFrom: '2026-01-01', dateTo: '2026-01-31', consignee: 'Acme Ltd', origin: 'Leeds',
+  draft: 'Monthly note', preference: 'Email'
 };
 
 let failures = 0;
@@ -61,11 +65,17 @@ async function submit(form, overrides = {}, { cookie = 'fl_session=s1', file } =
   if (form.multipart) {
     const data = new FormData();
     for (const [key, value] of Object.entries(values)) data.append(key, value);
-    if (file) data.append('document', new Blob([new Uint8Array(file.size)]), file.name);
+    // Under the form's own file field, and starting as a real PDF does, unless the test says
+    // otherwise: the document upload reads the first bytes since FL-D17 was added beside it.
+    const fileField = form.fields.find(f => f.type === 'file')?.name ?? 'document';
+    if (file) {
+      const bytes = file.bytes ?? Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc(Math.max(0, file.size - 9), 0x20)]);
+      data.append(fileField, new Blob([bytes]), file.name);
+    }
     return fetch(`${BASE}${form.route}`, { method: 'POST', body: data, redirect: 'manual', headers: { cookie } });
   }
   if (form.method === 'get') {
-    return fetch(`${BASE}${form.action}?${new URLSearchParams(values)}`, { redirect: 'manual' });
+    return fetch(`${BASE}${form.action ?? form.route}?${new URLSearchParams(values)}`, { redirect: "manual" });
   }
   return fetch(`${BASE}${form.route}`, {
     method: 'POST', redirect: 'manual',
@@ -84,11 +94,15 @@ for (const form of FORMS) {
   check(page.status === 200, `${form.id}: page loads`);
 
   const ok = await submit(form, {}, { file: { name: 'proof.pdf', size: 2048 } });
-  check(form.method === 'get' ? ok.status === 200 : (ok.status === 303 || ok.status === 201),
-    `${form.id}: a valid submission is accepted (HTTP ${ok.status})`);
+  // A form that refuses on a rule or a permission by design is refused with that status.
+  const expectedRefusal = form.refusesWithPermission ? 403 : form.refusesWithRule ? 422 : null;
+  check(expectedRefusal ? ok.status === expectedRefusal
+      : form.method === 'get' || form.confirmsInPlace ? ok.status === 200 : (ok.status === 303 || ok.status === 201),
+    `${form.id}: a valid submission is ${expectedRefusal ? `refused as designed (${expectedRefusal})` : 'accepted'} (HTTP ${ok.status})`);
 
   const required = form.fields.filter(f => f.required && !f.dependsOn);
-  if (required.length > 0) {
+  // A search redrawn in the browser validates in the browser; its server answers a GET either way.
+  if (required.length > 0 && !(form.clientRouted && form.method === 'get')) {
     const empty = await submit(form, Object.fromEntries(required.map(f => [f.name, undefined])));
     check(empty.status === 422 || empty.status === 401, `${form.id}: an empty submission is refused (HTTP ${empty.status})`);
   }
@@ -128,6 +142,19 @@ check(Date.now() - started >= 3400, 'FL-D07 manifests: submission takes at least
 
 // Every server-side defect can be fixed, and fixed means gone: the regression loop the
 // verification runs depends on it.
+{
+  // FL-D17 and its twin: an empty file and a program named as a PDF.
+  const empty = { name: 'empty.pdf', bytes: Buffer.alloc(0) };
+  const program = { name: 'receipt.pdf', bytes: Buffer.from('MZ\x90\x00junk', 'latin1') };
+  const e = await submit(byId('file-upload-loose'), {}, { file: empty });
+  check(accepted(e), `FL-D17 present: the receipt upload accepts an empty file (HTTP ${e.status})`);
+  const p = await submit(byId('file-upload-loose'), {}, { file: program });
+  check(accepted(p), `FL-D17 present: the receipt upload accepts a program named receipt.pdf (HTTP ${p.status})`);
+  check((await submit(byId('file-upload'), {}, { file: empty })).status === 422, 'FL-D17 control: the document upload refuses an empty file');
+  check((await submit(byId('file-upload'), {}, { file: program })).status === 422, 'FL-D17 control: the document upload refuses a program named as a PDF');
+}
+
+// FL-D17 fixed means the receipt upload reads the content too.
 await fetch(`${BASE}/__reset`, { method: 'POST' });
 const fix = await fetch(`${BASE}/__fix`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ all: true }) });
 check(fix.ok, 'all defects can be switched off');
@@ -138,6 +165,7 @@ check((await submit(byId('profile'), { displayName: '   ' })).status === 422, 'F
 check((await submit(byId('date-form'), { startDate: '2026-02-10', endDate: '2026-02-01' })).status === 422, 'FL-D09 fixed: reversed dates refused');
 check((await submit(byId('payment'), { _csrf: undefined })).status === 422, 'FL-D10 fixed: payment now requires its token');
 check((await submit(byId('payment'), { _csrf: CSRF })).status === 303, 'FL-D10 fixed: payment accepted with its token');
+check((await submit(byId('file-upload-loose'), {}, { file: { name: 'receipt.pdf', bytes: Buffer.from('MZ\\x90junk', 'latin1') } })).status === 422, 'FL-D17 fixed: the receipt upload refuses a program named as a PDF');
 check((await submit(byId('dynamic'), { accountType: 'Business' })).status === 422, 'FL-D12 fixed: company name required');
 check((await submit(byId('error-handling'), { message: 'null' })).status === 303, 'FL-D05 fixed: "null" handled');
 check((await submit(byId('session-expiry'), {}, { cookie: '' })).status === 401, 'FL-D13 fixed: expired session asks to sign in');
