@@ -41,6 +41,7 @@ import { assertFocusVisible, assertNoKeyboardTrap } from './focus-oracles.js';
 import { assertDialogFocus } from './modal-accessibility.js';
 import { assertStatusAnnounced } from './status-message-oracle.js';
 import { assertCustomControlsOperable } from './custom-control-oracle.js';
+import { assertFocusOrderFollowsLayout, assertMeaningfulAlternatives, assertStructureCoded } from './structure-oracles.js';
 import { plural } from '../util/plural.js';
 
 /**
@@ -668,6 +669,12 @@ async function runFormOracle(
         return await assertNoKeyboardTrap(page);
       case 'assertDialogFocus':
         return await assertDialogFocus(page);
+      case 'assertMeaningfulAlternatives':
+        return await assertMeaningfulAlternatives(page);
+      case 'assertStructureCoded':
+        return await assertStructureCoded(page);
+      case 'assertFocusOrderFollowsLayout':
+        return await assertFocusOrderFollowsLayout(page);
       case 'assertCustomControlsOperable':
         return await assertCustomControlsOperable(page);
       case 'assertStatusAnnounced':

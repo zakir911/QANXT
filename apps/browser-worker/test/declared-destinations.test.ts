@@ -82,7 +82,7 @@ describe('a destination declared on a control, with no clicking authorised', () 
   beforeAll(async () => {
     served.clear();
     settled.clear();
-    app = await startApp(4317);
+    app = await startApp(4341);
     artifactDir = await mkdtemp(join(tmpdir(), 'qanxt-declared-dest-'));
     pool = new BrowserPool(true, logger);
     context = await pool.createContext('chromium', {

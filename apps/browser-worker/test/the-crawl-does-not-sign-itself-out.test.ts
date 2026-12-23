@@ -83,8 +83,8 @@ describe('the crawl does not sign itself out', () => {
 
   beforeAll(async () => {
     pool = new BrowserPool(true, logger);
-    vault = await startVault(4317, { sessionLasts: null });
-    expiring = await startVault(4318, { sessionLasts: 4 });
+    vault = await startVault(4342, { sessionLasts: null });
+    expiring = await startVault(4343, { sessionLasts: 4 });
     report = await crawl(vault.baseUrl, pool, logger);
     expired = await crawl(expiring.baseUrl, pool, logger);
   }, 240_000);

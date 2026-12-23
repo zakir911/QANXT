@@ -26,7 +26,7 @@ let executor: TestExecutor;
 let artifactRoot: string;
 
 beforeAll(async () => {
-  bank = await startDemoBank(4322);
+  bank = await startDemoBank(4346);
   artifactRoot = await mkdtemp(join(tmpdir(), 'qanxt-api-'));
   pool = new BrowserPool(true, logger);
   executor = new TestExecutor(pool, logger);

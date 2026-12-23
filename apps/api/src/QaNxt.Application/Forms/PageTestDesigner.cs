@@ -422,6 +422,28 @@ public static class PageTestDesigner
                     new List<DesignedStep> { open, new(BrowserActionType.AssertCustomControlsOperable, "Operate each widget from the keyboard and with the mouse, and put it back") },
                     TestPriority.Medium, $"{signedIn}{name} exists at {page.Route}.", "The widgets that the keyboard could not operate, or that changed without saying so."));
 
+            // ACC-001: a text alternative that says nothing, which axe-core reads as present.
+            if (page.Elements.Any(e => e.Kind is ElementKind.Image or ElementKind.Button or ElementKind.Link))
+                tests.Add(Test(TestCategory.Accessibility, "meaningful-alternatives", "describes its images and icons in words (WCAG 1.1.1)",
+                    "No image or icon-only control is described by a file name, a camera's file name or a placeholder word.",
+                    "Every text alternative says what the image or control stands for.",
+                    new List<DesignedStep> { open, new(BrowserActionType.AssertMeaningfulAlternatives, "Read every image's and icon-only control's text alternative") },
+                    TestPriority.Medium, $"{signedIn}{name} exists at {page.Route}.", "The alternatives that say nothing."));
+            // ACC-003: structure that is drawn and not coded, asked of every page.
+            tests.Add(Test(TestCategory.Accessibility, "structure-coded", "codes what looks like a heading or a list as one (WCAG 1.3.1)",
+                "No text is drawn as a heading without being one, and no bulleted lines stand in for a list.",
+                "Headings and lists a sighted reader sees are found by a screen reader moving by heading or list.",
+                new List<DesignedStep> { open, new(BrowserActionType.AssertStructureCoded, "Look for headings and lists drawn but not coded") },
+                TestPriority.Low, $"{signedIn}{name} exists at {page.Route}.", "The text drawn as structure and not coded as it."));
+            // ACC-015: the two parts of focus order that are not a judgement.
+            if (page.Elements.Count(e => e.Kind is ElementKind.Link or ElementKind.Button or ElementKind.TextInput or ElementKind.Select
+                    or ElementKind.TextArea or ElementKind.Checkbox or ElementKind.Radio or ElementKind.Tab) >= 2)
+                tests.Add(Test(TestCategory.Accessibility, "focus-order", "moves focus in the order the page is drawn (WCAG 2.4.3)",
+                    "No control has a positive tabindex, and Tab does not cross a line of controls from right to left.",
+                    "Tab visits controls in the order a reader sees them.",
+                    new List<DesignedStep> { open, new(BrowserActionType.AssertFocusOrderFollowsLayout, "Walk the page with Tab and compare the order with the layout") },
+                    TestPriority.Medium, $"{signedIn}{name} exists at {page.Route}.", "The controls that jump the order or are visited backwards."));
+
             // ACC-007: the edge of a field, which axe-core does not measure. Asked where discovery
             // saw something to type into or choose from.
             if (page.Elements.Any(e => e.Kind is ElementKind.TextInput or ElementKind.PasswordInput or ElementKind.NumberInput

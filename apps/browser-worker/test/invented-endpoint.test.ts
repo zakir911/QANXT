@@ -75,8 +75,8 @@ describe('an instance URL the application does not serve', () => {
       return json(404, { error: 'not_found' });
     });
 
-    await new Promise<void>(resolve => server.listen(4317, '127.0.0.1', resolve));
-    baseUrl = 'http://127.0.0.1:4317';
+    await new Promise<void>(resolve => server.listen(4344, '127.0.0.1', resolve));
+    baseUrl = 'http://127.0.0.1:4344';
 
     artifactDir = await mkdtemp(join(tmpdir(), 'qanxt-invented-'));
     pool = new BrowserPool(true, logger);

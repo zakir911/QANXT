@@ -312,7 +312,7 @@ describe('a status and the sample beside it describe the same response', () => {
       return json(404, { error: 'not_found' });
     });
 
-    await new Promise<void>(resolve => server.listen(4321, '127.0.0.1', resolve));
+    await new Promise<void>(resolve => server.listen(4345, '127.0.0.1', resolve));
 
     artifactDir = await mkdtemp(join(tmpdir(), 'qanxt-pairing-'));
     pool = new BrowserPool(true, logger);
@@ -321,7 +321,7 @@ describe('a status and the sample beside it describe the same response', () => {
     });
 
     const crawler = new Crawler(context, {
-      baseUrl: 'http://127.0.0.1:4321',
+      baseUrl: 'http://127.0.0.1:4345',
       artifactDir,
       navigationTimeoutMs: 20_000,
       auth: { strategy: 'none' },

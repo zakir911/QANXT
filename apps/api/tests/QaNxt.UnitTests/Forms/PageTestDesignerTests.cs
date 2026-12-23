@@ -154,6 +154,22 @@ public class PageTestDesignerTests
     }
 
     [Fact]
+    public void Alternatives_structure_and_focus_order_are_each_asked_where_there_is_something_to_ask_of()
+    {
+        var text = Design(Page("/about", "About", Element("About us", ElementKind.Heading), Element("Founded in 1990", ElementKind.Text))).Tests;
+        text.Single(t => t.Technique == "structure-coded").Steps.Last().Action.Should().Be(BrowserActionType.AssertStructureCoded);
+        text.Should().NotContain(t => t.Technique == "meaningful-alternatives");
+        text.Should().NotContain(t => t.Technique == "focus-order");
+
+        var logo = Design(Page("/about", "About", Element("Company logo", ElementKind.Image))).Tests;
+        logo.Single(t => t.Technique == "meaningful-alternatives").Steps.Last().Action.Should().Be(BrowserActionType.AssertMeaningfulAlternatives);
+        logo.Should().NotContain(t => t.Technique == "focus-order");
+
+        Design(Page("/payees", "Payees", Element("Add", ElementKind.Button), Element("Help", ElementKind.Link))).Tests
+            .Single(t => t.Technique == "focus-order").Steps.Last().Action.Should().Be(BrowserActionType.AssertFocusOrderFollowsLayout);
+    }
+
+    [Fact]
     public void A_page_with_something_to_press_has_its_own_widgets_operated_and_a_page_of_text_does_not()
     {
         Design(Page("/settings", "Settings", Element("Email alerts", ElementKind.Button))).Tests

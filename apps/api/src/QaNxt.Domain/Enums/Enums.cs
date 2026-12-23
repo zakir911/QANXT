@@ -322,7 +322,10 @@ public enum BrowserActionType
     AssertNoKeyboardTrap = 107,
     AssertDialogFocus = 108,
     AssertStatusAnnounced = 109,
-    AssertCustomControlsOperable = 110
+    AssertCustomControlsOperable = 110,
+    AssertMeaningfulAlternatives = 111,
+    AssertStructureCoded = 112,
+    AssertFocusOrderFollowsLayout = 113
 }
 
 public enum AssertionType
