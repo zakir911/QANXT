@@ -17,6 +17,17 @@ import { InconclusiveError, OracleError, settlePage } from './form-oracles.js';
  * And at each stop, what is drawn at the control's centre is read: a header or banner fixed to
  * the screen painted over the focused control hides it as completely as no ring at all.
  */
+/**
+ * A document that is not a web page (a text or JSON download, an image) is drawn by the browser's
+ * own viewer, and judging that viewer would report the browser rather than the application.
+ */
+export async function refuseNonHtml(page: Page): Promise<void> {
+  const type = await page.evaluate(() => document.contentType).catch(() => 'text/html');
+  if (type !== 'text/html' && type !== 'application/xhtml+xml') {
+    throw new InconclusiveError(`The address serves ${type}, not a web page, so what is on screen is the browser's own viewer and says nothing about the application.`);
+  }
+}
+
 export interface FocusStop { name: string; changedPixels: number; area: number; hiddenBy: string | null }
 
 /** The share of a control's picture that has to change on focus for focus to count as shown. */
@@ -24,6 +35,7 @@ export const VISIBLE_SHARE = 0.01;
 
 export async function assertFocusVisible(page: Page, maxStops = 25): Promise<void> {
   await settlePage(page);
+  await refuseNonHtml(page);
   await page.evaluate(() => {
     (document.activeElement as HTMLElement | null)?.blur?.();
     window.scrollTo(0, 0);
@@ -113,6 +125,7 @@ export async function assertFocusVisible(page: Page, maxStops = 25): Promise<voi
  */
 export async function assertNoKeyboardTrap(page: Page, maxStops = 60): Promise<void> {
   await settlePage(page);
+  await refuseNonHtml(page);
   await page.evaluate(() => { (document.activeElement as HTMLElement | null)?.blur?.(); window.scrollTo(0, 0); });
   const order: string[] = [];
   let circled: string | null = null;

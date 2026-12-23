@@ -1,6 +1,7 @@
 import type { Page } from 'playwright';
 import type { AccessibilityViolation } from '@qa-nxt/shared-types';
 import { InconclusiveError, OracleError } from './form-oracles.js';
+import { refuseNonHtml } from './focus-oracles.js';
 
 /**
  * A modal that nothing but the eye can tell is a modal.
@@ -137,6 +138,7 @@ const OPENER_WORDS = /^\s*(open|view|show|details?|more|help|info(rmation)?|filt
 const ACTING_WORDS = /\b(delete|remove|pay|send|transfer|confirm|submit|approve|reject|cancel order|close account|sign out|log ?out|buy|purchase)\b/i;
 
 export async function assertDialogFocus(page: Page, maxOpeners = 6): Promise<void> {
+  await refuseNonHtml(page);
   const openers = await page.evaluate(({ opener, acting }) => {
     const openerWords = new RegExp(opener, 'i');
     const actingWords = new RegExp(acting, 'i');

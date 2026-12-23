@@ -1,5 +1,6 @@
 import type { Page } from 'playwright';
 import { InconclusiveError, OracleError, settlePage, type Observations } from './form-oracles.js';
+import { refuseNonHtml } from './focus-oracles.js';
 
 /**
  * Checks asked of every page that need no knowledge of the application: what is drawn on
@@ -810,6 +811,7 @@ export async function assertLayoutAcrossWidths(page: Page, widths: readonly numb
  */
 export async function assertTextResizes(page: Page): Promise<void> {
   await settlePage(page);
+  await refuseNonHtml(page);
   const original = page.viewportSize();
   const sizeOfText = () => page.evaluate(() => {
     const candidates = Array.from(document.querySelectorAll('p, li, td, label, a, span, h1, h2, h3, button'))
@@ -866,6 +868,7 @@ export async function assertTextResizes(page: Page): Promise<void> {
  */
 export async function assertControlBoundaries(page: Page): Promise<void> {
   await settlePage(page);
+  await refuseNonHtml(page);
   const read = await page.evaluate(() => {
     const rgba = (value: string): [number, number, number, number] | null => {
       const m = value.match(/rgba?\(([^)]+)\)/);

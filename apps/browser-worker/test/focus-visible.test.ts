@@ -4,6 +4,9 @@ import { BrowserPool } from '../src/browser/browser-pool.js';
 import { Logger } from '../src/util/logger.js';
 import { InconclusiveError, OracleError } from '../src/execution/form-oracles.js';
 import { assertFocusVisible, assertNoKeyboardTrap } from '../src/execution/focus-oracles.js';
+import { assertTextResizes, assertControlBoundaries } from '../src/execution/page-sweeps.js';
+import { assertDialogFocus } from '../src/execution/modal-accessibility.js';
+import { createServer, type Server } from 'node:http';
 
 /** ACC-016: focus seen, and not under a fixed header. */
 describe('focus is visible', () => {
@@ -94,4 +97,26 @@ describe('no keyboard trap', () => {
     await page.setContent(`<button id="one">First</button><button disabled>Unavailable</button><div tabindex="-1">Panel</div><button id="two">Last</button>${trap('x')}`);
     expect(await failure(assertNoKeyboardTrap(page))).toBeUndefined();
   }, 60_000);
+});
+
+describe('a document that is not a web page', () => {
+  let pool: BrowserPool; let context: BrowserContext; let server: Server; let base = '';
+  beforeAll(async () => {
+    pool = new BrowserPool(true, new Logger('error', {}, () => {}));
+    context = await pool.createContext('chromium', { defaultTimeoutMs: 3000, navigationTimeoutMs: 15_000 });
+    server = createServer((_req, res) => { res.writeHead(200, { 'content-type': 'text/plain' }); res.end('Statement\n2026-12-01 Coffee 3.20\n'); });
+    await new Promise<void>(r => server.listen(0, '127.0.0.1', () => r()));
+    base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+  }, 60_000);
+  afterAll(async () => { await context?.close().catch(() => undefined); await pool?.close?.().catch(() => undefined); server?.close(); });
+
+  test('every one of the five keyboard and visual checks declines a text download rather than judging the browser\'s viewer', async () => {
+    for (const check of [assertFocusVisible, assertNoKeyboardTrap, assertTextResizes, assertControlBoundaries, assertDialogFocus]) {
+      const page = await context.newPage(); await page.goto(`${base}/statement.txt`);
+      const e = await (check as (p: Page) => Promise<void>)(page).then(() => undefined, (x: unknown) => x as Error);
+      expect(e, check.name).toBeInstanceOf(InconclusiveError);
+      expect(e!.message, check.name).toContain('serves text/plain, not a web page');
+      await page.close();
+    }
+  }, 120_000);
 });
