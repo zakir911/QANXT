@@ -1514,6 +1514,40 @@ public class FormEngineTests
     };
 
     [Fact]
+    public void A_conditional_field_typed_into_and_hidden_again_is_asked_whether_it_is_sent_or_kept()
+    {
+        // FUN-024: reveal, type, hide again, submit, and ask the request (then the record).
+        DiscoveredFormModel Form(params FormFieldModel[] fields) => new()
+        {
+            Key = "account", Name = "Open an account", Action = "http://lab/account", Method = "post", NoValidate = true, Locator = TestId("account-form"),
+            Fields = fields.ToList(),
+            Buttons = new() { new FormButtonModel { Label = "Open account", Type = "submit", Role = "submit", Locator = TestId("account-submit") } },
+            Dependencies = new() { new FormDependencyModel { Trigger = "business", TriggerValue = "on", Shows = new() { "company" } } }
+        };
+        var design = Design(Form(Field("name", "text", true), Field("business", "checkbox"), Field("company", "text", true, visible: false)));
+        var test = design.Tests.Should().ContainSingle(t => t.Technique.EndsWith(":not-sent-when-hidden")).Subject;
+        var typed = test.Steps.Single(s => s.Action == BrowserActionType.Fill && s.Target!.Value == "f-company").Value!;
+        typed.Should().MatchRegex("^QANXT-[0-9a-f]{8}$");
+        var actions = test.Steps.Select(s => s.Action).ToList();
+        var fillAt = test.Steps.ToList().FindIndex(s => s.Action == BrowserActionType.Fill && s.Target!.Value == "f-company");
+        var hiddenAt = actions.IndexOf(BrowserActionType.AssertHidden);
+        hiddenAt.Should().BeGreaterThan(fillAt, "the field is hidden again after it was typed into");
+        test.Steps.Skip(fillAt + 1).Take(hiddenAt - fillAt).Should().Contain(s => s.Action == BrowserActionType.Uncheck || (s.Target != null && s.Target.Value == "f-business"),
+            "the trigger is changed back between typing and checking it is hidden");
+        var last = test.Steps[^1];
+        last.Action.Should().Be(BrowserActionType.AssertRequests);
+        last.Value.Should().Contain($"\"bodyLacks\":\"{typed}\"").And.Contain("\"premiseMinCount\":1").And.Contain("\"keptValues\":[{\"label\":\"name\"");
+        actions[^2].Should().Be(BrowserActionType.Click, "the submission is the step before the request is asked");
+
+        // A field ordered before its trigger is never revealed by the fill, so nothing would be typed.
+        Design(Form(Field("company", "text", true, visible: false), Field("business", "checkbox"), Field("name", "text", true)))
+            .Tests.Should().NotContain(t => t.Technique.EndsWith(":not-sent-when-hidden"), "a test that typed nothing proves nothing");
+        // A conditional field that is not free text has no marker to look for.
+        var date = Form(Field("name", "text", true), Field("business", "checkbox"), Field("company", "date", true, visible: false));
+        Design(date).Tests.Should().NotContain(t => t.Technique.EndsWith(":not-sent-when-hidden"));
+    }
+
+    [Fact]
     public void A_value_for_a_conditional_field_first_reveals_it()
     {
         var form = new DiscoveredFormModel

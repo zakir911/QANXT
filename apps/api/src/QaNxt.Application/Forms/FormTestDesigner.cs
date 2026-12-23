@@ -2117,6 +2117,50 @@ public static class FormTestDesigner
                                 other, new(BrowserActionType.AssertHidden, $"Confirm {shown.DisplayName} is hidden again", shown.Locator) ),
                             shownKey, TestPriority.Medium, new[] { $"dependency:{_ctx.FormId:N}/{dep.Trigger}/{shownKey}" }));
 
+                    // FUN-024: a field typed into and then hidden again must not be sent. A form
+                    // that only hides the field still submits it, so the server receives an
+                    // answer to a question that no longer applies — a referral code on a
+                    // personal account, a company name on a private one.
+                    if (other is not null && _submit is not null && ValueSynthesizer.IsFreeText(shown))
+                    {
+                        var marker = $"QANXT-{ShortHash($"{_ctx.FormId:N}/{shownKey}/hidden")}";
+                        var path = EndpointPath();
+                        var method = SubmitMethod();
+                        // The form's other free-text fields carry markers of their own, so a record
+                        // page that shows them without this one is the server discarding it.
+                        var markers = new Dictionary<string, string>(StringComparer.Ordinal)
+                        {
+                            [dep.Trigger] = dep.TriggerValue == "off" ? "off" : dep.TriggerValue,
+                            [shownKey] = marker
+                        };
+                        var kept = new List<SavedValue>();
+                        foreach (var otherField in _fields.Where(f => f.Identity != shownKey && f.Identity != dep.Trigger
+                                     && ValueSynthesizer.IsFreeText(f) && !IsConditional(f) && !IsStepHidden(f)))
+                        {
+                            var otherMarker = $"QANXT-{ShortHash($"{_ctx.FormId:N}/{otherField.Identity}")}";
+                            if (!ValueSynthesizer.Satisfies(otherField, otherMarker)) continue;
+                            markers[otherField.Identity] = otherMarker;
+                            kept.Add(new SavedValue(otherField.DisplayName, otherMarker));
+                        }
+                        var fill = ValueSynthesizer.Satisfies(shown, marker) && (path is not null || method is not null)
+                            ? FillValid(markers)
+                            : null;
+                        // The value has to have been typed: a field ordered before its trigger is
+                        // never revealed by the fill, and a test that typed nothing proves nothing.
+                        if (fill is { Failure: null } && fill.Data.TryGetValue(shownKey, out var typed) && typed == marker)
+                        {
+                            var lacks = JsonSerializer.Serialize(new { method, urlContains = path, minCount = 1, premiseMinCount = 1, scope = "submission", bodyLacks = marker, keptValues = kept.Select(k => new { label = k.Label, value = k.Value }) }, JsonDefaults.Options);
+                            Add(Test(TestCategory.Dynamic, technique + ":not-sent-when-hidden", $"does not send {shown.DisplayName} once it is hidden again",
+                                $"A value typed into {shown.DisplayName} while it was shown is not submitted after {trigger.DisplayName} changes back and hides it.",
+                                $"The submission does not carry the value typed into the hidden {shown.DisplayName}.",
+                                Reach().Concat(fill.Steps).Append(other)
+                                    .Append(new(BrowserActionType.AssertHidden, $"Confirm {shown.DisplayName} is hidden again", shown.Locator))
+                                    .Append(SubmitStep())
+                                    .Append(new(BrowserActionType.AssertRequests, $"Confirm the submission does not carry what was typed into {shown.DisplayName}", Value: lacks)).ToList(),
+                                shownKey, TestPriority.Medium, new[] { $"dependency:{_ctx.FormId:N}/{dep.Trigger}/{shownKey}/not-sent" }, fill.Data));
+                        }
+                    }
+
                     if (shown.Required && _submit is not null)
                     {
                         var fill = FillValid(new Dictionary<string, string> { [dep.Trigger] = dep.TriggerValue == "off" ? "off" : dep.TriggerValue, [shownKey] = Omit });

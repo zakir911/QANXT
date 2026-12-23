@@ -683,6 +683,18 @@ interface RequestExpectation {
   maxDurationMs?: number;
   bodyContains?: string;
   /**
+   * FUN-024: a value typed into a field that was then hidden again. No matching request
+   * should carry it, in its body or its address (a GET form sends its fields there).
+   *
+   * A request that does carry it is not yet a defect: a form that only hides a field still
+   * sends it, and a server that discards answers to questions that no longer apply is
+   * correct. So the record the application moved to is read back. It showing the value is the
+   * defect; it showing `keptValues` (the form's other values) without this one is the server
+   * discarding it, a pass; anything else is reported as not evaluated, saying what was sent.
+   */
+  bodyLacks?: string;
+  keptValues?: { label: string; value: string }[];
+  /**
    * How many requests the test was *trying* to cause, as opposed to how many it will allow.
    *
    * The two are different questions and conflating them is how the duplicate-submission test
@@ -809,7 +821,44 @@ export async function assertRequests(page: Page, value: string | undefined, obs:
     problems.push(`expected a ${whatFor(1)} carrying "${expectation.bodyContains}" but none did`);
   }
   if (problems.length > 0) throw new OracleError(problems.join('; ') + '.');
+  if (expectation.bodyLacks !== undefined) await judgeHiddenValue(page, obs, expectation.bodyLacks, expectation.keptValues ?? [], matching);
 }
+
+async function judgeHiddenValue(
+  page: Page, obs: Observations, value: string, kept: { label: string; value: string }[],
+  matching: ReturnType<Observations['network']>
+): Promise<void> {
+  const address = (url: string) => { try { return decodeURIComponent(url.replace(/\+/g, ' ')); } catch { return url; } };
+  const carrying = matching.find(e => decodeBody(e.requestBodyExcerpt).includes(value) || address(e.url).includes(value));
+  if (!carrying) {
+    if (matching.some(e => (e.requestBodyExcerpt?.length ?? 0) >= REQUEST_BODY_EXCERPT_LIMIT)) {
+      throw new InconclusiveError(
+        `Not evaluated: the submission's body is longer than the ${REQUEST_BODY_EXCERPT_LIMIT} characters recorded of it, `
+        + `so that "${value}" is not in it cannot be established from what was kept.`);
+    }
+    return;
+  }
+  const sent = `${carrying.method} ${routeOf(carrying.url)} carried "${value}", typed into the field before it was hidden again`;
+  const from = obs.urlBeforeLastAction();
+  const landed = page.url();
+  if (from === undefined || sameScreen(from, landed)) {
+    throw new InconclusiveError(`Not evaluated: ${sent}. A form that only hides a field still sends it, and the server may discard it; `
+      + `the application stayed on ${routeOf(landed)}, so whether the record kept the value cannot be read. Check the saved record by hand.`);
+  }
+  await page.goto(landed, { waitUntil: 'domcontentloaded' });
+  const flat = foldForComparison(await page.evaluate(() => document.body?.innerText ?? '').catch(() => ''));
+  if (flat.includes(foldForComparison(value))) {
+    throw new OracleError(`${sent}, and the record the application moved to, ${routeOf(landed)}, shows it: an answer to a question `
+      + 'that no longer applied was stored with the record.');
+  }
+  const shown = kept.filter(v => v.value.trim() !== '' && flat.includes(foldForComparison(v.value)));
+  if (shown.length > 0) return; // the record is on screen and the server dropped the hidden answer
+  throw new InconclusiveError(`Not evaluated: ${sent}. ${routeOf(landed)} shows none of what was submitted, so it is a confirmation `
+    + 'rather than the record, and whether the server kept the hidden value cannot be read from it. Check the saved record by hand.');
+}
+
+/** How much of a request body the evidence collector keeps (evidence-collector.ts). */
+const REQUEST_BODY_EXCERPT_LIMIT = 8000;
 
 /**
  * References an answer names: letters then digits, the shape a payment, order or booking
