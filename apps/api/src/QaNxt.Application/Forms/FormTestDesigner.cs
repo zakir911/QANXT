@@ -1496,6 +1496,44 @@ public static class FormTestDesigner
                 field.Identity, TestPriority.High, new[] { $"boundary:{_ctx.FormId:N}/{field.Identity}/third-decimal" }, fill.Data));
         }
 
+        /// <summary>
+        /// NEG-001: a value at the field's maximum is accepted, and the record has to hold all of
+        /// it. A column narrower than the field keeps the first part and nothing on the form says
+        /// so. The value is a recognisable marker padded to exactly the maximum, so a page showing
+        /// its first characters and not the rest has cut it, which the read-back names. The
+        /// form's other free-text fields carry their own markers, so a page that lost the value
+        /// whole is told apart from a confirmation page too.
+        /// </summary>
+        private void MaxLengthReadBack(FormFieldModel field, int max)
+        {
+            if (max < 20 || !_transactional || !CanSucceed || _credentialForm || !Wanted(TestCategory.DataIntegrity)) return;
+            if (!ValueSynthesizer.IsFreeText(field) || IsConditional(field) || IsStepHidden(field)) return;
+            const string filler = "abcdefghijklmnopqrstuvwxyz0123456789";
+            var start = $"QANXT-{ShortHash($"{_ctx.FormId:N}/{field.Identity}/max")}-";
+            var value = (start + string.Concat(Enumerable.Repeat(filler, max / filler.Length + 1)))[..max];
+            if (!ValueSynthesizer.Satisfies(field, value)) return;
+
+            var markers = new Dictionary<string, string>(StringComparer.Ordinal) { [field.Identity] = value };
+            foreach (var other in _fields.Where(f => f.Identity != field.Identity && ValueSynthesizer.IsFreeText(f) && !IsConditional(f) && !IsStepHidden(f)))
+            {
+                var marker = $"QANXT-{ShortHash($"{_ctx.FormId:N}/{other.Identity}")}";
+                if (ValueSynthesizer.Satisfies(other, marker)) markers[other.Identity] = marker;
+            }
+            var fill = FillValid(markers);
+            if (fill.Failure is not null) { FillGap(TestCategory.DataIntegrity, field, fill.Failure); return; }
+            var asked = new SavedValuesStep(markers
+                .Select(pair => new SavedValue(_fields.First(f => f.Identity == pair.Key).DisplayName, pair.Value)).ToList());
+            Add(Test(TestCategory.DataIntegrity, "maxlength-read-back", $"keeps all {max} characters of {field.DisplayName} in the saved record",
+                $"{field.DisplayName} allows {max} characters. A value of exactly {max} is accepted and the saved record shows all of it, not the first part.",
+                $"The submission is accepted and the record the application moves to shows the whole {max}-character value. A page showing only its start fails; a page showing nothing submitted reaches no verdict.",
+                Reach().Concat(fill.Steps).Append(SubmitStep())
+                    .Append(Accepted("Confirm the submission was accepted"))
+                    .Append(new DesignedStep(BrowserActionType.AssertSavedValuesReadBack,
+                        $"Reopen wherever the application went and confirm all {max} characters of {field.DisplayName} are there",
+                        Value: JsonSerializer.Serialize(asked, JsonDefaults.Options))).ToList(),
+                field.Identity, TestPriority.High, new[] { $"data:{_ctx.FormId:N}/{field.Identity}/maxlength-read-back" }, fill.Data));
+        }
+
         private void BoundaryCase(FormFieldModel field, string technique, string value, bool accepted, string what)
         {
             if (accepted && !CanSucceed) return;
@@ -1549,6 +1587,7 @@ public static class FormTestDesigner
             {
                 if (hi - 1 >= (min ?? 1) && ValueSynthesizer.OfLength(field, hi - 1) is { } below) BoundaryCase(field, "maxlength-1", below, true, $"{hi - 1} characters (one below the maximum of {hi})");
                 if (ValueSynthesizer.OfLength(field, hi) is { } at) BoundaryCase(field, "maxlength", at, true, $"exactly {hi} characters (the maximum)");
+                MaxLengthReadBack(field, hi);
 
                 // Above the maximum, the browser refuses to hold the extra character. That is
                 // the declared behaviour of maxlength, and it is what is checked: the field

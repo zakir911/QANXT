@@ -1081,6 +1081,36 @@ public class FormEngineTests
     }
 
     [Fact]
+    public void A_value_at_a_free_text_fields_maximum_is_read_back_whole_from_the_saved_record()
+    {
+        // NEG-001: the maxlength case checked the screen and the server answer, never the
+        // stored value. A column narrower than the field keeps the first part silently.
+        var form = Registration() with
+        {
+            Fields = new()
+            {
+                Field("name", "text", true, new() { ["maxlength"] = "60" }),
+                Field("notes", "textarea", false, new() { ["maxlength"] = "200" }),
+                Field("code", "text", false, new() { ["maxlength"] = "10" }),
+                Field("email", "email", true, new() { ["maxlength"] = "80" }),
+                Field("phone", "tel", false, new() { ["maxlength"] = "30" })
+            }
+        };
+        var tests = Design(form).Tests.Where(t => t.Technique == "maxlength-read-back").ToList();
+        tests.Select(t => t.FieldKey).Should().BeEquivalentTo(new[] { "name", "notes" },
+            "a 10-character field cannot hold a marker and its tail, and an email or a phone number is not free text an application keeps as typed");
+        var notes = tests.Single(t => t.FieldKey == "notes");
+        var filled = notes.Steps.Single(s => s.Action == BrowserActionType.Fill && s.Target!.Value == "f-notes").Value!;
+        filled.Should().HaveLength(200).And.StartWith("QANXT-").And.MatchRegex("^QANXT-[0-9a-f]{8}-abcdefghij");
+        notes.Steps[^2].Action.Should().Be(BrowserActionType.AssertFormAccepted);
+        var readBack = notes.Steps[^1];
+        readBack.Action.Should().Be(BrowserActionType.AssertSavedValuesReadBack);
+        readBack.Value.Should().Contain(filled, "the whole value is what must come back");
+        readBack.Value.Should().MatchRegex("QANXT-[0-9a-f]{8}\"", "the other free-text field carries its own marker, so a lost value is told from a confirmation page");
+        notes.Category.Should().Be(TestCategory.DataIntegrity);
+    }
+
+    [Fact]
     public void A_submission_with_only_the_required_fields_is_read_back_for_empty_fields_stored_as_words()
     {
         // FUN-020: acceptance was checked, but an optional field saved as "null" or "undefined"

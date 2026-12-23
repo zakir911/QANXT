@@ -54,7 +54,8 @@ const FIXES = {
   'FL-D07': { slowMs: 0 },
   'FL-D10': { csrf: undefined },
   'FL-D15': { fixedWidth: false },
-  'FL-D16': { dropsField: null }
+  'FL-D16': { dropsField: null },
+  'FL-D20': { cutsField: null }
 };
 
 /** The form as it currently behaves: fixed defects removed, changes applied. */
@@ -661,6 +662,10 @@ for (const declared of FORMS) {
         .filter(f => f.type !== 'password' && f.type !== 'file')
         .map(f => [f.name, body[f.name] ?? null]))
     });
+    // FL-D20: a column narrower than the field, so the stored value is its first characters.
+    if (form.cutsField && typeof records.at(-1).values[form.cutsField.name] === 'string') {
+      records.at(-1).values[form.cutsField.name] = records.at(-1).values[form.cutsField.name].slice(0, form.cutsField.at);
+    }
     // Refused because of who is asking, not because of what was sent. No field is marked
     // invalid and nothing is wrong with the submission: the application simply will not let
     // this identity make it.

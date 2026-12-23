@@ -14,7 +14,7 @@ import { Logger } from '../src/util/logger.js';
 import { extractForms, type RawForm } from '../src/discovery/form-extractor.js';
 import { findOpener, formIsVisible } from '../src/discovery/form-probe.js';
 import { explainTimeout } from '../src/execution/executor.js';
-import { InconclusiveError, textDigest } from '../src/execution/form-oracles.js';
+import { InconclusiveError, keptPrefix, textDigest } from '../src/execution/form-oracles.js';
 import { startLab } from './support/lab-server.js';
 
 /**
@@ -561,6 +561,52 @@ describe('form oracles', () => {
       { label: 'Handling instructions', value: 'QANXT-66666666' }) }),
       /shows Consignee, Origin back but not Handling instructions \(QANXT-66666666\)/);
   }, 30_000);
+
+  // NEG-001: a value at the field's maximum, stored cut short.
+  const atMax = 'QANXT-9a8b7c6d-' + 'abcdefghijklmnopqrstuvwxyz0123456789'.repeat(4).slice(0, 120 - 15);
+
+  test('a value at its maximum that comes back cut short fails, naming how much was kept (FL-D20)', async () => {
+    expect(atMax).toHaveLength(120);
+    await open('/record-cuts-field');
+    await fill('record-cuts-field-consignee', 'QANXT-aaaa1111');
+    await fill('record-cuts-field-origin', 'QANXT-bbbb2222');
+    await fill('record-cuts-field-instructions', atMax);
+    await submit('record-cuts-field');
+    await run({ action: 'assertFormAccepted', target: testId('record-cuts-field-form') });
+    await fails(run({ action: 'assertSavedValuesReadBack', value: savedValues(
+      { label: 'Consignee', value: 'QANXT-aaaa1111' },
+      { label: 'Origin', value: 'QANXT-bbbb2222' },
+      { label: 'Handling instructions', value: atMax }) }),
+      /shows Handling instructions \(120 characters sent, the first 40 shown\)/);
+  }, 30_000);
+
+  test('a cut is read even when the cut value is the only one asked about, because its start proves the page is the record', async () => {
+    await open('/record-cuts-field');
+    await fill('record-cuts-field-consignee', 'QANXT-cccc3333');
+    await fill('record-cuts-field-origin', 'QANXT-dddd4444');
+    await fill('record-cuts-field-instructions', atMax);
+    await submit('record-cuts-field');
+    await fails(run({ action: 'assertSavedValuesReadBack', value: savedValues({ label: 'Handling instructions', value: atMax }) }),
+      /the first 40 shown/);
+  }, 30_000);
+
+  test('the twin that keeps all 120 characters reads back', async () => {
+    await open('/record-view');
+    await fill('record-view-consignee', 'QANXT-eeee5555');
+    await fill('record-view-origin', 'QANXT-ffff6666');
+    await fill('record-view-instructions', atMax);
+    await submit('record-view');
+    await run({ action: 'assertSavedValuesReadBack', value: savedValues(
+      { label: 'Consignee', value: 'QANXT-eeee5555' },
+      { label: 'Origin', value: 'QANXT-ffff6666' },
+      { label: 'Handling instructions', value: atMax }) });
+  }, 30_000);
+
+  test('how much of a value a page keeps, found by halving', () => {
+    expect(keptPrefix('…qanxt-9a8b7c6d-abcdefgh…', 'qanxt-9a8b7c6d-abcdefghijkl')).toBe(23);
+    expect(keptPrefix('nothing here', 'qanxt-9a8b7c6d-abc')).toBe(0);
+    expect(keptPrefix('qanxt-9a8b7c6d-abc', 'qanxt-9a8b7c6d-abc')).toBe(18);
+  });
 
   /**
    * The false finding this oracle would otherwise produce on most applications. A

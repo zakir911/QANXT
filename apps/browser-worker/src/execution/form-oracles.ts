@@ -1451,6 +1451,21 @@ export async function assertSavedValuesReadBack(
   const missing = wanted.filter(v => !flat.includes(foldForComparison(v.value)));
   if (missing.length === 0) return;
 
+  // NEG-001: a value that comes back only in part was cut, not lost. A long distinctive
+  // value whose first characters are on the page proves the page is showing the record even
+  // when it is the only value asked about, so this is decided before the confirmation-page
+  // abstention below.
+  const cut = missing
+    .map(v => ({ v, kept: keptPrefix(flat, foldForComparison(v.value)) }))
+    .filter(c => c.kept >= MIN_PREFIX_FOR_A_CUT);
+  if (cut.length > 0) {
+    const named = cut.map(c => `${c.v.label} (${c.v.value.length} characters sent, the first ${c.kept} shown)`).join(', ');
+    throw new OracleError(
+      `The submission was accepted and the application moved to ${routeOf(landed)}, which shows ${named}. `
+      + 'The page is showing the saved record and the rest of the value is not on it: the value was cut short when it was stored or shown, '
+      + 'although the form accepted all of it.');
+  }
+
   // Nothing submitted is on the page. That is what a confirmation page looks like —
   // "Thank you, your reference is ABC-0001" — and a confirmation page is a correct way to
   // answer a save. It is also what a page that lost the whole record looks like, and the
@@ -1476,6 +1491,22 @@ export async function assertSavedValuesReadBack(
     `The submission was accepted and the application moved to ${routeOf(landed)}, which `
     + `shows ${found} back but not ${named}. The page is showing the saved record, so a `
     + `value missing from it was not saved.`);
+}
+
+/** How long a run of a value has to be on the page before a missing remainder reads as a cut.
+ *  The designer's markers are "QANXT-", an eight-character hash and a separator, so sixteen is
+ *  the marker and at least one character of what follows it. */
+export const MIN_PREFIX_FOR_A_CUT = 16;
+
+/** The length of the longest start of `value` that appears in `text`. */
+export function keptPrefix(text: string, value: string): number {
+  let lo = 0; let hi = value.length;
+  // Present prefixes are closed downwards, so the longest one is found by halving.
+  while (lo < hi) {
+    const mid = Math.ceil((lo + hi) / 2);
+    if (text.includes(value.slice(0, mid))) lo = mid; else hi = mid - 1;
+  }
+  return lo;
 }
 
 /** Letter case ignored and runs of whitespace flattened, so a value in a padded table cell

@@ -159,6 +159,15 @@ check(Date.now() - started >= 3400, 'FL-D07 manifests: submission takes at least
   check((await submit(byId('file-upload'), {}, { file: large })).status === 422, 'FL-D18 control: the document upload refuses a file over its stated 1 MB');
   check(accepted(await submit(byId('file-upload'), {}, { file: { name: 'fits.pdf', size: 998_976 } })), 'FL-D18 control: the document upload accepts a file just under 1 MB');
 }
+// FL-D20 and its twin: 120 characters of handling instructions, kept whole or cut to 40.
+const LONG_INSTRUCTIONS = 'Q'.repeat(120);
+const storedInstructions = async id => {
+  await submit(byId(id), { instructions: LONG_INSTRUCTIONS });
+  const { records } = await (await fetch(`${BASE}/api/records?form=${id}`)).json();
+  return records.at(-1)?.values?.instructions ?? '';
+};
+check((await storedInstructions('record-cuts-field')).length === 40, 'FL-D20 present: 120 characters of handling instructions are kept as 40');
+check((await storedInstructions('record-view')) === LONG_INSTRUCTIONS, 'FL-D20 control: the consignment record keeps all 120 characters');
 
 // FL-D17 fixed means the receipt upload reads the content too.
 await fetch(`${BASE}/__reset`, { method: 'POST' });
@@ -173,6 +182,7 @@ check((await submit(byId('payment'), { _csrf: undefined })).status === 422, 'FL-
 check((await submit(byId('payment'), { _csrf: CSRF })).status === 303, 'FL-D10 fixed: payment accepted with its token');
 check((await submit(byId('file-upload-loose'), {}, { file: { name: 'receipt.pdf', bytes: Buffer.from('MZ\\x90junk', 'latin1') } })).status === 422, 'FL-D17 fixed: the receipt upload refuses a program named as a PDF');
 check((await submit(byId('file-upload-loose'), {}, { file: { name: 'large.pdf', size: 1_101_005 } })).status === 422, 'FL-D18 fixed: the receipt upload refuses a file over 1 MB');
+check((await storedInstructions('record-cuts-field')) === LONG_INSTRUCTIONS, 'FL-D20 fixed: the crate record keeps all 120 characters');
 check((await submit(byId('dynamic'), { accountType: 'Business' })).status === 422, 'FL-D12 fixed: company name required');
 check((await submit(byId('error-handling'), { message: 'null' })).status === 303, 'FL-D05 fixed: "null" handled');
 check((await submit(byId('session-expiry'), {}, { cookie: '' })).status === 401, 'FL-D13 fixed: expired session asks to sign in');

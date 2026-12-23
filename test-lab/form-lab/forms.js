@@ -396,6 +396,25 @@ export const FORMS = [
     ]
   },
   {
+    id: 'record-cuts-field', route: '/record-cuts-field', title: 'Register a crate',
+    purpose: 'A form that saves and redirects to the record, which shows every value back, one '
+      + 'of them cut short. The field allows 120 characters and the column behind it keeps 40.',
+    showsRecord: true,
+    // FL-D20 — the handling instructions are stored in a narrower column than the field
+    // allows, so a value the form accepted in full comes back as its first 40 characters.
+    // The correct twin is /record-view, with the same fields and nothing cut.
+    cutsField: { name: 'instructions', at: 40 },
+    fields: [
+      { name: 'consignee', label: 'Consignee', type: 'text', required: true, attrs: { maxlength: 60 } },
+      { name: 'origin', label: 'Origin', type: 'text', required: true, attrs: { maxlength: 60 } },
+      { name: 'instructions', label: 'Handling instructions', type: 'text', attrs: { maxlength: 120 } }
+    ],
+    submitLabel: 'Register',
+    defects: [
+      { id: 'FL-D20', description: 'Handling instructions up to the 120 characters the field allows are accepted and kept as their first 40.', detectedBy: ['dataIntegrity'] }
+    ]
+  },
+  {
     id: 'client-silent-discard', route: '/client-silent-discard', title: 'Save a draft',
     purpose: 'A broken form that posts, is answered 200, and throws the submission away: the '
       + 'screen is identical afterwards. It is the reason "the page redrew" is only ever '
