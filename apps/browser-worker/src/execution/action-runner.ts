@@ -43,6 +43,7 @@ import { assertStatusAnnounced } from './status-message-oracle.js';
 import { assertCustomControlsOperable } from './custom-control-oracle.js';
 import { assertFocusOrderFollowsLayout, assertMeaningfulAlternatives, assertStructureCoded } from './structure-oracles.js';
 import { assertConsentHonoured } from './consent-oracle.js';
+import { assertTimeSurvivesTimeZones } from './timezone-oracle.js';
 import { plural } from '../util/plural.js';
 
 /**
@@ -678,6 +679,8 @@ async function runFormOracle(
         return await assertFocusOrderFollowsLayout(page);
       case 'assertConsentHonoured':
         return await assertConsentHonoured(page);
+      case 'assertTimeSurvivesTimeZones':
+        return await assertTimeSurvivesTimeZones(page, action.value, timeout);
       case 'assertCustomControlsOperable':
         return await assertCustomControlsOperable(page);
       case 'assertStatusAnnounced':

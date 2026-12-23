@@ -1145,6 +1145,26 @@ public class FormEngineTests
     }
 
     [Fact]
+    public void A_saved_date_is_read_back_in_other_time_zones_on_the_day_the_clocks_change()
+    {
+        // FUN-052, DAT-004: nothing ran a browser in another time zone.
+        var form = Registration() with { Fields = new() { Field("name", "text", true), Field("due", "datetime"), Field("born", "date") } };
+        var test = Design(form).Tests.Should().ContainSingle(t => t.Technique == "time-zone-read-back").Subject;
+        test.FieldKey.Should().Be("due", "once per form, in its first date field");
+        test.Steps.Should().Contain(s => s.Action == BrowserActionType.Fill && s.Target!.Value == "f-due" && s.Value == "2026-03-08T10:30");
+        test.Steps[^2].Action.Should().Be(BrowserActionType.AssertFormAccepted);
+        test.Steps[^1].Action.Should().Be(BrowserActionType.AssertTimeSurvivesTimeZones);
+        test.Steps[^1].Value.Should().Be("{\"label\":\"due\",\"entered\":\"2026-03-08T10:30\",\"kind\":\"datetime\"}");
+
+        var dateOnly = Registration() with { Fields = new() { Field("born", "date", false, new() { ["min"] = "2026-04-01" }) } };
+        var d = Design(dateOnly).Tests.Single(t => t.Technique == "time-zone-read-back");
+        d.Steps[^1].Value.Should().Contain("\"kind\":\"date\"").And.NotContain("2026-03-08", "a value the field refuses is replaced by one it takes");
+        Design(Registration() with { Fields = new() { Field("name", "text", true), Field("at", "time") } }).Tests
+            .Should().NotContain(t => t.Technique == "time-zone-read-back", "a time of day alone has no moment to convert");
+        Design(SearchBox()).Tests.Should().NotContain(t => t.Technique == "time-zone-read-back");
+    }
+
+    [Fact]
     public void A_submission_with_only_the_required_fields_is_read_back_for_empty_fields_stored_as_words()
     {
         // FUN-020: acceptance was checked, but an optional field saved as "null" or "undefined"

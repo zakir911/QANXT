@@ -327,7 +327,9 @@ public enum BrowserActionType
     AssertStructureCoded = 112,
     AssertFocusOrderFollowsLayout = 113,
     /// <summary>CMP-002: reject, accept and withdraw consent in fresh windows, reading trackers after each.</summary>
-    AssertConsentHonoured = 114
+    AssertConsentHonoured = 114,
+    /// <summary>FUN-052, DAT-004: the saved record read in two more time zones shows the same day, and the same time or the same moment.</summary>
+    AssertTimeSurvivesTimeZones = 115
 }
 
 public enum AssertionType

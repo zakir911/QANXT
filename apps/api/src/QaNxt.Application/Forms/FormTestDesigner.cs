@@ -407,6 +407,7 @@ public static class FormTestDesigner
             Equivalence();
             InputValidation();
             EncodingReadBack();
+            TimeZoneReadBack();
             NumberAndAddressInputs();
             DomainExpectations();
             StatedFormats();
@@ -1651,6 +1652,46 @@ public static class FormTestDesigner
                             $"Reopen wherever the application went and confirm {field.DisplayName} reads back unchanged",
                             Value: JsonSerializer.Serialize(asked, JsonDefaults.Options))).ToList(),
                     field.Identity, TestPriority.Medium, new[] { $"data:{_ctx.FormId:N}/{field.Identity}/encoding-read-back" }, fill.Data));
+                return;
+            }
+        }
+
+        /// <summary>
+        /// FUN-052, DAT-004: a saved date or date and time read back in other time zones. The value
+        /// is on 2026-03-08, the day the United States moves its clocks, so a fixed offset shows. A
+        /// date must be the same day everywhere; a date and time the same wall-clock time or the
+        /// same moment converted. Once per form, in its first date or date-and-time field.
+        /// </summary>
+        private void TimeZoneReadBack()
+        {
+            if (!_transactional || !CanSucceed || _credentialForm || !Wanted(TestCategory.DataIntegrity)) return;
+            foreach (var field in _fields.Where(f => f.ControlType is "date" or "datetime" && !IsConditional(f) && !IsStepHidden(f)))
+            {
+                var kind = field.ControlType == "date" ? "date" : "datetime";
+                var value = kind == "date" ? "2026-03-08" : "2026-03-08T10:30";
+                // ISO dates order as text, so a declared min or max is compared directly.
+                bool InRange(string v) =>
+                    (field.Constraint("min") is not { Length: > 0 } lo || string.CompareOrdinal(v, lo) >= 0)
+                    && (field.Constraint("max") is not { Length: > 0 } hi || string.CompareOrdinal(v, hi) <= 0);
+                if (!ValueSynthesizer.Satisfies(field, value) || !InRange(value))
+                {
+                    var fallback = ValueSynthesizer.Valid(field);
+                    if (!fallback.Ok || !InRange(fallback.Value!)) continue;
+                    value = fallback.Value!;
+                }
+                var fill = FillValid(new Dictionary<string, string> { [field.Identity] = value });
+                if (fill.Failure is not null) { FillGap(TestCategory.DataIntegrity, field, fill.Failure); return; }
+                var asked = JsonSerializer.Serialize(new { label = field.DisplayName, entered = value, kind }, JsonDefaults.Options);
+                Add(Test(TestCategory.DataIntegrity, "time-zone-read-back", $"shows {field.DisplayName} correctly in other time zones",
+                    $"{field.DisplayName} is saved as {value.Replace('T', ' ')} and the saved record is read in the saving time zone, Los Angeles and Kolkata.",
+                    kind == "date"
+                        ? "The record shows the same day in every time zone."
+                        : "The record shows the time as typed, or the same moment converted with the offset in force on that date, in every time zone.",
+                    Reach().Concat(fill.Steps).Append(SubmitStep())
+                        .Append(Accepted("Confirm the submission was accepted"))
+                        .Append(new DesignedStep(BrowserActionType.AssertTimeSurvivesTimeZones,
+                            $"Read the saved record in two more time zones and compare {field.DisplayName}", Value: asked)).ToList(),
+                    field.Identity, TestPriority.Medium, new[] { $"data:{_ctx.FormId:N}/{field.Identity}/time-zone-read-back" }, fill.Data));
                 return;
             }
         }
