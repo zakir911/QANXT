@@ -305,7 +305,11 @@ public enum BrowserActionType
     /// <summary>Each select filter on a listing (Value: their names) is applied alone and two
     /// together; no row kept may show, in a cell of its own, another option of a filter applied
     /// and not the chosen one.</summary>
-    AssertFiltersNarrow = 100
+    AssertFiltersNarrow = 100,
+    /// <summary>The page's export control is pressed and the file read: for a CSV, every row on
+    /// screen (by its first cell) and every column heading must be in it. Other formats are not
+    /// read and report not evaluated.</summary>
+    AssertExportMatchesTable = 101
 }
 
 public enum AssertionType

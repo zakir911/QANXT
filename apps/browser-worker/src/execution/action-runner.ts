@@ -34,6 +34,7 @@ import { assertResourcesLoad } from './resources-oracle.js';
 import { assertDisabledControlsInert } from './disabled-oracle.js';
 import { assertFigureNotTruncated } from './truncation-oracle.js';
 import { assertFiltersNarrow } from './filter-oracle.js';
+import { assertExportMatchesTable } from './export-oracle.js';
 import { plural } from '../util/plural.js';
 
 /**
@@ -682,6 +683,8 @@ async function runFormOracle(
         return await assertFigureNotTruncated(page, action.value);
       case 'assertFiltersNarrow':
         return await assertFiltersNarrow(page, action.value);
+      case 'assertExportMatchesTable':
+        return await assertExportMatchesTable(page, action.value);
       case 'assertUrlNotReached': {
         const failure = await urlNotReached(page, action.expected ?? '', Math.min(timeout, 5000));
         if (failure) throw new ActionError(failure, false);

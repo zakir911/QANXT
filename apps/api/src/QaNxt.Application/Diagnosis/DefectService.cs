@@ -420,6 +420,7 @@ public sealed class DefectService : IDefectService
                 BrowserActionType.AssertCurrencyMinorUnits => "shows an amount with the wrong decimals for its currency",
                 BrowserActionType.AssertFigureNotTruncated => "cuts off an amount's extra decimal instead of refusing it",
                 BrowserActionType.AssertFiltersNarrow => "keeps rows a filter excludes",
+                BrowserActionType.AssertExportMatchesTable => "exports a file that does not hold what the screen shows",
                 BrowserActionType.AssertEditTouchesOnlyItsField => "changes another field when one field is edited",
                 BrowserActionType.AssertHoverContentReachableByTouch => "has a hover menu a touch screen cannot reach",
                 BrowserActionType.AssertWorksInEveryLocale => "breaks in another language or time zone",

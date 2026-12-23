@@ -87,7 +87,8 @@ public static class BrowserActionVerbs
         BrowserActionType.AssertConcurrentEdit, BrowserActionType.AssertGesture, BrowserActionType.AssertUrlNotReached, BrowserActionType.AssertHandlesBackendFailure,
         BrowserActionType.AssertDisabledControlsInert,
         BrowserActionType.AssertFigureNotTruncated,
-        BrowserActionType.AssertFiltersNarrow
+        BrowserActionType.AssertFiltersNarrow,
+        BrowserActionType.AssertExportMatchesTable
     };
 
     public static bool IsAssertion(BrowserActionType action) => Assertions.Contains(action);

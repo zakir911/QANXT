@@ -468,6 +468,23 @@ public class PageTestDesignerTests
             new LocatorDescriptor { Strategy = LocatorStrategy.Label, Value = label }, submittedAs);
 
     [Fact]
+    public void A_listing_that_offers_an_export_is_asked_whether_the_file_holds_its_rows()
+    {
+        // FUN-067: press the export control and compare the file with the table.
+        var page = Page("/invoices", "Invoices", Element("Export CSV", ElementKind.Link), Element("Invoices", ElementKind.Table));
+        var test = Design(page).Tests.Single(t => t.Technique == "export-matches-table");
+        test.Steps.Single(s => s.Action == BrowserActionType.AssertExportMatchesTable).Value.Should().Be("{\"control\":\"Export CSV\"}");
+        test.Category.Should().Be(TestCategory.DataIntegrity);
+
+        Design(Page("/invoices", "Invoices", Element("Download statement", ElementKind.Button), Element("Invoices", ElementKind.Table)))
+            .Tests.Should().Contain(t => t.Technique == "export-matches-table");
+        // Without a table there is nothing to compare; a word inside another word is not an export.
+        Design(Page("/invoices", "Invoices", Element("Export CSV", ElementKind.Link))).Tests.Should().NotContain(t => t.Technique == "export-matches-table");
+        Design(Page("/invoices", "Invoices", Element("Downloaded files", ElementKind.Link), Element("Invoices", ElementKind.Table)))
+            .Tests.Should().NotContain(t => t.Technique == "export-matches-table");
+    }
+
+    [Fact]
     public void A_listing_with_choice_filters_is_asked_whether_each_keeps_only_its_rows()
     {
         // FUN-042: each filter alone, then two together, every row read by the oracle.

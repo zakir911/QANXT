@@ -498,6 +498,24 @@ public static class PageTestDesigner
                     "The filter, the option chosen and each row that shows another option."));
             }
 
+            // FUN-067: the export holds what the screen shows. Only where the page offers a
+            // control whose words say export, download or CSV.
+            if (page.Elements.FirstOrDefault(element => element.Visible && element.Kind is ElementKind.Link or ElementKind.Button
+                    && ExportWords.IsMatch(element.Name)) is { } export)
+            {
+                tests.Add(Test(TestCategory.DataIntegrity, "export-matches-table", $"exports the rows it shows (\"{export.Name}\")",
+                    $"Pressing \"{export.Name}\" on {name} downloads a file holding every row and column the table shows.",
+                    "For a CSV, every row on screen is in the file, recognised by its first cell, and every column heading is one of the file's. Other formats are named and not read.",
+                    new List<DesignedStep>
+                    {
+                        open,
+                        new(BrowserActionType.AssertExportMatchesTable, $"Press \"{export.Name}\" and compare the file with the table",
+                            Value: JsonSerializer.Serialize(new { control = export.Name }, JsonDefaults.Options))
+                    },
+                    TestPriority.Medium, $"{signedIn}{name} exists at {page.Route}, shows a table, and offers an export.",
+                    "The file's name, the rows and columns missing from it."));
+            }
+
             // The same claim, with a filter applied.
             //
             // The count oracle's own error message names the defect it exists for — "the
@@ -685,6 +703,9 @@ public static class PageTestDesigner
     /// Deliberately short. A field that is not a filter produces a URL the application
     /// ignores, the page renders unfiltered, and the check then passes without having
     /// established anything — a pass that means nothing, which reads as coverage.</summary>
+    private static readonly System.Text.RegularExpressions.Regex ExportWords = new(@"\b(export|download|csv)\b",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
     /// <summary>Selects on a listing that choose how it is shown rather than what it shows.</summary>
     private static readonly System.Text.RegularExpressions.Regex NotAFilter = new(
         @"^(sort|order|orderby|order_by|dir|direction|per|perpage|per_page|pagesize|page_size|limit|page|view|layout|lang|locale|currency)$",
