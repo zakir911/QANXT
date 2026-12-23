@@ -357,7 +357,7 @@ public static class SecurityAttackSurfaceBuilder
                 RelevantChecks = items[rootAt].RelevantChecks
                     .Concat(new[] { SecurityChecks.Misconfiguration, SecurityChecks.GraphqlIntrospection, SecurityChecks.GraphqlLimits, SecurityChecks.Tls,
                         SecurityChecks.WebSocketOrigin, SecurityChecks.HttpsRedirect,
-                        SecurityChecks.HostVariants, SecurityChecks.OldApiVersions, SecurityChecks.UndeclaredSignIn })
+                        SecurityChecks.HostVariants, SecurityChecks.OldApiVersions, SecurityChecks.UndeclaredSignIn, SecurityChecks.SqlInjectionInHeaders })
                     .Distinct(StringComparer.Ordinal)
                     .OrderBy(check => check, StringComparer.Ordinal)
                     .ToList(),
@@ -938,6 +938,9 @@ public static class SecurityAttackSurfaceBuilder
         if (multipart || endpoint.AcceptsAFile)
         {
             checks.Add(SecurityChecks.UploadRestrictions);
+            // A form declaring a file field: its page is read for the form and four inert files
+            // are posted through it as a person would, multipart and with its token.
+            if (endpoint.AcceptsAFile) checks.Add(SecurityChecks.ActiveContentUpload);
             reasons.Add("it accepts a file");
         }
         // A GET whose own address says it does something: /approve, /cancel, /revoke.

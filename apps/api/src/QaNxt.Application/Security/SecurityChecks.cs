@@ -191,6 +191,12 @@ public static class SecurityChecks
     /// <summary>A sign-in endpoint the pages do not use (an old mobile or API login) that accepts
     /// unlimited guesses (CWE-307). Bounded attempts with a nonexistent account name.</summary>
     public const string UndeclaredSignIn = "auth.undeclared-signin";
+    /// <summary>A single quote in a request header (User-Agent, Referer, X-Forwarded-For,
+    /// Accept-Language) or a session cookie producing a database error (CWE-89).</summary>
+    public const string SqlInjectionInHeaders = "injection.sql-headers";
+    /// <summary>An upload form that keeps the anti-virus test file, a macro-enabled type, or an
+    /// SVG or HTML file it then serves inline from the application's own origin (CWE-434, CWE-79).</summary>
+    public const string ActiveContentUpload = "request.active-content-upload";
 
     public static IReadOnlyList<string> All { get; } = new[]
     {
@@ -206,7 +212,7 @@ public static class SecurityChecks
         PasswordChangeWithoutCurrent, SessionInUrl, GraphqlIntrospection, GraphqlLimits, BackupFiles, Tls, BrowserStorage, WebSocketOrigin,
         HttpsRedirect, SourceMaps, PasswordEcho, PrototypePollution, CsvInjection, SelfApproval,
         VulnerableLibraries, SerialisedObjects, StorageListing,
-        HostVariants, OldApiVersions, PathVariants, UndeclaredSignIn
+        HostVariants, OldApiVersions, PathVariants, UndeclaredSignIn, SqlInjectionInHeaders, ActiveContentUpload
     };
 
     /// <summary>Checks that only a browser-driven scan can perform. Named so a response-only

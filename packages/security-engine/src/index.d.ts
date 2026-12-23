@@ -365,6 +365,7 @@ export namespace injection {
   const checkXmlEntityExpansion: Check;
   const checkTemplateInjection: Check;
   const checkPathTraversal: Check;
+  const checkSqlInjectionInHeaders: Check;
   /** The parameter names a file is usually passed under; only these are probed for traversal. */
   const FILE_PARAMETER: RegExp;
 }
@@ -372,6 +373,7 @@ export namespace request {
   const checkCsrfToken: Check;
   const checkOriginValidation: Check;
   const checkUploadRestrictions: Check;
+  const checkActiveContentUpload: Check;
   const checkOpenRedirect: Check;
   const checkHeaderInjection: Check;
   const checkSsrf: Check;

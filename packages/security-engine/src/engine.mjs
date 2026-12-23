@@ -430,7 +430,7 @@ export class SecurityScanner {
    * the sign-in logic rather than an anti-forgery guard. Falls back to the JSON endpoint
    * for applications that offer one.
    */
-  async submitSignIn(baseUrl, username, password, { as, testId, note } = {}) {
+  async submitSignIn(baseUrl, username, password, { as, testId, note, extraHeaders = {} } = {}) {
     const form = await this.findSignInForm(baseUrl);
 
     if (form !== null) {
@@ -453,7 +453,7 @@ export class SecurityScanner {
         url: new URL(current.action || form.page, at(baseUrl, `${form.page}`)).toString(),
         method: current.method,
         risk: SECURITY_RISK.ACTIVE,
-        headers: { 'content-type': 'application/x-www-form-urlencoded' },
+        headers: { 'content-type': 'application/x-www-form-urlencoded', ...extraHeaders },
         body: new URLSearchParams(fields).toString(),
         as: as ?? username, testId: testId ?? 'sign-in', note
       });
@@ -478,7 +478,8 @@ export class SecurityScanner {
       method: declared?.method ?? 'POST',
       risk: SECURITY_RISK.ACTIVE,
       headers: {
-        'content-type': asForm ? 'application/x-www-form-urlencoded' : 'application/json'
+        'content-type': asForm ? 'application/x-www-form-urlencoded' : 'application/json',
+        ...extraHeaders
       },
       body: asForm ? new URLSearchParams(credentials).toString() : credentials,
       as: as ?? username, testId: testId ?? 'sign-in', note

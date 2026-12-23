@@ -1529,6 +1529,23 @@ export const RUNNERS: Record<string, CheckRunner> = {
     return variants.checkPathVariants(scanner, context.baseUrl, { path, actor: asActor(a), testId: 'authz.path-variants' });
   },
   // A nonexistent account name, so the guesses never count against a real account's lockout.
+  // Headers and the session's own cookies, on the application's root and signed in where an
+  // account is configured, so the cookies sent are the ones the application issued.
+  'injection.sql-headers': async (scanner, target, context) => {
+    const a = owner(context);
+    return injection.checkSqlInjectionInHeaders(scanner, {
+      baseUrl: context.baseUrl, path: target.identifier, actor: a ? asActor(a) : null, testId: 'injection.sql-headers'
+    });
+  },
+  // Offered on a form that declares a file field: its page (the witness) is read for the form,
+  // and the four inert files are posted to the form's address through it.
+  'request.active-content-upload': async (scanner, target, context) => {
+    const a = owner(context);
+    return request.checkActiveContentUpload(scanner, {
+      baseUrl: context.baseUrl, path: target.identifier, witnessPath: target.witnessUrl ?? null, actor: a ? asActor(a) : null,
+      testId: 'request.active-content-upload'
+    });
+  },
   'auth.undeclared-signin': async (scanner, _target, context) =>
     variants.checkUndeclaredSignIn(scanner, context.baseUrl, { declared: context.mappedPaths ?? [], testId: 'auth.undeclared-signin' }),
   'auth.password-echo': async (scanner, target, context) => {

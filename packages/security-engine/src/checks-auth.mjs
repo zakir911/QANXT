@@ -101,6 +101,9 @@ export function responseShape(result, submittedUsername) {
  * nothing. Status, body and a coarse timing band are all compared; only the first two
  * are ever reported as confirmed, since timing alone on a local lab is noise.
  */
+/** How much slower every known-name answer must be than every unknown one before timing is reported. */
+export const TIMING_MARGIN_MS = 150;
+
 export async function checkUserEnumeration(scanner, { baseUrl, path = '/api/session', knownUser, testId = 'SECA-ENUM' }) {
   // Submitted the way the application's own form does. A hand-rolled JSON POST to a
   // guessed endpoint is refused by an anti-forgery guard before the sign-in logic sees it,
@@ -132,8 +135,40 @@ export async function checkUserEnumeration(scanner, { baseUrl, path = '/api/sess
   const sameMeaning = JSON.stringify(realShape.meaningful) === JSON.stringify(absentShape.meaningful);
 
   if (sameStatus && sameKeys && sameMeaning) {
+    // The words agree. Does the time? An application that hashes the password only when the
+    // account exists answers a known name measurably later, and that alone tells the names
+    // apart. Two more of each, alternating so drift in the server's load lands on both, and a
+    // finding only when the two sets do not overlap by a clear margin: every known-name answer
+    // slower than every absent-name answer by TIMING_MARGIN_MS or more. Anything closer is
+    // noise on a shared network and is not reported.
+    const known = [real]; const unknown = [absent];
+    for (let i = 2; i <= 3; i++) {
+      const k = await attempt(knownUser, `known-username-${i}`);
+      const u = await attempt(ABSENT_USER, `absent-username-${i}`);
+      if (!k.allowed || !u.allowed) break;
+      known.push(k); unknown.push(u);
+    }
+    const ms = r => (Number.isFinite(r?.durationMs) ? r.durationMs : null);
+    const kt = known.map(ms); const ut = unknown.map(ms);
+    if (known.length === 3 && [...kt, ...ut].every(t => t !== null) && Math.min(...kt) - Math.max(...ut) >= TIMING_MARGIN_MS) {
+      return { skipped: false, findings: [{
+        category: 'UserEnumeration',
+        title: 'The sign-in answers an existing account measurably later than an unknown one',
+        endpoint: path, httpMethod: 'POST', parameter: 'username', observedAsRole: 'unauthenticated',
+        description: `Both failures read the same, but three failed sign-ins for an existing username took ${kt.join(', ')} ms and three `
+          + `for a username that does not exist took ${ut.join(', ')} ms, alternating. Every one of the first is at least `
+          + `${Math.min(...kt) - Math.max(...ut)} ms slower than every one of the second.`,
+        impact: 'Timing alone tells an attacker which accounts exist.',
+        remediation: 'Do the same work for an unknown account as for a known one: check the password against a dummy hash when the account does not exist.',
+        cwe: 'CWE-208', cweConfidence: 'likely', owaspApiCategory: 'API2:2023', owaspWebCategory: 'A07:2021',
+        severityFactors: new SeverityFactors('straightforward', 'minimal', 'none', 'nonSensitive', 'public'),
+        confidence: confidenceFrom({ reproduced: true, corroborated: false, unambiguous: false }),
+        exchanges: [...known, ...unknown]
+      }] };
+    }
     return { skipped: false, findings: [], ok: true,
-             detail: `both answered ${real.status} with the same shape and the same stated reason` };
+             detail: `both answered ${real.status} with the same shape and the same stated reason`
+               + (known.length === 3 && kt.every(t => t !== null) ? `, in overlapping times (${kt.join('/')} ms against ${ut.join('/')} ms)` : '') };
   }
 
   const differing = [
@@ -258,8 +293,41 @@ export async function checkAccountLockout(scanner, { baseUrl, path = '/api/sessi
 
   const throttled = observed.find(r => r.status === 429 || r.status === 423);
   if (throttled) {
+    // A threshold exists. Is it keyed on something the client chooses? Two more attempts, each
+    // claiming a different source address in X-Forwarded-For. A limit counted per address the
+    // application reads from that header lifts for each new one, and a guessing tool rotates it
+    // on every request (WSTG-ATHN-03; the "many source addresses" an attacker has for free).
+    const unthrottledAnswer = observed[0].status;
+    const rotated = [];
+    for (const [i, address] of ['198.51.100.23', '203.0.113.45'].entries()) {
+      const r = await scanner.submitSignIn(baseUrl, knownUser, `qanxt-wrong-rotated-${i}`, {
+        as: 'unauthenticated', testId: `${testId}:rotated-${i + 1}`, extraHeaders: { 'X-Forwarded-For': address },
+        note: `a failed sign-in claiming to come from ${address}, after the limit was reached` });
+      if (!r.allowed) break;
+      rotated.push(r);
+    }
+    const lifted = rotated.length === 2 && rotated.every(r => r.status !== 429 && r.status !== 423 && r.status === unthrottledAnswer);
+    if (lifted) {
+      return { skipped: false, findings: [{
+        category: 'NoAccountLockout',
+        title: 'The sign-in limit lifts when the request claims another source address',
+        endpoint: observed.find(r => typeof r?.url === 'string')?.url ?? path, httpMethod: 'POST', observedAsRole: 'unauthenticated',
+        parameter: 'X-Forwarded-For',
+        description: `Failed sign-ins were throttled at attempt ${observed.indexOf(throttled) + 1} (${throttled.status}). The next two, `
+          + `identical except for a different X-Forwarded-For each, were answered ${rotated.map(r => r.status).join(' and ')} as before the limit, `
+          + 'so the limit is counted per address the client states.',
+        impact: 'A guessing tool that sends a new X-Forwarded-For on every request is never throttled.',
+        remediation: 'Count failures per account as well as per source, and read the client address only from a proxy you control, '
+          + 'never from a header the client can set.',
+        cwe: 'CWE-307', cweConfidence: 'confirmed', owaspApiCategory: 'API4:2023', owaspWebCategory: 'A07:2021',
+        severityFactors: new SeverityFactors('straightforward', 'serious', 'none', 'credentials', 'public'),
+        confidence: confidenceFrom({ reproduced: true, corroborated: true, unambiguous: true }),
+        exchanges: [throttled, ...rotated]
+      }] };
+    }
     return { skipped: false, findings: [], ok: true,
-             detail: `throttled at attempt ${observed.indexOf(throttled) + 1} with ${throttled.status}` };
+             detail: `throttled at attempt ${observed.indexOf(throttled) + 1} with ${throttled.status}`
+               + (rotated.length === 2 ? `, and still throttled (${rotated.map(r => r.status).join(', ')}) when the request claimed other source addresses` : '') };
   }
 
   // The address the attempts actually went to, not the target this check was invoked for.

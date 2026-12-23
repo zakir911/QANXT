@@ -27,7 +27,10 @@ function stub(answers) {
       sent.push(options);
       const id = String(options.testId).split(':')[1] ?? '';
       // Defect 229's control, an address that cannot exist, answers 404 unless a test scripts it.
-      const answer = answers[id] ?? (id === 'control' ? { status: 404, responseText: 'not found' } : undefined);
+      // The other shell separators answer as ';' did unless a test scripts them, so a test of
+      // the ';' answer is still a test of an application that treats every separator alike.
+      const answer = answers[id] ?? (id === 'control' ? { status: 404, responseText: 'not found' }
+        : id.startsWith('separator-') ? answers.metacharacter : undefined);
       if (answer === undefined) throw new Error(`no scripted answer for '${id}'`);
       return { allowed: true, ...answer };
     }
@@ -300,6 +303,27 @@ test('no shell error is clean', async () => {
   assert.equal(result.ok, true);
 });
 
+test('a filter that strips ";" but lets a pipe through is still found, and says which separator did it', async () => {
+  const scanner = stub({
+    baseline: { status: 200, responseText: 'PING localhost ok' },
+    metacharacter: { status: 400, responseText: 'That is not a valid host.' },
+    'separator-pipe': { status: 500, responseText: "sh: 1: Syntax error: \"|\" unexpected" }
+  });
+  const result = await checkCommandInjection(scanner, { baseUrl: at, path: '/tools/ping', parameter: 'host' });
+  assert.equal(result.findings.length, 1);
+  assert.match(result.findings[0].description, /single "\|"/);
+  assert.equal(scanner.sent.filter(s => /separator-/.test(s.testId)).length, 1, 'it stops at the first separator that reaches a shell');
+});
+
+test('every separator refused cleanly is clean, and all six were asked', async () => {
+  const scanner = stub({ baseline: { status: 200, responseText: 'ok' }, metacharacter: { status: 400, responseText: 'invalid host' } });
+  const result = await checkCommandInjection(scanner, { baseUrl: at, path: '/tools/ping', parameter: 'host' });
+  assert.equal(result.ok, true);
+  assert.match(result.detail, /6 shell separators/);
+  assert.deepEqual(scanner.sent.map(s => decodeURIComponent(new URL(s.url).searchParams.get('host') ?? '')).slice(1, 7),
+    ['localhost;', 'localhost|', 'localhost&&', 'localhost`', 'localhost$(', 'localhost\n']);
+});
+
 test('the shell signatures a real server returns are recognised', async () => {
   for (const text of ['/bin/bash: line 1:', 'command not found',
                       "'qanxt' is not recognized as an internal or external command",
@@ -472,4 +496,54 @@ test('and are anonymous when no identity was given, rather than failing', async 
 
   assert.ok(scanner.sent.every(r => r.as === 'unauthenticated'));
   assert.ok(scanner.sent.every(r => r.headers?.cookie === undefined));
+});
+
+// ---- headers and cookies (SEC-001) --------------------------------------------------------
+
+import { checkSqlInjectionInHeaders } from '../src/checks-injection.mjs';
+
+const headerStub = (fault) => {
+  const sent = [];
+  return { sent, async request(o) {
+    sent.push(o);
+    const id = String(o.testId).split(':')[1] ?? '';
+    if (id === 'control') return { allowed: true, status: 404, responseText: 'not found' };
+    const h = o.headers ?? {};
+    const broken = fault === 'referer' ? String(h.Referer ?? '').endsWith("'")
+      : fault === 'tenant-cookie' ? /tenant=acme'/.test(String(h.cookie ?? '')) : false;
+    return broken ? { allowed: true, status: 500, responseText: "PG::SyntaxError: unterminated quoted string at or near \"'\"" }
+      : { allowed: true, status: 200, responseText: '<h1>Dashboard</h1>' };
+  } };
+};
+
+test('a quote in the Referer that breaks a query is reported against that header', async () => {
+  const result = await checkSqlInjectionInHeaders(headerStub('referer'), { baseUrl: at, path: '/dashboard' });
+  assert.equal(result.findings.length, 1);
+  assert.equal(result.findings[0].parameter, 'Referer');
+  assert.equal(result.findings[0].cwe, 'CWE-89');
+});
+
+test('a quote in a session cookie that breaks a query is reported against that cookie', async () => {
+  const result = await checkSqlInjectionInHeaders(headerStub('tenant-cookie'),
+    { baseUrl: at, path: '/dashboard', actor: { label: 'alice', cookie: 'sid=abc; tenant=acme' } });
+  assert.equal(result.findings.length, 1);
+  assert.equal(result.findings[0].parameter, 'cookie tenant');
+});
+
+test('the twin that binds every header and cookie is clean, and every one was asked', async () => {
+  const scanner = headerStub(null);
+  const result = await checkSqlInjectionInHeaders(scanner, { baseUrl: at, path: '/dashboard', actor: { label: 'alice', cookie: 'sid=abc; tenant=acme' } });
+  assert.equal(result.ok, true, result.reason);
+  assert.match(result.detail, /User-Agent, Referer, X-Forwarded-For, Accept-Language, cookie sid, cookie tenant/);
+});
+
+test('an ORM rejecting the query it built is recognised as the same flaw', async () => {
+  const scanner = stub({
+    baseline: { status: 200, responseText: '<ul><li>Widget</li></ul>' },
+    'unbalanced-quote': { status: 500, responseText: 'org.hibernate.hql.internal.ast.QuerySyntaxException: unexpected token' },
+    tautology: { status: 200, responseText: '<ul><li>Widget</li></ul>' }
+  });
+  const result = await checkSqlInjection(scanner, { baseUrl: at, path: '/search', parameter: 'q' });
+  assert.equal(result.findings.length, 1, JSON.stringify(result).slice(0, 300));
+  assert.match(result.findings[0].description, /hibernate/);
 });

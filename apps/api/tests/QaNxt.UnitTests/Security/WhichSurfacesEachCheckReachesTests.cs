@@ -315,7 +315,7 @@ public sealed class WhichSurfacesEachCheckReachesTests
             SecurityChecks.ReadOnlyWrite, SecurityChecks.VerticalEscalation,
             SecurityChecks.MassAssignment, SecurityChecks.InputValidation,
             SecurityChecks.UnsafeMethod, SecurityChecks.RateLimit,
-            SecurityChecks.StateChangeBySafeVerb, SecurityChecks.UploadRestrictions,
+            SecurityChecks.StateChangeBySafeVerb, SecurityChecks.UploadRestrictions, SecurityChecks.ActiveContentUpload,
             SecurityChecks.TokenVerification, SecurityChecks.ExcessiveData,
             // A write whose value comes back out in a CSV export, and a JSON body to merge.
             SecurityChecks.CsvInjection, SecurityChecks.PrototypePollution,
@@ -604,7 +604,8 @@ public sealed class WhichSurfacesEachCheckReachesTests
                 PostForm("/disputes", hasToken: false,
                     "{\"fields\":[{\"key\":\"doc\",\"controlType\":\"file\",\"required\":true}]}")
             }))
-            .Should().Equal(WriteWithBody.Append("request.upload").OrderBy(c => c, StringComparer.Ordinal));
+            // And posted through as a person would: the four inert files of active-content-upload.
+            .Should().Equal(WriteWithBody.Append("request.upload").Append("request.active-content-upload").OrderBy(c => c, StringComparer.Ordinal));
     }
 
     [Fact]

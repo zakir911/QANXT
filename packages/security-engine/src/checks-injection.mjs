@@ -40,7 +40,12 @@ function rows(count) {
 const SQL_ERRORS = [
   /SQLSTATE\[/i, /syntax error/i, /unclosed quotation mark/i, /unterminated quoted string/i,
   /ORA-\d{5}/, /PG::SyntaxError/i, /SQLiteException/i, /You have an error in your SQL syntax/i,
-  /mysql_fetch/i, /Npgsql\./i
+  /mysql_fetch/i, /Npgsql\./i,
+  // What an ORM says when the query it built from a value will not parse: the same flaw one
+  // layer up, where the application concatenated into HQL, JPQL or a raw-query helper.
+  /org\.hibernate\.(?:hql|QueryException|query\.SyntaxException)/i, /QuerySyntaxException/, /SequelizeDatabaseError/,
+  /Doctrine\\ORM\\Query\\QueryException/, /ActiveRecord::StatementInvalid/, /django\.db\.utils\.\w*Error/,
+  /System\.Data\.Entity\.\w*Exception|Microsoft\.EntityFrameworkCore\.\w*Exception/
 ];
 
 /** Error signatures that indicate the value reached a shell. */
@@ -50,6 +55,10 @@ const SHELL_ERRORS = [
 ];
 
 const matches = (text, patterns) => patterns.find(p => p.test(text ?? ''));
+
+/** What a shell reads as the end of one command or the start of another, with the probe id of each. */
+export const COMMAND_SEPARATORS = [[';', 'metacharacter'], ['|', 'separator-pipe'], ['&&', 'separator-and'],
+  ['`', 'separator-backtick'], ['$(', 'separator-subshell'], ['\n', 'separator-newline']];
 
 /**
  * How many rows an answer holds — from JSON, or from the markup of a rendered page.
@@ -306,14 +315,24 @@ export async function checkCommandInjection(scanner, { baseUrl, path, parameter,
   const baseline = await probe(benign, 'baseline', 'a valid value');
   if (!baseline.allowed) return { skipped: true, decision: baseline.decision, findings: [] };
 
-  const metacharacter = await probe(`${benign};`, 'metacharacter',
-    'one shell metacharacter, naming no command');
-  if (!metacharacter.allowed) return { skipped: true, decision: metacharacter.decision, findings: [] };
-
-  const signature = matches(metacharacter.responseText, SHELL_ERRORS);
+  // ';' first, then the other ways a shell is told a command has ended or begun. An input
+  // filter written against ';' alone is the common half-fix, and a pipe or a newline walks
+  // past it. None of them names a command: each only leaves the shell a syntax error to report.
+  let metacharacter = null;
+  let signature = null;
+  let used = ';';
+  const tried = [];
+  for (const [separator, id] of COMMAND_SEPARATORS) {
+    const answer = await probe(`${benign}${separator}`, id, `the shell separator ${JSON.stringify(separator)}, naming no command`);
+    if (!answer.allowed) return { skipped: true, decision: answer.decision, findings: [] };
+    tried.push(`${JSON.stringify(separator)} ${answer.status}`);
+    metacharacter ??= answer;
+    signature = matches(answer.responseText, SHELL_ERRORS);
+    if (signature) { metacharacter = answer; used = separator; break; }
+  }
   if (!signature) {
     return cleanOr(scanner, baseUrl, baseline, testId, actor, { skipped: false, findings: [], ok: true,
-             detail: `metacharacter answered ${metacharacter.status} with no shell error signature` });
+             detail: `${COMMAND_SEPARATORS.length} shell separators answered with no shell error signature (${tried.join(', ')})` });
   }
 
   return {
@@ -322,7 +341,7 @@ export async function checkCommandInjection(scanner, { baseUrl, path, parameter,
       category: 'CommandInjection',
       title: `'${parameter}' reaches a shell`,
       endpoint: path, httpMethod: 'GET', parameter, observedAsRole: 'unauthenticated',
-      description: `Appending a single ';' to a valid value produced a response matching ${signature}, `
+      description: `Appending a single ${JSON.stringify(used)} to a valid value produced a response matching ${signature}, `
         + 'which is a shell reporting that it could not run what it was given. The probe named no command '
         + 'and nothing was executed: the finding is that the value reached a shell at all.',
       impact: 'An attacker who controls part of a shell command controls the process that runs it.',
@@ -679,4 +698,73 @@ export async function checkXmlEntityExpansion(scanner, {
       coverageNote: 'Internal entity only. No external entity, file or address was named.'
     }]
   };
+}
+
+
+/** The request headers an application most often writes into a query: logged, geolocated, audited. */
+export const INJECTABLE_HEADERS = ['User-Agent', 'Referer', 'X-Forwarded-For', 'Accept-Language'];
+
+/**
+ * SQL injection through the request's headers and the session's own cookies (WSTG-INPV-05).
+ *
+ * The parameter probes reach query strings and form fields. Headers and cookie values are input
+ * too: an audit log writing the User-Agent into an INSERT, a tenant read from a cookie into a
+ * WHERE clause. Each is sent once with a single quote appended to an ordinary value, and is a
+ * finding only where that answer carries a database error the unaltered request did not.
+ */
+export async function checkSqlInjectionInHeaders(scanner, { baseUrl, path = '/', actor = null, testId = 'SECA-SQLI-HEADERS' }) {
+  const base = asWhoever(actor);
+  const url = new URL(path, baseUrl).toString();
+  const send = (headers, id, note) => scanner.request({ url, risk: SECURITY_RISK.ACTIVE, testId: `${testId}:${id}`,
+    headers: { ...(base.headers ?? {}), ...headers }, as: base.as, note });
+  const baseline = await send({ 'User-Agent': 'Mozilla/5.0 (QA NXT)' }, 'baseline', 'the page as sent normally');
+  if (!baseline.allowed) return { skipped: true, decision: baseline.decision, findings: [] };
+  if (matches(baseline.responseText, SQL_ERRORS)) {
+    return { skipped: false, findings: [], inconclusive: true,
+             reason: `${path} carries a database error in its ordinary answer, so one more cannot be attributed to a header.` };
+  }
+  const ordinary = { 'User-Agent': 'Mozilla/5.0 (QA NXT)', Referer: new URL('/', baseUrl).toString(), 'X-Forwarded-For': '203.0.113.7', 'Accept-Language': 'en-GB' };
+  const cookieHeader = String(base.headers?.cookie ?? '');
+  const cookies = cookieHeader.split(';').map(c => c.trim()).filter(c => c.includes('='));
+  const tried = [];
+  const exchanges = [baseline];
+  const attempt = async (name, headers) => {
+    const answer = await send(headers, `quote-${name.toLowerCase()}`, `a single quote at the end of ${name}`);
+    if (!answer.allowed) return null;
+    exchanges.push(answer);
+    tried.push(name);
+    const signature = matches(answer.responseText, SQL_ERRORS);
+    return signature ? { name, answer, signature } : null;
+  };
+  let hit = null;
+  for (const header of INJECTABLE_HEADERS) {
+    hit = await attempt(header, { [header]: `${ordinary[header]}'` });
+    if (hit) break;
+  }
+  if (!hit) {
+    for (const cookie of cookies.slice(0, 6)) {
+      const name = cookie.slice(0, cookie.indexOf('='));
+      const altered = cookies.map(c => (c === cookie ? `${c}'` : c)).join('; ');
+      hit = await attempt(`cookie ${name}`, { cookie: altered });
+      if (hit) break;
+    }
+  }
+  if (!hit) {
+    return cleanOr(scanner, baseUrl, baseline, testId, actor, { skipped: false, findings: [], ok: true,
+      detail: `a single quote in ${tried.join(', ')} produced no database error` });
+  }
+  const isCookie = hit.name.startsWith('cookie ');
+  return { skipped: false, findings: [{
+    category: 'SqlInjection', subject: `sqli-header:${hit.name}`,
+    title: `The ${isCookie ? hit.name.replace('cookie ', '') + ' cookie' : hit.name + ' header'} reaches a database query`,
+    endpoint: path, httpMethod: 'GET', parameter: hit.name, observedAsRole: base.as,
+    description: `The page answered normally, and the same request with a single quote appended to ${hit.name} answered `
+      + `${hit.answer.status} with a response matching ${hit.signature}: a database rejecting the query it was given.`,
+    impact: 'Whoever sends the request controls part of a database query, which usually means reading or changing any record.',
+    remediation: `Pass ${isCookie ? 'cookie' : 'header'} values to the database as parameters, never by building query text from them.`,
+    cwe: 'CWE-89', cweConfidence: 'confirmed', owaspWebCategory: 'A03:2021', owaspApiCategory: 'API8:2023',
+    severityFactors: new SeverityFactors('straightforward', 'severe', 'none', 'personalData', 'public'),
+    confidence: confidenceFrom({ reproduced: false, corroborated: true, unambiguous: true }),
+    exchanges
+  }] };
 }

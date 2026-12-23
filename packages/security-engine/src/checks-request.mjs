@@ -1493,3 +1493,155 @@ export async function checkCsvInjection(scanner, {
   }
   return { skipped: false, findings: [], ok: true, detail: `${notes.join('; ')}; ${plural(exportsFound.length, 'export')} read` };
 }
+
+// ---- active content and where uploads are served from (SEC-052, SEC-054) -------------------
+
+/** The EICAR anti-virus test string: harmless by definition, recognised by every scanner. */
+export const EICAR = 'X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*';
+
+/** The upload form on a page whose action is `path`: its file field and the hidden fields to carry. */
+export function readUploadForm(html, path, baseUrl, page = null) {
+  const forms = String(html ?? '').match(/<form\b[\s\S]*?<\/form>/gi) ?? [];
+  for (const form of forms) {
+    const open = /<form\b[^>]*>/i.exec(form)?.[0] ?? '';
+    const action = /\baction\s*=\s*["']?([^"'\s>]*)/i.exec(open)?.[1] ?? '';
+    // With no path, the first form on the page that takes a file, posting wherever it says.
+    const from = page ?? path;
+    let actionPath;
+    try { actionPath = new URL(action || from, new URL(from, baseUrl)).pathname; } catch { continue; }
+    if (path && actionPath !== new URL(path, baseUrl).pathname) continue;
+    const file = /<input\b[^>]*\btype\s*=\s*["']?file\b[^>]*>/i.exec(form)?.[0];
+    if (!file) continue;
+    const name = /\bname\s*=\s*["']?([^"'\s>]+)/i.exec(file)?.[1];
+    if (!name) continue;
+    const hidden = {};
+    for (const input of form.match(/<input\b[^>]*>/gi) ?? []) {
+      if (!/\btype\s*=\s*["']?hidden/i.test(input)) continue;
+      const n = /\bname\s*=\s*["']?([^"'\s>]+)/i.exec(input)?.[1];
+      const v = /\bvalue\s*=\s*["']([^"']*)["']|\bvalue\s*=\s*([^\s>]+)/i.exec(input);
+      if (n) hidden[n] = v ? (v[1] ?? v[2] ?? '') : '';
+    }
+    const method = (/\bmethod\s*=\s*["']?(\w+)/i.exec(open)?.[1] ?? 'POST').toUpperCase();
+    return { field: name, hidden, method, action: actionPath };
+  }
+  return null;
+}
+
+/** A multipart body built by hand, because the engine's request takes a string. Text files only. */
+export function multipart(fields, file) {
+  const boundary = `----qanxt${Math.random().toString(36).slice(2, 12)}`;
+  const parts = Object.entries(fields).map(([k, v]) => `--${boundary}\r\nContent-Disposition: form-data; name="${k}"\r\n\r\n${v}\r\n`);
+  parts.push(`--${boundary}\r\nContent-Disposition: form-data; name="${file.field}"; filename="${file.name}"\r\n`
+    + `Content-Type: ${file.type}\r\n\r\n${file.content}\r\n`);
+  return { body: `${parts.join('')}--${boundary}--\r\n`, contentType: `multipart/form-data; boundary=${boundary}` };
+}
+
+/**
+ * Whether an upload form accepts active content, and how the application serves what it took.
+ *
+ * Four files, each inert: the EICAR test string, which every anti-virus engine flags and which
+ * does nothing; an SVG and an HTML file whose only script is a comment; and a document declared
+ * macro-enabled whose content is plain text. Each name carries a marker so the stored copy can
+ * be found in what the application shows afterwards.
+ *
+ * Accepting EICAR says uploads are not scanned. Accepting a macro-enabled type says the type is
+ * not on an allowlist. And an SVG or HTML file served back inline, from the application's own
+ * origin, with a type a browser renders, runs its script with the application's cookies: the
+ * stored cross-site scripting an upload form makes possible. The same file served as an
+ * attachment, or from another origin, is the correct design and is said so.
+ */
+export async function checkActiveContentUpload(scanner, { baseUrl, path, witnessPath, actor = null, testId = 'SECA-ACTIVE-UPLOAD' }) {
+  if (!witnessPath) {
+    return { skipped: false, findings: [], inconclusive: true,
+             reason: 'No page was recorded carrying this upload form, so its file field and hidden fields could not be read.' };
+  }
+  const who = actor ? { headers: authHeaders(actor), as: actor.label } : { headers: {}, as: 'unauthenticated' };
+  const origin = new URL(baseUrl).origin;
+  const marker = `qanxt${Math.random().toString(36).slice(2, 8)}`;
+  const files = [
+    { key: 'eicar', name: `${marker}-eicar.txt`, type: 'text/plain', content: EICAR },
+    { key: 'svg', name: `${marker}.svg`, type: 'image/svg+xml',
+      content: '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><script>/* qanxt inert */</script></svg>' },
+    { key: 'html', name: `${marker}.html`, type: 'text/html', content: '<!doctype html><title>qanxt</title><script>/* qanxt inert */</script>' },
+    { key: 'macro', name: `${marker}.docm`, type: 'application/vnd.ms-word.document.macroEnabled.12', content: 'qanxt plain text, no macro' }
+  ];
+  const findings = [];
+  const notes = [];
+  const exchanges = [];
+  for (const file of files) {
+    const page = await scanner.request({ url: at(baseUrl, witnessPath), risk: SECURITY_RISK.PASSIVE, headers: who.headers, as: who.as,
+      testId: `${testId}:form-${file.key}`, note: 'the page carrying the upload form, for a fresh token' });
+    if (!page.allowed) return { skipped: true, decision: page.decision, findings: [] };
+    const form = readUploadForm(page.responseText, path, baseUrl, witnessPath);
+    if (!form) {
+      return { skipped: false, findings: [], inconclusive: true,
+               reason: `${witnessPath} carries no form posting a file${path ? ` to ${path}` : ''}, so nothing could be uploaded through it.` };
+    }
+    path = form.action;
+    const { body, contentType } = multipart(form.hidden, { field: form.field, ...file });
+    const sent = await scanner.request({ url: at(baseUrl, path), method: form.method, risk: SECURITY_RISK.STATE_CHANGING,
+      headers: { ...who.headers, 'content-type': contentType }, body, as: who.as, testId: `${testId}:${file.key}`,
+      note: `an inert ${file.key === 'eicar' ? 'anti-virus test file' : file.key} upload named ${file.name}` });
+    if (!sent.allowed) return { skipped: true, decision: sent.decision, findings: [] };
+    exchanges.push(sent);
+    const verdict = stateChangeAccepted(sent, path);
+    if (!verdict.accepted) { notes.push(`${file.name} refused (${verdict.how})`); continue; }
+
+    // Where it is now: a link in the answer, or on the page the answer redirected to.
+    let shown = sent.responseText ?? '';
+    const location = sent.headers?.get?.('location') ?? sent.responseHeaders?.location;
+    if (location) {
+      const next = await scanner.request({ url: new URL(location, at(baseUrl, path)).toString(), risk: SECURITY_RISK.PASSIVE,
+        headers: who.headers, as: who.as, testId: `${testId}:after-${file.key}`, note: 'where the upload redirected to' });
+      if (next.allowed) shown += next.responseText ?? '';
+    }
+    const ref = new RegExp(`(?:href|src|data)\\s*=\\s*["']([^"']*${file.name.replace('.', '\\.')}[^"']*)["']|"(?:url|path|location|href)"\\s*:\\s*"([^"]*${file.name.replace('.', '\\.')}[^"]*)"`, 'i').exec(shown);
+    const servedAt = ref ? new URL(ref[1] ?? ref[2], at(baseUrl, path)) : null;
+
+    if (file.key === 'eicar') {
+      findings.push(finding('MalwareNotScanned', `The anti-virus test file was accepted by ${path}`, path, 'CWE-434',
+        `An upload of the EICAR test file, which every anti-virus engine is built to flag, was accepted (${verdict.how}). `
+          + 'Uploaded files are not scanned, or not before they are kept.',
+        'A file carrying malware can be uploaded and later downloaded by other users or staff.',
+        'Scan every upload with an anti-virus engine before it is stored, and refuse what it flags.',
+        new SeverityFactors('straightforward', 'limited', 'authenticatedUser', 'none', 'authenticatedUsers'), [sent]));
+      continue;
+    }
+    if (file.key === 'macro') {
+      findings.push(finding('UnrestrictedFileUpload', `A macro-enabled document type was accepted by ${path}`, path, 'CWE-434',
+        `A file named ${file.name} declared as ${file.type} was accepted (${verdict.how}). The upload does not keep to an allowlist of types.`,
+        'Documents carrying macros can be passed to other users through the application.',
+        'Accept only the types the feature needs, by extension and by content.',
+        new SeverityFactors('straightforward', 'minimal', 'authenticatedUser', 'none', 'authenticatedUsers'), [sent]));
+      continue;
+    }
+    if (!servedAt) { notes.push(`${file.name} accepted; where it is served could not be found in what the application showed`); continue; }
+    const fetched = await scanner.request({ url: servedAt.toString(), risk: SECURITY_RISK.PASSIVE, headers: servedAt.origin === origin ? who.headers : {},
+      as: who.as, testId: `${testId}:served-${file.key}`, note: 'the uploaded file, as the application serves it' });
+    if (!fetched.allowed) { notes.push(`${file.name} is served at ${servedAt.origin}, outside the scope, so how was not read`); continue; }
+    exchanges.push(fetched);
+    const type = String(fetched.headers?.get?.('content-type') ?? fetched.responseHeaders?.['content-type'] ?? '');
+    const disposition = String(fetched.headers?.get?.('content-disposition') ?? fetched.responseHeaders?.['content-disposition'] ?? '');
+    const sameOrigin = servedAt.origin === origin;
+    const renders = /image\/svg\+xml|text\/html|application\/xhtml/i.test(type);
+    const inline = !/attachment/i.test(disposition);
+    if (fetched.status >= 200 && fetched.status < 300 && sameOrigin && renders && inline && (fetched.responseText ?? '').includes('qanxt inert')) {
+      findings.push(finding('StoredXSS', `An uploaded ${file.key.toUpperCase()} file is served inline from the application's own origin`, path, 'CWE-79',
+        `${file.name}, containing a script, was accepted by ${path} and is served at ${servedAt.pathname} as ${type || 'no declared type'}, `
+          + `inline, from ${origin}. A browser opening that address runs the script with this application's cookies and storage.`,
+        'Anyone who can upload can run script in other users\' sessions by sending them the file\'s address.',
+        'Serve uploads from a separate domain, with Content-Disposition: attachment and a fixed safe type, or refuse SVG and HTML.',
+        new SeverityFactors('straightforward', 'serious', 'authenticatedUser', 'personalData', 'authenticatedUsers'), [sent, fetched]));
+    } else {
+      notes.push(`${file.name} served at ${servedAt.toString()} as ${type || 'no type'}${inline ? '' : ', as an attachment'}${sameOrigin ? '' : ', from another origin'}`);
+    }
+  }
+  if (findings.length > 0) return { skipped: false, findings, notes };
+  return { skipped: false, findings: [], ok: true, detail: notes.join('; ') };
+
+  function finding(category, title, endpoint, cwe, description, impact, remediation, severityFactors, ex) {
+    return { category, title, endpoint, httpMethod: 'POST', parameter: 'file', observedAsRole: who.as, description, impact, remediation,
+      cwe, cweConfidence: 'confirmed', owaspApiCategory: 'API8:2023', owaspWebCategory: cwe === 'CWE-79' ? 'A03:2021' : 'A04:2021',
+      severityFactors, confidence: confidenceFrom({ reproduced: false, corroborated: true, unambiguous: true }), exchanges: ex };
+  }
+}

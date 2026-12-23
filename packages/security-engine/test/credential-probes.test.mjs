@@ -20,8 +20,8 @@ function scannerThatAnswers(answers) {
   return {
     sent,
     async submitSignIn(baseUrl, username, password, options) {
-      sent.push({ username, password, as: options?.as });
-      const reply = typeof answers === 'function' ? answers(username, password, i) : answers[i];
+      sent.push({ username, password, as: options?.as, headers: options?.extraHeaders });
+      const reply = typeof answers === 'function' ? answers(username, password, i, options?.extraHeaders ?? {}) : answers[i];
       i += 1;
       return { allowed: true, responseHeaders: {}, responseText: '', ...reply };
     },
@@ -77,9 +77,10 @@ test('enumeration compares two answers that both reached the sign-in logic', asy
     baseUrl: 'http://app.test', path: '/auth/sign-in', knownUser: 'ops.lead'
   });
 
-  assert.equal(scanner.sent.length, 2);
-  assert.equal(scanner.sent[0].username, 'ops.lead');
-  assert.notEqual(scanner.sent[1].username, 'ops.lead');
+  // Plain-text bodies carry no stated reason this check reads, so the two answers read alike
+  // and the timing comparison follows: two more of each, alternating known and absent.
+  assert.equal(scanner.sent.length, 6);
+  assert.deepEqual(scanner.sent.map(x => x.username === 'ops.lead'), [true, false, true, false, true, false]);
 });
 
 test('enumeration sends a deliberately wrong password, never a real one', async () => {
@@ -237,4 +238,55 @@ test('and falls back to the target where no exchange recorded an address', async
   });
 
   assert.equal(result.findings[0].endpoint, '/auth/sign-in');
+});
+
+
+// ---- the limit and the address the client claims (SEC-023) --------------------------------
+
+test('a limit that lifts for a new X-Forwarded-For is reported', async () => {
+  // Counted per stated address: the fourth attempt from the same address is refused, and a
+  // new address in the header starts the count again.
+  const perAddress = new Map();
+  const scanner = scannerThatAnswers((_u, _p, _i, headers) => {
+    const from = headers['X-Forwarded-For'] ?? 'direct';
+    const n = (perAddress.get(from) ?? 0) + 1;
+    perAddress.set(from, n);
+    return { status: n > 3 ? 429 : 401 };
+  });
+  const result = await checkAccountLockout(scanner, { baseUrl: 'http://app.test', path: '/auth/sign-in', knownUser: 'ops.lead' });
+  assert.equal(result.findings.length, 1);
+  assert.equal(result.findings[0].parameter, 'X-Forwarded-For');
+  assert.deepEqual(scanner.sent.filter(s => s.headers?.['X-Forwarded-For']).map(s => s.headers['X-Forwarded-For']),
+    ['198.51.100.23', '203.0.113.45'], 'two different claimed addresses, after the limit was reached');
+});
+
+test('the twin that counts per account stays throttled under any claimed address, and says it asked', async () => {
+  let n = 0;
+  const scanner = scannerThatAnswers(() => ({ status: ++n > 3 ? 429 : 401 }));
+  const result = await checkAccountLockout(scanner, { baseUrl: 'http://app.test', path: '/auth/sign-in', knownUser: 'ops.lead' });
+  assert.equal(result.findings.length, 0);
+  assert.equal(result.ok, true);
+  assert.match(result.detail, /still throttled \(429, 429\) when the request claimed other source addresses/);
+});
+
+
+// ---- timing (SEC-024) ---------------------------------------------------------------------
+
+test('identical answers that always take longer for an existing account are reported as timing enumeration', async () => {
+  const scanner = scannerThatAnswers((u) => ({ status: 401, responseText: '{"error":"invalid credentials"}',
+    durationMs: u === 'ops.lead' ? 420 : 30 }));
+  const result = await checkUserEnumeration(scanner, { baseUrl: 'http://app.test', knownUser: 'ops.lead' });
+  assert.equal(result.findings.length, 1);
+  assert.equal(result.findings[0].cwe, 'CWE-208');
+  assert.equal(scanner.sent.filter(s => s.username === 'ops.lead').length, 3, 'three known-name attempts, no more');
+});
+
+test('times that overlap, or differ by less than the margin, are not reported', async () => {
+  for (const timing of [(u, i) => (u === 'ops.lead' ? [120, 40, 300][i % 3] : [60, 250, 50][i % 3]), (u) => (u === 'ops.lead' ? 160 : 40)]) {
+    let i = 0;
+    const scanner = scannerThatAnswers((u) => ({ status: 401, responseText: '{"error":"invalid credentials"}', durationMs: timing(u, i++) }));
+    const result = await checkUserEnumeration(scanner, { baseUrl: 'http://app.test', knownUser: 'ops.lead' });
+    assert.deepEqual(result.findings, []);
+    assert.equal(result.ok, true);
+  }
 });
