@@ -1063,11 +1063,17 @@ public class FormEngineTests
     [InlineData("text", "Reference", null, false)]
     [InlineData("text", "amount", null, false)]      // a money word on a text box that takes no numbers
     [InlineData("select", "Amount (£)", null, false)]
-    public void An_amount_in_a_two_decimal_currency_with_no_step_is_asked_what_a_third_decimal_does(string type, string label, string? step, bool asked)
+    [InlineData("decimal", "Amount (£)", null, true)]         // the bank's shape: a text box with a decimal input mode
+    [InlineData("numericText", "Amount to send (£)", null, true)]
+    [InlineData("decimal", "amount", null, true)]             // the input mode says it takes numbers
+    [InlineData("decimal", "Weight (kg)", null, false, "weight")]  // a decimal that is not money
+    public void An_amount_in_a_two_decimal_currency_with_no_step_is_asked_what_a_third_decimal_does(string type, string label, string? step, bool asked, string name = "amount")
     {
-        // NEG-011: the bank's "Amount (£)" is a text box, so the step-based precision test
-        // never reached it, and NB_D11 (a third decimal cut off) went unasked.
-        var field = Field("amount", type, true, step is null ? null : new() { ["step"] = step }, label: label);
+        // NEG-011: the bank's "Amount (£)" is a text box with a decimal input mode, which
+        // discovery classifies as "decimal", so the step-based precision test never reached it
+        // and NB_D11 (a third decimal cut off) went unasked. The first version of this accepted
+        // only "text" and "number" and so missed the bank too; a live run showed it.
+        var field = Field(name, type, true, step is null ? null : new() { ["step"] = step }, label: label);
         var design = Design(Registration() with { Fields = new() { Field("name", "text", true), field } });
         var test = design.Tests.SingleOrDefault(t => t.Technique == "third-decimal");
         if (!asked) { test.Should().BeNull(); return; }

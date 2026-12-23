@@ -182,12 +182,14 @@ public static class DomainKnowledge
     /// the step's own precision test.</summary>
     public static bool IsTwoDecimalAmount(FormFieldModel field)
     {
-        if (field.ControlType is not ("text" or "number")) return false;
+        // "decimal" and "numericText" are text boxes whose input mode discovery read; a bank's
+        // amount is usually one of them, which is where NB_D11 sits.
+        if (field.ControlType is not ("text" or "number" or "decimal" or "numericText")) return false;
         if (field.ControlType == "number" && !string.IsNullOrEmpty(field.Constraint("step"))) return false;
         var shown = string.Join(' ', new[] { field.Label, field.AccessibleName, field.Placeholder, field.DescribedByText }.Where(s => !string.IsNullOrEmpty(s)));
         if (NoDecimalCurrency.IsMatch(shown)) return false;
         if (TwoDecimalCurrency.IsMatch(shown)) return true;
-        return Words(field).Overlaps(MoneyWords) && (field.ControlType == "number" || LooksNumeric(field));
+        return Words(field).Overlaps(MoneyWords) && (field.ControlType is "number" or "decimal" or "numericText" || LooksNumeric(field));
     }
 
     private static bool LooksNumeric(FormFieldModel field)
