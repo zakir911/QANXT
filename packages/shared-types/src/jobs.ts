@@ -270,6 +270,8 @@ export interface SecurityIdentity {
   password: string;
   role?: string;
   resourceId?: string;
+  /** The test account's authenticator seed (base32), when the owner gives it. Never reported. */
+  totpSecret?: string | null;
 }
 
 export interface SecurityScanJob {

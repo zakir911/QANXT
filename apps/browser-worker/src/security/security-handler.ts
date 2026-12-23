@@ -1514,6 +1514,15 @@ export const RUNNERS: Record<string, CheckRunner> = {
       baseUrl: context.baseUrl, page: target.identifier, username: a.username, password: a.password, testId: 'auth.common-password'
     });
   },
+  'auth.second-factor': async (scanner, _target, context) => {
+    const a = owner(context);
+    if (!a?.password) return inconclusive('An account with a known password is needed to reach the code step.');
+    return logic.checkSecondFactor(scanner, {
+      baseUrl: context.baseUrl, username: a.username, password: a.password,
+      witnesses: (context.mappedPaths ?? []).filter(p => !/sign|log-?in|logout|auth|verify|otp|register|forgot|reset/i.test(p)),
+      totpSecret: a.totpSecret ?? null, testId: 'auth.second-factor'
+    });
+  },
   'auth.refresh-rotation': async (scanner, _target, context) => {
     const a = owner(context);
     if (!a?.password) return inconclusive('An account with a known password is needed to obtain a refresh token.');

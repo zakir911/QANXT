@@ -479,6 +479,8 @@ export namespace logic {
   const checkSessionsAfterPasswordChange: Check;
   const checkCommonPasswordAccepted: Check;
   const checkFormSubmissionRate: Check;
+  const checkSecondFactor: Check;
+  const totp: (secret: string, options?: { at?: number; offset?: number; digits?: number; period?: number }) => string;
 }
 export namespace oauth {
   const checkOAuthAuthorize: (scanner: SecurityScanner, baseUrl: string, options?: { pages?: string[]; testId?: string }) => Promise<CheckResult>;

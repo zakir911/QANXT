@@ -500,3 +500,148 @@ export async function checkFormSubmissionRate(scanner, { baseUrl, page, actor = 
     exchanges
   }] };
 }
+
+// ---- multi-factor sign-in (SEC-025) ----------------------------------------------------------
+
+import { createHmac } from 'node:crypto';
+import { credentialFrom } from './credentials.mjs';
+
+/** RFC 6238 TOTP (SHA-1, 30 s, 6 digits) from a base32 seed, for the step `offset` windows away. */
+export function totp(secret, { at = Date.now(), offset = 0, digits = 6, period = 30 } = {}) {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  let bits = '';
+  for (const c of String(secret).replace(/[\s=-]/g, '').toUpperCase()) {
+    const v = alphabet.indexOf(c);
+    if (v < 0) throw new Error('The TOTP seed is not base32.');
+    bits += v.toString(2).padStart(5, '0');
+  }
+  const key = Buffer.from(bits.match(/.{8}/g).map(b => parseInt(b, 2)));
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(at / 1000 / period) + offset));
+  const h = createHmac('sha1', key).update(counter).digest();
+  const o = h[h.length - 1] & 0xf;
+  const n = ((h[o] & 0x7f) << 24) | (h[o + 1] << 16) | (h[o + 2] << 8) | h[o + 3];
+  return String(n % 10 ** digits).padStart(digits, '0');
+}
+
+const locationOf = r => String(r?.headers?.get?.('location') ?? r?.responseHeaders?.location ?? '');
+const asksForCredentials = html => /type\s*=\s*["']?password/i.test(String(html ?? ''));
+
+/**
+ * The password step of a sign-in, and the screen it led to. Returns the session it handed out
+ * and the code form, if that screen is one.
+ */
+async function passwordStep(scanner, baseUrl, username, password, testId, label) {
+  const r = await scanner.submitSignIn(baseUrl, username, password, { as: username, testId, note: `${label}: the password step` });
+  if (!r?.allowed) return { scope: r };
+  const credential = credentialFrom(r);
+  if (!credential || r.status >= 400) return { failed: `the password step answered ${r.status}${credential ? '' : ' and handed out no session'}` };
+  const who = { ...credential, label: `${username} (password only)` };
+  const where = locationOf(r);
+  let screen = r;
+  let screenUrl = at(baseUrl, '/');
+  if (where) {
+    screenUrl = new URL(where, at(baseUrl, '/')).toString();
+    screen = await scanner.request({ url: screenUrl, risk: SECURITY_RISK.PASSIVE, headers: authHeaders(who), as: who.label, testId: `${testId}:next`, note: 'the screen the password step led to' });
+  }
+  const form = readPostForms(screen.responseText, screenUrl).find(f => submissionPurposeOf(f, screenUrl) === 'one-time code');
+  return { who, form, screenUrl };
+}
+
+async function sendCode(scanner, who, form, code, testId, note) {
+  const name = Object.keys(form.types).find(n => form.types[n] !== 'hidden' && CODE_NAME.test(n));
+  const r = await scanner.request({ url: form.action, method: 'POST', risk: SECURITY_RISK.STATE_CHANGING,
+    headers: { ...authHeaders(who), 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ ...form.fields, [name]: code }).toString(), as: who.label, testId, note });
+  if (!r.allowed) return { scope: r };
+  const accepted = stateChangeAccepted(r, new URL(form.action).pathname).accepted && !/not right|invalid|incorrect|wrong|expired/i.test(r.responseText ?? '');
+  return { r, accepted };
+}
+
+/**
+ * SEC-025: is the second factor enforced?
+ *
+ * Skip: after the password step and before any code, the session it handed out asks for a page
+ * behind the sign-in. A visitor with no session must be refused that page (the control: it is
+ * protected at all). Served to the half-signed-in session, the code step protects nothing.
+ *
+ * With the account's TOTP seed (configured by the owner for a test account), three more: a
+ * current code must be accepted (the control), the same code in a second sign-in must be refused,
+ * and a code from five minutes ago must be refused. Without the seed, those are named as not asked.
+ */
+export async function checkSecondFactor(scanner, { baseUrl, username, password, witnesses = [], totpSecret = null, testId = 'SECA-MFA' }) {
+  if (!username || !password) return { skipped: false, findings: [], inconclusive: true, reason: 'An account with its password is needed.' };
+  const first = await passwordStep(scanner, baseUrl, username, password, `${testId}:1`, 'the first sign-in');
+  if (first.scope) return { skipped: true, decision: first.scope.decision, findings: [] };
+  if (first.failed) return { skipped: false, findings: [], inconclusive: true, reason: `Signing in failed: ${first.failed}.` };
+  if (!first.form) return { skipped: false, findings: [], inconclusive: true, reason: `The password step led to ${new URL(first.screenUrl).pathname}, which asks for no code, so this account has no second factor to test.` };
+  const findings = [];
+  const notes = [];
+  const codePath = new URL(first.form.action).pathname;
+
+  // Up to three protected pages; a public one is noted and does not count against the three.
+  let tried = 0;
+  for (const [i, path] of witnesses.filter(p => p && p !== codePath).slice(0, 12).entries()) {
+    if (tried >= 3) break;
+    const visitor = await scanner.request({ url: at(baseUrl, path), risk: SECURITY_RISK.PASSIVE, as: 'unauthenticated', testId: `${testId}:visitor-${i}`, note: 'the page with no session, the control' });
+    if (!visitor.allowed) return { skipped: true, decision: visitor.decision, findings: [] };
+    if (visitor.status === 200 && !asksForCredentials(visitor.responseText)) { notes.push(`${path} is served to a visitor, so it protects nothing`); continue; }
+    tried++;
+    const half = await scanner.request({ url: at(baseUrl, path), risk: SECURITY_RISK.PASSIVE, headers: authHeaders(first.who), as: first.who.label, testId: `${testId}:skip-${i}`, note: 'the page with the session the password step handed out, before any code' });
+    if (!half.allowed) return { skipped: true, decision: half.decision, findings: [] };
+    const servedPage = half.status === 200 && !asksForCredentials(half.responseText)
+      && !readPostForms(half.responseText, at(baseUrl, path)).some(f => submissionPurposeOf(f, at(baseUrl, path)) === 'one-time code');
+    if (!servedPage) { notes.push(`${path} is refused before the code (${half.status === 200 ? 'it answered with a sign-in or code form' : half.status}${locationOf(half) ? ` to ${locationOf(half)}` : ''})`); continue; }
+    findings.push({
+      category: 'SecondFactorSkippable', subject: `mfa-skip:${codePath}`,
+      title: 'The one-time code step can be skipped by going straight to a page',
+      endpoint: path, httpMethod: 'GET', observedAsRole: username,
+      description: `After the password step, ${username}'s session was sent to ${codePath} for a code. Without entering one, the same session asked for ${path} and was served it (200). `
+        + `A visitor with no session is refused it (${visitor.status}), so the page is protected, by the password alone.`,
+      impact: 'A stolen password is enough: the second factor protects nothing.',
+      remediation: 'Mark the session as not fully signed in until the code is accepted, and refuse every protected page to it.',
+      cwe: 'CWE-287', cweConfidence: 'confirmed', owaspApiCategory: 'API2:2023', owaspWebCategory: 'A07:2021',
+      severityFactors: new SeverityFactors('straightforward', 'severe', 'none', 'personalData', 'public'),
+      confidence: confidenceFrom({ reproduced: false, corroborated: true, unambiguous: true }),
+      exchanges: [visitor, half]
+    });
+    break;
+  }
+  if (witnesses.length === 0) notes.push('no page behind the sign-in was given to try skipping to');
+
+  if (!totpSecret) {
+    notes.push('reuse and expiry of a code were not asked: they need the test account\'s TOTP seed, which was not configured');
+  } else {
+    const current = totp(totpSecret);
+    const ok = await sendCode(scanner, first.who, first.form, current, `${testId}:code`, 'the current code, the control');
+    if (ok.scope) return { skipped: true, decision: ok.scope.decision, findings: [] };
+    if (!ok.accepted) {
+      notes.push(`the current code from the configured seed was refused (${ok.r.status}), so the seed is wrong or the clock differs, and reuse and expiry were not asked`);
+    } else {
+      for (const [kind, code, label] of [['reuse', current, 'the same code again, in a second sign-in'], ['expired', totp(totpSecret, { offset: -10 }), 'a code from five minutes ago']]) {
+        const again = await passwordStep(scanner, baseUrl, username, password, `${testId}:${kind}`, `the ${kind} sign-in`);
+        if (again.scope) return { skipped: true, decision: again.scope.decision, findings: [] };
+        if (!again.form) { notes.push(`a second sign-in did not reach the code step, so ${kind} was not asked`); continue; }
+        const sent = await sendCode(scanner, again.who, again.form, code, `${testId}:${kind}-code`, label);
+        if (sent.scope) return { skipped: true, decision: sent.scope.decision, findings: [] };
+        if (!sent.accepted) { notes.push(`${label} was refused (${sent.r.status})`); continue; }
+        findings.push({
+          category: kind === 'reuse' ? 'OneTimeCodeReusable' : 'OneTimeCodeNotExpired', subject: `mfa-${kind}:${codePath}`,
+          title: kind === 'reuse' ? 'A one-time code works more than once' : 'An expired one-time code is still accepted',
+          endpoint: codePath, httpMethod: 'POST', parameter: Object.keys(again.form.types).find(n => CODE_NAME.test(n)), observedAsRole: username,
+          description: kind === 'reuse'
+            ? `The current code was accepted in one sign-in (${ok.r.status}), then accepted again in a second sign-in (${sent.r.status}).`
+            : `A code from ten 30-second windows ago (five minutes) was accepted (${sent.r.status}), after the current one had been accepted (${ok.r.status}).`,
+          impact: kind === 'reuse' ? 'A code seen over a shoulder or caught by a phishing page can be used again.' : 'A captured code stays useful long after it should have died.',
+          remediation: kind === 'reuse' ? 'Remember the last accepted code per account and refuse it until its window has passed.' : 'Accept the current window and at most one either side.',
+          cwe: kind === 'reuse' ? 'CWE-294' : 'CWE-613', cweConfidence: 'confirmed', owaspApiCategory: 'API2:2023', owaspWebCategory: 'A07:2021',
+          severityFactors: new SeverityFactors('difficult', 'serious', 'none', 'personalData', 'public'),
+          confidence: confidenceFrom({ reproduced: false, corroborated: true, unambiguous: true }),
+          exchanges: [ok.r, sent.r]
+        });
+      }
+    }
+  }
+  if (findings.length > 0) return { skipped: false, findings, notes };
+  return { skipped: false, findings: [], ok: true, detail: notes.join('; ') };
+}

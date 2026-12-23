@@ -234,6 +234,10 @@ public static class SecurityChecks
     /// or a listed one whose digest changed (CWE-829); and, with or without an inventory, one
     /// carrying a strong obfuscation signature (CWE-506). PCI DSS 6.4.3.</summary>
     public const string ScriptInventory = "passive.script-inventory";
+    /// <summary>A one-time-code sign-in: whether the session from the password step is served a
+    /// protected page before any code (CWE-287), and, with the test account's TOTP seed, whether a
+    /// used code (CWE-294) or a five-minute-old one (CWE-613) is accepted. Once per application.</summary>
+    public const string SecondFactor = "auth.second-factor";
 
     public static IReadOnlyList<string> All { get; } = new[]
     {
@@ -251,7 +255,7 @@ public static class SecurityChecks
         VulnerableLibraries, SerialisedObjects, StorageListing,
         HostVariants, OldApiVersions, PathVariants, UndeclaredSignIn, SqlInjectionInHeaders, ActiveContentUpload,
         PageSizeLimit, PayloadLimit, GuessedFiles, ClientDecidedPrice, DecimalsKept,
-        SensitiveChangeWithoutPassword, SessionsAfterPasswordChange, CommonPasswordAccepted, OAuthAuthorize, RefreshRotation, FormSubmissionRate, ScriptInventory
+        SensitiveChangeWithoutPassword, SessionsAfterPasswordChange, CommonPasswordAccepted, OAuthAuthorize, RefreshRotation, FormSubmissionRate, ScriptInventory, SecondFactor
     };
 
     /// <summary>Checks that only a browser-driven scan can perform. Named so a response-only
