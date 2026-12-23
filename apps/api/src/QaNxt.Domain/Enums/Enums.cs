@@ -333,7 +333,9 @@ public enum BrowserActionType
     /// <summary>FUN-033: delete the record the test just created; a confirmation is asked, refusing it keeps the record, and confirming removes it from its page, the list and search.</summary>
     AssertCreatedRecordDeletes = 116,
     /// <summary>MOB-013: the page read with location, camera and notifications granted and refused; what refusal adds is judged.</summary>
-    AssertPermissionsHandled = 117
+    AssertPermissionsHandled = 117,
+    /// <summary>MOB-009: the page read normally and over Slow 3G; what the slow link adds is judged and both load times are recorded.</summary>
+    AssertUsableOnSlowNetwork = 118
 }
 
 public enum AssertionType

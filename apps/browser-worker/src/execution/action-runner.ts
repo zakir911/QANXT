@@ -46,6 +46,7 @@ import { assertConsentHonoured } from './consent-oracle.js';
 import { assertTimeSurvivesTimeZones } from './timezone-oracle.js';
 import { assertCreatedRecordDeletes } from './delete-oracle.js';
 import { assertPermissionsHandled } from './permission-oracle.js';
+import { assertUsableOnSlowNetwork } from './slow-network-oracle.js';
 import { plural } from '../util/plural.js';
 
 /**
@@ -685,6 +686,9 @@ async function runFormOracle(
         return await assertConsentHonoured(page);
       case 'assertTimeSurvivesTimeZones':
         return await assertTimeSurvivesTimeZones(page, action.value, timeout);
+      case 'assertUsableOnSlowNetwork':
+        await assertUsableOnSlowNetwork(page);
+        return;
       case 'assertPermissionsHandled':
         await assertPermissionsHandled(page, timeout);
         return;

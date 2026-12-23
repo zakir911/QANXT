@@ -104,7 +104,8 @@ public static class BrowserActionVerbs
         BrowserActionType.AssertConsentHonoured,
         BrowserActionType.AssertTimeSurvivesTimeZones,
         BrowserActionType.AssertCreatedRecordDeletes,
-        BrowserActionType.AssertPermissionsHandled
+        BrowserActionType.AssertPermissionsHandled,
+        BrowserActionType.AssertUsableOnSlowNetwork
     };
 
     public static bool IsAssertion(BrowserActionType action) => Assertions.Contains(action);

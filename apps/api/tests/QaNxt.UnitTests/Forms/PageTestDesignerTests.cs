@@ -527,6 +527,18 @@ public class PageTestDesignerTests
     }
 
     [Fact]
+    public void A_slow_connection_is_asked_of_the_entry_page_and_of_pages_that_load_data()
+    {
+        Design(Page("/", "Home", Element("Welcome", ElementKind.Heading))).Tests
+            .Single(t => t.Technique == "slow-3g").Steps.Last().Action.Should().Be(BrowserActionType.AssertUsableOnSlowNetwork);
+        foreach (var kind in new[] { PageKind.Dashboard, PageKind.List, PageKind.Report })
+            Design(Page("/x", "X", Element("X", ElementKind.Heading)) with { Kind = kind }).Tests
+                .Should().Contain(t => t.Technique == "slow-3g", $"a {kind} page loads data");
+        Design(Page("/settings", "Settings", Element("Settings", ElementKind.Heading)) with { Kind = PageKind.Settings }).Tests
+            .Should().NotContain(t => t.Technique == "slow-3g");
+    }
+
+    [Fact]
     public void A_profile_without_data_integrity_does_not_ask_about_broken_values()
         => Design(Page("/accounts", "Accounts", Element("My accounts", ElementKind.Heading)),
                 profile: new TestingProfile { Mode = TestingMode.Custom, Categories = new() { TestCategory.Smoke } })

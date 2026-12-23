@@ -361,6 +361,15 @@ public static class PageTestDesigner
                 "LCP at most 4 s, CLS at most 0.25 and INP at most 500 ms, on the better of two loads.",
                 new List<DesignedStep> { open, new(BrowserActionType.AssertWebVitals, "Measure LCP, CLS and INP") },
                 TestPriority.Medium, $"{signedIn}{name} exists at {page.Route}.", "The three figures from each load."));
+
+            // MOB-009: a slow mobile link. Each reading takes seconds, so it is asked of the entry
+            // page and of pages that load data (dashboards, lists, reports), not of every page.
+            if (page.Route is "/" or "" || page.Kind is PageKind.Dashboard or PageKind.List or PageKind.Report)
+                tests.Add(Test(TestCategory.Performance, "slow-3g", "still works on a slow mobile connection",
+                    $"{name} loads and shows its content on Slow 3G (2 s latency, 400 kbit/s), however long it takes.",
+                    "On Slow 3G the page loads within 45 s, raises no script error the normal connection does not, and shows at least half the text it shows normally. Both load times are recorded.",
+                    new List<DesignedStep> { open, new(BrowserActionType.AssertUsableOnSlowNetwork, "Open the page normally and over Slow 3G, and compare") },
+                    TestPriority.Low, $"{signedIn}{name} exists at {page.Route}.", "Load time on each connection, and each script error and text length."));
         }
 
         // An outside provider's outage should not take the page's own content with it. Asked
