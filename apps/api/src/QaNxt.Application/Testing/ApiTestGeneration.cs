@@ -117,6 +117,15 @@ public sealed partial class ApiTestService
                 else notes.Add($"{endpoint.Method} {endpoint.UrlTemplate} (unauthenticated): {test.Error!.Message}");
             }
 
+            if (request.IncludeUnauthenticated && endpoint.RequiresAuthentication)
+                foreach (var plan in TokenTests(endpoint, application.AuthStrategy, request.ExpiredTokenSecret, request.WrongScopeTokenSecret))
+                {
+                    if (created.Count >= budget) break;
+                    var test = await GenerateOneAsync(request, application, suiteName, plan, ct);
+                    if (test.IsSuccess) created.Add(test.Value!);
+                    else notes.Add($"{endpoint.Method} {endpoint.UrlTemplate} ({plan.Item1}): {test.Error!.Message}");
+                }
+
             if (request.IncludeNotFound && HasPathPlaceholder(endpoint.UrlTemplate) && created.Count < budget)
             {
                 var test = await GenerateOneAsync(
@@ -294,6 +303,44 @@ public sealed partial class ApiTestService
                         AssertionType.ResponseStatusIn, "401,403",
                         Description: "The endpoint refuses a caller with no credentials")
                 }));
+    }
+
+    private static readonly System.Text.RegularExpressions.Regex SecretName = new(@"^[A-Za-z0-9_.-]{1,100}$");
+
+    /// <summary>
+    /// API-014: an endpoint that requires authentication refuses a token that is not good for it.
+    /// <list type="bullet">
+    /// <item>A token the run makes up, for an application that signs in with tokens. Sent in a
+    /// request context of its own, with no cookies, so a session cannot carry it.</item>
+    /// <item>An expired token and a wrong-scope token, each only when the owner names the secret
+    /// holding one: only the application can issue them, and a forged one would test the
+    /// forgery, not the application.</item>
+    /// </list>
+    /// A token that answers 200 is the defect; 401 or 403 is the refusal.
+    /// </summary>
+    public static IEnumerable<(string, string, TestPriority, string, ApiTestStepRequest)> TokenTests(
+        ApiEndpoint endpoint, AuthenticationStrategy strategy, string? expiredSecret, string? wrongScopeSecret)
+    {
+        var kinds = new List<(string Kind, string Token, string Why)>();
+        if (strategy is AuthenticationStrategy.BearerToken or AuthenticationStrategy.TokenLogin)
+            kinds.Add(("a made-up token", "${unique:notAToken}", "A token that was never issued must be refused like no token at all; one that is accepted means the endpoint checks that a token is present, not that it is real."));
+        if (expiredSecret is { } e && SecretName.IsMatch(e))
+            kinds.Add(("an expired token", "${secret:" + e + "}", "A token past its expiry must be refused. One that still works lets a leaked or old token act for its owner indefinitely."));
+        if (wrongScopeSecret is { } w && SecretName.IsMatch(w))
+            kinds.Add(("a token without the scope", "${secret:" + w + "}", "A real token for an account or scope that should not reach this endpoint must be refused. One that is accepted means the token is checked and its permissions are not."));
+        foreach (var (kind, token, why) in kinds)
+            yield return (
+                $"{endpoint.Method} {endpoint.UrlTemplate} refuses {kind}",
+                why, TestPriority.Critical, "api,generated,security,token",
+                new ApiTestStepRequest($"{endpoint.Method} {endpoint.UrlTemplate} with {kind}", new ApiRequestDescriptor
+                {
+                    Method = endpoint.Method,
+                    Path = PathOf(endpoint.SampleUrl, endpoint.UrlTemplate),
+                    Body = endpoint.RequestSampleJson,
+                    ContentType = endpoint.RequestSampleJson is null ? null : "application/json",
+                    Auth = new ApiAuthDescriptor { Mode = ApiAuthMode.Bearer, Token = token },
+                    FailOnErrorStatus = false
+                }, new[] { new ApiAssertionRequest(AssertionType.ResponseStatusIn, "401,403", Description: $"The endpoint refuses {kind}") }));
     }
 
     private static (string, string, TestPriority, string, ApiTestStepRequest) NotFoundTest(

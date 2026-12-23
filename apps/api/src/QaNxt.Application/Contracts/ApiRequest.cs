@@ -237,8 +237,11 @@ public static class ApiRequestValidator
         path.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
         || path.StartsWith("https://", StringComparison.OrdinalIgnoreCase);
 
+    // ${unique:x} is a value the run makes up (qanxt-<hex>), so it can stand where a credential
+    // goes without being one: it is how a test sends a token that cannot be valid (API-014).
     private static bool IsReference(string value) =>
-        value.StartsWith("${secret:", StringComparison.Ordinal) || value.StartsWith("${data:", StringComparison.Ordinal);
+        value.StartsWith("${secret:", StringComparison.Ordinal) || value.StartsWith("${data:", StringComparison.Ordinal)
+        || System.Text.RegularExpressions.Regex.IsMatch(value, @"^\$\{unique:[A-Za-z0-9_.-]+\}$");
 
     private static bool LooksLikeACredential(string? value)
     {

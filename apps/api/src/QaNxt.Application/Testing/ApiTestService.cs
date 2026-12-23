@@ -65,7 +65,14 @@ public sealed record GenerateApiTestsRequest(
     /// exist and requires a 404 rather than a 500 or somebody else's data.</summary>
     bool IncludeNotFound = true,
     bool IncludeMutating = false,
-    int? MaxTests = null);
+    int? MaxTests = null,
+    /// <summary>API-014: the name of an environment secret holding a token the application
+    /// issued and that has since expired. Only the application can make one, so it is supplied,
+    /// never forged.</summary>
+    string? ExpiredTokenSecret = null,
+    /// <summary>API-014: the name of an environment secret holding a valid token for an account
+    /// or scope that should not reach these endpoints.</summary>
+    string? WrongScopeTokenSecret = null);
 
 public sealed record GeneratedApiTests(
     Guid TestSuiteId, string TestSuiteName,

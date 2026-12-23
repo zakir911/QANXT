@@ -39,7 +39,8 @@ public static class OwnerExpectations
     public const string Primary = "primary";
 
     public sealed record Landing(string Account, string Path, int Line);
-    public sealed record Access(string Account, string Path, string? Control, string Verdict, int Line);
+    /// <param name="Method">For an endpoint (API-015), GET or HEAD; null for a screen.</param>
+    public sealed record Access(string Account, string Path, string? Control, string Verdict, int Line, string? Method = null);
     public sealed record Search(string Path, string Term, string Finds, int Line, bool Exact = false);
     public sealed record Critical(string Name, int Line);
     public sealed record Concurrent(string Path, string Field, string Verdict, int Line);
@@ -123,7 +124,8 @@ public static class OwnerExpectations
     private static readonly Regex SwipeLine = new(@"^swipe\s+(left|right|up|down)\s+on\s+(/\S*)\s+""([^""]+)""\s+shows\s+""([^""]+)""$", RegexOptions.IgnoreCase);
     private static readonly Regex PinchLine = new(@"^pinch\s+(out|in)\s+on\s+(/\S*)\s+""([^""]+)""$", RegexOptions.IgnoreCase);
     private static readonly Regex LandingLine = new(@"^landing\s+(.+?)\s+(/\S*)$", RegexOptions.IgnoreCase);
-    private static readonly Regex AccessLine = new(@"^access\s+(.+?)\s+(/\S*)(?:\s+""([^""]+)"")?\s+(allowed|refused|offered|withheld)$", RegexOptions.IgnoreCase);
+    private static readonly Regex AccessLine = new(@"^access\s+(.+?)\s+(?:(GET|HEAD)\s+)?(/\S*)(?:\s+""([^""]+)"")?\s+(allowed|refused|offered|withheld)$", RegexOptions.IgnoreCase);
+    private static readonly Regex AccessWrite = new(@"^access\s+.+?\s+(POST|PUT|PATCH|DELETE)\s+/", RegexOptions.IgnoreCase);
     private static readonly Regex SearchLine = new(@"^search\s+(/\S*)\s+""([^""]+)""\s+finds\s+""([^""]+)""(\s+exact)?$", RegexOptions.IgnoreCase);
     private static readonly Regex CriticalLine = new(@"^critical\s+""([^""]+)""$", RegexOptions.IgnoreCase);
 
@@ -150,15 +152,20 @@ public static class OwnerExpectations
             if (!Keyword.IsMatch(line)) continue;
             Match m;
             if ((m = LandingLine.Match(line)).Success) landings.Add(new(m.Groups[1].Value.Trim(), m.Groups[2].Value, number));
+            else if (AccessWrite.IsMatch(line))
+                problems.Add(new(number, line, "Only GET and HEAD can be stated for an endpoint here: a stated write would be sent for real. Whether an account may write is asked by the security scan's privilege checks."));
             else if ((m = AccessLine.Match(line)).Success)
             {
-                var verdict = m.Groups[4].Value.ToLowerInvariant();
-                var control = m.Groups[3].Success ? m.Groups[3].Value.Trim() : null;
-                if (control is null && verdict is "offered" or "withheld")
+                var verdict = m.Groups[5].Value.ToLowerInvariant();
+                var control = m.Groups[4].Success ? m.Groups[4].Value.Trim() : null;
+                var method = m.Groups[2].Success ? m.Groups[2].Value.ToUpperInvariant() : null;
+                if (method is not null && (control is not null || verdict is "offered" or "withheld"))
+                    problems.Add(new(number, line, "An endpoint is \"allowed\" or \"refused\"; it has no controls to offer or withhold."));
+                else if (control is null && verdict is "offered" or "withheld")
                     problems.Add(new(number, line, "\"offered\" and \"withheld\" are about a control: name it in quotes after the screen."));
                 else if (control is not null && verdict is "allowed" or "refused")
                     problems.Add(new(number, line, "A named control is \"offered\" or \"withheld\"; \"allowed\" and \"refused\" are about the screen."));
-                else accesses.Add(new(m.Groups[1].Value.Trim(), m.Groups[2].Value, control, verdict, number));
+                else accesses.Add(new(m.Groups[1].Value.Trim(), m.Groups[3].Value, control, verdict, number, method));
             }
             else if ((m = SearchLine.Match(line)).Success) searches.Add(new(m.Groups[1].Value, m.Groups[2].Value, m.Groups[3].Value, number, m.Groups[4].Success));
             else if ((m = CriticalLine.Match(line)).Success) criticals.Add(new(m.Groups[1].Value.Trim(), number));
@@ -173,7 +180,7 @@ public static class OwnerExpectations
             else problems.Add(new(number, line, Keyword.Match(line).Groups[1].Value.ToLowerInvariant() switch
             {
                 "landing" => "Write it as: landing <account> /path",
-                "access" => "Write it as: access <account> /path allowed|refused, or access <account> /path \"Control\" offered|withheld",
+                "access" => "Write it as: access <account> /path allowed|refused, access <account> GET /api/path allowed|refused, or access <account> /path \"Control\" offered|withheld",
                 "search" => "Write it as: search /path \"term\" finds \"text on the result\", with exact at the end if only the whole term as typed should match",
                 "concurrent" => "Write it as: concurrent /edit-screen \"Field\" refused (or last-wins)",
                 "swipe" => "Write it as: swipe left|right|up|down on /path \"what to touch\" shows \"what should come into view\"",
@@ -237,7 +244,8 @@ public static class OwnerExpectations
         // ---- Who may open which screen, and use which control -------------------------------
         foreach (var access in statements.Accesses)
         {
-            var label = access.Control is null ? $"{access.Path} {access.Verdict} for {access.Account}" : $"\"{access.Control}\" on {access.Path} {access.Verdict} for {access.Account}";
+            var target = access.Method is null ? access.Path : $"{access.Method} {access.Path}";
+            var label = access.Control is null ? $"{target} {access.Verdict} for {access.Account}" : $"\"{access.Control}\" on {access.Path} {access.Verdict} for {access.Account}";
             var who = Resolve(access.Account, access.Line);
             if (!who.Ok) { gaps.Add(Gap(TestCategory.Security, label, who.Why!, "Add the account to the application's accounts, or correct the name.", CoverageGapStatus.NotCovered)); continue; }
             if (Unaddressable(access.Path) is { } why) { gaps.Add(Gap(TestCategory.Security, label, $"line {access.Line}: {why}.", "Write the address of one record, such as /accounts/acc-1001.", CoverageGapStatus.NotCovered)); continue; }
@@ -248,14 +256,27 @@ public static class OwnerExpectations
                 var paired = statements.Accesses.Any(a => a.Verdict == positive && !a.Account.Equals(access.Account, StringComparison.OrdinalIgnoreCase)
                     && a.Path.Equals(access.Path, StringComparison.OrdinalIgnoreCase)
                     && string.Equals(a.Control, access.Control, StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(a.Method, access.Method, StringComparison.OrdinalIgnoreCase)
                     && Resolve(a.Account, a.Line).Ok);
                 if (!paired)
                 {
                     gaps.Add(Gap(TestCategory.Security, label,
-                        $"line {access.Line} is not paired: no other configured account is stated to be {positive} the same {(access.Control is null ? "screen" : "control")}. A refusal on its own also passes on a screen that does not exist, so it would prove nothing.",
-                        $"Add: access <an account that may> {access.Path}{(access.Control is null ? "" : $" \"{access.Control}\"")} {positive}", CoverageGapStatus.NotCovered));
+                        $"line {access.Line} is not paired: no other configured account is stated to be {positive} the same {(access.Method is not null ? "endpoint" : access.Control is null ? "screen" : "control")}. A refusal on its own also passes on {(access.Method is not null ? "an endpoint" : "a screen")} that does not exist, so it would prove nothing.",
+                        $"Add: access <an account that may> {target}{(access.Control is null ? "" : $" \"{access.Control}\"")} {positive}", CoverageGapStatus.NotCovered));
                     continue;
                 }
+            }
+            if (access.Method is not null)
+            {
+                var said = access.Verdict == "allowed" ? $"{target} answers {access.Account} with a success." : $"{target} is refused to {access.Account}: 401, 403, 404 or a move to the sign-in page.";
+                tests.Add(Test($"owner:access:{Key(access.Account)}:{access.Method.ToLowerInvariant()}:{access.Path.ToLowerInvariant()}:{access.Verdict}",
+                    TestCategory.Security, "owner-access", char.ToUpperInvariant(label[0]) + label[1..],
+                    $"The owner stated, on line {access.Line}, that {said[..^1]}", said,
+                    negative ? TestPriority.Critical : TestPriority.High, who.RunAs,
+                    new[] { new DesignedStep(BrowserActionType.AssertAccess, $"Call {target} with {access.Account}'s own session",
+                        Value: Json(new { expect = access.Verdict, path = access.Path, method = access.Method })) },
+                    new[] { "owner-stated", "role-matrix", "api" }));
+                continue;
             }
             var expected = access.Verdict switch
             {
@@ -366,6 +387,27 @@ public static class OwnerExpectations
                 gaps.Add(Gap(TestCategory.Smoke, "the page each account lands on after signing in",
                     $"Needs review: no landing page is stated for {string.Join(", ", missing)}, so signing in as {(missing.Count == 1 ? "it" : "them")} is checked only for succeeding.",
                     $"Add a line per account: landing {missing[0]} /its-home-page", CoverageGapStatus.NotCovered));
+        }
+        // API-015: the matrix's empty cells. For each screen, control or endpoint the owner stated
+        // anything about, an account with no statement on it is a cell nobody decided.
+        if (accounts.Count > 0 && statements.Accesses.Count > 0)
+        {
+            var everyone = new[] { Primary }.Concat(accounts.Order()).ToList();
+            bool Same(string a, string b) => a.Equals(b, StringComparison.OrdinalIgnoreCase)
+                || (primaryUsername is { Length: > 0 } && ((a.Equals(Primary, StringComparison.OrdinalIgnoreCase) && b.Equals(primaryUsername, StringComparison.OrdinalIgnoreCase))
+                    || (b.Equals(Primary, StringComparison.OrdinalIgnoreCase) && a.Equals(primaryUsername, StringComparison.OrdinalIgnoreCase))));
+            foreach (var cell in statements.Accesses.GroupBy(a => (Method: a.Method?.ToUpperInvariant(), Path: a.Path.ToLowerInvariant(), Control: a.Control?.ToLowerInvariant())))
+            {
+                var stated = cell.Select(a => a.Account).ToList();
+                var unstated = everyone.Where(e => !stated.Any(s => Same(s, e))).ToList();
+                if (unstated.Count == 0) continue;
+                var first = cell.First();
+                var what = first.Method is not null ? $"{first.Method} {first.Path}" : first.Control is null ? first.Path : $"\"{first.Control}\" on {first.Path}";
+                gaps.Add(Gap(TestCategory.Security, $"access to {what} for {string.Join(", ", unstated)}",
+                    $"Needs review: the owner stated who may {(first.Control is null ? "reach" : "use")} {what}, and not for {string.Join(", ", unstated)}, so {(unstated.Count == 1 ? "that account is" : "those accounts are")} not checked against it.",
+                    $"Add: access {unstated[0]} {(first.Method is null ? "" : first.Method + " ")}{first.Path}{(first.Control is null ? "" : $" \"{first.Control}\"")} {(first.Control is null ? "allowed|refused" : "offered|withheld")}",
+                    CoverageGapStatus.NotCovered));
+            }
         }
         if (accounts.Count > 0 && statements.Accesses.Count == 0)
             gaps.Add(Gap(TestCategory.Security, "which account may open which screen, and use which control",

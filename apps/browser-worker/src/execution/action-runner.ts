@@ -686,7 +686,7 @@ async function runFormOracle(
         await assertHoverContentReachableByTouch(page, timeout);
         return;
       case 'assertAccess':
-        return await assertAccess(page, observationsOf(context), action.value, timeout);
+        return await assertAccess(page, observationsOf(context), action.value, timeout, context.baseUrl);
       case 'assertSearchFinds':
         return await assertSearchFinds(page, observationsOf(context), action.value, timeout);
       case 'assertConcurrentEdit':

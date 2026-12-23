@@ -19,6 +19,37 @@ export interface AccessDescriptor {
   expect: AccessExpectation;
   path: string;
   control?: string;
+  /** API-015: an endpoint rather than a screen, called with this method in the account's own session. */
+  method?: 'GET' | 'HEAD';
+}
+
+/**
+ * API-015: whether an endpoint is open to the signed-in account, asked with the account's own
+ * session (the page's request context carries its cookies) and without following a redirect,
+ * so a move to the sign-in page is seen as the refusal it is. 401, 403 and 404 refuse; 2xx
+ * allows; a redirect to a sign-in address refuses. A server error decides nothing, and nor does
+ * any other answer, which is said rather than read either way.
+ */
+export async function assertEndpointAccess(page: Page, config: AccessDescriptor, baseUrl: string, timeoutMs: number): Promise<void> {
+  const url = new URL(config.path, baseUrl).toString();
+  const call = `${config.method} ${config.path}`;
+  const response = await page.request.fetch(url, {
+    method: config.method, maxRedirects: 0, failOnStatusCode: false, timeout: timeoutMs,
+    headers: { accept: 'application/json, text/plain, */*' }
+  });
+  const status = response.status();
+  const location = response.headers()['location'] ?? '';
+  let movedTo = '';
+  try { movedTo = location ? new URL(location, url).pathname : ''; } catch { movedTo = location; }
+  const refused = status === 401 || status === 403 || status === 404 || (status >= 300 && status < 400 && SIGN_IN_PATH.test(movedTo));
+  const allowed = status >= 200 && status < 300;
+  if (status >= 500) throw new InconclusiveError(`${call} answered HTTP ${status}. A server error is neither a refusal nor a permission.`);
+  if (!refused && !allowed)
+    throw new InconclusiveError(`${call} answered HTTP ${status}${location ? ` (to ${movedTo})` : ''}, which is neither a refusal nor a success, so it says nothing about this account's access.`);
+  if (config.expect === 'refused' && allowed)
+    throw new OracleError(`Expected ${call} to be refused to this account, but it answered HTTP ${status} with the account's own session.`);
+  if (config.expect === 'allowed' && refused)
+    throw new OracleError(`Expected ${call} to be open to this account, but it answered HTTP ${status}${movedTo ? ` and moved to ${movedTo}` : ''}.`);
 }
 
 /** Words applications use to refuse. Whole phrases only: a settings page titled "Permissions"
@@ -85,9 +116,13 @@ async function controlsNamed(page: Page, name: string): Promise<{ offered: numbe
   }, name);
 }
 
-export async function assertAccess(page: Page, obs: Observations, value: string | undefined, timeoutMs: number): Promise<void> {
+export async function assertAccess(page: Page, obs: Observations, value: string | undefined, timeoutMs: number, baseUrl?: string): Promise<void> {
   let config: AccessDescriptor;
   try { config = JSON.parse(value ?? '') as AccessDescriptor; } catch { throw new InconclusiveError('The step does not say what access to expect.'); }
+  if (config.method) {
+    if (config.expect !== 'allowed' && config.expect !== 'refused') throw new InconclusiveError(`An endpoint is allowed or refused, not "${config.expect}".`);
+    return assertEndpointAccess(page, config, baseUrl ?? page.url(), timeoutMs);
+  }
   const reading = await read(page, obs);
   if (reading.status !== undefined && reading.status >= 500)
     throw new InconclusiveError(`${config.path} answered HTTP ${reading.status}. A server error is not a refusal and not a permission, so it decides nothing about access.`);

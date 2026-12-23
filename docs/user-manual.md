@@ -1207,6 +1207,8 @@ access   teller duarte      /admin                   refused
 access   supervisor vance   /admin                   allowed
 access   teller duarte      /  "Supervisor tools"    withheld
 access   supervisor vance   /  "Supervisor tools"    offered
+access   teller duarte      GET /api/admin/accounts  refused
+access   supervisor vance   GET /api/admin/accounts  allowed
 search   /transactions  "fennwick"  finds  "Refund — Fennwick Groceries"
 critical "Pay a payee"
 ```
@@ -1222,6 +1224,10 @@ guessed at.
   says so ("access denied", "not authorised", "you do not have permission"). A page that only
   mentions permissions, such as a settings page titled "Permissions", is not a refusal. A server
   error decides nothing either way, because a crash is not a permission.
+- **`access … GET /api/path allowed | refused`** calls an endpoint with that account's own
+  session, without following a redirect. 401, 403, 404 or a redirect to a sign-in page counts as
+  refused, and a 2xx counts as allowed. Anything else decides nothing. Only GET and HEAD can be
+  stated, because a stated write would really be sent. The security scan asks who may write.
 - **`access … "Control" offered | withheld`** asks whether the screen shows that button or link
   and lets it be used. Hidden or disabled counts as withheld. This is about what the screen
   draws. The security scan asks whether the server enforces it.
@@ -1240,7 +1246,15 @@ guessed at.
 **A refusal is only tested when it is paired.** `refused` needs some other account stated as
 `allowed` on the same screen, and `withheld` needs some other account `offered` the same control.
 On its own, a refusal also passes on a screen that does not exist, so it would prove nothing.
-Generation reports an unpaired refusal and tells you the line to add.
+Generation reports an unpaired refusal and tells you the line to add. Once you state anything
+about a screen, a control or an endpoint, every configured account you said nothing about for
+it is reported as a cell that needs review, with the line to add.
+
+For API tests, an application that signs in with tokens also gets a test per protected endpoint
+that sends a token the run makes up, which must be refused. Expired tokens and tokens with the
+wrong scope can only be issued by the application. Store one as an environment secret and name
+it when generating API tests (`expiredTokenSecret`, `wrongScopeTokenSecret`) to have it sent to
+every protected endpoint as well.
 
 Two more lines cover behaviour only the owner can call right or wrong:
 
