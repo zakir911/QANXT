@@ -272,6 +272,8 @@ export interface SecurityIdentity {
   resourceId?: string;
   /** The test account's authenticator seed (base32), when the owner gives it. Never reported. */
   totpSecret?: string | null;
+  /** The organisation the account belongs to, in a multi-tenant application. */
+  tenant?: string | null;
 }
 
 export interface SecurityScanJob {

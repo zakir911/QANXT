@@ -225,7 +225,9 @@ export const asActor = (identity: SignedInIdentity) =>
   // reading is the username. Without it `authz.vertical` could never place a privileged
   // primary account on the side of a control-drawn reading it was shown on, and fell back to
   // fetching a client-rendered shell that is identical for every account (defect 236).
-  ({ headers: identity.headers, cookie: identity.cookie, label: identity.label,
+  // The tenant is named in the label, so a cross-tenant finding says which line was crossed.
+  ({ headers: identity.headers, cookie: identity.cookie,
+     label: identity.tenant ? `${identity.label} (tenant ${identity.tenant})` : identity.label,
      username: identity.username, csrf: identity.csrf });
 
 /**
@@ -843,13 +845,23 @@ export const intruder = (context: ScanContext) => {
  * two accounts declared it — a student and their lecturer — and published "student ahmed can read
  * a resource owned by lecturer chen" about ahmed's own record. A peer of the owner's role first,
  * then anyone else who qualifies; undefined when nobody does.
+ *
+ * Where accounts name their tenant, a colleague in the owner's own tenant is not a stranger: an
+ * application may rightly share a record within an organisation, and a finding about that would be
+ * false. An account in another tenant is chosen first, and reading across that line is what
+ * SEC-044 asks. An account naming no tenant is treated as before.
  */
 export const strangerTo = (context: ScanContext, ownerIdentity: SignedInIdentity, reference: string | null | undefined) => {
   const owns = (i: SignedInIdentity) => !!reference
     && referencesOf(i).some(r => r.toLowerCase() === reference.toLowerCase());
-  const candidates = [...context.identities.values()].filter(i => i !== ownerIdentity && !owns(i)
+  const sameTenant = (i: SignedInIdentity) => !!ownerIdentity.tenant && !!i.tenant
+    && i.tenant.toLowerCase() === ownerIdentity.tenant.toLowerCase();
+  const otherTenant = (i: SignedInIdentity) => !!ownerIdentity.tenant && !!i.tenant && !sameTenant(i);
+  const candidates = [...context.identities.values()].filter(i => i !== ownerIdentity && !owns(i) && !sameTenant(i)
     && !['privileged', 'admin', 'administrator'].includes(i.role ?? ''));
-  return candidates.find(i => i.role === ownerIdentity.role) ?? candidates[0];
+  return candidates.find(i => otherTenant(i) && i.role === ownerIdentity.role)
+    ?? candidates.find(otherTenant)
+    ?? candidates.find(i => i.role === ownerIdentity.role) ?? candidates[0];
 };
 
 // Role names are whatever the caller sent, so both spellings of each are honoured. The

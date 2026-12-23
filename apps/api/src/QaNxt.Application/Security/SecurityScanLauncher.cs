@@ -40,9 +40,12 @@ public sealed record SecurityScanTrigger(
 /// <param name="TotpSecret">The base32 seed of the test account's authenticator, when the owner
 /// gives it, so the second-factor check can generate a current code and ask whether a used or an
 /// expired one is refused. A secret like the password: carried to the worker, never reported.</param>
+/// <param name="Tenant">The organisation the account belongs to, in a multi-tenant application.
+/// The object-level checks then take their stranger from another tenant, and never from the
+/// owner's own, where sharing a record may be right.</param>
 public sealed record SecurityScanIdentity(
     string Label, string Username, string Password, string? Role = null, string? ResourceId = null,
-    string? TotpSecret = null);
+    string? TotpSecret = null, string? Tenant = null);
 
 public sealed record StartedSecurityScan(
     Guid SecurityScanId, string Reference, string Queue, string JobId,
@@ -310,7 +313,7 @@ public sealed class SecurityScanLauncher : ISecurityScanLauncher
             identities = (request.Identities ?? Array.Empty<SecurityScanIdentity>()).Select(i => new
             {
                 label = i.Label, username = i.Username, password = i.Password,
-                role = i.Role, resourceId = i.ResourceId, totpSecret = i.TotpSecret
+                role = i.Role, resourceId = i.ResourceId, totpSecret = i.TotpSecret, tenant = i.Tenant
             }),
             // Where this application's sign-in is, so the authentication checks can make a
             // failed one happen instead of guessing an address and reporting that they

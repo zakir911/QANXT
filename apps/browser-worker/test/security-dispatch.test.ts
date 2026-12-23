@@ -457,6 +457,43 @@ describe('authz.bola on an address that edits a record', () => {
     expect(writers).toEqual(new Set(['session=alice', 'session=bob']));
   });
 
+  test('across tenants: an account in another tenant is the stranger, never a colleague in the owner\'s', async () => {
+    // SEC-044. Two accounts of acme and one of globex: acme's colleague may rightly share the
+    // record, so the write comes from globex, and the label says which line it crossed.
+    const scanner = records();
+    const result = await RUNNERS['authz.bola']!(scanner as never, patchTarget, context([
+      identity('alice', 'owner', { resourceId: 's-1', tenant: 'acme' }),
+      identity('carol', 'owner', { resourceId: 's-3', tenant: 'acme' }),
+      identity('gus', 'owner', { resourceId: 's-2', tenant: 'globex' })
+    ]));
+    const writers = scanner.sent.filter(r => r.method === 'PATCH').map(r => r.cookie);
+    expect(writers).toContain('session=gus');
+    expect(writers).not.toContain('session=carol');
+    expect(JSON.stringify(result.findings)).toMatch(/gus \(tenant globex\)/);
+  });
+
+  test('an account in another tenant is preferred to one that names no tenant, even listed later', async () => {
+    const scanner = records();
+    await RUNNERS['authz.bola']!(scanner as never, patchTarget, context([
+      identity('alice', 'owner', { resourceId: 's-1', tenant: 'acme' }),
+      identity('pat', 'owner', { resourceId: 's-4' }),
+      identity('gus', 'owner', { resourceId: 's-2', tenant: 'globex' })
+    ]));
+    const onAlices = scanner.sent.filter(r => r.method === 'PATCH' && r.url.endsWith('/s-1')).map(r => r.cookie);
+    expect(onAlices).toContain('session=gus');
+    expect(onAlices).not.toContain('session=pat');
+  });
+
+  test('when the only other accounts are colleagues in the owner\'s tenant, nothing is attempted', async () => {
+    const scanner = records();
+    const result = await RUNNERS['authz.bola']!(scanner as never, patchTarget, context([
+      identity('alice', 'owner', { resourceId: 's-1', tenant: 'acme' }),
+      identity('carol', 'owner', { resourceId: 's-3', tenant: 'ACME' })
+    ]));
+    expect(result.inconclusive).toBe(true);
+    expect(scanner.sent.filter(r => r.method === 'PATCH')).toEqual([]);
+  });
+
   test('when every other account owns the record or administers it, nothing is attempted', async () => {
     const scanner = records();
     const result = await RUNNERS['authz.bola']!(scanner as never, patchTarget, context([
