@@ -561,7 +561,7 @@ const KNOWN_BENIGN = [
  * design, and an identifier can begin `sk_`. So only formats nothing but a real secret is spelled
  * as, and a private key only with a key body after its header.
  */
-const SCRIPT_SECRET_PATTERNS = [
+export const SCRIPT_SECRET_PATTERNS = [
   { name: 'AWS access key', pattern: /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/, cwe: 'CWE-798' },
   { name: 'GitHub token', pattern: /\bgh[pousr]_[A-Za-z0-9]{36,}\b/, cwe: 'CWE-798' },
   { name: 'Slack token', pattern: /\bxox[abposr]-[0-9A-Za-z]{8,}-[0-9A-Za-z-]{8,}/, cwe: 'CWE-798' },
