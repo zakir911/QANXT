@@ -4,6 +4,8 @@ import { BrowserPool } from '../src/browser/browser-pool.js';
 import { Logger } from '../src/util/logger.js';
 import { assertNoBrokenValues, findBrokenValues } from '../src/execution/broken-values-oracle.js';
 import { OracleError } from '../src/execution/form-oracles.js';
+import { runAction, type ActionContext } from '../src/execution/action-runner.js';
+import type { BrowserAction } from '@qa-nxt/shared-types';
 
 const part = (text: string, where = 'dd') => ({ where, text, whole: false });
 const whole = (text: string, where = 'td') => ({ where, text, whole: true });
@@ -53,6 +55,15 @@ describe('which printed values are broken', () => {
 
   test('a cell reading only null is an honest label, not a broken value', () => {
     expect(findBrokenValues([whole('null')])).toEqual([]);
+  });
+
+  test('after a submission that left fields empty, a cell reading only null is the empty field stored as the word', () => {
+    // FUN-020. Still only the whole text: "null and void" in prose is English.
+    const found = findBrokenValues([whole('null')], { emptyFields: true });
+    expect(found).toHaveLength(1);
+    expect(found[0].kind).toBe('a field left empty, stored and shown as the word null');
+    expect(findBrokenValues([part('null')], { emptyFields: true })).toEqual([]);
+    expect(findBrokenValues([whole('Nullable')], { emptyFields: true })).toEqual([]);
   });
 
   test('the same value in the same place is reported once', () => {
@@ -112,6 +123,34 @@ describe('reading a rendered page', () => {
   test('a value shown for a moment while the page loads is not reported', async () => {
     await show(`<dd id="b">£NaN</dd><script>setTimeout(() => { document.getElementById('b').textContent = '£10.00'; }, 150);</script>`);
     await expect(assertNoBrokenValues(page, 600)).resolves.toBeUndefined();
+  });
+
+  test('a saved record showing its empty optional field as null fails when the step says fields were left empty', async () => {
+    const saved = '<h1>Saved</h1><dl><dt>Name</dt><dd>Ada</dd><dt>Nickname</dt><dd>null</dd><dt>Notes</dt><dd>undefined</dd></dl>';
+    await show(saved);
+    const failure = await assertNoBrokenValues(page, 50, '{"emptyFields":true}').catch(e => e);
+    expect(failure).toBeInstanceOf(OracleError);
+    expect(failure.message).toContain('2 values');
+    expect(failure.message).toContain('stored and shown as the word null');
+    // Without the step saying so, the null is read as a label and only the undefined fails.
+    const plain = await assertNoBrokenValues(page, 50).catch(e => e);
+    expect(plain.message).toContain('a value its code');
+  });
+
+  test('the step\'s value reaches the check through the action runner', async () => {
+    await show('<h1>Saved</h1><dl><dt>Nickname</dt><dd>null</dd></dl>');
+    const context: ActionContext = {
+      defaultTimeoutMs: 3000, allowScriptExecution: false, allowedHosts: ['127.0.0.1'],
+      allowPrivateNetworks: true, baseUrl: 'http://127.0.0.1', resolveValue: raw => raw, resolveTemplate: raw => raw
+    };
+    const step = (value?: string) => runAction(page, { action: 'assertNoBrokenValues', description: 'Confirm', value } as BrowserAction, context);
+    await expect(step('{"emptyFields":true}')).rejects.toThrow('stored and shown as the word null');
+    await expect(step()).resolves.not.toThrow();
+  }, 20_000);
+
+  test('the corrected twin, showing the empty field as empty, passes', async () => {
+    await show('<h1>Saved</h1><dl><dt>Name</dt><dd>Ada</dd><dt>Nickname</dt><dd></dd><dt>Notes</dt><dd>—</dd></dl>');
+    await expect(assertNoBrokenValues(page, 50, '{"emptyFields":true}')).resolves.toBeUndefined();
   });
 
   test('a value that is still there a moment later is reported', async () => {

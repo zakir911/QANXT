@@ -622,7 +622,7 @@ async function runFormOracle(
       case 'assertNotColourOnly':
         return await assertNotColourOnly(page);
       case 'assertNoBrokenValues':
-        return await assertNoBrokenValues(page);
+        return await assertNoBrokenValues(page, 1000, action.value);
       case 'assertResourcesLoad':
         return await assertResourcesLoad(page, observationsOf(context), action.value);
       case 'assertLayoutSound':

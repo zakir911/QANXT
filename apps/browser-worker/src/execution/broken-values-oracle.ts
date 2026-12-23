@@ -17,7 +17,9 @@ import { OracleError } from './form-oracles.js';
  * - English uses "undefined" and "infinity" as words, so those count only as the whole
  *   text of an element, or beside a currency sign or a percent sign — never inside prose.
  * - "null" counts only beside a currency sign: a cell reading just "null" can be an
- *   honest label on a developer-facing screen.
+ *   honest label on a developer-facing screen. The one exception is the screen a submission
+ *   lands on when it left optional fields empty: there a cell reading just "null" is the empty
+ *   field stored as the word, and the step says so by passing `emptyFields`.
  * - Code, preformatted text and anything a user types into are not read, because an
  *   application documenting its own template syntax is not broken.
  * - What is read must still be there a second later, so a value shown for one frame while
@@ -79,7 +81,13 @@ export function looksLikeMessageKey(text: string): boolean {
 }
 
 /** Pure: which samples show a broken value. Exported so the rules are testable without a browser. */
-export function findBrokenValues(samples: TextSample[]): BrokenValue[] {
+export interface BrokenValueOptions {
+  /** The page follows a submission that left optional fields empty, so an element reading
+   *  only "null" is one of them stored as the word. */
+  emptyFields?: boolean;
+}
+
+export function findBrokenValues(samples: TextSample[], options: BrokenValueOptions = {}): BrokenValue[] {
   const found: BrokenValue[] = [];
   const seen = new Set<string>();
   for (const sample of samples) {
@@ -89,6 +97,9 @@ export function findBrokenValues(samples: TextSample[]): BrokenValue[] {
     let shown: string | undefined;
     if (sample.whole && WHOLE.test(text)) {
       kind = /undefined/.test(text) ? 'a value that was never set' : 'a calculation that had nothing to calculate with';
+      shown = text;
+    } else if (options.emptyFields && sample.whole && /^null$/i.test(text)) {
+      kind = 'a field left empty, stored and shown as the word null';
       shown = text;
     } else if (sample.whole && looksLikeMessageKey(text)) {
       kind = 'a message key shown instead of the text it stands for';
@@ -165,11 +176,13 @@ export async function readSamples(page: Page): Promise<TextSample[]> {
   });
 }
 
-export async function assertNoBrokenValues(page: Page, settleMs = 1000): Promise<void> {
-  const first = findBrokenValues(await readSamples(page));
+export async function assertNoBrokenValues(page: Page, settleMs = 1000, value?: string): Promise<void> {
+  let options: BrokenValueOptions = {};
+  try { options = value ? JSON.parse(value) as BrokenValueOptions : {}; } catch { options = {}; }
+  const first = findBrokenValues(await readSamples(page), options);
   if (first.length === 0) return;
   await page.waitForTimeout(settleMs);
-  const again = new Set(findBrokenValues(await readSamples(page)).map(b => `${b.where}|${b.shown}`));
+  const again = new Set(findBrokenValues(await readSamples(page), options).map(b => `${b.where}|${b.shown}`));
   const held = first.filter(b => again.has(`${b.where}|${b.shown}`));
   if (held.length === 0) return;
 

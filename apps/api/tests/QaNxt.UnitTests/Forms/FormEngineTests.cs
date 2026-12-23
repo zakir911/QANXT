@@ -948,6 +948,19 @@ public class FormEngineTests
     /// <summary>FUN-064. An upload is asked about an empty file (when required) and a program
     /// named as an accepted type, beside the wrong-type test it already had.</summary>
     [Fact]
+    public void A_submission_with_only_the_required_fields_is_read_back_for_empty_fields_stored_as_words()
+    {
+        // FUN-020: acceptance was checked, but an optional field saved as "null" or "undefined"
+        // passed. The step comes after the acceptance, and says the fields were left empty.
+        var form = Registration() with { Fields = new() { Field("name", "text", true), Field("nickname", "text", false) } };
+        var test = Design(form).Tests.Should().ContainSingle(t => t.Key.Contains("required-only")).Subject;
+        var last = test.Steps.Last();
+        last.Action.Should().Be(BrowserActionType.AssertNoBrokenValues);
+        last.Value.Should().Be("{\"emptyFields\":true}");
+        test.Steps[^2].Action.Should().Be(BrowserActionType.AssertFormAccepted);
+    }
+
+    [Fact]
     public void An_upload_is_given_an_empty_file_and_a_disguised_program()
     {
         DiscoveredFormModel With(bool required) => Registration() with

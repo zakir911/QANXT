@@ -1181,7 +1181,12 @@ public static class FormTestDesigner
                     Add(Test(TestCategory.Functional, "required-only", "accepts a submission with only the required fields",
                         "Optional fields really are optional.",
                         "The form is accepted with every optional field left empty.",
-                        Reach().Concat(minimal.Steps).Append(SubmitStep()).Append(Accepted("Confirm the submission was accepted")).ToList(),
+                        Reach().Concat(minimal.Steps).Append(SubmitStep()).Append(Accepted("Confirm the submission was accepted"))
+                            // FUN-020: the optional fields left empty must not come back as "undefined",
+                            // "null" or NaN on the screen the submission lands on.
+                            .Append(new DesignedStep(BrowserActionType.AssertNoBrokenValues,
+                                "Confirm no field left empty is shown as \"undefined\", \"null\" or NaN", Value: "{\"emptyFields\":true}"))
+                            .ToList(),
                         priority: TestPriority.High, data: minimal.Data));
                 }
             }
