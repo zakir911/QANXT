@@ -206,6 +206,22 @@ rule SURCHARGE_ON_NET
     expect(outcome.detail).toContain('not the gross');
   });
 
+  test('NEG-014: a total the rule names, printed with a floating-point remainder, fails although the sum is within tolerance', async () => {
+    // Lines of 0.10 and 0.20 added in doubles. The rule's own tolerance calls 0.30000000000000004
+    // equal to 0.30, which is right about the arithmetic and wrong about the screen.
+    const rule = 'rule LINES_ADD_UP\n on /\n expect total == line1 + line2\n within 0.01\n';
+    await open('<dl><dt>Line 1</dt><dd>£0.10</dd><dt>Line 2</dt><dd>£0.20</dd><dt>Total</dt><dd>£0.30000000000000004</dd></dl>');
+    const failure = await assertBusinessRule(page, rule).catch(e => e);
+    expect(failure).toBeInstanceOf(OracleError);
+    expect(failure.message).toContain("LINES_ADD_UP: 'total' is shown as 0.30000000000000004");
+    // The corrected screen holds.
+    await open('<dl><dt>Line 1</dt><dd>£0.10</dd><dt>Line 2</dt><dd>£0.20</dd><dt>Total</dt><dd>£0.30</dd></dl>');
+    await expect(assertBusinessRule(page, rule)).resolves.toBeUndefined();
+    // A remainder on a figure the rule does not name is the broken-value check's business, not this rule's.
+    await open('<dl><dt>Line 1</dt><dd>£0.10</dd><dt>Line 2</dt><dd>£0.20</dd><dt>Total</dt><dd>£0.30</dd><dt>Tax</dt><dd>0.7999999999999999</dd></dl>');
+    await expect(assertBusinessRule(page, rule)).resolves.toBeUndefined();
+  });
+
   test('the same rule holds when the application computes it correctly', async () => {
     await open('<dl><dt>Net amount</dt><dd>£1,000.00</dd><dt>Fuel surcharge</dt><dd>£85.00</dd></dl>');
     const { rules } = parseRules(

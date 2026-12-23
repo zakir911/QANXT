@@ -43,6 +43,15 @@ export interface BrokenValue {
 
 const CURRENCY = String.raw`(?:[£$€¥₹]|\b(?:USD|GBP|EUR|INR|AED|JPY)\b)`;
 
+/**
+ * NEG-014: a binary floating-point remainder printed as a figure. 0.1 + 0.2 is
+ * 0.30000000000000004 in every language that adds in doubles, and 0.7 + 0.1 is
+ * 0.7999999999999999. Twelve to seventeen decimals (a double prints no more) with a run of eight
+ * zeros or nines in them is that remainder; pi to fifteen places, a long reference, a figure with
+ * more digits than a double holds, or an ordinary amount is not.
+ */
+const FLOAT_TAIL = /(?<![\d.,])-?\d{1,15}\.(?=\d{12,17}(?!\d))\d*?(?:0{8,}[1-9]\d{0,3}|9{8,}\d{0,4})(?![\d])/;
+
 const RULES: Array<{ kind: string; pattern: RegExp }> = [
   { kind: 'an object printed instead of one of its fields', pattern: /\[object (?:Object|Promise|Array)\]/ },
   { kind: 'a date that could not be read', pattern: /\bInvalid Date\b/ },
@@ -50,10 +59,19 @@ const RULES: Array<{ kind: string; pattern: RegExp }> = [
   { kind: 'an amount that is not a number', pattern: new RegExp(`${CURRENCY}\\s?-?(?:NaN|undefined|null|-?Infinity)\\b`) },
   { kind: 'an amount that is not a number', pattern: /\b(?:NaN|undefined|null)\s?(?:[£$€¥₹]|\b(?:USD|GBP|EUR|INR)\b)/ },
   { kind: 'a percentage that is not a number', pattern: /(?:\bNaN|\bundefined|-?\bInfinity)\s?%/ },
-  { kind: 'NaN, a calculation that had nothing to calculate with', pattern: /(?:^|[\s(:=])-?NaN(?=$|[\s),.;:])/ }
+  { kind: 'NaN, a calculation that had nothing to calculate with', pattern: /(?:^|[\s(:=])-?NaN(?=$|[\s),.;:])/ },
+  { kind: 'a floating-point remainder printed as a figure (0.1 + 0.2 shown as 0.30000000000000004)',
+    pattern: FLOAT_TAIL }
 ];
 
 const WHOLE = /^-?(?:NaN|undefined|Infinity)$/;
+
+
+
+/** The floating-point remainder in a text, or null. */
+export function floatTail(text: string): string | null {
+  return FLOAT_TAIL.exec(String(text ?? ''))?.[0] ?? null;
+}
 
 /**
  * A message key shown where its text was meant: `checkout.error.card_declined` or

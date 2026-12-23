@@ -1,10 +1,11 @@
 import type { Page } from 'playwright';
 import { readNumberOrPercentage } from './calculation-oracles.js';
 import {
-  cellsForRow, checkRule, normaliseName, openAddressFor, parseRules, rowIsAskable, rulesFor,
+  cellsForRow, checkRule, fieldsIn, normaliseName, openAddressFor, parseRules, rowIsAskable, rulesFor,
   type RuleOutcome, type SubmissionRule, type TableRule
 } from './business-rules.js';
 import { InconclusiveError, OracleError, submitDirectly } from './form-oracles.js';
+import { floatTail } from './broken-values-oracle.js';
 
 /**
  * Reading the values a business rule talks about off a screen.
@@ -232,6 +233,17 @@ export async function assertBusinessRule(page: Page, ruleText: string | undefine
   if (rule.kind === 'table') return await checkTableRule(page, rule);
 
   const { values, ambiguous, texts } = namedValuesFrom(await readNamedValues(page));
+  // NEG-014: a figure the rule names, printed with a floating-point remainder. The rule's own
+  // tolerance would call 0.30000000000000004 equal to 0.30, which is right about the sum and
+  // wrong about the screen: a customer is being shown a number nobody would write down.
+  for (const name of new Set([...fieldsIn(rule.left), ...fieldsIn(rule.right)])) {
+    const shown = texts.get(normaliseName(name));
+    const tail = shown === undefined ? null : floatTail(shown);
+    if (tail !== null) {
+      throw new OracleError(`${rule.id}: '${name}' is shown as ${tail}. That is a binary floating-point remainder (0.1 + 0.2 added in doubles), `
+        + 'printed instead of a rounded figure, so the screen is wrong whatever the sum is. Round money to its decimals, or keep it in whole minor units.');
+    }
+  }
   const outcome = checkRule(rule, values, texts);
 
   if (outcome.outcome === 'held') return;

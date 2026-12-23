@@ -22,7 +22,10 @@ describe('which printed values are broken', () => {
     ['Opened Invalid Date', 'a date'],
     ['Hello {{ customer.name }}', 'a template'],
     ['Total ${total}', 'a template'],
-    ['Balance NaN', 'NaN']
+    ['Balance NaN', 'NaN'],
+    ['Total £0.30000000000000004', 'floating-point'],
+    ['Due 0.7999999999999999', 'floating-point'],
+    ['-1.1000000000000001 kg', 'floating-point']
   ])('%s is broken', (text, kind) => {
     const found = findBrokenValues([part(text)]);
     expect(found).toHaveLength(1);
@@ -43,7 +46,16 @@ describe('which printed values are broken', () => {
     '£12.40',
     '12.5%',
     'Use {name} in the greeting',
-    'NaNa Holdings Ltd'
+    'NaNa Holdings Ltd',
+    // NEG-014's paired acceptances: long decimals that are not a remainder.
+    'pi is 3.141592653589793',
+    'Rate 0.123456789012',
+    'Ref 1000000000.5',
+    'Batch 2026.000000001',
+    'Total £0.30',
+    'Order 12.000000000000004567',
+    'Rate 0.123456700012',
+    'Account 12345678901234567.000000000001'
   ])('%s is not broken', text => {
     expect(findBrokenValues([part(text)])).toEqual([]);
   });
