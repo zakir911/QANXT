@@ -1130,3 +1130,18 @@ A client-rendered rota, specified before it was written. It reads **2 of 2**:
 
 The 403 control on reassign carries no privilege claim. It took three runs: 1 of 2 → (API not yet
 up) → 2 of 2. Defect 236 has the two causes.
+
+## document-vault (2026-12-23)
+
+A seventh target, written to its ground truth first, to measure path traversal and XML entity
+expansion, which no lab target had a parameter or an endpoint for. Three runs and three product
+defects before the figure meant anything:
+
+| run | pages | detected | why |
+| --- | --- | --- | --- |
+| 1 | 2 | 0 of 2 | discovery pressed Sign out 2.5s in, and every later address redirected to `/login` (defect 247) |
+| 2 | 6 | 1 of 2 | the lab crashed on a `//` request (my fault), and path traversal reported clean against no answer (defect 248) |
+| 3 | 6 | 1 of 2 | path traversal sent `file={v}&file=<probe>`, so the application never got the probe (defect 249) |
+| 4 | 6 | **2 of 2** | both controls clean; ten other findings true of the lab and not planted |
+
+Run with `--destructive`. Not a blind target.

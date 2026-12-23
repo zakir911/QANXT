@@ -32,6 +32,8 @@ export interface ClickCandidate {
   inForm: boolean;
   /** The enclosing form's method, 'get' or 'post'; '' when there is no form. */
   formMethod: string;
+  /** The path the enclosing form posts to; '' or absent when there is no form. */
+  formAction?: string;
   /**
    * Position of the enclosing form among the page's `<form>` elements, or -1 when the
    * control is not in one. The same number the form extractor records as `domIndex`, which
@@ -81,6 +83,14 @@ const MUTATING_WORDS = [
   'upload', 'import', 'export', 'download',
   'sign out', 'signout', 'log out', 'logout', 'unsubscribe'
 ];
+
+const SIGN_OUT_NAME = /(^|[^a-z])(sign[ -]?out|log[ -]?out|log[ -]?off|sign[ -]?off)([^a-z]|$)/i;
+const SIGN_OUT_PATH = /(^|\/)(log-?out|sign-?out|log-?off|sign-?off|signout|logout|end-?session)(\/|$|\.)/i;
+
+/** Whether pressing this control ends the session: by its words, or by where its form posts. */
+export function endsSession(candidate: Pick<ClickCandidate, 'accessibleName' | 'formAction'>): boolean {
+  return SIGN_OUT_NAME.test(candidate.accessibleName ?? '') || SIGN_OUT_PATH.test(candidate.formAction ?? '');
+}
 
 /** Roles that exist to move you somewhere. */
 const NAVIGATION_ROLES = new Set(['link', 'menuitem', 'menuitemradio', 'tab', 'treeitem']);
@@ -267,6 +277,15 @@ export function decide(
 
   if (candidate.disabled) {
     return { click: false, reason: 'the control is disabled' };
+  }
+
+  // Signing out is refused whatever is authorised. Authorising state-changing clicks lets the
+  // crawl change the application's data; it does not let it end its own session, after which
+  // every address answers with the sign-in page. On a lab target whose Sign out was a form
+  // button in every page's navigation, an authorised crawl pressed it two seconds after its
+  // first page and mapped two pages of five, each later address redirecting to /login.
+  if (endsSession(candidate)) {
+    return { click: false, reason: 'it signs out, which would end the session the crawl is mapping with' };
   }
 
   // An anchor with a real destination is already handled by link following, and clicking

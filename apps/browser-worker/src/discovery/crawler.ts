@@ -199,6 +199,8 @@ export class Crawler {
   private readonly probingNow = new Set<string>();
   /** Links not followed because their own words say they change something. */
   private mutatingLinksSkipped = 0;
+  /** Addresses asked for while signed in that landed on the sign-in page instead. */
+  private landedOnSignIn: string[] = [];
   /** The same links, kept so the report can name them and not only count them. */
   private readonly stateChangingLinks = new Map<string, StateChangingLink>();
   /**
@@ -505,6 +507,13 @@ export class Crawler {
     // What a different account can see that this one cannot. Also after the sign-out, and in
     // a context of its own per identity.
     await this.mapAsOtherIdentities(authenticated);
+
+    if (this.landedOnSignIn.length > 0) {
+      const shown = this.landedOnSignIn.slice(0, 6).join(', ');
+      this.note(`${plural(this.landedOnSignIn.length, 'address', 'addresses')} asked for while signed in ${this.landedOnSignIn.length === 1 ? 'was' : 'were'} answered with the sign-in page `
+        + `(${shown}${this.landedOnSignIn.length > 6 ? ', …' : ''}). The session ended during the crawl, so this map is missing whatever those addresses `
+        + 'serve. Look for a control that signs out or a session that expires quickly, and map again.');
+    }
 
     // Pages the crawl chose not to open, said once at the end as well as per link. A
     // reader who sees "7 pages" and a map missing the approvals screen should not have to
@@ -1268,6 +1277,10 @@ export class Crawler {
     // A redirect may have landed us somewhere already mapped (typically the login page).
     if (normalized !== visitKey(entry.url) && this.pages.has(normalized)) {
       this.visited.add(normalized);
+      // Landing on the sign-in page while signed in means the session ended, and every
+      // address after it lands there too. Dropped silently, a crawl that lost its session
+      // two seconds in reported two pages as though the application had two.
+      if (authenticated && this.signedIn && this.isLoginPage(capture.url)) this.landedOnSignIn.push(safeRoute(entry.url));
       return null;
     }
 

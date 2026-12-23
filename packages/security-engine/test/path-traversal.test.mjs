@@ -77,3 +77,44 @@ test('a refusal that mentions the document root is not a finding', async () => {
   assert.equal(result.findings.length, 0);
   assert.equal(result.ok, true);
 });
+
+test('a target discovered with its parameter as a placeholder is probed in that parameter, not beside it', async () => {
+  // Measured on the document-vault lab: `/download?file={v}` was sent `file={v}&file=<probe>`, the
+  // application read the first, and the traversal it plants was reported clean.
+  const http = await import('node:http');
+  const { SecurityScanner } = await import('../src/engine.mjs');
+  const seen = [];
+  const server = http.createServer((req, res) => {
+    const u = new URL(req.url, 'http://x'); seen.push(u.search);
+    const file = u.searchParams.get('file') ?? '';
+    // A reader that decodes once more only for the lowercase escape the raw probe carries.
+    if (process.env.QANXT_ONLY_RAW ? u.search.includes('..%2f..%2f') : file.includes('etc/passwd')) { res.writeHead(200); return res.end('root:x:0:0:root:/root:/bin/bash\n'); }
+    res.writeHead(404); res.end('no such document');
+  });
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  try {
+    const scanner = new SecurityScanner({ profile: 'standard', scope: { enabled: true, allowedDomains: ['127.0.0.1'], allowedApiDomains: ['127.0.0.1'], allowActiveTesting: true, authorizationNote: 'A local server started by this test.' } });
+    const r = await checkPathTraversal(scanner, { baseUrl: `http://127.0.0.1:${server.address().port}`, path: '/download?file={v}', parameter: 'file' });
+    assert.deepEqual(r.findings.map(f => f.category), ['PathTraversal']);
+    assert.ok(seen.every(q => !q.includes('{v}') && !q.includes('%7Bv%7D')), 'the placeholder is never sent');
+  } finally { server.close(); }
+});
+
+test('the probe meant to arrive unencoded still does, in the placeholder\'s parameter', async () => {
+  process.env.QANXT_ONLY_RAW = '1';
+  try {
+    const http = await import('node:http');
+    const { SecurityScanner } = await import('../src/engine.mjs');
+    const server = http.createServer((req, res) => {
+      const u = new URL(req.url, 'http://x');
+      if (/[?&]file=\.\.%2f\.\.%2f/.test(u.search)) { res.writeHead(200); return res.end('root:x:0:0:root:/root:/bin/bash\n'); }
+      res.writeHead(404); res.end('no such document');
+    });
+    await new Promise(r => server.listen(0, '127.0.0.1', r));
+    try {
+      const scanner = new SecurityScanner({ profile: 'standard', scope: { enabled: true, allowedDomains: ['127.0.0.1'], allowedApiDomains: ['127.0.0.1'], allowActiveTesting: true, authorizationNote: 'A local server started by this test.' } });
+      const r = await checkPathTraversal(scanner, { baseUrl: `http://127.0.0.1:${server.address().port}`, path: '/download?file={v}', parameter: 'file' });
+      assert.deepEqual(r.findings.map(f => f.category), ['PathTraversal']);
+    } finally { server.close(); }
+  } finally { delete process.env.QANXT_ONLY_RAW; }
+});

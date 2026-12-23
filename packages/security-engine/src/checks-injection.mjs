@@ -383,7 +383,7 @@ export const XPATH_ERRORS = [
  */
 export async function checkLdapXpathInjection(scanner, { baseUrl, path, parameter, actor, benign = 'qanxt', testId = 'SECA-LDAP-XPATH' }) {
   const probe = async (value, id, note) => scanner.request({
-    url: at(baseUrl, `${path}${path.includes('?') ? '&' : '?'}${parameter}=${encodeURIComponent(value)}`),
+    url: withQuery(baseUrl, path, parameter, value),
     risk: SECURITY_RISK.ACTIVE, testId: `${testId}:${id}`, ...asWhoever(actor), note
   });
 
@@ -566,7 +566,11 @@ export const FILE_PARAMETER = /^(file|filename|file_name|path|filepath|doc|docum
  */
 export async function checkPathTraversal(scanner, { baseUrl, path, parameter, actor, testId = 'SECA-PATH' }) {
   const probe = async (value, id, note, raw = false) => scanner.request({
-    url: at(baseUrl, `${path}${path.includes('?') ? '&' : '?'}${parameter}=${raw ? value : encodeURIComponent(value)}`),
+    // Through withQuery, as defect 240 moved nine other checks: built by appending, a target
+    // discovered as `/download?file={v}` was sent `file={v}&file=<probe>`, the application read
+    // the first, and no traversal value ever reached it. The one probe meant to arrive
+    // unencoded is put back raw in place of a marker.
+    url: raw ? withQuery(baseUrl, path, parameter, 'QANXTRAWVALUE').replace('QANXTRAWVALUE', value) : withQuery(baseUrl, path, parameter, value),
     risk: SECURITY_RISK.ACTIVE, testId: `${testId}:${id}`, ...asWhoever(actor), note
   });
 
@@ -613,8 +617,25 @@ export async function checkPathTraversal(scanner, { baseUrl, path, parameter, ac
       }]
     };
   }
+  // A clean answer needs a reader that answered. A 404 for a file that does not exist is the
+  // baseline this check is built around, so defect 229's 404 rule is not applied here; but no
+  // answer, a refusal or the sign-in page means no probe reached anything that reads files.
+  // Measured on the document-vault lab: with the application down, every probe got status 0 and
+  // the check reported "4 traversal sequences returned no file from outside the application".
+  const unreached = traversalUnreached(baseline, exchanges.slice(1));
+  if (unreached) return { skipped: false, findings: [], inconclusive: true, reason: unreached };
   return { skipped: false, findings: [], ok: true,
            detail: `${attempts.length} traversal sequences returned no file from outside the application` };
+}
+
+/** Why the probes reached nothing that reads files, or null when they did. */
+export function traversalUnreached(baseline, answers) {
+  const signIn = r => /type\s*=\s*["']?password/i.test(r?.responseText ?? '');
+  if (!baseline?.status) return 'The ordinary file name got no response, so a probe answer without a file in it says nothing.';
+  if (baseline.status === 401 || baseline.status === 403) return `The ordinary file name was refused (${baseline.status}) to this caller, so the probes never reached whatever reads the parameter.`;
+  if (signIn(baseline)) return 'The ordinary file name was answered with a sign-in form, so the probes never reached whatever reads the parameter.';
+  if (answers.length > 0 && answers.every(a => !a?.status)) return 'None of the traversal probes got a response, so no file could have come back in one.';
+  return null;
 }
 
 /**

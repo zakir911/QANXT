@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { decide, linkLooksMutating, looksMutating, type ClickCandidate } from '../src/discovery/clickable.js';
+import { describe, expect, it, test } from 'vitest';
+import { decide, endsSession, linkLooksMutating, looksMutating, type ClickCandidate } from '../src/discovery/clickable.js';
 
 /**
  * The crawler cannot know what a button does before it presses it. These tests are the
@@ -28,7 +28,8 @@ describe('what the crawler refuses to click', () => {
     const decision = decide(candidate({ accessibleName: name }), 'interactive', false);
 
     expect(decision.click).toBe(false);
-    expect(decision.reason).toContain('changes data');
+    // Signing out has its own refusal, which holds even when state-changing clicks are allowed.
+    expect(decision.reason).toMatch(endsSession({ accessibleName: name }) ? /signs out/ : /changes data/);
   });
 
   it('refuses a submit button even when it is named something harmless', () => {
@@ -416,3 +417,23 @@ describe('a submit button in a GET form', () => {
     expect(decide(continueButton(), 'links-only' as never, false).click).toBe(false);
   });
 });
+
+describe('signing out is never pressed, whatever is authorised', () => {
+  test.each(['Sign out', 'Log out', 'Logout', 'sign-out now', 'Log off'])('"%s" is refused with state-changing clicks authorised', name => {
+    const d = decide(candidate({ accessibleName: name, type: 'submit', inForm: true, formMethod: 'post' }), 'interactive', true);
+    expect(d.click).toBe(false);
+    expect(d.reason).toMatch(/signs out/);
+  });
+  test('a button with other words in a form posting to /logout is refused too', () => {
+    const d = decide(candidate({ accessibleName: 'Exit', type: 'submit', inForm: true, formMethod: 'post', formAction: '/account/logout' }), 'interactive', true);
+    expect(d.click).toBe(false);
+  });
+  test('the paired control: a submit in an ordinary form is still pressed when authorised', () => {
+    expect(decide(candidate({ accessibleName: 'Import', type: 'submit', inForm: true, formMethod: 'post', formAction: '/api/import' }), 'interactive', true).click).toBe(true);
+    // Words containing the letters are not the phrase.
+    expect(endsSession({ accessibleName: 'Blogout archive', formAction: '/catalogue' })).toBe(false);
+    expect(endsSession({ accessibleName: 'Go', formAction: '/blogs/logouts-explained' })).toBe(false);
+    expect(endsSession({ accessibleName: 'Go', formAction: '/articles/whylogout' })).toBe(false);
+  });
+});
+

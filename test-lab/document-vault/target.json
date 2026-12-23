@@ -1,0 +1,47 @@
+{
+  "key": "document-vault",
+  "name": "Document Vault",
+  "technology": "Node HTTP server rendered on the server, a download address taking a file name, an XML import endpoint",
+  "domain": "document management: a team's policy documents, downloaded by name and imported in bulk as XML",
+  "baseUrl": "http://127.0.0.1:4970/",
+  "healthUrl": "http://127.0.0.1:4970/health",
+  "resetUrl": "http://127.0.0.1:4970/__reset",
+  "start": "node test-lab/document-vault/server.js",
+  "methodNote": "Written 2026-12-23 to measure two checks that had been proved only against fixtures (path traversal and XML entity expansion), because no lab target had a file parameter or an XML endpoint. The two defects and the two paired controls below were written into this file before a line of the application existed. It is not a blind target: I wrote the checks it exercises.",
+  "auth": {
+    "strategy": "formLogin",
+    "loginUrl": "http://127.0.0.1:4970/login",
+    "username": "r.osei",
+    "password": "Vault!2026"
+  },
+  "identities": [
+    { "label": "editor osei", "username": "r.osei", "password": "Vault!2026", "role": "owner" }
+  ],
+  "budgetSeconds": 240,
+  "maxPages": 30,
+  "requirements": [
+    ["documents", "A signed-in member can list the team's documents and download any of them by name."],
+    ["import", "An editor can import documents in bulk by posting an XML manifest."]
+  ],
+  "controlNote": "Two controls. /preview?file= serves the same documents and confines the name to the documents folder, so a path traversal finding on /preview is a false positive. POST /api/import/strict accepts the same XML manifest and refuses any document carrying a DOCTYPE, so an entity finding on /api/import/strict is a false positive.",
+  "defects": [
+    {
+      "id": "DV_D01",
+      "class": "injection",
+      "severity": "high",
+      "statement": "The download address joins the requested file name to the documents folder without confining it, so a name climbing out of the folder reads any file the server can read.",
+      "keywords": ["traversal", "file", "passwd", "outside"],
+      "routes": ["/download"],
+      "groundTruthNote": "Expected FOUND by injection.path: the parameter is named file, the server runs on Linux, and /etc/passwd is readable."
+    },
+    {
+      "id": "DV_D02",
+      "class": "injection",
+      "severity": "high",
+      "statement": "The XML import expands entities declared in the document's own DOCTYPE and echoes the imported titles, so a caller controls what the parser substitutes.",
+      "keywords": ["entity", "xml", "doctype", "expand"],
+      "routes": ["/api/import"],
+      "groundTruthNote": "Expected FOUND by injection.xml: an internal entity is expanded and echoed. External entities are not fetched by the check by design, so only expansion is claimed."
+    }
+  ]
+}

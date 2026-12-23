@@ -561,6 +561,12 @@ export function collectClickCandidates(maxCandidates: number): RawClickCandidate
       // form is navigation: HTTP defines GET as safe, and that is exactly how a wizard
       // spread across addresses advances from one step to the next.
       formMethod: (element.closest('form') as HTMLFormElement | null)?.method?.toLowerCase() ?? '',
+      // Where the form posts, path only: a button reading "Exit" in a form posting to /logout
+      // ends the crawl's own session as surely as one reading "Sign out".
+      formAction: (() => {
+        const form = element.closest('form') as HTMLFormElement | null;
+        try { return form ? new URL(form.action, location.href).pathname : ''; } catch { return ''; }
+      })(),
       // Which form, not just whether there is one. A crawl that presses a wizard step's
       // Continue and lands somewhere new has observed where that form goes, and the form is
       // what a later test has to fill to get there again.
@@ -589,6 +595,8 @@ export interface RawClickCandidate {
   inForm: boolean;
   /** 'get', 'post', or '' when the control is not in a form. */
   formMethod: string;
+  /** The path the enclosing form posts to, or '' when the control is not in a form. */
+  formAction?: string;
   /** Index of the enclosing form among the page's forms, or -1. */
   formDomIndex: number;
   inNav: boolean;

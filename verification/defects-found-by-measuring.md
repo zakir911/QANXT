@@ -9146,3 +9146,56 @@ refused. Stored secrets that cannot be decrypted are left untouched rather than 
 Proved through a run: the webhook tests signed with a key set this way pass against a receiver
 that verifies signatures.
 
+
+## Defect 247 — discovery pressed Sign out whenever interaction was authorised
+
+Found on `test-lab/document-vault` (2026-12-23), the first lab target written to measure path
+traversal and XML entity expansion. Its navigation carries Sign out as a button inside a form that
+posts to `/logout`, on every page, which is an ordinary way to build one. With state-changing
+interaction authorised, the lab's request log shows `POST /logout` 2.5 seconds after discovery
+mapped `/documents`. Every address after that (`/`, `/import`, both download links, both preview
+links) redirected to `/login`. Each was then dropped as "landed on a page already mapped", and the
+run published **two pages of six with nothing in its log to say why**. Both planted defects were on
+pages never reached: 0 of 2.
+
+Two faults. Sign-out words were on the mutating list, and authorising state-changing clicks
+overrides that list, so "Sign out" counted as one more permitted write. Ending the crawl's own
+session is not a write to the application and is never authorised: `decide` now refuses a control
+that signs out under every mode, by its words or by the path its form posts to (`formAction` is now
+read from the page). And a session lost anyway, for instance because it expires quickly, was
+silent. An address asked for while signed in that lands on the sign-in page is now counted, and the
+crawl names those addresses at the end.
+
+Proved against two real servers in Chromium: one with the sign-out form, which must keep all its
+pages, and one whose session ends after four requests, which must be named. Re-measured on the lab:
+6 pages and 2 endpoints, no `POST /logout` from the crawl. Six mutations, six caught, one of them
+only after an ordinary redirect to an already-mapped page was added to the fixture.
+
+## Defect 248 — path traversal reported clean against an application that never answered
+
+The sixth instance of defect 109's shape. With the document-vault lab down mid-scan, every probe got
+status 0, and `injection.path` reported *"4 traversal sequences returned no file from outside the
+application"* with `executed: true`. Asked directly against a port nothing listens on, it said the
+same. Defect 229 had exempted path traversal from the unanswered-baseline rule, rightly, because a
+file reader answering 404 for a file that does not exist is its normal baseline. That reasoning
+covers a 404. It does not cover no answer, a refusal, or the sign-in page, and those three now make
+the verdict inconclusive with the reason stated. Five mutations, five caught, with the 404 baseline
+kept clean as the paired case.
+
+The lab going down was my fault, not the product's: `new URL('//', base)` throws, and the
+path-variants check asks for `//`. Fixed in the lab.
+
+## Defect 249 — two checks probed beside the parameter instead of in it
+
+With the lab up, path traversal still reported `/download` clean. Its request log shows why:
+`GET /download?file={v}&file=..%2F..%2F…%2Fetc%2Fpasswd`. A target discovered with its query carries
+it as a template, the check appended its own `file=`, and the application read the first one, the
+literal `{v}`. No traversal value ever reached it. Defect 240 moved nine checks onto `withQuery` for
+exactly this, and path traversal and LDAP/XPath injection were not among them. Both now are, with
+the traversal's one deliberately unencoded probe still sent unencoded. Three mutations, three caught.
+
+Re-measured on document-vault: **2 of 2**, each credit checked against its finding (CWE-22 on
+`/download`, CWE-611 on `/api/import`), and both controls clean (`/preview` confines the name;
+`/api/import/strict` refuses a DOCTYPE). The ten other findings are true of the lab as written and
+were not planted: missing security headers and cache-control, no lockout, and no anti-forgery token
+or origin check on the two import endpoints. The ground truth is left as written.
