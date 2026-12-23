@@ -234,7 +234,11 @@ public sealed class WhichSurfacesEachCheckReachesTests
                     "https://app.test/payees", true, true, Seen),
                 new FormInput(Guid.NewGuid(), "/disputes", "/disputes", "post",
                     "https://app.test/disputes", false, true, Seen,
-                    "{\"fields\":[{\"key\":\"doc\",\"controlType\":\"file\",\"required\":true}]}")
+                    "{\"fields\":[{\"key\":\"doc\",\"controlType\":\"file\",\"required\":true}]}"),
+                // A checkout: a hidden price the server should decide, and an amount typed with pence.
+                new FormInput(Guid.NewGuid(), "/checkout", "/checkout", "post",
+                    "https://app.test/checkout", true, true, Seen,
+                    "{\"hiddenFieldNames\":[\"unitPrice\"],\"fields\":[{\"key\":\"amount\",\"controlType\":\"number\"}]}")
             }),
             // A link whose own words say it changes something.
             BuildAll(links: new[] { new StateChangingLinkInput("https://app.test/permits/42/approve", Seen) }),
@@ -316,6 +320,7 @@ public sealed class WhichSurfacesEachCheckReachesTests
             SecurityChecks.CsrfToken, SecurityChecks.OriginValidation,
             SecurityChecks.ReadOnlyWrite, SecurityChecks.VerticalEscalation,
             SecurityChecks.MassAssignment, SecurityChecks.InputValidation, SecurityChecks.PayloadLimit,
+            SecurityChecks.ClientDecidedPrice, SecurityChecks.DecimalsKept,
             SecurityChecks.UnsafeMethod, SecurityChecks.RateLimit,
             SecurityChecks.StateChangeBySafeVerb, SecurityChecks.UploadRestrictions, SecurityChecks.ActiveContentUpload,
             SecurityChecks.TokenVerification, SecurityChecks.ExcessiveData,
@@ -608,6 +613,25 @@ public sealed class WhichSurfacesEachCheckReachesTests
             }))
             // And posted through as a person would: the four inert files of active-content-upload.
             .Should().Equal(WriteWithBody.Append("request.upload").Append("request.active-content-upload").OrderBy(c => c, StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void A_form_sending_a_hidden_price_and_a_typed_amount_is_asked_about_both()
+    {
+        // SEC-014 and SEC-015: read off the form's own declaration, never off the route's name.
+        Offered(BuildAll(forms: new[]
+            {
+                PostForm("/checkout", hasToken: true,
+                    "{\"hiddenFieldNames\":[\"_token\",\"unitPrice\"],\"fields\":[{\"key\":\"amount\",\"controlType\":\"number\"}]}")
+            }))
+            .Should().Equal(WriteWithBody.Append("request.client-price").Append("request.decimals").OrderBy(c => c, StringComparer.Ordinal));
+        // A token alone in a hidden field, and a quantity, are neither.
+        Offered(BuildAll(forms: new[]
+            {
+                PostForm("/checkout", hasToken: true,
+                    "{\"hiddenFieldNames\":[\"_token\",\"sku\"],\"fields\":[{\"key\":\"quantity\",\"controlType\":\"number\"}]}")
+            }))
+            .Should().Equal(WriteWithBody);
     }
 
     [Fact]

@@ -206,6 +206,11 @@ public static class SecurityChecks
     /// <summary>A file served without a sign-in whose numbered neighbours are served too, beside a
     /// control far off that is not (CWE-425). Asked once per application.</summary>
     public const string GuessedFiles = "passive.guessed-files";
+    /// <summary>A form's hidden price, total or fee taken from the request: changed to a penny,
+    /// the screen that follows shows it (CWE-472).</summary>
+    public const string ClientDecidedPrice = "request.client-price";
+    /// <summary>An amount typed with pence (12.34) shown back without them (CWE-681).</summary>
+    public const string DecimalsKept = "request.decimals";
 
     public static IReadOnlyList<string> All { get; } = new[]
     {
@@ -222,7 +227,7 @@ public static class SecurityChecks
         HttpsRedirect, SourceMaps, PasswordEcho, PrototypePollution, CsvInjection, SelfApproval,
         VulnerableLibraries, SerialisedObjects, StorageListing,
         HostVariants, OldApiVersions, PathVariants, UndeclaredSignIn, SqlInjectionInHeaders, ActiveContentUpload,
-        PageSizeLimit, PayloadLimit, GuessedFiles
+        PageSizeLimit, PayloadLimit, GuessedFiles, ClientDecidedPrice, DecimalsKept
     };
 
     /// <summary>Checks that only a browser-driven scan can perform. Named so a response-only

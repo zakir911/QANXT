@@ -472,3 +472,7 @@ export namespace limits {
   const neighbour: (address: string, delta: number) => string | null;
   const looksLikeFile: (address: string) => boolean;
 }
+export namespace logic {
+  const checkClientDecidedPrice: Check;
+  const checkDecimalsKept: Check;
+}

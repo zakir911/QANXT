@@ -179,7 +179,12 @@ public static class SecurityAttackSurfaceBuilder
         /// Null means no such reading, which is not the same as "not restricted": the checks
         /// fall back to the weaker evidence they had before and say so in their own wording.
         /// </summary>
-        RestrictedControlEvidence? DeclaredRestrictedControl = null);
+        RestrictedControlEvidence? DeclaredRestrictedControl = null,
+        /// <summary>The form sends a price, total, fee or discount as a hidden field, which the
+        /// person never types and the server should work out for itself.</summary>
+        bool CarriesHiddenMoney = false,
+        /// <summary>The form has an amount a person types, whose pence can be kept or lost.</summary>
+        bool TakesTypedAmount = false);
 
     /// <summary>A control one account is shown on a screen and another is not.</summary>
     /// <param name="ControlName">As the application renders it, which is the only signature
@@ -514,7 +519,31 @@ public static class SecurityAttackSurfaceBuilder
             RequestTokenField: shape?.TokenField,
             // Read from the fields the form declares rather than from the content type, which
             // is narrowed above for a reason that has nothing to do with uploads.
-            AcceptsAFile: DeclaresAFileField(form));
+            AcceptsAFile: DeclaresAFileField(form),
+            CarriesHiddenMoney: DeclaresHiddenMoney(form),
+            TakesTypedAmount: DeclaresTypedAmount(form));
+    }
+
+    private static readonly System.Text.RegularExpressions.Regex MoneyName =
+        new("price|total|amount|cost|fee|discount|subtotal|charge|rate|premium", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+    private static readonly System.Text.RegularExpressions.Regex AmountName =
+        new("amount|price|total|value|sum|payment", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+    /// <summary>Whether the form sends a money figure in a hidden field.</summary>
+    private static bool DeclaresHiddenMoney(FormInput form)
+    {
+        var model = DiscoveredFormModel.FromJson(form.ModelJson);
+        return model is not null && model.HiddenFieldNames.Any(n => MoneyName.IsMatch(n));
+    }
+
+    /// <summary>Whether the form has an amount a person types.</summary>
+    private static bool DeclaresTypedAmount(FormInput form)
+    {
+        var model = DiscoveredFormModel.FromJson(form.ModelJson);
+        return model is not null && model.Fields.Any(f =>
+            (string.Equals(f.ControlType, "text", StringComparison.OrdinalIgnoreCase)
+             || string.Equals(f.ControlType, "number", StringComparison.OrdinalIgnoreCase))
+            && AmountName.IsMatch(f.Key));
     }
 
     /// <summary>Whether the form declares a control that takes a file.</summary>
@@ -912,6 +941,10 @@ public static class SecurityAttackSurfaceBuilder
             checks.Add(SecurityChecks.MassAssignment);
             // One 12 MB body after an ordinary one. Destructive, so the scope decides whether it is sent.
             checks.Add(SecurityChecks.PayloadLimit);
+            // Read off the form's own declaration: a hidden price the server should decide, and an
+            // amount whose pence should survive. Both submit the form through its page.
+            if (endpoint.CarriesHiddenMoney) checks.Add(SecurityChecks.ClientDecidedPrice);
+            if (endpoint.TakesTypedAmount) checks.Add(SecurityChecks.DecimalsKept);
             checks.Add(SecurityChecks.NoSqlInjection);
             checks.Add(SecurityChecks.StoredXss);
             // A value written here may come back out in a CSV export. The check finds the

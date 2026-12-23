@@ -1,0 +1,151 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import { SecurityScanner } from '../src/engine.mjs';
+import { checkClientDecidedPrice, checkDecimalsKept, readPostForms } from '../src/checks-logic.mjs';
+
+/**
+ * A small shop. /checkout carries a form with the unit price as a hidden field and a one-shot
+ * token; /pay carries a form with an amount the person types. Each accepted submission becomes
+ * an order shown at /orders/N.
+ *
+ * Flaws, each switched on separately: `trustsPrice` takes the hidden price from the request
+ * (the twin prices the item itself); `wholePounds` parses the typed amount as an integer (the
+ * twin keeps the pence).
+ */
+function shop({ trustsPrice = false, wholePounds = false, refuseAll = false, validatesPrice = false, echoes = false, price = '25.00', visiblePrice = false } = {}) {
+  const orders = []; let token = 0;
+  const tokens = new Set();
+  return (req, res, body) => {
+    const u = new URL(req.url, 'http://x');
+    const html = (s, status = 200) => { res.writeHead(status, { 'content-type': 'text/html' }); res.end(s); };
+    if (req.headers.cookie !== 'sid=ok') { res.writeHead(302, { location: '/login' }); return res.end(); }
+    const issue = () => { const t = `t${++token}`; tokens.add(t); return t; };
+    if (u.pathname === '/checkout' && req.method === 'GET') {
+      return html(`<h1>Checkout</h1><p>Widget, £25.00 each. Delivered 12 Dec.</p><form method="post" action="/checkout">
+        <input type="hidden" name="_token" value="${issue()}"><input type="hidden" name="sku" value="W-1">
+        <input type="${visiblePrice ? 'text' : 'hidden'}" name="unitPrice" value="${price}"><input type="number" name="quantity" value="2" required>
+        <button>Place order</button></form>`);
+    }
+    if (u.pathname === '/pay' && req.method === 'GET') {
+      return html(`<h1>Pay</h1><form method="post" action="/pay"><input type="hidden" name="_token" value="${issue()}">
+        <input type="text" name="amount" required><select name="payee"><option value="p1" selected>Gas</option></select><button>Pay</button></form>`);
+    }
+    const form = new URLSearchParams(body);
+    if (req.method === 'POST' && !tokens.delete(form.get('_token'))) return html('bad token', 403);
+    if (refuseAll && req.method === 'POST') return html('<p>Orders are closed.</p>', 422);
+    if (u.pathname === '/checkout' && req.method === 'POST') {
+      if (validatesPrice && form.get('unitPrice') !== '25.00') return html('<p>The price has changed. Please review your basket.</p>', 409);
+      const unit = trustsPrice ? Number(form.get('unitPrice')) : 25;
+      const total = (unit * Number(form.get('quantity'))).toFixed(2);
+      orders.push(`<h1>Order ${orders.length + 1}</h1><p>Total: £${total}</p>${echoes === 'sum' ? `<p class="debug">${form.get('quantity')} x ${form.get('unitPrice')} = ${(Number(form.get('quantity')) * Number(form.get('unitPrice'))).toFixed(2)}</p>`
+        : echoes ? `<!-- you sent unitPrice ${form.get('unitPrice')} -->` : ''}`);
+      res.writeHead(303, { location: `/orders/${orders.length}` }); return res.end();
+    }
+    if (u.pathname === '/pay' && req.method === 'POST') {
+      const amount = wholePounds ? String(parseInt(form.get('amount'), 10)) : Number(form.get('amount')).toFixed(2);
+      orders.push(`<h1>Payment ${orders.length + 1}</h1><table><tr><td>Amount</td><td>£${amount}</td></tr></table>`);
+      res.writeHead(303, { location: `/orders/${orders.length}` }); return res.end();
+    }
+    const m = /^\/orders\/(\d+)$/.exec(u.pathname);
+    if (m && orders[m[1] - 1]) return html(orders[m[1] - 1]);
+    html('not found', 404);
+  };
+}
+function serve(handler) {
+  return new Promise(resolve => {
+    const server = http.createServer(async (req, res) => { let b = ''; for await (const c of req) b += c; handler(req, res, b); });
+    server.listen(0, '127.0.0.1', () => resolve({ server, base: `http://127.0.0.1:${server.address().port}` }));
+  });
+}
+const scanner = () => new SecurityScanner({ profile: 'deep', scope: { enabled: true, allowedDomains: ['127.0.0.1'], allowedApiDomains: ['127.0.0.1'],
+  allowActiveTesting: true, authorizationNote: 'A local server started by this test.' } });
+const actor = { label: 'shopper', cookie: 'sid=ok' };
+async function against(options, fn) { const lab = await serve(shop(options)); try { return await fn(lab.base); } finally { lab.server.close(); } }
+
+test('a shop that takes the hidden unit price from the request is reported against that field', async () => {
+  const r = await against({ trustsPrice: true }, base => checkClientDecidedPrice(scanner(), { baseUrl: base, page: '/checkout', actor }));
+  assert.equal(r.findings.length, 1, JSON.stringify(r).slice(0, 300));
+  assert.equal(r.findings[0].parameter, 'unitPrice');
+  assert.equal(r.findings[0].cwe, 'CWE-472');
+});
+
+test('the twin that prices the item itself is sound, and says the server set its own figure', async () => {
+  const r = await against({}, base => checkClientDecidedPrice(scanner(), { baseUrl: base, page: '/checkout', actor }));
+  assert.deepEqual(r.findings, []);
+  assert.match(r.detail, /server set its own figure/);
+});
+
+test('a form refused as the page gives it says nothing about the price', async () => {
+  const r = await against({ trustsPrice: true, refuseAll: true }, base => checkClientDecidedPrice(scanner(), { baseUrl: base, page: '/checkout', actor }));
+  assert.equal(r.inconclusive, true);
+});
+
+test('a page with no hidden money field is not tested, rather than sound', async () => {
+  const r = await against({}, base => checkClientDecidedPrice(scanner(), { baseUrl: base, page: '/pay', actor }));
+  assert.equal(r.inconclusive, true);
+});
+
+test('an amount whose pence are thrown away is reported', async () => {
+  const r = await against({ wholePounds: true }, base => checkDecimalsKept(scanner(), { baseUrl: base, page: '/pay', actor }));
+  assert.equal(r.findings.length, 1, JSON.stringify(r).slice(0, 300));
+  assert.match(r.findings[0].description, /shows 12 and nowhere shows 12\.34/);
+});
+
+test('the twin that keeps the pence is sound', async () => {
+  const r = await against({}, base => checkDecimalsKept(scanner(), { baseUrl: base, page: '/pay', actor }));
+  assert.deepEqual(r.findings, []);
+  assert.equal(r.ok, true);
+});
+
+test('a bare 12 elsewhere on the page, a date, is not read as the amount kept', async () => {
+  // The checkout page says "12 Dec"; an order screen that showed only that would not be evidence.
+  const lab = await serve((req, res, body) => {
+    if (req.method === 'GET' && req.url === '/pay') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end('<form method="post" action="/pay"><input name="amount"></form>'); }
+    if (req.method === 'POST') { res.writeHead(303, { location: '/done' }); return res.end(); }
+    res.writeHead(200, { 'content-type': 'text/html' }); res.end('<p>Thanks. Your statement arrives on 12 Dec.</p>');
+  });
+  try {
+    const r = await checkDecimalsKept(scanner(), { baseUrl: lab.base, page: '/pay', actor });
+    assert.deepEqual(r.findings, []);
+    assert.equal(r.inconclusive, true);
+  } finally { lab.server.close(); }
+});
+
+test('the form reader takes hidden, required, selected and checked fields, and skips buttons', () => {
+  const [f] = readPostForms(`<form method=post action="/x"><input type=hidden name=a value=1><input name=b required>
+    <input type=checkbox name=c value=y><input type=checkbox name=d value=z checked><input type=submit name=go value=Go>
+    <select name=e><option value=1>one</option><option value=2 selected>two</option></select></form><form><input name=q></form>`, 'http://app.test/p');
+  assert.deepEqual(f.fields, { a: '1', b: 'QA NXT', d: 'z', e: '2' });
+  assert.deepEqual([...f.hidden], ['a']);
+  assert.equal(f.action, 'http://app.test/x');
+});
+
+test('a twin that refuses a changed price is sound, and says it refused', async () => {
+  const r = await against({ validatesPrice: true }, base => checkClientDecidedPrice(scanner(), { baseUrl: base, page: '/checkout', actor }));
+  assert.deepEqual(r.findings, []);
+  assert.match(r.detail, /was refused \(answered 409\)/);
+});
+
+test('a twin that echoes the sent price beside its own total is not reported', async () => {
+  const r = await against({ echoes: true }, base => checkClientDecidedPrice(scanner(), { baseUrl: base, page: '/checkout', actor }));
+  assert.deepEqual(r.findings, []);
+  assert.equal(r.ok, true);
+});
+
+test('a price a person types is theirs to choose, and a hidden penny cannot be changed to one', async () => {
+  for (const options of [{ visiblePrice: true, trustsPrice: true }, { price: '0.01', trustsPrice: true }]) {
+    const r = await against(options, base => checkClientDecidedPrice(scanner(), { baseUrl: base, page: '/checkout', actor }));
+    assert.equal(r.inconclusive, true, JSON.stringify(options));
+  }
+});
+
+test('an amount refused outright says nothing about its pence', async () => {
+  const r = await against({ wholePounds: true, refuseAll: true }, base => checkDecimalsKept(scanner(), { baseUrl: base, page: '/pay', actor }));
+  assert.equal(r.inconclusive, true);
+});
+
+test('a twin that repeats the request\'s arithmetic beside its own total is not reported', async () => {
+  const r = await against({ echoes: 'sum' }, base => checkClientDecidedPrice(scanner(), { baseUrl: base, page: '/checkout', actor }));
+  assert.deepEqual(r.findings, []);
+});

@@ -4,7 +4,7 @@ import { controlsTheSurfaceDoesNotHold, declaredControlsIn, unseenControlGap }
   from './controls-other-identities-see.js';
 import {
   SEVERITY_ORDER, CONFIDENCE_ORDER, SECURITY_RISK, SecurityScanner, at, authHeaders, isSignedIn,
-  api, auth, authz, injection, limits, passive, request, transport, variants, websocket, xss
+  api, auth, authz, injection, limits, logic, passive, request, transport, variants, websocket, xss
 } from '@qa-nxt/security-engine';
 import type { CheckResult, SecurityFinding, SecurityScanner as Scanner } from '@qa-nxt/security-engine';
 import { checkBrowserStorage } from './browser-storage.js';
@@ -1560,6 +1560,17 @@ export const RUNNERS: Record<string, CheckRunner> = {
   },
   'passive.guessed-files': async (scanner, _target, context) =>
     limits.checkGuessedFiles(scanner, context.baseUrl, { fileUrls: [...(context.mappedPaths ?? []), ...(context.endpointPaths ?? [])], testId: 'passive.guessed-files' }),
+  // Both submit the form through the page it was found on, so they need that page.
+  'request.client-price': async (scanner, target, context) => {
+    if (!target.witnessUrl) return inconclusive('No page was recorded carrying this form, so it could not be submitted as a person would.');
+    const a = owner(context);
+    return logic.checkClientDecidedPrice(scanner, { baseUrl: context.baseUrl, page: target.witnessUrl, actor: a ? asActor(a) : null, testId: 'request.client-price' });
+  },
+  'request.decimals': async (scanner, target, context) => {
+    if (!target.witnessUrl) return inconclusive('No page was recorded carrying this form, so it could not be submitted as a person would.');
+    const a = owner(context);
+    return logic.checkDecimalsKept(scanner, { baseUrl: context.baseUrl, page: target.witnessUrl, actor: a ? asActor(a) : null, testId: 'request.decimals' });
+  },
   'auth.undeclared-signin': async (scanner, _target, context) =>
     variants.checkUndeclaredSignIn(scanner, context.baseUrl, { declared: context.mappedPaths ?? [], testId: 'auth.undeclared-signin' }),
   'auth.password-echo': async (scanner, target, context) => {

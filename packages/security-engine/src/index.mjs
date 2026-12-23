@@ -39,3 +39,4 @@ export * as transport from './checks-tls.mjs';
 export * as websocket from './checks-websocket.mjs';
 export * as variants from './checks-variants.mjs';
 export * as limits from './checks-limits.mjs';
+export * as logic from './checks-logic.mjs';
