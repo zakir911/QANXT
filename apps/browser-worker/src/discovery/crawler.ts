@@ -227,6 +227,8 @@ export class Crawler {
   private readonly passedOver = new Map<string, string>();
   /** Where an address was answered from after a redirect, by the key that was asked for. */
   private readonly answeredAt = new Map<string, string>();
+  /** FUN-008: controls that were pressed and did nothing observable. */
+  private readonly possiblyDeadControls: string[] = [];
   /** Pages skipped because their route shape had already been mapped to the cap, held per
    *  shape as the set of distinct URLs rather than a count of events: every page that links
    *  to a capped record raises the skip again, so counting events reports a number many
@@ -603,6 +605,16 @@ export class Crawler {
     }
 
     this.reportUnmappedSeeds();
+
+    if (this.possiblyDeadControls.length > 0) {
+      const unique = [...new Set(this.possiblyDeadControls)];
+      const shown = unique.slice(0, 20);
+      this.note(`${plural(unique.length, 'control')} ${unique.length === 1 ? 'was' : 'were'} pressed and did nothing observable — no navigation, no request, `
+        + `no change to the page, no dialog and no new tab — so ${unique.length === 1 ? 'it is a possible dead control' : 'each is a possible dead control'} to check by hand: `
+        + shown.join('; ') + (unique.length > shown.length ? `; and ${unique.length - shown.length} more` : '')
+        + '. A control whose effect lies outside the page, such as copying to the clipboard or printing, reads the same, '
+        + 'which is why this is for review and is not reported as a defect.');
+    }
 
     if (this.unexplored.length > 0) {
       const examples = this.unexplored.slice(0, 5).map(url => routeShapeOf(url));
@@ -1717,12 +1729,40 @@ export class Crawler {
         // address on every render would otherwise have that address attributed to whichever
         // control happened to be pressed first.
         const addressesBefore = new Set(this.apiEndpoints.keys());
+        // FUN-008: whether the press did anything a person could see or a server could
+        // receive. Watched four ways at once: a request, a change to the document, a dialog,
+        // and a new tab. A navigation is read from the address afterwards.
+        let effects = 0;
+        const sawEffect = () => { effects++; };
+        const sawDialog = (dialog: { dismiss(): Promise<void> }) => { effects++; void dialog.dismiss().catch(() => undefined); };
+        page.on('request', sawEffect);
+        page.on('dialog', sawDialog);
+        page.context().on('page', sawEffect);
+        const watching = await page.evaluate(startWatchingTheDocument).catch(() => false);
         this.actionsUsed++;
-        await locator.click({ timeout: 5000, noWaitAfter: true });
-        // Long enough for a client-side route change to land, short enough that a page
-        // of inert buttons does not cost the whole crawl.
-        await page.waitForTimeout(400);
-        await page.waitForLoadState('networkidle', { timeout: 3000 }).catch(() => undefined);
+        try {
+          await locator.click({ timeout: 5000, noWaitAfter: true });
+          // Long enough for a client-side route change to land, short enough that a page
+          // of inert buttons does not cost the whole crawl.
+          await page.waitForTimeout(400);
+          await page.waitForLoadState('networkidle', { timeout: 3000 }).catch(() => undefined);
+        } finally {
+          page.off('request', sawEffect);
+          page.off('dialog', sawDialog);
+          page.context().off('page', sawEffect);
+        }
+        if (watching && visitKey(page.url()) === visitKey(startUrl) && effects === 0) {
+          const changes = await page.evaluate(stopWatchingTheDocument).catch(() => -1);
+          // A submit the browser held back because the form is not filled in is the browser
+          // working, not a dead control.
+          const refusedByItsForm = await locator.evaluate(el => {
+            const form = (el as HTMLButtonElement).form;
+            return Boolean(form && !form.noValidate && !form.checkValidity());
+          }).catch(() => true);
+          if (changes === 0 && !refusedByItsForm) {
+            this.possiblyDeadControls.push(`"${candidate.accessibleName || candidate.tagName}" on ${discovered.route || '/'}`);
+          }
+        }
 
         // A control with no accessible name is not attributed: the name is the whole signature,
         // and "the unnamed control" cannot be looked for as another account.
@@ -2551,6 +2591,26 @@ export function isIdentifier(segment: string): boolean {
   if (/^[0-9a-f]{12,}$/i.test(value)) return true;
   // ORD-2024-0042, a1b2c3d4: letters and at least three digits, no spaces.
   return /^[A-Za-z0-9_-]{6,}$/.test(value) && (value.match(/\d/g)?.length ?? 0) >= 3;
+}
+
+/** Counts every change to the document from now until it is asked. Runs in the page. */
+function startWatchingTheDocument(): boolean {
+  const w = window as unknown as { __qanxtChanges?: number; __qanxtObserver?: MutationObserver };
+  w.__qanxtObserver?.disconnect();
+  w.__qanxtChanges = 0;
+  w.__qanxtObserver = new MutationObserver(records => { w.__qanxtChanges = (w.__qanxtChanges ?? 0) + records.length; });
+  w.__qanxtObserver.observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
+  return true;
+}
+
+/** The number of changes since watching began, or -1 when this is not the document that was
+ *  being watched (it was replaced, so something happened). Runs in the page. */
+function stopWatchingTheDocument(): number {
+  const w = window as unknown as { __qanxtChanges?: number; __qanxtObserver?: MutationObserver };
+  if (!w.__qanxtObserver) return -1;
+  w.__qanxtObserver.disconnect();
+  w.__qanxtObserver = undefined;
+  return w.__qanxtChanges ?? -1;
 }
 
 function safeRoute(url: string): string {
