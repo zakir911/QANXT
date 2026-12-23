@@ -931,6 +931,20 @@ public class FormEngineTests
             .Should().Be("Business correctness is defined by requirements the application does not expose.");
     }
 
+    /// <summary>NEG-031. A form the page submits itself gets a test that fails its request with a
+    /// server error; a form that submits by a page load does not, since the browser shows that.</summary>
+    [Fact]
+    public void A_script_submitted_form_is_asked_what_it_shows_when_the_server_fails_the_save()
+    {
+        var scripted = Design(Registration() with { Action = null, HasFormElement = false });
+        var test = scripted.Tests.Should().ContainSingle(t => t.Key.Contains("server-failure")).Subject;
+        var last = test.Steps.Last();
+        last.Action.Should().Be(BrowserActionType.AssertHandlesBackendFailure);
+        last.Value.Should().Contain("\"mode\":\"server-error\"").And.Contain("submit");
+
+        Design(Registration()).Tests.Should().NotContain(t => t.Key.Contains("server-failure"));
+    }
+
     private static DiscoveredFormModel Order() => Registration() with
     {
         Key = "order", Name = "Place an order", Action = "http://lab/orders",

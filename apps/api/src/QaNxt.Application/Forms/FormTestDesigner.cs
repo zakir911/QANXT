@@ -2484,6 +2484,17 @@ public static class FormTestDesigner
                             Reach().Concat(fill.Steps).Append(new(BrowserActionType.SetOffline, "Disconnect the network", Value: "true"))
                                 .Append(SubmitStep()).Append(Rejected("Confirm the failure was reported")).ToList(),
                             null, TestPriority.Medium, new[] { "state:network-offline" }, fill.Data));
+                    // NEG-031: the server fails the save. The test answers the form's own request
+                    // with a 500 and the page must not report success. Blocked, not passed, where
+                    // the form turns out to submit by a page load after all.
+                    if (fill.Failure is null && _submit is not null && !_credentialForm)
+                        Add(Test(TestCategory.ErrorHandling, "server-failure", "does not report a failed save as done",
+                            "When the server fails the submission, the user is told, and is never shown a success.",
+                            "No success message; the form stays or an error is shown.",
+                            Reach().Concat(fill.Steps).Append(new(BrowserActionType.AssertHandlesBackendFailure,
+                                "Fail the form's request with a server error and confirm no success is shown", _form.Locator,
+                                Value: JsonSerializer.Serialize(new { submit = _submit.Locator, mode = "server-error" }, JsonDefaults.Options))).ToList(),
+                            null, TestPriority.Medium, new[] { "state:server-failure" }, fill.Data));
                 }
                 else
                 {

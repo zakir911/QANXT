@@ -289,7 +289,11 @@ public enum BrowserActionType
     AssertGesture = 95,
     /// <summary>The page must not arrive at the address in Expected, waited for briefly in case a
     /// navigation is in flight. Used when a wizard's later step is submitted out of order.</summary>
-    AssertUrlNotReached = 96
+    AssertUrlNotReached = 96,
+    /// <summary>The form's own request is answered by the test with a 500 or a dropped connection,
+    /// and the page must not report success. Target: the form; value: JSON naming the submit
+    /// control and the failure. Blocked where the form submits by a page load.</summary>
+    AssertHandlesBackendFailure = 97
 }
 
 public enum AssertionType

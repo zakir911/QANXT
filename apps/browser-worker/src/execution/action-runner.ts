@@ -12,7 +12,7 @@ import {
   assertFormAccepted, assertFormRejected, assertLoadTimeUnder, assertNoHorizontalScroll,
   assertNoMarkupInjection, assertNoServerError, assertNotColourOnly, assertRequests,
   assertSavedValuesReadBack, assertServerEnforces, assertStepCarriesAnswers,
-  assertValueLength, materialiseFixture, InconclusiveError, type Observations
+  assertValueLength, backendFailureHandled, materialiseFixture, InconclusiveError, type Observations
 } from './form-oracles.js';
 import {
   assertDisplayedCountMatches, assertPercentageLineConsistent, assertTotalsAddUp
@@ -662,6 +662,17 @@ async function runFormOracle(
         return await assertConcurrentEdit(page, action.value, timeout);
       case 'assertGesture':
         return await assertGesture(page, action.value, timeout);
+      case 'assertHandlesBackendFailure': {
+        // The form is the target; the value names the submit control and the failure to fake.
+        if (!target) throw new ActionError('assertHandlesBackendFailure requires the form as its target.', false);
+        const spec = parseJsonValue<{ submit?: LocatorDescriptor; mode?: string }>(action.value);
+        if (!spec.submit) throw new ActionError('assertHandlesBackendFailure requires the submit control in its value.', false);
+        const outcome = await backendFailureHandled(page, buildLocator(page, target), buildLocator(page, spec.submit),
+          spec.mode === 'network' ? 'network' : 'server-error', timeout);
+        if (outcome.notAsked) throw new PreconditionNotMetError(outcome.notAsked);
+        if (outcome.failure) throw new ActionError(outcome.failure, false);
+        return;
+      }
       case 'assertUrlNotReached': {
         const failure = await urlNotReached(page, action.expected ?? '', Math.min(timeout, 5000));
         if (failure) throw new ActionError(failure, false);

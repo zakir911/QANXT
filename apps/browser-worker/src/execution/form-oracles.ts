@@ -1578,3 +1578,48 @@ export async function assertStepCarriesAnswers(
 function foldForComparison(text: string): string {
   return collapse(text).toLowerCase();
 }
+
+/**
+ * NEG-031: what the application shows when its own back end fails a submission.
+ *
+ * The form's request is answered by the test instead of the server: a 500 with an error body,
+ * or a dropped connection. Only requests the page makes itself (fetch or XHR, not GET) are
+ * intercepted. A form that submits by a page load gets the browser's own error page, which
+ * says nothing about the application, so that case returns `notAsked` rather than a verdict.
+ *
+ * The one outcome that is a defect: the page reports success, or leaves the form and shows no
+ * error, when the save failed. Staying on the form, or showing an error, is a pass.
+ */
+export async function backendFailureHandled(
+  page: Page, form: Locator, submit: Locator, mode: 'server-error' | 'network', timeoutMs: number
+): Promise<{ notAsked?: string; failure?: string }> {
+  let intercepted = 0;
+  const handler = async (route: import('playwright').Route) => {
+    const request = route.request();
+    if (request.method() === 'GET' || !['fetch', 'xhr'].includes(request.resourceType())) return route.continue();
+    intercepted++;
+    if (mode === 'network') return route.abort('failed');
+    return route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: 'Internal Server Error' }) });
+  };
+  await page.route('**/*', handler);
+  try {
+    await submit.first().click({ timeout: timeoutMs });
+    await settlePage(page);
+    const result = await poll(Math.min(timeoutMs, 4000), () => signals(page, form),
+      s => s.successTexts.length > 0 || s.errorTexts.length > 0 || !s.formVisible);
+    if (intercepted === 0) {
+      return { notAsked: 'The form did not send its own request from the page (it submits by a page load, or sent nothing), '
+        + 'so a failed answer is shown by the browser and says nothing about the application.' };
+    }
+    const what = mode === 'network' ? 'the connection dropped' : 'the server answered 500';
+    if (result.successTexts.length > 0) {
+      return { failure: `When ${what}, the page still said "${result.successTexts[0]}", so a save that failed was reported to the user as done.` };
+    }
+    if (!result.formVisible && result.errorTexts.length === 0) {
+      return { failure: `When ${what}, the form went away and no error was shown, so the user is left believing the save worked.` };
+    }
+    return {};
+  } finally {
+    await page.unroute('**/*', handler).catch(() => {});
+  }
+}
