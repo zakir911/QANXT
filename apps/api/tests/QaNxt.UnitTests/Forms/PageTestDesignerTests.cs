@@ -463,6 +463,31 @@ public class PageTestDesignerTests
             step.Action == BrowserActionType.AssertDisplayedCountMatches);
     }
 
+    private static DesignElement Choice(string label, string? submittedAs, bool visible = true)
+        => new(Guid.NewGuid(), ElementKind.Select, label, visible,
+            new LocatorDescriptor { Strategy = LocatorStrategy.Label, Value = label }, submittedAs);
+
+    [Fact]
+    public void A_listing_with_choice_filters_is_asked_whether_each_keeps_only_its_rows()
+    {
+        // FUN-042: each filter alone, then two together, every row read by the oracle.
+        var page = Page("/orders", "Orders",
+            Choice("Status", "status"), Choice("Region", "region"), Choice("Sort by", "sort"), Choice("Rows per page", "per_page"),
+            Choice("Hidden", "archived", visible: false), Choice("Unnamed", null),
+            Field("Search", "q"), Element("Orders", ElementKind.Table));
+
+        var test = Design(page).Tests.Single(t => t.Technique == "filters-narrow");
+        var ask = test.Steps.Single(s => s.Action == BrowserActionType.AssertFiltersNarrow);
+        ask.Value.Should().Be("{\"filters\":[\"status\",\"region\"]}",
+            "sorting and paging choose how the list is shown, a hidden or unnamed select cannot be chosen, and a text search is not asked this");
+        test.Name.Should().Contain("status, region");
+        test.Category.Should().Be(TestCategory.DataIntegrity);
+
+        // No table, or no choice filter, is no test: there would be nothing to read.
+        Design(Page("/orders", "Orders", Choice("Status", "status"))).Tests.Should().NotContain(t => t.Technique == "filters-narrow");
+        Design(Page("/orders", "Orders", Choice("Sort by", "sort"), Element("Orders", ElementKind.Table))).Tests.Should().NotContain(t => t.Technique == "filters-narrow");
+    }
+
     [Fact]
     public void The_filter_probe_sends_the_name_the_field_is_submitted_under_not_its_label()
     {

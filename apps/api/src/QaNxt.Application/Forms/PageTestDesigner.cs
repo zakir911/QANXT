@@ -474,6 +474,30 @@ public static class PageTestDesigner
                 TestPriority.Medium, $"{signedIn}{name} exists at {page.Route} and shows a table.",
                 "The claim as written, the rows counted; DOM snapshot on failure."));
 
+            // FUN-042: each choice filter applied alone, then two together, and every row read.
+            // Only selects submitted under a name: the oracle chooses each option the way a
+            // person does and reads the options off the page itself.
+            var choiceFilters = page.Elements
+                .Where(element => element.Visible && element.Kind == ElementKind.Select && !string.IsNullOrWhiteSpace(element.FieldName)
+                    && !NotAFilter.IsMatch(element.FieldName!))
+                .Select(element => element.FieldName!.Trim()).Distinct(StringComparer.Ordinal).Take(4).ToList();
+            if (choiceFilters.Count > 0)
+            {
+                var together = choiceFilters.Count >= 2 ? $", then {choiceFilters[0]} and {choiceFilters[1]} together" : "";
+                tests.Add(Test(TestCategory.DataIntegrity, "filters-narrow",
+                    $"keeps only the rows each filter names ({string.Join(", ", choiceFilters)})",
+                    $"Each choice filter on {name} applied alone{together} keeps only rows that match it.",
+                    "No row kept shows, in a cell of its own, another option of a filter that was applied and not the chosen one.",
+                    new List<DesignedStep>
+                    {
+                        open,
+                        new(BrowserActionType.AssertFiltersNarrow, "Apply each filter, and two together, and read every row",
+                            Value: JsonSerializer.Serialize(new { filters = choiceFilters }, JsonDefaults.Options))
+                    },
+                    TestPriority.Medium, $"{signedIn}{name} exists at {page.Route}, shows a table, and offers a choice filter.",
+                    "The filter, the option chosen and each row that shows another option."));
+            }
+
             // The same claim, with a filter applied.
             //
             // The count oracle's own error message names the defect it exists for — "the
@@ -661,6 +685,11 @@ public static class PageTestDesigner
     /// Deliberately short. A field that is not a filter produces a URL the application
     /// ignores, the page renders unfiltered, and the check then passes without having
     /// established anything — a pass that means nothing, which reads as coverage.</summary>
+    /// <summary>Selects on a listing that choose how it is shown rather than what it shows.</summary>
+    private static readonly System.Text.RegularExpressions.Regex NotAFilter = new(
+        @"^(sort|order|orderby|order_by|dir|direction|per|perpage|per_page|pagesize|page_size|limit|page|view|layout|lang|locale|currency)$",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
     private static bool LooksLikeAFilter(string name)
     {
         var reduced = new string(name.Where(char.IsLetterOrDigit).ToArray()).ToLowerInvariant();

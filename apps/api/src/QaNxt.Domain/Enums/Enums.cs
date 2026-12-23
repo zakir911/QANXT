@@ -301,7 +301,11 @@ public enum BrowserActionType
     /// <summary>An amount typed with a third decimal (Value: entered, truncated and rounded
     /// figures) is refused, kept or rounded, never cut off. A confirmation step it leads to is
     /// submitted first, because many applications only work the figure out when it is committed.</summary>
-    AssertFigureNotTruncated = 99
+    AssertFigureNotTruncated = 99,
+    /// <summary>Each select filter on a listing (Value: their names) is applied alone and two
+    /// together; no row kept may show, in a cell of its own, another option of a filter applied
+    /// and not the chosen one.</summary>
+    AssertFiltersNarrow = 100
 }
 
 public enum AssertionType
