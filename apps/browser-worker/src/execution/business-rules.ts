@@ -84,7 +84,9 @@ export const RULE_FUNCTIONS = {
   abs: { min: 1, max: 1, means: 'the size of a figure, ignoring its sign' },
   ceil: { min: 1, max: 2, means: 'rounded up, to a whole number or to the step given second' },
   floor: { min: 1, max: 2, means: 'rounded down, to a whole number or to the step given second' },
-  round: { min: 1, max: 2, means: 'rounded to the nearest whole number or step given second, halves up' }
+  round: { min: 1, max: 2, means: 'rounded to the nearest whole number or step given second, halves up' },
+  roundeven: { min: 1, max: 2, means: 'rounded to the nearest whole number or step, halves to the even neighbour (banker\'s rounding)' },
+  truncate: { min: 1, max: 2, means: 'cut to a whole number or step, towards zero' }
 } as const;
 export type RuleFunction = keyof typeof RULE_FUNCTIONS;
 const isRuleFunction = (name: string): name is RuleFunction => Object.prototype.hasOwnProperty.call(RULE_FUNCTIONS, name);
@@ -852,7 +854,7 @@ export type RuleOutcome =
  */
 export function callRuleFunction(fn: RuleFunction, args: number[]): number {
   const step = args[1] ?? 1;
-  if ((fn === 'ceil' || fn === 'floor' || fn === 'round') && !(step > 0)) return Number.NaN;
+  if ((fn === 'ceil' || fn === 'floor' || fn === 'round' || fn === 'roundeven' || fn === 'truncate') && !(step > 0)) return Number.NaN;
   const nudge = 1e-9;
   switch (fn) {
     case 'max': return Math.max(...args);
@@ -861,6 +863,17 @@ export function callRuleFunction(fn: RuleFunction, args: number[]): number {
     case 'ceil': return Math.ceil(args[0]! / step - nudge) * step;
     case 'floor': return Math.floor(args[0]! / step + nudge) * step;
     case 'round': return Math.floor(args[0]! / step + 0.5 + nudge) * step;
+    case 'roundeven': {
+      // A half, in steps, goes to whichever neighbour is even: 0.125 to 0.12, 0.135 to 0.14.
+      const q = args[0]! / step;
+      const below = Math.floor(q);
+      if (Math.abs(q - below - 0.5) < nudge) return (below % 2 === 0 ? below : below + 1) * step;
+      return Math.floor(q + 0.5 + nudge) * step;
+    }
+    case 'truncate': {
+      const q = args[0]! / step;
+      return Math.trunc(q + Math.sign(q) * nudge) * step;
+    }
   }
 }
 

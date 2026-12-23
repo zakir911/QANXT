@@ -57,12 +57,32 @@ describe('the arithmetic itself', () => {
     // Each of these lands a hair off a whole step in binary (1.005 / 0.01 is 100.4999…,
     // 2.1 / 0.7 is 3.0000…04, 0.3 / 0.1 is 2.9999…96), so without the nudge each rounds the
     // wrong way and a correct penny reads as a broken rule.
-    ['round', [1.005, 0.01], 1.01], ['ceil', [2.1, 0.7], 2.1], ['floor', [0.3, 0.1], 0.3]
+    ['round', [1.005, 0.01], 1.01], ['ceil', [2.1, 0.7], 2.1], ['floor', [0.3, 0.1], 0.3],
+    // FUN-049: halves to the even neighbour, at whole numbers and at pennies, and near-halves
+    // that are not halves rounding to the nearest as usual.
+    ['roundeven', [2.5], 2], ['roundeven', [3.5], 4], ['roundeven', [0.125, 0.01], 0.12], ['roundeven', [0.135, 0.01], 0.14],
+    ['roundeven', [1.005, 0.01], 1.00], ['roundeven', [-2.5], -2], ['roundeven', [2.51], 3], ['roundeven', [2.49], 2],
+    ['roundeven', [0.1251, 0.01], 0.13],
+    ['truncate', [2.99], 2], ['truncate', [-2.99], -2], ['truncate', [37.419, 0.01], 37.41], ['truncate', [0.3, 0.1], 0.3]
   ] as const)('%s(%j) is %d', (fn, args, expected) => {
     expect(callRuleFunction(fn, [...args])).toBeCloseTo(expected, 9);
   });
 
+  test('a total is checked against its lines rounded each, not against the unrounded sum', () => {
+    // FUN-049: three lines of 0.125 each round to 0.13 half up (0.39 in all) and to 0.12 half
+    // even (0.36). A total of 0.38 is the sum rounded once, which neither policy produces.
+    const perLine = 'total == round(a, 0.01) + round(b, 0.01) + round(c, 0.01)';
+    expect(outcome(perLine, { total: 0.39, a: 0.125, b: 0.125, c: 0.125 }, 0.001)).toBe('held');
+    expect(outcome(perLine, { total: 0.38, a: 0.125, b: 0.125, c: 0.125 }, 0.001)).toBe('broken');
+    const even = 'total == roundeven(a, 0.01) + roundeven(b, 0.01) + roundeven(c, 0.01)';
+    expect(outcome(even, { total: 0.36, a: 0.125, b: 0.125, c: 0.125 }, 0.001)).toBe('held');
+    expect(outcome(even, { total: 0.39, a: 0.125, b: 0.125, c: 0.125 }, 0.001)).toBe('broken');
+  });
+
   test('a step of zero is not a step, and the rule cannot be evaluated rather than holding', () => {
+    expect(callRuleFunction('roundeven', [5, 0])).toBeNaN();
+    expect(callRuleFunction('truncate', [5, -1])).toBeNaN();
+    expect(callRuleFunction('roundeven', [5, -1])).toBeNaN();
     expect(callRuleFunction('ceil', [5, 0])).toBeNaN();
     expect(outcome('a == ceil(b, step)', { a: 5, b: 5, step: 0 })).toBe('cannotTell');
     // A negative step would otherwise round 5 to 5 and call the rule held.

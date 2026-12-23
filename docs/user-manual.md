@@ -934,8 +934,14 @@ Six functions cover the way policies are usually worded, and nothing else can be
 | `ceil(a)`, `ceil(a, step)` | rounded up, to a whole number or a step | `billedWeight == ceil(chargeableWeight, 0.5)` |
 | `floor(a)`, `floor(a, step)` | rounded down | `wholeUnits == floor(quantity)` |
 | `round(a)`, `round(a, step)` | to the nearest, halves up | `interest == round(balance * rate / 365, 0.01)` |
+| `roundeven(a)`, `roundeven(a, step)` | to the nearest, halves to the even neighbour (banker's rounding) | `vat == roundeven(net * 0.2, 0.01)` |
+| `truncate(a)`, `truncate(a, step)` | cut towards zero | `wholePence == truncate(amount, 0.01)` |
 
-A step of zero or below cannot be evaluated, so the rule reports that rather than holding. Any
+A step of zero or below cannot be evaluated, so the rule reports that rather than holding. Whether
+a total is rounded once or made of lines rounded each is a policy, and the two differ: three lines
+of 0.125 are 0.39 rounded each, half up, and 0.38 rounded once. State the one you follow,
+`total == round(a, 0.01) + round(b, 0.01) + round(c, 0.01)`, or for a table of lines, a table rule
+that each line is rounded and a `from … sum` that the total is the sum of the rounded lines. Any
 other name followed by a bracket is refused with the list of names that are allowed.
 
 Field names are matched to what the screen shows: a summary label, a form field's name, or a
