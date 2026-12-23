@@ -423,7 +423,7 @@ export const FORMS = [
     ],
     submitLabel: 'Save',
     defects: [
-      { id: 'FL-D12', description: 'The submission is swallowed: nothing is sent, nothing changes and nothing is said.', detectedBy: ['reliability'] }
+      { id: 'FL-D19', description: 'The submission is swallowed: nothing is sent, nothing changes and nothing is said.', detectedBy: ['reliability'] }
     ]
   },
   {

@@ -424,7 +424,7 @@ describe('form oracles', () => {
       /did not redraw in answer to it|route did not change/);
   }, 30_000);
 
-  test('a form that swallows the submission is still not an acceptance (FL-D12)', async () => {
+  test('a form that swallows the submission is still not an acceptance (FL-D19)', async () => {
     await open('/client-dead-end');
     await fill('client-dead-end-preference', 'daily');
     await submit('client-dead-end');
