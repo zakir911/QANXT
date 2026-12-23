@@ -84,7 +84,7 @@ public static class BrowserActionVerbs
         BrowserActionType.AssertEditTouchesOnlyItsField,
         BrowserActionType.AssertHoverContentReachableByTouch,
         BrowserActionType.AssertWorksInEveryLocale, BrowserActionType.AssertAccess, BrowserActionType.AssertSearchFinds,
-        BrowserActionType.AssertConcurrentEdit, BrowserActionType.AssertGesture
+        BrowserActionType.AssertConcurrentEdit, BrowserActionType.AssertGesture, BrowserActionType.AssertUrlNotReached
     };
 
     public static bool IsAssertion(BrowserActionType action) => Assertions.Contains(action);
@@ -162,6 +162,8 @@ public static class BrowserActionValidator
 
         if (action.Action == BrowserActionType.AssertUrl && string.IsNullOrWhiteSpace(action.Expected))
             errors.Add("assertUrl requires an expected value.");
+        if (action.Action == BrowserActionType.AssertUrlNotReached && string.IsNullOrWhiteSpace(action.Expected))
+            errors.Add("assertUrlNotReached requires the address it must not reach.");
 
         if (action.Action == BrowserActionType.AssertAttribute && string.IsNullOrWhiteSpace(action.Attribute))
             errors.Add("assertAttribute requires an attribute name.");

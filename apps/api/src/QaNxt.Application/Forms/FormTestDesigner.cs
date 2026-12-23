@@ -164,6 +164,20 @@ public static class FormTestDesigner
         System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
     /// <summary>The fields whose names say the server must decide or check their value.</summary>
+    /// <summary>The path and the step parameter of where a step leads, or null when the
+    /// address names no step or names the page the step is on.</summary>
+    public static string? NextStepAddress(string? landed, string pageUrl)
+    {
+        if (string.IsNullOrWhiteSpace(landed) || !Uri.TryCreate(landed, UriKind.Absolute, out var to)) return null;
+        var step = System.Web.HttpUtility.ParseQueryString(to.Query);
+        var key = step.AllKeys.FirstOrDefault(k => k is not null && System.Text.RegularExpressions.Regex.IsMatch(k, "^(step|stage|phase)$", System.Text.RegularExpressions.RegexOptions.IgnoreCase));
+        var address = key is null ? to.AbsolutePath : $"{to.AbsolutePath}?{key}={step[key]}";
+        if (key is null) return null;
+        if (Uri.TryCreate(pageUrl, UriKind.Absolute, out var here)
+            && System.Web.HttpUtility.ParseQueryString(here.Query)[key] == step[key] && here.AbsolutePath == to.AbsolutePath) return null;
+        return address;
+    }
+
     public static IReadOnlyList<string> SensitiveFieldNames(IEnumerable<FormFieldModel> fields)
         => fields.Select(f => f.Name ?? f.Key)
             .Where(n => !string.IsNullOrWhiteSpace(n)
@@ -2036,7 +2050,7 @@ public static class FormTestDesigner
                 // hand. The chain discovery observes supplies what was missing, and every
                 // test of this form already starts by driving it (see Reach), so the only
                 // thing left to add is the question that needs more than one step to ask.
-                if (Wanted(TestCategory.MultiStep)) StepsCarryTheirAnswers();
+                if (Wanted(TestCategory.MultiStep)) { StepsCarryTheirAnswers(); RefusesStepOutOfOrder(); }
                 return;
             }
             if (!Wanted(TestCategory.MultiStep)) return;
@@ -2106,6 +2120,51 @@ public static class FormTestDesigner
                 "Whether an abandoned wizard can be resumed later depends on the product's intent, which the page does not state.",
                 $"Start {Title}, complete the first step, close the browser, return later.", "The product behaves as its requirements say: resumes or starts again cleanly.");
         }
+
+        /// <summary>
+        /// SEC-016: can this step be completed without the steps before it?
+        ///
+        /// The test opens this step's address in a session that never did the earlier steps,
+        /// fills it with values it should accept, and submits. The flow must not arrive where
+        /// it arrives when the step is done in order. A refusal can look like many things (an
+        /// error, a redirect to step one, a message page), so the only verdict drawn is that one
+        /// outcome. The address compared is the path plus the step named in its query, never
+        /// the values typed, so a different amount cannot make the check pass by accident.
+        /// Asked only of a GET step whose arrival discovery observed. A POST step's arrival
+        /// says nothing (defect 235), and there it is named as a gap.
+        /// </summary>
+        private void RefusesStepOutOfOrder()
+        {
+            var chain = _ctx.StepsToReachThisForm;
+            if (chain is null || chain.Count == 0 || _submit is null) return;
+            var next = FormTestDesigner.NextStepAddress(_form.SubmittingLedTo, _ctx.PageUrl);
+            if (!string.Equals(_form.Method, "get", StringComparison.OrdinalIgnoreCase) || next is null)
+            {
+                Gap(TestCategory.MultiStep, null, "completing this step without the steps before it",
+                    "Where this step leads was not observed as an address naming the next step, so a submission "
+                    + "made out of order cannot be told from one made in order.",
+                    $"Open {Title} directly in a new session, submit it, and check the flow sends you back to the start.",
+                    CoverageGapStatus.NotCovered);
+                return;
+            }
+            var fill = FillValid(includeOptional: false);
+            if (fill.Failure is not null) return;
+            var steps = new List<DesignedStep>
+            {
+                Open(),
+                new(BrowserActionType.AssertPreconditionMet, $"Confirm {Title} is offered when opened directly", _form.Locator,
+                    Expected: $"{Title} was not offered when opened out of order, so there was nothing to submit; "
+                        + "the application may already refuse the shortcut, and nothing was observed either way."),
+            };
+            steps.AddRange(fill.Steps);
+            steps.Add(SubmitStep());
+            steps.Add(new(BrowserActionType.AssertUrlNotReached, "Confirm the flow did not move on", Expected: next));
+            Add(Test(TestCategory.MultiStep, "out-of-order", "refuses this step when the earlier steps were skipped",
+                $"Opened directly, without {Say.Count(chain.Count, "earlier step")}, {Title} must not lead on as if they had been done.",
+                $"The browser does not arrive at {next}.", steps, null, TestPriority.High,
+                new[] { "state:step-skipped", "security:workflow-bypass" }, fill.Data));
+        }
+
 
         /// <summary>
         /// Does this step still hold what the steps before it were told?

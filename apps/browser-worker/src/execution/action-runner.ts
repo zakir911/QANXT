@@ -26,6 +26,7 @@ import { assertHoverContentReachableByTouch } from './touch-oracle.js';
 import { assertWorksInEveryLocale } from './locale-oracle.js';
 import { assertAccess, assertSearchFinds } from './owner-expectations-oracle.js';
 import { assertConcurrentEdit, assertGesture } from './owner-behaviour-oracle.js';
+import { urlNotReached } from './url-oracle.js';
 import { assertEditTouchesOnlyItsField } from './edit-isolation-oracle.js';
 import { assertCurrencyMinorUnits } from './currency-oracle.js';
 import { assertLayoutAcrossWidths, assertColumnsSort, assertPagerMoves, assertWebVitals, assertSurvivesThirdPartyFailure, assertInputKeyboards, assertLayoutSound, assertLoadingEnds, assertMotionCanStop, assertNoPreTickedConsent, assertNoTrackingWithoutConsent } from './page-sweeps.js';
@@ -661,6 +662,11 @@ async function runFormOracle(
         return await assertConcurrentEdit(page, action.value, timeout);
       case 'assertGesture':
         return await assertGesture(page, action.value, timeout);
+      case 'assertUrlNotReached': {
+        const failure = await urlNotReached(page, action.expected ?? '', Math.min(timeout, 5000));
+        if (failure) throw new ActionError(failure, false);
+        return;
+      }
       case 'assertWorksInEveryLocale':
         await assertWorksInEveryLocale(page, timeout);
         return;

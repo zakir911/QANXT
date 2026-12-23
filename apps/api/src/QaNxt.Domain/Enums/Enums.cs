@@ -286,7 +286,10 @@ public enum BrowserActionType
     AssertConcurrentEdit = 94,
     /// <summary>A swipe or pinch the owner described, sent as real touch input, and its result
     /// read off the screen.</summary>
-    AssertGesture = 95
+    AssertGesture = 95,
+    /// <summary>The page must not arrive at the address in Expected, waited for briefly in case a
+    /// navigation is in flight. Used when a wizard's later step is submitted out of order.</summary>
+    AssertUrlNotReached = 96
 }
 
 public enum AssertionType

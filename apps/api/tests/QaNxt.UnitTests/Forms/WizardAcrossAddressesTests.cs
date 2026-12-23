@@ -341,6 +341,42 @@ public class WizardAcrossAddressesTests
     }
 
     [Fact]
+    public void A_later_step_is_opened_directly_and_must_not_lead_on_as_if_the_earlier_steps_were_done()
+    {
+        // SEC-016: skipping steps. No prologue, a valid submission, and the one outcome that is
+        // a defect: arriving where the in-order flow arrives. Compared on the path and the step,
+        // never the values typed.
+        var wizard = TransferWizard();
+        var step3 = Step("confirm", "http://bank/payments/transfer?ref=QX1&step=4", Field("note", "text", true));
+
+        var skip = DesignWithChain(step3, new[] { wizard[0], wizard[1] }).Tests
+            .Should().ContainSingle(t => t.Key.Contains("out-of-order")).Subject;
+
+        skip.Steps.First().Action.Should().Be(BrowserActionType.Navigate);
+        skip.Steps.First().Url.Should().Be("http://bank/payments/transfer?step=3", "opened directly, with no steps before it");
+        skip.Steps.Should().NotContain(s => s.Description.Contains("Who are you paying") || s.Description.Contains("How much"));
+        skip.Steps.Last().Action.Should().Be(BrowserActionType.AssertUrlNotReached);
+        skip.Steps.Last().Expected.Should().Be("/payments/transfer?step=4");
+        skip.Steps[^2].Action.Should().Be(BrowserActionType.Click, "the step is submitted before the address is judged");
+        skip.Steps[^2].Description.Should().Contain("Continue");
+        skip.Priority.Should().Be(TestPriority.High);
+    }
+
+    [Fact]
+    public void A_step_whose_arrival_names_no_step_gets_a_gap_and_no_skip_test()
+    {
+        var wizard = TransferWizard();
+        foreach (var ledTo in new string?[] { null, "http://bank/payments/done", "http://bank/payments/transfer?step=3" })
+        {
+            var design = DesignWithChain(Step("confirm", ledTo, Field("note", "text", true)), new[] { wizard[0], wizard[1] });
+            design.Tests.Should().NotContain(t => t.Key.Contains("out-of-order"), ledTo ?? "nothing observed");
+            design.Gaps.Should().Contain(g => g.Missing == "completing this step without the steps before it");
+        }
+        FormTestDesigner.NextStepAddress("http://bank/pay?Stage=2&x=1", "http://bank/pay?stage=1").Should().Be("/pay?Stage=2");
+        FormTestDesigner.NextStepAddress("http://bank/pay/b?step=2", "http://bank/pay/a?step=2").Should().Be("/pay/b?step=2");
+    }
+
+    [Fact]
     public void The_step_is_asked_whether_it_still_holds_what_the_earlier_steps_were_told()
     {
         // NB_D31 and FP_D15. The amount captured in step two is dropped, the step renders,
