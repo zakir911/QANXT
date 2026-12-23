@@ -1035,6 +1035,8 @@ export interface ServerEnforcementCheck {
   form?: LocatorDescriptor;
   /** Values forced on top of whatever the live form carries. */
   overrides?: Record<string, string>;
+  /** Fields left out of the submission altogether: a repeatable group's items, to send none. */
+  omit?: string[];
   /** What the browser objected to, quoted back in the failure so a reader can see it. */
   rule?: string;
   /** Status codes that mean the server refused. Defaults to the 4xx range. */
@@ -1118,6 +1120,7 @@ export async function submitDirectly(
 
   const fields = new Map(serialised.fields);
   for (const [name, forced] of Object.entries(check.overrides ?? {})) fields.set(name, forced);
+  for (const name of check.omit ?? []) fields.delete(name);
   if (fields.size === 0) {
     throw new OracleError('The form carries no named fields, so there is no submission to send.');
   }

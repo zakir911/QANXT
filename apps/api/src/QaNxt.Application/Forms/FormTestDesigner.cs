@@ -403,6 +403,7 @@ public static class FormTestDesigner
             Required();
             Validation();
             Boundary();
+            RepeatableGroups();
             Equivalence();
             InputValidation();
             NumberAndAddressInputs();
@@ -1494,6 +1495,37 @@ public static class FormTestDesigner
                         $"If it does, add to the application's knowledge: format for {field.DisplayName}: card, iban, container, awb, gtin or gb-vat", CoverageGapStatus.Unknown);
                 }
             }
+        }
+
+        private static readonly Regex AddItemWords = new(
+            @"^\s*(\+\s*)?add\b(?!.*\b(to (cart|basket|bag|wishlist|favou?rites))\b)|^\s*\+\s*$|\badd (another|more|a|an|new) (row|line|item|entry|person|passenger|guest|member|product|address|contact)",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+        /// <summary>NEG-023: a form whose own "Add item" control adds a group of fields is tried
+        /// with no items, with the most it offers and with one more. The control is a button that
+        /// does not submit; the limit is whatever the form stops offering at, read at run time.</summary>
+        private void RepeatableGroups()
+        {
+            if (_submit is null || !CanSucceed || !Wanted(TestCategory.Boundary)) return;
+            var add = _form.Buttons.FirstOrDefault(b => b.Visible && !b.Disabled && b.Type == "button"
+                && AddItemWords.IsMatch(b.Label ?? string.Empty));
+            if (add is null) return;
+            if (!_form.HasFormElement)
+            {
+                Gap(TestCategory.Boundary, null, "a list of items at its limits",
+                    $"\"{add.Label}\" adds items to this form, but the form is not drawn as a form element, so a submission with none or with one item too many cannot be sent to the server on its own.",
+                    "Add an API test for the endpoint behind the form with no items and with more than the form allows.", CoverageGapStatus.NotCovered);
+                return;
+            }
+            var fill = FillValid();
+            if (fill.Failure is not null) { Gap(TestCategory.Boundary, null, "a list of items at its limits", $"No valid submission could be produced ({fill.Failure}).", "Provide valid test data."); return; }
+            var payload = JsonSerializer.Serialize(new { form = _form.Locator, add = add.Locator, addLabel = add.Label }, JsonDefaults.Options);
+            Add(Test(TestCategory.Boundary, "repeatable-group-limits", $"handles no items, the most \"{add.Label}\" allows, and one more",
+                $"\"{add.Label}\" is pressed until the form stops offering another item. The most it allows is submitted, one item more is sent to the server directly, and so is a submission with none.",
+                "The most the form allows is accepted, one more is refused by the server, and none is refused or accepted without a server error.",
+                Reach().Concat(fill.Steps)
+                    .Append(new(BrowserActionType.AssertRepeatableGroup, $"Try the list of items at its limits by pressing \"{add.Label}\"", Value: payload)).ToList(),
+                null, TestPriority.Medium, new[] { $"rule:{_ctx.FormId:N}/repeatable-group" }, fill.Data));
         }
 
         // ---- Boundaries ---------------------------------------------------------------

@@ -89,7 +89,8 @@ public static class BrowserActionVerbs
         BrowserActionType.AssertFigureNotTruncated,
         BrowserActionType.AssertFiltersNarrow,
         BrowserActionType.AssertExportMatchesTable,
-        BrowserActionType.AssertWorkflow
+        BrowserActionType.AssertWorkflow,
+        BrowserActionType.AssertRepeatableGroup
     };
 
     public static bool IsAssertion(BrowserActionType action) => Assertions.Contains(action);

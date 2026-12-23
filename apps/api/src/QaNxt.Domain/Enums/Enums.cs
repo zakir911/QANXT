@@ -314,7 +314,8 @@ public enum BrowserActionType
     /// and must land where the table says, every move the table does not allow from a state is
     /// sent there and must leave the state as it was, and every stated refusal must be
     /// refused.</summary>
-    AssertWorkflow = 102
+    AssertWorkflow = 102,
+    AssertRepeatableGroup = 103
 }
 
 public enum AssertionType
