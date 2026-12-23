@@ -219,6 +219,14 @@ export class Crawler {
   /** URLs still waiting when a budget stopped the crawl, so the map can say how much of
    *  the application it never opened rather than only that it stopped early. */
   private unexplored: string[] = [];
+  /** FUN-001: the routes the owner listed and the sitemap named, so the end of the crawl can
+   *  say which of them were not mapped and why. A route list is a statement of what the
+   *  application has; a map that silently lacks one of them reads as complete. */
+  private readonly seeds = new Map<string, { url: string; source: string }>();
+  /** Why an address was passed over, by visit key, from wherever the crawl decided it. */
+  private readonly passedOver = new Map<string, string>();
+  /** Where an address was answered from after a redirect, by the key that was asked for. */
+  private readonly answeredAt = new Map<string, string>();
   /** Pages skipped because their route shape had already been mapped to the cap, held per
    *  shape as the set of distinct URLs rather than a count of events: every page that links
    *  to a capped record raises the skip again, so counting events reports a number many
@@ -336,6 +344,7 @@ export class Crawler {
         const resolved = this.resolveSeed(seed);
         if (resolved && visitKey(resolved) !== visitKey(this.options.baseUrl)) {
           queue.push({ url: resolved, depth: 0, viaAccessibleName: 'a route you listed' });
+          if (!this.seeds.has(visitKey(resolved))) this.seeds.set(visitKey(resolved), { url: resolved, source: 'your route list' });
         }
       }
 
@@ -344,6 +353,7 @@ export class Crawler {
           if (!queue.some(entry => visitKey(entry.url) === visitKey(fromSitemap))) {
             queue.push({ url: fromSitemap, depth: 0, viaAccessibleName: 'the sitemap' });
           }
+          if (!this.seeds.has(visitKey(fromSitemap))) this.seeds.set(visitKey(fromSitemap), { url: fromSitemap, source: 'the sitemap' });
         }
       }
 
@@ -379,7 +389,11 @@ export class Crawler {
         if (this.visited.has(normalized)) continue;
         // The sign-in page was mapped before signing in; going back to it signed in would
         // at best show it again and at worst sign the crawl out.
-        if (authenticated && this.isLoginPage(entry.url)) { this.visited.add(normalized); continue; }
+        if (authenticated && this.isLoginPage(entry.url)) {
+          this.visited.add(normalized);
+          this.passOver(normalized, 'it is the sign-in page, which was mapped before signing in');
+          continue;
+        }
 
         const guard = isUrlAllowed(entry.url, {
           allowedHosts: this.options.budget.allowedHosts,
@@ -389,6 +403,7 @@ export class Crawler {
         if (!guard.allowed) {
           this.blockedByPolicy++;
           this.note(`Skipped ${entry.url}: ${guard.reason}`);
+          this.passOver(normalized, guard.reason ?? 'the application\'s exploration rules exclude it');
           continue;
         }
 
@@ -396,6 +411,7 @@ export class Crawler {
         if (robots && !robots.allowed) {
           this.blockedByPolicy++;
           this.note(`Skipped ${entry.url}: ${robots.reason}`);
+          this.passOver(normalized, robots.reason ?? 'robots.txt disallows it');
           continue;
         }
 
@@ -431,6 +447,7 @@ export class Crawler {
           capped.add(normalized);
           this.cappedByRouteShape.set(shape, capped);
           this.note(`Skipped ${entry.url}: already mapped ${shapeCount} pages matching ${shape}.`);
+          this.passOver(normalized, `${plural(shapeCount, 'page')} matching ${shape} had already been mapped, which is the per-route cap`);
           continue;
         }
         this.routeShapeCounts.set(shape, shapeCount + 1);
@@ -584,6 +601,8 @@ export class Crawler {
         + 'the one it serves. Seeding the API\'s collection addresses is what maps the rest: '
         + 'the instance addresses are built from the identifiers a collection names.');
     }
+
+    this.reportUnmappedSeeds();
 
     if (this.unexplored.length > 0) {
       const examples = this.unexplored.slice(0, 5).map(url => routeShapeOf(url));
@@ -1264,9 +1283,12 @@ export class Crawler {
       // it by throwing "Download is starting", which went into the exploration log as
       // "Could not load ...", so every CSV or PDF export on a page read as a broken link.
       const raw = error instanceof Error ? error.message : String(error);
-      this.note(/download is starting/i.test(raw)
+      const download = /download is starting/i.test(raw);
+      this.note(download
         ? `Did not open ${entry.url}: it serves a file download, not a page.`
         : `Could not load ${entry.url}: ${this.masker.maskText(tidyForLog(raw))}`);
+      this.passOver(visitKey(entry.url), download ? 'it serves a file download, not a page'
+        : `it could not be loaded (${this.masker.maskText(tidyForLog(raw)).slice(0, 120)})`);
       return null;
     }
 
@@ -1275,8 +1297,11 @@ export class Crawler {
     const normalized = visitKey(capture.url);
 
     // A redirect may have landed us somewhere already mapped (typically the login page).
+    if (normalized !== visitKey(entry.url)) this.answeredAt.set(visitKey(entry.url), normalized);
     if (normalized !== visitKey(entry.url) && this.pages.has(normalized)) {
       this.visited.add(normalized);
+      this.passOver(visitKey(entry.url), this.isLoginPage(capture.url)
+        ? 'it answered with the sign-in page' : `it redirected to ${safeRoute(capture.url)}, which was already mapped`);
       // Landing on the sign-in page while signed in means the session ended, and every
       // address after it lands there too. Dropped silently, a crawl that lost its session
       // two seconds in reported two pages as though the application had two.
@@ -2370,6 +2395,38 @@ export class Crawler {
    * Deduped on the same visit key the crawl uses and filtered to what it had not already
    * opened, so the number is URLs the crawl would have gone to and not queue bookkeeping.
    */
+  private passOver(key: string, reason: string): void {
+    this.passedOver.set(key, reason);
+  }
+
+  /**
+   * FUN-001: every route the owner listed, or the sitemap named, that is not on the map, each
+   * with the reason the crawl has for it. A route answered by a redirect to a page that was
+   * mapped is on the map under that page's address and is not listed.
+   */
+  private reportUnmappedSeeds(): void {
+    if (this.seeds.size === 0) return;
+    const mapped = (key: string) => this.pages.has(key)
+      || (this.answeredAt.has(key) && this.pages.has(this.answeredAt.get(key)!) && !this.passedOver.has(key));
+    const waiting = new Set(this.unexplored.map(url => visitKey(url)));
+    const missed: string[] = [];
+    for (const [key, seed] of this.seeds) {
+      if (mapped(key)) continue;
+      const reason = this.passedOver.get(key)
+        ?? (waiting.has(key) ? 'the crawl stopped on its budget before reaching it'
+          : this.visited.has(key) ? 'it was opened and answered with something other than a page (a document or an address that does not exist)'
+            : 'the crawl ended before reaching it');
+      missed.push(`${safeRoute(seed.url)} (from ${seed.source}): ${reason}`);
+    }
+    if (missed.length === 0) {
+      this.note(`All ${plural(this.seeds.size, 'route')} from your route list and the sitemap ${this.seeds.size === 1 ? 'was' : 'were'} mapped.`);
+      return;
+    }
+    const shown = missed.slice(0, 25);
+    this.note(`${missed.length} of the ${plural(this.seeds.size, 'route')} from your route list and the sitemap ${missed.length === 1 ? 'was' : 'were'} not mapped: `
+      + shown.join('; ') + (missed.length > shown.length ? `; and ${missed.length - shown.length} more` : '') + '.');
+  }
+
   private recordFrontier(queue: { url: string }[]): void {
     const seen = new Set<string>();
     this.unexplored = queue
