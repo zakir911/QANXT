@@ -1461,6 +1461,7 @@ public static class FormTestDesigner
             if (_submit is null || !Wanted(TestCategory.Boundary)) return;
             foreach (var field in _fields)
             {
+                if (CanSucceed && DomainKnowledge.IsTwoDecimalAmount(field)) ThirdDecimal(field);
                 if (ValueSynthesizer.TextDateFormat(field) is { } dateFormat)
                     TextDateBoundaries(field, dateFormat);
                 else if (ValueSynthesizer.IsTextLike(field) && field.ControlType != "password" || field.ControlType == "password" && !_credentialForm)
@@ -1476,6 +1477,23 @@ public static class FormTestDesigner
                 else if (field.ControlType is "date" or "month")
                     DateBoundaries(field);
             }
+        }
+
+        /// <summary>NEG-011: an amount with a third decimal. 37.419 rounds to 37.42 and truncates
+        /// to 37.41, so the screen afterwards says which happened. Refused, kept or rounded passes;
+        /// cut off without a word fails. A confirmation step it leads to is submitted first.</summary>
+        private void ThirdDecimal(FormFieldModel field)
+        {
+            const string entered = "37.419";
+            var fill = FillValid(new Dictionary<string, string> { [field.Identity] = entered });
+            if (fill.Failure is not null) { FillGap(TestCategory.Boundary, field, fill.Failure); return; }
+            var figures = JsonSerializer.Serialize(new { entered, truncated = "37.41", rounded = "37.42" }, JsonDefaults.Options);
+            Add(Test(TestCategory.Boundary, "third-decimal", $"does not cut off a third decimal in {field.DisplayName}",
+                $"{field.DisplayName} is an amount in a currency with two decimals. {entered} is refused, kept, or rounded to 37.42, never cut to 37.41 without a word.",
+                $"The form refuses {entered}, or the screen after it (and after a confirmation step, if there is one) shows {entered} or 37.42.",
+                Reach().Concat(fill.Steps).Append(SubmitStep())
+                    .Append(new(BrowserActionType.AssertFigureNotTruncated, $"Confirm {entered} was not cut off to 37.41", Value: figures)).ToList(),
+                field.Identity, TestPriority.High, new[] { $"boundary:{_ctx.FormId:N}/{field.Identity}/third-decimal" }, fill.Data));
         }
 
         private void BoundaryCase(FormFieldModel field, string technique, string value, bool accepted, string what)

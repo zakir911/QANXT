@@ -1054,6 +1054,32 @@ public class FormEngineTests
         ranged.HumanTasks.Should().NotContain(h => h.Key.Contains("date-extremes"));
     }
 
+    [Theory]
+    [InlineData("text", "Amount (£)", null, true)]
+    [InlineData("text", "Price in USD", null, true)]
+    [InlineData("number", "amount", null, true)]
+    [InlineData("number", "amount", "0.01", false)]   // the step's own precision test asks this
+    [InlineData("number", "Amount (¥)", null, false)]  // a currency with no decimals, on a field that takes numbers
+    [InlineData("text", "Reference", null, false)]
+    [InlineData("text", "amount", null, false)]      // a money word on a text box that takes no numbers
+    [InlineData("select", "Amount (£)", null, false)]
+    public void An_amount_in_a_two_decimal_currency_with_no_step_is_asked_what_a_third_decimal_does(string type, string label, string? step, bool asked)
+    {
+        // NEG-011: the bank's "Amount (£)" is a text box, so the step-based precision test
+        // never reached it, and NB_D11 (a third decimal cut off) went unasked.
+        var field = Field("amount", type, true, step is null ? null : new() { ["step"] = step }, label: label);
+        var design = Design(Registration() with { Fields = new() { Field("name", "text", true), field } });
+        var test = design.Tests.SingleOrDefault(t => t.Technique == "third-decimal");
+        if (!asked) { test.Should().BeNull(); return; }
+        test.Should().NotBeNull();
+        test!.Steps.Should().Contain(s => s.Action == BrowserActionType.Fill && s.Value == "37.419");
+        var last = test.Steps[^1];
+        last.Action.Should().Be(BrowserActionType.AssertFigureNotTruncated);
+        last.Value.Should().Contain("\"entered\":\"37.419\"").And.Contain("\"truncated\":\"37.41\"").And.Contain("\"rounded\":\"37.42\"");
+        test.Steps.Should().NotContain(s => s.Action == BrowserActionType.AssertFormAccepted || s.Action == BrowserActionType.AssertFormRejected,
+            "refusing, keeping and rounding are all right; only cutting it off is not");
+    }
+
     [Fact]
     public void A_submission_with_only_the_required_fields_is_read_back_for_empty_fields_stored_as_words()
     {

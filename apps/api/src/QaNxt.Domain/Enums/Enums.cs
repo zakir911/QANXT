@@ -297,7 +297,11 @@ public enum BrowserActionType
     /// <summary>Every control on the page marked aria-disabled="true" is clicked and, where it
     /// takes focus, pressed with Enter, with writes intercepted; none may navigate, send a write
     /// or open a dialog or window.</summary>
-    AssertDisabledControlsInert = 98
+    AssertDisabledControlsInert = 98,
+    /// <summary>An amount typed with a third decimal (Value: entered, truncated and rounded
+    /// figures) is refused, kept or rounded, never cut off. A confirmation step it leads to is
+    /// submitted first, because many applications only work the figure out when it is committed.</summary>
+    AssertFigureNotTruncated = 99
 }
 
 public enum AssertionType

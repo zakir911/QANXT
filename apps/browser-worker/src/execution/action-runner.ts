@@ -32,6 +32,7 @@ import { assertCurrencyMinorUnits } from './currency-oracle.js';
 import { assertLayoutAcrossWidths, assertColumnsSort, assertPagerMoves, assertWebVitals, assertSurvivesThirdPartyFailure, assertInputKeyboards, assertLayoutSound, assertLoadingEnds, assertMotionCanStop, assertNoPreTickedConsent, assertNoTrackingWithoutConsent } from './page-sweeps.js';
 import { assertResourcesLoad } from './resources-oracle.js';
 import { assertDisabledControlsInert } from './disabled-oracle.js';
+import { assertFigureNotTruncated } from './truncation-oracle.js';
 import { plural } from '../util/plural.js';
 
 /**
@@ -676,6 +677,8 @@ async function runFormOracle(
       }
       case 'assertDisabledControlsInert':
         return await assertDisabledControlsInert(page);
+      case 'assertFigureNotTruncated':
+        return await assertFigureNotTruncated(page, action.value);
       case 'assertUrlNotReached': {
         const failure = await urlNotReached(page, action.expected ?? '', Math.min(timeout, 5000));
         if (failure) throw new ActionError(failure, false);

@@ -173,6 +173,23 @@ public static class DomainKnowledge
         return null;
     }
 
+    private static readonly Regex TwoDecimalCurrency = new(@"[£$€₹]|\b(GBP|USD|EUR|INR|AUD|CAD|CHF)\b", RegexOptions.Compiled);
+    private static readonly Regex NoDecimalCurrency = new(@"[¥₩]|\b(JPY|KRW)\b", RegexOptions.Compiled);
+
+    /// <summary>NEG-011: an amount in a currency with two decimals that declares no step of its
+    /// own, so nothing else asks what a third decimal does. Known by a currency symbol beside it,
+    /// or by a money word on a field that takes numbers. A number field with a step is asked by
+    /// the step's own precision test.</summary>
+    public static bool IsTwoDecimalAmount(FormFieldModel field)
+    {
+        if (field.ControlType is not ("text" or "number")) return false;
+        if (field.ControlType == "number" && !string.IsNullOrEmpty(field.Constraint("step"))) return false;
+        var shown = string.Join(' ', new[] { field.Label, field.AccessibleName, field.Placeholder, field.DescribedByText }.Where(s => !string.IsNullOrEmpty(s)));
+        if (NoDecimalCurrency.IsMatch(shown)) return false;
+        if (TwoDecimalCurrency.IsMatch(shown)) return true;
+        return Words(field).Overlaps(MoneyWords) && (field.ControlType == "number" || LooksNumeric(field));
+    }
+
     private static bool LooksNumeric(FormFieldModel field)
         => field.InputMode is "numeric" or "decimal"
            || decimal.TryParse(field.DefaultValue, NumberStyles.Float, CultureInfo.InvariantCulture, out _);
