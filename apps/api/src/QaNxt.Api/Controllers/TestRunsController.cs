@@ -35,6 +35,18 @@ public sealed class TestRunsController : ApiControllerBase
     [HttpGet("{id:guid}")]
     public async Task<IActionResult> Get(Guid id, CancellationToken ct) => FromResult(await _runs.GetAsync(id, ct));
 
+    /// <summary>TSC-023: every record the run's tests created in the application.</summary>
+    [HttpGet("{id:guid}/created-records")]
+    public async Task<IActionResult> CreatedRecords(Guid id, [FromServices] IRunRecordsService records, CancellationToken ct)
+        => FromResult(await records.CreatedAsync(id, ct));
+
+    /// <summary>TSC-023: makes, and does not run, an API test that deletes the records the run
+    /// created whose address the application gave.</summary>
+    [HttpPost("{id:guid}/created-records/cleanup-test")]
+    [RequirePermission(Permissions.TestWrite)]
+    public async Task<IActionResult> CleanupTest(Guid id, [FromServices] IRunRecordsService records, CancellationToken ct)
+        => FromResult(await records.CleanupTestAsync(id, ct));
+
     /// <summary>Queues a run. Returns immediately; progress arrives over the executions hub.</summary>
     [HttpPost]
     [RequirePermission(Permissions.ExecutionRun)]

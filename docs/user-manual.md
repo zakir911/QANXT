@@ -1486,6 +1486,17 @@ Open a run to see its totals, the quality-gate verdict, and every test in it:
 A run executes each test in a real browser on a worker. While it runs, the page updates
 itself — you do not need to reload to find out it finished.
 
+### What a run created
+
+A finished run lists **Records this run created**: every write a test sent that the application
+accepted, with the test that sent it and, where the application said, where the record lives
+(a `Location` header, or an `id` in a JSON answer posted to a collection). A form that
+redirected after saving shows where the browser was sent, which is not offered for deletion,
+because a redirect can lead to a list as easily as to the record. **Make a clean-up test**
+creates an API test with one `DELETE` per record whose address the application gave, counting
+a 404 or 410 as already gone. It is created and not run: read it, then run it to delete them. An
+application that offers no `DELETE` answers 405 and the test reports it.
+
 ### Watching a run
 
 On **Testing → Run the tests**, tick **Watch in a browser window** to see each test drive the

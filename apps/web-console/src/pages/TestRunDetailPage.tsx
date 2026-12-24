@@ -86,6 +86,66 @@ interface QualityGateResult {
  * While a run is live this screen shows the step the browser is on right now, which is the
  * difference between watching a test and waiting for one.
  */
+/** TSC-023: what the run created in the application, as the API lists it. */
+export interface CreatedRecord {
+  testExecutionId: string; testCaseId: string; testName: string; method: string; requestUrl: string;
+  statusCode: number; address?: string | null; addressFrom?: string | null; canDelete: boolean; occurredAt: string;
+}
+export interface RunCreatedRecords { runId: string; records: CreatedRecord[]; summary: string }
+
+const ADDRESS_FROM: Record<string, string> = {
+  location: 'the Location header', 'response-id': 'the id in the answer', redirect: 'where the browser was sent'
+};
+
+/** TSC-023: the records a finished run created, and a clean-up test made (not run) on request. */
+export function CreatedRecords({ runId }: { runId: string }) {
+  const navigate = useNavigate();
+  const { data } = useQuery({
+    queryKey: ['created-records', runId],
+    queryFn: () => apiRequest<RunCreatedRecords>(`/api/v1/testruns/${runId}/created-records`)
+  });
+  const cleanup = useMutation({
+    mutationFn: () => apiRequest<{ testCaseId: string }>(`/api/v1/testruns/${runId}/created-records/cleanup-test`, { method: 'POST' }),
+    onSuccess: made => navigate(`/tests/${made.testCaseId}`)
+  });
+  if (!data) return null;
+  const deletable = data.records.filter(r => r.canDelete).length;
+  return (
+    <Card
+      title={`Records this run created (${data.records.length})`}
+      description={data.summary}
+      className="mb-4"
+      actions={deletable > 0 ? (
+        <button type="button" className="btn-secondary btn-sm" disabled={cleanup.isPending} onClick={() => cleanup.mutate()}
+                title="Makes an API test that deletes these records. It is not run until you run it.">
+          Make a clean-up test ({deletable})
+        </button>
+      ) : undefined}
+    >
+      {cleanup.isError && <p role="alert" className="mb-2 text-sm text-bad">{(cleanup.error as Error).message}</p>}
+      {data.records.length > 0 && (
+        <div className="overflow-x-auto">
+          <table className="table text-xs">
+            <thead><tr><th>Test</th><th>Write</th><th>Answer</th><th>Record</th></tr></thead>
+            <tbody>
+              {data.records.map((record, index) => (
+                <tr key={`${record.testExecutionId}-${index}`}>
+                  <td><Link to={`/tests/${record.testCaseId}`} className="text-brand hover:underline">{record.testName}</Link></td>
+                  <td className="font-mono break-all">{record.method} {record.requestUrl}</td>
+                  <td>{record.statusCode}</td>
+                  <td>{record.address
+                    ? <span><span className="font-mono break-all">{record.address}</span> <span className="text-ink-muted">from {ADDRESS_FROM[record.addressFrom ?? ''] ?? record.addressFrom}</span></span>
+                    : <span className="text-ink-muted">The application did not say where it went.</span>}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Card>
+  );
+}
+
 export default function TestRunDetailPage() {
   const { runId } = useParams<{ runId: string }>();
   const queryClient = useQueryClient();
@@ -333,6 +393,8 @@ export default function TestRunDetailPage() {
           )}
         </Card>
       )}
+
+      {!isActive && <CreatedRecords runId={run.id} />}
 
       {run.securityScanId && (
         <p className="mb-3 text-sm">
