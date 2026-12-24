@@ -4,6 +4,7 @@ using QaNxt.Application.Forms;
 using QaNxt.Application.Testing;
 using QaNxt.Domain.Enums;
 using QaNxt.Domain.Projects;
+using QaNxt.Domain.Testing;
 using Xunit;
 
 namespace QaNxt.UnitTests.Forms;
@@ -35,6 +36,70 @@ public class TheProjectsDomainAddsWhatItsTestersCheckTests
         };
         return FormTestDesigner.Design(new FormDesignContext(Guid.NewGuid(), form, "https://app.test/f", "/f", "Form", false,
             Array.Empty<CorrelatedEndpoint>(), new TestingProfile(), Domain: domain));
+    }
+
+    private static FormDesign DesignWithRules(string domain, string rules, params FormFieldModel[] fields)
+    {
+        var form = new DiscoveredFormModel
+        {
+            Key = "f", Name = "Form", Action = "/submit", Method = "post", HasFormElement = true, HasCsrfToken = false,
+            NoValidate = false, Locator = new LocatorDescriptor { Strategy = LocatorStrategy.Css, Value = "form" },
+            Fields = fields.ToList(),
+            Buttons = new() { new FormButtonModel { Label = "Submit", Type = "submit", Role = "submit", Visible = true,
+                Locator = new LocatorDescriptor { Strategy = LocatorStrategy.Role, Value = "button", Name = "Submit" } } }
+        };
+        var accepted = BusinessRuleFile.For(BusinessRuleFile.Blocks(rules), "/f").SelectMany(BusinessRuleFile.AcceptedValues).ToList();
+        return FormTestDesigner.Design(new FormDesignContext(Guid.NewGuid(), form, "https://app.test/f", "/f", "Form", false,
+            Array.Empty<CorrelatedEndpoint>(), new TestingProfile(), Domain: domain, StatedAcceptances: accepted));
+    }
+
+    /// <summary>TSC-009: a refund screen whose owner states that a negative amount is accepted.</summary>
+    [Fact]
+    public void A_stated_rule_that_accepts_what_the_domain_refuses_wins_and_the_conflict_is_shown()
+    {
+        const string rules = "rule REFUNDS_ARE_NEGATIVE\n  on /f\n  means A refund is entered as a negative amount.\n  submit transferAmount = -25.00, reference = R1\n  expect accepted\n";
+        var design = DesignWithRules("banking", rules, Field("transferAmount", "Transfer amount", "number"));
+
+        DomainTests(design).Select(t => t.Technique).Should().Equal(new[] { "domain-zero-amount" }, "zero is not what the stated rule accepts");
+        var conflict = design.Gaps.Single(g => g.Missing.StartsWith("a negative amount in Transfer amount refused"));
+        conflict.Reason.Should().StartWith("Conflict: the stated rule REFUNDS_ARE_NEGATIVE says Transfer amount = -25.00 is accepted, and the banking rule would refuse it");
+        conflict.Reason.Should().Contain("The stated rule wins");
+        conflict.Action.Should().StartWith("Confirm REFUNDS_ARE_NEGATIVE");
+        conflict.Status.Should().Be(CoverageGapStatus.PartiallyCovered);
+    }
+
+    [Fact]
+    public void A_stated_refusal_or_a_rule_about_another_field_or_screen_is_no_conflict()
+    {
+        foreach (var rules in new[]
+        {
+            "rule R\n  on /f\n  submit transferAmount = -25\n  expect refused\n",
+            "rule R\n  on /f\n  submit fee = -25\n  expect accepted\n",
+            "rule R\n  on /other\n  submit transferAmount = -25\n  expect accepted\n",
+            "rule R\n  on /f\n  submit transferAmount = 25\n  expect accepted\n",
+        })
+        {
+            var design = DesignWithRules("banking", rules, Field("transferAmount", "Transfer amount", "number"));
+            DomainTests(design).Select(t => t.Technique).Should().BeEquivalentTo(new[] { "domain-negative-amount", "domain-zero-amount" }, rules);
+            design.Gaps.Should().NotContain(g => g.Reason.StartsWith("Conflict:"), rules);
+        }
+    }
+
+    [Fact]
+    public void A_stated_zero_future_date_or_large_age_contradicts_the_matching_refusal_by_label_as_well_as_name()
+    {
+        var zero = DesignWithRules("banking", "rule Z\n  on /f\n  submit Transfer amount = 0\n  expect accepted\n", Field("transferAmount", "Transfer amount", "number"));
+        DomainTests(zero).Select(t => t.Technique).Should().Equal("domain-negative-amount");
+
+        var future = DateOnly.FromDateTime(DateTime.UtcNow).AddYears(3).ToString("yyyy-MM-dd");
+        var clinic = DesignWithRules("healthcare", $"rule EXPECTED_BABY\n  on /f\n  submit dob = {future}\n  expect accepted\nrule AGES\n  on /f\n  submit age = 250\n  expect accepted\n",
+            Field("dob", "Date of birth", "date"), Field("age", "Age", "number"));
+        DomainTests(clinic).Select(t => t.Technique).Should().Equal("domain-negative-age");
+        clinic.Gaps.Count(g => g.Reason.StartsWith("Conflict:")).Should().Be(2);
+
+        var pastBirth = DesignWithRules("healthcare", "rule OLD\n  on /f\n  submit dob = 1950-01-01\n  expect accepted\nrule YOUNG\n  on /f\n  submit age = 150\n  expect accepted\n",
+            Field("dob", "Date of birth", "date"), Field("age", "Age", "number"));
+        DomainTests(pastBirth).Select(t => t.Technique).Should().BeEquivalentTo(new[] { "domain-future-birth", "domain-negative-age", "domain-impossible-age" });
     }
 
     private static List<DesignedTest> DomainTests(FormDesign design)

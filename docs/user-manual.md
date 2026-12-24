@@ -1031,6 +1031,13 @@ is skipped saying so.
 defect, and there is no way to find it without asking. Put these rules on a target you are
 willing to write to.
 
+**A stated rule beats the project's domain.** When the project names a business domain, the
+form designer adds the refusals a tester from that business checks without being told, such as a
+negative payment in banking. If an `expect accepted` rule for the same screen submits a value
+one of those refusals would refuse (a refund entered as `amount = -25.00`), the stated rule wins.
+The domain test is not designed, and the coverage report shows a gap that starts "Conflict:" and
+names the rule, the value and the domain's reason, so someone can confirm the rule is meant.
+
 **Pair every refusal rule with an acceptance rule.** A refusal on its own proves nothing. Run
 against a user without permission to raise a credit note at all, a refusal rule passes for a
 reason that has nothing to do with the amount, and the run reports a rule holding that was never

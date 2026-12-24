@@ -132,6 +132,36 @@ public static class BusinessRuleFile
         return blocks.Where(block => seen.Add(block.Id)).ToList();
     }
 
+    /// <summary>A value a stated rule says the application accepts: <c>submit amount = -50</c>
+    /// under <c>expect accepted</c>.</summary>
+    public sealed record AcceptedValue(string RuleId, string Field, string Value);
+
+    /// <summary>
+    /// TSC-009: the values each `expect accepted` rule submits, read only as far as
+    /// <c>name = value</c> pairs. The designer compares them with what the project's domain would
+    /// refuse; the evaluation itself stays in the worker.
+    /// </summary>
+    public static IReadOnlyList<AcceptedValue> AcceptedValues(BusinessRuleBlock block)
+    {
+        var lines = block.Text.Split('\n').Select(l => l.Trim()).ToList();
+        if (!lines.Any(l => Regex.IsMatch(l, @"^expect\s*:?\s+(accepted|allowed)$", RegexOptions.IgnoreCase))) return Array.Empty<AcceptedValue>();
+        var found = new List<AcceptedValue>();
+        foreach (var line in lines)
+        {
+            var submit = Regex.Match(line, @"^submit\s*:?\s+(.+)$", RegexOptions.IgnoreCase);
+            if (!submit.Success) continue;
+            foreach (var pair in submit.Groups[1].Value.Split(','))
+            {
+                var eq = pair.IndexOf('=');
+                if (eq <= 0) continue;
+                var field = pair[..eq].Trim();
+                var value = pair[(eq + 1)..].Trim();
+                if (field.Length > 0 && value.Length > 0) found.Add(new AcceptedValue(block.Id, field, value));
+            }
+        }
+        return found;
+    }
+
     private static readonly Regex TableStart = new(@"^table\s+(\S+)$", RegexOptions.IgnoreCase);
     private static readonly Regex TableKey = new(@"^(on|means|columns|row)\s+(.+)$", RegexOptions.IgnoreCase);
 

@@ -254,7 +254,8 @@ public sealed class FormTestingService : IFormTestingService
                     : null,
                 reachedOnlyAs.TryGetValue(form.ApplicationPageId, out var onlyAs) ? onlyAs : null,
                 CanRunAs(onlyAs),
-                project.Domain));
+                project.Domain,
+                BusinessRuleFile.For(statedRules, form.Route).SelectMany(BusinessRuleFile.AcceptedValues).ToList()));
 
             var formTests = 0;
             foreach (var designed in design.Tests)

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -129,7 +130,11 @@ public sealed record FormDesignContext(
     /// <summary>The project's business domain (a <see cref="QaNxt.Domain.Projects.BusinessDomains"/>
     /// key), which adds the refusals a tester from that business checks without being told. See
     /// <see cref="DomainKnowledge"/>.</summary>
-    string? Domain = null);
+    string? Domain = null,
+    /// <summary>TSC-009: the values the owner's stated `expect accepted` rules for this screen submit.
+    /// A domain refusal of the same value is not designed: the stated rule wins, and the conflict is
+    /// recorded so someone confirms the rule is meant.</summary>
+    IReadOnlyList<BusinessRuleFile.AcceptedValue>? StatedAcceptances = null);
 
 /// <summary>What an <see cref="BrowserActionType.AssertHiddenMeansForbidden"/> step carries:
 /// the control this identity is not given, and the form to read the submission off.</summary>
@@ -1457,6 +1462,15 @@ public static class FormTestDesigner
                 {
                     // A scheme the owner stated is asked by StatedFormats, once.
                     if (refusal.Technique == "domain-check-digit" && _known.FormatFor(field) is not null) continue;
+                    if (StatedAcceptance(field, refusal, today) is { } stated)
+                    {
+                        Gap(TestCategory.Validation, field.Identity, $"{refusal.What} in {field.DisplayName} refused ({domainLabel})",
+                            $"Conflict: the stated rule {stated.RuleId} says {field.DisplayName} = {stated.Value} is accepted, and the {domainLabel.ToLowerInvariant()} rule would refuse it: {refusal.Why} "
+                            + "The stated rule wins, so the domain test was not designed and the stated rule is tested as written.",
+                            $"Confirm {stated.RuleId} with whoever owns the requirement; if it is wrong, correct it in the business rules file and the domain test comes back.",
+                            CoverageGapStatus.PartiallyCovered);
+                        continue;
+                    }
                     var fill = FillValid(new Dictionary<string, string> { [field.Identity] = refusal.Value });
                     if (fill.Failure is not null) { FillGap(TestCategory.Validation, field, fill.Failure); continue; }
                     var test = Test(TestCategory.Validation, refusal.Technique, $"refuses {refusal.What} in {field.DisplayName} ({domainLabel})",
@@ -1469,6 +1483,32 @@ public static class FormTestDesigner
                     Add(test with { Tags = test.Tags.Append($"domain:{_ctx.Domain}").ToList() });
                 }
             }
+        }
+
+        /// <summary>TSC-009: a stated `expect accepted` value for this field that the domain refusal
+        /// would refuse. A refusal of a negative is contradicted by any negative, of zero by zero, of
+        /// a future date by any future date, of an impossible size by one at least as large, and
+        /// otherwise only by the same value.</summary>
+        private BusinessRuleFile.AcceptedValue? StatedAcceptance(FormFieldModel field, DomainRefusal refusal, DateOnly today)
+        {
+            var names = new[] { field.Name, field.Key, field.ElementId, field.Label, field.AccessibleName }
+                .Where(n => !string.IsNullOrWhiteSpace(n)).Select(n => n!.Trim().TrimEnd('*', ':').Trim()).ToList();
+            foreach (var stated in _ctx.StatedAcceptances ?? Array.Empty<BusinessRuleFile.AcceptedValue>())
+            {
+                if (!names.Contains(stated.Field, StringComparer.OrdinalIgnoreCase)) continue;
+                var inv = CultureInfo.InvariantCulture;
+                if (decimal.TryParse(refusal.Value, NumberStyles.Float, inv, out var r) && decimal.TryParse(stated.Value, NumberStyles.Float, inv, out var v))
+                {
+                    if ((r < 0 && v < 0) || (r == 0 && v == 0) || (r > 0 && v >= r)) return stated;
+                }
+                else if (DateOnly.TryParseExact(refusal.Value, "yyyy-MM-dd", inv, DateTimeStyles.None, out _)
+                         && DateOnly.TryParseExact(stated.Value, "yyyy-MM-dd", inv, DateTimeStyles.None, out var d))
+                {
+                    if (d > today) return stated;
+                }
+                else if (string.Equals(refusal.Value, stated.Value, StringComparison.OrdinalIgnoreCase)) return stated;
+            }
+            return null;
         }
 
         /// <summary>NEG-021: a field the owner said carries a check digit gets the valid sample with
