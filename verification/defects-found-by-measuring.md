@@ -9272,3 +9272,16 @@ record names. Every run on this machine passed because the files existed here. I
 the make target, and the test that runs the command, would both fail. Found while adding a third
 tool there for TSC-044: `git check-ignore` named the rule. The tools now live in
 `packages/security-engine/cli/`, and a test asserts git does not ignore any of them.
+
+## Defect 254 — stored locators anchored on ids a framework generates
+
+Discovery stored locators that lean on an element's id, which is right for `email` and wrong for
+`:r3:`. React's `useId`, MUI, Headless UI, react-select and a hash-suffixed build all write ids
+that change between builds, and the crawler anchored on any id that was unique on the page: the
+element's own CSS path, an ancestor in that path, the form's locator, the scope of every field in
+it, the field's id candidate, and the locator builder's `#id`. The form's stored key was the raw
+form id too, so the same form would read as new on the next build. Nothing failed, because every
+fixture was hand-written HTML with hand-written ids. Found by building the TSC-042 fixture the way a
+bundler ships an application, which reported three stored locators on `form#headlessui-dialog-panel-7`
+on its first run. Generated ids are now recognised by one rule, copied into the two in-page
+extractors and held identical by a test; class names were never used.
