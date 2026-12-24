@@ -167,7 +167,10 @@ Full table list and indexes: `docs/database.md`.
 - The API is stateless apart from SignalR; sticky sessions or a Redis backplane cover it.
 - PostgreSQL holds structured data only. All binaries live in the artifact store.
 - Long jobs (discovery, runs) are queue-driven with heartbeats, visibility timeouts and
-  claim-recovery for crashed workers.
+  claim-recovery for crashed workers. A worker that restarts under the same name (`WORKER_ID`,
+  or a container's process id) resumes the jobs it held when it stopped on its first read,
+  rather than after the visibility window, within the same retry budget; a job that keeps
+  stopping its worker is dead-lettered rather than resumed forever.
 
 ## 9. Configuration and branding
 

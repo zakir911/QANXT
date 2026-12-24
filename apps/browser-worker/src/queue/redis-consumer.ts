@@ -71,6 +71,8 @@ export class RedisStreamConsumer {
   private readonly redis: Redis;
   private readonly logger: Logger;
   private groupReady = false;
+  /** TSC-036: whether this process has yet taken back what its consumer held when it stopped. */
+  private ownBacklog: string[] | null = null;
   private closing = false;
 
   constructor(private readonly options: ConsumerOptions) {
@@ -137,6 +139,8 @@ export class RedisStreamConsumer {
   }
 
   private async readOnce(count: number): Promise<QueuedJob[]> {
+    const resumed = await this.resumeOwn(count);
+    if (resumed.length > 0) return resumed;
     const reclaimed = await this.reclaimStale(count);
     if (reclaimed.length > 0) return reclaimed;
 
@@ -233,6 +237,62 @@ export class RedisStreamConsumer {
       this.logger.debug('Could not reclaim stale jobs', { error: String(error) });
       return [];
     }
+  }
+
+  /**
+   * TSC-036: a restarted worker resumes the jobs it was running when it stopped, at once.
+   *
+   * A process that has just started holds nothing, so every entry still pending under its
+   * consumer name was left by its previous life: the browser crashed, the container was
+   * killed, the machine restarted. Waiting out the visibility window for those is waiting
+   * fifteen minutes for an answer already known, during which the execution reads Running and
+   * the reaper may end it as Blocked. They are taken back on the first read, through the same
+   * budget as any retry, so a job that keeps killing its worker is dead-lettered rather than
+   * resumed forever.
+   *
+   * It depends on the name surviving the restart: WORKER_ID, or the process id, which in a
+   * container is the same every time. A worker started under a new name resumes nothing this
+   * way, and its predecessor's jobs come back through the ordinary reclaim once they have been
+   * idle for the visibility window.
+   */
+  private async resumeOwn(count: number): Promise<QueuedJob[]> {
+    if (this.ownBacklog === null) {
+      this.ownBacklog = [];
+      try {
+        const held = await this.redis.xpending(this.options.queue, this.options.group, '-', '+', 1000, this.options.consumer) as [string, string, number, number][];
+        this.ownBacklog = (held ?? []).map(entry => entry[0]).filter((id): id is string => typeof id === 'string');
+        if (this.ownBacklog.length > 0) {
+          this.logger.warn('Resuming jobs this worker held when it stopped', { queue: this.options.queue, count: this.ownBacklog.length });
+        }
+      } catch (error) {
+        if (isMissingGroup(error)) throw error;
+        this.logger.debug('Could not read the jobs this worker held when it stopped', { error: String(error) });
+      }
+    }
+    if (this.ownBacklog.length === 0) return [];
+
+    const batch = this.ownBacklog.splice(0, count);
+    const pending = await this.redis.xpending(this.options.queue, this.options.group, batch[0]!, batch[batch.length - 1]!, batch.length * 4, this.options.consumer) as [string, string, number, number][];
+    const delivered = new Map((pending ?? []).map(entry => [entry[0], Number(entry[3]) || 1] as const));
+    const ready: string[] = [];
+    const attempts = new Map<string, number>();
+    for (const id of batch) {
+      const times = delivered.get(id);
+      if (times === undefined) continue; // acknowledged since the list was read
+      if (times >= this.maxAttempts) {
+        await this.deadLetter({
+          jobId: id, deliveryCount: times, permanent: false,
+          reason: `The job was still running on ${times} deliveries when its worker stopped, which is its limit of ${this.maxAttempts}. It was not resumed again.`
+        });
+        continue;
+      }
+      ready.push(id);
+      attempts.set(id, times + 1);
+    }
+    if (ready.length === 0) return this.resumeOwn(count);
+    const claimed = await this.redis.xclaim(this.options.queue, this.options.group, this.options.consumer, 0, ...ready) as [string, string[]][];
+    const entries = (claimed ?? []).filter(entry => Array.isArray(entry) && entry[1] != null);
+    return this.parse([[this.options.queue, entries]], attempts);
   }
 
   /** Attempts allowed before a job is dead-lettered. */
