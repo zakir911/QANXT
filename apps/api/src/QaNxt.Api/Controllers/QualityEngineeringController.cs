@@ -118,10 +118,13 @@ public sealed class QualityEngineeringController : ApiControllerBase
 
     public sealed record SelectionBody(string Mode, TestCategory[]? Categories, Guid[]? FormIds, BrowserType? Browser,
         Guid? EnvironmentId, int? Parallelism, string? Name, RunTrigger? Trigger,
-        bool IncludeSecurity = false, QaNxt.Domain.Security.SecurityProfile? SecurityProfile = null, bool? Headless = null)
+        bool IncludeSecurity = false, QaNxt.Domain.Security.SecurityProfile? SecurityProfile = null, bool? Headless = null,
+        bool StopOnSmokeFailure = false, bool RepeatFailuresToJudgeFlakiness = false)
     {
+        // Every field the request carries is passed on. StopOnSmokeFailure was not, so the
+        // console's "Stop if a critical smoke test fails" box was dropped here (defect 261).
         public SelectionRunRequest For(Guid applicationId) => new(applicationId, Mode, Categories, FormIds, Browser, EnvironmentId, Parallelism, Name, Trigger,
-            IncludeSecurity, SecurityProfile, Headless);
+            IncludeSecurity, SecurityProfile, Headless, StopOnSmokeFailure, RepeatFailuresToJudgeFlakiness);
     }
 
     // ---- Defects and failures --------------------------------------------------------

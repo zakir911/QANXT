@@ -61,6 +61,7 @@ export default function TestingPage() {
   const [runBrowser, setRunBrowser] = useState('Chromium');
   const [watchRun, setWatchRun] = useState(false);
   const [stopOnSmoke, setStopOnSmoke] = useState(false);
+  const [judgeFlaky, setJudgeFlaky] = useState(false);
   const [includeSecurity, setIncludeSecurity] = useState(false);
   const [securityProfile, setSecurityProfile] = useState('Standard');
 
@@ -116,7 +117,7 @@ export default function TestingPage() {
     mutationFn: (body: { mode: string; categories?: string[] }) =>
       apiRequest<SelectionResult>(`/api/v1/applications/${applicationId}/runs`, {
         method: 'POST',
-        body: { ...body, browser: runBrowser, ...(watchRun ? { headless: false } : {}), ...(stopOnSmoke ? { stopOnSmokeFailure: true } : {}), ...(includeSecurity ? { includeSecurity: true, securityProfile } : {}) }
+        body: { ...body, browser: runBrowser, ...(watchRun ? { headless: false } : {}), ...(stopOnSmoke ? { stopOnSmokeFailure: true } : {}), ...(judgeFlaky ? { repeatFailuresToJudgeFlakiness: true } : {}), ...(includeSecurity ? { includeSecurity: true, securityProfile } : {}) }
       }),
     onSuccess: result => { setError(null); setLastRun(result); },
     onError: setError
@@ -441,6 +442,10 @@ export default function TestingPage() {
             <label className="flex items-center gap-2 text-sm" title="When a critical-priority smoke test fails, the tests that have not started are recorded as not run, naming that test, instead of running against an application that is not up.">
               <input type="checkbox" checked={stopOnSmoke} onChange={e => setStopOnSmoke(e.target.checked)} />
               Stop if a critical smoke test fails
+            </label>
+            <label className="flex items-center gap-2 text-sm" title="Each failure is run once more. A test that passes the second time is reported as flaky and still counts as failed, because a defect that shows one time in two is still a defect.">
+              <input type="checkbox" checked={judgeFlaky} onChange={e => setJudgeFlaky(e.target.checked)} />
+              Repeat failures once to find flaky tests
             </label>
             <button type="button" className={nextAction === 'run' ? 'btn-primary' : 'btn-secondary'} disabled={run.isPending || !testsExist} title={!testsExist ? 'Generate the tests first (step 3)' : undefined}
               onClick={() => run.mutate({ mode: 'all' })}>

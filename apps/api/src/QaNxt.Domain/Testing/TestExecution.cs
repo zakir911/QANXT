@@ -15,6 +15,8 @@ public class TestExecution : BaseEntity, ITenantOwned
     /// <summary>Version of the test case that ran; keeps history interpretable after edits.</summary>
     public int TestCaseVersion { get; set; }
     public int Attempt { get; set; } = 1;
+    /// <summary>REG-006: this attempt repeats a failure only to judge flakiness. Its pass is labelled flaky and never counts as the test passing.</summary>
+    public bool IsFlakinessCheck { get; set; }
     public ExecutionStatus Status { get; set; } = ExecutionStatus.Pending;
 
     public DateTimeOffset? StartedAt { get; set; }

@@ -105,6 +105,75 @@ public class RetryTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task Asked_to_judge_flakiness_an_application_failure_is_repeated_once_and_a_pass_stays_a_failure()
+    {
+        var (tenant, runId) = await StartedRunAsync(repeatFailuresToJudgeFlakiness: true);
+        var first = await ExecutionsAsync(runId);
+
+        await CompleteAsync(tenant.OrganizationId, first[0].Id, ExecutionStatus.Failed, Assertion, "assertText");
+        await CompleteAsync(tenant.OrganizationId, first[1].Id, ExecutionStatus.Passed, null);
+        var repeat = (await ExecutionsAsync(runId)).Should().ContainSingle(e => e.Attempt == 2).Subject;
+        repeat.IsFlakinessCheck.Should().BeTrue();
+        await CompleteAsync(tenant.OrganizationId, repeat.Id, ExecutionStatus.Passed, null);
+
+        var all = await ExecutionsAsync(runId);
+        all.Should().HaveCount(3, "repeated once, not again");
+        all.Single(e => e.Id == repeat.Id).Status.Should().Be(ExecutionStatus.Flaky);
+        var run = await ReadAsync(db => db.TestRuns.AsNoTracking().FirstAsync(r => r.Id == runId));
+        (run.Status, run.FailedCount, run.PassedCount, run.FlakyCount).Should().Be((ExecutionStatus.Failed, 1, 1, 1),
+            "a defect that shows itself one time in two is still a defect: flaky and failed, never passed");
+        (await ReadAsync(db => db.Defects.AsNoTracking().CountAsync(d => d.FailureId != null && d.ProjectId == run.ProjectId)))
+            .Should().Be(1, "the first attempt's defect stays filed");
+        using var summary = System.Text.Json.JsonDocument.Parse(run.QualityGateSummaryJson!);
+        var metrics = summary.RootElement.EnumerateObject().First(p => p.Name.Equals("metrics", StringComparison.OrdinalIgnoreCase)).Value
+            .EnumerateObject().ToDictionary(p => p.Name.ToLowerInvariant(), p => p.Value.GetDecimal());
+        new[] { "highfailedcount", "mediumfailedcount", "criticalfailedcount" }
+            .Sum(k => metrics.GetValueOrDefault(k)).Should().Be(1, $"the gate still sees the failure; it measured {string.Join(", ", metrics.Select(m => $"{m.Key}={m.Value}"))}");
+    }
+
+    [Fact]
+    public async Task Asked_to_judge_flakiness_a_failure_that_fails_again_is_simply_failed()
+    {
+        var (tenant, runId) = await StartedRunAsync(repeatFailuresToJudgeFlakiness: true);
+        var first = await ExecutionsAsync(runId);
+        await CompleteAsync(tenant.OrganizationId, first[0].Id, ExecutionStatus.Failed, Assertion, "assertText");
+        await CompleteAsync(tenant.OrganizationId, first[1].Id, ExecutionStatus.Passed, null);
+        var repeat = (await ExecutionsAsync(runId)).Single(e => e.Attempt == 2);
+        await CompleteAsync(tenant.OrganizationId, repeat.Id, ExecutionStatus.Failed, Assertion, "assertText");
+
+        (await ExecutionsAsync(runId)).Should().HaveCount(3);
+        var run = await ReadAsync(db => db.TestRuns.AsNoTracking().FirstAsync(r => r.Id == runId));
+        (run.Status, run.FailedCount, run.FlakyCount).Should().Be((ExecutionStatus.Failed, 1, 0), "failing twice is consistent, not flaky");
+    }
+
+    /// <summary>Defect 261: the console starts runs through the selection endpoint, which dropped
+    /// "stop on a smoke failure". Both run options now reach the run.</summary>
+    [Fact]
+    public async Task A_run_started_the_way_the_console_starts_one_keeps_its_options()
+    {
+        var tenant = await factory.NewTenantAsync();
+        var project = await (await tenant.Client.PostAsJsonAsync("/api/v1/projects", new
+        {
+            name = "Options", key = $"T{Guid.NewGuid():N}"[..8].ToUpperInvariant(), description = string.Empty
+        }, ApiFactory.Json)).Content.ReadFromJsonAsync<ProjectResponse>(ApiFactory.Json);
+        var application = await (await tenant.Client.PostAsJsonAsync("/api/v1/applications", new
+        {
+            projectId = project!.Id, name = "Shop", baseUrl = "https://shop.example.test/", description = string.Empty
+        }, ApiFactory.Json)).Content.ReadFromJsonAsync<AppIdResponse>(ApiFactory.Json);
+        await SeedPageAsync(tenant, application!.Id);
+        (await tenant.Client.PostAsJsonAsync("/api/v1/testcases/generate", new { applicationId = application.Id, suiteName = "Smoke", maxScenarios = 0 }, ApiFactory.Json))
+            .StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var started = await tenant.Client.PostAsJsonAsync($"/api/v1/applications/{application.Id}/runs",
+            new { mode = "all", stopOnSmokeFailure = true, repeatFailuresToJudgeFlakiness = true }, ApiFactory.Json);
+        var body = await started.Content.ReadAsStringAsync();
+        started.IsSuccessStatusCode.Should().BeTrue(body);
+        var runId = System.Text.Json.JsonDocument.Parse(body).RootElement.GetProperty("testRunId").GetGuid();
+        var run = await ReadAsync(db => db.TestRuns.AsNoTracking().FirstAsync(r => r.Id == runId));
+        (run.StopOnSmokeFailure, run.RepeatFailuresToJudgeFlakiness).Should().Be((true, true));
+    }
+
+    [Fact]
     public async Task A_retry_that_times_out_again_is_not_tried_a_third_time()
     {
         var (tenant, runId) = await StartedRunAsync();
@@ -252,7 +321,7 @@ public class RetryTests(ApiFactory factory)
         (await tenant.Client.PostAsync($"/api/v1/testruns/{Guid.NewGuid()}/repeat", null)).StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
-    private async Task<(TestTenant Tenant, Guid RunId)> StartedRunAsync(bool stopOnSmokeFailure = false)
+    private async Task<(TestTenant Tenant, Guid RunId)> StartedRunAsync(bool stopOnSmokeFailure = false, bool repeatFailuresToJudgeFlakiness = false)
     {
         var tenant = await factory.NewTenantAsync();
         var project = await (await tenant.Client.PostAsJsonAsync("/api/v1/projects", new
@@ -274,7 +343,7 @@ public class RetryTests(ApiFactory factory)
             var db = scope.ServiceProvider.GetRequiredService<QaNxtDbContext>();
             ids = await db.TestCases.Where(t => t.ProjectId == project.Id).Select(t => t.Id).Take(2).ToListAsync();
         }
-        var started = await tenant.Client.PostAsJsonAsync("/api/v1/testruns", new { projectId = project.Id, testCaseIds = ids, name = "Reconcile", stopOnSmokeFailure }, ApiFactory.Json);
+        var started = await tenant.Client.PostAsJsonAsync("/api/v1/testruns", new { projectId = project.Id, testCaseIds = ids, name = "Reconcile", stopOnSmokeFailure, repeatFailuresToJudgeFlakiness }, ApiFactory.Json);
         var run = await started.Content.ReadFromJsonAsync<RunResponse>(ApiFactory.Json);
         return (tenant, run!.Id);
     }

@@ -45,6 +45,21 @@ public static class RetryPolicy
                || testCase.Tags.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                    .Contains("smoke", StringComparer.OrdinalIgnoreCase));
 
+    /// <summary>
+    /// REG-006: repeat a failure once to judge flakiness, when the run asked for it.
+    /// </summary>
+    /// <remarks>
+    /// For the failures <see cref="ShouldRetry"/> does not already retry: an application defect,
+    /// a test defect, a locator change. Once, and only after a first attempt. The repeat's
+    /// verdict never replaces the first one. A defect that shows itself one time in two is still
+    /// a defect, so a pass on the repeat makes the test flaky <em>and</em> failed.
+    /// </remarks>
+    public static bool ShouldRepeatToJudge(ExecutionStatus status, FailureCategory category, int attempt, bool optedIn)
+        => optedIn
+           && status is ExecutionStatus.Failed or ExecutionStatus.Error or ExecutionStatus.TimedOut
+           && !Transient.Contains(category)
+           && attempt == 1;
+
     /// <summary>A pass that came after a failed attempt of the same test in the same run.</summary>
     public static bool PassedOnRetry(ExecutionStatus status, int attempt)
         => status == ExecutionStatus.Passed && attempt > 1;

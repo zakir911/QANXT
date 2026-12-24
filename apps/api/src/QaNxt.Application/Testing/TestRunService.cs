@@ -15,7 +15,7 @@ namespace QaNxt.Application.Testing;
 public sealed record StartTestRunRequest(
     Guid ProjectId, Guid? TestSuiteId, Guid[]? TestCaseIds, Guid? EnvironmentId,
     BrowserType? Browser, bool? Headless, int? Parallelism, int? MaxRetries,
-    string? Name, RunTrigger? Trigger, CiContext? Ci, bool? StopOnSmokeFailure = null);
+    string? Name, RunTrigger? Trigger, CiContext? Ci, bool? StopOnSmokeFailure = null, bool? RepeatFailuresToJudgeFlakiness = null);
 
 public sealed record CiContext(string? Provider, string? BuildId, string? CommitSha, string? Branch, string? ApplicationBuildRef);
 
@@ -68,7 +68,7 @@ public interface ITestRunService
 
     /// <summary>Queues another attempt of a finished execution, in the same run, as attempt
     /// n + 1. The earlier attempt keeps its own result. See <see cref="RetryPolicy"/>.</summary>
-    Task<Result> RetryAsync(Guid executionId, CancellationToken ct = default);
+    Task<Result> RetryAsync(Guid executionId, CancellationToken ct = default, bool flakinessCheck = false);
 
     /// <summary>Ends the run's tests that have not started as Blocked, naming the smoke test
     /// whose failure stopped it (SMK-017). Tests already running finish and report.</summary>
@@ -169,6 +169,7 @@ public sealed class TestRunService : ITestRunService
             Parallelism = Math.Clamp(request.Parallelism ?? project.MaxParallelExecutions, 1, 50),
             MaxRetries = Math.Clamp(request.MaxRetries ?? project.DefaultRetries, 0, 5),
             StopOnSmokeFailure = request.StopOnSmokeFailure ?? false,
+            RepeatFailuresToJudgeFlakiness = request.RepeatFailuresToJudgeFlakiness ?? false,
             Status = ExecutionStatus.Queued,
             TotalCount = cases.Count,
             CiProvider = request.Ci?.Provider,
@@ -437,7 +438,7 @@ public sealed class TestRunService : ITestRunService
         });
     }
 
-    public async Task<Result> RetryAsync(Guid executionId, CancellationToken ct = default)
+    public async Task<Result> RetryAsync(Guid executionId, CancellationToken ct = default, bool flakinessCheck = false)
     {
         var previous = await _db.TestExecutions.FirstOrDefaultAsync(e => e.Id == executionId, ct);
         if (previous is null) return Result.Failure(Error.NotFound("The execution"));
@@ -463,6 +464,7 @@ public sealed class TestRunService : ITestRunService
             TestCaseId = previous.TestCaseId,
             TestCaseVersion = testCase.Version,
             Attempt = previous.Attempt + 1,
+            IsFlakinessCheck = flakinessCheck,
             Status = ExecutionStatus.Queued,
             Browser = run.Browser,
             CorrelationId = previous.CorrelationId,
@@ -519,7 +521,7 @@ public sealed class TestRunService : ITestRunService
             original.ProjectId, original.TestSuiteId, caseIds, original.EnvironmentId, original.Browser, original.Headless,
             original.Parallelism, original.MaxRetries, $"Repeat of {baseName}", RunTrigger.Manual,
             new CiContext(original.CiProvider, original.CiBuildId, original.CiCommitSha, original.CiBranch, original.ApplicationBuildRef),
-            original.StopOnSmokeFailure), ct);
+            original.StopOnSmokeFailure, original.RepeatFailuresToJudgeFlakiness), ct);
     }
 
     public async Task<int> StopForSmokeFailureAsync(Guid runId, Guid failedExecutionId, CancellationToken ct = default)

@@ -33,7 +33,9 @@ public sealed record SelectionRunRequest(
     /// has a screen; elsewhere the tests run headless as usual.</summary>
     bool? Headless = null,
     /// <summary>Stop the run when a critical-priority smoke test fails (SMK-017).</summary>
-    bool StopOnSmokeFailure = false);
+    bool StopOnSmokeFailure = false,
+    /// <summary>Repeat each failure once to judge whether the test is flaky (REG-006).</summary>
+    bool RepeatFailuresToJudgeFlakiness = false);
 
 public sealed record SelectionRunResult(Guid? TestRunId, string Mode, int Selected, string Explanation, TestRunSummary? Run,
     Guid? SecurityScanId = null, string? SecurityNote = null);
@@ -134,7 +136,7 @@ public sealed class SelectionRunService : ISelectionRunService
         var run = await _runs.StartAsync(new StartTestRunRequest(
             application.ProjectId, null, ids.ToArray(), request.EnvironmentId, request.Browser, request.Headless ?? true, request.Parallelism, null,
             request.Name ?? $"{application.Name} — {mode}", request.Trigger ?? RunTrigger.Manual, null,
-            StopOnSmokeFailure: request.StopOnSmokeFailure), ct);
+            StopOnSmokeFailure: request.StopOnSmokeFailure, RepeatFailuresToJudgeFlakiness: request.RepeatFailuresToJudgeFlakiness), ct);
         if (!run.IsSuccess) return Result<SelectionRunResult>.Failure(run.Error!);
 
         Guid? scanId = null;

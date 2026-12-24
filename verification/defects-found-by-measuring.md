@@ -9353,3 +9353,15 @@ produced the session finding next to the new one. The check now asks both before
 back. It reports `OldPasswordStillAccepted` or `PasswordChangeNotApplied` where they hold, and only
 asks about sessions once the new password is known to sign in. Eight mutations, all caught after
 one fixture was added for an application that keeps both the old password and the other session.
+
+## Defect 261 — the console's "stop if a critical smoke test fails" box never reached a run
+
+SMK-017 added the option to `StartTestRunRequest`, to `SelectionRunRequest` and to the Testing
+page, which sends `stopOnSmokeFailure: true`. The page starts runs through
+`POST /api/v1/applications/{id}/runs`, and that endpoint binds the request to `SelectionBody`,
+which had no such property. ASP.NET drops unknown JSON properties without a word, so the request
+arrived without it and every run started from the console had the option off, whatever the box
+said. The SMK-017 tests passed because they started runs through `/api/v1/testruns`, the one
+path that carried it. Found while adding REG-006's second run option through the same route.
+`SelectionBody` now carries both options and passes them on. An integration test starts a run
+the way the console does and reads the stored run; it fails against the old controller.

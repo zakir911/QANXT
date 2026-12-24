@@ -1505,6 +1505,15 @@ Tests already running finish and report. A smoke test is one in the Smoke catego
 `smoke`. A smoke failure that is being retried stops nothing until its retry fails too. Off by
 default, because a run that stops early finds only what it reached.
 
+**Repeat failures once to find flaky tests.** A second tick box (`repeatFailuresToJudgeFlakiness:
+true` through the API). Every failure is run once more, including those blamed on the application,
+which the ordinary retry never repeats. A test that passes the second time is reported as
+**flaky** and still counts as **failed**, in the run's totals and in the quality gate, because a
+defect that shows itself one time in two is still a defect. A test that fails both times is simply
+failed. Off by default: it costs a second attempt per failure. Separately, a test that has
+oscillated across its recent runs (at least five runs and three changes of verdict) has its passes
+labelled flaky. That rule never relabels a failure.
+
 ![The test runs list, with each run's verdict and counts](images/manual/10-test-runs.png)
 
 Open a run to see its totals, the quality-gate verdict, and every test in it:

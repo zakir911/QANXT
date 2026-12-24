@@ -132,6 +132,18 @@ describe('TestingPage', () => {
     expect(screen.getByRole('link', { name: /Follow the run and download the bug report/ })).toHaveAttribute('href', '/runs/run-9');
   });
 
+  test('the two run options travel with the run (defect 261, REG-006)', async () => {
+    renderPage();
+    const run = await screen.findByRole('button', { name: 'Run all tests' });
+    await waitFor(() => expect(run).toBeEnabled());
+    fireEvent.click(screen.getByRole('checkbox', { name: /Stop if a critical smoke test fails/ }));
+    fireEvent.click(screen.getByRole('checkbox', { name: /Repeat failures once to find flaky tests/ }));
+    fireEvent.click(run);
+    await waitFor(() => expect(apiRequest).toHaveBeenCalledWith('/api/v1/applications/app-1/runs', expect.objectContaining({ method: 'POST' })));
+    const body = apiRequest.mock.calls.find(([path, options]) => path.endsWith('/runs') && options?.method === 'POST')![1].body;
+    expect(body).toMatchObject({ mode: 'all', stopOnSmokeFailure: true, repeatFailuresToJudgeFlakiness: true });
+  });
+
   test('running waits until tests have been generated', async () => {
     scenario.tests = 0;
     renderPage();

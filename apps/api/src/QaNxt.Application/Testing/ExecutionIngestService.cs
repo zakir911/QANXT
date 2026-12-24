@@ -204,6 +204,11 @@ public sealed class ExecutionIngestService : IExecutionIngestService
                 try { await _runs.RetryAsync(execution.Id, ct); retried = true; }
                 catch (Exception ex) { _logger.LogError(ex, "Could not retry execution {ExecutionId}", execution.Id); }
             }
+            else if (_runs is not null && RetryPolicy.ShouldRepeatToJudge(completion.Status, failure.Category, execution.Attempt, run.RepeatFailuresToJudgeFlakiness))
+            {
+                try { await _runs.RetryAsync(execution.Id, ct, flakinessCheck: true); retried = true; }
+                catch (Exception ex) { _logger.LogError(ex, "Could not repeat execution {ExecutionId} to judge flakiness", execution.Id); }
+            }
 
             // A failure that is being retried is not final, so it stops nothing yet.
             if (_runs is not null && run.StopOnSmokeFailure && !retried
@@ -461,26 +466,10 @@ public sealed class ExecutionIngestService : IExecutionIngestService
             .Select(e => e.Status)
             .ToListAsync(ct);
 
-        if (recent.Count >= 3)
-        {
-            var changes = 0;
-            for (var i = 1; i < recent.Count; i++)
-            {
-                if (IsPass(recent[i]) != IsPass(recent[i - 1])) changes++;
-            }
-            testCase.FlakinessScore = (int)Math.Round(changes * 100.0 / (recent.Count - 1));
-
-            // The bar is deliberately high. One verdict change is what happens when a
-            // defect is fixed or introduced, and labelling that "flaky" would train people
-            // to ignore the label. A test earns it by oscillating repeatedly: at least five
-            // recent runs and a majority of them changing their mind.
-            var isSustainedInstability = recent.Count >= 5 && changes >= 3 && testCase.FlakinessScore >= 50;
-
-            // Only a pass is ever relabelled. A failure is never softened into "flaky",
-            // because that is exactly how a real defect gets dismissed.
-            if (isSustainedInstability && execution.Status == ExecutionStatus.Passed)
-                execution.Status = ExecutionStatus.Flaky;
-        }
+        // The rule, with its reasons, is FlakinessRule's.
+        var (score, relabel) = FlakinessRule.Judge(recent, execution.Status);
+        if (score is { } s) testCase.FlakinessScore = s;
+        if (relabel) execution.Status = ExecutionStatus.Flaky;
     }
 
     public async Task ReconcileRunAsync(Guid runId, CancellationToken ct = default)
@@ -496,10 +485,19 @@ public sealed class ExecutionIngestService : IExecutionIngestService
         // own result, and is not the test's verdict.
         var statuses = (await _db.TestExecutions
             .Where(e => e.TestRunId == run.Id)
-            .Select(e => new { e.TestCaseId, e.Attempt, e.Status, e.DurationMs })
+            .Select(e => new { e.TestCaseId, e.Attempt, e.Status, e.DurationMs, e.IsFlakinessCheck })
             .ToListAsync(ct))
             .GroupBy(e => e.TestCaseId)
             .SelectMany(g => g.Where(e => e.Attempt == g.Max(x => x.Attempt)))
+            // REG-006: a repeat made only to judge flakiness passed, so the test is flaky. Its
+            // first attempt failed for a reason a retry is not trusted to clear, so the verdict
+            // stays failed: counted as failed and as flaky, never as passed.
+            .Select(e => new
+            {
+                e.TestCaseId, e.Attempt, e.DurationMs,
+                Status = e.IsFlakinessCheck && e.Status == ExecutionStatus.Flaky ? ExecutionStatus.Failed : e.Status,
+                Flaky = e.Status == ExecutionStatus.Flaky
+            })
             .ToList();
 
         // Flaky and healed executions did pass; they are counted in the pass total and
@@ -509,7 +507,7 @@ public sealed class ExecutionIngestService : IExecutionIngestService
         run.SkippedCount = statuses.Count(s => s.Status == ExecutionStatus.Skipped);
         run.BlockedCount = statuses.Count(s => s.Status == ExecutionStatus.Blocked);
         run.HealedCount = statuses.Count(s => s.Status == ExecutionStatus.Healed);
-        run.FlakyCount = statuses.Count(s => s.Status == ExecutionStatus.Flaky);
+        run.FlakyCount = statuses.Count(s => s.Flaky);
 
         var finished = statuses.Count(s => s.Status is not (ExecutionStatus.Queued or ExecutionStatus.Pending or ExecutionStatus.Running));
         if (finished < statuses.Count)
@@ -703,9 +701,6 @@ public sealed class ExecutionIngestService : IExecutionIngestService
             _logger.LogError(error, "Run {RunId}: the contract check threw.", run.Id);
         }
     }
-
-    private static bool IsPass(ExecutionStatus status)
-        => status is ExecutionStatus.Passed or ExecutionStatus.Healed or ExecutionStatus.Flaky;
 
     private static BrowserActionType ParseAction(string value)
         => Enum.TryParse<BrowserActionType>(value, ignoreCase: true, out var parsed) ? parsed : BrowserActionType.Wait;

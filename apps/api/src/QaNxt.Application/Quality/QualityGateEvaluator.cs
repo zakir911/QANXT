@@ -190,8 +190,12 @@ public sealed class QualityGateEvaluator : IQualityGateEvaluator
         var passRate = finished == 0 ? 0m : (run.PassedCount + run.HealedCount) * 100m / finished;
 
         // Each test's latest attempt: a timeout that passed on retry is not a failure of the run.
+        // Except a repeat made only to judge flakiness (REG-006) that passed: it says the test is
+        // flaky, not that it passed, so the failed attempt before it stays the verdict, as in the
+        // run's totals.
         var latest = _db.TestExecutions.Where(e => e.TestRunId == run.Id
-            && !_db.TestExecutions.Any(x => x.TestRunId == run.Id && x.TestCaseId == e.TestCaseId && x.Attempt > e.Attempt));
+            && !_db.TestExecutions.Any(x => x.TestRunId == run.Id && x.TestCaseId == e.TestCaseId && x.Attempt > e.Attempt
+                                            && !(x.IsFlakinessCheck && x.Status == ExecutionStatus.Flaky)));
 
         var criticalFailed = await latest
             .Where(e => e.TestRunId == run.Id &&

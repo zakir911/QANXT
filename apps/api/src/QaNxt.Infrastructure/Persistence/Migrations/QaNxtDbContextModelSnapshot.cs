@@ -5798,6 +5798,10 @@ namespace QaNxt.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("attempt");
 
+                    b.Property<bool>("IsFlakinessCheck")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_flakiness_check");
+
                     b.Property<int>("Browser")
                         .HasColumnType("integer")
                         .HasColumnName("browser");
@@ -6053,6 +6057,10 @@ namespace QaNxt.Infrastructure.Persistence.Migrations
                     b.Property<bool>("StopOnSmokeFailure")
                         .HasColumnType("boolean")
                         .HasColumnName("stop_on_smoke_failure");
+
+                    b.Property<bool>("RepeatFailuresToJudgeFlakiness")
+                        .HasColumnType("boolean")
+                        .HasColumnName("repeat_failures_to_judge_flakiness");
 
                     b.Property<Guid?>("TestSuiteId")
                         .HasColumnType("uuid")

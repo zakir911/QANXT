@@ -20,6 +20,8 @@ public class TestRun : BaseEntity, ITenantOwned, IAuditable
     /// <summary>When a critical-priority smoke test fails for good, the tests not yet started are
     /// ended as Blocked rather than run against an application that is not up (SMK-017).</summary>
     public bool StopOnSmokeFailure { get; set; }
+    /// <summary>REG-006: repeat each failure once, whatever its cause, to judge whether the test is flaky. Off by default: it costs a second attempt per failure.</summary>
+    public bool RepeatFailuresToJudgeFlakiness { get; set; }
     public ExecutionStatus Status { get; set; } = ExecutionStatus.Queued;
 
     public DateTimeOffset? StartedAt { get; set; }
