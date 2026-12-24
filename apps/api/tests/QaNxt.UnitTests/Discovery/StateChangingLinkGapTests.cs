@@ -149,6 +149,64 @@ public class StateChangingLinkGapTests
         db.Applications.Single().ObservedSocketPaths.Should().Be("/live\n/rt/feed-7");
     }
 
+    // ---- TSC-004, TSC-056: the limits a crawl reached ------------------------------------
+
+    private static DiscoveryLimitPayload Limit(string kind, string subject, int count, string reason, params string[] examples)
+        => new() { Kind = kind, Subject = subject, Count = count, Reason = reason, Examples = examples.ToList() };
+
+    [Fact]
+    public async Task Each_limit_the_crawl_reached_becomes_a_gap_naming_what_was_not_opened()
+    {
+        var (service, db, runId) = Create();
+        await service.CompleteAsync(runId, Completion() with
+        {
+            LimitsReached = new()
+            {
+                Limit("route-cap", "/records/*", 12, "3 pages matching this route had already been mapped, which is the per-route cap", "/records/4", "/records/5"),
+                Limit("budget", "crawl budget", 7, "the budget stopped the crawl with these addresses still waiting to be opened", "/reports/q1"),
+                Limit("unreached-route", "/admin/panel", 1, "listed in route list and not mapped: the application's exploration rules exclude it"),
+                Limit("something-new", "/x", 1, "a kind this version does not know")
+            }
+        });
+
+        var gaps = db.CoverageGaps.ToList();
+        gaps.Should().HaveCount(3, "a limit of a kind this version does not know is not turned into a gap it cannot word");
+        var cap = gaps.Single(g => g.Missing.Contains("/records/*"));
+        cap.Missing.Should().Be("Discovery limit: 12 pages matching /records/* not opened");
+        cap.Reason.Should().Contain("Not opened: /records/4, /records/5 and 10 more.");
+        cap.Status.Should().Be(CoverageGapStatus.PartiallyCovered);
+        cap.Source.Should().Be(CoverageGapSources.Discovery);
+        var budget = gaps.Single(g => g.Missing.Contains("budget"));
+        budget.Missing.Should().Be("Discovery limit: 7 addresses still waiting when the budget ran out");
+        budget.Reason.Should().Contain("/reports/q1 and 6 more");
+        var unreached = gaps.Single(g => g.Missing.StartsWith("Listed route not reached: "));
+        unreached.Missing.Should().Be("Listed route not reached: /admin/panel");
+        unreached.Status.Should().Be(CoverageGapStatus.HumanRequired, "a person says whether it still exists");
+        unreached.Reason.Should().Be("/admin/panel is listed in route list and not mapped: the application's exploration rules exclude it.");
+    }
+
+    [Fact]
+    public async Task The_next_crawl_replaces_the_limits_and_leaves_other_gaps_alone()
+    {
+        var (service, db, runId) = Create();
+        await service.CompleteAsync(runId, Completion(
+            Link("http://127.0.0.1:4700/approve.asp?id=1", "Approve", "http://127.0.0.1:4700/list.asp")) with
+        {
+            LimitsReached = new() { Limit("route-cap", "/records/*", 12, "cap", "/records/4"), Limit("unreached-route", "/old", 1, "not mapped") }
+        });
+        await service.CompleteAsync(runId, Completion(
+            Link("http://127.0.0.1:4700/approve.asp?id=1", "Approve", "http://127.0.0.1:4700/list.asp")) with
+        {
+            LimitsReached = new() { Limit("route-cap", "/orders/*", 2, "cap", "/orders/9") }
+        });
+
+        db.CoverageGaps.Select(g => g.Missing).ToList().Should().BeEquivalentTo(new[]
+        {
+            "Discovery limit: 2 pages matching /orders/* not opened",
+            db.CoverageGaps.Single(g => g.Category == TestCategory.Security).Missing
+        }, "the old limits are gone, the new one is there, and the refused link's gap is untouched");
+    }
+
     private static DiscoveryCompletionPayload Completion(params StateChangingLinkPayload[] links)
         => new()
         {

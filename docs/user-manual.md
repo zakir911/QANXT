@@ -318,6 +318,14 @@ Discovery also opens only a few instances of each route: three `/orders/{id}` pa
 what one does, and without that cap a list of a thousand records becomes a thousand
 near-identical pages. The run reports how many pages that cap kept closed, per route.
 
+Each of these limits is also recorded as a **coverage gap**, so it appears in the coverage view
+and counts against coverage instead of living only in the run's log: one gap per route the cap
+kept closed (with up to ten of the addresses not opened), one when the budget stopped the crawl
+(with what was still waiting), and one per route from your route list or the sitemap that
+discovery did not map, with the reason. That last kind needs a person to say whether the route
+still exists, and it is added to the page count, so a listed page nothing reached lowers page
+coverage. The next discovery replaces these gaps with its own.
+
 **Which instances it opens matters more than it sounds.** Where a list shows a column its
 records differ in by a few values — a status, a type, an owner — discovery takes one record
 of each value before a second of any, instead of the first three rows. This is why: a rule

@@ -4,7 +4,7 @@ import type { BrowserContext, ConsoleMessage, Page, Request, Response } from 'pl
 import type {
   DiscoveredForm,
   AuthConfig, CrawlBudget, DiscoveredApiEndpoint, DiscoveredElement, DiscoveredPage,
-  DiscoveredTransition, DiscoveryCompletionReport, StateChangingLink
+  DiscoveredTransition, DiscoveryCompletionReport, DiscoveryLimit, StateChangingLink
 } from '@qa-nxt/shared-types';
 import { buildLocatorFor } from '../browser/locator-builder.js';
 import { buildLocator } from '../browser/locator-resolver.js';
@@ -171,6 +171,8 @@ export class Crawler {
   private readonly controlsOfferedTo = new Map<string, Map<string, string[]>>();
   private readonly consoleErrors: { level: string; message: string; url?: string; occurredAt: string }[] = [];
   private readonly progressLog: string[] = [];
+  /** TSC-004: each limit reached, as data for the report. */
+  private readonly limitsReached: DiscoveryLimit[] = [];
   private readonly visited = new Set<string>();
   /** Pages visited per route shape, e.g. "/accounts/*" -> 3. Loop protection. */
   private readonly routeShapeCounts = new Map<string, number>();
@@ -618,6 +620,11 @@ export class Crawler {
 
     if (this.unexplored.length > 0) {
       const examples = this.unexplored.slice(0, 5).map(url => routeShapeOf(url));
+      this.limitsReached.push({
+        kind: 'budget', subject: 'crawl budget', count: this.unexplored.length,
+        examples: [...new Set(this.unexplored.map(url => safeRoute(url)))].slice(0, 10),
+        reason: 'the budget stopped the crawl with these addresses still waiting to be opened'
+      });
       this.note(
         `${this.unexplored.length} URL(s) were still waiting to be opened when the budget `
         + `stopped the crawl, so this map is partial by that much: ${examples.join(', ')}`
@@ -634,6 +641,12 @@ export class Crawler {
       const shapes = [...this.cappedByRouteShape.entries()]
         .sort((a, b) => b[1].size - a[1].size).slice(0, 5)
         .map(([shape, urls]) => `${shape} (${urls.size})`);
+      for (const [shape, urls] of this.cappedByRouteShape)
+        this.limitsReached.push({
+          kind: 'route-cap', subject: shape, count: urls.size,
+          examples: [...urls].map(url => safeRoute(url)).slice(0, 10),
+          reason: `${plural(this.options.budget.maxInstancesPerRouteShape, 'page')} matching this route had already been mapped, which is the per-route cap`
+        });
       this.note(
         `${plural(total, 'page')} ${total === 1 ? 'was' : 'were'} not opened because their route had already been mapped `
         + `${plural(this.options.budget.maxInstancesPerRouteShape, 'time')}: ${shapes.join(', ')}. `
@@ -684,6 +697,7 @@ export class Crawler {
       pagesBlockedByPolicy: this.blockedByPolicy,
       stateChangingLinks: [...this.stateChangingLinks.values()],
       webSockets: [...this.webSockets.values()],
+      limitsReached: this.limitsReached,
       errorMessage,
       progressLog: this.progressLog.join('\n')
     };
@@ -2457,6 +2471,7 @@ export class Crawler {
           : this.visited.has(key) ? 'it was opened and answered with something other than a page (a document or an address that does not exist)'
             : 'the crawl ended before reaching it');
       missed.push(`${safeRoute(seed.url)} (from ${seed.source}): ${reason}`);
+      this.limitsReached.push({ kind: 'unreached-route', subject: safeRoute(seed.url), count: 1, examples: [], reason: `listed in ${seed.source} and not mapped: ${reason}` });
     }
     if (missed.length === 0) {
       this.note(`All ${plural(this.seeds.size, 'route')} from your route list and the sitemap ${this.seeds.size === 1 ? 'was' : 'were'} mapped.`);

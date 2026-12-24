@@ -181,6 +181,7 @@ public sealed class DiscoveryIngestService : IDiscoveryIngestService
             await UpsertApiEndpointsAsync(run, application.Id, completion, pageIdsByNormalizedUrl, token);
             await RecordConsoleErrorsAsync(run, completion, token);
             await RecordStateChangingLinksAsync(run, application, completion, pageIdsByNormalizedUrl, token);
+            await RecordLimitsAsync(run, application, completion, token);
             await RecordControlsOfferedAsync(application, completion, pageIdsByNormalizedUrl, token);
             application.ObservedSocketPaths = MergeSocketPaths(
                 application.ObservedSocketPaths, completion.WebSockets.Select(w => w.Path));
@@ -423,6 +424,64 @@ public sealed class DiscoveryIngestService : IDiscoveryIngestService
                 Status = CoverageGapStatus.HumanRequired
             });
         }
+    }
+
+    /// <summary>How a limit gap's Missing begins; coverage counts unreached routes by it.</summary>
+    public const string LimitGapPrefix = "Discovery limit: ";
+    public const string UnreachedRouteGapPrefix = "Listed route not reached: ";
+
+    /// <summary>
+    /// TSC-004, TSC-056: the gaps a crawl's limits leave, one per limit. A route shape mapped to its
+    /// cap and the budget stopping the crawl are partly covered, with the addresses not opened;
+    /// a route the owner listed, or the sitemap named, that was not mapped needs a person to say
+    /// whether it still exists or why it cannot be reached.
+    /// </summary>
+    public static IReadOnlyList<CoverageGap> LimitGaps(Guid organizationId, Guid projectId, Guid applicationId,
+        IEnumerable<DiscoveryLimitPayload> limits, Func<string, string> mask)
+    {
+        var gaps = new List<CoverageGap>();
+        foreach (var limit in limits.Take(200))
+        {
+            var subject = mask(Truncate(limit.Subject, 300)!);
+            var examples = limit.Examples.Take(10).Select(e => mask(Truncate(e, 200)!)).ToList();
+            var shown = examples.Count == 0 ? string.Empty : $" Not opened: {string.Join(", ", examples)}{(limit.Count > examples.Count ? $" and {limit.Count - examples.Count} more" : string.Empty)}.";
+            var (missing, reason, action, status) = limit.Kind switch
+            {
+                "unreached-route" => ($"{UnreachedRouteGapPrefix}{subject}",
+                    $"{subject} is {mask(limit.Reason)}.",
+                    "Open it by hand to see whether it still exists, then remove it from the route list or tell discovery how to reach it (an account, a starting page, or a permitted action).",
+                    CoverageGapStatus.HumanRequired),
+                "route-cap" => ($"{LimitGapPrefix}{limit.Count} pages matching {subject} not opened",
+                    $"{mask(limit.Reason)}.{shown} A defect that only shows on a record in a state none of the mapped pages is in will not be reached.",
+                    "Raise the pages-per-route allowance on the application, or list the record addresses that matter as routes.",
+                    CoverageGapStatus.PartiallyCovered),
+                "budget" => ($"{LimitGapPrefix}{limit.Count} addresses still waiting when the budget ran out",
+                    $"{mask(limit.Reason)}.{shown}",
+                    "Raise the page budget or the time budget on the application, or list the routes that matter.",
+                    CoverageGapStatus.PartiallyCovered),
+                _ => (null as string, null as string, null as string, CoverageGapStatus.Unknown)
+            };
+            if (missing is null) continue;
+            gaps.Add(new CoverageGap
+            {
+                OrganizationId = organizationId, ProjectId = projectId, ApplicationId = applicationId,
+                Category = TestCategory.Functional, Source = CoverageGapSources.Discovery,
+                Missing = Truncate(missing, 500)!, Reason = Truncate(reason, 2000)!, RecommendedAction = action!, Status = status
+            });
+        }
+        return gaps;
+    }
+
+    /// <summary>The latest crawl's limits replace the last one's: a limit no longer reached is no longer a gap.</summary>
+    private async Task RecordLimitsAsync(DiscoveryRun run, Domain.Applications.Application application,
+        DiscoveryCompletionPayload completion, CancellationToken ct)
+    {
+        var stale = await _db.CoverageGaps
+            .Where(g => g.ApplicationId == application.Id && g.Source == CoverageGapSources.Discovery
+                     && (g.Missing.StartsWith(LimitGapPrefix) || g.Missing.StartsWith(UnreachedRouteGapPrefix)))
+            .ToListAsync(ct);
+        _db.CoverageGaps.RemoveRange(stale);
+        _db.CoverageGaps.AddRange(LimitGaps(run.OrganizationId, application.ProjectId, application.Id, completion.LimitsReached, _masker.MaskText));
     }
 
     /// <summary>One spelling, shared with the security surface, which reads these gaps back

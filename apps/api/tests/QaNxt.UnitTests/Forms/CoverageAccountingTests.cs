@@ -85,6 +85,35 @@ public class CoverageAccountingTests
         return (new CoverageService(db), application.Id);
     }
 
+    /// <summary>TSC-057: a listed route discovery never reached counts in the page denominator.</summary>
+    [Fact]
+    public async Task A_listed_route_that_was_never_reached_counts_against_page_coverage()
+    {
+        var (service, applicationId) = Create(ExecutionStatus.Passed);
+        var before = (await service.ForApplicationAsync(applicationId)).Value!.Dimensions.Single(d => d.Dimension == "Pages");
+
+        var db = (QaNxtDbContext)typeof(CoverageService).GetField("_db", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(service)!;
+        db.CoverageGaps.Add(new CoverageGap
+        {
+            OrganizationId = OrgId, ApplicationId = applicationId, Category = TestCategory.Functional,
+            Source = CoverageGapSources.Discovery, Missing = "Listed route not reached: /admin/panel",
+            Reason = "r", RecommendedAction = "a", Status = CoverageGapStatus.HumanRequired
+        });
+        db.CoverageGaps.Add(new CoverageGap
+        {
+            OrganizationId = OrgId, ApplicationId = applicationId, Category = TestCategory.Functional,
+            Source = CoverageGapSources.FormEngine, Missing = "Listed route not reached: from another source",
+            Reason = "r", RecommendedAction = "a", Status = CoverageGapStatus.HumanRequired
+        });
+        db.SaveChanges();
+
+        var after = (await service.ForApplicationAsync(applicationId)).Value!.Dimensions.Single(d => d.Dimension == "Pages");
+        after.Discovered.Should().Be(before.Discovered + 1, "only discovery's own unreached-route gap counts");
+        after.Tested.Should().Be(before.Tested);
+        after.Detail.Should().Contain("plus 1 listed route discovery did not reach");
+        before.Detail.Should().NotContain("listed route");
+    }
+
     [Fact]
     public async Task A_blocked_test_is_not_counted_as_executed()
     {

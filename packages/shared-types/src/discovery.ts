@@ -192,8 +192,26 @@ export interface DiscoveryCompletionReport {
    * is a common place to carry a token), with the page that opened each.
    */
   webSockets?: { path: string; foundOnUrl: string }[];
+  /**
+   * TSC-004, TSC-056: every limit the crawl reached, as data rather than only as log lines, so
+   * each becomes a named gap a person reviews: a route shape mapped to its cap (with the
+   * addresses not opened), the budget stopping the crawl (with what was still waiting), and a
+   * route the owner listed or the sitemap named that was not mapped (with the reason).
+   */
+  limitsReached?: DiscoveryLimit[];
   errorMessage?: string;
   progressLog: string;
+}
+
+export interface DiscoveryLimit {
+  kind: 'route-cap' | 'budget' | 'unreached-route';
+  /** The route shape, "crawl budget", or the listed route itself. */
+  subject: string;
+  /** How many addresses the limit kept from being opened (1 for an unreached route). */
+  count: number;
+  /** Up to ten of those addresses, as paths. */
+  examples: string[];
+  reason: string;
 }
 
 // ---- Forms -------------------------------------------------------------------

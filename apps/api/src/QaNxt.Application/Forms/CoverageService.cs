@@ -222,11 +222,17 @@ public sealed class CoverageService : ICoverageService
         var formsWithTests = formCoverage.Count(f => f.Generated > 0);
         var formsExecuted = formCoverage.Count(f => f.Executed > 0);
 
+        // TSC-057: a route the owner listed that discovery never reached is a page nobody has
+        // tested, so it counts in the denominator rather than vanishing from it.
+        var unreached = gaps.Count(g => g.Source == QaNxt.Domain.Testing.CoverageGapSources.Discovery
+            && g.Missing.StartsWith(Discovery.DiscoveryIngestService.UnreachedRouteGapPrefix, StringComparison.Ordinal));
         var dimensions = new List<DimensionCoverage>
         {
-            new("Pages", pages, Math.Min(pages, PagesIn(tests, _ => true) + forms.Select(f => f.ApplicationPageId).Distinct().Count(f => !PagesIn(tests, _ => true, f))),
+            new("Pages", pages + unreached, Math.Min(pages, PagesIn(tests, _ => true) + forms.Select(f => f.ApplicationPageId).Distinct().Count(f => !PagesIn(tests, _ => true, f))),
                 Math.Min(pages, PagesIn(tests, Executed)),
-                "Pages discovered; pages with tests (page-level or form); pages whose tests have run."),
+                unreached == 0
+                    ? "Pages discovered; pages with tests (page-level or form); pages whose tests have run."
+                    : $"Pages discovered plus {Say.Count(unreached, "listed route")} discovery did not reach; pages with tests (page-level or form); pages whose tests have run."),
             new("Forms", forms.Count, formsWithTests, formsExecuted, "Forms discovered; with generated tests; with executed tests."),
             new("Fields", totalFields, field.Tested, field.Executed, "Fields discovered; with at least one test; whose tests have run."),
             new("Validation rules", rules.Tested + gaps.Count(g => g.Category is TestCategory.Validation or TestCategory.Negative or TestCategory.CrossField && Uncovered(g.Status)), rules.Tested, rules.Executed,

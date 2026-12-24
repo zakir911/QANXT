@@ -180,8 +180,20 @@ public sealed record DiscoveryCompletionPayload
     [JsonPropertyName("controlsOfferedTo")] public List<ControlsOfferedPayload> ControlsOfferedTo { get; init; } = new();
     /// <summary>The same-origin sockets the browser opened while mapping, by path.</summary>
     [JsonPropertyName("webSockets")] public List<WebSocketPayload> WebSockets { get; init; } = new();
+    /// <summary>TSC-004, TSC-056: each limit the crawl reached, recorded as a gap.</summary>
+    [JsonPropertyName("limitsReached")] public List<DiscoveryLimitPayload> LimitsReached { get; init; } = new();
     [JsonPropertyName("errorMessage")] public string? ErrorMessage { get; init; }
     [JsonPropertyName("progressLog")] public string ProgressLog { get; init; } = string.Empty;
+}
+
+public sealed record DiscoveryLimitPayload
+{
+    /// <summary>route-cap, budget or unreached-route.</summary>
+    [JsonPropertyName("kind")] public string Kind { get; init; } = string.Empty;
+    [JsonPropertyName("subject")] public string Subject { get; init; } = string.Empty;
+    [JsonPropertyName("count")] public int Count { get; init; }
+    [JsonPropertyName("examples")] public List<string> Examples { get; init; } = new();
+    [JsonPropertyName("reason")] public string Reason { get; init; } = string.Empty;
 }
 
 public sealed record WebSocketPayload
