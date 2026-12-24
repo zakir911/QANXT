@@ -207,6 +207,44 @@ public class StateChangingLinkGapTests
         }, "the old limits are gone, the new one is there, and the refused link's gap is untouched");
     }
 
+    /// <summary>TSC-055, end to end: the second discovery's log compares its pages with the first's.</summary>
+    [Fact]
+    public async Task The_second_discovery_logs_how_its_page_list_differs_from_the_first()
+    {
+        var (service, db, runId) = Create();
+        DiscoveredPagePayload Page(string route, string title) => new()
+        {
+            Url = $"http://127.0.0.1:4700{route}", NormalizedUrl = $"http://127.0.0.1:4700{route}", Route = route, Title = title, HttpStatus = 200
+        };
+        await service.CompleteAsync(runId, Completion() with { Pages = new() { Page("/a", "A"), Page("/b", "Orders") } });
+        db.DiscoveryRuns.Single().ProgressLog.Should().NotContain("Compared with the previous discovery", "the first discovery has nothing to compare with");
+
+        var first = db.DiscoveryRuns.Single();
+        var second = new DiscoveryRun
+        {
+            OrganizationId = first.OrganizationId, ProjectId = first.ProjectId, ApplicationId = first.ApplicationId,
+            Status = DiscoveryStatus.Running, MaxDepth = 6, MaxPages = 40, TimeoutSeconds = 240, StartedAt = Noon.AddHours(1)
+        };
+        db.DiscoveryRuns.Add(second);
+        db.SaveChanges();
+        await service.CompleteAsync(second.Id, Completion() with
+        {
+            StartedAt = Noon.AddHours(1), CompletedAt = Noon.AddHours(1).AddMinutes(3),
+            Pages = new() { Page("/b", "Your orders"), Page("/c", "C") }
+        });
+
+        db.DiscoveryRuns.Single(r => r.Id == second.Id).ProgressLog.Should()
+            .Contain("Compared with the previous discovery: 1 new: /c; 1 no longer found: /a; 1 changed: /b (title \"Orders\" → \"Your orders\").");
+
+        // The same completion delivered again still compares with the first run, never with itself.
+        await service.CompleteAsync(second.Id, Completion() with
+        {
+            StartedAt = Noon.AddHours(1), CompletedAt = Noon.AddHours(1).AddMinutes(3),
+            Pages = new() { Page("/b", "Your orders"), Page("/c", "C") }
+        });
+        db.DiscoveryRuns.Single(r => r.Id == second.Id).ProgressLog.Should().NotContain("the same 2 pages");
+    }
+
     private static DiscoveryCompletionPayload Completion(params StateChangingLinkPayload[] links)
         => new()
         {

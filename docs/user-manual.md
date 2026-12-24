@@ -326,6 +326,12 @@ discovery did not map, with the reason. That last kind needs a person to say whe
 still exists, and it is added to the page count, so a listed page nothing reached lowers page
 coverage. The next discovery replaces these gaps with its own.
 
+Every discovery after the first also ends its log with a comparison against the previous
+completed one: the pages it found that no discovery had seen before, the pages the previous one
+saw and this one did not, and the pages whose title, kind or answer changed (a page that started
+answering 500 is in that list). A page an older discovery saw that comes back is listed as back,
+not as new.
+
 **Which instances it opens matters more than it sounds.** Where a list shows a column its
 records differ in by a few values — a status, a type, an owner — discovery takes one record
 of each value before a second of any, instead of the first three rows. This is why: a rule

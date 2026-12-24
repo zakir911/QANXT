@@ -2,6 +2,7 @@ using System.Text.Json;
 using QaNxt.Application.Abstractions;
 using QaNxt.Application.Contracts;
 using QaNxt.Application.Security;
+using QaNxt.Application.Text;
 using QaNxt.Domain.Applications;
 using QaNxt.Domain.Common;
 using QaNxt.Domain.Enums;
@@ -176,7 +177,22 @@ public sealed class DiscoveryIngestService : IDiscoveryIngestService
 
         await _db.InTransactionAsync(async token =>
         {
+            // TSC-055: what the previous completed discovery saw, read before this one overwrites it.
+            var previousRunId = await _db.DiscoveryRuns
+                .Where(r => r.ApplicationId == application.Id && r.Id != run.Id && r.CompletedAt != null
+                         && (r.Status == DiscoveryStatus.Completed || r.Status == DiscoveryStatus.PartiallyCompleted))
+                .OrderByDescending(r => r.CompletedAt).Select(r => (Guid?)r.Id).FirstOrDefaultAsync(token);
+            var previousPages = previousRunId is null ? null : await _db.ApplicationPages
+                .Where(p => p.ApplicationId == application.Id && p.DiscoveryRunId == previousRunId)
+                .Select(p => new PageSnapshot(p.NormalizedUrl, p.Route, p.Title, p.Kind, p.HttpStatus))
+                .ToListAsync(token);
+            var knownUrls = (await _db.ApplicationPages.Where(p => p.ApplicationId == application.Id)
+                .Select(p => p.NormalizedUrl).ToListAsync(token)).ToHashSet(StringComparer.Ordinal);
+
             var pageIdsByNormalizedUrl = await UpsertPagesAsync(run, application.Id, completion, token);
+            if (previousPages is not null)
+                run.ProgressLog = Append(run.ProgressLog, $"[{_clock.UtcNow:HH:mm:ss}] " + _masker.MaskText(DescribePageChanges(previousPages,
+                    completion.Pages.Select(p => new PageSnapshot(p.NormalizedUrl, p.Route, p.Title, p.Kind, p.HttpStatus)).ToList(), knownUrls)));
             await UpsertTransitionsAsync(run, application.Id, completion, pageIdsByNormalizedUrl, token);
             await UpsertApiEndpointsAsync(run, application.Id, completion, pageIdsByNormalizedUrl, token);
             await RecordConsoleErrorsAsync(run, completion, token);
@@ -424,6 +440,45 @@ public sealed class DiscoveryIngestService : IDiscoveryIngestService
                 Status = CoverageGapStatus.HumanRequired
             });
         }
+    }
+
+    public sealed record PageSnapshot(string NormalizedUrl, string Route, string Title, PageKind Kind, int? HttpStatus);
+
+    /// <summary>
+    /// TSC-055: the page list against the previous completed discovery — pages never seen before,
+    /// pages the previous one saw and this one did not, and pages whose title, kind or answer
+    /// changed. A page this run reached that an older run (not the previous one) had seen is not
+    /// "new": it is back.
+    /// </summary>
+    public static string DescribePageChanges(IReadOnlyList<PageSnapshot> previous, IReadOnlyList<PageSnapshot> current, IReadOnlySet<string> everKnown)
+    {
+        static string List(IEnumerable<string> routes)
+        {
+            var all = routes.Distinct(StringComparer.Ordinal).OrderBy(r => r, StringComparer.Ordinal).ToList();
+            return all.Count == 0 ? string.Empty : ": " + string.Join(", ", all.Take(15)) + (all.Count > 15 ? $" and {all.Count - 15} more" : string.Empty);
+        }
+        var before = previous.GroupBy(p => p.NormalizedUrl, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+        var now = current.GroupBy(p => p.NormalizedUrl, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+        var added = now.Values.Where(p => !everKnown.Contains(p.NormalizedUrl)).Select(p => p.Route).ToList();
+        var back = now.Values.Where(p => everKnown.Contains(p.NormalizedUrl) && !before.ContainsKey(p.NormalizedUrl)).Select(p => p.Route).ToList();
+        var removed = before.Values.Where(p => !now.ContainsKey(p.NormalizedUrl)).Select(p => p.Route).ToList();
+        var changed = new List<string>();
+        foreach (var page in now.Values)
+        {
+            if (!before.TryGetValue(page.NormalizedUrl, out var old)) continue;
+            var what = new List<string>();
+            if (!string.Equals(old.Title, page.Title, StringComparison.Ordinal)) what.Add($"title \"{old.Title}\" → \"{page.Title}\"");
+            if (old.Kind != page.Kind) what.Add($"kind {old.Kind} → {page.Kind}");
+            if (old.HttpStatus != page.HttpStatus) what.Add($"answer {old.HttpStatus?.ToString() ?? "none"} → {page.HttpStatus?.ToString() ?? "none"}");
+            if (what.Count > 0) changed.Add($"{page.Route} ({string.Join(", ", what)})");
+        }
+        if (added.Count + back.Count + removed.Count + changed.Count == 0)
+            return $"Compared with the previous discovery: the same {Say.Count(now.Count, "page")}, none new, none missing and none changed.";
+        var parts = new List<string> { $"{added.Count} new{List(added)}" };
+        if (back.Count > 0) parts.Add($"{back.Count} seen in an older discovery and back{List(back)}");
+        parts.Add($"{removed.Count} no longer found{List(removed)}");
+        parts.Add($"{changed.Count} changed{(changed.Count == 0 ? string.Empty : ": " + string.Join("; ", changed.OrderBy(c => c, StringComparer.Ordinal).Take(15)) + (changed.Count > 15 ? $"; and {changed.Count - 15} more" : string.Empty))}");
+        return $"Compared with the previous discovery: {string.Join("; ", parts)}.";
     }
 
     /// <summary>How a limit gap's Missing begins; coverage counts unreached routes by it.</summary>
