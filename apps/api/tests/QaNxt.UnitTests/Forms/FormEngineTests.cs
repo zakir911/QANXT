@@ -1656,6 +1656,19 @@ public class FormEngineTests
     }
 
     [Fact]
+    public void A_missing_field_error_must_say_what_to_change_as_well_as_mark_the_field()
+    {
+        var tests = Design(Registration()).Tests.Where(t => t.Technique == "error-on-field").ToList();
+        tests.Should().NotBeEmpty();
+        foreach (var test in tests)
+        {
+            test.Steps[^2].Action.Should().Be(BrowserActionType.AssertFieldInvalid);
+            test.Steps[^1].Action.Should().Be(BrowserActionType.AssertErrorExplains);
+            test.Steps[^1].Target.Should().Be(test.Steps[^2].Target, "the message read is the reported field's");
+        }
+    }
+
+    [Fact]
     public void Every_form_asks_for_a_visible_label_beside_or_above_each_field()
     {
         var test = Design(Registration()).Tests.Single(t => t.Technique == "visible-labels");

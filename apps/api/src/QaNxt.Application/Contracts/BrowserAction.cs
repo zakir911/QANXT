@@ -110,7 +110,8 @@ public static class BrowserActionVerbs
         BrowserActionType.AssertTextExpands,
         BrowserActionType.AssertDataStatesDesigned,
         BrowserActionType.AssertFieldsHaveVisibleLabels,
-        BrowserActionType.AssertDisclosuresWork
+        BrowserActionType.AssertDisclosuresWork,
+        BrowserActionType.AssertErrorExplains
     };
 
     public static bool IsAssertion(BrowserActionType action) => Assertions.Contains(action);

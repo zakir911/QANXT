@@ -345,7 +345,9 @@ public enum BrowserActionType
     /// <summary>USA-003: every drawn field has a visible label beside or above it, not only a placeholder or aria-label.</summary>
     AssertFieldsHaveVisibleLabels = 122,
     /// <summary>UIV-034: menus, accordions, tabs, details, tooltips and carousels opened, read and closed.</summary>
-    AssertDisclosuresWork = 123
+    AssertDisclosuresWork = 123,
+    /// <summary>USA-004: the field's error message says what is wrong and how to fix it, not only that it is wrong.</summary>
+    AssertErrorExplains = 124
 }
 
 public enum AssertionType

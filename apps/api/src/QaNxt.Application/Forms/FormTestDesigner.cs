@@ -2878,8 +2878,10 @@ public static class FormTestDesigner
                     if (fill.Failure is not null) continue;
                     Add(Test(TestCategory.ErrorHandling, "error-on-field", $"reports the missing {field.DisplayName} on that field",
                         "A validation error is shown against the field it is about, not only in general.",
-                        $"{field.DisplayName} is marked invalid or has its message beside it.",
-                        fill.Steps.Append(new(BrowserActionType.AssertFieldInvalid, $"Confirm {field.DisplayName} is reported", field.Locator)).ToList(),
+                        $"{field.DisplayName} is marked invalid or has its message beside it, and the message says what is wrong or how to put it right.",
+                        // USA-004: "Invalid" or a red border alone tells nobody what to change.
+                        fill.Steps.Append(new(BrowserActionType.AssertFieldInvalid, $"Confirm {field.DisplayName} is reported", field.Locator))
+                            .Append(new(BrowserActionType.AssertErrorExplains, $"Confirm {field.DisplayName}'s message says what to change", field.Locator)).ToList(),
                         field.Identity, TestPriority.Medium, new[] { $"message:{_ctx.FormId:N}/{field.Identity}/required" }, fill.Data));
                 }
 
