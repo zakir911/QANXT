@@ -883,6 +883,13 @@ category by category, a measured coverage score and the gaps against it. Coverag
 of applicable tests that ran, with each open gap counted against it; a category that does not
 apply to a form is N/A and does not count. It is never shown as 100% while anything is open.
 
+Coverage also counts **roles** and **requirements**. A role is an account the application is
+tested as: the primary account and each further account you configured. A role with no test
+counts against coverage and is named, for example "No test runs as supervisor vance". A
+requirement is a business rule you stated, or a requirement a test names as its source, such as
+an imported manual test. A stated rule whose screen discovery never reached has no test, and is
+named as untested rather than left out.
+
 If you think the reason given for a gap is wrong, press **Dispute this reason** on its row and
 say why. The gap becomes a review task on the human checks page, carrying the tool's reason and
 yours. The gap and the coverage figure stay as they are until a person records the review: Passed

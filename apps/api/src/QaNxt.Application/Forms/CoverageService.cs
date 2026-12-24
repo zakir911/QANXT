@@ -106,7 +106,83 @@ public sealed class CoverageService : ICoverageService
 
     private readonly IQaNxtDbContext _db;
 
-    public CoverageService(IQaNxtDbContext db) => _db = db;
+    private readonly IApplicationService? _applications;
+
+    /// <param name="applications">Reads which accounts are configured, for the roles dimension.
+    /// Without it the roles dimension counts only the accounts tests already run as.</param>
+    public CoverageService(IQaNxtDbContext db, IApplicationService? applications = null)
+    {
+        _db = db;
+        _applications = applications;
+    }
+
+    /// <summary>TSC-031: the account a test signs in as; null is the primary one.</summary>
+    internal const string PrimaryAccount = "the primary account";
+
+    private sealed record TraceRow(string? Technique, string? RequirementReference, string? RunAsAccount, bool Executed);
+
+    /// <summary>TSC-031: roles and requirements as coverage dimensions.
+    ///
+    /// A role is an account the application is tested as: the primary one and each further
+    /// account configured. A role with no test is a role nobody checked, which is what a coverage
+    /// figure over pages alone hides when a screen is only offered to a supervisor.
+    ///
+    /// A requirement is a business rule the owner stated, or a requirement a test names as its
+    /// source (an imported manual test, a test generated from a requirement). A stated rule whose
+    /// screen was never reached has no test, and is counted as untested rather than left out.</summary>
+    private async Task<IReadOnlyList<DimensionCoverage>> RolesAndRequirementsAsync(Domain.Applications.Application application, CancellationToken ct)
+    {
+        var rows = (await _db.TestCases
+                .Where(tc => tc.ApplicationId == application.Id && tc.Lifecycle == TestCaseLifecycle.Active)
+                .Select(tc => new { tc.Technique, tc.RequirementReference, tc.RunAsAccount, tc.LastStatus, tc.LastExecutedAt })
+                .ToListAsync(ct))
+            .Select(t => new TraceRow(t.Technique, t.RequirementReference, t.RunAsAccount,
+                t.LastExecutedAt is not null && t.LastStatus is { } s && Verdicts.Contains(s)))
+            .ToList();
+        static string Account(string? runAs) => string.IsNullOrWhiteSpace(runAs) ? PrimaryAccount : runAs.Trim();
+
+        var roles = new List<string> { PrimaryAccount };
+        var unreadable = false;
+        if (_applications is not null)
+        {
+            try
+            {
+                var credentials = await _applications.ResolveCredentialsAsync(application, ct);
+                roles.AddRange(Testing.ExecutionIdentity.ConfiguredAccounts(credentials).OrderBy(a => a, StringComparer.OrdinalIgnoreCase));
+            }
+            catch (InvalidOperationException)
+            {
+                // Credentials that will not decrypt must not take the coverage page down with them.
+                unreadable = true;
+            }
+        }
+        foreach (var account in rows.Select(r => Account(r.RunAsAccount)).Distinct(StringComparer.OrdinalIgnoreCase))
+            if (!roles.Contains(account, StringComparer.OrdinalIgnoreCase)) roles.Add(account);
+        var rolesTested = roles.Where(r => rows.Any(t => string.Equals(Account(t.RunAsAccount), r, StringComparison.OrdinalIgnoreCase))).ToList();
+        var rolesRun = roles.Where(r => rows.Any(t => t.Executed && string.Equals(Account(t.RunAsAccount), r, StringComparison.OrdinalIgnoreCase))).ToList();
+        var untestedRoles = roles.Except(rolesTested, StringComparer.OrdinalIgnoreCase).ToList();
+
+        var stated = BusinessRuleFile.Blocks(application.BusinessRules).Select(b => b.Id).Distinct(StringComparer.Ordinal).ToList();
+        bool TestsRule(TraceRow t, string id) => string.Equals(t.Technique, $"business-rule-{id}", StringComparison.Ordinal);
+        var referenced = rows.Where(t => !string.IsNullOrWhiteSpace(t.RequirementReference))
+            .Select(t => t.RequirementReference!.Trim()).Distinct(StringComparer.Ordinal).ToList();
+        var rulesTested = stated.Where(id => rows.Any(t => TestsRule(t, id))).ToList();
+        var rulesRun = stated.Count(id => rows.Any(t => t.Executed && TestsRule(t, id)));
+        var referencesRun = referenced.Count(r => rows.Any(t => t.Executed && string.Equals(t.RequirementReference?.Trim(), r, StringComparison.Ordinal)));
+        var untestedRules = stated.Except(rulesTested, StringComparer.Ordinal).ToList();
+
+        static string Few(IReadOnlyList<string> items) => items.Count <= 5 ? string.Join(", ", items) : $"{string.Join(", ", items.Take(5))} and {items.Count - 5} more";
+        return new[]
+        {
+            new DimensionCoverage("Roles", roles.Count, rolesTested.Count, rolesRun.Count,
+                "Accounts the application is tested as: the primary one and each further account configured; with tests; whose tests have run."
+                + (untestedRoles.Count == 0 ? string.Empty : $" No test runs as {Few(untestedRoles)}.")
+                + (unreadable ? " The stored credentials could not be read, so only the accounts tests already run as are counted." : string.Empty)),
+            new DimensionCoverage("Requirements", stated.Count + referenced.Count, rulesTested.Count + referenced.Count, rulesRun + referencesRun,
+                $"{Say.Count(stated.Count, "business rule")} the owner stated and {Say.Count(referenced.Count, "requirement")} tests name as their source; with tests; whose tests have run."
+                + (untestedRules.Count == 0 ? string.Empty : $" No test checks {Few(untestedRules)}, because the screen each names was not reached or the rule names no screen."))
+        };
+    }
 
     private sealed record TestRow(Guid Id, TestCategory? Category, Guid? FormId, string? FieldKey, string? Keys,
         ExecutionStatus? Status, DateTimeOffset? LastExecutedAt);
@@ -256,6 +332,7 @@ public sealed class CoverageService : ICoverageService
             new("Workflows", journeys, tests.Count(t => t.Category == TestCategory.Workflow), tests.Count(t => t.Category == TestCategory.Workflow && Executed(t)),
                 "Recorded journeys; workflow tests generated and run.")
         };
+        dimensions.AddRange(await RolesAndRequirementsAsync(application, ct));
 
         var surface = new SurfaceSummary(pages, forms.Count, totalFields, endpoints.Count,
             tests.Count, tests.Count(Executed), tests.Count(Passed), tests.Count(Failed),
