@@ -77,6 +77,32 @@ public class RunCancellationTests(ApiFactory factory)
         result.SecurityNote.Should().Contain("did not start", "the person must learn why there are no security findings");
     }
 
+    private sealed record CheckedRow(Guid Id, string? Category, string? Technique);
+
+    /// <summary>TSC-012: each result names the check that decided it, so a CI report can print it.</summary>
+    [Fact]
+    public async Task Each_execution_in_a_run_names_the_category_and_technique_of_its_test()
+    {
+        var (tenant, runId) = await StartedRunAsync();
+        Guid executionId;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var tenantContext = scope.ServiceProvider.GetRequiredService<ITenantContext>();
+            using var _ = tenantContext.EnterSystemContext("labelling a test in a test");
+            var db = scope.ServiceProvider.GetRequiredService<QaNxtDbContext>();
+            var execution = await db.TestExecutions.Include(e => e.TestCase).FirstAsync(e => e.TestRunId == runId);
+            executionId = execution.Id;
+            execution.TestCase!.Category = TestCategory.Validation;
+            execution.TestCase.Technique = "required:each";
+            await db.SaveChangesAsync();
+        }
+
+        var rows = await tenant.Client.GetFromJsonAsync<List<CheckedRow>>($"/api/v1/testruns/{runId}/executions", ApiFactory.Json);
+        var row = rows!.Single(r => r.Id == executionId);
+        row.Technique.Should().Be("required:each");
+        row.Category.Should().BeEquivalentTo("validation");
+    }
+
     private async Task<(TestTenant Tenant, Guid RunId)> StartedRunAsync()
     {
         var tenant = await factory.NewTenantAsync();

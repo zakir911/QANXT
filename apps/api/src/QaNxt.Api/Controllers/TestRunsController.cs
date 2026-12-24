@@ -94,6 +94,8 @@ public sealed class TestRunsController : ApiControllerBase
                 e.ConsoleErrorCount, e.NetworkErrorCount, e.ErrorMessage, e.WorkerId,
                 browser = e.Browser, e.BrowserVersion, e.CorrelationId,
                 priority = e.TestCase.Priority, kind = e.TestCase.Kind,
+                // TSC-012: which check decided this verdict, so a result can be traced to its rule.
+                category = e.TestCase.Category, technique = e.TestCase.Technique,
                 // What the platform concluded about the failure, beside the failure. A CI
                 // summary that says "assertion failed" where it could say "the API call
                 // this step made returned 500" is throwing away the useful half.
@@ -119,6 +121,7 @@ public sealed class TestRunsController : ApiControllerBase
                 e.Id, e.TestCaseId, e.reference, e.name, e.suite, e.status, e.StartedAt, e.CompletedAt, e.DurationMs, e.Attempt,
                 e.StepsTotal, e.StepsPassed, e.StepsFailed, e.StepsHealed, e.ConsoleErrorCount, e.NetworkErrorCount,
                 e.ErrorMessage, e.WorkerId, e.browser, e.BrowserVersion, e.CorrelationId, e.priority, e.kind,
+                e.category, e.technique,
                 e.failureCategory, e.failureConfidence, e.failureSummary, e.defectId, e.defectTitle,
                 failureKind = e.status == QaNxt.Domain.Enums.ExecutionStatus.Failed
                     ? QaNxt.Application.Diagnosis.FailureKinds.OutcomeOf(e.failureCategory, e.defectRejected) : null

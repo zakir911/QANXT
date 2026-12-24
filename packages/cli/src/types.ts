@@ -61,6 +61,9 @@ export interface ExecutionSummary {
   correlationId?: string | null;
   priority: string;
   kind?: string;
+  /** TSC-012: the QA category and technique of the check that decided this verdict. */
+  category?: string | null;
+  technique?: string | null;
   /** What the platform concluded about this failure. Absent on a passing execution. */
   failureCategory?: string | null;
   failureConfidence?: number | null;

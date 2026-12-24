@@ -52,6 +52,7 @@ export function renderHtml(report: RunReport): string {
         <td>
           <div class="name"><code>${escapeHtml(execution.reference)}</code> ${escapeHtml(execution.name)}</div>
           ${execution.suite ? `<div class="sub">${escapeHtml(execution.suite)}</div>` : ''}
+          ${execution.technique ? `<div class="sub">Check: ${escapeHtml([execution.category, execution.technique].filter(Boolean).join(' / '))}</div>` : ''}
           ${note ? `<div class="note">${escapeHtml(note)}</div>` : ''}
           ${message ? `<div class="msg">${escapeHtml(message)}</div>` : ''}
         </td>

@@ -157,6 +157,22 @@ describe('JUnit XML', () => {
     expect(xml).toContain('classname="BANK.Payments"');
   });
 
+  test('each test names the check that decided it, as properties and in its output (TSC-012)', () => {
+    const xml = renderJUnit(report([
+      execution({ reference: 'TC-1', status: 'failed', errorMessage: 'x', category: 'Validation', technique: 'required:each & "quoted"' }),
+      execution({ reference: 'TC-2', status: 'passed' })
+    ]));
+    expect(xml).toContain('<property name="qanxt.category" value="Validation"/>');
+    expect(xml).toContain('<property name="qanxt.technique" value="required:each &amp; &quot;quoted&quot;"/>');
+    expect(xml).toContain('Check: Validation / required:each &amp; &quot;quoted&quot;');
+    expect(count(xml, '<properties>')).toBe(1);
+    expect(count(xml, '<properties>')).toBe(count(xml, '</properties>'));
+    const json = buildJsonReport(report([execution({ technique: 'boundary:max+1', category: 'Boundary' })])) as { tests: Array<{ technique: string; category: string }> };
+    expect(json.tests[0]).toMatchObject({ technique: 'boundary:max+1', category: 'Boundary' });
+    expect((buildJsonReport(report([execution({})])) as { tests: Array<{ technique: unknown }> }).tests[0]!.technique).toBeNull();
+    expect(renderHtml(report([execution({ technique: 'axe', category: 'Accessibility' })]))).toContain('Check: Accessibility / axe');
+  });
+
   test('a run with no executions still produces a parseable file', () => {
     const xml = renderJUnit(report([]));
     expect(xml).toContain('tests="0"');

@@ -96,6 +96,8 @@ export function buildJsonReport(report: RunReport): unknown {
       name: execution.name,
       suite: execution.suite ?? null,
       priority: execution.priority,
+      category: execution.category ?? null,
+      technique: execution.technique ?? null,
       status: execution.status,
       verdict: verdictOf(execution.status),
       // Present only when the pass is qualified, so its absence means an unqualified result.

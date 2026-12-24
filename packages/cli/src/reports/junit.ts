@@ -78,6 +78,14 @@ export function renderJUnit(report: RunReport): string {
       lines.push(
         `    <testcase name="${escapeXml(name)}" classname="${escapeXml(className)}" `
         + `time="${seconds(execution.durationMs)}">`);
+      // TSC-012: the check behind the verdict, as testcase properties CI tools display.
+      const checks = [['qanxt.category', execution.category], ['qanxt.technique', execution.technique]]
+        .filter((p): p is [string, string] => typeof p[1] === 'string' && p[1].length > 0);
+      if (checks.length > 0) {
+        lines.push('      <properties>');
+        for (const [key, value] of checks) lines.push(`        <property name="${key}" value="${escapeXml(value)}"/>`);
+        lines.push('      </properties>');
+      }
 
       const detail = escapeXml(explain(execution.status, execution.errorMessage));
 
@@ -94,6 +102,7 @@ export function renderJUnit(report: RunReport): string {
       const note = qualification(execution.status);
       const output = [
         note,
+        execution.technique ? `Check: ${[execution.category, execution.technique].filter(Boolean).join(' / ')}` : undefined,
         `Steps: ${execution.stepsPassed}/${execution.stepsTotal} passed`
         + (execution.stepsHealed > 0 ? `, ${execution.stepsHealed} healed` : ''),
         execution.consoleErrorCount > 0 ? `Console errors: ${execution.consoleErrorCount}` : undefined,
