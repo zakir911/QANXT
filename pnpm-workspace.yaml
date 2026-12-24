@@ -7,3 +7,6 @@ packages:
   - 'test-lab'
   - 'tests/e2e'
   - 'verification/tests'
+
+overrides:
+  'ws@>=7.0.0 <7.5.14': ^7.5.14

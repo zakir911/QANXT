@@ -9,7 +9,9 @@ export default defineConfig({
   },
   build: {
     outDir: 'dist',
-    sourcemap: true
+    // Built for debugging, never advertised: no sourceMappingURL comment in the scripts, and
+    // the shipped nginx refuses *.map (TSC-041).
+    sourcemap: 'hidden'
   },
   test: {
     environment: 'jsdom',

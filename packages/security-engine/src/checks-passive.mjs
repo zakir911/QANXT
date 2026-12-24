@@ -63,6 +63,11 @@ const EXPECTED_HEADERS = [
 export async function checkSecurityHeaders(scanner, url, testId = 'SECP-HEADERS') {
   const result = await scanner.request({ url, risk: SECURITY_RISK.PASSIVE, testId });
   if (!result.allowed) return { skipped: true, decision: result.decision, findings: [], observations: [] };
+  // No answer is not an answer without headers. A refused connection read as one reported
+  // "x-content-type-options is not set" about an address nothing was listening on (TSC-041).
+  if (!result.status) {
+    return { skipped: true, unreachable: true, reason: `${url} did not answer (${result.transportError ?? 'no response'}), so no header can be judged.`, findings: [], observations: [] };
+  }
 
   const headers = result.responseHeaders ?? {};
   const isHtml = (headers['content-type'] ?? '').includes('text/html');

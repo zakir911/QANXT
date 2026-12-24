@@ -1,0 +1,62 @@
+# The tool's own security, on every release tag (TSC-041).
+#
+# Runs ./scripts/verify-self: NuGet and npm advisories for what ships, keys and customer data in
+# the package, and the tool's own passive security checks at a running API and at the console
+# built and served by nginx with the configuration that ships. A release whose own scan fails
+# does not get a green tick, and the report is published either way.
+name: QA NXT self-check
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+jobs:
+  self-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: qanxt
+          POSTGRES_PASSWORD: qanxt
+          POSTGRES_DB: qanxt
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U qanxt" --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7
+        ports: ['6379:6379']
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Install
+        run: |
+          pnpm install --frozen-lockfile
+          sudo apt-get update && sudo apt-get install -y nginx
+
+      - name: Check the tool's own security
+        run: ./scripts/verify-self
+
+      - name: Publish the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: self-scan-report
+          path: verification/self-scan-report.md

@@ -9285,3 +9285,57 @@ fixture was hand-written HTML with hand-written ids. Found by building the TSC-0
 bundler ships an application, which reported three stored locators on `form#headlessui-dialog-panel-7`
 on its first run. Generated ids are now recognised by one rule, copied into the two in-page
 extractors and held identical by a test; class names were never used.
+
+## Defect 255 — the console as shipped sent none of the security headers its configuration states
+
+`infrastructure/docker/console-nginx.conf` set `X-Content-Type-Options`, `X-Frame-Options` and
+`Referrer-Policy` at server level, and both of its locations declared `Cache-Control`. nginx
+inherits `add_header` from the server block only into a location that declares none of its own,
+and every console response goes through one of those two locations: each page through
+`/index.html` (the single-page fallback) and each asset through `/assets/`. So no response carried
+any of the three. Found by TSC-041's self-scan, then proved by serving the build with that file
+and reading the headers on `/`, `/runs/123`, `/index.html` and an asset: only `Cache-Control`.
+The headers now live in `console-security-headers.conf`, included by the server block and by each
+location, and the same four responses carry them. A `Content-Security-Policy` was added in the
+same file, and `server_tokens off` stops the `Server` header naming nginx's version. Under the
+policy, the console was signed in to and navigated in a real browser, with no blocked load.
+
+## Defect 256 — the console's source maps were built and served
+
+`vite.config.ts` built with `sourcemap: true`, which writes a `.map` beside every script and a
+`sourceMappingURL` comment in it, and nginx served the maps, so anyone could download the
+console's original source. Reported High by the engine's own source-map check, pointed at the
+shipped console for the first time by TSC-041. Maps are now built `hidden` (still produced for
+debugging, no longer advertised), and the shipped nginx answers 404 to `*.map`. Re-scanned: no
+finding.
+
+## Defect 257 — a refused connection was reported as a missing security header
+
+`checkSecurityHeaders` read the headers of whatever `scanner.request` returned. For an address
+that does not answer, that is a status of 0 with no headers, so the check reported
+"x-content-type-options is not set" about a server that was not there. That is a false finding a
+real scan could publish whenever a target restarts mid-scan. Found when the first self-scan
+reported the console while nothing was listening on its port. An unanswered request is now
+`unreachable`, with the transport error as the reason, and the self-scan probes each address
+before asking it anything. Tested in both places, and caught by mutation in both.
+
+## Defect 258 — the control plane shipped a YAML parser with a High advisory
+
+`QaNxt.Application` referenced YamlDotNet 16.3.0, which carries GHSA-r5w3-c3gf-w53h (High). Every
+release from 16.0.0 to 18.1.1 is marked vulnerable on the NuGet feed, and 18.1.2 is the first that
+is not. Found by `dotnet list package --vulnerable --include-transitive`, which nothing had run
+before. Upgraded to 18.1.2. The 3122 unit tests, including the OpenAPI document imports that use
+YAML, and the 174 integration tests passed. Every project now reads "no vulnerable packages".
+
+## Defect 259 — the console shipped a router with a High advisory and a WebSocket library with another
+
+`pnpm audit --prod` named five advisories in the console. Four were in react-router 6.30, through
+react-router-dom: a polynomial-time ReDoS in `matchPath` (High) and three open-redirect and
+injection fixes (Moderate). The fifth was in ws below 7.5.14, through `@microsoft/signalr`
+(High, memory exhaustion through automatic pongs). None has a 6.x fix, so the console moved to
+react-router-dom 7.18.8, and a workspace override raises ws to 7.5.14 or later within 7.x. Type
+checks, all 211 console tests and a production build passed. The upgraded console was then signed
+in to and clicked through in a real browser, with a redirect back to the requested route, Back
+working and no script errors. The same router advisories remain in `test-lab`, a lab target that is
+not shipped. `verify-self` lists them there and does not fail on them, because changing a lab
+application changes what its ground truth measures.

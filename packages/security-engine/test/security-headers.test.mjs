@@ -98,3 +98,12 @@ test('the finding is about the header, so one fix is one finding however many pa
     assert.equal(finding.endpoint, '/accounts', 'the address stays as evidence');
   }
 });
+
+/** TSC-041: a refused connection is not a response without headers. */
+test('an address that does not answer is reported as unreachable, never as a missing header', async () => {
+  const scanner = { async request() { return { allowed: true, status: 0, transportError: 'ECONNREFUSED', responseHeaders: {} }; } };
+  const result = await checkSecurityHeaders(scanner, 'http://127.0.0.1:9/');
+  assert.deepEqual(result.findings, []);
+  assert.equal(result.unreachable, true);
+  assert.match(result.reason, /^http:\/\/127\.0\.0\.1:9\/ did not answer \(ECONNREFUSED\), so no header can be judged\.$/);
+});

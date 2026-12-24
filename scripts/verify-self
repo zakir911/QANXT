@@ -1,0 +1,137 @@
+#!/usr/bin/env bash
+# The tool's own security, checked before a release (TSC-041).
+#
+#   ./scripts/verify-self            # or: make verify-self
+#
+# Four things, each of which can fail the release:
+#   1. NuGet: every control-plane project, transitive packages included, against the advisory feed.
+#   2. npm: the pnpm workspace's production dependencies. A High or Critical in a package that ships
+#      (the console, the worker, the extension, packages/*) fails; one in a lab target or a test
+#      harness is listed and does not, because those are not installed by a customer.
+#   3. The tool's own package, for keys, passwords and customer data (audit-package.mjs).
+#   4. The tool's own passive security checks, at the running API and at the built console served
+#      by nginx with the configuration that ships (infrastructure/docker/console-nginx.conf). A
+#      console served any other way does not have the shipped headers, so without nginx that half
+#      is reported as not verified and the run fails rather than passing on a dev server.
+#
+# Writes verification/self-scan-report.md. Exit 0 only when all four pass.
+set -uo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+REPORT="$ROOT/verification/self-scan-report.md"
+API_URL="${API_URL:-http://localhost:5080}"
+CONSOLE_PORT="${SELF_SCAN_CONSOLE_PORT:-8080}"
+WORK="$(mktemp -d)"
+trap 'rm -rf "$WORK"' EXIT
+failed=0
+started_api=0
+
+say() { printf '%s\n' "$*" | tee -a "$WORK/report.md"; }
+: > "$WORK/report.md"
+say "# The tool's own security"
+say ""
+say "Run $(date -u +%Y-%m-%dT%H:%M:%SZ) on commit $(git -C "$ROOT" rev-parse --short HEAD)."
+say ""
+
+# 1. NuGet
+say "## 1. Control-plane packages (NuGet)"
+say ""
+nuget_bad=0
+for project in $(find "$ROOT/apps/api" -name '*.csproj' -not -path '*/obj/*' | sort); do
+  out="$(cd "$ROOT/apps/api" && timeout 600 dotnet list "$project" package --vulnerable --include-transitive 2>&1)"
+  name="$(basename "$project" .csproj)"
+  if grep -q "has no vulnerable packages" <<<"$out"; then
+    say "- $name: no vulnerable packages."
+  elif grep -qE '^\s+>' <<<"$out"; then
+    nuget_bad=1
+    say "- **$name: vulnerable**"
+    grep -E '^\s+>' <<<"$out" | sed 's/^ *> */  - /' | tee -a "$WORK/report.md"
+  else
+    nuget_bad=1
+    say "- **$name: the advisory feed could not be read**, so nothing is claimed: $(tail -1 <<<"$out")"
+  fi
+done
+[ "$nuget_bad" = 0 ] || failed=1
+say ""
+
+# 2. npm
+say "## 2. Workspace packages (npm, production dependencies)"
+say ""
+if (cd "$ROOT" && timeout 300 pnpm audit --prod --json > "$WORK/pnpm-audit.json" 2>"$WORK/pnpm-audit.err"; true) && [ -s "$WORK/pnpm-audit.json" ]; then
+  node - "$WORK/pnpm-audit.json" >> "$WORK/npm.md" <<'NODE'
+const audit = JSON.parse(require('fs').readFileSync(process.argv[2], 'utf8'));
+const shipped = p => /^(apps__web-console|apps__browser-worker|apps__browser-extension|packages__[^>]+)>/.test(p);
+let blocking = 0;
+const lines = [];
+for (const a of Object.values(audit.advisories ?? {})) {
+  const paths = a.findings.flatMap(f => f.paths);
+  const ships = paths.some(shipped);
+  const blocks = ships && ['high', 'critical'].includes(a.severity);
+  if (blocks) blocking++;
+  lines.push(`- ${blocks ? '**' : ''}${a.severity} ${a.module_name} ${a.findings.map(f => f.version).join(', ')}${blocks ? '**' : ''}: ${a.title}. `
+    + `Fixed in ${a.patched_versions}. ${ships ? 'Ships' : 'Only in a lab target or test harness'}: ${[...new Set(paths.map(p => p.split('>')[0]))].join(', ')}.`);
+}
+console.log(lines.length ? lines.join('\n') : '- No advisory applies.');
+console.log(`\nBLOCKING ${blocking}`);
+NODE
+  grep -v '^BLOCKING' "$WORK/npm.md" | tee -a "$WORK/report.md"
+  npm_blocking="$(grep '^BLOCKING' "$WORK/npm.md" | awk '{print $2}')"
+  [ "${npm_blocking:-1}" = 0 ] || failed=1
+else
+  failed=1
+  say "- **The audit could not be read**, so nothing is claimed: $(head -c 300 "$WORK/pnpm-audit.err")"
+fi
+say ""
+
+# 3. Package contents
+say "## 3. Keys, passwords and customer data in the package"
+say ""
+if out="$(node "$ROOT/packages/security-engine/cli/audit-package.mjs" "$ROOT" 2>&1)"; then
+  say "- $(grep -E 'finding\(s\) in' <<<"$out")"
+else
+  failed=1
+  say "- **Findings:**"
+  printf '%s\n' "$out" | sed 's/^/  /' | tee -a "$WORK/report.md"
+fi
+say ""
+
+# 4. Self-scan
+say "## 4. The tool's own passive checks, at the API and the shipped console"
+say ""
+if ! curl -fsS "$API_URL/health" >/dev/null 2>&1; then
+  bash "$ROOT/scripts/api-ctl.sh" start >/dev/null && bash "$ROOT/scripts/api-ctl.sh" wait >/dev/null && started_api=1
+fi
+console_url=""
+if command -v nginx >/dev/null 2>&1 || [ -x /usr/sbin/nginx ]; then
+  NGINX="$(command -v nginx || echo /usr/sbin/nginx)"
+  (cd "$ROOT/apps/web-console" && npx vite build >/dev/null 2>&1)
+  mkdir -p "$WORK/nginx/tmp" "$WORK/nginx/logs"
+  sed -e "s|root /usr/share/nginx/html;|root $ROOT/apps/web-console/dist;|" -e "s|listen 8080;|listen 127.0.0.1:$CONSOLE_PORT;|" \
+    -e "s|/etc/nginx/console-security-headers.conf|$ROOT/infrastructure/docker/console-security-headers.conf|" \
+    "$ROOT/infrastructure/docker/console-nginx.conf" > "$WORK/nginx/server.conf"
+  cat > "$WORK/nginx/nginx.conf" <<CONF
+pid $WORK/nginx/nginx.pid; error_log $WORK/nginx/logs/error.log; daemon on;
+events {}
+http { include /etc/nginx/mime.types; access_log off; client_body_temp_path $WORK/nginx/tmp; proxy_temp_path $WORK/nginx/tmp;
+       fastcgi_temp_path $WORK/nginx/tmp; uwsgi_temp_path $WORK/nginx/tmp; scgi_temp_path $WORK/nginx/tmp; include $WORK/nginx/server.conf; }
+CONF
+  "$NGINX" -p "$WORK/nginx" -c "$WORK/nginx/nginx.conf" && console_url="http://127.0.0.1:$CONSOLE_PORT/"
+fi
+if [ -n "$console_url" ]; then
+  out="$(node "$ROOT/packages/security-engine/cli/scan-self.mjs" "$API_URL" "$console_url" 2>&1)"; code=$?
+  printf '%s\n' "$out" | sed 's/^/    /' | tee -a "$WORK/report.md"
+  [ "$code" = 0 ] || failed=1
+  "$NGINX" -p "$WORK/nginx" -c "$WORK/nginx/nginx.conf" -s stop 2>/dev/null
+else
+  failed=1
+  say "- **Not verified:** nginx is not installed, so the console cannot be served the way it ships, and a"
+  say "  development server's headers say nothing about the shipped ones. Install nginx and run again."
+fi
+[ "$started_api" = 1 ] && bash "$ROOT/scripts/api-ctl.sh" stop >/dev/null
+say ""
+say "What this does not cover: the write, injection and authorization checks need an account and change"
+say "data, so they are never pointed at an installation by this script. The engine's own suites and"
+say "\`verify-security\` measure those against the labs."
+say ""
+if [ "$failed" = 0 ]; then say "**PASS**"; else say "**FAIL**"; fi
+cp "$WORK/report.md" "$REPORT"
+exit "$failed"

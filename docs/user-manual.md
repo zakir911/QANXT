@@ -1711,6 +1711,15 @@ at an application on purpose. Three of them are worth knowing before you start:
 - **A scan that did not run is never reported as a clean one.** "Queued", "abandoned" and "no
   findings" are three different states and the product keeps them apart everywhere.
 
+**The tool is held to the same standard.** `make verify-self` (and the `QA NXT self-check`
+workflow on every release tag) checks the control plane's and the console's dependencies against
+the NuGet and npm advisory feeds, reads the package for keys and customer data, and points the
+tool's own passive checks at a running API and at the console served by nginx exactly as it
+ships. It fails on any High or Critical in something that ships, on an address that does not
+answer, and on a console it could not serve the shipped way. It writes
+`verification/self-scan-report.md`. It sends GET requests only. The checks that write or need an
+account are never pointed at an installation.
+
 Depth on any of this is in **[docs/security/](security/)**; this section is how to use it.
 
 ### Authorize the application first

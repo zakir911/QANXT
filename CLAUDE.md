@@ -9,6 +9,7 @@ worker, React console, PostgreSQL and Redis.
 | Run every test suite | `make test` |
 | Prove the product | `./scripts/verify-product` (~40 min, writes reports and a certification) |
 | One area only | `make verify-security`, `make verify-continuous-quality`, `make verify-autonomous-qa` |
+| The tool's own security, before a release | `make verify-self` (advisories, its package, its own checks at the API and the shipped console) |
 | Form-level testing, AI disabled | `./scripts/verify-complete-manual-testing` (~30 min, writes `verification/manual-testing-coverage-report.md`) |
 | What each command does | `make help` |
 | One target, end to end | `node test-lab/run-target.mjs clinic-spa permits-legacy token-api` |
