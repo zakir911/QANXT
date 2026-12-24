@@ -185,6 +185,33 @@ public class StateChangingLinkGapTests
         unreached.Reason.Should().Be("/admin/panel is listed in route list and not mapped: the application's exploration rules exclude it.");
     }
 
+    /// <summary>TSC-005: a later crawl keeps a person's corrections: the name they gave a page and
+    /// their removing it. Discovery updates the page's own title underneath.</summary>
+    [Fact]
+    public async Task A_later_crawl_keeps_the_name_a_person_gave_a_page_and_their_removing_it()
+    {
+        var (service, db, runId) = Create();
+        DiscoveredPagePayload Page(string route, string title) => new()
+        {
+            Url = $"http://127.0.0.1:4700{route}", NormalizedUrl = $"http://127.0.0.1:4700{route}", Route = route, Title = title, HttpStatus = 200
+        };
+        await service.CompleteAsync(runId, Completion() with { Pages = new() { Page("/a", "A"), Page("/old", "Old") } });
+        var a = db.ApplicationPages.Single(p => p.Route == "/a");
+        a.DisplayName = "Account summary";
+        var old = db.ApplicationPages.Single(p => p.Route == "/old");
+        old.RemovedAt = Noon; old.RemovedReason = "retired";
+        db.SaveChanges();
+
+        await service.CompleteAsync(runId, Completion() with { Pages = new() { Page("/a", "A (new title)"), Page("/old", "Old") } });
+
+        a = db.ApplicationPages.AsNoTracking().Single(p => p.Route == "/a");
+        a.Title.Should().Be("A (new title)");
+        a.DisplayName.Should().Be("Account summary");
+        old = db.ApplicationPages.AsNoTracking().Single(p => p.Route == "/old");
+        old.RemovedAt.Should().Be(Noon, "a crawl finding the page again does not overrule the person who removed it");
+        old.RemovedReason.Should().Be("retired");
+    }
+
     /// <summary>TSC-001: content discovery could not read is an unsupported gap per kind, with its
     /// pages and a way to cover it, and the next crawl replaces it like any other limit.</summary>
     [Fact]

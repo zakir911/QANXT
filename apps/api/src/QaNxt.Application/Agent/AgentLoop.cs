@@ -1,3 +1,4 @@
+using QaNxt.Application.Applications;
 using QaNxt.Application.Abstractions;
 using QaNxt.Application.Discovery;
 using QaNxt.Application.Intelligence;
@@ -1221,7 +1222,7 @@ public sealed class AgentLoop : IAgentLoop
         state.Environment = await EnvironmentOfAsync(run.ApplicationId, ct);
         await LoadPlanAsync(run, state, ct);
 
-        var pages = await _db.ApplicationPages.AsNoTracking()
+        var pages = await _db.ApplicationPages.AsNoTracking().Active()
             .Where(p => p.ApplicationId == run.ApplicationId)
             .OrderBy(p => p.Depth).ThenBy(p => p.Route)
             .Take(run.MaxPages)
@@ -1259,10 +1260,10 @@ public sealed class AgentLoop : IAgentLoop
     {
         // Everything the graph knows, including pages earlier crawls found. The denominator is
         // what makes the fraction mean anything.
-        var pagesKnown = await _db.ApplicationPages.AsNoTracking()
+        var pagesKnown = await _db.ApplicationPages.AsNoTracking().Active()
             .CountAsync(p => p.ApplicationId == run.ApplicationId, ct);
 
-        var forms = await _db.ApplicationPages.AsNoTracking()
+        var forms = await _db.ApplicationPages.AsNoTracking().Active()
             .CountAsync(p => p.ApplicationId == run.ApplicationId && p.Kind == PageKind.Form, ct);
 
         var apis = await _db.ApiEndpoints.AsNoTracking()

@@ -1,3 +1,4 @@
+using QaNxt.Application.Applications;
 using System.Text.Json;
 using QaNxt.Application.Abstractions;
 using QaNxt.Application.Ai;
@@ -86,11 +87,14 @@ public sealed class TestGenerationService : ITestGenerationService
         var pages = await LoadPagesAsync(request, ct);
         if (pages.Count == 0)
         {
-            return Error.Validation(
-                "This application has no discovered pages yet. Run discovery before generating tests.");
+            // TSC-005: pages a person removed are not a reason to rediscover.
+            var removed = await _db.ApplicationPages.CountAsync(p => p.ApplicationId == request.ApplicationId && p.RemovedAt != null, ct);
+            return Error.Validation(removed > 0
+                ? $"Every page of this application that could be used was removed from the map ({removed} removed). Restore a page on the application map to generate tests from it."
+                : "This application has no discovered pages yet. Run discovery before generating tests.");
         }
 
-        var discoveredPages = await _db.ApplicationPages
+        var discoveredPages = await _db.ApplicationPages.Active()
             .CountAsync(p => p.ApplicationId == request.ApplicationId, ct);
 
         var context = BuildContext(application.BaseUrl, request.Requirement, pages,
@@ -196,7 +200,7 @@ public sealed class TestGenerationService : ITestGenerationService
 
     private async Task<List<PageContext>> LoadPagesAsync(GenerateTestsRequest request, CancellationToken ct)
     {
-        var query = _db.ApplicationPages.Where(p => p.ApplicationId == request.ApplicationId);
+        var query = _db.ApplicationPages.Active().Where(p => p.ApplicationId == request.ApplicationId);
         if (request.PageIds is { Length: > 0 }) query = query.Where(p => request.PageIds.Contains(p.Id));
 
         var pages = await query

@@ -143,6 +143,25 @@ public class GenerationEndToEndTests(ApiFactory factory)
         steps.Should().BeGreaterThan(0);
     }
 
+    /// <summary>TSC-005: a page a person removed from the map is not generated from, and the
+    /// refusal says so rather than asking for another discovery.</summary>
+    [Fact]
+    public async Task A_page_removed_from_the_map_is_not_generated_from()
+    {
+        var (tenant, _, applicationId) = await DiscoveredApplicationAsync();
+        var graph = System.Text.Json.JsonDocument.Parse(await tenant.Client.GetStringAsync($"/api/v1/applications/{applicationId}/graph")).RootElement;
+        var pageId = graph.GetProperty("pages")[0].GetProperty("id").GetGuid();
+        (await tenant.Client.PatchAsJsonAsync($"/api/v1/applications/{applicationId}/pages/{pageId}",
+            new { removed = true, reason = "the sign-in page is tested elsewhere" }, ApiFactory.Json)).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var response = await tenant.Client.PostAsJsonAsync("/api/v1/testcases/generate", new
+        {
+            applicationId, suiteName = "Regression", requirement = (string?)null, maxScenarios = 0
+        }, ApiFactory.Json);
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await response.Content.ReadAsStringAsync()).Should().Contain("removed from the map (1 removed)");
+    }
+
     /// <summary>TSC-007: the list and the detail both say where each expected result comes from.</summary>
     [Fact]
     public async Task Each_test_case_says_where_its_expected_result_comes_from()

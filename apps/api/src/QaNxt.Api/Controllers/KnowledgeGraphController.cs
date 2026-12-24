@@ -1,5 +1,6 @@
 using QaNxt.Api.Authorization;
 using QaNxt.Application.Abstractions;
+using QaNxt.Application.Applications;
 using QaNxt.Application.Security;
 using QaNxt.Domain.Enums;
 using Microsoft.AspNetCore.Mvc;
@@ -42,6 +43,7 @@ public sealed class KnowledgeGraphController : ApiControllerBase
                 p.ConsoleErrorCount,
                 parentPageId = p.ParentPageId,
                 p.FoundBy,
+                p.DisplayName, p.RemovedAt, p.RemovedReason,
                 hasScreenshot = p.ScreenshotArtifactKey != null,
                 p.LastSeenAt
             })
@@ -80,10 +82,19 @@ public sealed class KnowledgeGraphController : ApiControllerBase
                 id = p.Id, p.Url, p.Route, p.Title, kind = p.Kind, p.Depth,
                 p.RequiresAuthentication, p.ElementCount, p.HttpStatus, p.LoadTimeMs,
                 p.ConsoleErrorCount, p.VisibleTextExcerpt, p.LastSeenAt, p.FoundBy,
+                p.DisplayName, p.RemovedAt, p.RemovedReason,
                 hasScreenshot = p.ScreenshotArtifactKey != null
             })
             .ToListAsync(ct));
     }
+
+    /// <summary>TSC-005: rename a discovered page, take it off the map (with a reason), or put it
+    /// back. A removed page gets no tests and no scan; discovery keeps both corrections.</summary>
+    [HttpPatch("pages/{pageId:guid}")]
+    [RequirePermission(Permissions.ApplicationWrite)]
+    public async Task<IActionResult> CorrectPage(Guid applicationId, Guid pageId, [FromBody] CorrectPageRequest request,
+        [FromServices] IPageCorrectionService corrections, CancellationToken ct)
+        => FromResult(await corrections.CorrectAsync(applicationId, pageId, request, ct), Ok);
 
     /// <summary>Every element captured on one page, with the signals the locator engine scores against.</summary>
     [HttpGet("pages/{pageId:guid}/elements")]

@@ -1,3 +1,4 @@
+using QaNxt.Application.Applications;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -129,7 +130,10 @@ public sealed class FormTestingService : IFormTestingService
         var project = await _db.Projects.FirstOrDefaultAsync(p => p.Id == application.ProjectId, ct);
         if (project is null) return Error.NotFound("The project");
 
-        var query = _db.ApplicationForms.Where(f => f.ApplicationId == application.Id && f.IsPresent);
+        // TSC-005: a form on a page a person removed gets no tests. Wizard chains below still read
+        // every form, because reaching step two may mean driving through a removed step one.
+        var query = _db.ApplicationForms.Where(f => f.ApplicationId == application.Id && f.IsPresent
+            && !_db.ApplicationPages.Any(p => p.Id == f.ApplicationPageId && p.RemovedAt != null));
         if (request.FormIds is { Length: > 0 }) query = query.Where(f => request.FormIds.Contains(f.Id));
         var forms = await query.OrderBy(f => f.Route).ThenBy(f => f.FormKey).ToListAsync(ct);
         // Every page gets page-level tests, so an application whose pages have no forms still
@@ -537,7 +541,7 @@ public sealed class FormTestingService : IFormTestingService
     /// <summary>Every discovered page with its elements and the locators discovery recorded.</summary>
     private async Task<List<DesignPage>> LoadDesignPagesAsync(Guid applicationId, CancellationToken ct)
     {
-        var pages = await _db.ApplicationPages.Where(p => p.ApplicationId == applicationId)
+        var pages = await _db.ApplicationPages.Active().Where(p => p.ApplicationId == applicationId)
             .OrderBy(p => p.Depth).ThenBy(p => p.Route)
             .Select(p => new { p.Id, p.Url, p.Route, p.Title, p.Kind, p.RequiresAuthentication, p.HttpStatus, p.ReachedAsAccount })
             .ToListAsync(ct);

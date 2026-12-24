@@ -342,6 +342,13 @@ every page. A page that only the sitemap or the route list names, with no mapped
 it, is marked "not linked from any page", because a user cannot navigate there. When a sitemap
 was read, the run's log also lists pages that links reach and the sitemap leaves out.
 
+You can **correct the map**. Select a page on the application map to give it a name of your own
+or to remove it. Removing needs a reason, is written to the audit trail, and takes the page and
+its forms out of test design, the security scan and the page count in coverage. A removed page
+stays on the map, struck through, so you can restore it. A later discovery keeps both
+corrections: it updates the page's own title underneath your name, and it does not put back a
+page you removed. A wizard step you removed is still driven through to reach the steps after it.
+
 Every discovery after the first also ends its log with a comparison against the previous
 completed one: the pages it found that no discovery had seen before, the pages the previous one
 saw and this one did not, and the pages whose title, kind or answer changed (a page that started

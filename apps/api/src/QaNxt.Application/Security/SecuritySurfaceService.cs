@@ -1,3 +1,4 @@
+using QaNxt.Application.Applications;
 using QaNxt.Application.Abstractions;
 using QaNxt.Application.Discovery;
 using QaNxt.Domain.Common;
@@ -31,7 +32,7 @@ public sealed class SecuritySurfaceService : ISecuritySurfaceService
         if (application is null)
             return Result<SecurityAttackSurface>.Failure(Error.NotFound("The application"));
 
-        var pages = await _db.ApplicationPages.AsNoTracking()
+        var pages = await _db.ApplicationPages.AsNoTracking().Active()
             .Where(p => p.ApplicationId == applicationId)
             .Select(p => new
             {

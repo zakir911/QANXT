@@ -85,6 +85,22 @@ public class CoverageAccountingTests
         return (new CoverageService(db), application.Id);
     }
 
+    /// <summary>TSC-005: a page a person took off the map is not in the page denominator.</summary>
+    [Fact]
+    public async Task A_page_a_person_removed_does_not_count_as_a_discovered_page()
+    {
+        var (service, applicationId) = Create(ExecutionStatus.Passed);
+        var db = (QaNxtDbContext)typeof(CoverageService).GetField("_db", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(service)!;
+        ApplicationPage Page(string route) => new() { OrganizationId = OrgId, ApplicationId = applicationId, Url = $"http://127.0.0.1:4400{route}", NormalizedUrl = $"http://127.0.0.1:4400{route}", Route = route, Title = route };
+        var kept = Page("/kept");
+        var gone = Page("/gone");
+        gone.RemovedAt = Noon; gone.RemovedReason = "retired";
+        db.ApplicationPages.AddRange(kept, gone);
+        db.SaveChanges();
+
+        (await service.ForApplicationAsync(applicationId)).Value!.Dimensions.Single(d => d.Dimension == "Pages").Discovered.Should().Be(1);
+    }
+
     /// <summary>TSC-057: a listed route discovery never reached counts in the page denominator.</summary>
     [Fact]
     public async Task A_listed_route_that_was_never_reached_counts_against_page_coverage()

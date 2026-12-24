@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '../api/client';
 import { Card, ErrorNotice, PageHeader, StatusBadge} from '../components/ui';
 import { humanize, plural } from '../lib/format';
@@ -14,6 +14,60 @@ interface GraphPage {
   parentPageId?: string; hasScreenshot: boolean; lastSeenAt: string;
   /** TSC-048: which sources found the page, comma-separated. */
   foundBy?: string;
+  /** TSC-005: a person's corrections. */
+  displayName?: string; removedAt?: string; removedReason?: string;
+}
+
+/**
+ * TSC-005: rename a page, take it off the map with a reason, or put it back. A removed page gets
+ * no tests and no security scan; discovery keeps both corrections.
+ */
+export function PageCorrection({ applicationId, page }: { applicationId: string; page: GraphPage }) {
+  const queryClient = useQueryClient();
+  const [name, setName] = useState(page.displayName ?? '');
+  const [reason, setReason] = useState('');
+  const [problem, setProblem] = useState<string | null>(null);
+  const save = useMutation({
+    mutationFn: (body: { displayName?: string; removed?: boolean; reason?: string }) =>
+      apiRequest(`/api/v1/applications/${applicationId}/pages/${page.id}`, { method: 'PATCH', body }),
+    onSuccess: async () => {
+      setProblem(null); setReason('');
+      await queryClient.invalidateQueries({ queryKey: ['graph', applicationId] });
+    },
+    onError: (e: unknown) => setProblem(e instanceof Error ? e.message : String(e))
+  });
+  return (
+    <div className="mb-3 space-y-2 border-b border-line pb-3" data-testid="page-correction">
+      <div className="flex items-end gap-2">
+        <div className="flex-1">
+          <label className="label" htmlFor={`name-${page.id}`}>Name on the map</label>
+          <input id={`name-${page.id}`} className="input" value={name} placeholder={page.title}
+                 onChange={e => setName(e.target.value)} />
+        </div>
+        <button type="button" className="btn-secondary" disabled={save.isPending}
+                onClick={() => save.mutate({ displayName: name })}>Rename</button>
+      </div>
+      {page.removedAt ? (
+        <div className="flex items-center gap-2">
+          <p className="flex-1 text-sm text-ink-muted">Removed from the map: {page.removedReason}. It gets no tests and no security scan.</p>
+          <button type="button" className="btn-secondary" disabled={save.isPending}
+                  onClick={() => save.mutate({ removed: false })}>Restore</button>
+        </div>
+      ) : (
+        <div className="flex items-end gap-2">
+          <div className="flex-1">
+            <label className="label" htmlFor={`reason-${page.id}`}>Why remove it</label>
+            <input id={`reason-${page.id}`} className="input" value={reason}
+                   placeholder="for example: retired screen, kept for old links"
+                   onChange={e => setReason(e.target.value)} />
+          </div>
+          <button type="button" className="btn-secondary" disabled={save.isPending || reason.trim() === ''}
+                  onClick={() => save.mutate({ removed: true, reason })}>Remove from map</button>
+        </div>
+      )}
+      {problem && <p role="alert" className="text-sm text-bad">{problem}</p>}
+    </div>
+  );
 }
 
 /** A page only a list names, with nothing linking to it, cannot be navigated to. */
@@ -110,7 +164,10 @@ export default function ApplicationGraphPage() {
                     style={{ marginLeft: `${Math.min(page.depth, 4) * 16}px` }}
                   >
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-mono text-sm text-ink">{page.route || '/'}</span>
+                      <span className={`font-mono text-sm text-ink ${page.removedAt ? 'line-through' : ''}`}>{page.route || '/'}</span>
+                      {page.removedAt && (
+                        <span className="badge bg-surface-sunken text-ink-muted" title={page.removedReason}>removed by a person</span>
+                      )}
                       <StatusBadge status={page.kind} />
                       {page.requiresAuthentication && (
                         <span className="badge bg-surface-sunken text-ink-muted">authenticated</span>
@@ -126,7 +183,7 @@ export default function ApplicationGraphPage() {
                       )}
                       <span className="ml-auto text-xs text-ink-subtle">{page.elementCount} elements</span>
                     </div>
-                    <div className="mt-0.5 text-xs text-ink-muted truncate">{page.title}</div>
+                    <div className="mt-0.5 text-xs text-ink-muted truncate">{page.displayName ?? page.title}</div>
                     {outgoing(page.id).length > 0 && (
                       <div className="mt-1 text-xs text-ink-subtle">
                         Leads to {plural(outgoing(page.id).length, 'page')}
@@ -169,6 +226,12 @@ export default function ApplicationGraphPage() {
               title={elements.page.route || '/'}
               description={`${plural(elements.elements.length, 'element')} — the signals self-healing scores against`}
             >
+              {(() => {
+                const selected = data.pages.find(p => p.id === selectedPageId);
+                return selected && applicationId
+                  ? <PageCorrection key={`${selected.id}-${selected.removedAt ?? ''}`} applicationId={applicationId} page={selected} />
+                  : null;
+              })()}
               <ul className="space-y-2 max-h-[34rem] overflow-y-auto pr-1">
                 {elements.elements.map(element => (
                   <li key={element.id} className="rounded-lg border border-line px-3 py-2">

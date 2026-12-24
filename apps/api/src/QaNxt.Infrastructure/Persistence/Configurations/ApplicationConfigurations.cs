@@ -59,6 +59,8 @@ public class ApplicationPageConfiguration : IEntityTypeConfiguration<Application
         b.Property(x => x.ControlsOfferedByAccountJson).HasMaxLength(8000);
         b.Property(x => x.ReachedAsAccount).HasMaxLength(120);
         b.Property(x => x.FoundBy).HasMaxLength(200);
+        b.Property(x => x.DisplayName).HasMaxLength(200);
+        b.Property(x => x.RemovedReason).HasMaxLength(500);
         // One node per normalized URL per application: re-discovery updates rather than duplicates.
         b.HasIndex(x => new { x.ApplicationId, x.NormalizedUrl }).IsUnique();
         b.HasOne(x => x.Application).WithMany(a => a.Pages)

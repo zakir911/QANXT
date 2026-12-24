@@ -1,3 +1,4 @@
+using QaNxt.Application.Applications;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using QaNxt.Application.Abstractions;
@@ -170,7 +171,7 @@ public sealed class CoverageService : ICoverageService
             .Select(t => new { t.ApplicationFormId, t.Category, t.Status }).ToListAsync(ct);
         var findings = await _db.FormFindings.Where(f => f.ApplicationId == applicationId)
             .GroupBy(f => f.ApplicationFormId).Select(g => new { g.Key, Count = g.Count() }).ToListAsync(ct);
-        var pages = await _db.ApplicationPages.CountAsync(p => p.ApplicationId == applicationId, ct);
+        var pages = await _db.ApplicationPages.Active().CountAsync(p => p.ApplicationId == applicationId, ct);
         var endpoints = await _db.ApiEndpoints.Where(e => e.ApplicationId == applicationId).Select(e => new { e.Method, e.UrlTemplate }).ToListAsync(ct);
         var journeys = await _db.Journeys.CountAsync(j => j.ApplicationId == applicationId, ct);
 

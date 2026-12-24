@@ -44,6 +44,16 @@ public class ApplicationPage : BaseEntity, ITenantOwned
     /// sitemap, route list, another account.</summary>
     public string? FoundBy { get; set; }
 
+    /// <summary>TSC-005: the name a person gave this page. Discovery never writes it, so a
+    /// later crawl keeps the correction; null shows the page's own title.</summary>
+    public string? DisplayName { get; set; }
+    /// <summary>TSC-005: set when a person took this page off the map. A removed page gets no
+    /// tests and no scan, stays listed so it can be restored, and is kept when discovery finds it
+    /// again: a crawl does not overrule a person.</summary>
+    public DateTimeOffset? RemovedAt { get; set; }
+    public string? RemovedReason { get; set; }
+    public Guid? RemovedByUserId { get; set; }
+
     public int? HttpStatus { get; set; }
     public int LoadTimeMs { get; set; }
     public int ElementCount { get; set; }

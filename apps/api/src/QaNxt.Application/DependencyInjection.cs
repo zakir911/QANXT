@@ -27,6 +27,7 @@ public static class DependencyInjection
         services.AddScoped<IProjectService, ProjectService>();
         services.AddScoped<IEnvironmentService, EnvironmentService>();
         services.AddScoped<IApplicationService, ApplicationService>();
+        services.AddScoped<IPageCorrectionService, PageCorrectionService>();
         services.AddScoped<IDiscoveryService, DiscoveryService>();
         services.AddScoped<IDiscoveryIngestService, DiscoveryIngestService>();
         services.AddScoped<ITestGenerationService, TestGenerationService>();
