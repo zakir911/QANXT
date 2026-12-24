@@ -1194,6 +1194,26 @@ reads exactly like a defect.
 
 Nothing here runs a model, and nothing here evaluates your text as code.
 
+#### Acceptance criteria written as Given / When / Then
+
+Scenarios can go in the same box as rules, and each becomes a rule:
+
+```
+Scenario: Credit over the invoice is refused
+  Given I am on /invoices/credit
+  When I enter amount as 5000
+  And I enter invoice as INV-1
+  Then it is refused
+```
+
+- **Given** reads `I am on /address`, or `<what the screen shows> is <text>`, which becomes a `when` line.
+- **When** reads `I enter <field> as <value>`, `I submit <field> = <value>`, or `I submit`.
+- **Then** reads `it is refused`, `it is accepted`, `<figure> is unchanged on /address`, or a comparison such as `total = net + vat`, `discount is at most 0.2 * subtotal` or `balance is at least 0`.
+
+A Scenario Outline makes one rule per Examples row, with the values put in.
+
+The tool does not guess at a step it cannot read. Each such step is listed on the application with the reason: in the audit line when the rules are saved, and in `uncheckableCriteria` in its detail. A scenario that has no outcome the tool can check stays an incomplete rule, so the rules count shows it. "Then the page looks right" is a criterion for a person to judge or rewrite.
+
 ### Tell it who sees what, a search that must work, and the flow that matters most
 
 Some things only the owner knows: which page each account opens on, which screens a role may

@@ -47,7 +47,7 @@ public static class BusinessRuleFile
     public static IReadOnlyList<BusinessRuleBlock> Blocks(string? text)
     {
         if (string.IsNullOrWhiteSpace(text)) return Array.Empty<BusinessRuleBlock>();
-        text = ExpandDecisionTables(text);
+        text = ExpandDecisionTables(AcceptanceCriteria.Expand(text).Text);
 
         var blocks = new List<BusinessRuleBlock>();
         string? id = null;
@@ -212,7 +212,7 @@ public static class BusinessRuleFile
     public static (int Rules, int Incomplete) Summarise(string? text)
     {
         if (string.IsNullOrWhiteSpace(text)) return (0, 0);
-        text = ExpandDecisionTables(text);
+        text = ExpandDecisionTables(AcceptanceCriteria.Expand(text).Text);
         var declared = text.Replace("\r\n", "\n").Split('\n')
             .Count(line => RuleStart.IsMatch(Regex.Replace(line, "#.*$", string.Empty).Trim()));
         var usable = Blocks(text).Count;

@@ -78,7 +78,10 @@ public sealed record ApplicationDetail(
     /// read. A rules file whose rules all failed to parse is the one state where this
     /// capability silently does nothing, so the count is part of the application's detail
     /// rather than something only a run report mentions.</summary>
-    int BusinessRuleCount = 0, int BusinessRulesUnreadable = 0);
+    int BusinessRuleCount = 0, int BusinessRulesUnreadable = 0,
+    /// <summary>UAT-002: Given/When/Then steps that could not be turned into a check, each
+    /// with the reason, so an owner sees which acceptance criteria are vague or untestable.</summary>
+    IReadOnlyList<Forms.UncheckableCriterion>? UncheckableCriteria = null);
 
 public interface IApplicationService
 {
@@ -268,7 +271,11 @@ public sealed class ApplicationService : IApplicationService
             await _audit.LogAsync(AuditAction.ConfigurationChanged, nameof(ApplicationEntity), application.Id,
                 rules.Length == 0
                     ? $"Business rules cleared for '{application.Name}'."
-                    : $"Business rules set for '{application.Name}': {Say.Count(Forms.BusinessRuleFile.Blocks(rules).Count, "rule")}.",
+                    : $"Business rules set for '{application.Name}': {Say.Count(Forms.BusinessRuleFile.Blocks(rules).Count, "rule")}."
+                      + (Forms.AcceptanceCriteria.Expand(rules).Uncheckable is { Count: > 0 } vague
+                          ? $" {Say.Count(vague.Count, "acceptance criterion", "acceptance criteria")} could not be turned into a check: "
+                            + string.Join("; ", vague.Take(5).Select(v => $"{v.Scenario}: {v.Step} ({v.Reason})")) + (vague.Count > 5 ? "; and more" : "") + "."
+                          : string.Empty),
                 projectId: application.ProjectId, ct: ct);
         }
         if (request.RespectRobotsTxt is { } respectRobots && respectRobots != application.RespectRobotsTxt)
@@ -541,7 +548,8 @@ public sealed class ApplicationService : IApplicationService
             a.InteractionMode, a.AllowStateChangingClicks,
             a.SeedUrls, a.UseSitemap,
             a.AuthStrategy, a.LoginUrl, a.LoginFlowJson, a.EncryptedCredentials != null, a.CreatedAt, a.UpdatedAt,
-            rules.Rules, rules.Incomplete);
+            rules.Rules, rules.Incomplete,
+            a.BusinessRules is null ? null : Forms.AcceptanceCriteria.Expand(a.BusinessRules).Uncheckable);
     }
 }
 
