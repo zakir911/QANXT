@@ -1563,6 +1563,11 @@ guessed at.
   after its last action, such as the confirmation, the status or a figure. If the recording
   checks nothing, or checks nothing after its last action, the coverage plan lists it as needing
   review and names that last step.
+- **`alternative "Pay with a declined card" for "Pay a payee"`** names a recorded alternative or
+  failure path of a critical flow. It is tagged `critical` and `alternative-path` with at least
+  High priority, so it runs beside the flow, and it must state its final result in the same way.
+  A critical flow with no alternative named is listed as needing review, because only the way it
+  succeeds is tested. An alternative of a flow no `critical` line names is reported.
 
 **A refusal is only tested when it is paired.** `refused` needs some other account stated as
 `allowed` on the same screen, and `withheld` needs some other account `offered` the same control.

@@ -119,7 +119,8 @@ public class OwnerExpectationsTests
         design.Gaps.Where(g => g.Reason.StartsWith("Needs review")).Select(g => g.Missing).Should().BeEquivalentTo(
             new[] { "the page each account lands on after signing in", "the same record saved from two tabs",
                     "the states a record moves through, and the moves allowed between them", "deleting a record others depend on", "the screens that depend on a record, after it changes", "the emails and notifications actions send",
-                    "access to /admin for primary", "access to \"Freeze account\" on /admin for primary" },
+                    "access to /admin for primary", "access to \"Freeze account\" on /admin for primary",
+                    "the alternative and failure paths of the critical flow \"Pay a payee\"" },
             "the teller's landing, the two-tab policy and a workflow (FUN-073) are not stated, and nor is whether the primary "
             + "account may open /admin or use its \"Freeze account\": the file states both for the teller and the supervisor only "
             + "(API-015 names an undecided cell of the matrix rather than leaving it blank)");

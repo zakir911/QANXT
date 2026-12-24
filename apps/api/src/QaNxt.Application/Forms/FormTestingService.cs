@@ -491,6 +491,23 @@ public sealed class FormTestingService : IFormTestingService
                 deprecated++;
             }
             var ownerGaps = owner.Gaps.ToList();
+            // E2E-001: a critical flow, or an alternative of one, is only as good as what it checks
+            // at the end. A recording of what to do, with nothing stated about what should then be
+            // true, passes on any outcome that does not throw.
+            async Task FinalResultGap(TestCase recording, string recordingName, string kind)
+            {
+                var steps = await _db.TestSteps.Where(st => st.TestCaseId == recording.Id).OrderBy(st => st.Order)
+                    .Select(st => new { st.Action, st.Description }).ToListAsync(ct);
+                var lastCheck = steps.FindLastIndex(st => BrowserActionVerbs.IsAssertion(st.Action));
+                var lastAction = steps.FindLastIndex(st => !BrowserActionVerbs.IsAssertion(st.Action));
+                if (steps.Count == 0 || (lastCheck >= 0 && lastAction < lastCheck)) return;
+                var uncheckedAtEnd = steps.Skip(lastCheck + 1).Count(st => !BrowserActionVerbs.IsAssertion(st.Action));
+                ownerGaps.Add(new DesignedGap(TestCategory.Workflow, null, $"the expected final result of the {kind} \"{recordingName}\"",
+                    lastCheck < 0
+                        ? $"Needs review: the {kind} \"{recordingName}\" records {Say.Count(steps.Count, "step")} and checks nothing, so it passes whatever the application ends up showing."
+                        : $"Needs review: the {kind} \"{recordingName}\" checks nothing after its last step, \"{steps[lastAction].Description}\" ({Say.Count(uncheckedAtEnd, "step")} unchecked at the end), so its final result is not stated.",
+                    "Add a check at the end of the recording for what must be true when the flow is done: the confirmation, the status, the figure.", CoverageGapStatus.NotCovered));
+            }
             // The critical flow is a test a person recorded. Naming it marks it to run in every
             // smoke and regression selection; nothing else about it changes.
             foreach (var name in owner.CriticalTests)
@@ -513,22 +530,29 @@ public sealed class FormTestingService : IFormTestingService
                 if (flow.Priority != TestPriority.Critical) { flow.Priority = TestPriority.Critical; changed = true; }
                 if (changed) { flow.Tags = string.Join(",", tags); updated++; }
 
-                // E2E-001: a critical flow is only as good as what it checks at the end. A recording
-                // of what to do, with nothing stated about what should then be true, passes on any
-                // outcome that does not throw.
-                var flowSteps = await _db.TestSteps.Where(st => st.TestCaseId == flow.Id).OrderBy(st => st.Order)
-                    .Select(st => new { st.Action, st.Description }).ToListAsync(ct);
-                var lastCheck = flowSteps.FindLastIndex(st => BrowserActionVerbs.IsAssertion(st.Action));
-                var lastAction = flowSteps.FindLastIndex(st => !BrowserActionVerbs.IsAssertion(st.Action));
-                if (flowSteps.Count > 0 && (lastCheck < 0 || lastAction > lastCheck))
+                await FinalResultGap(flow, name, "critical flow");
+            }
+            // E2E-003: an alternative or failure path of a critical flow runs with it.
+            foreach (var alternative in owner.AlternativeTests)
+            {
+                var named = await _db.TestCases.Where(tc => tc.ProjectId == project.Id && tc.Lifecycle != TestCaseLifecycle.Deprecated
+                        && tc.Name.ToLower() == alternative.Name.ToLower()).ToListAsync(ct);
+                if (named.Count != 1)
                 {
-                    var unchecked_ = flowSteps.Skip(lastCheck + 1).Count(st => !BrowserActionVerbs.IsAssertion(st.Action));
-                    ownerGaps.Add(new DesignedGap(TestCategory.Workflow, null, $"the expected final result of the critical flow \"{name}\"",
-                        lastCheck < 0
-                            ? $"Needs review: the critical flow \"{name}\" records {Say.Count(flowSteps.Count, "step")} and checks nothing, so it passes whatever the application ends up showing."
-                            : $"Needs review: the critical flow \"{name}\" checks nothing after its last step, \"{flowSteps[lastAction].Description}\" ({Say.Count(unchecked_, "step")} unchecked at the end), so its final result is not stated.",
-                        "Add a check at the end of the recording for what must be true when the flow is done: the confirmation, the status, the figure.", CoverageGapStatus.NotCovered));
+                    ownerGaps.Add(new DesignedGap(TestCategory.Workflow, null, $"the alternative path \"{alternative.Name}\"",
+                        named.Count == 0 ? $"No test in this project is called \"{alternative.Name}\", so the alternative of \"{alternative.For}\" is not marked to run."
+                            : $"{named.Count} tests are called \"{alternative.Name}\", and which one is the alternative cannot be told.",
+                        "Record the path under that name, or correct the name on the alternative line.", CoverageGapStatus.NotCovered));
+                    continue;
                 }
+                var path = named[0];
+                var tags = path.Tags.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+                var changed = false;
+                foreach (var tag in new[] { "critical", "alternative-path" })
+                    if (!tags.Contains(tag, StringComparer.OrdinalIgnoreCase)) { tags.Add(tag); changed = true; }
+                if (path.Priority is not (TestPriority.Critical or TestPriority.High)) { path.Priority = TestPriority.High; changed = true; }
+                if (changed) { path.Tags = string.Join(",", tags); updated++; }
+                await FinalResultGap(path, alternative.Name, "alternative path");
             }
             foreach (var gap in ownerGaps)
             {

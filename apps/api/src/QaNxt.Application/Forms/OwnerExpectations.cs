@@ -43,6 +43,8 @@ public static class OwnerExpectations
     public sealed record Access(string Account, string Path, string? Control, string Verdict, int Line, string? Method = null);
     public sealed record Search(string Path, string Term, string Finds, int Line, bool Exact = false);
     public sealed record Critical(string Name, int Line);
+    /// <summary>E2E-003: a recorded alternative or failure path of a critical flow.</summary>
+    public sealed record Alternative(string Name, string For, int Line);
     /// <summary>DAT-011: a listing whose figures are recorded once and held to by every later run.</summary>
     public sealed record Snapshot(string Name, string Path, int Line);
     /// <summary>FUN-059: an account that closes itself, and must stop working.</summary>
@@ -191,10 +193,12 @@ public static class OwnerExpectations
         public IReadOnlyList<RoleChange> RoleChanges { get; init; } = Array.Empty<RoleChange>();
         /// <summary>FUN-071: emails actions send.</summary>
         public IReadOnlyList<Notify> Notifies { get; init; } = Array.Empty<Notify>();
-        public bool Any => this.Notifies.Count + this.RoleChanges.Count + this.CloseAccounts.Count + this.Affects.Count + this.DeleteParents.Count + this.Bulks.Count + this.DeletedWhileOpen.Count + this.Snapshots.Count + this.Workflows.Count + Landings.Count + Accesses.Count + Searches.Count + Criticals.Count + this.Concurrents.Count + this.Gestures.Count > 0;
+        /// <summary>E2E-003: recorded alternative and failure paths of critical flows.</summary>
+        public IReadOnlyList<Alternative> Alternatives { get; init; } = Array.Empty<Alternative>();
+        public bool Any => this.Alternatives.Count + this.Notifies.Count + this.RoleChanges.Count + this.CloseAccounts.Count + this.Affects.Count + this.DeleteParents.Count + this.Bulks.Count + this.DeletedWhileOpen.Count + this.Snapshots.Count + this.Workflows.Count + Landings.Count + Accesses.Count + Searches.Count + Criticals.Count + this.Concurrents.Count + this.Gestures.Count > 0;
     }
 
-    private static readonly Regex Keyword = new(@"^(landing|access|search|critical|concurrent|swipe|pinch|session|socket|snapshot|deleted-while-open|bulk|delete-parent|affects|close-account|role-change|notify)(?![\w-])", RegexOptions.IgnoreCase);
+    private static readonly Regex Keyword = new(@"^(landing|access|search|critical|concurrent|swipe|pinch|session|socket|snapshot|deleted-while-open|bulk|delete-parent|affects|close-account|role-change|notify|alternative)(?![\w-])", RegexOptions.IgnoreCase);
     private static readonly Regex SocketLine = new(@"^socket\s+(/\S+)\s+sends\s+(\{.*\})\s+only\s+([\w-]+)$", RegexOptions.IgnoreCase);
     private static readonly Regex SessionLine = new(@"^session\s+(idle|absolute)\s+(\d+)\s*(s|m|h)$", RegexOptions.IgnoreCase);
     private static readonly Regex ConcurrentLine = new(@"^concurrent\s+(/\S*)\s+""([^""]+)""\s+(refused|last-wins)$", RegexOptions.IgnoreCase);
@@ -215,6 +219,7 @@ public static class OwnerExpectations
     private static readonly Regex NotifyLine = new(@"^notify\s+(/\S*)\s+press\s+""([^""]+)""\s+sends\s+to\s+""([^""]+)""\s+containing\s+(.+)$", RegexOptions.IgnoreCase);
     private static readonly Regex QuotedList = new(@"^""[^""]+""(\s*,\s*""[^""]+"")*$");
     private static readonly Regex EmailAddress = new(@"^[^@\s]+@[^@\s]+\.[^@\s]+$");
+    private static readonly Regex AlternativeLine = new(@"^alternative\s+""([^""]+)""\s+for\s+""([^""]+)""$", RegexOptions.IgnoreCase);
     private static readonly Regex CriticalLine = new(@"^critical\s+""([^""]+)""$", RegexOptions.IgnoreCase);
 
     /// <summary>The statements in a business-rules file. Lines inside a `rule` block that start
@@ -238,6 +243,7 @@ public static class OwnerExpectations
         var closeAccounts = new List<CloseAccount>();
         var roleChanges = new List<RoleChange>();
         var notifies = new List<Notify>();
+        var alternatives = new List<Alternative>();
         if (string.IsNullOrWhiteSpace(text)) return new(landings, accesses, searches, criticals, problems, concurrents, gestures, sessionLimits, socketRules);
 
         var number = 0;
@@ -265,6 +271,12 @@ public static class OwnerExpectations
             }
             else if ((m = SearchLine.Match(line)).Success) searches.Add(new(m.Groups[1].Value, m.Groups[2].Value, m.Groups[3].Value, number, m.Groups[4].Success));
             else if ((m = CriticalLine.Match(line)).Success) criticals.Add(new(m.Groups[1].Value.Trim(), number));
+            else if ((m = AlternativeLine.Match(line)).Success)
+            {
+                if (string.Equals(m.Groups[1].Value.Trim(), m.Groups[2].Value.Trim(), StringComparison.OrdinalIgnoreCase))
+                    problems.Add(new(number, line, "An alternative path is a different recording from the flow it is an alternative to."));
+                else alternatives.Add(new(m.Groups[1].Value.Trim(), m.Groups[2].Value.Trim(), number));
+            }
             else if ((m = NotifyLine.Match(line)).Success)
             {
                 var words = m.Groups[4].Value.Trim();
@@ -340,6 +352,7 @@ public static class OwnerExpectations
                 "swipe" => "Write it as: swipe left|right|up|down on /path \"what to touch\" shows \"what should come into view\"",
                 "pinch" => "Write it as: pinch out|in on /path \"what to pinch\"",
                 "session" => "Write it as: session idle 15m, or session absolute 8h (s, m or h, more than zero)",
+                "alternative" => "Write it as: alternative \"name of the recorded alternative\" for \"name of the critical flow\"",
                 "notify" => "Write it as: notify /screen press \"Approve\" sends to \"buyer@shop.test\" containing \"o-1\", \"approved\"",
                 "role-change" => "Write it as: role-change <account> on /admin-screen press \"Remove ordering\" then /a-screen-they-lose refused",
                 "close-account" => "Write it as: close-account <account> on /settings-screen press \"Close my account\"",
@@ -353,7 +366,7 @@ public static class OwnerExpectations
             }));
         }
         return new(landings, accesses, searches, criticals, problems, concurrents, gestures, sessionLimits, socketRules)
-            { Workflows = ParseWorkflows(text), Snapshots = snapshots, DeletedWhileOpen = deletedWhileOpen, Bulks = bulks, DeleteParents = deleteParents, Affects = affects, CloseAccounts = closeAccounts, RoleChanges = roleChanges, Notifies = notifies };
+            { Workflows = ParseWorkflows(text), Snapshots = snapshots, DeletedWhileOpen = deletedWhileOpen, Bulks = bulks, DeleteParents = deleteParents, Affects = affects, CloseAccounts = closeAccounts, RoleChanges = roleChanges, Notifies = notifies, Alternatives = alternatives };
     }
 
     private static bool IsJsonObject(string text)
@@ -362,7 +375,11 @@ public static class OwnerExpectations
         catch (System.Text.Json.JsonException) { return false; }
     }
 
-    public sealed record Design(IReadOnlyList<DesignedTest> Tests, IReadOnlyList<DesignedGap> Gaps, IReadOnlyList<string> CriticalTests);
+    public sealed record Design(IReadOnlyList<DesignedTest> Tests, IReadOnlyList<DesignedGap> Gaps, IReadOnlyList<string> CriticalTests)
+    {
+        /// <summary>E2E-003: recorded alternative paths, each with the critical flow it belongs to.</summary>
+        public IReadOnlyList<Alternative> AlternativeTests { get; init; } = Array.Empty<Alternative>();
+    }
 
     /// <param name="accounts">Additional accounts that can be signed in as, by label or username.</param>
     /// <param name="primaryUsername">The primary account's username, which may be written instead of "primary".</param>
@@ -781,7 +798,21 @@ public static class OwnerExpectations
                 "Needs review: no flow is named as the critical one, so nothing makes sure it runs in every smoke and regression selection.",
                 "Record the flow, then add: critical \"name of the recorded test\"", CoverageGapStatus.NotCovered));
 
-        return new(tests, gaps, statements.Criticals.Select(c => c.Name).ToList());
+        // E2E-003: a critical flow tested only on its happy path says nothing about how it fails.
+        foreach (var c in statements.Criticals.Where(c => !statements.Alternatives.Any(a => string.Equals(a.For, c.Name, StringComparison.OrdinalIgnoreCase))))
+            gaps.Add(Gap(TestCategory.Workflow, $"the alternative and failure paths of the critical flow \"{c.Name}\"",
+                $"Needs review: line {c.Line} names \"{c.Name}\" as critical, and no alternative or failure path of it is named, so only the way it succeeds is tested.",
+                $"Record how it ends when something goes wrong (a declined card, a refused approval), then add: alternative \"name of that recording\" for \"{c.Name}\"", CoverageGapStatus.NotCovered));
+        var alternativesOfCriticals = new List<Alternative>();
+        foreach (var a in statements.Alternatives)
+        {
+            if (statements.Criticals.Any(c => string.Equals(c.Name, a.For, StringComparison.OrdinalIgnoreCase))) alternativesOfCriticals.Add(a);
+            else gaps.Add(Gap(TestCategory.Workflow, $"the alternative path \"{a.Name}\"",
+                $"line {a.Line} names it as an alternative of \"{a.For}\", which no critical line names.",
+                $"Add: critical \"{a.For}\", or correct the name on the alternative line.", CoverageGapStatus.NotCovered));
+        }
+
+        return new(tests, gaps, statements.Criticals.Select(c => c.Name).ToList()) { AlternativeTests = alternativesOfCriticals };
     }
 
     private static DesignedTest Test(string key, TestCategory category, string technique, string name, string objective, string expected,

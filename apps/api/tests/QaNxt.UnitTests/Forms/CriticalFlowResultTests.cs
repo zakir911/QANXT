@@ -24,11 +24,14 @@ public sealed class CriticalFlowResultTests
     private const string Missing = "the expected final result of the critical flow \"Place an order\"";
 
     private static async Task<List<CoverageGap>> Gaps(string? rules, params (BrowserActionType, string)[] recorded)
+        => (await Generate(rules, recorded, null)).Gaps;
+
+    private static async Task<(List<CoverageGap> Gaps, QaNxtDbContext Db)> Generate(string? rules, (BrowserActionType, string)[] recorded, (BrowserActionType, string)[]? alternative)
     {
-        var (service, db, applicationId) = Seed(rules, recorded);
+        var (service, db, applicationId) = Seed(rules, recorded, alternative);
         var result = await service.GenerateAsync(new GenerateFormTestsRequest(applicationId));
         result.IsSuccess.Should().BeTrue(result.IsSuccess ? string.Empty : result.Error!.Message);
-        return db.CoverageGaps.AsNoTracking().ToList();
+        return (db.CoverageGaps.AsNoTracking().ToList(), db);
     }
 
     [Fact]
@@ -53,12 +56,36 @@ public sealed class CriticalFlowResultTests
                 (BrowserActionType.Click, "Press Buy"), (BrowserActionType.AssertText, "Order placed")))
             .Should().NotContain(g => g.Missing == Missing);
 
+    private const string WithAlternative = Critical + "\nalternative \"Pay with a declined card\" for \"Place an order\"";
+    private static readonly (BrowserActionType, string)[] Checked = { (BrowserActionType.Navigate, "Open the shop"), (BrowserActionType.AssertText, "Order placed") };
+
+    [Fact]
+    public async Task An_alternative_path_is_marked_to_run_with_the_critical_flow()
+    {
+        var (gaps, db) = await Generate(WithAlternative, Checked, new[] { (BrowserActionType.Click, "Pay with card 4000"), (BrowserActionType.AssertText, "Card declined") });
+        var path = db.TestCases.AsNoTracking().Single(t => t.Name == "Pay with a declined card");
+        path.Tags.Split(',').Should().Contain(new[] { "critical", "alternative-path" });
+        path.Priority.Should().Be(TestPriority.High);
+        gaps.Should().NotContain(g => g.Missing.Contains("alternative"));
+    }
+
+    [Fact]
+    public async Task An_alternative_path_that_ends_unchecked_needs_review_like_the_flow()
+        => (await Generate(WithAlternative, Checked, new[] { (BrowserActionType.AssertVisible, "The card form"), (BrowserActionType.Click, "Pay with card 4000") })).Gaps
+            .Should().ContainSingle(g => g.Missing == "the expected final result of the alternative path \"Pay with a declined card\""
+                && g.Reason.Contains("checks nothing after its last step, \"Pay with card 4000\""));
+
+    [Fact]
+    public async Task An_alternative_with_no_recording_of_that_name_is_a_gap()
+        => (await Generate(WithAlternative, Checked, null)).Gaps
+            .Should().ContainSingle(g => g.Missing == "the alternative path \"Pay with a declined card\"" && g.Reason.StartsWith("No test in this project is called"));
+
     [Fact]
     public async Task A_flow_not_named_critical_is_not_asked_for_a_final_result()
         => (await Gaps("search /x \"a\" finds \"b\"", (BrowserActionType.Navigate, "Open the shop"), (BrowserActionType.Click, "Press Buy")))
             .Should().NotContain(g => g.Missing == Missing);
 
-    private static (FormTestingService, QaNxtDbContext, Guid) Seed(string? rules, params (BrowserActionType Action, string Description)[] recorded)
+    private static (FormTestingService, QaNxtDbContext, Guid) Seed(string? rules, (BrowserActionType Action, string Description)[] recorded, (BrowserActionType Action, string Description)[]? alternative = null)
     {
         var tenant = new TenantContext();
         var db = new QaNxtDbContext(new DbContextOptionsBuilder<QaNxtDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString())
@@ -92,6 +119,13 @@ public sealed class CriticalFlowResultTests
                 db.TestCases.Add(flow);
                 for (var i = 0; i < recorded.Length; i++)
                     db.TestSteps.Add(new TestStep { OrganizationId = OrgId, TestCaseId = flow.Id, Order = i + 1, Action = recorded[i].Action, Description = recorded[i].Description, Url = "http://127.0.0.1:4800/shop" });
+            }
+            if (alternative is not null)
+            {
+                var path = new TestCase { OrganizationId = OrgId, ProjectId = project.Id, Reference = "TC-9002", Name = "Pay with a declined card", Source = TestCaseSource.RecordedJourney, Priority = TestPriority.Low };
+                db.TestCases.Add(path);
+                for (var i = 0; i < alternative.Length; i++)
+                    db.TestSteps.Add(new TestStep { OrganizationId = OrgId, TestCaseId = path.Id, Order = i + 1, Action = alternative[i].Action, Description = alternative[i].Description, Url = "http://127.0.0.1:4800/shop" });
             }
             db.SaveChanges();
         }
