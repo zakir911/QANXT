@@ -215,12 +215,20 @@ during use), REC-002 (stop the database, cache or queue), REC-004 (stop one serv
 REC-006 (restore a backup), REC-007 (recovery time and data loss), REC-008 (fail over to standby),
 PER-016 (server CPU, memory and connection pool), SEC-089 (make the permission check itself fail),
 INT-021 (restart a batch job), DAT-012 (schema upgrade and rollback), DEP-003 (roll back an
-upgrade). These need the owner's operations team or a chaos tool with that authority. The scan's
+upgrade), REC-012 (scheduled jobs that are missed or overlap: the jobs run on the application's
+servers, outside anything a browser or request can see), REC-014 (limiting failure-injection tests
+to approved environments: the scope guard that would do it exists, and there are no failure-injection
+tests for it to limit, because they are the items in this paragraph). These need the owner's operations team or a chaos tool with that authority. The scan's
 scope is the application's public surface.
 
 **Access to storage, code or logs.** SEC-071 (password storage), SEC-072 (encryption at rest and
 in backups), SEC-092 (security events are logged), SEC-093 (logs hold no secrets), SEC-097 (how card
-data is stored; how it is displayed is checked, and NB_D29 is detected). From outside the application
+data is stored; how it is displayed is checked, and NB_D29 is detected), DAT-001 (each screen field
+against its stored column), DAT-005 (primary, unique, foreign-key and check constraints read from the
+schema), DAT-016 (encryption of sensitive columns at rest; masking on screen is checked, and PL_D04,
+NB_D29 and UR_D10 are detected), CMP-007 (retention periods: how long a record is kept is decided in
+storage). The product has no connection to the application's database, by design: the tool is
+pointed at a web application, and a database credential is a different and larger grant. From outside the application
 these are unobservable. A report that said "passed" here would be false.
 
 **An identity provider's signed assertion.** SEC-041 (SAML signature and replay). Testing a SAML
@@ -229,14 +237,40 @@ provider to that application. The tool holds no such assertion and cannot mint o
 would trust, and none of the lab targets uses SAML, so any check written here could not be shown to
 fail. It stays manual. OAuth and OpenID Connect sign-in are checked (`auth.oauth`).
 
-**A load generator and a stated target.** PER-006, PER-007, PER-009, PER-010, PER-019. Load
+**An identity provider the tool can sign in through and administer.** INT-018 (single sign-on sign-in,
+sign-out and first-time account creation), INT-019 (a user disabled at the provider mid-session),
+TSC-002 (the SSO and authenticator-app part; form sign-in and emailed one-time codes are handled).
+Each needs a test tenant at the owner's provider, an account there, and for INT-019 administrator
+rights to disable it. None of the lab targets signs in through a provider, so a check written here
+could not be shown to fail.
+
+**A payment provider's sandbox.** INT-010 (approved, declined, insufficient funds, expired card,
+3-D Secure), INT-011 (closing the browser during payment and waiting for the provider's callback),
+INT-012 (full, partial and excessive refunds through the provider). These run against the owner's
+sandbox account with its published test cards and a callback the provider sends. The tool never
+enters real payment details, and no lab target integrates a provider. Where a refund is the
+application's own form, "refund more than was paid" is a stated rule (`expect refused`) and is
+checked as one.
+
+**The application calling a stub or a test clock.** INT-004 (success, business failure and technical
+failure from each third-party service), INT-007 (missing and extra fields in a service's answer),
+E2E-006 (day, month and year end), FUN-053 (expiry, reminders and schedules over time). Each needs
+the application configured to call a stub instead of the real service, or to read its time from a
+test clock. That is a change to the application's own deployment, which only its owner can make,
+and the tool would otherwise be guessing what the service or the clock did.
+
+**A load generator and a stated target.** PER-006, PER-007, PER-009, PER-010, PER-019, PER-012
+(normal load held for 8 to 24 hours), PER-013 (a database at one, three and five years of growth,
+which also needs the owner's data), PER-018 (data correctness under load; correctness between two
+sessions at once is separate, see DAT-010 and E2E-012). Load
 testing is a different tool, and a pass needs a target the owner states. The product times single
 requests. It does not generate load.
 
 **A person's judgement.** UAT-012 (formally accepting known issues), ACC-002 (captions and
 transcripts are accurate), LOC-004 (right-to-left layout reads correctly; the input side is now
 typed, see NEG-022), DEP-001 (deploying from the written instructions), CMP-011 (whether test
-data is real personal data). The product can list what to check. It cannot sign the check off.
+data is real personal data), CMP-004 (answering a request for a copy of personal data: a business
+process with a one-month deadline, listed as a person check in the GDPR and DPDP compliance packs). The product can list what to check. It cannot sign the check off.
 
 **Browsers or devices this container cannot install.** CBR-001 and CBR-006 (Firefox and WebKit:
 the Playwright CDN is blocked here, which is also why `EXEC-015` and `EXEC-016` read not
@@ -244,7 +278,8 @@ verified), CBR-003 (real Safari needs macOS), MOB-016 (real phones need a device
 engine already accepts Firefox and WebKit. It is the environment that lacks them.
 
 **Needs the owner to state expected behaviour first.** DAT-007 (what a delete should cascade to),
-PER-009 (throughput target). With the rule stated, the business-rules format can check it.
+PER-009 (throughput target), LOC-014 (tax, legal text and holidays per country: the approved country
+list and each country's rule come from the owner; a stated tax rule is checked as a business rule). With the rule stated, the business-rules format can check it.
 
 **Release engineering, not testing.** TSC-046 (signed installers), TSC-047 (self-test on the
 protected build) apply once a signed, protected release pipeline exists.
@@ -258,4 +293,4 @@ authorisation and a network scanner. WSTG-CONF-01 is marked manual for the same 
 
 ## Still open and buildable
 
-**69 of the audit's 332 P1 gaps have not been worked yet.** This file covers 263 of them: the 226 closed or narrowed above, and the 37 listed as impossible from inside the product. Every gap this file names is in one of those two lists. The other 69 are not. By area: integration 13, functional 11, data 9, end to end 9, compatibility 4, exploratory 4, performance 3, test-case design 3, recovery 2, sanity 2, browser 1, deployment 1, localisation 1, negative 1, regression 1, security 1, acceptance 1, UI 1, usability 1. They are in `AUDIT-REPORT.md` in the audit folder, in the order the audit ranked them.
+**46 of the audit's 332 P1 gaps have not been worked yet.** This file covers 286 of them: the 226 closed or narrowed above, and the 60 listed as impossible from inside the product. Every gap this file names is in one of those two lists. The other 46 are not. By area: functional 10, end to end 7, integration 6, data 5, exploratory 4, compatibility 2, sanity 2, test-case design 2, browser 1, deployment 1, negative 1, regression 1, security 1, acceptance 1, UI 1, usability 1. They are in `AUDIT-REPORT.md` in the audit folder, in the order the audit ranked them.
