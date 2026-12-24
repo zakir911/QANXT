@@ -194,6 +194,11 @@ export class SecurityScanner {
       return { allowed: false, decision };
     }
 
+    // The slot is taken here, in the same synchronous step as the check above. It used to be
+    // taken by `request` once this returned, which is an await later: fifteen requests asked
+    // for at once all read an empty window, all passed, and arrived at the server within 70ms
+    // under a limit of five a second (TSC-028). Taken here, the next caller sees it.
+    this._recentRequestTimes.push(this.clock());
     return { allowed: true, decision };
   }
 
@@ -209,7 +214,7 @@ export class SecurityScanner {
    * application's side it was one: a page was fetched and something was sent to it.
    */
   record(exchange) {
-    this._recentRequestTimes.push(this.clock());
+    // Its place in the rate window was taken when `authorize` granted it.
     this.requestsIssued++;
     this.exchanges.push(exchange);
     return exchange;
@@ -227,7 +232,6 @@ export class SecurityScanner {
     if (!allowed) return { allowed: false, decision };
 
     this._inFlight++;
-    this._recentRequestTimes.push(this.clock());
     this.requestsIssued++;
 
     try {

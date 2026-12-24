@@ -9233,3 +9233,31 @@ that refusal, not against acceptance.
 `/dynamic` and the swallowed submission on `/client-dead-end`. The scorer keys detections by id, so
 one entry overwrites the other and a miss on either could be hidden by a hit on the other. Found by
 reading, not by a check. Renaming one can only expose a miss, never hide one, and is the next step.
+
+## Defect 251 — the security scan's request rate held only for requests asked for one at a time
+
+Found by writing the test TSC-028 asked for, not by reading the code: fifteen requests asked
+for at once, under a limit of five a second, **all reached the server within 70ms**.
+
+`authorize` waited while the last second's count was at the limit, but a request was only
+counted by `request`, after `authorize` had returned. That is an await later, so every caller
+that started together read an empty window, every one passed, and the guard's own rate rung
+(the backstop) read the same empty window. A check that sends its probes together therefore ran
+at whatever speed the network allowed, against a limit an owner had set to protect their
+application. Requests asked for one after another were paced correctly, which is how it lived.
+
+The slot is now taken inside `authorize`, in the same synchronous step as the check, and
+`request` and `record` no longer count a second time. Measured at the server: issued at 1, 1009
+and 2024ms in bursts of five, none refused. A check that authorises without recording (the TLS
+handshake) is now counted too, which it should always have been. Two mutations, both caught.
+
+## Defect 252 — an automatic mask that a re-rendering page could move
+
+UIV-024's automatic masking gives each dynamic text the same placeholder while the shot is
+taken, so "3 March" and "28 November" cannot be different widths. The full worker suite failed
+it once in three runs: a value the page writes back (a counter ticking, a framework re-rendering)
+replaced the placeholder before the screenshot, the box followed its text, and the masks of the
+two shots were different sizes. The region is now also given a fixed box for the shot, and its
+own style restored afterwards. The test that proves it uses a page that rewrites its date the
+moment anything changes it, because a timer is throttled in headless Chromium and caught the
+mutation only one time in three; this one catches it three times in three.

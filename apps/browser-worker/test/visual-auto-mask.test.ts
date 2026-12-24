@@ -74,6 +74,16 @@ describe('dynamic areas are masked automatically', () => {
     expect(await page.locator('span').first().textContent()).toBe('17:52:41');
     expect(await page.locator('code').textContent()).toBe(B.id);
     expect(await page.locator('[data-qanxt-dynamic], [data-qanxt-dynamic-key]').count()).toBe(0);
+    expect(await page.locator('code').getAttribute('style') ?? '', 'the box it was given for the shot is taken away').toBe('');
+  }, 30_000);
+
+  test('a value the page writes back at once (as a framework re-render does) is held to one box, however wide', async () => {
+    const rerenders = (date: string) => `<body style="margin:0;font:20px sans-serif"><h1>Live</h1><p>Updated <span id="d">${date}</span> by the system</p>
+      <script>const d = document.getElementById('d'); const v = d.textContent;
+      new MutationObserver(() => { if (d.textContent !== v) d.textContent = v; }).observe(d, { childList: true, characterData: true, subtree: true });</script></body>`;
+    const result = await compare(rerenders('1 May'), rerenders('28 November 2026'), true);
+    expect(result.autoMasked!.join(' ')).toContain('"28 November 2026"');
+    expect(result.verdict).toBe('match');
   }, 30_000);
 
   test('a real change is still a difference', async () => {

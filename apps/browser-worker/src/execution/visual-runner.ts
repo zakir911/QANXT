@@ -230,11 +230,17 @@ export async function markDynamicRegions(page: Page, viewport: { width: number; 
     // A text region is also given one fixed placeholder while the shot is taken: "3 March"
     // and "28 November" are different widths, so a mask alone paints different boxes and the
     // two shots still differ. restoreDynamicText puts the real text back afterwards.
-    const held = ((window as unknown as { __qanxtHeld?: Array<[Element, string]> }).__qanxtHeld ??= []);
+    // The box is fixed as well: a counter that keeps ticking writes over the placeholder, and a
+    // box that follows its text would then be a different width in each shot.
+    const held = ((window as unknown as { __qanxtHeld?: Array<[Element, string, string | null]> }).__qanxtHeld ??= []);
     const mark = (el: Element, why: string, text = false) => {
       if (el.closest(`[${attribute}]`)) return;
       el.setAttribute(attribute, '');
-      if (text) { held.push([el, el.textContent ?? '']); el.textContent = '0000'; }
+      if (text) {
+        held.push([el, el.textContent ?? '', el.getAttribute('style')]);
+        el.textContent = '0000';
+        (el as HTMLElement).style.cssText += ';display:inline-block;width:6ch;height:1.2em;overflow:hidden;white-space:nowrap;vertical-align:bottom';
+      }
       found.push(`${el.tagName.toLowerCase()} ${why}`);
     };
     for (const el of Array.from(root.querySelectorAll('time, [datetime], iframe, video, canvas'))) mark(el, '(changes by nature)');
@@ -252,8 +258,11 @@ export async function markDynamicRegions(page: Page, viewport: { width: number; 
 /** Puts back the text markDynamicRegions replaced, and removes its marks. */
 export async function restoreDynamicText(page: Page): Promise<void> {
   await page.evaluate((attribute) => {
-    const w = window as unknown as { __qanxtHeld?: Array<[Element, string]> };
-    for (const [el, text] of w.__qanxtHeld ?? []) el.textContent = text;
+    const w = window as unknown as { __qanxtHeld?: Array<[Element, string, string | null]> };
+    for (const [el, text, style] of w.__qanxtHeld ?? []) {
+      el.textContent = text;
+      if (style === null) el.removeAttribute('style'); else el.setAttribute('style', style);
+    }
     delete w.__qanxtHeld;
     for (const el of Array.from(document.querySelectorAll(`[${attribute}]`))) el.removeAttribute(attribute);
   }, DYNAMIC_ATTRIBUTE).catch(() => undefined);
