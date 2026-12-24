@@ -25,7 +25,15 @@ describe('which printed values are broken', () => {
     ['Balance NaN', 'NaN'],
     ['Total £0.30000000000000004', 'floating-point'],
     ['Due 0.7999999999999999', 'floating-point'],
-    ['-1.1000000000000001 kg', 'floating-point']
+    ['-1.1000000000000001 kg', 'floating-point'],
+    ['Lorem ipsum dolor sit amet, consectetur', 'lorem ipsum'],
+    ['About us: lorem IPSUM', 'lorem ipsum'],
+    ['Quisque dolor sit amet', 'lorem ipsum'],
+    ['TODO: write the refund policy', "developer's note"],
+    ['Shipping FIXME - real rates', "developer's note"],
+    ['TODO', "developer's note"],
+    ['FIXME.', "developer's note"],
+    ['Price TODO (ask finance)', "developer's note"]
   ])('%s is broken', (text, kind) => {
     const found = findBrokenValues([part(text)]);
     expect(found).toHaveLength(1);
@@ -55,7 +63,15 @@ describe('which printed values are broken', () => {
     'Total £0.30',
     'Order 12.000000000000004567',
     'Rate 0.123456700012',
-    'Account 12345678901234567.000000000001'
+    'Account 12345678901234567.000000000001',
+    // UIV-013's paired acceptances: an application's own words.
+    'Todo list',
+    'My todos: 3 open',
+    'Add a TODO item',
+    'TODO list',
+    'Lorem Ltd, Ipsum Road',
+    'Fixme Plumbing Services',
+    'Todo: pick up dry cleaning'
   ])('%s is not broken', text => {
     expect(findBrokenValues([part(text)])).toEqual([]);
   });
@@ -114,6 +130,16 @@ describe('reading a rendered page', () => {
   test('a sign and a value in separate elements still fail, on the value', async () => {
     await show('<p>Available <span>£</span><span class="v">NaN</span></p>');
     await expect(assertNoBrokenValues(page, 50)).rejects.toBeInstanceOf(OracleError);
+  });
+
+  test('an about page left with filler text and a note fails, naming each (UIV-013)', async () => {
+    await show('<main><h1>About us</h1><p data-testid="story">Lorem ipsum dolor sit amet, consectetur adipiscing elit.</p>'
+      + '<section><h2>Returns</h2><p>TODO: confirm the 30-day window with legal</p></section><ul class="todo"><li>Todo list</li></ul></main>');
+    const failure = await assertNoBrokenValues(page, 50).catch(e => e);
+    expect(failure).toBeInstanceOf(OracleError);
+    expect(failure.message).toMatch(/filler text left in \(lorem ipsum\)/);
+    expect(failure.message).toMatch(/developer's note left on the screen/);
+    expect(failure.message).not.toMatch(/Todo list/);
   });
 
   test('the same screen with a real balance passes', async () => {

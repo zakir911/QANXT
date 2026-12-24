@@ -61,7 +61,12 @@ const RULES: Array<{ kind: string; pattern: RegExp }> = [
   { kind: 'a percentage that is not a number', pattern: /(?:\bNaN|\bundefined|-?\bInfinity)\s?%/ },
   { kind: 'NaN, a calculation that had nothing to calculate with', pattern: /(?:^|[\s(:=])-?NaN(?=$|[\s),.;:])/ },
   { kind: 'a floating-point remainder printed as a figure (0.1 + 0.2 shown as 0.30000000000000004)',
-    pattern: FLOAT_TAIL }
+    pattern: FLOAT_TAIL },
+  // UIV-013: filler and notes a person left in. Lorem ipsum in any case; TODO and FIXME only in
+  // capitals and only as a note (followed by a colon or dash, or the whole text), because "Todo
+  // list" and "my todos" are an application's own words.
+  { kind: 'filler text left in (lorem ipsum)', pattern: /\blorem\s+ipsum\b|\bdolor\s+sit\s+amet\b/i },
+  { kind: 'a developer\'s note left on the screen', pattern: /\b(?:TODO|FIXME)\b\s*[:\-–—(]|^(?:TODO|FIXME)\.?$/ }
 ];
 
 const WHOLE = /^-?(?:NaN|undefined|Infinity)$/;
