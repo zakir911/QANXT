@@ -10,7 +10,7 @@ vi.mock('../api/client', async () => {
   return { ...actual, apiRequest: (path: string, options?: unknown) => apiRequest(path, options) };
 });
 
-import { CheckGridTable, GapDispute, RequirementsCard, type CheckGrid, type RequirementTraceability } from './CoveragePage';
+import { BrowserMatrixTable, CheckGridTable, GapDispute, RequirementsCard, type CheckGrid, type RequirementTraceability } from './CoveragePage';
 import type { GapView } from '../lib/quality';
 
 /** TSC-052: a person disputes the reason given for a gap, and must say why. */
@@ -121,5 +121,25 @@ describe('RequirementsCard', () => {
     await user.click(button);
     await waitFor(() => expect(apiRequest).toHaveBeenCalledWith('/api/v1/projects/p1/requirements/import', { method: 'POST', body: { csv: 'key,owner' } }));
     expect(await screen.findByTestId('requirements-import-result')).toHaveTextContent('Line 3: PAY-4 has no owner');
+  });
+});
+
+describe('BrowserMatrixTable (CBR-015)', () => {
+  test('every configured cell shows its result or says untested, with why on hover', () => {
+    render(<BrowserMatrixTable matrix={{
+      browsers: ['chromium', 'firefox'], viewports: ['desktop 1440x900', 'mobile 390x844'],
+      summary: '2 of 4 configured browser and screen-size combinations have run; 2 untested.',
+      cells: [
+        { browser: 'chromium', viewport: 'desktop', size: '1440x900', configured: true, tests: 3, passed: 3, failed: 0, status: 'passing', detail: 'All 3 passed.' },
+        { browser: 'chromium', viewport: 'mobile', size: '390x844', configured: true, tests: 2, passed: 1, failed: 1, status: 'failing', detail: '1 of 2 failed.' },
+        { browser: 'firefox', viewport: 'desktop', size: '1440x900', configured: true, tests: 0, passed: 0, failed: 0, status: 'untested', detail: 'Configured, and no test has run in firefox at 1440x900.' },
+        { browser: 'firefox', viewport: 'mobile', size: '390x844', configured: true, tests: 0, passed: 0, failed: 0, status: 'untested', detail: 'Configured, and no test has run in firefox at 390x844.' }
+      ]
+    }} />);
+    expect(screen.getByText('2 of 4 configured browser and screen-size combinations have run; 2 untested.')).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'mobile 390x844' })).toBeInTheDocument();
+    expect(screen.getByText('Passed (3/3)')).toHaveAttribute('title', 'All 3 passed.');
+    expect(screen.getByText('Failed (1/2)')).toBeInTheDocument();
+    expect(screen.getAllByText('Untested')[0]).toHaveAttribute('title', 'Configured, and no test has run in firefox at 1440x900.');
   });
 });

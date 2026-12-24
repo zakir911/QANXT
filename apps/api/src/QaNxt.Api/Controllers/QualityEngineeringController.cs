@@ -103,6 +103,11 @@ public sealed class QualityEngineeringController : ApiControllerBase
     public async Task<IActionResult> FormFindings(Guid applicationId, CancellationToken ct)
         => FromResult(await _coverage.FindingsAsync(applicationId, ct));
 
+    /// <summary>CBR-015: the configured browser and screen-size matrix, each cell filled from what ran there.</summary>
+    [HttpGet("~/api/v1/applications/{applicationId:guid}/browser-matrix")]
+    public async Task<IActionResult> BrowserMatrix(Guid applicationId, [FromServices] IBrowserMatrixService matrix, CancellationToken ct)
+        => FromResult(await matrix.ForApplicationAsync(applicationId, ct));
+
     // ---- Running a selection ------------------------------------------------------
 
     /// <summary>Run all, failed, impacted, the regression suite, or chosen categories and forms.</summary>

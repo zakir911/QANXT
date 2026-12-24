@@ -891,6 +891,13 @@ category by category, a measured coverage score and the gaps against it. Coverag
 of applicable tests that ran, with each open gap counted against it; a category that does not
 apply to a form is N/A and does not count. It is never shown as 100% while anything is open.
 
+**Browsers and screen sizes**, on the coverage view (`GET /api/v1/applications/{id}/browser-matrix`),
+lays the browsers you configured against the screen sizes you configured. Each cell counts every
+active test that ran there, by its latest result in that browser, and reads Passed, Failed or
+**Untested**; the summary names each untested combination. A test that sets no screen size runs
+at the worker's default, 1440x900. A combination that ran but is not configured is shown and
+marked as such, so nothing that ran is hidden.
+
 **Checks by page**, on the coverage view, lays every page against every page-level check, from
 each test's latest run. A cell reads Passed, Failed (the failure was classified as the
 application's), Needs review (it failed for another reason or not yet classified, or it was

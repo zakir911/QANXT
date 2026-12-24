@@ -71,6 +71,7 @@ public static class DependencyInjection
         services.AddScoped<ITimingBaselineService, TimingBaselineService>();
         services.AddScoped<IBehaviourChangeService, BehaviourChangeService>();
         services.AddScoped<Compliance.IComplianceService, Compliance.ComplianceService>();
+        services.AddScoped<Forms.IBrowserMatrixService, Forms.BrowserMatrixService>();
         services.AddScoped<IAuditQueryService, AuditQueryService>();
         services.AddScoped<IAiRequestQueryService, AiRequestQueryService>();
         services.AddScoped<IUserService, UserService>();

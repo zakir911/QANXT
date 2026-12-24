@@ -27,6 +27,37 @@ const CELL: Record<string, { label: string; tone: string }> = {
 };
 
 /** TSC-051: every page against every page check. A cell links to its test where there is one. */
+export interface MatrixCell { browser: string; viewport: string; size: string; configured: boolean; tests: number; passed: number; failed: number; status: string; detail: string }
+export interface BrowserMatrix { browsers: string[]; viewports: string[]; cells: MatrixCell[]; summary: string }
+
+const MATRIX_LABEL: Record<string, string> = {
+  passing: 'Passed', failing: 'Failed', untested: 'Untested', 'ran-outside': 'Ran (not configured)', outside: '—'
+};
+
+/** CBR-015: browser by screen size, each configured cell filled from what ran there or named untested. */
+export function BrowserMatrixTable({ matrix }: { matrix: BrowserMatrix }) {
+  const columns = [...new Map(matrix.cells.map(c => [c.size, `${c.viewport} ${c.size}`])).entries()];
+  return (
+    <>
+      <p className="text-sm">{matrix.summary}</p>
+      <table className="mt-2 text-sm">
+        <thead><tr><th className="pr-3 text-left">Browser</th>{columns.map(([size, label]) => <th key={size} className="pr-3 text-left">{label}</th>)}</tr></thead>
+        <tbody>
+          {matrix.browsers.map(browser => (
+            <tr key={browser}>
+              <th scope="row" className="pr-3 text-left font-normal">{browser}</th>
+              {columns.map(([size]) => {
+                const cell = matrix.cells.find(c => c.browser === browser && c.size === size);
+                return <td key={size} className="pr-3" title={cell?.detail}>{cell ? `${MATRIX_LABEL[cell.status] ?? cell.status}${cell.tests > 0 ? ` (${cell.passed}/${cell.tests})` : ''}` : '—'}</td>;
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </>
+  );
+}
+
 export function CheckGridTable({ grid }: { grid: CheckGrid }) {
   if (grid.pages.length === 0 || grid.checks.length === 0)
     return <p className="text-sm text-ink-muted">No page has a page-level check yet. Generate tests to fill the grid.</p>;
@@ -224,6 +255,12 @@ export default function CoveragePage() {
     refetchInterval: 30_000
   });
 
+  const { data: browserMatrix } = useQuery({
+    queryKey: ['browser-matrix', applicationId],
+    queryFn: () => apiRequest<BrowserMatrix>(`/api/v1/applications/${applicationId}/browser-matrix`),
+    enabled: Boolean(applicationId),
+  });
+
   const gaps = useMemo(() => (coverage?.gaps ?? []).filter(g => gapFilter === 'all' || g.status === gapFilter), [coverage, gapFilter]);
   // 771 gap rows rendered at once on a real project, 84,372 pixels of them. Searchable and
   // paged like every other long table, so a reader can find the gap they were told about.
@@ -335,6 +372,12 @@ export default function CoveragePage() {
             matchCount={formView.matchCount} total={coverage.forms.length}
             onPage={formView.setPage} noun="forms"
           />
+
+          {browserMatrix ? (
+            <Card title="Browsers and screen sizes" description="The configured matrix, each cell from the latest result of every test run there. Untested cells are named.">
+              <BrowserMatrixTable matrix={browserMatrix} />
+            </Card>
+          ) : null}
 
           {checkGrid ? (
             <Card title="Checks by page" description="Every page against every page check, from each test's latest run. Hover a cell for why it reads as it does.">
