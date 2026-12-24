@@ -1,4 +1,5 @@
 import { mkdir, rm } from 'node:fs/promises';
+import { configuredInbox } from './notify-oracle.js';
 import type { FigureStore } from './recorded-figures-oracle.js';
 import { randomBytes } from 'node:crypto';
 import { join } from 'node:path';
@@ -228,6 +229,7 @@ export class TestExecutor {
         resolveTemplate: raw => interpolateReferences(raw, job),
         visualStore: options.visualStore,
         figureStore: options.figureStore,
+        inbox: configuredInbox(),
         browserName: job.browser,
         observations: {
           network: () => collector.getNetworkEvents(),

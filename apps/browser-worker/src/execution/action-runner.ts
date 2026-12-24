@@ -61,6 +61,8 @@ import { assertParentDelete } from './parent-delete-oracle.js';
 import { assertDependentsFollow } from './dependents-oracle.js';
 import { assertAccountCloses } from './account-close-oracle.js';
 import { assertRoleChangeApplies } from './role-change-oracle.js';
+import { assertNotification } from './notify-oracle.js';
+import type { Inbox } from '@qa-nxt/security-engine';
 import { plural } from '../util/plural.js';
 
 /**
@@ -122,6 +124,8 @@ export interface ActionContext {
   visualStore?: BaselineStore;
   /** DAT-011: where a snapshot test's recorded figures are kept, between runs. */
   figureStore?: FigureStore;
+  /** FUN-071: the test mailbox the application's email goes to; null when none is configured. */
+  inbox?: Inbox | null;
   /** The browser this run is using. Part of a baseline's identity. */
   browserName?: string;
   /** What the execution has seen: network, console, the last navigation. The form
@@ -712,6 +716,8 @@ async function runFormOracle(
         return await assertTimeSurvivesTimeZones(page, action.value, timeout);
       case 'assertTestRecordsOnce':
         return await assertTestRecordsOnce(page);
+      case 'assertNotification':
+        return await assertNotification(page, action.value, timeout, context.allowDestructive === true, context.inbox);
       case 'assertRoleChangeApplies':
         return await assertRoleChangeApplies(page, action.value, timeout, context.allowDestructive === true, context.pageAs);
       case 'assertAccountCloses':

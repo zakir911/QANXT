@@ -444,6 +444,7 @@ public sealed class DefectService : IDefectService
                 BrowserActionType.AssertFieldsHaveVisibleLabels => "has a field with no visible label beside or above it",
                 BrowserActionType.AssertLayoutWithDataExtremes => "breaks its layout when its data is empty or very long",
                 BrowserActionType.AssertTestRecordsOnce => "lists one submission as more than one record, or a record whose page is gone",
+                BrowserActionType.AssertNotification => "sends no email, a duplicate, or one missing what it must say, for an action",
                 BrowserActionType.AssertRoleChangeApplies => "lets a session made before a role change keep the right that was taken away",
                 BrowserActionType.AssertAccountCloses => "lets a closed account sign in again, or keeps its open session working",
                 BrowserActionType.AssertDependentsFollow => "leaves a screen that depends on a record showing its old state after the record changes",

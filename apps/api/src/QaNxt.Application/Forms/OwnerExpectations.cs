@@ -49,6 +49,8 @@ public static class OwnerExpectations
     public sealed record CloseAccount(string Account, string Path, string Press, int Line);
     /// <summary>FUN-061: a right the primary account takes away from another while it is signed in.</summary>
     public sealed record RoleChange(string Account, string Admin, string Press, string Refused, int Line);
+    /// <summary>FUN-071: an email an action sends, to whom, and what it says.</summary>
+    public sealed record Notify(string Path, string Press, string To, IReadOnlyList<string> Contains, int Line);
     /// <summary>INT-002: a change made on one record, and what each dependent screen shows after.</summary>
     public sealed record Affects(string Path, string Press, IReadOnlyList<(string Screen, string Shows)> Then, int Line);
     /// <summary>FUN-034: deleting a record another depends on, and what the owner says must happen.</summary>
@@ -187,10 +189,12 @@ public static class OwnerExpectations
         public IReadOnlyList<CloseAccount> CloseAccounts { get; init; } = Array.Empty<CloseAccount>();
         /// <summary>FUN-061: rights taken away while the account is signed in.</summary>
         public IReadOnlyList<RoleChange> RoleChanges { get; init; } = Array.Empty<RoleChange>();
-        public bool Any => this.RoleChanges.Count + this.CloseAccounts.Count + this.Affects.Count + this.DeleteParents.Count + this.Bulks.Count + this.DeletedWhileOpen.Count + this.Snapshots.Count + this.Workflows.Count + Landings.Count + Accesses.Count + Searches.Count + Criticals.Count + this.Concurrents.Count + this.Gestures.Count > 0;
+        /// <summary>FUN-071: emails actions send.</summary>
+        public IReadOnlyList<Notify> Notifies { get; init; } = Array.Empty<Notify>();
+        public bool Any => this.Notifies.Count + this.RoleChanges.Count + this.CloseAccounts.Count + this.Affects.Count + this.DeleteParents.Count + this.Bulks.Count + this.DeletedWhileOpen.Count + this.Snapshots.Count + this.Workflows.Count + Landings.Count + Accesses.Count + Searches.Count + Criticals.Count + this.Concurrents.Count + this.Gestures.Count > 0;
     }
 
-    private static readonly Regex Keyword = new(@"^(landing|access|search|critical|concurrent|swipe|pinch|session|socket|snapshot|deleted-while-open|bulk|delete-parent|affects|close-account|role-change)(?![\w-])", RegexOptions.IgnoreCase);
+    private static readonly Regex Keyword = new(@"^(landing|access|search|critical|concurrent|swipe|pinch|session|socket|snapshot|deleted-while-open|bulk|delete-parent|affects|close-account|role-change|notify)(?![\w-])", RegexOptions.IgnoreCase);
     private static readonly Regex SocketLine = new(@"^socket\s+(/\S+)\s+sends\s+(\{.*\})\s+only\s+([\w-]+)$", RegexOptions.IgnoreCase);
     private static readonly Regex SessionLine = new(@"^session\s+(idle|absolute)\s+(\d+)\s*(s|m|h)$", RegexOptions.IgnoreCase);
     private static readonly Regex ConcurrentLine = new(@"^concurrent\s+(/\S*)\s+""([^""]+)""\s+(refused|last-wins)$", RegexOptions.IgnoreCase);
@@ -208,6 +212,9 @@ public static class OwnerExpectations
     private static readonly Regex AffectsEach = new(@"^(/\S*)\s+shows\s+""([^""]+)""$", RegexOptions.IgnoreCase);
     private static readonly Regex CloseAccountLine = new(@"^close-account\s+(.+?)\s+on\s+(/\S*)\s+press\s+""([^""]+)""$", RegexOptions.IgnoreCase);
     private static readonly Regex RoleChangeLine = new(@"^role-change\s+(.+?)\s+on\s+(/\S*)\s+press\s+""([^""]+)""\s+then\s+(/\S*)\s+refused$", RegexOptions.IgnoreCase);
+    private static readonly Regex NotifyLine = new(@"^notify\s+(/\S*)\s+press\s+""([^""]+)""\s+sends\s+to\s+""([^""]+)""\s+containing\s+(.+)$", RegexOptions.IgnoreCase);
+    private static readonly Regex QuotedList = new(@"^""[^""]+""(\s*,\s*""[^""]+"")*$");
+    private static readonly Regex EmailAddress = new(@"^[^@\s]+@[^@\s]+\.[^@\s]+$");
     private static readonly Regex CriticalLine = new(@"^critical\s+""([^""]+)""$", RegexOptions.IgnoreCase);
 
     /// <summary>The statements in a business-rules file. Lines inside a `rule` block that start
@@ -230,6 +237,7 @@ public static class OwnerExpectations
         var affects = new List<Affects>();
         var closeAccounts = new List<CloseAccount>();
         var roleChanges = new List<RoleChange>();
+        var notifies = new List<Notify>();
         if (string.IsNullOrWhiteSpace(text)) return new(landings, accesses, searches, criticals, problems, concurrents, gestures, sessionLimits, socketRules);
 
         var number = 0;
@@ -257,6 +265,16 @@ public static class OwnerExpectations
             }
             else if ((m = SearchLine.Match(line)).Success) searches.Add(new(m.Groups[1].Value, m.Groups[2].Value, m.Groups[3].Value, number, m.Groups[4].Success));
             else if ((m = CriticalLine.Match(line)).Success) criticals.Add(new(m.Groups[1].Value.Trim(), number));
+            else if ((m = NotifyLine.Match(line)).Success)
+            {
+                var words = m.Groups[4].Value.Trim();
+                if (!EmailAddress.IsMatch(m.Groups[3].Value.Trim()))
+                    problems.Add(new(number, line, "Name the email address the message is sent to, as the test mailbox receives it."));
+                else if (!QuotedList.IsMatch(words))
+                    problems.Add(new(number, line, "Write the words the email must carry in quotes, separated by commas."));
+                else notifies.Add(new(m.Groups[1].Value, m.Groups[2].Value.Trim(), m.Groups[3].Value.Trim(),
+                    Regex.Matches(words, @"""([^""]+)""").Select(w => w.Groups[1].Value.Trim()).ToList(), number));
+            }
             else if ((m = RoleChangeLine.Match(line)).Success)
             {
                 if (string.Equals(m.Groups[2].Value, m.Groups[4].Value, StringComparison.OrdinalIgnoreCase))
@@ -322,6 +340,7 @@ public static class OwnerExpectations
                 "swipe" => "Write it as: swipe left|right|up|down on /path \"what to touch\" shows \"what should come into view\"",
                 "pinch" => "Write it as: pinch out|in on /path \"what to pinch\"",
                 "session" => "Write it as: session idle 15m, or session absolute 8h (s, m or h, more than zero)",
+                "notify" => "Write it as: notify /screen press \"Approve\" sends to \"buyer@shop.test\" containing \"o-1\", \"approved\"",
                 "role-change" => "Write it as: role-change <account> on /admin-screen press \"Remove ordering\" then /a-screen-they-lose refused",
                 "close-account" => "Write it as: close-account <account> on /settings-screen press \"Close my account\"",
                 "affects" => "Write it as: affects /record press \"Cancel order\" then /a-dependent-screen shows \"Void\" and /another shows \"Cancelled\"",
@@ -334,7 +353,7 @@ public static class OwnerExpectations
             }));
         }
         return new(landings, accesses, searches, criticals, problems, concurrents, gestures, sessionLimits, socketRules)
-            { Workflows = ParseWorkflows(text), Snapshots = snapshots, DeletedWhileOpen = deletedWhileOpen, Bulks = bulks, DeleteParents = deleteParents, Affects = affects, CloseAccounts = closeAccounts, RoleChanges = roleChanges };
+            { Workflows = ParseWorkflows(text), Snapshots = snapshots, DeletedWhileOpen = deletedWhileOpen, Bulks = bulks, DeleteParents = deleteParents, Affects = affects, CloseAccounts = closeAccounts, RoleChanges = roleChanges, Notifies = notifies };
     }
 
     private static bool IsJsonObject(string text)
@@ -483,6 +502,29 @@ public static class OwnerExpectations
                 },
                 new[] { "owner-stated", "writes", "destructive", "negative" }));
         }
+
+        // ---- An email an action sends (FUN-071) -----------------------------------------
+        foreach (var n in statements.Notifies)
+        {
+            var label = $"the email \"{n.Press}\" on {n.Path} sends to {n.To}";
+            if (Unaddressable(n.Path) is { } why) { gaps.Add(Gap(TestCategory.Functional, label, $"line {n.Line}: {why}.", "Write the address of one record the action is safe to take on.", CoverageGapStatus.NotCovered)); continue; }
+            tests.Add(Test($"owner:notify:{n.Path.ToLowerInvariant()}:{Key(n.Press)}:{n.To.ToLowerInvariant()}", TestCategory.Functional, "owner-notify",
+                $"\"{n.Press}\" on {n.Path} emails {n.To} once",
+                $"The owner stated, on line {n.Line}, the email this action sends and what it must say.",
+                $"One new email reaches {n.To} and mentions {string.Join(", ", n.Contains.Select(w => $"\"{w}\""))}.",
+                TestPriority.High, null,
+                new[]
+                {
+                    new DesignedStep(BrowserActionType.Navigate, $"Open {n.Path}", Url: root + n.Path),
+                    new DesignedStep(BrowserActionType.AssertNotification, $"Press \"{n.Press}\" and read the test mailbox for {n.To}",
+                        Value: Json(new { press = n.Press, to = n.To, contains = n.Contains }))
+                },
+                new[] { "owner-stated", "writes", "destructive", "notification" }));
+        }
+        if (statements.Notifies.Count == 0)
+            gaps.Add(Gap(TestCategory.Functional, "the emails and notifications actions send",
+                "Needs review: no notification is stated, so whether actions send the right email, once, to the right person is not checked. SMS, push and in-app messages are not read by the product.",
+                "Add: notify /a-screen press \"Approve\" sends to \"someone@example.test\" containing \"words\", with the application's email pointed at a test mailbox (QANXT_INBOX_URL)", CoverageGapStatus.NotCovered));
 
         // ---- A right taken away while signed in (FUN-061) ----------------------------------
         foreach (var rc in statements.RoleChanges)

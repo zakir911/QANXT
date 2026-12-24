@@ -359,7 +359,8 @@ public enum BrowserActionType
     AssertParentDelete = 130,
     AssertDependentsFollow = 131,
     AssertAccountCloses = 132,
-    AssertRoleChangeApplies = 133
+    AssertRoleChangeApplies = 133,
+    AssertNotification = 134
 }
 
 public enum AssertionType

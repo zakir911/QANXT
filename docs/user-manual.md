@@ -443,6 +443,18 @@ someone confirms it. In the test repository, filter by Lifecycle: Draft, then co
 edit, or reject (Archived) each one. A rejected journey stays rejected when tests are generated
 again, and generation says how many journeys it filed as drafts.
 
+**The email an action sends.** Point the application's email at a test mailbox (Mailpit or
+MailHog) and set `QANXT_INBOX_URL` on the worker to its address. Then write
+`notify /orders/o-1 press "Approve" sends to "buyer@shop.test" containing "o-1", "approved"`.
+The test notes which messages to that address are already in the mailbox, so only new ones count
+and the clocks never have to agree. Then it presses the control (confirmations are accepted). It
+fails if no new email reaches the address within 15 seconds, if more than one arrives for the one
+press, or if the email does not carry every stated word in its subject or body (read as text, with
+the markup removed). It also fails on a 5xx answer. A refused press is not evaluated, and so is a
+run with no mailbox configured. With no `notify` line, the coverage plan lists notifications as
+needing review. SMS, push and in-app messages are not read. It runs only when the run allows
+destructive actions.
+
 **A role changed while the account is signed in.** Write
 `role-change tester two on /admin/users/u-2 press "Remove ordering" then /orders/new refused` to
 name a right the primary account (the administrator) can take from another account, and a screen
