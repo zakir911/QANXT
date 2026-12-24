@@ -1543,6 +1543,25 @@ Each run reports one of:
 
 ---
 
+### Checklists: guided checks a person makes
+
+Some questions only a person can answer, and the product does not pretend otherwise. **Human
+verification → Checklists** turns a template into a set of person checks. Each check has steps
+and an expected result, and is recorded like any other check: a failure must say what was wrong.
+
+- **First-time user tasks.** One main task per line. Each becomes "give someone new only this
+  goal, watch without helping, and record whether they finished unaided".
+- **Documents that leave the business.** One document type per line, such as an invoice, an
+  arrears letter or a statement. Each makes six checks: the figures, the recipient's details,
+  formats, approved wording and legal text, no leftovers (test data or placeholders), and the
+  required sign-off.
+- **Business scenarios.** One per line: `name: step; step; step | data`, in the business's own
+  words. Each becomes one check with the steps numbered and the data stated.
+
+The checklist shows the **share that passed**: passed checks over those that passed or failed.
+Blocked and not-applicable checks are not verdicts, and nothing is shown until something has been
+decided. No pass mark is set for you. What counts as good enough is the business's call.
+
 ## 7. Reading a result
 
 Open a run, then an execution inside it. This is the screen you will spend the most time on.

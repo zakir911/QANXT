@@ -140,6 +140,75 @@ export default function HumanTasksPage() {
         matchCount={view.matchCount} total={tasks.length}
         onPage={view.setPage} noun="checks"
       />
+
+      <ChecklistsCard projectId={projectId} mayWrite={mayWrite} />
     </div>
+  );
+}
+
+/** USA-012, UAT-004, UAT-006: guided person checks made from a template, with a pass share. */
+export interface ChecklistTemplate { id: string; label: string; entryPrompt: string; entryExample: string; itemsPerEntry: number }
+export interface Checklist {
+  id: string; templateLabel: string; name: string; total: number; passed: number; failed: number; pending: number;
+  passShare: number | null; summary: string;
+  items: { taskId: string; title: string; status: string; comments: string | null }[];
+}
+
+export function ChecklistsCard({ projectId, mayWrite }: { projectId: string; mayWrite: boolean }) {
+  const queryClient = useQueryClient();
+  const [template, setTemplate] = useState('');
+  const [name, setName] = useState('');
+  const [entries, setEntries] = useState('');
+  const { data: templates = [] } = useQuery({
+    queryKey: ['checklist-templates'],
+    queryFn: () => apiRequest<ChecklistTemplate[]>('/api/v1/checklist-templates')
+  });
+  const { data: checklists = [] } = useQuery({
+    queryKey: ['checklists', projectId],
+    queryFn: () => apiRequest<Checklist[]>(`/api/v1/checklists?projectId=${projectId}`)
+  });
+  const chosen = templates.find(t => t.id === template) ?? templates[0];
+  const lines = entries.split('\n').map(l => l.trim()).filter(Boolean);
+  const create = useMutation({
+    mutationFn: () => apiRequest<Checklist>('/api/v1/checklists', { method: 'POST', body: { projectId, template: chosen!.id, name, entries: lines } }),
+    onSuccess: () => {
+      setEntries(''); setName('');
+      void queryClient.invalidateQueries({ queryKey: ['checklists', projectId] });
+      void queryClient.invalidateQueries({ queryKey: ['human-tasks'] });
+    }
+  });
+  return (
+    <Card title="Checklists" description="Guided checks a person makes: first-time user tasks, documents that leave the business, business scenarios. Each item becomes a check above, and the share that passed is counted here.">
+      <div className="space-y-4">
+        {checklists.length === 0 ? <p className="text-sm text-ink-muted">No checklists yet.</p> : (
+          <table className="table text-sm">
+            <thead><tr><th>Checklist</th><th>Kind</th><th>Passed</th><th>Result</th></tr></thead>
+            <tbody>
+              {checklists.map(c => (
+                <tr key={c.id}>
+                  <td>{c.name}</td><td>{c.templateLabel}</td>
+                  <td data-testid={`checklist-share-${c.id}`}>{c.passShare === null ? 'No verdict yet' : `${Math.round(c.passShare * 100)}%`}</td>
+                  <td>{c.summary}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+        {mayWrite && chosen ? (
+          <div className="space-y-2">
+            <div className="flex gap-2">
+              <select className="input" aria-label="Checklist kind" value={chosen.id} onChange={e => setTemplate(e.target.value)}>
+                {templates.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
+              </select>
+              <input className="input flex-1" aria-label="Checklist name" placeholder="Name, e.g. Release 4.2 letters" value={name} onChange={e => setName(e.target.value)} />
+            </div>
+            <label htmlFor="checklist-entries" className="text-xs text-ink-muted">{chosen.entryPrompt}{chosen.itemsPerEntry > 1 ? ` Each line makes ${chosen.itemsPerEntry} checks.` : ''}</label>
+            <textarea id="checklist-entries" className="input w-full text-sm" rows={3} placeholder={chosen.entryExample} value={entries} onChange={e => setEntries(e.target.value)} />
+            <button className="btn" disabled={lines.length === 0 || create.isPending} onClick={() => create.mutate()}>Make checklist</button>
+            {create.error ? <ErrorNotice error={create.error} /> : null}
+          </div>
+        ) : null}
+      </div>
+    </Card>
   );
 }

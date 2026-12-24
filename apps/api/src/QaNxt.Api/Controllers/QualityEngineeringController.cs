@@ -183,6 +183,21 @@ public sealed class QualityEngineeringController : ApiControllerBase
     public async Task<IActionResult> Verdict(Guid id, [FromBody] RecordHumanVerdictRequest request, CancellationToken ct)
         => FromResult(await _human.RecordVerdictAsync(id, request, ct));
 
+    /// <summary>USA-012, UAT-004, UAT-006: the guided person checks a checklist can be made from.</summary>
+    [HttpGet("~/api/v1/checklist-templates")]
+    public IActionResult ChecklistTemplates([FromServices] IChecklistService checklists) => Ok(checklists.Templates());
+
+    /// <summary>A project's checklists, each with its items and pass share.</summary>
+    [HttpGet("~/api/v1/checklists")]
+    public async Task<IActionResult> Checklists([FromQuery] Guid projectId, [FromServices] IChecklistService checklists, CancellationToken ct)
+        => FromResult(await checklists.ListAsync(projectId, ct));
+
+    /// <summary>Makes a checklist: one person check per item, from a template and the entries given.</summary>
+    [HttpPost("~/api/v1/checklists")]
+    [RequirePermission(Permissions.TestWrite)]
+    public async Task<IActionResult> CreateChecklist([FromBody] CreateChecklistRequest request, [FromServices] IChecklistService checklists, CancellationToken ct)
+        => FromResult(await checklists.CreateAsync(request, ct));
+
     /// <summary>TSC-052: a person disputes the reason given for a gap; the gap becomes a review task.</summary>
     [HttpPost("~/api/v1/coverage-gaps/{id:guid}/dispute")]
     [RequirePermission(Permissions.TestWrite)]
