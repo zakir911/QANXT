@@ -141,7 +141,9 @@ public static class RegressionScoring
                 $"A rule names {test.Reference} directly.");
         }
 
-        var matchedRoutes = test.Routes.Where(impact.Routes.Contains).Distinct().ToList();
+        // A route impact may be a template (/orders/{id}) while a step drives a real address
+        // (/orders/o-1); the two are the same screen, as they already were for API paths.
+        var matchedRoutes = test.Routes.Where(route => MatchesAny(route, impact.Routes)).Distinct().ToList();
         var matchedApis = test.ApiPaths.Where(path => MatchesAny(path, impact.ApiPaths)).Distinct().ToList();
 
         if (matchedRoutes.Count > 0 || matchedApis.Count > 0)

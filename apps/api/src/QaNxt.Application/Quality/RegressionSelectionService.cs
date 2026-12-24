@@ -223,6 +223,38 @@ public sealed class RegressionSelectionService : IRegressionSelectionService
             }
         }
 
+        // SAN-007: screens the owner stated share data. An `affects` line names a record and the
+        // screens that show what changes on it; when any of them is changed, the others are
+        // reached through the shared data, so their tests run too. Declared, because the owner
+        // wrote it; never inferred from a resemblance between names.
+        if (applicationId is not null)
+        {
+            var stated = await _db.Applications.Where(a => a.Id == applicationId).Select(a => a.BusinessRules).FirstOrDefaultAsync(ct);
+            var groups = Forms.OwnerExpectations.Parse(stated).Affects;
+            var known = impacts.Where(i => i.Kind == ImpactKind.Route).ToList();
+            var shared = new List<PathImpact>();
+            foreach (var group in groups)
+            {
+                var members = new[] { group.Path }.Concat(group.Then.Select(t => t.Screen)).ToList();
+                var hit = members.Select(m => (Member: m, Impact: known.FirstOrDefault(i => SameScreen(i.Value, m)))).FirstOrDefault(x => x.Impact is not null);
+                if (hit.Impact is null) continue;
+                foreach (var member in members.Where(m => !string.Equals(m, hit.Member, StringComparison.OrdinalIgnoreCase)))
+                {
+                    // Prefer the mapped page's own route, so that page's tests are the ones chosen.
+                    var route = routes.FirstOrDefault(r => SameScreen(r, member)) ?? member;
+                    if (known.Concat(shared).Any(i => string.Equals(i.Value, route, StringComparison.OrdinalIgnoreCase))) continue;
+                    shared.Add(new PathImpact(hit.Impact.Path, ImpactKind.Route, route, IsDeclared: true,
+                        $"line {group.Line} of the business rules states that {group.Path} and {string.Join(", ", group.Then.Select(t => t.Screen))} share data, and {hit.Member} is changed"));
+                }
+            }
+            if (shared.Count > 0)
+            {
+                impacts.AddRange(shared);
+                notes.Add($"{Say.Count(shared.Count, "route")} added because the owner stated they share data with a changed screen; "
+                    + "a change there shows on them through the record they all read.");
+            }
+        }
+
         var unmatched = paths.Where(path => !matched.Contains(path)).ToList();
         if (unmatched.Count > 0)
         {
@@ -568,6 +600,16 @@ public sealed class RegressionSelectionService : IRegressionSelectionService
 
     private static bool IsAlwaysRun(ScoredTest test) =>
         test.Components.Single(c => c.Name == "always").Points > 0;
+
+    /// <summary>SAN-007: whether a mapped route (which may hold <c>{id}</c> parts) and an address
+    /// the owner wrote name the same screen. The address's query is ignored.</summary>
+    public static bool SameScreen(string route, string address)
+    {
+        static string[] Parts(string s) => s.Split('?')[0].Trim('/').Split('/');
+        var r = Parts(route); var a = Parts(address);
+        return r.Length == a.Length && r.Zip(a).All(p => string.Equals(p.First, p.Second, StringComparison.OrdinalIgnoreCase)
+            || (p.First.StartsWith('{') && p.First.EndsWith('}') && p.Second.Length > 0));
+    }
 
     private static List<string> Values(IEnumerable<PathImpact> impacts, ImpactKind kind) =>
         impacts.Where(i => i.Kind == kind)

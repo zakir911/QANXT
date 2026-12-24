@@ -153,6 +153,28 @@ public class RegressionSelectionServiceTests
             return this;
         }
 
+        /// <summary>SAN-007: the owner's business rules for the application, with its mapped pages.</summary>
+        public Harness WithRules(string businessRules, params string[] mappedRoutes)
+        {
+            using (_tenant.EnterSystemContext("seed"))
+            {
+                if (_app is null)
+                {
+                    _app = new Domain.Applications.Application { OrganizationId = OrgId, ProjectId = Project.Id, Name = "Freight", BaseUrl = "http://freight.test" };
+                    Db.Applications.Add(_app);
+                }
+                _app.BusinessRules = businessRules;
+                foreach (var route in mappedRoutes.Where(r => !_pages.ContainsKey(r)))
+                {
+                    var page = new Domain.Applications.ApplicationPage { OrganizationId = OrgId, ApplicationId = _app.Id, Route = route, Url = "http://freight.test" + route };
+                    Db.ApplicationPages.Add(page);
+                    _pages[route] = page.Id;
+                }
+                Db.SaveChanges();
+            }
+            return this;
+        }
+
         public Task<Result<RegressionSelection>> Select(
             RegressionMode mode = RegressionMode.Impacted,
             string[]? changed = null, int? maxTests = null, int? minScore = null,
@@ -487,6 +509,102 @@ public class RegressionSelectionServiceTests
         impact.Notes.Should().Contain(n => n.StartsWith("2 routes added because discovery recorded a navigation"));
         impact.Notes.Should().NotContain(n => n.Contains("inferred from file and directory names"), "a recorded hop is not a guess from a file name");
     }
+
+    private const string SharedData = "affects /orders/o-1 press \"Cancel order\" then /invoices/inv-1 shows \"Void\" and /shipments/s-1 shows \"Cancelled\"";
+
+    [Fact]
+    public async Task Screens_the_owner_states_share_data_with_a_changed_screen_are_affected_and_say_which_line()
+    {
+        var harness = new Harness().WithRule("src/pages/orders/**", ImpactKind.Route, "/orders/{id}")
+            .WithRules("search /x \"a\" finds \"b\"\n" + SharedData + "\naffects /settings press \"Save\" then /profile shows \"Saved\"",
+                "/orders/{id}", "/invoices/{id}");
+
+        var impact = (await harness.Service.AnalyseImpactAsync(new ChangeImpactRequest(
+            harness.Project.Id, null, new[] { "src/pages/orders/detail.tsx" }))).Value!;
+
+        // The invoice is a mapped page, so its route template is used; the shipment is not mapped,
+        // so the owner's own address is. The settings line touches nothing that changed.
+        impact.AffectedRoutes.Should().BeEquivalentTo(new[] { "/orders/{id}", "/invoices/{id}", "/shipments/s-1" });
+        impact.Impacts.Where(i => i.Value is "/invoices/{id}" or "/shipments/s-1").Should()
+            .OnlyContain(i => i.IsDeclared && i.Path == "src/pages/orders/detail.tsx" && i.Reason.StartsWith("line 2 of the business rules states"));
+        impact.Notes.Should().Contain(n => n.StartsWith("2 routes added because the owner stated they share data"));
+    }
+
+    [Fact]
+    public async Task A_change_to_a_dependent_screen_reaches_the_record_and_the_other_dependents()
+    {
+        var harness = new Harness().WithRule("src/pages/shipments/**", ImpactKind.Route, "/shipments/s-1").WithRules(SharedData);
+
+        var impact = (await harness.Service.AnalyseImpactAsync(new ChangeImpactRequest(
+            harness.Project.Id, null, new[] { "src/pages/shipments/view.tsx" }))).Value!;
+
+        impact.AffectedRoutes.Should().BeEquivalentTo(new[] { "/shipments/s-1", "/orders/o-1", "/invoices/inv-1" });
+    }
+
+    [Fact]
+    public async Task The_changed_screen_itself_is_not_added_again_under_the_owner_s_address()
+    {
+        // The rule names the route; the owner wrote a real address of it and no page is mapped,
+        // so the two spellings differ while naming one screen.
+        var harness = new Harness().WithRule("src/pages/orders/**", ImpactKind.Route, "/orders/{id}").WithRules(SharedData);
+
+        var impact = (await harness.Service.AnalyseImpactAsync(new ChangeImpactRequest(
+            harness.Project.Id, null, new[] { "src/pages/orders/detail.tsx" }))).Value!;
+
+        impact.AffectedRoutes.Should().BeEquivalentTo(new[] { "/orders/{id}", "/invoices/inv-1", "/shipments/s-1" });
+    }
+
+    [Fact]
+    public async Task With_no_shared_data_stated_nothing_is_added()
+    {
+        var harness = new Harness().WithRule("src/pages/orders/**", ImpactKind.Route, "/orders/o-1").WithRules("search /x \"a\" finds \"b\"");
+
+        var impact = (await harness.Service.AnalyseImpactAsync(new ChangeImpactRequest(
+            harness.Project.Id, null, new[] { "src/pages/orders/detail.tsx" }))).Value!;
+
+        impact.AffectedRoutes.Should().BeEquivalentTo(new[] { "/orders/o-1" });
+        impact.Notes.Should().NotContain(n => n.Contains("share data"));
+    }
+
+    [Fact]
+    public async Task The_tests_of_a_screen_that_shares_data_are_selected()
+    {
+        var result = await new Harness()
+            .WithTest("T-ORDER", route: "http://freight.test/orders/o-1")
+            .WithTest("T-INVOICE", route: "http://freight.test/invoices/inv-7")
+            .WithTest("T-SETTINGS", route: "/settings")
+            .WithRule("src/pages/orders/**", ImpactKind.Route, "/orders/{id}")
+            .WithRules(SharedData, "/orders/{id}", "/invoices/{id}")
+            .Select(changed: new[] { "src/pages/orders/detail.tsx" });
+
+        result.Value!.Selected.Select(t => t.Reference).Should().Contain(new[] { "T-ORDER", "T-INVOICE" }).And.NotContain("T-SETTINGS");
+    }
+
+    [Fact]
+    public async Task A_rule_naming_a_route_template_selects_the_tests_that_drive_a_real_address_of_it()
+    {
+        // Steps carry the address they open, and a rule or a mapped page names the route. Matched
+        // by exact text, /orders/{id} selected nothing that opens /orders/o-1.
+        var result = await new Harness()
+            .WithTest("T-ORDER", route: "http://freight.test/orders/o-1")
+            .WithTest("T-ORDERS", route: "http://freight.test/orders")
+            .WithTest("T-LINES", route: "http://freight.test/orders/o-1/lines")
+            .WithRule("src/pages/orders/detail.tsx", ImpactKind.Route, "/orders/{id}")
+            .Select(changed: new[] { "src/pages/orders/detail.tsx" });
+
+        result.Value!.Selected.Select(t => t.Reference).Should().Equal("T-ORDER");
+        result.Value.Selected.Single().IsImpacted.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("/invoices/{id}", "/invoices/inv-1", true)]
+    [InlineData("/Invoices/INV-1", "/invoices/inv-1?tab=lines", true)]
+    [InlineData("/invoices/{id}", "/invoices", false)]
+    [InlineData("/invoices/{id}", "/invoices/inv-1/lines", false)]
+    [InlineData("/invoices/inv-2", "/invoices/inv-1", false)]
+    [InlineData("/invoices/{id}/lines", "/invoices//lines", false)]
+    public void A_mapped_route_and_an_owner_address_are_the_same_screen_only_part_for_part(string route, string address, bool same)
+        => RegressionSelectionService.SameScreen(route, address).Should().Be(same);
 
     [Fact]
     public async Task A_neighbour_s_tests_are_selected_with_the_changed_page_s()

@@ -70,6 +70,20 @@ result carries a note saying how many there were.
 "Probably" is exactly the word a team needs to see next to a decision about which tests to
 skip.
 
+### Screens that share data
+
+A change to one screen can break another that shows the same record. When the application's
+business rules carry an `affects` line, for example
+`affects /orders/o-1 press "Cancel order" then /invoices/inv-1 shows "Void" and /shipments/s-1 shows "Cancelled"`,
+and a changed path reaches any screen on that line, the other screens on it are added to the
+selection. They are marked `isDeclared: true`, because the owner wrote the line, and each reason
+names its line number. A screen that discovery mapped is added under its route (`/invoices/{id}`),
+so that page's tests are chosen; one that was not mapped is added under the owner's address.
+
+A route can be a template while a test opens a real address of it. `/orders/{id}` matches a test
+that opens `/orders/o-1`, part by part, the same way API paths are matched. It does not match
+`/orders` or `/orders/o-1/lines`.
+
 ## The score
 
 Out of 100, from five components. The weights are ordinary judgements, stated rather than
