@@ -1459,6 +1459,20 @@ snapshot, the accessibility tree, and the console and network logs.
 Note the password in the step list reads `***REDACTED***`. It is redacted at capture, not
 hidden at display — the real value never reaches storage.
 
+### Signing off a release
+
+QA NXT never signs off a release. A person does, with
+`POST /api/v1/release-sign-offs` and a body of `projectId`, `build`, `approved` and
+`comments`. You can also send `testRunId`. Without it, the sign-off rests on the latest finished
+run for that build, or failing that the latest finished run. The record keeps your name, the
+date, the build, the decision and a summary of the run.
+
+- A call with no signed-in person behind it is refused, so no schedule or pipeline step can sign off.
+- Approving a build whose run failed, did not finish, or was for a different build needs your
+  reason in `comments`. So does every rejection.
+- `GET /api/v1/release-sign-offs?projectId=…` lists the decisions, newest first. Each one is also
+  in the audit trail as `ReleaseSignedOff`.
+
 ---
 
 ## 8. When a test fails

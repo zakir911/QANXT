@@ -177,6 +177,16 @@ public sealed class QualityEngineeringController : ApiControllerBase
     public async Task<IActionResult> Verdict(Guid id, [FromBody] RecordHumanVerdictRequest request, CancellationToken ct)
         => FromResult(await _human.RecordVerdictAsync(id, request, ct));
 
+    /// <summary>UAT-011: a named person approves or rejects a build for release.</summary>
+    [HttpPost("~/api/v1/release-sign-offs")]
+    [RequirePermission(Permissions.TestWrite)]
+    public async Task<IActionResult> SignOff([FromBody] ReleaseSignOffRequest request, CancellationToken ct)
+        => FromResult(await _human.SignOffReleaseAsync(request, ct));
+
+    [HttpGet("~/api/v1/release-sign-offs")]
+    public async Task<IActionResult> SignOffs([FromQuery] Guid projectId, CancellationToken ct)
+        => Ok(await _human.ListSignOffsAsync(projectId, ct));
+
     [HttpPost("~/api/v1/human-tasks/{id:guid}/evidence")]
     [RequirePermission(Permissions.TestWrite)]
     [RequestSizeLimit(26 * 1024 * 1024)]

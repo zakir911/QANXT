@@ -20,6 +20,14 @@ public sealed record CreateHumanTaskRequest(Guid ProjectId, Guid? ApplicationId,
 
 public sealed record RecordHumanVerdictRequest(HumanTaskStatus Status, string? Comments);
 
+/// <summary>UAT-011: a person's release decision for one build. <paramref name="TestRunId"/> is
+/// the run it rests on; when omitted, the project's latest finished run for that build, or failing
+/// that its latest finished run.</summary>
+public sealed record ReleaseSignOffRequest(Guid ProjectId, string Build, bool Approved, string? Comments, Guid? TestRunId = null);
+
+public sealed record ReleaseSignOffView(Guid Id, Guid ProjectId, string Build, string Decision, string? Comments,
+    Guid SignedByUserId, string SignedBy, DateTimeOffset SignedAt, Guid? TestRunId, string RunSummary);
+
 public interface IHumanVerificationService
 {
     Task<IReadOnlyList<HumanTaskView>> ListAsync(Guid projectId, Guid? applicationId, HumanTaskStatus? status, CancellationToken ct = default);
@@ -27,6 +35,8 @@ public interface IHumanVerificationService
     Task<Result<HumanTaskView>> CreateAsync(CreateHumanTaskRequest request, CancellationToken ct = default);
     Task<Result<HumanTaskView>> RecordVerdictAsync(Guid id, RecordHumanVerdictRequest request, CancellationToken ct = default);
     Task<Result<HumanTaskView>> AttachEvidenceAsync(Guid id, string fileName, string contentType, Stream content, CancellationToken ct = default);
+    Task<Result<ReleaseSignOffView>> SignOffReleaseAsync(ReleaseSignOffRequest request, CancellationToken ct = default);
+    Task<IReadOnlyList<ReleaseSignOffView>> ListSignOffsAsync(Guid projectId, CancellationToken ct = default);
 }
 
 /// <summary>The checks only a person can make, done and recorded like any other result.
@@ -56,7 +66,8 @@ public sealed class HumanVerificationService : IHumanVerificationService
 
     public async Task<IReadOnlyList<HumanTaskView>> ListAsync(Guid projectId, Guid? applicationId, HumanTaskStatus? status, CancellationToken ct = default)
     {
-        var query = _db.HumanVerificationTasks.Where(t => t.ProjectId == projectId);
+        // A release sign-off is listed with the sign-offs, not as a check waiting for a person.
+        var query = _db.HumanVerificationTasks.Where(t => t.ProjectId == projectId && t.Origin != ReleaseSignOffOrigin);
         if (applicationId is not null) query = query.Where(t => t.ApplicationId == applicationId);
         if (status is not null) query = query.Where(t => t.Status == status);
         var tasks = await query.OrderBy(t => t.Status).ThenBy(t => t.Category).ThenBy(t => t.Title).ToListAsync(ct);
@@ -104,6 +115,91 @@ public sealed class HumanVerificationService : IHumanVerificationService
         await _audit.LogAsync(AuditAction.TestCaseUpdated, nameof(HumanVerificationTask), task.Id,
             $"Human verification \"{task.Title}\" recorded as {request.Status}.", projectId: task.ProjectId, ct: ct);
         return await GetAsync(id, ct);
+    }
+
+    /// <summary>The origin only <see cref="SignOffReleaseAsync"/> writes, and only for a person.</summary>
+    public const string ReleaseSignOffOrigin = "release-signoff";
+
+    private sealed record SignOffFacts(string Build, Guid? TestRunId, string RunSummary);
+
+    /// <summary>UAT-011, UAT-013: a release sign-off with a name, a date, a build and a decision.
+    ///
+    /// The tool's verdicts are evidence for this decision, never the decision: a call without a
+    /// person behind it is refused, so no run, schedule or pipeline step can sign off. Approving a
+    /// build whose run failed, did not finish or does not exist is allowed only with the person's
+    /// reason written down, because that is a judgement the run cannot make, and a rejection
+    /// always says why.</summary>
+    public async Task<Result<ReleaseSignOffView>> SignOffReleaseAsync(ReleaseSignOffRequest request, CancellationToken ct = default)
+    {
+        if (_currentUser.UserId is not { } userId)
+            return Error.Forbidden("A release is signed off by a signed-in person. The tool's results are evidence for that decision, not the decision.");
+        var build = (request.Build ?? string.Empty).Trim();
+        if (build.Length == 0) return Error.Validation("Name the build being signed off, so the decision cannot be read as covering another one.");
+        if (!await _db.Projects.AnyAsync(p => p.Id == request.ProjectId, ct)) return Error.NotFound("The project");
+        var comments = string.IsNullOrWhiteSpace(request.Comments) ? null : Truncate(request.Comments.Trim(), 4000);
+
+        var runs = _db.TestRuns.Where(r => r.ProjectId == request.ProjectId);
+        TestRun? run;
+        if (request.TestRunId is { } runId)
+        {
+            run = await runs.FirstOrDefaultAsync(r => r.Id == runId, ct);
+            if (run is null) return Error.NotFound("The run");
+        }
+        else
+        {
+            var finished = runs.Where(r => r.CompletedAt != null).OrderByDescending(r => r.CompletedAt);
+            run = await finished.FirstOrDefaultAsync(r => r.ApplicationBuildRef == build, ct) ?? await finished.FirstOrDefaultAsync(ct);
+        }
+
+        string summary;
+        bool clean;
+        if (run is null) { summary = "No run of this project has finished."; clean = false; }
+        else
+        {
+            clean = run.CompletedAt is not null && run.Status == ExecutionStatus.Passed && run.FailedCount == 0 && run.BlockedCount == 0;
+            summary = $"Run \"{run.Name}\" {(run.CompletedAt is null ? "has not finished" : $"finished {run.Status}")}: "
+                + $"{run.PassedCount} passed, {run.FailedCount} failed, {run.BlockedCount} blocked, {run.SkippedCount} skipped of {run.TotalCount}"
+                + (run.ApplicationBuildRef is { Length: > 0 } b && b != build ? $", on build {b} rather than {build}" : string.Empty) + ".";
+            if (run.ApplicationBuildRef is { Length: > 0 } other && other != build) clean = false;
+        }
+        if (request.Approved && !clean && comments is null)
+            return Error.Validation($"{summary} Approving the release anyway is a decision only you can make, so write down why.");
+        if (!request.Approved && comments is null)
+            return Error.Validation("Say why the release is rejected, so the decision can be acted on.");
+
+        var name = await _db.Users.Where(u => u.Id == userId).Select(u => u.DisplayName).FirstOrDefaultAsync(ct);
+        var task = new HumanVerificationTask
+        {
+            ProjectId = request.ProjectId, Title = Truncate($"Release sign-off: {build}", 300), Category = TestCategory.Regression,
+            Reason = JsonSerializer.Serialize(new SignOffFacts(build, run?.Id, summary)),
+            Steps = summary, ExpectedResult = "A named person approves or rejects this build for release.",
+            Status = request.Approved ? HumanTaskStatus.Passed : HumanTaskStatus.Failed, Comments = comments,
+            CompletedByUserId = userId, AssignedToUserId = userId, CompletedAt = _clock.UtcNow,
+            Origin = ReleaseSignOffOrigin, CreatedAt = _clock.UtcNow
+        };
+        _db.HumanVerificationTasks.Add(task);
+        await _db.SaveChangesAsync(ct);
+        await _audit.LogAsync(AuditAction.ReleaseSignedOff, nameof(HumanVerificationTask), task.Id,
+            $"{name ?? _currentUser.Email ?? "A person"} {(request.Approved ? "approved" : "rejected")} build {build} for release. {summary}",
+            projectId: task.ProjectId, ct: ct);
+        return Result<ReleaseSignOffView>.Success(SignOffView(task, name));
+    }
+
+    public async Task<IReadOnlyList<ReleaseSignOffView>> ListSignOffsAsync(Guid projectId, CancellationToken ct = default)
+    {
+        var tasks = await _db.HumanVerificationTasks
+            .Where(t => t.ProjectId == projectId && t.Origin == ReleaseSignOffOrigin && t.CompletedByUserId != null)
+            .OrderByDescending(t => t.CompletedAt).ToListAsync(ct);
+        var ids = tasks.Select(t => t.CompletedByUserId!.Value).Distinct().ToList();
+        var names = await _db.Users.Where(u => ids.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.DisplayName, ct);
+        return tasks.Select(t => SignOffView(t, names.GetValueOrDefault(t.CompletedByUserId!.Value))).ToList();
+    }
+
+    private static ReleaseSignOffView SignOffView(HumanVerificationTask task, string? name)
+    {
+        var facts = JsonSerializer.Deserialize<SignOffFacts>(task.Reason) ?? new SignOffFacts(task.Title, null, task.Steps);
+        return new(task.Id, task.ProjectId, facts.Build, task.Status == HumanTaskStatus.Passed ? "Approved" : "Rejected", task.Comments,
+            task.CompletedByUserId!.Value, name ?? "unknown person", task.CompletedAt!.Value, facts.TestRunId, facts.RunSummary);
     }
 
     public async Task<Result<HumanTaskView>> AttachEvidenceAsync(Guid id, string fileName, string contentType, Stream content, CancellationToken ct = default)

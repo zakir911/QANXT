@@ -721,5 +721,8 @@ public enum AuditAction
     VisualBaselineApproved = 45,
     /// <summary>A person sent a defect to the team's tracker (Jira, Azure DevOps). Recorded with
     /// the key the tracker gave it, because that is where the defect lives from then on.</summary>
-    DefectExported = 46
+    DefectExported = 46,
+    /// <summary>UAT-011: a named person approved or rejected a build for release. The tool never
+    /// records one itself.</summary>
+    ReleaseSignedOff = 47
 }
