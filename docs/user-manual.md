@@ -916,6 +916,14 @@ objection to a gap that is still under review is added to that review.
 crash are one defect — as proposals for a person to confirm. A confirmed defect can become a
 permanent **regression test**.
 
+A defect is **resolved only once it has been shown gone**. Pressing *Resolve* is refused, with the
+reason, until the defect's regression test has passed in its latest run. A defect found by a test
+that has no regression test yet must get one and run it first. **Report a defect found by hand**
+records one a person found, with its steps and expected result (both required), and makes a
+retest task on the human checks page carrying those steps. That defect can be resolved once a
+person passes the retest. A defect with neither a test nor steps reads *Needs review* and cannot
+be resolved. The defect's page shows what its retest currently says.
+
 **Repository** filters every test by category, lifecycle (Draft, Active, Disabled, Deprecated,
 Archived), automation, form and last result; changes lifecycle and tags in bulk; duplicates;
 shows version history and compares versions; and **imports manual tests** from CSV, Excel,

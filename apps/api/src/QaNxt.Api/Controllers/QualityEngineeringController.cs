@@ -135,6 +135,12 @@ public sealed class QualityEngineeringController : ApiControllerBase
     [RequirePermission(Permissions.DefectRead)]
     public async Task<IActionResult> Defect(Guid id, CancellationToken ct) => FromResult(await _defects.GetAsync(id, ct));
 
+    /// <summary>Records a defect a person found, with its steps and expected result, and a retest task for it.</summary>
+    [HttpPost("~/api/v1/defects")]
+    [RequirePermission(Permissions.DefectWrite)]
+    public async Task<IActionResult> ReportDefect([FromBody] ManualDefectRequest request, CancellationToken ct)
+        => FromResult(await _defects.CreateManualAsync(request, ct));
+
     /// <summary>Confirms, rejects, marks as duplicate or resolves a proposed defect.</summary>
     [HttpPost("~/api/v1/defects/{id:guid}/status")]
     [RequirePermission(Permissions.DefectWrite)]

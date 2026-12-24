@@ -23,7 +23,14 @@ public sealed record DefectSummary(
 
 public sealed record DefectDetail(
     DefectSummary Summary, string Description, string StepsToReproduce, string ExpectedBehaviour, string ActualBehaviour,
-    string? Signature, IReadOnlyList<AffectedTest> AffectedTests);
+    string? Signature, IReadOnlyList<AffectedTest> AffectedTests,
+    /// <summary>What its retest says: whether it may be resolved, and why. "Needs review" when nothing can replay it.</summary>
+    string? Retest = null);
+
+/// <summary>A defect a person found, with what they did and what should have happened.</summary>
+public sealed record ManualDefectRequest(
+    Guid ProjectId, Guid? ApplicationId, string Title, string StepsToReproduce, string ExpectedBehaviour,
+    string ActualBehaviour, DefectSeverity Severity = DefectSeverity.Major);
 
 public sealed record AffectedTest(Guid TestCaseId, string Reference, string Name, Guid FailureId, Guid ExecutionId, DateTimeOffset At);
 
@@ -45,6 +52,7 @@ public interface IDefectService
     Task<Result<DefectDetail>> GetAsync(Guid id, CancellationToken ct = default);
     Task<Result<DefectSummary>> SetStatusAsync(Guid id, DefectStatus status, string? note, CancellationToken ct = default);
     Task<Result<Guid>> CreateRegressionTestAsync(Guid id, CancellationToken ct = default);
+    Task<Result<DefectDetail>> CreateManualAsync(ManualDefectRequest request, CancellationToken ct = default);
     Task<Result<FailureReport>> FailureReportAsync(Guid failureId, CancellationToken ct = default);
 }
 
@@ -634,8 +642,103 @@ public sealed class DefectService : IDefectService
                               where f.DefectId == id
                               orderby f.CreatedAt
                               select new AffectedTest(tc.Id, tc.Reference, tc.Name, f.Id, f.TestExecutionId, f.CreatedAt)).ToListAsync(ct);
+        var retest = await RetestAsync(defect, ct);
         return Result<DefectDetail>.Success(new DefectDetail(Summary(defect, number), defect.Description, defect.StepsToReproduce,
-            defect.ExpectedBehaviour, defect.ActualBehaviour, defect.Signature, affected));
+            defect.ExpectedBehaviour, defect.ActualBehaviour, defect.Signature, affected, retest.Explanation));
+    }
+
+    public const string RetestOrigin = "defect-retest";
+    public static string RetestKey(Guid defectId) => $"{RetestOrigin}|{defectId:N}";
+
+    /// <summary>
+    /// SAN-004: a defect is resolved when the steps that showed it have been repeated and it no
+    /// longer occurs, not when somebody says it is fixed.
+    /// </summary>
+    /// <remarks>
+    /// A defect with a regression test may be resolved only once that test's latest run passed.
+    /// A defect a person reported is retested by a person, through the retest task made with it.
+    /// A defect found by a test that has no regression test yet must get one first, because the
+    /// test that found it may since have been regenerated. Anything else has nothing to replay,
+    /// and says "Needs review" rather than letting the status move on a word.
+    /// </remarks>
+    public static (bool MayResolve, string Explanation) RetestVerdict(
+        string? regressionReference, ExecutionStatus? regressionLatest, DateTimeOffset? regressionAt,
+        HumanTaskStatus? retestTask, bool foundByTest)
+    {
+        if (regressionReference is not null)
+        {
+            return regressionLatest switch
+            {
+                ExecutionStatus.Passed or ExecutionStatus.Healed =>
+                    (true, $"Its regression test {regressionReference} passed on {regressionAt:yyyy-MM-dd HH:mm} UTC, so the defect no longer occurs."),
+                null => (false, $"Its regression test {regressionReference} has not run yet. Run it; the defect can be resolved once it passes."),
+                var status => (false, $"Its regression test {regressionReference} last finished {status.ToString().ToLowerInvariant()}, so the defect still occurs or has not been shown gone.")
+            };
+        }
+        if (retestTask is { } task)
+        {
+            return task == HumanTaskStatus.Passed
+                ? (true, "A person repeated its steps and saw the expected result.")
+                : (false, task == HumanTaskStatus.Pending
+                    ? "Its retest is waiting for a person to repeat the steps."
+                    : $"Its retest was recorded as {task.ToString().ToLowerInvariant()}, so the defect has not been shown gone.");
+        }
+        return foundByTest
+            ? (false, "Make its regression test and run it. The defect can be resolved once that test passes.")
+            : (false, "Needs review: there are no steps or test to repeat, so nothing can show the defect is gone.");
+    }
+
+    private async Task<(bool MayResolve, string Explanation)> RetestAsync(Defect defect, CancellationToken ct)
+    {
+        string? reference = null;
+        ExecutionStatus? latest = null;
+        DateTimeOffset? at = null;
+        if (defect.RegressionTestCaseId is { } regressionId)
+        {
+            reference = await _db.TestCases.Where(tc => tc.Id == regressionId).Select(tc => tc.Reference).FirstOrDefaultAsync(ct);
+            var last = await _db.TestExecutions.Where(e => e.TestCaseId == regressionId && e.CompletedAt != null)
+                .OrderByDescending(e => e.CompletedAt).Select(e => new { e.Status, e.CompletedAt }).FirstOrDefaultAsync(ct);
+            latest = last?.Status;
+            at = last?.CompletedAt;
+        }
+        var key = RetestKey(defect.Id);
+        var task = await _db.HumanVerificationTasks.Where(t => t.ProjectId == defect.ProjectId && t.GenerationKey == key)
+            .Select(t => (HumanTaskStatus?)t.Status).FirstOrDefaultAsync(ct);
+        return RetestVerdict(reference, latest, at, task, defect.TestCaseId is not null);
+    }
+
+    public async Task<Result<DefectDetail>> CreateManualAsync(ManualDefectRequest request, CancellationToken ct = default)
+    {
+        if (!await _db.Projects.AnyAsync(p => p.Id == request.ProjectId, ct)) return Error.NotFound("The project");
+        if (string.IsNullOrWhiteSpace(request.Title)) return Error.Validation("Give the defect a title.");
+        if (string.IsNullOrWhiteSpace(request.StepsToReproduce) || string.IsNullOrWhiteSpace(request.ExpectedBehaviour))
+            return Error.Validation("Give the steps to reproduce it and what should have happened. They are what its retest repeats, and a defect nobody can repeat cannot be shown fixed.");
+        var defect = new Defect
+        {
+            ProjectId = request.ProjectId, ApplicationId = request.ApplicationId,
+            Title = Truncate(request.Title.Trim(), 300), Description = Truncate(request.ActualBehaviour.Trim(), 8000),
+            StepsToReproduce = Truncate(request.StepsToReproduce.Trim(), 8000), ExpectedBehaviour = Truncate(request.ExpectedBehaviour.Trim(), 4000),
+            ActualBehaviour = Truncate(request.ActualBehaviour.Trim(), 4000), Severity = request.Severity,
+            // A person reported it, so nobody needs to confirm the proposal: it starts open.
+            Status = DefectStatus.Open, Confidence = 100, ProposedByAi = false,
+            Signature = $"manual:{Guid.NewGuid():N}", CreatedByUserId = _currentUser.UserId,
+            FirstSeenAt = _clock.UtcNow, LastSeenAt = _clock.UtcNow, OccurrenceCount = 1, CreatedAt = _clock.UtcNow
+        };
+        _db.Defects.Add(defect);
+        await _db.SaveChangesAsync(ct);
+        var number = await _db.Defects.CountAsync(d => d.ProjectId == defect.ProjectId && d.CreatedAt <= defect.CreatedAt, ct);
+        _db.HumanVerificationTasks.Add(new HumanVerificationTask
+        {
+            ProjectId = defect.ProjectId, ApplicationId = defect.ApplicationId, Category = TestCategory.Regression,
+            Title = Truncate($"Retest DEF-{number:0000}: {defect.Title}", 300),
+            Reason = "A defect a person reported. Repeat its steps once it is said to be fixed; pass only if the expected result is seen.",
+            Steps = Truncate(defect.StepsToReproduce, 4000), ExpectedResult = Truncate(defect.ExpectedBehaviour, 2000),
+            Origin = RetestOrigin, GenerationKey = RetestKey(defect.Id), CreatedAt = _clock.UtcNow
+        });
+        await _db.SaveChangesAsync(ct);
+        await _audit.LogAsync(AuditAction.DefectCreated, nameof(Defect), defect.Id,
+            $"Defect DEF-{number:0000} reported by a person, with a retest task.", projectId: defect.ProjectId, ct: ct);
+        return await GetAsync(defect.Id, ct);
     }
 
     public async Task<Result<DefectSummary>> SetStatusAsync(Guid id, DefectStatus status, string? note, CancellationToken ct = default)
@@ -643,6 +746,12 @@ public sealed class DefectService : IDefectService
         var defect = await _db.Defects.FirstOrDefaultAsync(d => d.Id == id, ct);
         if (defect is null) return Error.NotFound("The defect");
         var previous = defect.Status;
+        if (status == DefectStatus.Resolved && previous != DefectStatus.Resolved)
+        {
+            var (mayResolve, explanation) = await RetestAsync(defect, ct);
+            if (!mayResolve) return Error.Validation($"Not resolved. {explanation}");
+            note = string.IsNullOrWhiteSpace(note) ? explanation : $"{note.Trim()} {explanation}";
+        }
         defect.Status = status;
         defect.UpdatedByUserId = _currentUser.UserId;
         if (!string.IsNullOrWhiteSpace(note)) defect.Description = Truncate($"{defect.Description}\n\n{_clock.UtcNow:yyyy-MM-dd}: {note.Trim()}", 8000);

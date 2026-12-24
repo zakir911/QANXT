@@ -204,6 +204,8 @@ public class DefectServiceTests
             return failure;
         }
 
+        public IDisposable Seeding() => _tenant.EnterSystemContext("seed");
+
         public void NewExecution(TestCase testCase, Guid runId, ExecutionStatus status, int attempt = 1)
         {
             using (_tenant.EnterSystemContext("seed"))
@@ -852,6 +854,108 @@ public class DefectServiceTests
                                                  && e.Summary.Contains("reproduced by hand"));
         harness.Audit.Entries.Count(e => e.Action == AuditAction.DefectCreated).Should().Be(1);
     }
+
+    // ---- SAN-004: resolved only once the retest passes ------------------------------------
+
+    private static async Task<Guid> ConfirmedAsync(Harness harness, string reference = "T-9")
+    {
+        var failure = harness.NewFailure(harness.NewTest(reference), FailureCategory.ApplicationDefect,
+            actionType: BrowserActionType.AssertFormRejected);
+        var defect = (await harness.Service.CorrelateAsync(failure))!;
+        (await harness.Service.SetStatusAsync(defect.Id, DefectStatus.Open, null)).IsSuccess.Should().BeTrue();
+        return defect.Id;
+    }
+
+    private static void Ran(Harness harness, Guid testCaseId, ExecutionStatus status, DateTimeOffset at)
+    {
+        using (harness.Seeding())
+        {
+            harness.Db.TestExecutions.Add(new TestExecution
+            {
+                OrganizationId = OrgId, TestRunId = Guid.NewGuid(), TestCaseId = testCaseId,
+                Status = status, Browser = BrowserType.Chromium, CompletedAt = at
+            });
+            harness.Db.SaveChanges();
+        }
+    }
+
+    [Fact]
+    public async Task A_defect_found_by_a_test_is_resolved_only_after_its_regression_test_passes()
+    {
+        var harness = new Harness();
+        var id = await ConfirmedAsync(harness);
+
+        var early = await harness.Service.SetStatusAsync(id, DefectStatus.Resolved, "fixed in 2.3");
+        early.IsSuccess.Should().BeFalse();
+        early.Error!.Message.Should().Be("Not resolved. Make its regression test and run it. The defect can be resolved once that test passes.");
+
+        var regression = (await harness.Service.CreateRegressionTestAsync(id)).Value;
+        (await harness.Service.SetStatusAsync(id, DefectStatus.Resolved, null)).Error!.Message.Should().Contain("has not run yet");
+
+        Ran(harness, regression, ExecutionStatus.Passed, Now.AddHours(-2));
+        Ran(harness, regression, ExecutionStatus.Failed, Now.AddHours(-1));
+        var failing = await harness.Service.SetStatusAsync(id, DefectStatus.Resolved, null);
+        failing.Error!.Message.Should().Contain("last finished failed", "the latest run decides, not any pass");
+        (await harness.Service.GetAsync(id)).Value!.Retest.Should().Contain("last finished failed");
+
+        Ran(harness, regression, ExecutionStatus.Passed, Now);
+        var resolved = await harness.Service.SetStatusAsync(id, DefectStatus.Resolved, "fixed in 2.3");
+        resolved.IsSuccess.Should().BeTrue();
+        resolved.Value!.Status.Should().Be(DefectStatus.Resolved);
+        harness.Audit.Entries.Should().Contain(e => e.Action == AuditAction.DefectStatusChanged
+            && e.Summary.Contains("to Resolved") && e.Summary.Contains("fixed in 2.3") && e.Summary.Contains("passed on"));
+    }
+
+    [Fact]
+    public async Task Other_status_changes_are_not_held_back_by_the_retest()
+    {
+        var harness = new Harness();
+        var id = await ConfirmedAsync(harness);
+        (await harness.Service.SetStatusAsync(id, DefectStatus.InProgress, null)).IsSuccess.Should().BeTrue();
+        (await harness.Service.SetStatusAsync(id, DefectStatus.Rejected, "not a bug")).IsSuccess.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task A_defect_a_person_reports_carries_a_retest_task_that_decides_whether_it_can_be_resolved()
+    {
+        var harness = new Harness();
+        var refused = await harness.Service.CreateManualAsync(new ManualDefectRequest(harness.Project.Id, null, "Totals wrong", "", "", "x"));
+        refused.IsSuccess.Should().BeFalse("without steps and an expected result there is nothing to retest");
+
+        var made = await harness.Service.CreateManualAsync(new ManualDefectRequest(harness.Project.Id, harness.Application.Id,
+            "Invoice total ignores the discount", "Open invoice 12; apply 10% discount", "Total falls to 90.00", "Total stays 100.00"));
+        made.IsSuccess.Should().BeTrue();
+        var detail = made.Value!;
+        detail.Summary.Status.Should().Be(DefectStatus.Open);
+        detail.Summary.ProposedByAi.Should().BeFalse();
+        detail.Retest.Should().Be("Its retest is waiting for a person to repeat the steps.");
+
+        var task = harness.Db.HumanVerificationTasks.Single(t => t.GenerationKey == DefectService.RetestKey(detail.Summary.Id));
+        task.Steps.Should().Be("Open invoice 12; apply 10% discount");
+        task.ExpectedResult.Should().Be("Total falls to 90.00");
+        task.Title.Should().StartWith("Retest DEF-0001:");
+
+        (await harness.Service.SetStatusAsync(detail.Summary.Id, DefectStatus.Resolved, null)).IsSuccess.Should().BeFalse();
+        task.Status = HumanTaskStatus.Failed;
+        harness.Db.SaveChanges();
+        (await harness.Service.SetStatusAsync(detail.Summary.Id, DefectStatus.Resolved, null)).Error!.Message.Should().Contain("recorded as failed");
+        task.Status = HumanTaskStatus.Passed;
+        harness.Db.SaveChanges();
+        (await harness.Service.SetStatusAsync(detail.Summary.Id, DefectStatus.Resolved, null)).IsSuccess.Should().BeTrue();
+    }
+
+    [Fact]
+    public void A_defect_with_nothing_to_replay_needs_review()
+        => DefectService.RetestVerdict(null, null, null, null, foundByTest: false)
+            .Should().Be((false, "Needs review: there are no steps or test to repeat, so nothing can show the defect is gone."));
+
+    [Fact]
+    public void A_healed_regression_run_counts_as_passing()
+        => DefectService.RetestVerdict("TC-9", ExecutionStatus.Healed, Now, null, true).MayResolve.Should().BeTrue();
+
+    [Fact]
+    public void The_regression_test_decides_over_a_retest_task()
+        => DefectService.RetestVerdict("TC-9", ExecutionStatus.Failed, Now, HumanTaskStatus.Passed, true).MayResolve.Should().BeFalse();
 
     [Fact]
     public async Task Setting_the_status_of_a_defect_that_does_not_exist_is_not_found()

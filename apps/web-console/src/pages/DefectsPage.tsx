@@ -20,6 +20,41 @@ interface IntegrationRow { id: string; kind: string; name: string; isEnabled: bo
 interface DefectDetail {
   summary: DefectSummary; description: string; stepsToReproduce: string; expectedBehaviour: string; actualBehaviour: string;
   affectedTests: { testCaseId: string; reference: string; name: string; failureId: string; executionId: string; at: string }[];
+  /** Whether its retest allows resolving it, and why. */
+  retest?: string | null;
+}
+
+/**
+ * SAN-004: a defect a person found, with the steps its retest repeats. The server refuses one
+ * without steps and an expected result, so the form does too.
+ */
+export function ReportDefectCard({ projectId, onReported }: { projectId: string; onReported: (id: string) => void }) {
+  const [title, setTitle] = useState('');
+  const [steps, setSteps] = useState('');
+  const [expected, setExpected] = useState('');
+  const [actual, setActual] = useState('');
+  const [error, setError] = useState<unknown>(null);
+  const report = useMutation({
+    mutationFn: () => apiRequest<DefectDetail>('/api/v1/defects', {
+      method: 'POST',
+      body: { projectId, title: title.trim(), stepsToReproduce: steps.trim(), expectedBehaviour: expected.trim(), actualBehaviour: actual.trim() }
+    }),
+    onSuccess: made => { setTitle(''); setSteps(''); setExpected(''); setActual(''); setError(null); onReported(made.summary.id); },
+    onError: setError
+  });
+  const ready = title.trim() && steps.trim() && expected.trim();
+  return (
+    <Card title="Report a defect found by hand" description="Its steps and expected result become a retest a person repeats; the defect can be resolved once that retest passes.">
+      {error ? <ErrorNotice error={error} /> : null}
+      <div className="grid gap-2 md:grid-cols-2">
+        <input className="input md:col-span-2" aria-label="Defect title" placeholder="What is wrong" value={title} onChange={e => setTitle(e.target.value)} />
+        <textarea className="input" rows={3} aria-label="Steps to reproduce" placeholder="Steps to reproduce" value={steps} onChange={e => setSteps(e.target.value)} />
+        <textarea className="input" rows={3} aria-label="Expected result" placeholder="What should happen" value={expected} onChange={e => setExpected(e.target.value)} />
+        <textarea className="input md:col-span-2" rows={2} aria-label="What happened" placeholder="What happened instead" value={actual} onChange={e => setActual(e.target.value)} />
+      </div>
+      <button type="button" className="btn-primary btn-sm mt-2" disabled={!ready || report.isPending} onClick={() => report.mutate()}>Report defect</button>
+    </Card>
+  );
 }
 
 /**
@@ -102,6 +137,7 @@ export default function DefectsPage() {
         }
       />
       {error ? <ErrorNotice error={error} /> : null}
+      {can(Permissions.defectWrite) ? <ReportDefectCard projectId={projectId} onReported={id => { void refresh(); setOpen(id); }} /> : null}
       {isLoading ? <Spinner label="Loading defects" /> : null}
       {!isLoading && defects.length === 0 ? <EmptyState title="No defects" description="A failing test that shows an application problem proposes one here" /> : null}
 
@@ -142,6 +178,10 @@ export default function DefectsPage() {
                           <button type="button" className="btn-secondary btn-sm" onClick={() => setDefectStatus.mutate({ id: d.id, next: 'Rejected' })}>Reject</button>
                         </>
                       ) : null}
+                      {can(Permissions.defectWrite) && ['open', 'triaged', 'inProgress'].includes(d.status) ? (
+                        // The server decides: it refuses until the retest passed, and the refusal says why.
+                        <button type="button" className="btn-secondary btn-sm" onClick={() => setDefectStatus.mutate({ id: d.id, next: 'Resolved' })}>Resolve</button>
+                      ) : null}
                       {can(Permissions.testWrite) && !['proposed', 'rejected', 'duplicate'].includes(d.status) ? (
                         d.regressionTestCaseId
                           ? <Link className="btn-secondary btn-sm" to={`/tests/${d.regressionTestCaseId}`}>Regression test</Link>
@@ -170,6 +210,7 @@ export default function DefectsPage() {
             <div><h3 className="label">Expected</h3><p>{detail.expectedBehaviour}</p></div>
             <div><h3 className="label">Actual</h3><p className="whitespace-pre-wrap">{detail.actualBehaviour}</p></div>
             <div className="md:col-span-2"><h3 className="label">Steps to reproduce</h3><pre className="whitespace-pre-wrap text-xs">{detail.stepsToReproduce}</pre></div>
+            {detail.retest ? <div className="md:col-span-2" data-testid="defect-retest"><h3 className="label">Retest</h3><p>{detail.retest}</p></div> : null}
           </div>
           <h3 className="label mt-4">Affected tests ({detail.affectedTests.length})</h3>
           <ul className="text-sm list-disc pl-5">
