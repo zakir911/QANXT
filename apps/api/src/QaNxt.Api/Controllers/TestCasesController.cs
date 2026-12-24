@@ -48,7 +48,7 @@ public sealed class TestCasesController : ApiControllerBase
         if (kind is not null) query = query.Where(tc => tc.Kind == kind);
         if (!string.IsNullOrWhiteSpace(tag)) query = query.Where(tc => tc.Tags.Contains(tag));
 
-        return Ok(await query
+        var rows = await query
             .OrderBy(tc => tc.Reference)
             .Select(tc => new
             {
@@ -58,9 +58,18 @@ public sealed class TestCasesController : ApiControllerBase
                 suiteName = tc.TestSuite!.Name, tc.ExecutionCount, tc.PassCount, tc.FailCount,
                 tc.HealCount, tc.FlakinessScore, tc.LastExecutedAt, lastStatus = tc.LastStatus,
                 tc.AverageDurationMs, stepCount = _db.TestSteps.Count(s => s.TestCaseId == tc.Id),
-                isAiGenerated = tc.Source == TestCaseSource.AiGenerated
+                isAiGenerated = tc.Source == TestCaseSource.AiGenerated,
+                tc.Technique, tc.RequirementReference
             })
-            .ToListAsync(ct));
+            .ToListAsync(ct);
+        // TSC-007: where each expected result comes from.
+        return Ok(rows.Select(tc => new
+            {
+                tc.id, tc.Reference, tc.Name, tc.Objective, tc.kind, tc.priority, tc.risk, tc.Tags, tc.source, tc.IsEnabled, tc.Version,
+                tc.TestSuiteId, tc.suiteName, tc.ExecutionCount, tc.PassCount, tc.FailCount, tc.HealCount, tc.FlakinessScore,
+                tc.LastExecutedAt, tc.lastStatus, tc.AverageDurationMs, tc.stepCount, tc.isAiGenerated,
+                expectationSource = QaNxt.Application.Testing.ExpectationSource.Of(tc.source, tc.Technique, tc.RequirementReference)
+            }));
     }
 
     /// <summary>One test case with its steps and assertions — the reviewable form.</summary>
@@ -90,6 +99,7 @@ public sealed class TestCasesController : ApiControllerBase
             priority = testCase.Priority, risk = testCase.Risk, testCase.Tags,
             source = testCase.Source, testCase.IsEnabled, testCase.Version, testCase.RequirementReference,
             testCase.GeneratedByAiRequestId, testCase.TestSuiteId, testCase.ApplicationId,
+            expectationSource = QaNxt.Application.Testing.ExpectationSource.Of(testCase.Source, testCase.Technique, testCase.RequirementReference),
             statistics = new
             {
                 testCase.ExecutionCount, testCase.PassCount, testCase.FailCount, testCase.HealCount,

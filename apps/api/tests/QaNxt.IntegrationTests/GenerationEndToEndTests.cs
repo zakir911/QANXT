@@ -143,6 +143,32 @@ public class GenerationEndToEndTests(ApiFactory factory)
         steps.Should().BeGreaterThan(0);
     }
 
+    /// <summary>TSC-007: the list and the detail both say where each expected result comes from.</summary>
+    [Fact]
+    public async Task Each_test_case_says_where_its_expected_result_comes_from()
+    {
+        var (tenant, projectId, applicationId) = await DiscoveredApplicationAsync();
+        await tenant.Client.PostAsJsonAsync("/api/v1/testcases/generate", new
+        {
+            applicationId, suiteName = "Regression", requirement = (string?)null, maxScenarios = 0
+        }, ApiFactory.Json);
+
+        var list = await tenant.Client.GetFromJsonAsync<System.Text.Json.JsonElement>($"/api/v1/testcases?projectId={projectId}", ApiFactory.Json);
+        var rows = list.EnumerateArray().ToList();
+        rows.Should().NotBeEmpty();
+        foreach (var row in rows)
+        {
+            var label = row.GetProperty("expectationSource");
+            label.GetProperty("key").GetString().Should().BeOneOf("person", "stated", "domain", "baseline", "defect", "model", "general");
+            label.GetProperty("explanation").GetString().Should().EndWith(".");
+        }
+
+        var first = rows[0].GetProperty("id").GetString();
+        var detail = await tenant.Client.GetFromJsonAsync<System.Text.Json.JsonElement>($"/api/v1/testcases/{first}", ApiFactory.Json);
+        detail.GetProperty("expectationSource").GetProperty("key").GetString()
+            .Should().Be(rows[0].GetProperty("expectationSource").GetProperty("key").GetString());
+    }
+
     [Fact]
     public async Task The_generated_cases_cover_more_than_the_page_loading()
     {

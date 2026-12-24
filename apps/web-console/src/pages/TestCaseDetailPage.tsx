@@ -14,6 +14,7 @@ interface TestCaseDetail {
   expectedResults: string; priority: string; risk: string; tags: string; source: string;
   isEnabled: boolean; version: number; requirementReference?: string;
   generatedByAiRequestId?: string; testSuiteId: string; applicationId?: string;
+  expectationSource?: { key: string; name: string; explanation: string };
   statistics: {
     executionCount: number; passCount: number; failCount: number; healCount: number;
     flakinessScore: number; averageDurationMs: number; lastExecutedAt?: string; lastStatus?: string;
@@ -172,9 +173,15 @@ export default function TestCaseDetailPage() {
             </ol>
           </Card>
 
-          {(data.preconditions || data.expectedResults) && (
+          {(data.preconditions || data.expectedResults || data.expectationSource) && (
             <Card title="Expectations">
               <dl className="space-y-3">
+                {data.expectationSource && (
+                  <div className="kv" data-testid="expectation-source">
+                    <dt>Where the expected result comes from</dt>
+                    <dd><span className="font-medium">{data.expectationSource.name}</span>. {data.expectationSource.explanation}</dd>
+                  </div>
+                )}
                 {data.preconditions && (
                   <div className="kv"><dt>Preconditions</dt><dd>{data.preconditions}</dd></div>
                 )}

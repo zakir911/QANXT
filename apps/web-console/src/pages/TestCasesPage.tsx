@@ -14,6 +14,7 @@ interface TestCaseRow {
   executionCount: number; passCount: number; failCount: number; healCount: number;
   flakinessScore: number; lastExecutedAt?: string; lastStatus?: string;
   averageDurationMs: number; stepCount: number; isAiGenerated: boolean;
+  expectationSource?: { key: string; name: string; explanation: string };
 }
 
 interface ApplicationOption { id: string; name: string }
@@ -260,6 +261,11 @@ export default function TestCasesPage() {
                     <div className="flex items-center gap-1.5 mt-0.5">
                       {testCase.isAiGenerated && (
                         <span className="badge bg-info-light text-info">generated</span>
+                      )}
+                      {testCase.expectationSource && (
+                        <span className="badge bg-surface-sunken text-ink-muted" title={testCase.expectationSource.explanation}>
+                          {testCase.expectationSource.name}
+                        </span>
                       )}
                       {!testCase.isEnabled && <span className="badge bg-surface-sunken text-ink-muted">disabled</span>}
                       <span className="text-xs text-ink-subtle">{testCase.suiteName}</span>
