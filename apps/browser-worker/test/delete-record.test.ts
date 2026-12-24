@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { createServer, type Server } from 'node:http';
 import { chromium, type Browser } from 'playwright';
-import { assertCreatedRecordDeletes } from '../src/execution/delete-oracle.js';
+import { assertCreatedRecordDeletes, setUndoWindow } from '../src/execution/delete-oracle.js';
 import { InconclusiveError, OracleError } from '../src/execution/form-oracles.js';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -16,10 +16,11 @@ import { Logger } from '../src/util/logger.js';
  * confirmation, a dialog, a confirmation page) or wrong five ways.
  */
 let mode = 'native';
+let pendingDelete: NodeJS.Timeout | undefined;
 const records = new Map<string, { marker: string; deleted: boolean }>();
 let server: Server; let base = ''; let browser: Browser;
 const html = (body: string) => `<!doctype html><html><body>${body}</body></html>`;
-const remove = (id: string) => `fetch('/records/${id}/delete', { method: 'POST' }).then(() => location.href = '/records')`;
+const remove = (id: string) => `fetch('/records/${id}/delete', { method: 'POST' }).then(() => location.href = '${mode.startsWith('undo') ? `/records?undo=${id}` : '/records'}')`;
 
 function recordPage(id: string, r: { marker: string }): string {
   const head = `<h1>Record ${r.marker}</h1><a href="/records">All records</a>`;
@@ -40,6 +41,8 @@ function recordPage(id: string, r: { marker: string }): string {
       return html(`${head}<button onclick="document.getElementById('d').hidden = false">Delete</button>
         <div id="d" role="dialog" aria-modal="true" hidden><p>Delete this record?</p>
         <button onclick="${remove(id)}">Cancel</button><button onclick="${remove(id)}">Delete</button></div>`);
+    case 'undo': case 'undo-broken': case 'undo-later':
+      return html(`${head}<button onclick="${remove(id)}">Delete</button>`);
     case 'no-control':
       return html(head);
     default: return html(head);
@@ -49,10 +52,16 @@ function recordPage(id: string, r: { marker: string }): string {
 beforeAll(async () => {
   server = createServer((req, res) => {
     const u = new URL(req.url ?? '/', 'http://x');
-    const m = u.pathname.match(/^\/records\/([^/]+)(\/delete|\/confirm)?$/);
+    const m = u.pathname.match(/^\/records\/([^/]+)(\/delete|\/confirm|\/restore)?$/);
     if (m && m[2] === '/delete' && req.method === 'POST') {
-      const r = records.get(m[1]!); if (r) r.deleted = true;
-      res.writeHead(303, { location: '/records' }).end(); return;
+      const r = records.get(m[1]!);
+      if (r && mode === 'undo-later') { pendingDelete = setTimeout(() => { r.deleted = true; }, 2500); }
+      else if (r) r.deleted = true;
+      res.writeHead(303, { location: mode.startsWith('undo') ? `/records?undo=${m[1]}` : '/records' }).end(); return;
+    }
+    if (m && m[2] === '/restore' && req.method === 'POST') {
+      const r = records.get(m[1]!); if (r && mode !== 'undo-broken') r.deleted = false;
+      res.writeHead(204).end(); return;
     }
     if (m && m[2] === '/confirm') {
       res.writeHead(200, { 'content-type': 'text/html' }).end(html(`<p>Delete this record?</p>
@@ -65,6 +74,7 @@ beforeAll(async () => {
       if (!r || (r.deleted && mode !== 'soft-delete')) { res.writeHead(404, { 'content-type': 'text/html' }).end(html('<h1>Not found</h1>')); return; }
       res.writeHead(200, { 'content-type': 'text/html' }).end(recordPage(m[1]!, r)); return;
     }
+    if (u.pathname === '/cancel-pending') { if (pendingDelete) clearTimeout(pendingDelete); res.writeHead(204).end(); return; }
     if (u.pathname === '/records') {
       const q = u.searchParams.get('q');
       const shown = [...records.values()].filter(r => {
@@ -72,6 +82,12 @@ beforeAll(async () => {
         return mode === 'still-listed' || !r.deleted;
       });
       const echo = q !== null && (mode === 'echo-search' || mode === 'search-finds') ? `<p>Results for "${q}"</p>` : '';
+      const undoId = u.searchParams.get('undo');
+      if (undoId) {
+        res.writeHead(200, { 'content-type': 'text/html' }).end(html(`<p>Record deleted.</p><button onclick="${mode === 'undo-later' ? 'clearPending()' : ''}fetch('/records/${undoId}/restore', { method: 'POST' }).then(() => location.href = '/records/${undoId}')">Undo</button>
+          <script>function clearPending() { fetch('/cancel-pending', { method: 'POST' }); }</script><ul>${shown.map(r => `<li>${r.marker}</li>`).join('')}</ul>`));
+        return;
+      }
       res.writeHead(200, { 'content-type': 'text/html' }).end(html(`<form><input type="search" name="q" aria-label="Search"></form>${echo}<ul>${shown.map(r => `<li>${r.marker}</li>`).join('')}</ul>`));
       return;
     }
@@ -102,10 +118,24 @@ describe('deleting the record the test created', () => {
     expect(r.deleted).toBe(true);
   }, 60_000);
 
-  test('deleted with no confirmation fails', async () => {
+  test('deleted with no confirmation and no undo fails', async () => {
     const r = await del('no-confirm');
     expect(r.error).toBeInstanceOf(OracleError);
-    expect(r.error!.message).toMatch(/asked for no confirmation/);
+    expect(r.error!.message).toMatch(/neither asked for confirmation nor offered to undo it/);
+  }, 60_000);
+
+  test.each(['undo', 'undo-later'])('deleted at once with an Undo that restores it (%s) passes, and is then really deleted', async m => {
+    setUndoWindow(3500);
+    const r = await del(m);
+    expect(r.error).toBeNull();
+    expect(r.deleted).toBe(true);
+  }, 60_000);
+
+  test('an Undo that does not bring the record back fails', async () => {
+    setUndoWindow(500);
+    const r = await del('undo-broken');
+    expect(r.error).toBeInstanceOf(OracleError);
+    expect(r.error!.message).toMatch(/Undo did not bring the record back/);
   }, 60_000);
 
   test.each(['cancel-deletes', 'modal-cancel-deletes'])('a refused confirmation that deletes anyway (%s) fails', async m => {

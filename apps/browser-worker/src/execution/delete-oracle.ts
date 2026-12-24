@@ -20,6 +20,10 @@ import { InconclusiveError, OracleError, settlePage } from './form-oracles.js';
 const DELETE = /^\s*(?:delete|remove)\b/i;
 const CONFIRM = /^\s*(?:delete|remove|yes|confirm|ok|continue)\b/i;
 const CANCEL = /^\s*(?:cancel|no|keep|back|close)\b/i;
+const UNDO = /^\s*undo\b/i;
+export let UNDO_WINDOW_MS = 6000;
+/** For tests: how long an Undo offer is given to pass before the record is looked for. */
+export function setUndoWindow(ms: number): void { UNDO_WINDOW_MS = ms; }
 
 async function visibleControl(scope: Page | Locator, pattern: RegExp): Promise<Locator | null> {
   for (const role of ['button', 'link'] as const) {
@@ -92,22 +96,44 @@ export async function assertCreatedRecordDeletes(page: Page, value: string | und
   const first = await pressDelete(page, recordUrl, 'dismiss');
   if (!first) throw new InconclusiveError('Not evaluated: the Delete control could not be pressed.');
   if (first.how === 'none') {
+    // USA-005: deleting at once is sound when it can be undone. An Undo offered straight after
+    // is pressed, and the record has to come back.
+    const undo = await visibleControl(page, UNDO);
+    if (!undo) {
+      await page.goto(recordUrl, { waitUntil: 'domcontentloaded' }).catch(() => undefined);
+      await settlePage(page);
+      if (!(await text(page)).includes(marker))
+        throw new OracleError('Pressing Delete removed the record at once: the application neither asked for confirmation nor offered to undo it.');
+      throw new InconclusiveError('Not evaluated: pressing Delete neither asked for confirmation nor removed the record.');
+    }
+    await undo.click();
+    await settlePage(page);
     await page.goto(recordUrl, { waitUntil: 'domcontentloaded' }).catch(() => undefined);
     await settlePage(page);
     if (!(await text(page)).includes(marker))
-      throw new OracleError('Pressing Delete removed the record at once: the application asked for no confirmation before deleting it.');
-    throw new InconclusiveError('Not evaluated: pressing Delete neither asked for confirmation nor removed the record.');
+      throw new OracleError('Pressing Delete removed the record without asking and offered Undo, but Undo did not bring the record back.');
+  } else {
+    await first.cancel();
+    await page.goto(recordUrl, { waitUntil: 'domcontentloaded' });
+    await settlePage(page);
+    if (!(await text(page)).includes(marker))
+      throw new OracleError(`The application asked before deleting (${first.how === 'native' ? 'a browser confirmation' : 'a confirmation'}), but the record was gone after the confirmation was refused.`);
   }
-  await first.cancel();
-  await page.goto(recordUrl, { waitUntil: 'domcontentloaded' });
-  await settlePage(page);
-  if (!(await text(page)).includes(marker))
-    throw new OracleError(`The application asked before deleting (${first.how === 'native' ? 'a browser confirmation' : 'a confirmation'}), but the record was gone after the confirmation was refused.`);
 
-  // 2. Confirmed: gone from its own address and from where the application went.
+  // 2. Confirmed (or, where Undo is the safeguard, left alone): gone from its own address and
+  // from where the application went.
   const second = await pressDelete(page, recordUrl, 'accept');
-  if (!second || second.how === 'none') throw new InconclusiveError('Not evaluated: the second press of Delete did not ask again.');
-  await second.confirm();
+  if (!second) throw new InconclusiveError('Not evaluated: the Delete control was not there the second time.');
+  if (first.how === 'none') {
+    if (second.how !== 'none') throw new InconclusiveError('Not evaluated: Delete asked for confirmation the second time but not the first.');
+    // An application that offers Undo may only delete once the offer has passed.
+    await page.waitForTimeout(UNDO_WINDOW_MS);
+    await page.reload({ waitUntil: 'domcontentloaded' }).catch(() => undefined);
+    await settlePage(page);
+  } else {
+    if (second.how === 'none') throw new InconclusiveError('Not evaluated: the second press of Delete did not ask again.');
+    await second.confirm();
+  }
   const after = page.url();
   const afterText = await text(page);
   const problems: string[] = [];
@@ -136,5 +162,5 @@ export async function assertCreatedRecordDeletes(page: Page, value: string | und
   }
 
   if (problems.length > 0)
-    throw new OracleError(`The deletion of the test's own record (${marker}) was confirmed, but ${problems.join(', and ')}.`);
+    throw new OracleError(`The deletion of the test's own record (${marker}) was carried out, but ${problems.join(', and ')}.`);
 }

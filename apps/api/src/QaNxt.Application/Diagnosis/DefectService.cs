@@ -427,7 +427,7 @@ public sealed class DefectService : IDefectService
                 BrowserActionType.AssertFocusOrderFollowsLayout => "moves keyboard focus in an order that does not follow the layout",
                 BrowserActionType.AssertConsentHonoured => "keeps tracking after consent is refused or withdrawn",
                 BrowserActionType.AssertTimeSurvivesTimeZones => "shows a saved date or time wrongly in another time zone",
-                BrowserActionType.AssertCreatedRecordDeletes => "deletes a record without asking, or keeps showing it after deleting it",
+                BrowserActionType.AssertCreatedRecordDeletes => "deletes a record without asking or offering undo, or keeps showing it after deleting it",
                 BrowserActionType.AssertPermissionsHandled => "breaks when location, camera or notifications are refused",
                 BrowserActionType.AssertUsableOnSlowNetwork => "breaks on a slow mobile connection",
                 BrowserActionType.AssertFieldsInView => "has a form field that runs off the screen, is cut off or is covered",
