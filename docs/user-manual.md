@@ -342,6 +342,12 @@ every page. A page that only the sitemap or the route list names, with no mapped
 it, is marked "not linked from any page", because a user cannot navigate there. When a sitemap
 was read, the run's log also lists pages that links reach and the sitemap leaves out.
 
+Applications built with a bundler and CSS-in-JS are mapped the same way. Discovery never stores
+a locator that leans on a hashed class name or an element id a framework generated (React's
+`:r1:`, MUI, Ember, Ext JS, Headless UI, Radix, react-select and ids carrying a hash or a long
+counter), because those change between builds and the test would break without the screen
+changing. A hand-written id such as `email` is still used.
+
 You can **correct the map**. Select a page on the application map to give it a name of your own
 or to remove it. Removing needs a reason, is written to the audit trail, and takes the page and
 its forms out of test design, the security scan and the page count in coverage. A removed page

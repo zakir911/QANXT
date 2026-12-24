@@ -256,16 +256,23 @@ export function extractPage(maxElements: number): RawPageCapture {
    * anchored at the nearest ancestor whose id is unique on the page, or at the body: such a path
    * matches at most one element whatever else the page draws later.
    */
+  // TSC-042: a copy of GENERATED_ID_PATTERNS (src/browser/generated-id.ts); this runs in the page.
+  const GENERATED_ID_PATTERNS = [
+    /^(?:.*(?::[rR][0-9a-zA-Z]+:|«[rR][0-9a-zA-Z]+»).*|mui-\d+|ember\d+|ext-(?:gen|comp-)\d+|yui_.+|headlessui-.+-\d+|radix-.+|react-select-\d+-.+|downshift-\d+(?:-.+)?|rc[_-](?:select|tabs|menu)[_-]\d+.*)$/,
+    /(?:^|[-_])(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{8,}(?:$|[-_])/,
+    /\d{6,}/
+  ];
+  const stableId = (id: string | null | undefined): id is string => !!id && !GENERATED_ID_PATTERNS.some(p => p.test(id));
   const uniqueId = (node: Element): boolean => {
     try { return document.querySelectorAll(`#${CSS.escape(node.id)}`).length === 1; } catch { return false; }
   };
   const cssPathOf = (element: Element): string => {
-    if (element.id && uniqueId(element)) return `#${CSS.escape(element.id)}`;
+    if (stableId(element.id) && uniqueId(element)) return `#${CSS.escape(element.id)}`;
 
     const parts: string[] = [];
     let current: Element | null = element;
     while (current && current !== document.body && current.nodeType === Node.ELEMENT_NODE && parts.length < 40) {
-      if (current !== element && current.id && uniqueId(current)) {
+      if (current !== element && stableId(current.id) && uniqueId(current)) {
         return `#${CSS.escape(current.id)} > ${parts.join(' > ')}`;
       }
       const parent: Element | null = current.parentElement;

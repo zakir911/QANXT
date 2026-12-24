@@ -1,4 +1,5 @@
 import type { LocatorDescriptor } from '@qa-nxt/shared-types';
+import { looksGenerated } from './generated-id.js';
 import { locatorStability } from '@qa-nxt/shared-types';
 import type { RawElement } from '../discovery/page-extractor.js';
 
@@ -59,7 +60,8 @@ export function buildLocatorFor(element: RawElement, page?: readonly RawElement[
     candidates.push({ strategy: 'text', value: element.text, exact: true });
   }
 
-  if (element.elementId) {
+  // TSC-042: an id a framework generated changes between builds; anchoring on it breaks the test.
+  if (element.elementId && !looksGenerated(element.elementId)) {
     candidates.push({ strategy: 'css', value: `#${cssEscape(element.elementId)}` });
   }
 
