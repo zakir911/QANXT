@@ -398,21 +398,37 @@ export async function checkSessionsAfterPasswordChange(scanner, { baseUrl, page,
 
   const after = await read(b, 'after');
 
+  // FUN-057: the change itself. The old password must stop working and the new one must start.
+  // Asked before anything is put back, because putting it back is a second change.
+  const oldStillWorks = Boolean(await scanner.signIn(baseUrl, username, password));
+  const third = await scanner.signIn(baseUrl, username, changed);
+  const changeFindings = passwordChangeFindings({ baseUrl, page, username, how: c.accepted.how, oldStillWorks, newWorks: Boolean(third), exchanges: [c.sent] });
+
   // Put it back, whatever the verdict.
   let restored = false;
-  const third = await scanner.signIn(baseUrl, username, changed);
   if (third) {
     const r = await change({ ...third, label: `${username} (restoring)` }, changed, password, 'restore');
     restored = Boolean(r.accepted?.accepted) && Boolean(await scanner.signIn(baseUrl, username, password));
+  } else if (oldStillWorks) {
+    // The change never took, so there is nothing to put back.
+    restored = true;
   }
-  const restoreNote = restored ? 'The original password was put back and signs in.'
+  const restoreNote = restored ? (third ? 'The original password was put back and signs in.' : 'The original password still signs in; the change never took.')
     : `THE ORIGINAL PASSWORD COULD NOT BE PUT BACK: ${username} now signs in only with the changed one. Later tests signing in as this account will fail until it is reset.`;
 
-  if (!served(after)) {
-    return { skipped: false, findings: [], ok: true, restored,
-             detail: `after the password changed in session 1, session 2 was refused ${witness} (${after.status}). ${restoreNote}` };
+  const changeNote = changeFindings.length === 0 ? ' The new password signs in and the old one no longer does.' : '';
+  // A session can only outlive a change that happened. Where the new password does not sign in,
+  // the application said it changed the password and did not, so session 2 surviving says
+  // nothing about what a real change would do to it.
+  if (!third) {
+    return { skipped: false, findings: changeFindings, restored,
+             detail: `the new password does not sign in, so whether other sessions end on a change was not asked. ${restoreNote}` };
   }
-  return { skipped: false, restored, findings: [{
+  if (!served(after)) {
+    return { skipped: false, findings: changeFindings, ok: changeFindings.length === 0, restored,
+             detail: `after the password changed in session 1, session 2 was refused ${witness} (${after.status}).${changeNote} ${restoreNote}` };
+  }
+  return { skipped: false, restored, findings: [...changeFindings, {
     category: 'SessionKeptAfterPasswordChange', subject: `sessions-after-password-change:${page}`,
     title: 'Changing the password leaves the account\'s other sessions signed in',
     endpoint: new URL(at(baseUrl, page)).pathname, httpMethod: 'POST', observedAsRole: username,
@@ -426,6 +442,38 @@ export async function checkSessionsAfterPasswordChange(scanner, { baseUrl, page,
     coverageNote: restoreNote,
     exchanges: [before, c.sent, after]
   }] };
+}
+
+/** FUN-057: what a password change the application accepted actually did. */
+export function passwordChangeFindings({ baseUrl, page, username, how, oldStillWorks, newWorks, exchanges }) {
+  const endpoint = new URL(at(baseUrl, page)).pathname;
+  const findings = [];
+  if (oldStillWorks) findings.push({
+    category: 'OldPasswordStillAccepted', subject: `old-password:${page}`,
+    title: 'The old password still signs in after it was changed',
+    endpoint, httpMethod: 'POST', observedAsRole: username,
+    description: `The application accepted a password change for ${username} through ${page} (${how}). Signing in with the previous password then succeeded`
+      + `${newWorks ? ', and so did the new one' : ', and the new one did not, so the change was reported but never made'}.`,
+    impact: 'Someone who knows the old password, which is why people change it, can still sign in.',
+    remediation: 'Replace the stored password hash when the change is accepted, and only report success once it has been.',
+    cwe: 'CWE-287', cweConfidence: 'likely', owaspApiCategory: 'API2:2023', owaspWebCategory: 'A07:2021',
+    severityFactors: new SeverityFactors('straightforward', 'serious', 'none', 'credentials', 'public'),
+    confidence: confidenceFrom({ reproduced: false, corroborated: true, unambiguous: true }),
+    exchanges
+  });
+  else if (!newWorks) findings.push({
+    category: 'PasswordChangeNotApplied', subject: `new-password:${page}`,
+    title: 'After changing the password, neither the old nor the new one signs in',
+    endpoint, httpMethod: 'POST', observedAsRole: username,
+    description: `The application accepted a password change for ${username} through ${page} (${how}). Neither the previous password nor the new one then signed in.`,
+    impact: 'Anyone who changes their password is locked out of their account.',
+    remediation: 'Store the new password the form was given, and check the sign-in reads the same store.',
+    cwe: 'CWE-640', cweConfidence: 'likely', owaspApiCategory: 'API2:2023', owaspWebCategory: 'A07:2021',
+    severityFactors: new SeverityFactors('straightforward', 'limited', 'authenticatedUser', 'nonSensitive', 'authenticatedUsers'),
+    confidence: confidenceFrom({ reproduced: false, corroborated: true, unambiguous: true }),
+    exchanges
+  });
+  return findings;
 }
 
 /** Change a password through the application's own form, as `who`. Destructive. */

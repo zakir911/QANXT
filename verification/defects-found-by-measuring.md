@@ -9339,3 +9339,17 @@ in to and clicked through in a real browser, with a redirect back to the request
 working and no script errors. The same router advisories remain in `test-lab`, a lab target that is
 not shipped. `verify-self` lists them there and does not fail on them, because changing a lab
 application changes what its ground truth measures.
+
+## Defect 260 — a password change that never happened was reported as sessions surviving it
+
+`checkSessionsAfterPasswordChange` treated the application's answer to the change form as the
+change. If that answer was a success, and the other session could still read its page, the check
+filed CWE-613 at *confirmed*: "changing the password leaves the account's other sessions signed
+in". An application that answers success and changes nothing produces exactly that, because no
+change happened for the session to outlive. The finding was false, and the actual defect, a change
+reported as made and never made, went unreported. Found while adding FUN-057's two questions: does
+the new password sign in, and does the old one stop. A fixture that answers 303 and stores nothing
+produced the session finding next to the new one. The check now asks both before anything is put
+back. It reports `OldPasswordStillAccepted` or `PasswordChangeNotApplied` where they hold, and only
+asks about sessions once the new password is known to sign in. Eight mutations, all caught after
+one fixture was added for an application that keeps both the old password and the other session.

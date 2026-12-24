@@ -219,9 +219,10 @@ test('an empty invite box and a hidden email on a resend button are not edits of
 
 import { checkSessionsAfterPasswordChange } from '../src/checks-logic.mjs';
 
-function accountApp({ endsOtherSessions = true, remembersOld = false, refusesChanges = false, policy = false }) {
+function accountApp({ endsOtherSessions = true, remembersOld = false, refusesChanges = false, policy = false, keepsOld = false, ignoresChange = false, storesWrong = false }) {
   const used = new Set(['lab-password']);
   const passwords = { ana: 'lab-password' };
+  const alsoAccepts = {};
   const sessions = new Map(); let n = 0;
   const state = { passwords };
   const handler = (req, res, body) => {
@@ -232,7 +233,7 @@ function accountApp({ endsOtherSessions = true, remembersOld = false, refusesCha
     if (u.pathname === '/login' && req.method === 'GET') return html('<form method=post action=/login><input name=username><input type=password name=password><button>Sign in</button></form>');
     if (u.pathname === '/login' && req.method === 'POST') {
       const f = new URLSearchParams(body);
-      if (passwords[f.get('username')] !== f.get('password')) return html('<p>Wrong</p><form method=post action=/login><input name=username><input type=password name=password></form>', 401);
+      if (passwords[f.get('username')] !== f.get('password') && alsoAccepts[f.get('username')] !== f.get('password')) return html('<p>Wrong</p><form method=post action=/login><input name=username><input type=password name=password></form>', 401);
       const id = `s${++n}`; sessions.set(id, f.get('username'));
       return html('', 302, { location: '/home', 'set-cookie': `sid=${id}; HttpOnly; Path=/` });
     }
@@ -247,7 +248,9 @@ function accountApp({ endsOtherSessions = true, remembersOld = false, refusesCha
       if (policy && (['password1', '123456', 'qwerty'].includes(f.get('newPassword')) || f.get('newPassword').length < 10)) return html('<p>Choose a less common password.</p>', 400);
       if (remembersOld && used.has(f.get('newPassword'))) return html('<p>You have used that password before.</p>', 400);
       used.add(f.get('newPassword'));
-      passwords[who] = f.get('newPassword');
+      if (ignoresChange) return html('', 303, { location: '/home' });
+      if (keepsOld && !alsoAccepts[who]) alsoAccepts[who] = passwords[who];
+      passwords[who] = storesWrong ? `${f.get('newPassword')} ` : f.get('newPassword');
       if (endsOtherSessions) for (const [k, v] of [...sessions]) if (v === who && k !== sid) sessions.delete(k);
       return html('', 303, { location: '/home' });
     }
@@ -347,5 +350,59 @@ test('a form that refuses every change says nothing about the policy', async () 
   try {
     const r = await checkCommonPasswordAccepted(destructive(), { baseUrl: lab.base, page: '/account/password', username: 'ana', password: 'lab-password' });
     assert.equal(r.inconclusive, true);
+  } finally { lab.server.close(); }
+});
+
+/** FUN-057: a password change the application accepted, and what it actually did. */
+test('a change that leaves the old password working is reported; the sound twin says both halves held', async () => {
+  const keeps = accountApp({ keepsOld: true });
+  const lab = await serve(keeps.handler);
+  try {
+    const r = await checkSessionsAfterPasswordChange(destructive(), { baseUrl: lab.base, page: '/account/password', witness: '/home', username: 'ana', password: 'lab-password' });
+    assert.deepEqual(r.findings.map(f => f.category), ['OldPasswordStillAccepted']);
+    assert.match(r.findings[0].description, /previous password then succeeded, and so did the new one/);
+    assert.equal(r.restored, true);
+  } finally { lab.server.close(); }
+  const sound = accountApp({});
+  const twin = await serve(sound.handler);
+  try {
+    const r = await checkSessionsAfterPasswordChange(destructive(), { baseUrl: twin.base, page: '/account/password', witness: '/home', username: 'ana', password: 'lab-password' });
+    assert.deepEqual(r.findings, []);
+    assert.match(r.detail, /The new password signs in and the old one no longer does\. The original password was put back and signs in\./);
+  } finally { twin.server.close(); }
+});
+
+test('a change reported as done and never made is said so, and there is nothing to put back', async () => {
+  const app = accountApp({ ignoresChange: true });
+  const lab = await serve(app.handler);
+  try {
+    const r = await checkSessionsAfterPasswordChange(destructive(), { baseUrl: lab.base, page: '/account/password', witness: '/home', username: 'ana', password: 'lab-password' });
+    assert.deepEqual(r.findings.map(f => f.category), ['OldPasswordStillAccepted']);
+    assert.match(r.findings[0].description, /the new one did not, so the change was reported but never made/);
+    assert.equal(r.restored, true);
+    assert.match(r.detail, /The original password still signs in; the change never took/);
+    assert.ok(!r.findings.some(f => f.category === 'SessionKeptAfterPasswordChange'), 'no session claim about a change that never happened');
+    assert.equal(app.state.passwords.ana, 'lab-password');
+  } finally { lab.server.close(); }
+});
+
+test('a change that locks the account out is reported, and says loudly it could not be put back', async () => {
+  const app = accountApp({ storesWrong: true, endsOtherSessions: false });
+  const lab = await serve(app.handler);
+  try {
+    const r = await checkSessionsAfterPasswordChange(destructive(), { baseUrl: lab.base, page: '/account/password', witness: '/home', username: 'ana', password: 'lab-password' });
+    assert.deepEqual(r.findings.map(f => f.category), ['PasswordChangeNotApplied'],
+      'session 2 surviving a change that did not happen is not a session kept after a change');
+    assert.equal(r.restored, false);
+    assert.match(r.detail, /whether other sessions end on a change was not asked\. THE ORIGINAL PASSWORD COULD NOT BE PUT BACK/);
+  } finally { lab.server.close(); }
+});
+
+test('a change that keeps the old password and the other session reports both', async () => {
+  const app = accountApp({ keepsOld: true, endsOtherSessions: false });
+  const lab = await serve(app.handler);
+  try {
+    const r = await checkSessionsAfterPasswordChange(destructive(), { baseUrl: lab.base, page: '/account/password', witness: '/home', username: 'ana', password: 'lab-password' });
+    assert.deepEqual(r.findings.map(f => f.category).sort(), ['OldPasswordStillAccepted', 'SessionKeptAfterPasswordChange']);
   } finally { lab.server.close(); }
 });
