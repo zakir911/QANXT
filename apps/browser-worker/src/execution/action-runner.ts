@@ -58,6 +58,7 @@ import { assertTestRecordsOnce } from './test-records-oracle.js';
 import { assertRecordedFigures, type FigureStore } from './recorded-figures-oracle.js';
 import { assertBulkAction } from './bulk-action-oracle.js';
 import { assertParentDelete } from './parent-delete-oracle.js';
+import { assertDependentsFollow } from './dependents-oracle.js';
 import { plural } from '../util/plural.js';
 
 /**
@@ -707,6 +708,8 @@ async function runFormOracle(
         return await assertTimeSurvivesTimeZones(page, action.value, timeout);
       case 'assertTestRecordsOnce':
         return await assertTestRecordsOnce(page);
+      case 'assertDependentsFollow':
+        return await assertDependentsFollow(page, action.value, timeout, context.allowDestructive === true);
       case 'assertParentDelete':
         return await assertParentDelete(page, action.value, timeout, context.allowDestructive === true);
       case 'assertBulkAction':

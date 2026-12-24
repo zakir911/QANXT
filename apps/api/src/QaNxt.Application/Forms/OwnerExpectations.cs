@@ -45,6 +45,8 @@ public static class OwnerExpectations
     public sealed record Critical(string Name, int Line);
     /// <summary>DAT-011: a listing whose figures are recorded once and held to by every later run.</summary>
     public sealed record Snapshot(string Name, string Path, int Line);
+    /// <summary>INT-002: a change made on one record, and what each dependent screen shows after.</summary>
+    public sealed record Affects(string Path, string Press, IReadOnlyList<(string Screen, string Shows)> Then, int Line);
     /// <summary>FUN-034: deleting a record another depends on, and what the owner says must happen.</summary>
     public sealed record DeleteParent(string Path, string Press, string Child, string Expect, int Line);
     /// <summary>FUN-038: a bulk action run on named rows of a listing.</summary>
@@ -167,10 +169,12 @@ public static class OwnerExpectations
         public IReadOnlyList<Bulk> Bulks { get; init; } = Array.Empty<Bulk>();
         /// <summary>FUN-034: deletes of records others depend on.</summary>
         public IReadOnlyList<DeleteParent> DeleteParents { get; init; } = Array.Empty<DeleteParent>();
-        public bool Any => this.DeleteParents.Count + this.Bulks.Count + this.DeletedWhileOpen.Count + this.Snapshots.Count + this.Workflows.Count + Landings.Count + Accesses.Count + Searches.Count + Criticals.Count + this.Concurrents.Count + this.Gestures.Count > 0;
+        /// <summary>INT-002: changes that must reach the screens depending on a record.</summary>
+        public IReadOnlyList<Affects> Affects { get; init; } = Array.Empty<Affects>();
+        public bool Any => this.Affects.Count + this.DeleteParents.Count + this.Bulks.Count + this.DeletedWhileOpen.Count + this.Snapshots.Count + this.Workflows.Count + Landings.Count + Accesses.Count + Searches.Count + Criticals.Count + this.Concurrents.Count + this.Gestures.Count > 0;
     }
 
-    private static readonly Regex Keyword = new(@"^(landing|access|search|critical|concurrent|swipe|pinch|session|socket|snapshot|deleted-while-open|bulk|delete-parent)(?![\w-])", RegexOptions.IgnoreCase);
+    private static readonly Regex Keyword = new(@"^(landing|access|search|critical|concurrent|swipe|pinch|session|socket|snapshot|deleted-while-open|bulk|delete-parent|affects)(?![\w-])", RegexOptions.IgnoreCase);
     private static readonly Regex SocketLine = new(@"^socket\s+(/\S+)\s+sends\s+(\{.*\})\s+only\s+([\w-]+)$", RegexOptions.IgnoreCase);
     private static readonly Regex SessionLine = new(@"^session\s+(idle|absolute)\s+(\d+)\s*(s|m|h)$", RegexOptions.IgnoreCase);
     private static readonly Regex ConcurrentLine = new(@"^concurrent\s+(/\S*)\s+""([^""]+)""\s+(refused|last-wins)$", RegexOptions.IgnoreCase);
@@ -184,6 +188,8 @@ public static class OwnerExpectations
     private static readonly Regex DeletedWhileOpenLine = new(@"^deleted-while-open\s+(/\S*)\s+""([^""]+)""\s+delete\s+on\s+(/\S*)\s+press\s+""([^""]+)""(?:\s+by\s+(.+?))?$", RegexOptions.IgnoreCase);
     private static readonly Regex BulkLine = new(@"^bulk\s+(/\S*)\s+select\s+((?:""[^""]+""\s*,\s*)*""[^""]+"")\s+press\s+""([^""]+)""\s+sets\s+""([^""]+)""\s+to\s+""([^""]+)""$", RegexOptions.IgnoreCase);
     private static readonly Regex DeleteParentLine = new(@"^delete-parent\s+(/\S*)\s+press\s+""([^""]+)""\s+with\s+child\s+(/\S*)\s+(blocked|cascade)$", RegexOptions.IgnoreCase);
+    private static readonly Regex AffectsLine = new(@"^affects\s+(/\S*)\s+press\s+""([^""]+)""\s+then\s+(.+)$", RegexOptions.IgnoreCase);
+    private static readonly Regex AffectsEach = new(@"^(/\S*)\s+shows\s+""([^""]+)""$", RegexOptions.IgnoreCase);
     private static readonly Regex CriticalLine = new(@"^critical\s+""([^""]+)""$", RegexOptions.IgnoreCase);
 
     /// <summary>The statements in a business-rules file. Lines inside a `rule` block that start
@@ -203,6 +209,7 @@ public static class OwnerExpectations
         var deletedWhileOpen = new List<DeletedWhileOpen>();
         var bulks = new List<Bulk>();
         var deleteParents = new List<DeleteParent>();
+        var affects = new List<Affects>();
         if (string.IsNullOrWhiteSpace(text)) return new(landings, accesses, searches, criticals, problems, concurrents, gestures, sessionLimits, socketRules);
 
         var number = 0;
@@ -230,6 +237,15 @@ public static class OwnerExpectations
             }
             else if ((m = SearchLine.Match(line)).Success) searches.Add(new(m.Groups[1].Value, m.Groups[2].Value, m.Groups[3].Value, number, m.Groups[4].Success));
             else if ((m = CriticalLine.Match(line)).Success) criticals.Add(new(m.Groups[1].Value.Trim(), number));
+            else if ((m = AffectsLine.Match(line)).Success)
+            {
+                var parts = Regex.Split(m.Groups[3].Value.Trim(), @"\s+and\s+(?=/)", RegexOptions.IgnoreCase).Select(p => AffectsEach.Match(p.Trim())).ToList();
+                if (parts.Any(p => !p.Success))
+                    problems.Add(new(number, line, "Write each dependent screen as /address shows \"words\", joined by and."));
+                else if (parts.Any(p => string.Equals(p.Groups[1].Value, m.Groups[1].Value, StringComparison.OrdinalIgnoreCase)))
+                    problems.Add(new(number, line, "A dependent screen is the record being changed; name the screens that depend on it."));
+                else affects.Add(new(m.Groups[1].Value, m.Groups[2].Value.Trim(), parts.Select(p => (p.Groups[1].Value, p.Groups[2].Value.Trim())).ToList(), number));
+            }
             else if ((m = DeleteParentLine.Match(line)).Success)
             {
                 if (string.Equals(m.Groups[1].Value, m.Groups[3].Value, StringComparison.OrdinalIgnoreCase))
@@ -272,6 +288,7 @@ public static class OwnerExpectations
                 "swipe" => "Write it as: swipe left|right|up|down on /path \"what to touch\" shows \"what should come into view\"",
                 "pinch" => "Write it as: pinch out|in on /path \"what to pinch\"",
                 "session" => "Write it as: session idle 15m, or session absolute 8h (s, m or h, more than zero)",
+                "affects" => "Write it as: affects /record press \"Cancel order\" then /a-dependent-screen shows \"Void\" and /another shows \"Cancelled\"",
                 "delete-parent" => "Write it as: delete-parent /parent-record press \"Delete\" with child /a-record-that-depends-on-it blocked (or cascade)",
                 "bulk" => "Write it as: bulk /listing select \"row 1\", \"row 2\" press \"Approve selected\" sets \"Status\" to \"Approved\"",
                 "deleted-while-open" => "Write it as: deleted-while-open /edit-screen \"Field\" delete on /record-screen press \"Delete\", with by <account> at the end to delete as another account",
@@ -281,7 +298,7 @@ public static class OwnerExpectations
             }));
         }
         return new(landings, accesses, searches, criticals, problems, concurrents, gestures, sessionLimits, socketRules)
-            { Workflows = ParseWorkflows(text), Snapshots = snapshots, DeletedWhileOpen = deletedWhileOpen, Bulks = bulks, DeleteParents = deleteParents };
+            { Workflows = ParseWorkflows(text), Snapshots = snapshots, DeletedWhileOpen = deletedWhileOpen, Bulks = bulks, DeleteParents = deleteParents, Affects = affects };
     }
 
     private static bool IsJsonObject(string text)
@@ -429,6 +446,25 @@ public static class OwnerExpectations
                         Value: Json(new { field = d.Field, deleteOn = root + d.DeletePath, press = d.Press, by = d.By }))
                 },
                 new[] { "owner-stated", "writes", "destructive", "negative" }));
+        }
+
+        // ---- A change reaching the screens that depend on the record (INT-002) ---------------
+        foreach (var a in statements.Affects)
+        {
+            var label = $"\"{a.Press}\" on {a.Path} reaching the screens that depend on it";
+            if (new[] { a.Path }.Concat(a.Then.Select(t => t.Screen)).Select(Unaddressable).FirstOrDefault(w => w is not null) is { } why) { gaps.Add(Gap(TestCategory.DataIntegrity, label, $"line {a.Line}: {why}.", "Write the addresses of one record that is safe to change and of the screens that show it.", CoverageGapStatus.NotCovered)); continue; }
+            tests.Add(Test($"owner:affects:{a.Path.ToLowerInvariant()}:{Key(a.Press)}", TestCategory.DataIntegrity, "owner-affects",
+                $"\"{a.Press}\" on {a.Path} reaches {string.Join(" and ", a.Then.Select(t => t.Screen))}",
+                $"The owner stated, on line {a.Line}, which screens depend on this record and what each shows once it is changed.",
+                string.Join("; ", a.Then.Select(t => $"{t.Screen} shows \"{t.Shows}\"")) + $" after \"{a.Press}\", and did not before.",
+                TestPriority.High, null,
+                new[]
+                {
+                    new DesignedStep(BrowserActionType.Navigate, $"Open {a.Path}", Url: root + a.Path),
+                    new DesignedStep(BrowserActionType.AssertDependentsFollow, $"Press \"{a.Press}\" and read each dependent screen",
+                        Value: Json(new { press = a.Press, then = a.Then.Select(t => new { screen = root + t.Screen, shows = t.Shows }) }))
+                },
+                new[] { "owner-stated", "writes", "destructive", "integration" }));
         }
 
         // ---- Deleting a record others depend on (FUN-034) ----------------------------------
@@ -592,6 +628,10 @@ public static class OwnerExpectations
             gaps.Add(Gap(TestCategory.Smoke, "a search on known data",
                 "Needs review: no search is stated, so no test searches for a record the owner knows exists.",
                 "Add: search /screen \"term\" finds \"text on the matching row\"", CoverageGapStatus.NotCovered));
+        if (statements.Affects.Count == 0)
+            gaps.Add(Gap(TestCategory.DataIntegrity, "the screens that depend on a record, after it changes",
+                "Needs review: no screen is stated as depending on a record, so whether a cancellation or update in one module reaches the others is not checked.",
+                "Add: affects /a-record press \"Cancel\" then /a-dependent-screen shows \"Cancelled\"", CoverageGapStatus.NotCovered));
         if (statements.DeleteParents.Count == 0)
             gaps.Add(Gap(TestCategory.DataIntegrity, "deleting a record others depend on",
                 "Needs review: no rule is stated for deleting a record that others depend on, so whether it is refused, carried through, or leaves orphans is not checked.",

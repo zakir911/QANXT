@@ -444,6 +444,7 @@ public sealed class DefectService : IDefectService
                 BrowserActionType.AssertFieldsHaveVisibleLabels => "has a field with no visible label beside or above it",
                 BrowserActionType.AssertLayoutWithDataExtremes => "breaks its layout when its data is empty or very long",
                 BrowserActionType.AssertTestRecordsOnce => "lists one submission as more than one record, or a record whose page is gone",
+                BrowserActionType.AssertDependentsFollow => "leaves a screen that depends on a record showing its old state after the record changes",
                 BrowserActionType.AssertParentDelete => "deletes a record others depend on against the stated rule, or leaves its dependents pointing at nothing",
                 BrowserActionType.AssertBulkAction => "changes rows that were not selected, or leaves selected rows unchanged without saying why, when a bulk action runs",
                 BrowserActionType.AssertSaveAfterDelete => "crashes, brings a deleted record back, or loses the change without a word when a record deleted elsewhere is saved",

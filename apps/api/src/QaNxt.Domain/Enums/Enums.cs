@@ -356,7 +356,8 @@ public enum BrowserActionType
     AssertRecordedFigures = 127,
     AssertSaveAfterDelete = 128,
     AssertBulkAction = 129,
-    AssertParentDelete = 130
+    AssertParentDelete = 130,
+    AssertDependentsFollow = 131
 }
 
 public enum AssertionType

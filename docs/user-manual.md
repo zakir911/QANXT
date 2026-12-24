@@ -443,6 +443,16 @@ someone confirms it. In the test repository, filter by Lifecycle: Draft, then co
 edit, or reject (Archived) each one. A rejected journey stays rejected when tests are generated
 again, and generation says how many journeys it filed as drafts.
 
+**A change reaching the screens that depend on it.** Write
+`affects /orders/o-1 press "Cancel order" then /invoices/inv-1 shows "Void" and /shipments/s-1 shows "Cancelled"`
+to name the screens that depend on a record and what each should show once it changes. The record
+must be safe to change. The test reads each dependent screen first, as the browser draws it, and is
+not evaluated if one already shows its words or does not open. Then it presses the control
+(confirmations are accepted) and reads each dependent screen again. It fails if any dependent
+screen does not show its words or no longer opens, and says how many did follow. It also fails on
+a 5xx answer. A refused press (4xx) is not evaluated. With no `affects` line, the coverage plan
+lists this as needing review. It runs only when the run allows destructive actions.
+
 **Deleting a record others depend on.** Write
 `delete-parent /customers/c-9 press "Delete customer" with child /orders/o-77 blocked` (or
 `cascade`) to state your rule for deleting a record that another record depends on. Both records

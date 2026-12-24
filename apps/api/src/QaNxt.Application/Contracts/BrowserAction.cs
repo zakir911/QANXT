@@ -117,7 +117,8 @@ public static class BrowserActionVerbs
         BrowserActionType.AssertRecordedFigures,
         BrowserActionType.AssertSaveAfterDelete,
         BrowserActionType.AssertBulkAction,
-        BrowserActionType.AssertParentDelete
+        BrowserActionType.AssertParentDelete,
+        BrowserActionType.AssertDependentsFollow
     };
 
     public static bool IsAssertion(BrowserActionType action) => Assertions.Contains(action);
