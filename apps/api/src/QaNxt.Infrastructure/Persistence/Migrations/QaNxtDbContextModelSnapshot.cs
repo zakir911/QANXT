@@ -1504,6 +1504,10 @@ namespace QaNxt.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("use_sitemap");
 
+                    b.Property<int>("PagesPerRouteShape")
+                        .HasColumnType("integer")
+                        .HasColumnName("pages_per_route_shape");
+
                     b.HasKey("Id")
                         .HasName("pk_applications");
 

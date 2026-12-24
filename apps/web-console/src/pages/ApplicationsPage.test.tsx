@@ -522,6 +522,17 @@ describe('the routes an owner lists for discovery', () => {
     expect(createdBody()!.useSitemap).toBe(true);
   });
 
+  /** TSC-054: the sample size per route is the application's to choose, 0 for every page. */
+  test('sends three pages per route unless changed, and 0 to map every page', async () => {
+    const user = await openForm();
+    expect((screen.getByLabelText('Pages per route') as HTMLInputElement).value).toBe('3');
+    await user.clear(screen.getByLabelText('Pages per route'));
+    await user.type(screen.getByLabelText('Pages per route'), '0');
+    await user.click(screen.getByRole('button', { name: 'Create application' }));
+    await waitFor(() => expect(createdBody()).toBeDefined());
+    expect(createdBody()!.pagesPerRouteShape).toBe(0);
+  });
+
   test('can have the sitemap read turned off', async () => {
     const user = await openForm();
 

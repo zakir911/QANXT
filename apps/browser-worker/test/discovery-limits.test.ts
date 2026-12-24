@@ -46,14 +46,14 @@ describe('the limits a crawl reached', () => {
     await new Promise<void>(resolve => server?.close(() => resolve()));
   });
 
-  async function crawl(maxPages: number, seeds: string[], excluded: string[] = []): Promise<DiscoveryCompletionReport> {
+  async function crawl(maxPages: number, seeds: string[], excluded: string[] = [], perShape = 3): Promise<DiscoveryCompletionReport> {
     const context = await pool.createContext('chromium', { defaultTimeoutMs: 8000, navigationTimeoutMs: 15_000 });
     try {
       return await new Crawler(context, {
         baseUrl: `${base}/`, artifactDir, navigationTimeoutMs: 15_000, auth: { strategy: 'none' },
         budget: {
           allowedHosts: ['127.0.0.1'], excludedPathPrefixes: excluded, maxDepth: 4, maxPages, maxActions: 60,
-          maxInstancesPerRouteShape: 3, timeoutSeconds: 180, allowPrivateNetworks: true, respectRobotsTxt: false,
+          maxInstancesPerRouteShape: perShape, timeoutSeconds: 180, allowPrivateNetworks: true, respectRobotsTxt: false,
           interactionMode: 'navigation', allowStateChangingClicks: false, seedUrls: seeds, useSitemap: false
         } as never
       }, logger).run('limits', 'worker-test');
@@ -70,6 +70,22 @@ describe('the limits a crawl reached', () => {
     for (const example of cap!.examples) expect(example).toMatch(/^\/records\/\d$/);
     expect(cap!.reason).toMatch(/3 pages matching this route had already been mapped/);
     expect(report.limitsReached!.some(l => l.kind === 'budget')).toBe(false);
+  }, 180_000);
+
+  /** TSC-054: the sample size is the application's setting, and 0 maps every page. */
+  test('with pages per route at 0 every record is mapped and no route is capped', async () => {
+    const report = await crawl(60, [], [], 0);
+    const records = report.pages.filter(p => /^\/records\/\d$/.test(p.route)).map(p => p.route).sort();
+    expect(records).toEqual(['/records/1', '/records/2', '/records/3', '/records/4', '/records/5', '/records/6', '/records/7']);
+    expect(report.limitsReached!.some(l => l.kind === 'route-cap')).toBe(false);
+  }, 180_000);
+
+  test('with pages per route at 5, five records are mapped and the reason names the setting', async () => {
+    const report = await crawl(60, [], [], 5);
+    expect(report.pages.filter(p => /^\/records\/\d$/.test(p.route))).toHaveLength(5);
+    const cap = report.limitsReached!.find(l => l.kind === 'route-cap' && /records/.test(l.subject))!;
+    expect(cap.count).toBe(2);
+    expect(cap.reason).toMatch(/^5 pages matching this route had already been mapped, which is the per-route sample \(the application's "pages per route" setting; 0 maps every page\)$/);
   }, 180_000);
 
   test('the budget stopping the crawl is named with what was still waiting', async () => {

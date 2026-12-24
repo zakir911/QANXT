@@ -33,7 +33,7 @@ interface ApplicationDetail {
   allowedDomains: string; excludedPaths: string;
   maxCrawlDepth: number; maxPages: number;
   respectRobotsTxt: boolean; interactionMode: string;
-  seedUrls: string; useSitemap: boolean;
+  seedUrls: string; useSitemap: boolean; pagesPerRouteShape?: number;
   authStrategy: string; loginUrl?: string | null; loginFlowJson?: string | null; hasCredentials: boolean;
 }
 
@@ -167,6 +167,7 @@ export default function ApplicationsPage() {
       excludedPaths: text('excludedPaths', '/logout,/signout,/delete'),
       maxCrawlDepth: count('maxCrawlDepth', 3),
       maxPages: count('maxPages', 50),
+      pagesPerRouteShape: count('pagesPerRouteShape', 3),
       // An unchecked checkbox sends nothing, so the absence is the "off" — reading it as
       // a missing field would leave the default on and silently ignore the choice.
       respectRobotsTxt: form.get('respectRobotsTxt') !== null,
@@ -288,6 +289,16 @@ export default function ApplicationsPage() {
               <label className="label" htmlFor="maxPages">Page budget</label>
               <input id="maxPages" name="maxPages" type="number" min={1} max={1000}
                      defaultValue={editing?.maxPages ?? 50} className="input" />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="label" htmlFor="pagesPerRouteShape">Pages per route</label>
+              <input id="pagesPerRouteShape" name="pagesPerRouteShape" type="number" min={0} max={1000}
+                     defaultValue={editing?.pagesPerRouteShape ?? 3} className="input" />
+              <p className="mt-1 text-xs text-ink-muted">
+                Pages that share one route, such as /accounts/1 and /accounts/2, are usually one
+                screen with different data. Discovery maps this many of each and lists the rest
+                as not opened. 0 maps every page.
+              </p>
             </div>
             <div className="sm:col-span-2">
               <label className="label" htmlFor="seedUrls">Routes to explore (optional)</label>

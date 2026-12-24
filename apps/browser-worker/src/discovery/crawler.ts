@@ -446,8 +446,8 @@ export class Crawler {
         const shape = routeShapeOf(entry.url);
         const shapeCount = this.routeShapeCounts.get(shape) ?? 0;
         const cap = entry.reachedBySubmitting
-          ? Math.max(this.options.budget.maxInstancesPerRouteShape, STEPS_PER_FLOW)
-          : this.options.budget.maxInstancesPerRouteShape;
+          ? Math.max(this.perShapeCap(), STEPS_PER_FLOW)
+          : this.perShapeCap();
         if (shapeCount >= cap) {
           // One more /accounts/<id> teaches nothing the first few did not; without this
           // cap a list of a thousand records is a thousand near-identical page nodes.
@@ -649,7 +649,7 @@ export class Crawler {
         this.limitsReached.push({
           kind: 'route-cap', subject: shape, count: urls.size,
           examples: [...urls].map(url => safeRoute(url)).slice(0, 10),
-          reason: `${plural(this.options.budget.maxInstancesPerRouteShape, 'page')} matching this route had already been mapped, which is the per-route cap`
+          reason: `${plural(this.options.budget.maxInstancesPerRouteShape, 'page')} matching this route had already been mapped, which is the per-route sample (the application's "pages per route" setting; 0 maps every page)`
         });
       this.note(
         `${plural(total, 'page')} ${total === 1 ? 'was' : 'were'} not opened because their route had already been mapped `
@@ -1857,6 +1857,12 @@ export class Crawler {
     return found;
   }
 
+  /** TSC-054: pages mapped per route shape. 0 (or anything not a positive number) maps every page. */
+  private perShapeCap(): number {
+    const cap = this.options.budget.maxInstancesPerRouteShape;
+    return typeof cap === 'number' && cap > 0 ? cap : Number.POSITIVE_INFINITY;
+  }
+
   private addSeedSource(url: string, source: string): void {
     const key = visitKey(url);
     if (!this.seedSources.has(key)) this.seedSources.set(key, new Set());
@@ -2014,7 +2020,7 @@ export class Crawler {
     for (const [shape, group] of byShape) {
       // Below the cap nothing is skipped, so the order changes nothing and the work and
       // the log line are not worth spending.
-      if (group.length <= this.options.budget.maxInstancesPerRouteShape) { out.push(...group); continue; }
+      if (group.length <= this.perShapeCap()) { out.push(...group); continue; }
 
       const groupRows = group.map(entry => rowFor(entry.url, rows));
       const column = chooseVaryingColumn(groupRows);

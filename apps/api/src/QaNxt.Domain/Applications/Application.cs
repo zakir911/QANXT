@@ -45,6 +45,9 @@ public class Application : BaseEntity, ITenantOwned, IAuditable, ISoftDeletable
     /// it is a plain GET, and an application that offers one is asking to be crawled from
     /// it.</summary>
     public bool UseSitemap { get; set; } = true;
+    /// <summary>TSC-054: how many pages of one route shape (/accounts/{id}) discovery maps before
+    /// treating the rest as samples of the same screen. 0 maps every page.</summary>
+    public int PagesPerRouteShape { get; set; } = 3;
     public int MaxCrawlDepth { get; set; } = 3;
     public int MaxPages { get; set; } = 50;
     public int MaxActions { get; set; } = 400;

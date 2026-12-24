@@ -317,6 +317,10 @@ application, or list the routes that matter, and run it again.
 Discovery also opens only a few instances of each route: three `/orders/{id}` pages teach
 what one does, and without that cap a list of a thousand records becomes a thousand
 near-identical pages. The run reports how many pages that cap kept closed, per route.
+The number is the application's **Pages per route** setting: 3 unless you change it, and 0 maps
+every page. Raise it when records in different states render differently, for example an
+order that is open and one that is closed, because a defect on a state none of the sampled
+pages is in will not be reached.
 
 Each of these limits is also recorded as a **coverage gap**, so it appears in the coverage view
 and counts against coverage instead of living only in the run's log: one gap per route the cap

@@ -247,6 +247,7 @@ public sealed class DiscoveryService : IDiscoveryService
                     .Split(new[] { ',', '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries
                                                       | StringSplitOptions.TrimEntries),
                 UseSitemap = application.UseSitemap,
+                MaxInstancesPerRouteShape = application.PagesPerRouteShape,
                 InteractionMode = application.InteractionMode,
                 AllowStateChangingClicks = application.AllowStateChangingClicks
             },

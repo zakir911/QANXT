@@ -44,7 +44,9 @@ public sealed record CreateApplicationRequest(
     string? SeedUrls = null, bool? UseSitemap = null,
     /// <summary>Business rules the application's owner states, as plain text in the rules file
     /// format. Optional, and normally set later from a file in the repository.</summary>
-    string? BusinessRules = null);
+    string? BusinessRules = null,
+    /// <summary>TSC-054: pages mapped per route shape; 0 maps every page. 3 when not given.</summary>
+    int? PagesPerRouteShape = null);
 
 public sealed record UpdateApplicationRequest(
     string? Name, string? BaseUrl, string? Description, string? AllowedDomains, string? ExcludedPaths,
@@ -55,7 +57,9 @@ public sealed record UpdateApplicationRequest(
     string? SeedUrls = null, bool? UseSitemap = null,
     /// <summary>Business rules the application's owner states, as plain text. An empty string
     /// clears them; null leaves them as they were.</summary>
-    string? BusinessRules = null);
+    string? BusinessRules = null,
+    /// <summary>TSC-054: pages mapped per route shape; 0 maps every page; null leaves it.</summary>
+    int? PagesPerRouteShape = null);
 
 public sealed record ApplicationSummary(
     Guid Id, Guid ProjectId, string Name, string BaseUrl, string Description,
@@ -81,7 +85,9 @@ public sealed record ApplicationDetail(
     int BusinessRuleCount = 0, int BusinessRulesUnreadable = 0,
     /// <summary>UAT-002: Given/When/Then steps that could not be turned into a check, each
     /// with the reason, so an owner sees which acceptance criteria are vague or untestable.</summary>
-    IReadOnlyList<Forms.UncheckableCriterion>? UncheckableCriteria = null);
+    IReadOnlyList<Forms.UncheckableCriterion>? UncheckableCriteria = null,
+    /// <summary>TSC-054: pages mapped per route shape; 0 maps every page.</summary>
+    int PagesPerRouteShape = 3);
 
 public interface IApplicationService
 {
@@ -200,6 +206,9 @@ public sealed class ApplicationService : IApplicationService
         application.AllowStateChangingClicks = request.AllowStateChangingClicks ?? false;
         application.SeedUrls = NormalizeSeedUrls(request.SeedUrls);
         application.UseSitemap = request.UseSitemap ?? true;
+        if (request.PagesPerRouteShape is < 0 or > 1000)
+            return Error.Validation("Pages per route shape must be between 0 (map every page) and 1000.");
+        application.PagesPerRouteShape = request.PagesPerRouteShape ?? 3;
         application.BusinessRules = string.IsNullOrWhiteSpace(request.BusinessRules)
             ? null : request.BusinessRules.Trim();
 
@@ -305,6 +314,9 @@ public sealed class ApplicationService : IApplicationService
 
         if (request.SeedUrls is not null) application.SeedUrls = NormalizeSeedUrls(request.SeedUrls);
         if (request.UseSitemap is not null) application.UseSitemap = request.UseSitemap.Value;
+        if (request.PagesPerRouteShape is < 0 or > 1000)
+            return Error.Validation("Pages per route shape must be between 0 (map every page) and 1000.");
+        if (request.PagesPerRouteShape is not null) application.PagesPerRouteShape = request.PagesPerRouteShape.Value;
 
         if (request.AuthStrategy is not null) application.AuthStrategy = request.AuthStrategy.Value;
         if (request.LoginUrl is not null) application.LoginUrl = request.LoginUrl.Trim();
@@ -549,7 +561,8 @@ public sealed class ApplicationService : IApplicationService
             a.SeedUrls, a.UseSitemap,
             a.AuthStrategy, a.LoginUrl, a.LoginFlowJson, a.EncryptedCredentials != null, a.CreatedAt, a.UpdatedAt,
             rules.Rules, rules.Incomplete,
-            a.BusinessRules is null ? null : Forms.AcceptanceCriteria.Expand(a.BusinessRules).Uncheckable);
+            a.BusinessRules is null ? null : Forms.AcceptanceCriteria.Expand(a.BusinessRules).Uncheckable,
+            a.PagesPerRouteShape);
     }
 }
 
