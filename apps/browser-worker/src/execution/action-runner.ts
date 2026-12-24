@@ -60,6 +60,7 @@ import { assertBulkAction } from './bulk-action-oracle.js';
 import { assertParentDelete } from './parent-delete-oracle.js';
 import { assertDependentsFollow } from './dependents-oracle.js';
 import { assertAccountCloses } from './account-close-oracle.js';
+import { assertRoleChangeApplies } from './role-change-oracle.js';
 import { plural } from '../util/plural.js';
 
 /**
@@ -711,6 +712,8 @@ async function runFormOracle(
         return await assertTimeSurvivesTimeZones(page, action.value, timeout);
       case 'assertTestRecordsOnce':
         return await assertTestRecordsOnce(page);
+      case 'assertRoleChangeApplies':
+        return await assertRoleChangeApplies(page, action.value, timeout, context.allowDestructive === true, context.pageAs);
       case 'assertAccountCloses':
         return await assertAccountCloses(page, action.value, timeout, context.allowDestructive === true, context.pageAs, context.signInFresh);
       case 'assertDependentsFollow':

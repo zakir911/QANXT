@@ -14,7 +14,11 @@ export interface AccountCloseDescriptor { account: string; screen: string; press
 
 type SignIn = (account: string) => Promise<{ succeeded: boolean; message: string } | string>;
 
-async function signedOut(page: Page, address: string, timeoutMs: number): Promise<string | null> {
+/**
+ * Whether a session can no longer open a screen: it answers 401, 403, 404 or 410, asks for a
+ * password where the screen was, or sends the browser somewhere else. Null when it still opens.
+ */
+export async function signedOut(page: Page, address: string, timeoutMs: number): Promise<string | null> {
   const response = await page.goto(address, { waitUntil: 'domcontentloaded', timeout: timeoutMs }).catch(() => null);
   await settlePage(page);
   const status = response?.status() ?? 0;

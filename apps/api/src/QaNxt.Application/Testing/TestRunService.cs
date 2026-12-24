@@ -836,6 +836,8 @@ public sealed class TestRunService : ITestRunService
                 .Select(s => Forms.OwnerExpectations.DeleterOf(s.Value)).OfType<string>())
             .Concat(steps.Where(s => s.Action == BrowserActionType.AssertAccountCloses)
                 .Select(s => Forms.OwnerExpectations.ClosedAccountOf(s.Value)).OfType<string>())
+            .Concat(steps.Where(s => s.Action == BrowserActionType.AssertRoleChangeApplies)
+                .Select(s => Forms.OwnerExpectations.ChangedAccountOf(s.Value)).OfType<string>())
             .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         var actors = new List<ActorPayload>();
         foreach (var name in names)

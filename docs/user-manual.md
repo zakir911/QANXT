@@ -443,6 +443,18 @@ someone confirms it. In the test repository, filter by Lifecycle: Draft, then co
 edit, or reject (Archived) each one. A rejected journey stays rejected when tests are generated
 again, and generation says how many journeys it filed as drafts.
 
+**A role changed while the account is signed in.** Write
+`role-change tester two on /admin/users/u-2 press "Remove ordering" then /orders/new refused` to
+name a right the primary account (the administrator) can take from another account, and a screen
+that right opens. The account is signed in in a session of its own, and must open the screen
+first; if it cannot, the test is not evaluated. The administrator then presses the control
+(confirmations are accepted). The account's open session, never signed in again, must now be
+refused the screen: a 401, 403, 404 or 410, a password prompt, or being sent elsewhere. The test
+fails if the session still opens it, or on a 5xx answer. A refused change is not evaluated. It
+checks that the change applies at once. An application whose stated policy is to apply roles at
+the next sign-in would fail this test, so write the line only when the change should apply at once.
+It runs only when the run allows destructive actions.
+
 **Closing an account.** Write
 `close-account tester two on /settings/close press "Close my account"` to name a configured
 account that is safe to close and the screen it is closed from. The primary account cannot be
