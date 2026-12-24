@@ -44,6 +44,11 @@ public sealed record TestingProfile
     /// is read where they are: when tests are designed.</summary>
     [JsonPropertyName("knowledge")] public string? Knowledge { get; init; }
 
+    /// <summary>E2E-014: file each journey the designer inferred from discovery's click paths as a
+    /// draft a person confirms, edits or rejects, instead of an active test that counts and runs
+    /// straight away. Off by default, so an unattended run keeps testing every path it found.</summary>
+    [JsonPropertyName("confirmInferredJourneys")] public bool ConfirmInferredJourneys { get; init; }
+
     public ApplicationKnowledge Known() => ApplicationKnowledge.Parse(Knowledge);
 
     [JsonPropertyName("weights")] public Dictionary<string, int> Weights { get; init; } = DefaultWeights();

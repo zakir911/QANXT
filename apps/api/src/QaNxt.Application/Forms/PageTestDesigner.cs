@@ -77,6 +77,9 @@ public sealed record PageDesign(IReadOnlyList<DesignedTest> Tests, IReadOnlyList
 /// and asserts nothing whose text is likely to change between visits.</summary>
 public static class PageTestDesigner
 {
+    /// <summary>The technique of a journey inferred from discovery's click path to a page (E2E-014).</summary>
+    public const string InferredJourneyTechnique = "navigation";
+
     /// <summary>A control that, pressed, asks the browser for a permission (MOB-013). Kept in step with ASKING_CONTROL in the worker's permission oracle.</summary>
     private static readonly System.Text.RegularExpressions.Regex AsksForPermission = new(
         @"\b(?:use my location|my location|locate|near me|current location|location|camera|scan|take a photo|photo|notifications?|notify|enable alerts)\b",
@@ -292,7 +295,7 @@ public static class PageTestDesigner
                     .Where(l => !recordIds.Any(id => l.Name.Contains(id, StringComparison.OrdinalIgnoreCase)))
                     .Select(l => new DesignedStep(BrowserActionType.AssertVisible, $"Confirm \"{l.Name}\" is shown", l.Locator)));
                 var route = string.Join(" → ", ctx.Path.Select(h => $"\"{h.Control.Name}\""));
-                tests.Add(Test(TestCategory.Workflow, "navigation", $"is reached from {PageName(start)} through {route}",
+                tests.Add(Test(TestCategory.Workflow, InferredJourneyTechnique, $"is reached from {PageName(start)} through {route}",
                     $"A user reaches {name} by clicking through the application, as discovery did, rather than by typing its address.",
                     shape is null ? $"Each control is there and leads on; {name} opens at {page.Route}."
                         : $"Each control is there and leads on to a record's screen at {shape}.",

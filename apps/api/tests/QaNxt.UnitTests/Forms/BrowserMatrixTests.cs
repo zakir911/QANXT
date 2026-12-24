@@ -65,3 +65,20 @@ public class BrowserMatrixTests
         Cell(matrix, "firefox", "1440x900").Status.Should().Be("failing", "a later Chromium pass says nothing about Firefox");
     }
 }
+
+/// <summary>E2E-014: only a new inferred journey, and only when asked, is filed as a draft.</summary>
+public class InferredJourneyDraftRuleTests
+{
+    private static DesignedTest Designed(TestCategory category, string technique)
+        => new() { Key = "k", Name = "n", Category = category, Technique = technique, Objective = "o", Expected = "e", Preconditions = "p", Steps = [] };
+
+    [Fact]
+    public void Only_an_inferred_journey_with_the_option_on_is_a_draft()
+    {
+        var on = new TestingProfile { ConfirmInferredJourneys = true };
+        FormTestingService.FiledAsDraft(on, Designed(TestCategory.Workflow, PageTestDesigner.InferredJourneyTechnique)).Should().BeTrue();
+        FormTestingService.FiledAsDraft(new TestingProfile(), Designed(TestCategory.Workflow, PageTestDesigner.InferredJourneyTechnique)).Should().BeFalse("off by default");
+        FormTestingService.FiledAsDraft(on, Designed(TestCategory.Workflow, "recorded")).Should().BeFalse("only inferred journeys");
+        FormTestingService.FiledAsDraft(on, Designed(TestCategory.Smoke, PageTestDesigner.InferredJourneyTechnique)).Should().BeFalse();
+    }
+}

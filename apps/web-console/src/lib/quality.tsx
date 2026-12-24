@@ -35,6 +35,8 @@ export interface TestingProfile {
   weights: Record<string, number>;
   /** What the owner told QA NXT about the application, one fact per line. */
   knowledge?: string | null;
+  /** E2E-014: file journeys inferred from click paths as drafts a person confirms. */
+  confirmInferredJourneys?: boolean;
 }
 
 export interface FormSummary {

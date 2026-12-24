@@ -312,6 +312,12 @@ export default function TestingPage() {
               value={draft.knowledge ?? ''} onChange={e => setDraft({ ...draft, knowledge: e.target.value })} />
           </div>
 
+          <label className="mt-3 flex items-center gap-2 text-sm" title="A journey QA NXT inferred from discovery's click paths is filed as a draft in the test repository. It does not run or count until someone confirms it; it can also be edited or rejected there.">
+            <input type="checkbox" checked={draft.confirmInferredJourneys ?? false}
+              onChange={e => setDraft({ ...draft, confirmInferredJourneys: e.target.checked })} />
+            Confirm inferred journeys before they count
+          </label>
+
           <details className="mt-4">
             <summary className="text-sm font-medium cursor-pointer">Advanced: browsers, screen sizes, time budgets and coverage weights</summary>
             <div className="grid gap-4 md:grid-cols-3 mt-3">

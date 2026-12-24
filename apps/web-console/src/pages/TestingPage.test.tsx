@@ -103,6 +103,16 @@ describe('TestingPage', () => {
     expect(saved.knowledge).toBe('save with: Save Changes\nnever press: Delete account');
   });
 
+  test('asking to confirm inferred journeys is saved with the configuration (E2E-014)', async () => {
+    renderPage();
+    await screen.findByText(/Test categories \(6 of 6\)/);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Confirm inferred journeys before they count' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save configuration' }));
+    await waitFor(() => expect(apiRequest).toHaveBeenCalledWith('/api/v1/applications/app-1/testing-profile', expect.objectContaining({ method: 'PUT' })));
+    const saved = apiRequest.mock.calls.find(([, options]) => options?.method === 'PUT')![1].body;
+    expect(saved.confirmInferredJourneys).toBe(true);
+  });
+
   test('the discovered forms are listed with their fields', async () => {
     renderPage();
     expect(await screen.findByText('Create an account')).toBeInTheDocument();

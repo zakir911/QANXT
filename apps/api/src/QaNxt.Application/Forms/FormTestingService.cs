@@ -353,6 +353,7 @@ public sealed class FormTestingService : IFormTestingService
         // ---- Every page, with or without a form ----------------------------------------
         var perPage = new List<PageGenerationSummary>();
         var pageTests = 0;
+        var drafted = 0;
         if (designPages.Count > 0)
         {
             var hasSignIn = application.AuthStrategy != AuthenticationStrategy.None;
@@ -411,6 +412,11 @@ public sealed class FormTestingService : IFormTestingService
                     else
                     {
                         testCase = NewTestCase(designed, suite, project.Id, application.Id, null, $"TC-{reference++:0000}");
+                        if (FiledAsDraft(profile, designed))
+                        {
+                            testCase.SetLifecycle(TestCaseLifecycle.Draft);
+                            drafted++;
+                        }
                         _db.TestCases.Add(testCase);
                         WriteSteps(testCase, designed);
                         byKey[designed.Key] = testCase;
@@ -525,6 +531,8 @@ public sealed class FormTestingService : IFormTestingService
             warnings.Add($"{Say.CountWas(leftAsEdited, "test")} edited by a person and the form has changed since. They were left as edited; review them against the form.");
         if (deprecated > 0)
             warnings.Add($"{Say.CountWas(deprecated, "generated test")} deprecated because what they tested is no longer on the form.");
+        if (drafted > 0)
+            warnings.Add($"{Say.CountWas(drafted, "journey")} inferred from discovery's click paths and filed as drafts. Confirm, edit or reject each in the test repository (Lifecycle: Draft); a draft does not run or count until it is confirmed.");
 
         await _audit.LogAsync(AuditAction.TestCaseCreated, nameof(TestSuite), suite.Id,
             $"Test generation for '{application.Name}': {Say.Count(forms.Count, "form")}, {Say.Count(perPage.Count, "page")}, {created} created, {updated} updated, {deprecated} deprecated, {Say.Count(gapCount, "gap")}. Deterministic engine; no AI.",
@@ -558,6 +566,13 @@ public sealed class FormTestingService : IFormTestingService
         return pages.Select(p => new DesignPage(p.Id, p.Url, p.Route, p.Title, p.Kind, p.RequiresAuthentication, p.HttpStatus,
             byPage.TryGetValue(p.Id, out var list) ? list : new List<DesignElement>(), p.ReachedAsAccount)).ToList();
     }
+
+    /// <summary>E2E-014: whether a newly designed test is a journey inferred from a click path that
+    /// the owner asked to confirm before it counts. Only new tests: one already confirmed, edited
+    /// or rejected keeps the lifecycle a person gave it.</summary>
+    public static bool FiledAsDraft(TestingProfile profile, DesignedTest designed)
+        => profile.ConfirmInferredJourneys && designed.Category == TestCategory.Workflow
+           && designed.Technique == PageTestDesigner.InferredJourneyTechnique;
 
     /// <summary>For each page, the clicks discovery made to reach it from the first page it
     /// saw after signing in: the page it was found from, and the control pressed there, back

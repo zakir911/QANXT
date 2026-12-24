@@ -435,6 +435,14 @@ derivable from the page structure.
 A recorded password is never stored as text — it becomes a `${secret:…}` reference resolved
 at run time.
 
+**Journeys QA NXT inferred.** Where discovery reached a page by clicking, the designer writes a
+journey test that clicks the same way ("Orders: is reached from Home through "Orders""). By default
+these count and run straight away. Tick **Confirm inferred journeys before they count** in the
+testing configuration to file each new one as a **draft** instead: it does not run or count until
+someone confirms it. In the test repository, filter by Lifecycle: Draft, then confirm (Active),
+edit, or reject (Archived) each one. A rejected journey stays rejected when tests are generated
+again, and generation says how many journeys it filed as drafts.
+
 ### Generate a full suite for every form
 
 **Testing → Generate tests.** Discovery records every form it finds: each field, the limits the
