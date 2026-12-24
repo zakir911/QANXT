@@ -95,14 +95,20 @@ export async function runVisualCheck(
   const viewport = descriptor.viewport ?? DEFAULT_VISUAL_VIEWPORT;
   const maxDifferencePercent = descriptor.maxDifferencePercent ?? DEFAULT_MAX_DIFFERENCE_PERCENT;
   const pixelThreshold = descriptor.pixelThreshold ?? DEFAULT_PIXEL_THRESHOLD;
-  const masked = (descriptor.mask ?? []).filter(selector => selector.trim().length > 0);
+  const declared = (descriptor.mask ?? []).filter(selector => selector.trim().length > 0);
+  // Found at the capture's own viewport, which can show or hide regions.
+  const dynamic = descriptor.autoMask ? await markDynamicRegions(page, viewport, descriptor.selector) : [];
+  const masked = dynamic.length > 0 ? [...declared, `[${DYNAMIC_ATTRIBUTE}]`] : declared;
 
-  const actual = await capture(page, { ...descriptor, viewport }, masked);
+  let actual: Buffer;
+  try { actual = await capture(page, { ...descriptor, viewport }, masked); }
+  finally { if (descriptor.autoMask) await restoreDynamicText(page); }
   const captured = PNG.sync.read(actual);
 
   const base = {
     name,
     masked,
+    ...(descriptor.autoMask ? { autoMasked: dynamic } : {}),
     viewport,
     browser,
     width: captured.width,
@@ -178,6 +184,79 @@ export async function runVisualCheck(
   ]);
 
   return { ...base, verdict, differingPixels, differencePercent, baselineKey, actualKey, diffKey };
+}
+
+export const DYNAMIC_ATTRIBUTE = 'data-qanxt-dynamic';
+/** How long two reads of the page's text are apart when looking for text that changes on its own. */
+export const DYNAMIC_READ_GAP_MS = 1200;
+
+/**
+ * UIV-024: marks each region that would differ between two shots of an unchanged page, and
+ * returns a description of each. Three kinds:
+ *
+ * - by what it is: a <time> or [datetime], an <iframe> (adverts and embeds), <video>, <canvas>;
+ * - by what it says: a short text that is a time of day, a date, "3 minutes ago", a UUID or a
+ *   long hexadecimal id. A figure is not one of these: an amount is what the comparison is for;
+ * - by what it does: text that changes between two reads a moment apart (a counter, a ticker).
+ *
+ * Only leaf elements are judged by their text, so a paragraph mentioning a date does not
+ * mask the paragraph.
+ */
+export async function markDynamicRegions(page: Page, viewport: { width: number; height: number }, scope?: string): Promise<string[]> {
+  await page.setViewportSize(viewport);
+  const read = () => page.evaluate(({ attribute, scope }) => {
+    const root = (scope ? document.querySelector(scope) : null) ?? document.body;
+    const texts: Record<string, string> = {};
+    let n = 0;
+    for (const el of Array.from(root.querySelectorAll('*'))) {
+      if (el.children.length > 0) continue;
+      const key = el.getAttribute(`${attribute}-key`) ?? String(n++);
+      el.setAttribute(`${attribute}-key`, key);
+      texts[key] = (el.textContent ?? '').trim();
+    }
+    return texts;
+  }, { attribute: DYNAMIC_ATTRIBUTE, scope: scope ?? null });
+  const first = await read();
+  await page.waitForTimeout(DYNAMIC_READ_GAP_MS);
+  const second = await read();
+  const changed = Object.keys(second).filter(k => k in first && first[k] !== second[k]);
+
+  return page.evaluate(({ attribute, scope, changed }) => {
+    const root = (scope ? document.querySelector(scope) : null) ?? document.body;
+    const TIME = /^(?:[01]?\d|2[0-3]):[0-5]\d(?::[0-5]\d)?(?:\s?[AaPp]\.?[Mm]\.?)?$/;
+    const DATE = /^(?:\d{1,4}[-/.]\d{1,2}[-/.]\d{1,4}|\d{1,2}(?:st|nd|rd|th)?\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?(?:\s+\d{2,4})?|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2}(?:st|nd|rd|th)?,?(?:\s+\d{2,4})?|(?:today|yesterday|tomorrow|just now|\d+\s+(?:second|minute|hour|day|week|month|year)s?\s+ago))$/i;
+    const ID = /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9a-f]{16,})$/i;
+    const found: string[] = [];
+    // A text region is also given one fixed placeholder while the shot is taken: "3 March"
+    // and "28 November" are different widths, so a mask alone paints different boxes and the
+    // two shots still differ. restoreDynamicText puts the real text back afterwards.
+    const held = ((window as unknown as { __qanxtHeld?: Array<[Element, string]> }).__qanxtHeld ??= []);
+    const mark = (el: Element, why: string, text = false) => {
+      if (el.closest(`[${attribute}]`)) return;
+      el.setAttribute(attribute, '');
+      if (text) { held.push([el, el.textContent ?? '']); el.textContent = '0000'; }
+      found.push(`${el.tagName.toLowerCase()} ${why}`);
+    };
+    for (const el of Array.from(root.querySelectorAll('time, [datetime], iframe, video, canvas'))) mark(el, '(changes by nature)');
+    for (const el of Array.from(root.querySelectorAll(`[${attribute}-key]`))) {
+      const text = (el.textContent ?? '').trim();
+      const stripped = text.replace(/^(?:updated|last updated|as of|at|on|generated|ref(?:erence)?|id|session)\s*:?\s*/i, '');
+      if (changed.includes(el.getAttribute(`${attribute}-key`)!)) mark(el, `"${text.slice(0, 40)}" (changed while read)`, true);
+      else if (TIME.test(stripped) || DATE.test(stripped) || ID.test(stripped)) mark(el, `"${text.slice(0, 40)}"`, true);
+    }
+    for (const el of Array.from(document.querySelectorAll(`[${attribute}-key]`))) el.removeAttribute(`${attribute}-key`);
+    return found;
+  }, { attribute: DYNAMIC_ATTRIBUTE, scope: scope ?? null, changed });
+}
+
+/** Puts back the text markDynamicRegions replaced, and removes its marks. */
+export async function restoreDynamicText(page: Page): Promise<void> {
+  await page.evaluate((attribute) => {
+    const w = window as unknown as { __qanxtHeld?: Array<[Element, string]> };
+    for (const [el, text] of w.__qanxtHeld ?? []) el.textContent = text;
+    delete w.__qanxtHeld;
+    for (const el of Array.from(document.querySelectorAll(`[${attribute}]`))) el.removeAttribute(attribute);
+  }, DYNAMIC_ATTRIBUTE).catch(() => undefined);
 }
 
 /**

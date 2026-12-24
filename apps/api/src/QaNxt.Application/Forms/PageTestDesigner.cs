@@ -710,6 +710,20 @@ public static class PageTestDesigner
                 new List<DesignedStep> { open, new(BrowserActionType.AssertLayoutSound, "Confirm no control is overlapped, covered or cut off and no text is clipped") },
                 TestPriority.Medium, $"{signedIn}{name} exists at {page.Route}.",
                 "Each element, what is wrong with it and what a click at its centre lands on."));
+            // UIV-028: the comparison with an approved picture, on every page and not only on a
+            // form. Dynamic areas (a clock, a date, a random id, a counter, an advert) are found
+            // and painted over in the worker and named in the result (UIV-024).
+            var pageKey = new string((page.Route + "-" + name).Where(c => char.IsLetterOrDigit(c) || c == '-').ToArray()).ToLowerInvariant();
+            var visual = JsonSerializer.Serialize(new
+            {
+                name = $"page-{(pageKey.Length > 48 ? pageKey[..48] : pageKey)}-{Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(page.Route)))[..8].ToLowerInvariant()}",
+                maxDifferencePercent = profile.VisualThresholdPercent, autoMask = true
+            }, JsonDefaults.Options);
+            tests.Add(Test(TestCategory.Visual, "page-baseline", "looks the same as its approved picture",
+                $"{name} has not changed in appearance unexpectedly. The first run records the picture; clocks, dates, random ids and counters are masked and listed.",
+                "No difference above the threshold outside the masked areas; a difference asks for review.",
+                new List<DesignedStep> { open, new(BrowserActionType.CheckVisual, "Compare the page with its approved picture", Value: visual) },
+                TestPriority.Low, $"{signedIn}{name} exists at {page.Route}.", "Baseline, actual and difference images, and each masked area."));
             tests.Add(Test(TestCategory.Visual, "loading-ends", "stops showing a loading indicator once loaded",
                 $"Every spinner, skeleton and busy region on {name} goes away within ten seconds of the page loading.",
                 "No loading indicator is still showing ten seconds after load.",

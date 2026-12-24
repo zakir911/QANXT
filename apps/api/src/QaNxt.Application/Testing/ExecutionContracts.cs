@@ -157,6 +157,9 @@ public sealed record VisualComparisonPayload
     /// was not looked at — masking the region that keeps failing is the obvious way to make
     /// a visual check useless while appearing to run it.</summary>
     [JsonPropertyName("masked")] public List<string> Masked { get; init; } = [];
+    /// <summary>UIV-024: each dynamic area the worker found and painted over by itself (a clock,
+    /// a date, a random id, a counter, a frame), described, so the record names what was not compared.</summary>
+    [JsonPropertyName("autoMasked")] public List<string>? AutoMasked { get; init; }
     /// <summary>The viewport this was captured at.</summary>
     /// <remarks>
     /// Part of a baseline's identity, and therefore part of what a reader needs: a

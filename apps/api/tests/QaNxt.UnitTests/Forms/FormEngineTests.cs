@@ -1656,6 +1656,19 @@ public class FormEngineTests
     }
 
     [Fact]
+    public void Every_form_picture_masks_its_dynamic_areas()
+    {
+        var visual = Design(Registration()).Tests.Where(t => t.Category == TestCategory.Visual)
+            .SelectMany(t => t.Steps).Where(s => s.Action == BrowserActionType.CheckVisual).ToList();
+        visual.Should().NotBeEmpty();
+        foreach (var step in visual)
+        {
+            using var json = System.Text.Json.JsonDocument.Parse(step.Value!);
+            json.RootElement.GetProperty("autoMask").GetBoolean().Should().BeTrue();
+        }
+    }
+
+    [Fact]
     public void A_missing_field_error_must_say_what_to_change_as_well_as_mark_the_field()
     {
         var tests = Design(Registration()).Tests.Where(t => t.Technique == "error-on-field").ToList();

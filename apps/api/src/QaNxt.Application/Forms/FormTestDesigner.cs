@@ -3512,7 +3512,7 @@ public static class FormTestDesigner
             var selector = CssOf(_form.Locator);
             string Descriptor(string name, NamedViewport? viewport) => JsonSerializer.Serialize(new
             {
-                name, selector, maxDifferencePercent = _profile.VisualThresholdPercent,
+                name, selector, maxDifferencePercent = _profile.VisualThresholdPercent, autoMask = true,
                 viewport = viewport is null ? null : new { width = viewport.Width, height = viewport.Height }
             }, JsonDefaults.Options);
 

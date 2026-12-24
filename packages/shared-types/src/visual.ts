@@ -35,6 +35,14 @@ export interface VisualCaptureOptions {
    */
   mask?: string[];
 
+  /**
+   * UIV-024: find and paint over what differs between two shots of an unchanged page — a
+   * clock, a date, a random id, an advert frame, a video or canvas, text that changes while
+   * it is read. Each region masked this way is named in the result's `autoMasked`, so what
+   * was not compared stays visible.
+   */
+  autoMask?: boolean;
+
   /** Confine the capture to one element rather than the whole page. */
   selector?: string;
 
@@ -118,6 +126,8 @@ export interface VisualComparison {
   actualKey?: string;
   diffKey?: string;
   masked: string[];
+  /** Each region `autoMask` painted over, described: its tag and the text that made it dynamic. */
+  autoMasked?: string[];
   viewport: { width: number; height: number };
   browser: string;
   capturedAt: string;

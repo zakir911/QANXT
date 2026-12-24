@@ -551,6 +551,35 @@ public class PageTestDesignerTests
     }
 
     [Fact]
+    public void Every_page_is_compared_with_an_approved_picture_with_its_dynamic_areas_masked()
+    {
+        var plain = Design(Page("/about", "About us", Element("About us", ElementKind.Heading, visible: true)));
+        var test = plain.Tests.Single(t => t.Technique == "page-baseline");
+        test.Category.Should().Be(TestCategory.Visual);
+        var step = test.Steps.Single(s => s.Action == BrowserActionType.CheckVisual);
+        using var json = System.Text.Json.JsonDocument.Parse(step.Value!);
+        json.RootElement.GetProperty("autoMask").GetBoolean().Should().BeTrue();
+        var name = json.RootElement.GetProperty("name").GetString();
+        name.Should().StartWith("page-about");
+
+        var other = Design(Page("/about-us", "About us", Element("About us", ElementKind.Heading, visible: true)))
+            .Tests.Single(t => t.Technique == "page-baseline").Steps.Single(s => s.Action == BrowserActionType.CheckVisual);
+        using var otherJson = System.Text.Json.JsonDocument.Parse(other.Value!);
+        otherJson.RootElement.GetProperty("name").GetString().Should().NotBe(name, "two pages never share a baseline");
+
+        // Two long routes alike in their first 48 characters still get their own pictures.
+        string NameOf(string route)
+        {
+            var step = Design(Page(route, "Report", Element("Report", ElementKind.Heading, visible: true)))
+                .Tests.Single(t => t.Technique == "page-baseline").Steps.Single(s => s.Action == BrowserActionType.CheckVisual);
+            using var doc = System.Text.Json.JsonDocument.Parse(step.Value!);
+            return doc.RootElement.GetProperty("name").GetString()!;
+        }
+        const string stem = "/reports/regional/quarterly/consolidated/summary/by-branch/";
+        NameOf(stem + "north").Should().NotBe(NameOf(stem + "south"));
+    }
+
+    [Fact]
     public void Menus_tabs_and_navigation_are_driven_open_and_closed_where_discovery_saw_them()
     {
         Design(Page("/", "Home", Element("Home", ElementKind.Heading))).Tests
