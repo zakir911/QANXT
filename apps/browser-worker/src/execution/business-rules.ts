@@ -86,8 +86,57 @@ export const RULE_FUNCTIONS = {
   floor: { min: 1, max: 2, means: 'rounded down, to a whole number or to the step given second' },
   round: { min: 1, max: 2, means: 'rounded to the nearest whole number or step given second, halves up' },
   roundeven: { min: 1, max: 2, means: 'rounded to the nearest whole number or step, halves to the even neighbour (banker\'s rounding)' },
-  truncate: { min: 1, max: 2, means: 'cut to a whole number or step, towards zero' }
+  truncate: { min: 1, max: 2, means: 'cut to a whole number or step, towards zero' },
+  // FUN-051: dates. A date the screen shows is read as a day number, so `due == start + 30` and
+  // these need nothing else. A month or year added to a day the target month lacks lands on that
+  // month's last day: 31 January plus one month is 28 or 29 February, never 3 March.
+  addmonths: { min: 2, max: 2, means: 'the date the given number of months later, kept inside a shorter month' },
+  addyears: { min: 2, max: 2, means: 'the date the given number of years later; 29 February becomes 28 February' },
+  endofmonth: { min: 1, max: 1, means: 'the last day of the date\'s month' }
 } as const;
+
+const DAY_MS = 86_400_000;
+/** A calendar date as a day number: days since 1 January 1970. */
+export const dayNumber = (year: number, month: number, day: number): number | null => {
+  const at = Date.UTC(year, month - 1, day);
+  const back = new Date(at);
+  return back.getUTCFullYear() === year && back.getUTCMonth() === month - 1 && back.getUTCDate() === day ? at / DAY_MS : null;
+};
+/** A day number as 2027-01-31. */
+export const isoDate = (days: number): string => new Date(days * DAY_MS).toISOString().slice(0, 10);
+
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+const monthOf = (word: string): number | null => {
+  const at = MONTHS.indexOf(word.toLowerCase().slice(0, 3));
+  return at < 0 || !/^[a-z]+\.?$/i.test(word) || (word.replace('.', '').length > 3 && !/^(january|february|march|april|may|june|july|august|september|sept|october|november|december)$/i.test(word.replace('.', ''))) ? null : at + 1;
+};
+
+/**
+ * FUN-051: a date a screen shows, as a day number, or null when the text is not one date that can
+ * be read only one way. 2027-01-31, 31 Jan 2027, 31 January 2027 and January 31, 2027 are read.
+ * 01/02/2027 is not: it is the 1st of February in one country and the 2nd of January in another,
+ * and a rule checked against the wrong one would report a correct screen as broken.
+ */
+export function readDate(text: string | undefined): number | null {
+  const t = String(text ?? '').trim().replace(/\s+/g, ' ');
+  let m = /^(\d{4})-(\d{2})-(\d{2})(?:T[\d:.]+Z?)?$/.exec(t);
+  if (m) return dayNumber(Number(m[1]), Number(m[2]), Number(m[3]));
+  m = /^(?:[A-Za-z]+,? )?(\d{1,2})(?:st|nd|rd|th)? ([A-Za-z]+\.?),? (\d{4})$/.exec(t);
+  if (m) { const month = monthOf(m[2]!); return month === null ? null : dayNumber(Number(m[3]), month, Number(m[1])); }
+  m = /^(?:[A-Za-z]+,? )?([A-Za-z]+\.?) (\d{1,2})(?:st|nd|rd|th)?,? (\d{4})$/.exec(t);
+  if (m) { const month = monthOf(m[1]!); return month === null ? null : dayNumber(Number(m[3]), month, Number(m[2])); }
+  return null;
+}
+
+const addMonths = (days: number, months: number): number => {
+  if (!Number.isInteger(days) || !Number.isInteger(months)) return Number.NaN;
+  const d = new Date(days * DAY_MS);
+  const total = d.getUTCFullYear() * 12 + d.getUTCMonth() + months;
+  const year = Math.floor(total / 12);
+  const month = total - year * 12;
+  const last = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  return Date.UTC(year, month, Math.min(d.getUTCDate(), last)) / DAY_MS;
+};
 export type RuleFunction = keyof typeof RULE_FUNCTIONS;
 const isRuleFunction = (name: string): name is RuleFunction => Object.prototype.hasOwnProperty.call(RULE_FUNCTIONS, name);
 
@@ -140,6 +189,13 @@ export interface CalculationRule extends RuleIdentity {
   within: number;
   /** FUN-076: values read off other screens, named for the expectation. */
   sources: SourceValue[];
+  /**
+   * FUN-051: values to put in a field one after another, the rule checked after each:
+   * `try start = 2027-01-31, 2028-02-29, 2027-02-28, 2027-12-31`. Month ends, leap days and the
+   * turn of a year are where date arithmetic breaks, and a screen showing whatever date it was
+   * opened with may never land on one.
+   */
+  tries?: { field: string; values: string[] };
 }
 
 /**
@@ -505,6 +561,7 @@ export function parseRules(text: string): { rules: BusinessRule[]; problems: Rul
     table?: string;
     open?: string;
     sources: SourceValue[];
+    tries?: { field: string; values: string[] };
   }
 
   let current: Draft | null = null;
@@ -533,6 +590,13 @@ export function parseRules(text: string): { rules: BusinessRule[]; problems: Rul
       problems.push({ line, text: '',
         problem: `rule ${id} reads a value from another screen, which a rule about the figures on a screen can use; `
           + 'a submission or table rule cannot, so write the comparison as a rule of its own' });
+      return;
+    }
+
+    if (draft.tries !== undefined && (draft.mustBe !== undefined || draft.submit.length > 0 || draft.table !== undefined || draft.open !== undefined)) {
+      problems.push({ line, text: '',
+        problem: `rule ${id} tries values in a field, which a rule about the figures on a screen can do; `
+          + 'a submission or table rule cannot, so write it as a rule of its own' });
       return;
     }
 
@@ -663,7 +727,8 @@ export function parseRules(text: string): { rules: BusinessRule[]; problems: Rul
       return;
     }
     rules.push({ ...identity, kind: 'calculation', within: draft.within,
-                 comparison: draft.comparison, left: draft.left!, right: draft.right!, sources: draft.sources });
+                 comparison: draft.comparison, left: draft.left!, right: draft.right!, sources: draft.sources,
+                 ...(draft.tries !== undefined ? { tries: draft.tries } : {}) });
   };
 
   lines.forEach((raw, index) => {
@@ -684,16 +749,16 @@ export function parseRules(text: string): { rules: BusinessRule[]; problems: Rul
     // line of no known shape and dropped, so the report quoted "leaves the account it" and
     // stopped. Only after `means`, and only indented: anything else is still a mistake to name.
     if (current !== null && lastKey === 'means' && /^\s/.test(raw)
-        && !/^(on|means|expect|within|when|submit|unchanged|first|together|each|open|from|rule)\b/i.test(line)) {
+        && !/^(on|means|expect|within|when|submit|unchanged|first|together|each|open|from|try|rule)\b/i.test(line)) {
       current.means = `${current.means} ${line}`.trim();
       return;
     }
 
-    const keyed = /^(on|means|expect|within|when|submit|unchanged|first|together|each|open|from)\s*:?\s+(.+)$/i.exec(line);
+    const keyed = /^(on|means|expect|within|when|submit|unchanged|first|together|each|open|from|try)\s*:?\s+(.+)$/i.exec(line);
     if (!keyed) {
       problems.push({ line: lineNumber, text: raw.trim(),
         problem: "expected 'rule <name>', or an 'on', 'means', 'when', 'first', 'submit', 'expect', "
-          + "'unchanged', 'together', 'each', 'open', 'from' or 'within' line" });
+          + "'unchanged', 'together', 'each', 'open', 'from', 'try' or 'within' line" });
       return;
     }
     if (current === null) {
@@ -716,6 +781,15 @@ export function parseRules(text: string): { rules: BusinessRule[]; problems: Rul
       } else current.table = each[1]!.trim();
     }
     else if (key === 'open') current.open = value;
+    else if (key === 'try') {
+      // `try <field> = <value>, <value>, ...`
+      const tried = /^(.+?)\s*=\s*(.+)$/.exec(value);
+      const values = tried ? tried[2]!.split(',').map(v => v.trim()).filter(v => v !== '') : [];
+      if (!tried || values.length === 0 || values.length > 12) {
+        problems.push({ line: lineNumber, text: raw.trim(),
+          problem: `rule ${current.id}: a 'try' line reads '<field> = <value>, <value>, ...' with one to twelve values, and '${value}' is not that shape` });
+      } else current.tries = { field: tried[1]!.trim(), values };
+    }
     else if (key === 'from') {
       // `from <name> = count of <table> on <address>` or `from <name> = sum <column> of <table> on <address>`.
       const source = /^([A-Za-z][A-Za-z0-9_]*)\s*=\s*(?:(count)|sum\s+(.+?))\s+of\s+(.+?)\s+on\s+(\S+)$/i.exec(value);
@@ -904,6 +978,13 @@ export function callRuleFunction(fn: RuleFunction, args: number[]): number {
     case 'truncate': {
       const q = args[0]! / step;
       return Math.trunc(q + Math.sign(q) * nudge) * step;
+    }
+    case 'addmonths': return addMonths(args[0]!, args[1]!);
+    case 'addyears': return addMonths(args[0]!, Number.isInteger(args[1]) ? args[1]! * 12 : Number.NaN);
+    case 'endofmonth': {
+      if (!Number.isInteger(args[0])) return Number.NaN;
+      const d = new Date(args[0]! * DAY_MS);
+      return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0) / DAY_MS;
     }
   }
 }

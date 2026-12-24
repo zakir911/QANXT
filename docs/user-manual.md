@@ -1081,6 +1081,27 @@ of 0.125 are 0.39 rounded each, half up, and 0.38 rounded once. State the one yo
 that each line is rounded and a `from … sum` that the total is the sum of the rounded lines. Any
 other name followed by a bracket is refused with the list of names that are allowed.
 
+**Dates.** A date the screen shows is read as a day number when it can be read only one way:
+`2027-01-31`, `31 Jan 2027`, `31 January 2027`, `January 31, 2027`. A date like `01/02/2027` is not
+read, because it is a different day in different countries. Adding days is ordinary arithmetic
+(`coolingoffends == startdate + 14`). `addmonths(d, n)` and `addyears(d, n)` keep a day the target
+month lacks inside that month, so 31 January plus one month is 28 February (29 in a leap year) and
+29 February plus one year is 28 February. `endofmonth(d)` is the last day of the date's month. A
+broken date rule also says, in dates, what the screen gave and what the rule gave.
+
+**Trying values.** A `try` line puts each value in a field, one after another, and checks the rule
+after each. This is how a month end, a leap day and a year end are tried on a screen that would
+otherwise only show the date it opened with:
+
+    rule NEXT_PAYMENT_ONE_MONTH_ON
+      on      /loan
+      expect  nextpayment == addmonths(startdate, 1)
+      try     start = 2027-01-31, 2028-01-31, 2028-02-29, 2027-12-31
+
+Every value is tried, and the failure names each value the rule broke on. A field the screen does
+not have, or has twice, means the rule is not evaluated. So does a value the field will not take.
+A `try` line belongs to a rule about the figures on a screen, not to a submission or table rule.
+
 Field names are matched to what the screen shows: a summary label, a form field's name, or a
 `data-field` attribute. Letters and digits only, folded, so `Fuel surcharge`, `fuelSurcharge`
 and `fuel_surcharge` are one name. `surcharge` is a **different** name and will not match

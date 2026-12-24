@@ -402,4 +402,16 @@ public class BusinessRuleFileTests
         blocks[0].Kind.Should().Be(BusinessRuleKind.Calculation);
         BusinessRuleFile.For(blocks, "/carriers/c-1/rates").Should().ContainSingle();
     }
+
+    [Fact]
+    public void A_try_line_travels_to_the_worker_with_its_rule()
+    {
+        // FUN-051. Dropped here, the rule would be checked only on the date the screen opened
+        // with, and a month end that breaks the arithmetic would never be tried.
+        var blocks = BusinessRuleFile.Blocks(
+            "rule NEXT_PAYMENT\n on /loan\n expect nextpayment == addmonths(startdate, 1)\n try start = 2027-01-31, 2028-02-29");
+        blocks.Should().ContainSingle();
+        blocks[0].Text.Should().Contain("try start = 2027-01-31, 2028-02-29");
+        blocks[0].Kind.Should().Be(BusinessRuleKind.Calculation);
+    }
 }

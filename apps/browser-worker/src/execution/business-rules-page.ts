@@ -2,7 +2,7 @@ import type { Page } from 'playwright';
 import { readNumberOrPercentage } from './calculation-oracles.js';
 import { type CalculationRule, type SourceValue,
   cellsForRow, checkRule, fieldsIn, normaliseName, openAddressFor, parseRules, rowIsAskable, rulesFor,
-  type RuleOutcome, type SubmissionRule, type TableRule
+  isoDate, readDate, type RuleOutcome, type SubmissionRule, type TableRule
 } from './business-rules.js';
 import { InconclusiveError, OracleError, submitDirectly } from './form-oracles.js';
 import { floatTail } from './broken-values-oracle.js';
@@ -73,7 +73,8 @@ export function namedValuesFrom(raw: readonly NamedValue[]): {
       spelled.set(name, already);
     }
 
-    const value = readNumberOrPercentage(candidate.text);
+    // FUN-051: a date is a value too, as a day number, so date arithmetic needs nothing else.
+    const value = readNumberOrPercentage(candidate.text) ?? readDate(candidate.text);
     if (value === null) continue;
     const already = seen.get(name) ?? [];
     already.push({ value, from: candidate.from });
@@ -231,7 +232,60 @@ export async function assertBusinessRule(page: Page, ruleText: string | undefine
 
   if (rule.kind === 'submission') return await checkSubmissionRule(page, rule);
   if (rule.kind === 'table') return await checkTableRule(page, rule);
+  if (rule.tries !== undefined) return await checkWithEachValue(page, rule, rule.tries);
+  return await checkCalculationHere(page, rule);
+}
 
+/**
+ * FUN-051: puts each value of a `try` line in its field, lets the screen recalculate, and checks
+ * the rule against what it then shows. Every value is tried, so a report names each date the
+ * arithmetic breaks on rather than the first. A broken value fails the step; a value the screen
+ * could not be read for leaves it not evaluated only when nothing broke.
+ */
+async function checkWithEachValue(page: Page, rule: CalculationRule, tries: { field: string; values: string[] }): Promise<void> {
+  const index = await page.evaluate((wanted: string) => {
+    const fold = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+    const fields = Array.from(document.querySelectorAll('input, select, textarea'));
+    const names = fields.map(f => {
+      const label = f.id ? document.querySelector(`label[for="${CSS.escape(f.id)}"]`)?.textContent ?? '' : (f.closest('label')?.textContent ?? '');
+      return [f.getAttribute('name') ?? '', f.id, label.replace(/[:*]\s*$/, '')].map(fold);
+    });
+    const hits = names.flatMap((n, i) => n.includes(fold(wanted)) && fold(wanted) !== '' ? [i] : []);
+    return { hits, shown: names.map(n => n.find(x => x !== '') ?? '').filter(x => x !== '') };
+  }, tries.field);
+  if (index.hits.length !== 1) {
+    throw new InconclusiveError(`Not evaluated: ${rule.id} tries values in '${tries.field}', and this screen has `
+      + (index.hits.length === 0 ? `no field by that name (it has ${index.shown.slice(0, 12).map(n => `'${n}'`).join(', ') || 'none'})` : `${index.hits.length} fields by that name`) + '.');
+  }
+  const field = page.locator('input, select, textarea').nth(index.hits[0]!);
+  const broken: string[] = [];
+  const untold: string[] = [];
+  for (const value of tries.values) {
+    try {
+      if (await field.evaluate(el => el instanceof HTMLSelectElement)) await field.selectOption({ label: value }).catch(() => field.selectOption(value));
+      else await field.fill(value);
+      // fill raises input and change; leaving the field raises blur, which some screens wait for.
+      await field.press('Tab').catch(() => undefined);
+      await page.waitForLoadState('networkidle', { timeout: 2000 }).catch(() => undefined);
+    } catch (error) {
+      untold.push(`${value}: it could not be put in '${tries.field}' (${(error as Error).message.split('\n')[0]})`);
+      continue;
+    }
+    try {
+      await checkCalculationHere(page, rule);
+    } catch (error) {
+      if (error instanceof OracleError) broken.push(`with ${tries.field} = ${value}: ${error.message}`);
+      else untold.push(`${value}: ${(error as Error).message}`);
+    }
+  }
+  if (broken.length > 0) {
+    throw new OracleError(`${rule.id} broke on ${broken.length} of ${tries.values.length} values tried. ${broken.join(' ')}`
+      + (untold.length > 0 ? ` Not evaluated for ${untold.join('; ')}.` : ''));
+  }
+  if (untold.length > 0) throw new InconclusiveError(`Not evaluated for ${untold.length} of ${tries.values.length} values: ${untold.join('; ')}.`);
+}
+
+async function checkCalculationHere(page: Page, rule: CalculationRule): Promise<void> {
   const { values, ambiguous, texts } = namedValuesFrom(await readNamedValues(page));
   for (const [name, value] of await readSources(page, rule)) {
     values.set(name, value);
@@ -264,6 +318,14 @@ export async function assertBusinessRule(page: Page, ruleText: string | undefine
       + ' different figures, so it was not used: two places disagreeing is not a value.';
 
   if (outcome.outcome === 'cannotTell') throw new InconclusiveError(outcome.detail + dropped);
+  // FUN-051: a rule about dates works in day numbers, which nobody reads. Say what they are.
+  const dated = [...new Set([...fieldsIn(rule.left), ...fieldsIn(rule.right)])]
+    .map(name => [name, texts.get(normaliseName(name))] as const)
+    .filter(([, shown]) => shown !== undefined && readNumberOrPercentage(shown) === null && readDate(shown) !== null);
+  if (dated.length > 0 && outcome.outcome === 'broken') {
+    throw new OracleError(`${outcome.detail} In dates: the screen gives ${isoDate(outcome.left)} where the rule gives ${isoDate(outcome.right)} `
+      + `(${dated.map(([name, shown]) => `${name} shown as '${shown}'`).join(', ')}).`);
+  }
   throw new OracleError(outcome.detail);
 }
 
