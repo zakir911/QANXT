@@ -57,6 +57,90 @@ export function CheckGridTable({ grid }: { grid: CheckGrid }) {
   );
 }
 
+/** UAT-003: the requirements a business stated, traced to the tests that name them. */
+export interface RequirementTrace {
+  key: string; title: string; owner: string; status: string;
+  tests: { testCaseId: string; reference: string; name: string; outcome: string }[];
+}
+export interface RequirementTraceability {
+  requirements: RequirementTrace[];
+  testsNamingUnknownRequirements: { testCaseId: string; reference: string; name: string; namesRequirement: string }[];
+  testsNamingNoRequirement: number;
+  summary: string;
+}
+interface ImportResult { added: number; updated: number; rejected: { line: number; reason: string }[]; summary: string }
+
+const REQUIREMENT_STATUS: Record<string, { label: string; tone: string }> = {
+  passing: { label: 'Passing', tone: 'bg-good-light text-good' },
+  failing: { label: 'Failing', tone: 'bg-bad-light text-bad' },
+  'not-run': { label: 'Not run', tone: 'bg-surface-sunken text-ink-muted' },
+  untested: { label: 'No test', tone: 'bg-warn-light text-warn' }
+};
+
+export function RequirementsCard({ projectId }: { projectId: string }) {
+  const queryClient = useQueryClient();
+  const [csv, setCsv] = useState('');
+  const { data: trace } = useQuery({
+    queryKey: ['requirements-trace', projectId],
+    queryFn: () => apiRequest<RequirementTraceability>(`/api/v1/projects/${projectId}/requirements/traceability`)
+  });
+  const importer = useMutation({
+    mutationFn: (text: string) => apiRequest<ImportResult>(`/api/v1/projects/${projectId}/requirements/import`, { method: 'POST', body: { csv: text } }),
+    onSuccess: () => { setCsv(''); void queryClient.invalidateQueries({ queryKey: ['requirements-trace', projectId] }); }
+  });
+  return (
+    <Card title="Requirements" description="The requirements the business stated, each with its owner, and the tests that name them. A test names a requirement by its key in the test's requirement field.">
+      <div className="space-y-4">
+        {trace ? <p className="text-sm" data-testid="requirements-summary">{trace.summary}</p> : null}
+        {trace && trace.requirements.length > 0 ? (
+          <table className="table text-sm">
+            <thead><tr><th>Key</th><th>Requirement</th><th>Owner</th><th>Status</th><th>Tests</th></tr></thead>
+            <tbody>
+              {trace.requirements.map(r => {
+                const shown = REQUIREMENT_STATUS[r.status] ?? { label: r.status, tone: '' };
+                return (
+                  <tr key={r.key}>
+                    <td className="font-mono">{r.key}</td><td>{r.title}</td><td>{r.owner}</td>
+                    <td><span className={`badge ${shown.tone}`}>{shown.label}</span></td>
+                    <td>{r.tests.length === 0
+                      ? <span className="text-ink-muted">Ask {r.owner} how it should be tested</span>
+                      : r.tests.map(t => <Link key={t.testCaseId} className="mr-2" to={`/tests/${t.testCaseId}`} title={t.outcome}>{t.reference}</Link>)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        ) : null}
+        {trace && trace.testsNamingUnknownRequirements.length > 0 ? (
+          <div>
+            <h3 className="text-sm font-semibold">Tests naming a requirement that is not on the list</h3>
+            <p className="text-xs text-ink-muted">Either the key in the test is mistyped, or the list is missing a requirement.</p>
+            <ul className="text-sm">
+              {trace.testsNamingUnknownRequirements.map(o => (
+                <li key={`${o.testCaseId}-${o.namesRequirement}`}><Link to={`/tests/${o.testCaseId}`}>{o.reference} {o.name}</Link> names <span className="font-mono">{o.namesRequirement}</span></li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+        {trace && trace.testsNamingNoRequirement > 0 ? <p className="text-xs text-ink-muted">{trace.testsNamingNoRequirement} tests name no requirement.</p> : null}
+        <div className="space-y-2">
+          <label htmlFor="requirements-csv" className="text-sm font-medium">Import requirements (CSV with key, title and owner columns)</label>
+          <textarea id="requirements-csv" className="input w-full font-mono text-xs" rows={4} value={csv} onChange={e => setCsv(e.target.value)}
+            placeholder={'key,title,owner\nPAY-1,Pay a saved payee,Asha (Payments)'} />
+          <button className="btn" disabled={csv.trim() === '' || importer.isPending} onClick={() => importer.mutate(csv)}>Import</button>
+          {importer.error ? <ErrorNotice error={importer.error} /> : null}
+          {importer.data ? (
+            <div className="text-sm" data-testid="requirements-import-result">
+              <p>{importer.data.summary}</p>
+              {importer.data.rejected.length > 0 ? <ul className="text-xs text-ink-muted">{importer.data.rejected.map(r => <li key={r.line}>Line {r.line}: {r.reason}</li>)}</ul> : null}
+            </div>
+          ) : null}
+        </div>
+      </div>
+    </Card>
+  );
+}
+
 const DISPUTE_STATUS_LABEL: Record<string, string> = {
   pending: 'Under review', passed: 'Reviewed: the reason stands', failed: 'Reviewed: the reason was wrong',
   blocked: 'Review blocked', notapplicable: 'Review closed'
@@ -305,6 +389,8 @@ export default function CoveragePage() {
           </Card>
         </>
       ) : null}
+
+      <RequirementsCard projectId={projectId} />
     </div>
   );
 }

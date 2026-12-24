@@ -1,6 +1,7 @@
 using QaNxt.Api.Authorization;
 using QaNxt.Application.Projects;
 using QaNxt.Application.Security;
+using QaNxt.Application.Testing;
 using Microsoft.AspNetCore.Mvc;
 
 namespace QaNxt.Api.Controllers;
@@ -39,4 +40,25 @@ public sealed class ProjectsController : ApiControllerBase
     [HttpDelete("{id:guid}")]
     [RequirePermission(Permissions.ProjectDelete)]
     public async Task<IActionResult> Delete(Guid id, CancellationToken ct) => FromResult(await _projects.DeleteAsync(id, ct));
+
+    /// <summary>UAT-003: the requirements the business stated for this project, with owners.</summary>
+    [HttpGet("{id:guid}/requirements")]
+    [RequirePermission(Permissions.TestRead)]
+    public async Task<IActionResult> Requirements(Guid id, [FromServices] IRequirementsService requirements, CancellationToken ct)
+        => FromResult(await requirements.ListAsync(id, ct));
+
+    /// <summary>UAT-003: adds or updates requirements from CSV text with key, title and owner columns.</summary>
+    [HttpPost("{id:guid}/requirements/import")]
+    [RequirePermission(Permissions.TestWrite)]
+    public async Task<IActionResult> ImportRequirements(Guid id, [FromBody] ImportRequirementsRequest request,
+        [FromServices] IRequirementsService requirements, CancellationToken ct)
+        => FromResult(await requirements.ImportAsync(id, request.Csv, ct));
+
+    /// <summary>UAT-003: each requirement with the tests that name it, and the tests naming one nobody stated.</summary>
+    [HttpGet("{id:guid}/requirements/traceability")]
+    [RequirePermission(Permissions.TestRead)]
+    public async Task<IActionResult> RequirementTraceability(Guid id, [FromServices] IRequirementsService requirements, CancellationToken ct)
+        => FromResult(await requirements.TraceabilityAsync(id, ct));
 }
+
+public sealed record ImportRequirementsRequest(string Csv);

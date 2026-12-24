@@ -18,6 +18,20 @@ public class TestSuiteConfiguration : IEntityTypeConfiguration<TestSuite>
     }
 }
 
+/// <summary>UAT-003: the requirements a project's business stated, one row per key.</summary>
+public class RequirementConfiguration : IEntityTypeConfiguration<Requirement>
+{
+    public void Configure(EntityTypeBuilder<Requirement> b)
+    {
+        b.ToTable("requirements");
+        b.Property(x => x.Key).HasMaxLength(100).IsRequired();
+        b.Property(x => x.Title).HasMaxLength(500).IsRequired();
+        b.Property(x => x.Owner).HasMaxLength(200).IsRequired();
+        // Unique per project: two rows for REQ-12 would make "the owner of REQ-12" ambiguous.
+        b.HasIndex(x => new { x.ProjectId, x.Key }).IsUnique();
+    }
+}
+
 public class VisualBaselineConfiguration : IEntityTypeConfiguration<VisualBaseline>
 {
     public void Configure(EntityTypeBuilder<VisualBaseline> b)

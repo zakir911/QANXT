@@ -1486,6 +1486,22 @@ Open a run to see its totals, the quality-gate verdict, and every test in it:
 A run executes each test in a real browser on a worker. While it runs, the page updates
 itself — you do not need to reload to find out it finished.
 
+### Requirements and their owners
+
+**Coverage → Requirements** holds the requirements the business stated, each with the person who
+owns it. Paste a CSV with a header row naming a key column (`key`, `id` or `requirement`), an
+owner column (`owner` or `business owner`) and optionally a title. Importing the list again
+updates rows by key and does not duplicate them. A row with no key or no owner is not imported,
+and the result says which line and why. A requirement with nobody to ask is what the list is
+there to prevent.
+
+A test names a requirement by its key in its requirement field. Several keys can be separated by
+commas. Keys are matched exactly, ignoring case, and never by similarity. The card shows each
+requirement as **Passing** (every test naming it last passed), **Failing**, **Not run**, or
+**No test**, with its owner to ask. It also lists every test that names a key not on the list,
+which means either a mistyped key or a missing requirement. Tests that name no requirement are
+counted, not listed.
+
 ### What a run created
 
 A finished run lists **Records this run created**: every write a test sent that the application

@@ -43,6 +43,7 @@ public class QaNxtDbContext : DbContext, IQaNxtDbContext
     public DbSet<Schedule> Schedules => Set<Schedule>();
     public DbSet<NotificationDelivery> NotificationDeliveries => Set<NotificationDelivery>();
     public DbSet<VisualBaseline> VisualBaselines => Set<VisualBaseline>();
+    public DbSet<Requirement> Requirements => Set<Requirement>();
 
     public DbSet<Domain.Applications.Application> Applications => Set<Domain.Applications.Application>();
     public DbSet<DiscoveryRun> DiscoveryRuns => Set<DiscoveryRun>();

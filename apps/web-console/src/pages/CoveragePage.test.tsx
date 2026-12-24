@@ -10,7 +10,7 @@ vi.mock('../api/client', async () => {
   return { ...actual, apiRequest: (path: string, options?: unknown) => apiRequest(path, options) };
 });
 
-import { CheckGridTable, GapDispute, type CheckGrid } from './CoveragePage';
+import { CheckGridTable, GapDispute, RequirementsCard, type CheckGrid, type RequirementTraceability } from './CoveragePage';
 import type { GapView } from '../lib/quality';
 
 /** TSC-052: a person disputes the reason given for a gap, and must say why. */
@@ -80,5 +80,46 @@ describe('CheckGridTable', () => {
   test('an empty grid says what to do', () => {
     show({ checks: [], pages: [], totals: {} });
     expect(screen.getByText('No page has a page-level check yet. Generate tests to fill the grid.')).toBeInTheDocument();
+  });
+});
+
+/** UAT-003: requirements with owners, traced to tests, and orphans both ways. */
+describe('RequirementsCard', () => {
+  const trace: RequirementTraceability = {
+    requirements: [
+      { key: 'PAY-1', title: 'Pay a payee', owner: 'Asha', status: 'passing', tests: [{ testCaseId: 't1', reference: 'TC-1', name: 'Pay', outcome: 'passed' }] },
+      { key: 'PAY-3', title: 'Statement', owner: 'Chen', status: 'untested', tests: [] }
+    ],
+    testsNamingUnknownRequirements: [{ testCaseId: 't2', reference: 'TC-2', name: 'Limit', namesRequirement: 'PAY-9' }],
+    testsNamingNoRequirement: 4,
+    summary: '1 of 2 requirements are named by a test and 1 by none.'
+  };
+  const show = () => render(<MemoryRouter><QueryClientProvider client={new QueryClient()}><RequirementsCard projectId="p1" /></QueryClientProvider></MemoryRouter>);
+  beforeEach(() => { apiRequest.mockReset(); });
+
+  test('shows each requirement with its owner, links its tests, and names who to ask about an untested one', async () => {
+    apiRequest.mockResolvedValue(trace);
+    show();
+    expect(await screen.findByTestId('requirements-summary')).toHaveTextContent('1 of 2 requirements');
+    expect(screen.getByRole('link', { name: 'TC-1' })).toHaveAttribute('href', '/tests/t1');
+    expect(screen.getByText('Ask Chen how it should be tested')).toBeInTheDocument();
+    expect(screen.getByText('No test')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'TC-2 Limit' }).closest('li')).toHaveTextContent('names PAY-9');
+    expect(screen.getByText('4 tests name no requirement.')).toBeInTheDocument();
+    expect(apiRequest).toHaveBeenCalledWith('/api/v1/projects/p1/requirements/traceability', undefined);
+  });
+
+  test('imports pasted CSV and lists each row it did not import with its reason', async () => {
+    const user = userEvent.setup();
+    apiRequest.mockImplementation((path: string) => Promise.resolve(path.endsWith('/import')
+      ? { added: 1, updated: 0, rejected: [{ line: 3, reason: 'PAY-4 has no owner' }], summary: '1 added, 0 updated, 1 rows not imported.' }
+      : { ...trace, requirements: [], testsNamingUnknownRequirements: [], testsNamingNoRequirement: 0, summary: 'No requirements have been imported.' }));
+    show();
+    const button = screen.getByRole('button', { name: 'Import' });
+    expect(button).toBeDisabled();
+    await user.type(screen.getByLabelText(/Import requirements/), 'key,owner');
+    await user.click(button);
+    await waitFor(() => expect(apiRequest).toHaveBeenCalledWith('/api/v1/projects/p1/requirements/import', { method: 'POST', body: { csv: 'key,owner' } }));
+    expect(await screen.findByTestId('requirements-import-result')).toHaveTextContent('Line 3: PAY-4 has no owner');
   });
 });
