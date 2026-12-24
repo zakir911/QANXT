@@ -443,6 +443,15 @@ someone confirms it. In the test repository, filter by Lifecycle: Draft, then co
 edit, or reject (Archived) each one. A rejected journey stays rejected when tests are generated
 again, and generation says how many journeys it filed as drafts.
 
+**UI checks as every account.** Tick **Run each screen's UI checks as every account** to repeat
+each screen's whole-screen checks (the accessibility scan, layout at every width, text at 200%, and
+the resource check) signed in as every other configured account that discovery saw that screen
+as. Each copy is its own test, named "(as teller duarte)", with its own result and history. Checks
+built from one account's own controls (the content check, focus order, links) are not repeated,
+because another account may rightly be shown different controls. Discovery records who saw a
+screen only when more than one account is configured. Off by default, because it multiplies those
+tests by the number of accounts.
+
 ### Generate a full suite for every form
 
 **Testing → Generate tests.** Discovery records every form it finds: each field, the limits the
@@ -685,6 +694,17 @@ nothing is not called a defect, because it cannot be told from a refused reset. 
 password is put back through a second reset and checked by signing in; if that fails the result
 says so in capitals, because the account is left on a password you did not choose. Whether a reset
 link expires after a time is not checked: that needs a clock the product cannot move.
+
+**Signing up is followed through its confirmation email, when a test mailbox is configured.**
+With `QANXT_INBOX_URL` set and destructive testing allowed, the scan finds the sign-up form,
+signs up as a new address at `example.test` (a mail catcher receives mail for any address),
+ticks any box the form requires, opens the link in the confirmation email, and signs in. Two
+things are reported: a link that does not open, and an account that still cannot sign in after
+following it. Whether the new account could sign in *before* confirming is stated in the result,
+not reported, because many applications allow that on purpose. If no email arrives, the result
+says the application does not appear to confirm addresses. A code to type in, rather than a link,
+is not read. The account it creates is not removed, and the result names it, so run this against
+a test environment.
 
 **Signing in is asked whether it renews the session.** On a sign-in page served as HTML, the scan
 keeps the cookies the page hands an anonymous visitor, signs in through the form carrying exactly
@@ -1464,6 +1484,32 @@ assignee after a delegation:
 ```
   move    pending -> pending   on /requests/r-7  submit action = delegate, assignee = kim  press Delegate  then Assignee is kim
 ```
+
+**A journey that crosses roles.** Add `by <account>` to a move or a refusal to have that
+account make it. One walk then takes a request from the person who raises it, to the person who
+approves it, to the person who fulfils it, and checks that nobody takes another role's step:
+
+```
+workflow REQUEST_TO_FULFILMENT
+  record  /requests/r-7
+  status  Status
+  move    draft -> pending       by requester ana  on /requests/r-7  submit action = submit
+  move    pending -> approved    by manager kim    on /requests/r-7  submit action = approve
+  move    approved -> fulfilled  by clerk raj      on /requests/r-7  submit action = fulfil
+  move    fulfilled -> draft     by manager kim    on /requests/r-7  submit action = reset
+  refuse  pending                by requester ana  on /requests/r-7  submit action = approve
+```
+
+Each account named has to be one of the application's configured accounts, or `primary`. Each
+gets a browser of its own, signed in once through the sign-in form, so one account's session never
+travels with another's requests. The record is always read as the test's own account, so its state
+is read the same way every time. The same submission by a different account counts as a different
+move, so a clerk approving is still tried when only the manager's approval is allowed. The worker
+is sent the passwords of the accounts the moves name and no others. An account that is not
+configured is listed as a gap when tests are generated. An account whose sign-in fails at run time
+makes the result **not evaluated**, never a refused move. It needs a form sign-in: a token or saved
+browser state belongs to the primary account. When accounts are configured and every workflow is
+walked as one account, generation lists a journey across roles as **needs review**.
 
 The test reads the state, then in every state it reaches:
 

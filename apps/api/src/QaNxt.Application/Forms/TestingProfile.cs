@@ -49,6 +49,11 @@ public sealed record TestingProfile
     /// straight away. Off by default, so an unattended run keeps testing every path it found.</summary>
     [JsonPropertyName("confirmInferredJourneys")] public bool ConfirmInferredJourneys { get; init; }
 
+    /// <summary>UIV-029: also run each screen's whole-screen UI checks (accessibility scan,
+    /// layout at every width, text at 200%, resources) as every other configured account that
+    /// discovery saw the screen as. Off by default: it multiplies those tests by the accounts.</summary>
+    [JsonPropertyName("pageChecksAsEachAccount")] public bool PageChecksAsEachAccount { get; init; }
+
     public ApplicationKnowledge Known() => ApplicationKnowledge.Parse(Knowledge);
 
     [JsonPropertyName("weights")] public Dictionary<string, int> Weights { get; init; } = DefaultWeights();

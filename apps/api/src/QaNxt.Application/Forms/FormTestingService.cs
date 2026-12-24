@@ -389,6 +389,8 @@ public sealed class FormTestingService : IFormTestingService
                             : clickedUnnamed.Contains(page.Id) ? NoPathBecause.ControlNotIdentified
                             : NoPathBecause.ReachedByAddress,
                         CanRunAs(page.ReachedAsAccount)));
+                if (profile.PageChecksAsEachAccount)
+                    design = design with { Tests = design.Tests.Concat(PageTestDesigner.AsEachAccount(design, page, CanRunAs)).ToList() };
                 var made = 0;
                 foreach (var designed in design.Tests)
                 {
@@ -551,7 +553,7 @@ public sealed class FormTestingService : IFormTestingService
     {
         var pages = await _db.ApplicationPages.Active().Where(p => p.ApplicationId == applicationId)
             .OrderBy(p => p.Depth).ThenBy(p => p.Route)
-            .Select(p => new { p.Id, p.Url, p.Route, p.Title, p.Kind, p.RequiresAuthentication, p.HttpStatus, p.ReachedAsAccount })
+            .Select(p => new { p.Id, p.Url, p.Route, p.Title, p.Kind, p.RequiresAuthentication, p.HttpStatus, p.ReachedAsAccount, p.ControlsOfferedByAccountJson })
             .ToListAsync(ct);
         var ids = pages.Select(p => p.Id).ToList();
         var elements = await _db.ApplicationElements.Where(e => ids.Contains(e.ApplicationPageId) && e.PreferredLocatorJson != null)
@@ -564,7 +566,21 @@ public sealed class FormTestingService : IFormTestingService
                 string.IsNullOrWhiteSpace(x.e.Name) ? null : x.e.Name.Trim(), x.e.IsEnabled))
             .ToList());
         return pages.Select(p => new DesignPage(p.Id, p.Url, p.Route, p.Title, p.Kind, p.RequiresAuthentication, p.HttpStatus,
-            byPage.TryGetValue(p.Id, out var list) ? list : new List<DesignElement>(), p.ReachedAsAccount)).ToList();
+            byPage.TryGetValue(p.Id, out var list) ? list : new List<DesignElement>(), p.ReachedAsAccount,
+            AccountsIn(p.ControlsOfferedByAccountJson))).ToList();
+    }
+
+    /// <summary>The accounts named in a page's per-account control reading; empty when it was not
+    /// read or cannot be parsed.</summary>
+    public static IReadOnlyList<string> AccountsIn(string? controlsByAccountJson)
+    {
+        if (string.IsNullOrWhiteSpace(controlsByAccountJson)) return Array.Empty<string>();
+        try
+        {
+            return System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, List<string>>>(controlsByAccountJson)?.Keys.ToList()
+                   ?? (IReadOnlyList<string>)Array.Empty<string>();
+        }
+        catch (System.Text.Json.JsonException) { return Array.Empty<string>(); }
     }
 
     /// <summary>E2E-014: whether a newly designed test is a journey inferred from a click path that

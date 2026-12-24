@@ -111,6 +111,17 @@ describe('TestingPage', () => {
     await waitFor(() => expect(apiRequest).toHaveBeenCalledWith('/api/v1/applications/app-1/testing-profile', expect.objectContaining({ method: 'PUT' })));
     const saved = apiRequest.mock.calls.find(([, options]) => options?.method === 'PUT')![1].body;
     expect(saved.confirmInferredJourneys).toBe(true);
+    expect(saved.pageChecksAsEachAccount ?? false).toBe(false);
+  });
+
+  test('the UI checks can be asked as every account, and the choice is saved', async () => {
+    renderPage();
+    await screen.findByText(/Test categories \(6 of 6\)/);
+    fireEvent.click(screen.getByRole('checkbox', { name: "Run each screen's UI checks as every account" }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save configuration' }));
+    await waitFor(() => expect(apiRequest).toHaveBeenCalledWith('/api/v1/applications/app-1/testing-profile', expect.objectContaining({ method: 'PUT' })));
+    const saved = apiRequest.mock.calls.find(([, options]) => options?.method === 'PUT')![1].body;
+    expect(saved.pageChecksAsEachAccount).toBe(true);
   });
 
   test('the discovered forms are listed with their fields', async () => {

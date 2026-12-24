@@ -318,6 +318,12 @@ export default function TestingPage() {
             Confirm inferred journeys before they count
           </label>
 
+          <label className="mt-2 flex items-center gap-2 text-sm" title="Each screen's accessibility scan, layout at every width, text at 200% and resource check also run signed in as every other configured account that discovery saw the screen as. Checks built from one account's own controls are not repeated.">
+            <input type="checkbox" checked={draft.pageChecksAsEachAccount ?? false}
+              onChange={e => setDraft({ ...draft, pageChecksAsEachAccount: e.target.checked })} />
+            Run each screen's UI checks as every account
+          </label>
+
           <details className="mt-4">
             <summary className="text-sm font-medium cursor-pointer">Advanced: browsers, screen sizes, time budgets and coverage weights</summary>
             <div className="grid gap-4 md:grid-cols-3 mt-3">

@@ -14,7 +14,10 @@ public sealed record DesignPage(
     /// <summary>The account this screen was reached as, where only one account reached it;
     /// null when the primary crawl reached it, which is every screen on an application with
     /// one account configured.</summary>
-    string? ReachedAsAccount = null);
+    string? ReachedAsAccount = null,
+    /// <summary>The accounts discovery read this screen as in a browser, by their configured
+    /// names (and the primary under its own label). Empty when only one account looked.</summary>
+    IReadOnlyList<string>? ShownToAccounts = null);
 
 /// <summary>A discovered element with the locator discovery recorded for it.</summary>
 /// <param name="Name">What a person reads: the accessible name, else the text, else the label.</param>
@@ -98,6 +101,36 @@ public static class PageTestDesigner
         return ctx.Page.ReachedAsAccount is { Length: > 0 } account && ctx.RunAsReachedAccount
             ? design with { Tests = design.Tests.Select(t => t with { RunAsAccount = account }).ToList() }
             : design;
+    }
+
+    /// <summary>UIV-029: the page's UI checks that measure the whole screen as drawn, which
+    /// say the same thing whichever account is looking and so can be asked as each one. A check
+    /// built from the primary account's own controls (a content check, a focus order, a link
+    /// list) is not copied: another account may rightly be shown different controls.</summary>
+    public static readonly IReadOnlySet<string> WholeScreenChecks = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "resources-load", "axe-page", "colour-only", "structure-coded", "every-width", "text-200"
+    };
+
+    /// <summary>UIV-029: copies of a screen's whole-screen UI checks, run as every other account
+    /// discovery saw the screen as and a test can sign in as. A test that already carries an
+    /// account, which is every test of a screen only another account reached, is not copied: it is
+    /// tested as that account already. Each copy has its own key, so its result and history are
+    /// its own.</summary>
+    public static IReadOnlyList<DesignedTest> AsEachAccount(PageDesign design, DesignPage page, Func<string, bool> canRunAs)
+    {
+        if (page.ShownToAccounts is not { Count: > 0 } shown) return Array.Empty<DesignedTest>();
+        var accounts = shown.Select(a => a.Trim()).Where(a => a.Length > 0 && canRunAs(a)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        return design.Tests
+            .Where(t => t.RunAsAccount is null && (WholeScreenChecks.Contains(t.Technique) || t.Technique.StartsWith("viewport:", StringComparison.Ordinal)))
+            .SelectMany(t => accounts.Select(account => t with
+            {
+                Key = "page:" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{t.Key}|as|{account.ToLowerInvariant()}")))[..32].ToLowerInvariant(),
+                Name = Truncate($"{t.Name} (as {account})", 300),
+                RunAsAccount = account,
+                Tags = t.Tags.Append("as-each-account").ToList()
+            }))
+            .ToList();
     }
 
     private static PageDesign DesignAsAnyone(PageDesignContext ctx)

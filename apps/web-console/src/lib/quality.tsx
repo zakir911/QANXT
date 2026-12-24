@@ -37,6 +37,8 @@ export interface TestingProfile {
   knowledge?: string | null;
   /** E2E-014: file journeys inferred from click paths as drafts a person confirms. */
   confirmInferredJourneys?: boolean;
+  /** UIV-029: also run each screen's whole-screen UI checks as every other configured account. */
+  pageChecksAsEachAccount?: boolean;
 }
 
 export interface FormSummary {
