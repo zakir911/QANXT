@@ -857,8 +857,16 @@ export const FORGED_RESET_HOST = 'qanxt-reset-probe.invalid';
  * normally names. Then with X-Forwarded-Host set to a host that does not resolve. A link in the
  * second email naming that host is the finding: whoever sends the request receives the victim's
  * reset token when the victim clicks.
+ *
+ * INT-017: the plain reset is also a delivery test, asked before the forged one is sent so its
+ * mail cannot be confused with the forged request's. After the first email arrives the inbox is
+ * read again once the mail has had `settleMs` to settle: more than one copy for one request is a
+ * finding, because a user told "check your email" receives several links and only one works. And
+ * the link on the application's own host is opened, once, without a session: a reset link that
+ * answers 404 or 500 is a reset that cannot be completed. Links to other hosts (help pages,
+ * social icons) are not the application's to answer for and are not opened.
  */
-export async function checkResetHostPoisoning(scanner, { baseUrl, page = null, pages = [], email, inbox, timeoutMs = 15000, testId = 'SECA-RESET-HOST' }) {
+export async function checkResetHostPoisoning(scanner, { baseUrl, page = null, pages = [], email, inbox, timeoutMs = 15000, settleMs = 3000, testId = 'SECA-RESET-HOST' }) {
   if (!inbox) return { skipped: false, findings: [], inconclusive: true, reason: 'No test mailbox is configured (QANXT_INBOX_URL), so the reset email cannot be read; what host its link names was not asked.' };
   if (!email || !email.includes('@')) return { skipped: false, findings: [], inconclusive: true, reason: 'The configured account has no email address to reset.' };
   // The reset page: the one named, else the first mapped page whose address reads like a reset
@@ -880,7 +888,7 @@ export async function checkResetHostPoisoning(scanner, { baseUrl, page = null, p
     if (r.noForm) return { noForm: true };
     let message;
     try { message = await inbox.waitFor({ to: email, since, timeoutMs }); } catch (e) { return { inboxError: e.message }; }
-    return { r, message };
+    return { r, message, since };
   };
   const plain = await send('plain', {}, 'the reset form, as a person submits it, the control');
   if (plain.scope) return { skipped: true, decision: plain.scope.decision, findings: [] };
@@ -889,17 +897,23 @@ export async function checkResetHostPoisoning(scanner, { baseUrl, page = null, p
   if (!plain.message) return { skipped: false, findings: [], inconclusive: true, reason: `No email reached the test mailbox for ${email} within ${timeoutMs / 1000}s of the reset (${plain.r.sent.status}), so the application's mail may not be sent there.` };
   const hostsOf = m => [...new Set(linksIn(m.body).map(u => { try { return new URL(u).host; } catch { return null; } }).filter(Boolean))];
   const usual = hostsOf(plain.message);
+  const delivery = await checkResetDelivery(scanner, { baseUrl, email, inbox, since: plain.since, message: plain.message, settleMs, sent: plain.r.sent, pageUrl, testId });
   const forged = await send('forged', { 'x-forwarded-host': FORGED_RESET_HOST, forwarded: `host=${FORGED_RESET_HOST}` },
     `the same reset with X-Forwarded-Host: ${FORGED_RESET_HOST}`);
   if (forged.scope) return { skipped: true, decision: forged.scope.decision, findings: [] };
   if (forged.inboxError || !forged.message || forged.message.id === plain.message.id) {
-    return { skipped: false, findings: [], inconclusive: true, reason: `The plain reset produced an email, the forged one ${forged.inboxError ? `could not be read (${forged.inboxError})` : 'produced none'}, so the two cannot be compared.` };
+    const reason = `The plain reset produced an email, the forged one ${forged.inboxError ? `could not be read (${forged.inboxError})` : 'produced none'}, so the two cannot be compared.`;
+    // What the delivery showed stands on the plain reset alone, so it is reported either way.
+    return delivery.findings.length > 0
+      ? { skipped: false, findings: delivery.findings, detail: `${delivery.detail}. ${reason}` }
+      : { skipped: false, findings: [], inconclusive: true, reason: `${reason} ${delivery.detail}.` };
   }
   const poisoned = linksIn(forged.message.body).filter(u => { try { return new URL(u).host === FORGED_RESET_HOST; } catch { return false; } });
   if (poisoned.length === 0) {
-    return { skipped: false, findings: [], ok: true, detail: `the reset email links to ${usual.join(', ') || 'no address'} whether or not the request names another host` };
+    return { skipped: false, findings: delivery.findings, ok: delivery.findings.length === 0,
+      detail: `the reset email links to ${usual.join(', ') || 'no address'} whether or not the request names another host; ${delivery.detail}` };
   }
-  return { skipped: false, findings: [{
+  return { skipped: false, findings: [...delivery.findings, {
     category: 'ResetLinkHostPoisoning', subject: `reset-host:${new URL(pageUrl).pathname}`,
     title: 'The password reset email links to whatever host the request names',
     endpoint: new URL(pageUrl).pathname, httpMethod: 'POST', parameter: 'X-Forwarded-Host',
@@ -913,3 +927,57 @@ export async function checkResetHostPoisoning(scanner, { baseUrl, page = null, p
     exchanges: [plain.r.sent, forged.r.sent]
   }] };
 }
+
+/** INT-017: one email per request, and its link works. Read off the plain reset's own email. */
+export async function checkResetDelivery(scanner, { baseUrl, email, inbox, since, message, settleMs, sent, pageUrl, testId }) {
+  const findings = [];
+  const notes = [];
+  await new Promise(r => setTimeout(r, settleMs));
+  let copies = [message];
+  try { copies = await inbox.messages({ to: email, since }); } catch (e) { notes.push(`the mailbox could not be read again to count copies (${e.message})`); }
+  if (copies.length > 1) {
+    findings.push({
+      category: 'DuplicateNotification', subject: `reset-copies:${new URL(pageUrl).pathname}`,
+      title: 'One password reset request sends more than one email',
+      endpoint: new URL(pageUrl).pathname, httpMethod: 'POST',
+      description: `A single reset request for ${email} put ${copies.length} emails in the test mailbox within ${Math.round(settleMs / 1000)}s `
+        + `(subjects: ${[...new Set(copies.map(m => m.subject || '(none)'))].join('; ')}).`,
+      impact: 'The user receives several reset links for one request; where each issues a new token, only the last works, and the others fail when clicked.',
+      remediation: 'Send the notification once per request: check for a retry or a second handler sending the same message.',
+      cwe: 'CWE-841', cweConfidence: 'likely', owaspWebCategory: 'A04:2021', owaspApiCategory: 'API6:2023',
+      // A nuisance and a support cost, not an exposure: nothing reaches anyone it should not, and
+      // nobody exploits it, it happens on its own. The scale scores attacks, so "theoretical".
+      severityFactors: new SeverityFactors('theoretical', 'minimal', 'none', 'nonSensitive', 'authenticatedUsers'),
+      confidence: confidenceFrom({ reproduced: false, corroborated: false, unambiguous: true }),
+      exchanges: [sent]
+    });
+  } else notes.push('one email arrived for one request');
+
+  const host = new URL(baseUrl).host;
+  const own = linksIn(message.body).filter(u => { try { return new URL(u).host === host; } catch { return false; } });
+  const link = own.find(u => /token|code|key|reset/i.test(u)) ?? own[0];
+  if (!link) notes.push(`the email has no link on ${host} to open`);
+  else {
+    const opened = await scanner.request({ url: link, risk: SECURITY_RISK.PASSIVE, as: 'unauthenticated', testId: `${testId}:link`, note: 'the link in the reset email, opened as the recipient would' });
+    const shown = link.replace(/([?&](token|code|key)=)[^&]+/i, '$1…');
+    if (!opened.allowed) notes.push(`the email's link (${shown}) is outside the scope and was not opened`);
+    else if (!opened.status) notes.push(`the email's link (${shown}) did not answer`);
+    else if (opened.status >= 400) {
+      findings.push({
+        category: 'BrokenEmailLink', subject: `reset-link:${new URL(link).pathname}`,
+        title: 'The link in the password reset email does not work',
+        endpoint: new URL(link).pathname, httpMethod: 'GET',
+        description: `The reset email for ${email} links to ${shown}, which answered ${opened.status} when opened without a session, as the recipient would open it.`,
+        impact: 'Nobody who forgets their password can get back in through the email.',
+        remediation: 'Point the email at the page that accepts the token, and check that the link is built with the public address and the right path.',
+        cwe: 'CWE-640', cweConfidence: 'likely', owaspWebCategory: 'A07:2021', owaspApiCategory: 'API2:2023',
+          // People are locked out, but nothing is disclosed: limited, not serious.
+        severityFactors: new SeverityFactors('straightforward', 'limited', 'none', 'nonSensitive', 'public'),
+        confidence: confidenceFrom({ reproduced: false, corroborated: true, unambiguous: true }),
+        exchanges: [sent, opened]
+      });
+    } else notes.push(`its link answered ${opened.status}`);
+  }
+  return { findings, detail: notes.join('; ') };
+}
+
