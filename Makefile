@@ -5,7 +5,7 @@ SHELL := /bin/bash
 .PHONY: help setup dev test build migrate db-reset api worker console demo-bank clean \
 	docker-up docker-down docker-logs docker-reset lint verify verify-all verify-product \
 	verify-continuous-quality verify-security verify-autonomous-qa verify-complete-manual-testing golden demo \
-	demo-continuous-quality lab lab-stop scan-repository-secrets
+	demo-continuous-quality lab lab-stop scan-repository-secrets audit-package
 
 help: ## Show available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
@@ -35,7 +35,10 @@ verify-security: ## Prove the security engine against the vulnerable labs, with 
 	@bash scripts/verify-security
 
 scan-repository-secrets: ## Keys and passwords committed to a checkout (FOLDER=path, default .); never prints a value
-	@node packages/security-engine/bin/scan-repository-secrets.mjs $(or $(FOLDER),.)
+	@node packages/security-engine/cli/scan-repository-secrets.mjs $(or $(FOLDER),.)
+
+audit-package: ## Keys, passwords and customer data inside the tool's own shipped folders; exits 1 on any unexplained finding
+	@node packages/security-engine/cli/audit-package.mjs .
 
 verify-autonomous-qa: ## Prove the autonomous agent: plan, refuse, ask, execute — and trace every requirement
 	@bash scripts/verify-autonomous-qa
@@ -69,7 +72,7 @@ db-reset: ## Drop, recreate and re-migrate the local database (destructive)
 	@bash scripts/db-reset.sh
 
 api: ## Run the control plane API only
-	@dotnet run --project apps/api/src/QaNxt.Api
+	@DATABASE_URL="$${DATABASE_URL:-Host=localhost;Port=5432;Database=qanxt;Username=qanxt;Password=qanxt}" dotnet run --project apps/api/src/QaNxt.Api
 
 worker: ## Run a browser worker only
 	@pnpm --filter @qa-nxt/browser-worker start

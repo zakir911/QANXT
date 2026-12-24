@@ -47,7 +47,7 @@ test('a secret in a test folder is reported but marked, and the command exits 1 
   const r = scanFolderForSecrets(inTests);
   assert.equal(r.findings.length, 1);
   assert.equal(r.findings[0].inTests, true);
-  const cli = new URL('../bin/scan-repository-secrets.mjs', import.meta.url).pathname;
+  const cli = new URL('../cli/scan-repository-secrets.mjs', import.meta.url).pathname;
   assert.equal(execFileSync('node', [cli, inTests]).toString().includes('0 finding(s)'), true);
   const real = tree({ 'src/k.js': `const k = "${AWS}";` });
   let code = 0; let out = '';

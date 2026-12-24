@@ -29,8 +29,11 @@ public static class DependencyInjection
         services.Configure<StorageOptions>(configuration.GetSection("Storage"));
         services.Configure<AiOptions>(configuration.GetSection("Ai"));
 
-        var connectionString = configuration.GetConnectionString("Database")
-            ?? throw new InvalidOperationException("ConnectionStrings:Database (DATABASE_URL) is not configured.");
+        // No database password ships in appsettings.json (TSC-044): it comes from DATABASE_URL,
+        // which .env, the compose file and scripts/api-ctl.sh each supply. Empty is unset.
+        var connectionString = configuration.GetConnectionString("Database");
+        if (string.IsNullOrWhiteSpace(connectionString))
+            throw new InvalidOperationException("ConnectionStrings:Database (DATABASE_URL) is not configured. Set DATABASE_URL; .env.example shows the local value.");
 
         services.AddDbContext<QaNxtDbContext>((provider, options) =>
         {

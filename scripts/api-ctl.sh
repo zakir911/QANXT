@@ -17,6 +17,9 @@ start() {
     export AI_DISABLED=true OPENAI_API_KEY= ANTHROPIC_API_KEY= GEMINI_API_KEY=
   fi
   export ASPNETCORE_ENVIRONMENT="${ASPNETCORE_ENVIRONMENT:-Development}"
+  # The local database services-ctl.sh starts. Kept here, in a development script, and not in
+  # appsettings.json, which ships with the product (TSC-044).
+  export DATABASE_URL="${DATABASE_URL:-Host=localhost;Port=5432;Database=qanxt;Username=qanxt;Password=qanxt}"
   export ASPNETCORE_URLS="${API_URL:-http://localhost:5080}"
   export DOTNET_NOLOGO=1
   # Fault injection for the model provider, so the AI-failure golden suite can arm a

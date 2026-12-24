@@ -9261,3 +9261,14 @@ two shots were different sizes. The region is now also given a fixed box for the
 own style restored afterwards. The test that proves it uses a page that rewrites its date the
 moment anything changes it, because a timer is throttled in headless Chromium and caught the
 mutation only one time in three; this one catches it three times in three.
+
+## Defect 253 — three of the engine's command-line tools were never in the repository
+
+`make scan-repository-secrets` runs `packages/security-engine/bin/scan-repository-secrets.mjs`.
+The gap record for SEC-081 describes it, its test runs it, and it was never committed:
+`.gitignore` ignores every `bin/` folder (meant for .NET build output), so the engine's `bin/`
+was silently left out of every commit, along with `record-script-inventory.mjs`, which SEC-118's
+record names. Every run on this machine passed because the files existed here. In a fresh checkout
+the make target, and the test that runs the command, would both fail. Found while adding a third
+tool there for TSC-044: `git check-ignore` named the rule. The tools now live in
+`packages/security-engine/cli/`, and a test asserts git does not ignore any of them.

@@ -32,6 +32,59 @@ const PLACEHOLDER = /^(?:x{4,}|\*{4,}|\.{3,}|changeme|change[_-]?me|password\d*|
 
 const fingerprint = v => createHash('sha256').update(v).digest('hex').slice(0, 12);
 
+/**
+ * Customer data in a source tree (TSC-044): what a support ticket, a pasted report or a fixture
+ * copied from production leaves behind. Three shapes that are almost never anything else: an
+ * email address at a real domain, a card number that passes Luhn, and an Indian PAN. The
+ * domains reserved for documentation and testing (RFC 2606, RFC 6761) are not customers, and
+ * neither are the card numbers the card schemes publish for testing.
+ */
+const EMAIL = /[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,})/g;
+const RESERVED_DOMAIN = /(?:^|\.)(?:example\.(?:com|net|org)|example|test|invalid|localhost|local)$/i;
+const CARD = /(?<![\d.])(?:\d[ -]?){12,18}\d(?![\d.])/g;
+const TEST_CARDS = new Set(['4111111111111111', '4242424242424242', '5555555555554444', '5105105105105100', '378282246310005',
+  '371449635398431', '6011111111111117', '30569309025904', '3566002020360505', '4000056655665556', '4012888888881881', '4222222222222']);
+const PAN = /\b[A-Z]{3}[PCHFATBLJG][A-Z]\d{4}[A-Z]\b/g;
+
+export function luhn(digits) {
+  let sum = 0;
+  for (let i = 0; i < digits.length; i++) {
+    let d = Number(digits[digits.length - 1 - i]);
+    if (i % 2 === 1) { d *= 2; if (d > 9) d -= 9; }
+    sum += d;
+  }
+  return sum % 10 === 0;
+}
+
+/**
+ * Whether a run of digits is shaped like a card the schemes issue: a known issuer prefix at a
+ * length that issuer uses. Without this, one fourteen-digit migration timestamp in ten passes
+ * Luhn by chance.
+ */
+export function cardShaped(d) {
+  const n = d.length; const p2 = Number(d.slice(0, 2)); const p3 = Number(d.slice(0, 3)); const p4 = Number(d.slice(0, 4));
+  if (d[0] === '4') return n === 13 || n === 16 || n === 19;                                    // Visa
+  if ((p2 >= 51 && p2 <= 55) || (p4 >= 2221 && p4 <= 2720)) return n === 16;                     // Mastercard
+  if (p2 === 34 || p2 === 37) return n === 15;                                                   // American Express
+  if (p4 === 6011 || p2 === 65 || (p3 >= 644 && p3 <= 649)) return n >= 16 && n <= 19;           // Discover
+  if (p2 === 36 || p2 === 38 || (p3 >= 300 && p3 <= 305)) return n >= 14 && n <= 19;             // Diners Club
+  if (p4 >= 3528 && p4 <= 3589) return n >= 16 && n <= 19;                                       // JCB
+  if (p2 === 60 || p2 === 81 || p2 === 82 || p3 === 508) return n === 16;                        // RuPay
+  return false;
+}
+
+/** Customer data on one line: each match's kind and a fingerprint, never the value. */
+export function customerDataIn(line) {
+  const found = [];
+  for (const m of line.matchAll(EMAIL)) if (!RESERVED_DOMAIN.test(m[1])) found.push({ kind: 'an email address at a real domain', value: m[0] });
+  for (const m of line.matchAll(CARD)) {
+    const digits = m[0].replace(/[ -]/g, '');
+    if (cardShaped(digits) && luhn(digits) && !TEST_CARDS.has(digits)) found.push({ kind: 'a payment card number', value: digits });
+  }
+  for (const m of line.matchAll(PAN)) found.push({ kind: 'an Indian PAN', value: m[0] });
+  return found.map(f => ({ kind: f.kind, fingerprint: fingerprint(f.value) }));
+}
+
 function* walk(dir, root, limits) {
   let entries;
   try { entries = readdirSync(dir, { withFileTypes: true }); } catch { return; }
@@ -64,7 +117,7 @@ function* tracked(root, limits) {
 
 const isCheckout = root => { try { execFileSync('git', ['-C', root, 'rev-parse', '--is-inside-work-tree'], { stdio: 'ignore' }); return true; } catch { return false; } };
 
-export function scanFolderForSecrets(root, { maxFiles = 20000, maxBytes = 1024 * 1024 } = {}) {
+export function scanFolderForSecrets(root, { maxFiles = 20000, maxBytes = 1024 * 1024, customerData = false } = {}) {
   const limits = { files: 0, maxFiles };
   const checkout = isCheckout(root);
   const findings = [];
@@ -89,6 +142,7 @@ export function scanFolderForSecrets(root, { maxFiles = 20000, maxBytes = 1024 *
       if (a && !PLACEHOLDER.test(a[2]) && !IDENTIFIER.test(a[2])) {
         findings.push({ file: rel, line: i + 1, kind: `value assigned to ${a[1]}`, cwe: 'CWE-798', fingerprint: fingerprint(a[2]), inTests: isTest });
       }
+      if (customerData) for (const c of customerDataIn(line)) findings.push({ file: rel, line: i + 1, ...c, cwe: 'CWE-359', inTests: isTest });
     });
     if (/^\.env(?:\.[\w-]+)?$/.test(basename(rel)) && !/\.(?:example|sample|template)$/.test(rel)
         && lines.some(l => /^\s*[A-Z_]*(?:KEY|SECRET|TOKEN|PASSWORD)[A-Z_]*\s*=\s*\S{8,}/.test(l))) {
