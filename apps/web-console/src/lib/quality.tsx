@@ -58,6 +58,8 @@ export interface FormCoverage {
 export interface GapView {
   id: string; formId?: string | null; formName?: string | null; fieldKey?: string | null; category: string;
   missing: string; reason: string; recommendedAction: string; status: string;
+  /** TSC-052: the review a person opened by disputing this gap's reason, and where it stands. */
+  disputeTaskId?: string | null; disputeStatus?: string | null;
 }
 
 export interface ApplicationCoverage {

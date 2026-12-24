@@ -177,6 +177,12 @@ public sealed class QualityEngineeringController : ApiControllerBase
     public async Task<IActionResult> Verdict(Guid id, [FromBody] RecordHumanVerdictRequest request, CancellationToken ct)
         => FromResult(await _human.RecordVerdictAsync(id, request, ct));
 
+    /// <summary>TSC-052: a person disputes the reason given for a gap; the gap becomes a review task.</summary>
+    [HttpPost("~/api/v1/coverage-gaps/{id:guid}/dispute")]
+    [RequirePermission(Permissions.TestWrite)]
+    public async Task<IActionResult> DisputeGap(Guid id, [FromBody] DisputeGapRequest request, CancellationToken ct)
+        => FromResult(await _human.DisputeGapAsync(id, request, ct));
+
     /// <summary>UAT-011: a named person approves or rejects a build for release.</summary>
     [HttpPost("~/api/v1/release-sign-offs")]
     [RequirePermission(Permissions.TestWrite)]

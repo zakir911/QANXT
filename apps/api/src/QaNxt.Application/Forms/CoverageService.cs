@@ -27,7 +27,7 @@ public sealed record DimensionCoverage(string Dimension, int Discovered, int Tes
 
 public sealed record GapView(
     Guid Id, Guid? FormId, string? FormName, string? FieldKey, string Category, string Missing, string Reason,
-    string RecommendedAction, string Status);
+    string RecommendedAction, string Status, Guid? DisputeTaskId = null, string? DisputeStatus = null);
 
 public sealed record SurfaceSummary(
     int DiscoveredPages, int DiscoveredForms, int DiscoveredFields, int DiscoveredEndpoints,
@@ -167,8 +167,13 @@ public sealed class CoverageService : ICoverageService
             .Select(t => new TestRow(t.Id, t.Category, t.ApplicationFormId, t.FieldKey, t.CoverageKeysJson, t.LastStatus, t.LastExecutedAt))
             .ToList();
         var gaps = await _db.CoverageGaps.Where(g => g.ApplicationId == applicationId).ToListAsync(ct);
-        var tasks = await _db.HumanVerificationTasks.Where(t => t.ApplicationId == applicationId)
+        // A dispute is a review of the tool's own reasoning, not a check of the application, so it
+        // is not counted as a human check; it is shown on the gap it disputes.
+        var tasks = await _db.HumanVerificationTasks.Where(t => t.ApplicationId == applicationId && t.Origin != Domain.Testing.CoverageGapIdentity.DisputeOrigin)
             .Select(t => new { t.ApplicationFormId, t.Category, t.Status }).ToListAsync(ct);
+        var disputes = (await _db.HumanVerificationTasks.Where(t => t.ApplicationId == applicationId && t.Origin == Domain.Testing.CoverageGapIdentity.DisputeOrigin)
+                .OrderByDescending(t => t.CreatedAt).Select(t => new { t.Id, t.GenerationKey, t.Status }).ToListAsync(ct))
+            .GroupBy(t => t.GenerationKey ?? string.Empty).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
         var findings = await _db.FormFindings.Where(f => f.ApplicationId == applicationId)
             .GroupBy(f => f.ApplicationFormId).Select(g => new { g.Key, Count = g.Count() }).ToListAsync(ct);
         var pages = await _db.ApplicationPages.Active().CountAsync(p => p.ApplicationId == applicationId, ct);
@@ -272,7 +277,9 @@ public sealed class CoverageService : ICoverageService
             selected.Select(TestingProfile.CategoryKey).ToList(), surface, overall, PassRate(tests), formCoverage, dimensions, appCategories,
             gaps.OrderBy(g => g.Status).ThenBy(g => g.Category).Select(g => new GapView(g.Id, g.ApplicationFormId,
                 g.ApplicationFormId is { } id && formNames.TryGetValue(id, out var name) ? name : null, g.FieldKey,
-                TestingProfile.CategoryKey(g.Category), g.Missing, g.Reason, g.RecommendedAction, StatusKey(g.Status))).ToList(),
+                TestingProfile.CategoryKey(g.Category), g.Missing, g.Reason, g.RecommendedAction, StatusKey(g.Status),
+                disputes.TryGetValue(Domain.Testing.CoverageGapIdentity.Key(g), out var dispute) ? dispute.Id : null,
+                dispute?.Status.ToString().ToLowerInvariant())).ToList(),
             tasks.GroupBy(t => t.Status.ToString().ToLowerInvariant()).ToDictionary(g => g.Key, g => g.Count()),
             statement));
     }

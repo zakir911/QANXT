@@ -1,0 +1,52 @@
+import { describe, expect, test, vi, beforeEach } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+const apiRequest = vi.fn();
+vi.mock('../api/client', async () => {
+  const actual = await vi.importActual<typeof import('../api/client')>('../api/client');
+  return { ...actual, apiRequest: (path: string, options?: unknown) => apiRequest(path, options) };
+});
+
+import { GapDispute } from './CoveragePage';
+import type { GapView } from '../lib/quality';
+
+/** TSC-052: a person disputes the reason given for a gap, and must say why. */
+describe('GapDispute', () => {
+  const gap: GapView = { id: 'g1', category: 'boundary', missing: 'server-side size limit', reason: 'No maximum declared.', recommendedAction: 'State it.', status: 'unknown' };
+  const show = (over: Partial<GapView> = {}) => render(
+    <MemoryRouter><QueryClientProvider client={new QueryClient()}><GapDispute applicationId="a1" gap={{ ...gap, ...over }} /></QueryClientProvider></MemoryRouter>);
+  beforeEach(() => { apiRequest.mockReset(); apiRequest.mockResolvedValue({}); });
+
+  test('sends the objection only once it says why', async () => {
+    const user = userEvent.setup();
+    show();
+    await user.click(screen.getByRole('button', { name: 'Dispute this reason' }));
+    expect(screen.getByRole('button', { name: 'Send for review' })).toBeDisabled();
+    await user.type(screen.getByLabelText('Why is this reason wrong?'), 'The API documents a limit of 10.');
+    await user.click(screen.getByRole('button', { name: 'Send for review' }));
+    await waitFor(() => expect(apiRequest).toHaveBeenCalledWith('/api/v1/coverage-gaps/g1/dispute', { method: 'POST', body: { reason: 'The API documents a limit of 10.' } }));
+  });
+
+  test('a gap under review says so and offers to add to it; a reviewed one says how it ended', () => {
+    const { unmount } = show({ disputeTaskId: 't1', disputeStatus: 'pending' });
+    expect(screen.getByRole('link', { name: 'Under review' })).toHaveAttribute('href', '/human-tasks');
+    expect(screen.getByRole('button', { name: 'Add to the dispute' })).toBeInTheDocument();
+    unmount();
+    show({ disputeTaskId: 't1', disputeStatus: 'failed' });
+    expect(screen.getByRole('link', { name: 'Reviewed: the reason was wrong' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Dispute this reason' })).toBeInTheDocument();
+  });
+
+  test('a refusal from the server is shown', async () => {
+    apiRequest.mockRejectedValue(new Error('Say why the reason is wrong, so the review has something to check.'));
+    const user = userEvent.setup();
+    show();
+    await user.click(screen.getByRole('button', { name: 'Dispute this reason' }));
+    await user.type(screen.getByLabelText('Why is this reason wrong?'), ' x');
+    await user.click(screen.getByRole('button', { name: 'Send for review' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Say why the reason is wrong');
+  });
+});

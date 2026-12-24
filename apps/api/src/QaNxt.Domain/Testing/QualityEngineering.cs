@@ -88,6 +88,24 @@ public static class CoverageGapSources
     public const string Discovery = "discovery";
 }
 
+/// <summary>TSC-052: what makes two coverage gaps the same gap across regenerations.
+///
+/// The form engine deletes and rewrites its gaps every time it designs, so a gap's id lasts
+/// one generation. A person's dispute of a gap's reason has to outlive that, so it is filed
+/// against what the gap is about rather than against the row.</summary>
+public static class CoverageGapIdentity
+{
+    public const string DisputeOrigin = "gap-dispute";
+
+    public static string Key(CoverageGap gap)
+    {
+        var text = string.Join('\u001f', gap.Source, gap.ApplicationId.ToString("N"), gap.ApplicationFormId?.ToString("N") ?? "-",
+            gap.FieldKey ?? "-", ((int)gap.Category).ToString(System.Globalization.CultureInfo.InvariantCulture), gap.Missing);
+        var hash = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(text));
+        return "dispute:" + Convert.ToHexString(hash, 0, 16).ToLowerInvariant();
+    }
+}
+
 /// <summary>A finding read from a form's structure — a missing label, a password field on a
 /// GET form — rather than from running it. Kept apart from test results on purpose.</summary>
 public class FormFinding : BaseEntity, ITenantOwned

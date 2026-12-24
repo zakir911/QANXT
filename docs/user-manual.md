@@ -883,6 +883,12 @@ category by category, a measured coverage score and the gaps against it. Coverag
 of applicable tests that ran, with each open gap counted against it; a category that does not
 apply to a form is N/A and does not count. It is never shown as 100% while anything is open.
 
+If you think the reason given for a gap is wrong, press **Dispute this reason** on its row and
+say why. The gap becomes a review task on the human checks page, carrying the tool's reason and
+yours. The gap and the coverage figure stay as they are until a person records the review: Passed
+means the reason stands, Failed means it was wrong. A dispute survives regeneration, and a second
+objection to a gap that is still under review is added to that review.
+
 **Defects** groups failures by their underlying problem — twenty tests failing on one server
 crash are one defect — as proposals for a person to confirm. A confirmed defect can become a
 permanent **regression test**.

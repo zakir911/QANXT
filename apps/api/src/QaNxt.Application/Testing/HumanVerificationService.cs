@@ -18,6 +18,9 @@ public sealed record HumanTaskEvidence(string StorageKey, string Name, string Co
 public sealed record CreateHumanTaskRequest(Guid ProjectId, Guid? ApplicationId, string Title, TestCategory Category,
     string Reason, string Steps, string ExpectedResult, Guid? TestCaseId);
 
+/// <summary>TSC-052: a person saying the tool's reason for a gap is wrong, and why.</summary>
+public sealed record DisputeGapRequest(string Reason);
+
 public sealed record RecordHumanVerdictRequest(HumanTaskStatus Status, string? Comments);
 
 /// <summary>UAT-011: a person's release decision for one build. <paramref name="TestRunId"/> is
@@ -35,6 +38,7 @@ public interface IHumanVerificationService
     Task<Result<HumanTaskView>> CreateAsync(CreateHumanTaskRequest request, CancellationToken ct = default);
     Task<Result<HumanTaskView>> RecordVerdictAsync(Guid id, RecordHumanVerdictRequest request, CancellationToken ct = default);
     Task<Result<HumanTaskView>> AttachEvidenceAsync(Guid id, string fileName, string contentType, Stream content, CancellationToken ct = default);
+    Task<Result<HumanTaskView>> DisputeGapAsync(Guid gapId, DisputeGapRequest request, CancellationToken ct = default);
     Task<Result<ReleaseSignOffView>> SignOffReleaseAsync(ReleaseSignOffRequest request, CancellationToken ct = default);
     Task<IReadOnlyList<ReleaseSignOffView>> ListSignOffsAsync(Guid projectId, CancellationToken ct = default);
 }
@@ -115,6 +119,56 @@ public sealed class HumanVerificationService : IHumanVerificationService
         await _audit.LogAsync(AuditAction.TestCaseUpdated, nameof(HumanVerificationTask), task.Id,
             $"Human verification \"{task.Title}\" recorded as {request.Status}.", projectId: task.ProjectId, ct: ct);
         return await GetAsync(id, ct);
+    }
+
+    /// <summary>TSC-052: a person disputes the reason the tool gave for a gap, and the gap
+    /// becomes a review task carrying both reasons.
+    ///
+    /// The dispute does not change the gap or the coverage figure: whether the tool was wrong
+    /// is what the review decides, and a figure that moved on an objection alone would let
+    /// anyone talk a gap away. It is filed against the gap's identity rather than its row, so
+    /// regeneration neither loses it nor files it twice, and a second dispute of a gap still
+    /// under review adds to that review instead of opening another.</summary>
+    public async Task<Result<HumanTaskView>> DisputeGapAsync(Guid gapId, DisputeGapRequest request, CancellationToken ct = default)
+    {
+        if (_currentUser.UserId is not { } userId)
+            return Error.Forbidden("A gap is disputed by a signed-in person, so the review knows whom to ask.");
+        var why = (request.Reason ?? string.Empty).Trim();
+        if (why.Length == 0) return Error.Validation("Say why the reason is wrong, so the review has something to check.");
+        var gap = await _db.CoverageGaps.FirstOrDefaultAsync(g => g.Id == gapId, ct);
+        if (gap is null) return Error.NotFound("The gap");
+
+        var who = await _db.Users.Where(u => u.Id == userId).Select(u => u.DisplayName).FirstOrDefaultAsync(ct) ?? _currentUser.Email ?? "A person";
+        var key = CoverageGapIdentity.Key(gap);
+        var open = await _db.HumanVerificationTasks.FirstOrDefaultAsync(t => t.ApplicationId == gap.ApplicationId
+            && t.Origin == CoverageGapIdentity.DisputeOrigin && t.GenerationKey == key && t.Status == HumanTaskStatus.Pending, ct);
+        var objection = $"{who}: \"{Truncate(why, 1500)}\"";
+        if (open is not null)
+        {
+            open.Comments = Truncate(string.IsNullOrEmpty(open.Comments) ? objection : $"{open.Comments}\n{objection}", 4000);
+            await _db.SaveChangesAsync(ct);
+            return await GetAsync(open.Id, ct);
+        }
+
+        var projectId = await _db.Applications.Where(a => a.Id == gap.ApplicationId).Select(a => a.ProjectId).FirstOrDefaultAsync(ct);
+        var where = gap.ApplicationFormId is { } formId
+            ? $"the form {await _db.ApplicationForms.Where(f => f.Id == formId).Select(f => f.Name).FirstOrDefaultAsync(ct) ?? "it is on"}{(gap.FieldKey is null ? string.Empty : $", field {gap.FieldKey}")}"
+            : "the application";
+        var task = new HumanVerificationTask
+        {
+            ProjectId = projectId, ApplicationId = gap.ApplicationId, ApplicationFormId = gap.ApplicationFormId,
+            Title = Truncate($"Review a disputed gap: {gap.Missing}", 300), Category = gap.Category,
+            Reason = Truncate($"The tool recorded \"{gap.Missing}\" as {gap.Status} because: {gap.Reason} {who} disputes that reason: \"{why}\"", 2000),
+            Steps = Truncate($"1. Open {where}.\n2. Try to test \"{gap.Missing}\" as the dispute says it can be.\n"
+                + "3. Record Passed if the tool's reason stands, or Failed if it is wrong, saying what you found.", 4000),
+            ExpectedResult = "The tool's reason is confirmed or shown to be wrong, with what was found.",
+            Comments = objection, Origin = CoverageGapIdentity.DisputeOrigin, GenerationKey = key, CreatedAt = _clock.UtcNow
+        };
+        _db.HumanVerificationTasks.Add(task);
+        await _db.SaveChangesAsync(ct);
+        await _audit.LogAsync(AuditAction.TestCaseUpdated, nameof(HumanVerificationTask), task.Id,
+            $"{who} disputed the reason for the gap \"{gap.Missing}\" on {where}; it is now a review task.", projectId: projectId, ct: ct);
+        return await GetAsync(task.Id, ct);
     }
 
     /// <summary>The origin only <see cref="SignOffReleaseAsync"/> writes, and only for a person.</summary>

@@ -1,13 +1,59 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '../api/client';
 import { useProject } from '../lib/project';
 import { Card, EmptyState, ErrorNotice, FilterNote, Metric, PageHeader, Pagination, Spinner, StatusBadge, TableSearch, useMetricFilter, useTableView } from '../components/ui';
 import {
   ApplicationPicker, categoryLabel, percent, useApplications, useSelectedApplication,
-  type ApplicationCoverage, type CategoryCoverage, type FormCoverage
+  type ApplicationCoverage, type CategoryCoverage, type FormCoverage, type GapView
 } from '../lib/quality';
+
+const DISPUTE_STATUS_LABEL: Record<string, string> = {
+  pending: 'Under review', passed: 'Reviewed: the reason stands', failed: 'Reviewed: the reason was wrong',
+  blocked: 'Review blocked', notapplicable: 'Review closed'
+};
+
+/**
+ * TSC-052: a person who thinks the tool's reason for a gap is wrong says why, and the gap becomes
+ * a review task. The gap and the coverage figure do not change until the review decides.
+ */
+export function GapDispute({ applicationId, gap }: { applicationId: string; gap: GapView }) {
+  const queryClient = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const [why, setWhy] = useState('');
+  const [problem, setProblem] = useState<string | null>(null);
+  const dispute = useMutation({
+    mutationFn: () => apiRequest(`/api/v1/coverage-gaps/${gap.id}/dispute`, { method: 'POST', body: { reason: why } }),
+    onSuccess: async () => {
+      setProblem(null); setWhy(''); setOpen(false);
+      await queryClient.invalidateQueries({ queryKey: ['coverage', applicationId] });
+    },
+    onError: (e: unknown) => setProblem(e instanceof Error ? e.message : String(e))
+  });
+  const status = gap.disputeTaskId ? DISPUTE_STATUS_LABEL[gap.disputeStatus ?? 'pending'] ?? gap.disputeStatus : null;
+  return (
+    <div className="space-y-1" data-testid="gap-dispute">
+      {status ? <Link className="text-xs text-brand underline" to="/human-tasks">{status}</Link> : null}
+      {open ? (
+        <div className="space-y-1">
+          <label className="label" htmlFor={`dispute-${gap.id}`}>Why is this reason wrong?</label>
+          <textarea id={`dispute-${gap.id}`} className="input text-xs" rows={2} value={why} onChange={e => setWhy(e.target.value)} />
+          <div className="flex gap-1">
+            <button type="button" className="btn-secondary btn-sm" disabled={dispute.isPending || why.trim() === ''}
+                    onClick={() => dispute.mutate()}>Send for review</button>
+            <button type="button" className="btn-secondary btn-sm" onClick={() => setOpen(false)}>Cancel</button>
+          </div>
+        </div>
+      ) : (
+        <button type="button" className="btn-secondary btn-sm" onClick={() => setOpen(true)}>
+          {gap.disputeTaskId && gap.disputeStatus === 'pending' ? 'Add to the dispute' : 'Dispute this reason'}
+        </button>
+      )}
+      {problem ? <p className="text-xs text-bad" role="alert">{problem}</p> : null}
+    </div>
+  );
+}
 
 const GAP_STATUS_LABEL: Record<string, string> = {
   'not-covered': 'Not covered', 'partially-covered': 'Partially covered', 'human-required': 'Human verification',
@@ -173,7 +219,7 @@ export default function CoveragePage() {
             </div>
             <div className="table-wrap">
               <table className="table">
-                <thead><tr><th>Status</th><th>Form</th><th>Field</th><th>Category</th><th>Missing</th><th>Why</th><th>What to do</th></tr></thead>
+                <thead><tr><th>Status</th><th>Form</th><th>Field</th><th>Category</th><th>Missing</th><th>Why</th><th>What to do</th><th>Disagree?</th></tr></thead>
                 <tbody>
                   {gapView.visible.map(g => (
                     <tr key={g.id}>
@@ -184,6 +230,7 @@ export default function CoveragePage() {
                       <td className="text-xs">{g.missing}</td>
                       <td className="text-xs text-ink-muted">{g.reason}</td>
                       <td className="text-xs">{g.recommendedAction}</td>
+                      <td>{applicationId ? <GapDispute applicationId={applicationId} gap={g} /> : null}</td>
                     </tr>
                   ))}
                 </tbody>
