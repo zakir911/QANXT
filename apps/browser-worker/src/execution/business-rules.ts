@@ -253,6 +253,14 @@ export interface SubmissionRule extends RuleIdentity {
    */
   unchanged: Array<{ field: string; screen: string }>;
   /**
+   * INT-006: figures the submission may change once, and its retry must not change again:
+   * `once balance on /accounts/acc-1001`. A client that hears nothing back (a timeout, a dropped
+   * connection) sends the same request again, and an application without an idempotency check
+   * takes the payment twice. The submission is sent, its answer set aside as a lost one would be,
+   * and the identical request sent again, hidden fields and all.
+   */
+  once?: Array<{ field: string; screen: string }>;
+  /**
    * Submissions sent, in order, before the one the rule is about, each of which must be
    * accepted: `first payeeId = pay-1, amount = 700.00`. A limit on a day's total is a rule about
    * a sequence — three payments of £700 against a £2,000 daily limit, where the third must be
@@ -555,6 +563,7 @@ export function parseRules(text: string): { rules: BusinessRule[]; problems: Rul
     submit: Array<[string, string]>;
     mustBe?: 'refused' | 'accepted';
     unchanged: Array<{ field: string; screen: string }>;
+    once: Array<{ field: string; screen: string }>;
     first: Array<Array<[string, string]>>;
     together?: number;
     acceptedAtMost?: number;
@@ -675,6 +684,12 @@ export function parseRules(text: string): { rules: BusinessRule[]; problems: Rul
             + 'result impossible to put down to the simultaneous copies; write those as a rule of their own' });
         return;
       }
+      if (draft.once.length > 0 && (draft.mustBe !== 'accepted' || draft.together !== undefined)) {
+        problems.push({ line, text: '',
+          problem: `rule ${id} says a retry must not repeat the submission, which only means something for a submission `
+            + "that is accepted and sent one at a time (expected 'expect accepted' and no 'together' line)" });
+        return;
+      }
       if (draft.together !== undefined && draft.acceptedAtMost! >= draft.together) {
         problems.push({ line, text: '',
           problem: `rule ${id} allows ${draft.acceptedAtMost} of ${draft.together} copies to be accepted, so no `
@@ -682,7 +697,7 @@ export function parseRules(text: string): { rules: BusinessRule[]; problems: Rul
         return;
       }
       rules.push({ ...identity, kind: 'submission', submit: draft.submit, mustBe: draft.mustBe,
-                   unchanged: draft.unchanged, first: draft.first,
+                   unchanged: draft.unchanged, first: draft.first, ...(draft.once.length > 0 ? { once: draft.once } : {}),
                    ...(draft.together !== undefined ? { together: draft.together, acceptedAtMost: draft.acceptedAtMost } : {}) });
       return;
     }
@@ -691,6 +706,13 @@ export function parseRules(text: string): { rules: BusinessRule[]; problems: Rul
       problems.push({ line, text: '',
         problem: `rule ${id} says what to submit first, which only means something before the `
           + "submission the rule is about (expected 'submit' and 'expect refused' or 'expect accepted')" });
+      return;
+    }
+
+    if (draft.once.length > 0) {
+      problems.push({ line, text: '',
+        problem: `rule ${id} says a retry must not repeat a change, which only means something beside a submission `
+          + "(expected 'submit' and 'expect accepted')" });
       return;
     }
 
@@ -740,7 +762,7 @@ export function parseRules(text: string): { rules: BusinessRule[]; problems: Rul
     if (ruleStart) {
       finish();
       current = { id: ruleStart[1]!, screen: '', means: '', within: DEFAULT_WITHIN, when: null,
-                  line: lineNumber, sawExpect: false, expression: '', submit: [], unchanged: [], first: [], sources: [] };
+                  line: lineNumber, sawExpect: false, expression: '', submit: [], unchanged: [], once: [], first: [], sources: [] };
       lastKey = 'rule';
       return;
     }
@@ -749,16 +771,16 @@ export function parseRules(text: string): { rules: BusinessRule[]; problems: Rul
     // line of no known shape and dropped, so the report quoted "leaves the account it" and
     // stopped. Only after `means`, and only indented: anything else is still a mistake to name.
     if (current !== null && lastKey === 'means' && /^\s/.test(raw)
-        && !/^(on|means|expect|within|when|submit|unchanged|first|together|each|open|from|try|rule)\b/i.test(line)) {
+        && !/^(on|means|expect|within|when|submit|unchanged|once|first|together|each|open|from|try|rule)\b/i.test(line)) {
       current.means = `${current.means} ${line}`.trim();
       return;
     }
 
-    const keyed = /^(on|means|expect|within|when|submit|unchanged|first|together|each|open|from|try)\s*:?\s+(.+)$/i.exec(line);
+    const keyed = /^(on|means|expect|within|when|submit|unchanged|once|first|together|each|open|from|try)\s*:?\s+(.+)$/i.exec(line);
     if (!keyed) {
       problems.push({ line: lineNumber, text: raw.trim(),
         problem: "expected 'rule <name>', or an 'on', 'means', 'when', 'first', 'submit', 'expect', "
-          + "'unchanged', 'together', 'each', 'open', 'from', 'try' or 'within' line" });
+          + "'unchanged', 'once', 'together', 'each', 'open', 'from', 'try' or 'within' line" });
       return;
     }
     if (current === null) {
@@ -859,6 +881,17 @@ export function parseRules(text: string): { rules: BusinessRule[]; problems: Rul
         problems.push({ line: lineNumber, text: raw.trim(),
           problem: `'within' needs a number that is not negative, and '${value}' is not one` });
       } else current.within = within;
+    }
+    else if (key === 'once') {
+      // `once <what a screen shows> on <address>`.
+      const clause = /^(.+?)\s+on\s+(\/\S*)$/i.exec(value);
+      if (!clause) {
+        problems.push({ line: lineNumber, text: raw.trim(),
+          problem: `rule ${current.id}: a 'once' line reads '<what a screen shows> on <address>', and '${value}' is not that shape` });
+      } else {
+        current.once.push({ field: clause[1]!.trim(), screen: clause[2]! });
+        current.expression = `${current.expression}; ${clause[1]!.trim()} changes once on ${clause[2]}, retry included`;
+      }
     }
     else if (key === 'unchanged') {
       // `unchanged <what a screen shows> on <address>`.

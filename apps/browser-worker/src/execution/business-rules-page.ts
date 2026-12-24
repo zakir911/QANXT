@@ -409,6 +409,7 @@ export async function checkSubmissionRule(page: Page, rule: SubmissionRule): Pro
   const overrides = overridesFor(rule.submit);
 
   if (rule.together !== undefined) return await checkSimultaneous(page, rule, candidates[0]!.index, overrides);
+  if (rule.once !== undefined && rule.once.length > 0) return await checkRetry(page, rule, rule.once, candidates[0]!.index, overrides);
 
   // The sequence before the submission under test. Each must be accepted, or the situation the
   // rule describes never arose and its last step says nothing: a daily total that was never
@@ -540,6 +541,44 @@ async function checkSimultaneous(page: Page, rule: SubmissionRule, formIndex: nu
   }
 }
 
+/**
+ * INT-006: the submission, then the same request again, as a client that never heard the first
+ * answer would send it. The first answer is set aside unread, which is what a timeout does to it;
+ * the server cannot tell this apart from a real lost answer, because the request is the same,
+ * hidden fields included. The submission must move a figure the rule names (or there is nothing
+ * to repeat) and the retry must not move it again by the same amount.
+ */
+async function checkRetry(page: Page, rule: SubmissionRule, once: Array<{ field: string; screen: string }>,
+  formIndex: number, overrides: Record<string, string>): Promise<void> {
+  const says = 'changes once, retry included';
+  const submitted = rule.submit.map(([field, value]) => `${field}=${value}`).join(', ');
+  const send = () => submitDirectly(page, { form: { strategy: 'css', value: 'form', nth: formIndex }, overrides, rule: rule.means || rule.id, browserRefused: false });
+  const before = await readFiguresElsewhere(page, rule, once, says);
+  const first = await send();
+  if (first.verdict !== 'accepted') {
+    throw new OracleError(`${rule.means || rule.id} — submitting ${submitted} was ${first.verdict} where the rule says it must be accepted. ${first.detail}`);
+  }
+  const between = await readFiguresElsewhere(page, rule, once, says);
+  const moved = movement(before, between);
+  if (moved.length === 0) {
+    throw new InconclusiveError(`Not evaluated: submitting ${submitted} was accepted and changed none of ${once.map(o => `'${o.field}' on ${o.screen}`).join(', ')}, `
+      + 'so whether a retry repeats it cannot be seen.');
+  }
+  const retry = await send();
+  const after = await readFiguresElsewhere(page, rule, once, says);
+  const again = movement(between, after);
+  const repeated = moved.filter(change => again.some(other => other.field === change.field && other.screen === change.screen && Math.abs(other.delta - change.delta) < 0.005));
+  const said = (changes: ReturnType<typeof movement>) => changes.map(c => `'${c.field}' on ${c.screen} ${c.before} → ${c.after}`).join('; ');
+  if (repeated.length > 0) {
+    throw new OracleError(`${rule.means || rule.id} — submitting ${submitted} was accepted (${said(moved)}), and the same request sent again, `
+      + `as a client that never heard the answer would send it, was ${retry.verdict} and made the same change a second time (${said(again)}). `
+      + 'A retry after a lost answer takes the action twice; an idempotency key the server remembers, or a token used once, stops it.');
+  }
+  if (again.length > 0) {
+    throw new InconclusiveError(`Not evaluated: after the retry ${said(again)}, which is not the change the submission made, so it cannot be put down to the retry. Something else may have moved it.`);
+  }
+}
+
 /** The figures that differ between two readings, with how far each moved. */
 function movement(before: readonly FigureElsewhere[], after: readonly FigureElsewhere[]) {
   return before.flatMap((figure, index) => {
@@ -563,18 +602,19 @@ interface FigureElsewhere { field: string; screen: string; text: string; value: 
  * has been sent. A rule that passed because its figure was never found would be a refusal
  * nobody checked the consequences of, which is the exact gap this clause exists to close.
  */
-async function readFiguresElsewhere(page: Page, rule: SubmissionRule): Promise<FigureElsewhere[]> {
-  if (rule.unchanged.length === 0) return [];
+async function readFiguresElsewhere(page: Page, rule: SubmissionRule, lines = rule.unchanged,
+  says = 'must stay unchanged'): Promise<FigureElsewhere[]> {
+  if (lines.length === 0) return [];
   const figures: FigureElsewhere[] = [];
   const tab = await page.context().newPage();
   try {
-    for (const { field, screen } of rule.unchanged) {
+    for (const { field, screen } of lines) {
       const address = new URL(screen, page.url()).toString();
       const response = await tab.goto(address, { waitUntil: 'domcontentloaded', timeout: 15000 });
       const status = response?.status() ?? 0;
       if (status >= 400) {
         throw new InconclusiveError(
-          `Not evaluated: ${rule.id} says '${field}' on ${screen} must stay unchanged, and that `
+          `Not evaluated: ${rule.id} says '${field}' on ${screen} ${says}, and that `
           + `screen answered ${status}, so there was nothing to compare.`);
       }
       const raw = await readNamedValues(tab);
@@ -584,7 +624,7 @@ async function readFiguresElsewhere(page: Page, rule: SubmissionRule): Promise<F
       if (value === undefined) {
         const shown = [...values.keys()].sort();
         throw new InconclusiveError(
-          `Not evaluated: ${rule.id} says '${field}' on ${screen} must stay unchanged, and `
+          `Not evaluated: ${rule.id} says '${field}' on ${screen} ${says}, and `
           + (ambiguous.includes(name)
             ? 'that screen shows it more than once with different figures.'
             : `that screen does not show it. The figures it does show: `

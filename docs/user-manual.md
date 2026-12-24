@@ -1225,6 +1225,23 @@ counts only if it reproduces: the same submission is sent once more and must mov
 the same amount. Otherwise the test is skipped, saying so. You can write several `unchanged`
 lines on one rule; on a calculation rule the line is an error, because nothing is sent.
 
+**A retry must not repeat the action.** A client that hears nothing back after a payment (a
+timeout, a dropped connection) sends the same request again. An application that does not
+recognise the repeat takes the payment twice. A `once` line names a figure the submission may
+change once:
+
+    rule PAYMENT_RETRY_TAKES_ONCE
+      on      /payments/new
+      submit  amount = 25.00
+      expect  accepted
+      once    balance on /accounts/acc-1001
+
+The submission is sent and its answer set aside, as a lost one would be. Then the identical request
+is sent again, hidden fields and all. The submission must change the figure, or there is nothing a
+retry could repeat, and the test is skipped saying so. The retry must not change it again by the
+same amount. A different change after the retry is not blamed on it; the test is skipped saying so.
+A `once` line needs `expect accepted` and cannot go beside `together`.
+
 **A rule can be about a sequence.** A limit on a day's total cannot be asked with one payment:
 three payments of £700 against a £2,000 daily limit, the third of which must be refused. `first`
 lines are submitted, in order, before the one the rule is about:

@@ -414,4 +414,15 @@ public class BusinessRuleFileTests
         blocks[0].Text.Should().Contain("try start = 2027-01-31, 2028-02-29");
         blocks[0].Kind.Should().Be(BusinessRuleKind.Calculation);
     }
+
+    [Fact]
+    public void A_once_line_travels_to_the_worker_and_the_rule_stays_a_submission()
+    {
+        // INT-006. Dropped here, the worker would send one payment and never the retry.
+        var blocks = BusinessRuleFile.Blocks(
+            "rule RETRY\n on /pay\n submit amount = 25.00\n expect accepted\n once balance on /accounts/acc-1");
+        blocks.Should().ContainSingle();
+        blocks[0].Text.Should().Contain("once balance on /accounts/acc-1");
+        blocks[0].Kind.Should().Be(BusinessRuleKind.Submission);
+    }
 }
