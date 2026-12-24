@@ -185,6 +185,41 @@ public class StateChangingLinkGapTests
         unreached.Reason.Should().Be("/admin/panel is listed in route list and not mapped: the application's exploration rules exclude it.");
     }
 
+    /// <summary>TSC-001: content discovery could not read is an unsupported gap per kind, with its
+    /// pages and a way to cover it, and the next crawl replaces it like any other limit.</summary>
+    [Fact]
+    public async Task Content_discovery_cannot_read_is_an_unsupported_gap_per_kind()
+    {
+        var (service, db, runId) = Create();
+        await service.CompleteAsync(runId, Completion() with
+        {
+            LimitsReached = new()
+            {
+                Limit("unsupported-surface", "shadow DOM", 1, "2 controls inside shadow roots, which discovery does not read, so they are not mapped or tested", "/widget"),
+                Limit("unsupported-surface", "canvas", 12, "12 canvases drawn on the page", "/chart/1", "/chart/2"),
+                Limit("unsupported-surface", "frames", 1, "1 frame", "/embed"),
+                Limit("unsupported-surface", "infinite scroll", 1, "a list that loads more as it is scrolled", "/feed")
+            }
+        });
+
+        var gaps = db.CoverageGaps.ToList();
+        gaps.Should().HaveCount(4);
+        gaps.Should().OnlyContain(g => g.Status == CoverageGapStatus.Unsupported && g.Source == CoverageGapSources.Discovery);
+        var shadow = gaps.Single(g => g.Missing.Contains("shadow DOM"));
+        shadow.Missing.Should().Be("Discovery limit: shadow DOM not read on 1 page");
+        shadow.Reason.Should().Be("2 controls inside shadow roots, which discovery does not read, so they are not mapped or tested. Found on: /widget.");
+        shadow.RecommendedAction.Should().StartWith("Test these controls by hand");
+        var canvas = gaps.Single(g => g.Missing.Contains("canvas"));
+        canvas.Missing.Should().Be("Discovery limit: canvas not read on 12 pages");
+        canvas.Reason.Should().EndWith("Found on: /chart/1, /chart/2 and 10 more.");
+        canvas.RecommendedAction.Should().StartWith("Check what the canvas shows by hand");
+        gaps.Single(g => g.Missing.Contains("frames")).RecommendedAction.Should().StartWith("Add the frame's own address");
+        gaps.Single(g => g.Missing.Contains("infinite scroll")).RecommendedAction.Should().StartWith("List a filtered or paged address");
+
+        await service.CompleteAsync(runId, Completion() with { LimitsReached = new() });
+        db.CoverageGaps.Should().BeEmpty("a surface no longer found is no longer a gap");
+    }
+
     [Fact]
     public async Task The_next_crawl_replaces_the_limits_and_leaves_other_gaps_alone()
     {

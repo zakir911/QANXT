@@ -322,6 +322,12 @@ every page. Raise it when records in different states render differently, for ex
 order that is open and one that is closed, because a defect on a state none of the sampled
 pages is in will not be reached.
 
+Discovery also says what it **could not read**. It does not go inside shadow roots or frames,
+it cannot read what is drawn on a canvas, and it maps a list that loads as you scroll only as
+far as it had loaded. Each page holding one of these is listed, one gap per kind, marked
+**unsupported** with a way to cover it by hand. A list is called scroll-loaded only if it grows
+after the scroll and not while nobody scrolls, so a live feed is not mistaken for one.
+
 Each of these limits is also recorded as a **coverage gap**, so it appears in the coverage view
 and counts against coverage instead of living only in the run's log: one gap per route the cap
 kept closed (with up to ten of the addresses not opened), one when the budget stopped the crawl

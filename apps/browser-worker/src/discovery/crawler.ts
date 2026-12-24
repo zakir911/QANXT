@@ -28,6 +28,7 @@ const MAX_CLICK_CANDIDATES = 40;
  * crawl with a list, while still being far more than most applications publish. */
 const MAX_SITEMAP_URLS = 500;
 import { collectClickCandidates, extractPage, type RawElement, type RawPageCapture } from './page-extractor.js';
+import { readScrollExtent, readUnsupportedSurfaces } from './unsupported-surfaces.js';
 import { extractForms, type RawForm } from './form-extractor.js';
 import { findOpener, formIsVisible, probeForm, type FormOpener } from './form-probe.js';
 import { performLogin, type LoginResult } from '../browser/authenticator.js';
@@ -173,6 +174,10 @@ export class Crawler {
   private readonly progressLog: string[] = [];
   /** TSC-004: each limit reached, as data for the report. */
   private readonly limitsReached: DiscoveryLimit[] = [];
+  /** TSC-001: what discovery could not read, by kind, with the pages it was found on. */
+  private readonly unsupported = new Map<string, { pages: Set<string>; items: number }>();
+  /** Route shapes already scrolled to the bottom: one instance says whether a list loads on scroll. */
+  private readonly scrollChecked = new Set<string>();
   private readonly visited = new Set<string>();
   /** Pages visited per route shape, e.g. "/accounts/*" -> 3. Loop protection. */
   private readonly routeShapeCounts = new Map<string, number>();
@@ -704,7 +709,7 @@ export class Crawler {
       pagesBlockedByPolicy: this.blockedByPolicy,
       stateChangingLinks: [...this.stateChangingLinks.values()],
       webSockets: [...this.webSockets.values()],
-      limitsReached: this.limitsReached,
+      limitsReached: [...this.limitsReached, ...this.unsupportedSurfaceLimits()],
       errorMessage,
       progressLog: this.progressLog.join('\n')
     };
@@ -1375,6 +1380,7 @@ export class Crawler {
 
     const screenshotKey = await this.captureScreenshot(page, normalized);
     const domKey = await this.captureDom(page, normalized);
+    await this.noteUnsupportedSurfaces(page, capture.url);
     const accessibilityKey = await this.captureAccessibilityTree(page, normalized);
     // The controls this account is shown here, read the same way the extra-account pass reads
     // them. Before `captureForms`, which probes and therefore changes the page's controls.
@@ -1855,6 +1861,59 @@ export class Crawler {
     }
 
     return found;
+  }
+
+  /**
+   * TSC-001: record what this page holds that discovery cannot read. After the screenshot and
+   * DOM, because scrolling a list that loads on scroll changes both. Never fails the page: a
+   * reading that throws leaves the page mapped and says nothing about it.
+   */
+  private async noteUnsupportedSurfaces(page: Page, url: string): Promise<void> {
+    const route = safeRoute(url);
+    const add = (kind: string, items: number) => {
+      if (items <= 0) return;
+      const entry = this.unsupported.get(kind) ?? { pages: new Set<string>(), items: 0 };
+      entry.pages.add(route); entry.items += items;
+      this.unsupported.set(kind, entry);
+    };
+    try {
+      const reading = await page.evaluate(readUnsupportedSurfaces);
+      add('shadow DOM', reading.shadowControls);
+      add('canvas', reading.canvases);
+      add('frames', reading.frames);
+      const shape = routeShapeOf(url);
+      if (this.scrollChecked.has(shape)) return;
+      this.scrollChecked.add(shape);
+      const before = await page.evaluate(readScrollExtent);
+      // A page too short to scroll cannot load on scroll; this only saves the wait.
+      if (before.height < before.viewport * 1.5) return;
+      // More content: the document taller *and* at least five new elements, because an image
+      // finishing its load makes it taller without adding anything.
+      const grows = (timeout: number) => page.waitForFunction(
+        ([height, elements]) => (document.scrollingElement ?? document.documentElement).scrollHeight > height
+          && document.getElementsByTagName('*').length - elements >= 5,
+        [before.height, before.elements] as const, { timeout }).then(() => true, () => false);
+      // The control: a page that grows while nobody scrolls (a live feed, a ticker) would read
+      // as loading on scroll. Growth without the scroll says nothing about scrolling.
+      if (await grows(400)) return;
+      await page.evaluate(() => window.scrollTo(0, (document.scrollingElement ?? document.documentElement).scrollHeight));
+      if (await grows(1200)) add('infinite scroll', 1);
+      await page.evaluate(() => window.scrollTo(0, 0));
+    } catch { /* the page stays mapped; this reading is best effort */ }
+  }
+
+  /** The limits recorded for content discovery could not read, one per kind. */
+  private unsupportedSurfaceLimits(): DiscoveryLimit[] {
+    const what: Record<string, (items: number) => string> = {
+      'shadow DOM': n => `${plural(n, 'control')} inside shadow roots, which discovery does not read, so they are not mapped or tested`,
+      'canvas': n => `${plural(n, 'canvas', 'canvases')} drawn on the page, whose content is pixels discovery cannot read, so nothing drawn there is checked`,
+      'frames': n => `${plural(n, 'frame')} whose content discovery does not read, so the controls and text inside are not mapped or tested`,
+      'infinite scroll': () => 'a list that loads more as it is scrolled, mapped only as far as it had loaded when the page settled'
+    };
+    return [...this.unsupported.entries()].map(([kind, { pages, items }]) => ({
+      kind: 'unsupported-surface' as const, subject: kind, count: pages.size,
+      examples: [...pages].slice(0, 10), reason: what[kind]!(items)
+    }));
   }
 
   /** TSC-054: pages mapped per route shape. 0 (or anything not a positive number) maps every page. */

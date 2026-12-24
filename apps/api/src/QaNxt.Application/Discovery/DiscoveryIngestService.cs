@@ -542,6 +542,12 @@ public sealed class DiscoveryIngestService : IDiscoveryIngestService
                     $"{mask(limit.Reason)}.{shown}",
                     "Raise the page budget or the time budget on the application, or list the routes that matter.",
                     CoverageGapStatus.PartiallyCovered),
+                // TSC-001: content discovery cannot read. Unsupported, not partly covered: no
+                // amount of budget maps it, and saying so is the whole point of the gap.
+                "unsupported-surface" => ($"{LimitGapPrefix}{subject} not read on {(limit.Count == 1 ? "1 page" : $"{limit.Count} pages")}",
+                    $"{mask(limit.Reason)}. Found on: {string.Join(", ", examples)}{(limit.Count > examples.Count ? $" and {limit.Count - examples.Count} more" : string.Empty)}.",
+                    UnsupportedSurfaceAction(limit.Subject),
+                    CoverageGapStatus.Unsupported),
                 _ => (null as string, null as string, null as string, CoverageGapStatus.Unknown)
             };
             if (missing is null) continue;
@@ -554,6 +560,15 @@ public sealed class DiscoveryIngestService : IDiscoveryIngestService
         }
         return gaps;
     }
+
+    private static string UnsupportedSurfaceAction(string subject) => subject switch
+    {
+        "shadow DOM" => "Test these controls by hand, or list the screen as needing manual testing; discovery does not read inside shadow roots.",
+        "canvas" => "Check what the canvas shows by hand, or state the figures it should show as business rules on a screen that shows them as text.",
+        "frames" => "Add the frame's own address as an application or a listed route so it is mapped as a page of its own, or test it by hand.",
+        "infinite scroll" => "List a filtered or paged address that shows the records that matter, or test the later records by hand.",
+        _ => "Test this content by hand."
+    };
 
     /// <summary>The latest crawl's limits replace the last one's: a limit no longer reached is no longer a gap.</summary>
     private async Task RecordLimitsAsync(DiscoveryRun run, Domain.Applications.Application application,

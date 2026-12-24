@@ -206,7 +206,7 @@ export interface DiscoveryCompletionReport {
 }
 
 export interface DiscoveryLimit {
-  kind: 'route-cap' | 'budget' | 'unreached-route';
+  kind: 'route-cap' | 'budget' | 'unreached-route' | 'unsupported-surface';
   /** The route shape, "crawl budget", or the listed route itself. */
   subject: string;
   /** How many addresses the limit kept from being opened (1 for an unreached route). */
