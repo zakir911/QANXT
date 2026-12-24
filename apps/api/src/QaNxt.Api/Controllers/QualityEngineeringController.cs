@@ -135,6 +135,13 @@ public sealed class QualityEngineeringController : ApiControllerBase
     [RequirePermission(Permissions.DefectRead)]
     public async Task<IActionResult> Defect(Guid id, CancellationToken ct) => FromResult(await _defects.GetAsync(id, ct));
 
+    /// <summary>REG-010: accepts what a failing text or value assertion read as the intended new behaviour, with a reason.</summary>
+    [HttpPost("~/api/v1/test-actions/{id:guid}/accept-behaviour")]
+    [RequirePermission(Permissions.TestWrite)]
+    public async Task<IActionResult> AcceptBehaviour(Guid id, [FromBody] AcceptBehaviourRequest request,
+        [FromServices] IBehaviourChangeService changes, CancellationToken ct)
+        => FromResult(await changes.AcceptAsync(id, request, ct));
+
     /// <summary>Records a defect a person found, with its steps and expected result, and a retest task for it.</summary>
     [HttpPost("~/api/v1/defects")]
     [RequirePermission(Permissions.DefectWrite)]

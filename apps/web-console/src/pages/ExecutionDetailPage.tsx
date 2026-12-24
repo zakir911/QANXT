@@ -1,11 +1,47 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Permissions, useAuth } from '../lib/auth';
 import { apiRequest } from '../api/client';
 import { ArtifactImage, ArtifactLink } from '../components/AuthenticatedMedia';
 import { Card, ConfidenceBar, ErrorNotice, PageHeader, Spinner, StatusBadge } from '../components/ui';
 import { formatBytes, formatDateTime, formatDuration, humanize } from '../lib/format';
 import { useSetBreadcrumbName } from '../lib/breadcrumb';
+
+/** The two failure messages the server can accept a reading from (BehaviourChangeService). */
+const ACCEPTABLE = /^Expected (the element to contain|the value) ".*" but (it read|found) "(.+)" \(waited \d+ms\)\.$/s;
+
+/**
+ * REG-010: accept what a failing text or value check read as the intended new behaviour. A reason
+ * is required and the server records who accepted it; the test is versioned first.
+ */
+export function AcceptBehaviour({ actionId, errorMessage }: { actionId: string; errorMessage: string }) {
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState('');
+  const [error, setError] = useState<unknown>(null);
+  const queryClient = useQueryClient();
+  const accept = useMutation({
+    mutationFn: () => apiRequest<{ summary: string }>(`/api/v1/test-actions/${actionId}/accept-behaviour`, { method: 'POST', body: { reason: reason.trim() } }),
+    onSuccess: async () => { setOpen(false); setError(null); await queryClient.invalidateQueries({ queryKey: ['execution'] }); },
+    onError: setError
+  });
+  if (!ACCEPTABLE.test(errorMessage.trim())) return null;
+  if (accept.isSuccess) return <p className="mt-1 text-xs text-good" data-testid="behaviour-accepted">{accept.data.summary}</p>;
+  return (
+    <div className="mt-1.5">
+      {error ? <ErrorNotice error={error} /> : null}
+      {open ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <input className="input text-xs" aria-label="Why this behaviour is intended" placeholder="Why the change is intended" value={reason} onChange={e => setReason(e.target.value)} />
+          <button type="button" className="btn-primary btn-sm" disabled={!reason.trim() || accept.isPending} onClick={() => accept.mutate()}>Accept</button>
+          <button type="button" className="btn-secondary btn-sm" onClick={() => setOpen(false)}>Cancel</button>
+        </div>
+      ) : (
+        <button type="button" className="btn-secondary btn-sm" onClick={() => setOpen(true)}>Accept as new behaviour</button>
+      )}
+    </div>
+  );
+}
 
 export interface ExecutionDetail {
   id: string; testRunId: string; testCaseId: string; reference: string; name: string;
@@ -45,6 +81,7 @@ export interface ExecutionDetail {
 type Tab = 'steps' | 'evidence' | 'console' | 'network';
 
 export default function ExecutionDetailPage() {
+  const { can } = useAuth();
   const { executionId } = useParams<{ executionId: string }>();
   const [tab, setTab] = useState<Tab>('steps');
 
@@ -261,6 +298,9 @@ export default function ExecutionDetailPage() {
                     {action.errorMessage && (
                       <p className="mt-1.5 text-xs text-bad">{action.errorMessage}</p>
                     )}
+                    {action.errorMessage && action.status === 'failed' && can(Permissions.testWrite) ? (
+                      <AcceptBehaviour actionId={action.id} errorMessage={action.errorMessage} />
+                    ) : null}
                   </div>
                 </div>
               </li>

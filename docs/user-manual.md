@@ -1477,6 +1477,16 @@ not agree point at a flaky test or an unstable environment, not at a change:
 `GET /api/v1/release/compare?run={new}&previous={old}` lists every test that moved, matched by
 test case, and says whether anything moved at all.
 
+**Accept an intended change.** When a text or field-value check fails because the application
+changed on purpose (a heading reworded, a total now including tax), press **Accept as new
+behaviour** under the failed step on the execution page and say why. The value the check read
+becomes what the test expects. The test is versioned first, so the old expectation stays in its
+history and can be compared. The new version is recorded against you with your reason, and the
+test is treated as edited by a person, so regeneration leaves it alone. An empty reading cannot be
+accepted, because a screen that lost its content reads empty too. A test that has changed since
+that run must be run again and accepted from the new run
+(`POST /api/v1/test-actions/{id}/accept-behaviour`).
+
 **Slower than the earlier builds.** `GET /api/v1/release/timing?run={id}` compares each passing
 test's time in a run with the median of the same test's time over its last five passing runs
 before it, and names the builds that median came from. A test counts as slower only when it is

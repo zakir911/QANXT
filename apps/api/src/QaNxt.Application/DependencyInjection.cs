@@ -69,6 +69,7 @@ public static class DependencyInjection
         services.AddScoped<Security.ISecurityScanReaper, Security.SecurityScanReaper>();
         services.AddScoped<IRunComparisonService, RunComparisonService>();
         services.AddScoped<ITimingBaselineService, TimingBaselineService>();
+        services.AddScoped<IBehaviourChangeService, BehaviourChangeService>();
         services.AddScoped<IAuditQueryService, AuditQueryService>();
         services.AddScoped<IAiRequestQueryService, AiRequestQueryService>();
         services.AddScoped<IUserService, UserService>();
