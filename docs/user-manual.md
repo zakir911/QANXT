@@ -1300,6 +1300,34 @@ is not there, a missing column or an empty cell in a summed column makes the rul
 evaluated**, saying which. It is never read as zero. A `from` name the `expect` line does not use
 is reported, and `from` cannot go on a submission or table rule.
 
+Two more shapes compare one module, or one system, with another:
+
+```
+rule INVOICE_IS_THE_ORDER
+  on      /invoices/{id}
+  from    ordered = figure Order total on /orders/{id}
+  expect  invoiceTotal == ordered
+
+rule STOCK_AGREES_WITH_THE_WAREHOUSE
+  on      /stock
+  from    held = json onHand.units of https://warehouse.example.com/api/stock
+  expect  unitsOnHand == held
+  within  0
+```
+
+`figure <name> on <address>` reads one value another screen of this application shows by that
+name, read the same way the rule's own screen is. A name that screen shows with two different
+figures is refused, not guessed. `json <path> of <address>` reads a value from a JSON answer: the
+path is names and indexes joined by dots (`totals.net`, `items.0.price`, `items.length`), and a
+figure written as text (`"£1,200.50"`) is read as one. The address is on this application, or
+another system's http or https address. **Another system is read only if the operator names its
+origin in `QANXT_RULE_SOURCE_ORIGINS` on the worker** (comma-separated), because whoever edits a
+project's rules would otherwise have the worker send requests anywhere. Until then the rule is not
+evaluated, and the reason names the setting. This application's session goes only to this
+application, and a redirect is not followed, so an address on this application cannot hand the
+request on to a system nobody allowed. An error answer, an answer that is not JSON, or no figure at
+the path makes the rule not evaluated. None of them is ever read as zero.
+
 **It is only as good as your rules.** Write what the business has actually stated, not what you
 assume it would say. A rule nobody agreed to still fails loudly, with arithmetic attached, and
 reads exactly like a defect.

@@ -150,10 +150,20 @@ export interface CalculationRule extends RuleIdentity {
  */
 export interface SourceValue {
   name: string;
-  kind: 'count' | 'sum';
+  /**
+   * `count` and `sum` read a table. INT-003: `figure` reads one value another screen shows by
+   * name, so a module's total can be held to another's (`from billed = figure Total on
+   * /invoices/{id}`). INT-022: `json` reads a value from a JSON answer, on this application or on
+   * another system the operator has allowed, so two systems' counts and totals can be compared.
+   */
+  kind: 'count' | 'sum' | 'figure' | 'json';
   /** The column summed, by heading; absent for a count. */
   column?: string;
+  /** The table, for `count` and `sum`; empty otherwise. */
   table: string;
+  /** For `figure`, the name the value goes by on that screen; for `json`, its dotted path. */
+  field?: string;
+  /** The address read. For `json` it may be another system's absolute address. */
   screen: string;
 }
 
@@ -709,10 +719,31 @@ export function parseRules(text: string): { rules: BusinessRule[]; problems: Rul
     else if (key === 'from') {
       // `from <name> = count of <table> on <address>` or `from <name> = sum <column> of <table> on <address>`.
       const source = /^([A-Za-z][A-Za-z0-9_]*)\s*=\s*(?:(count)|sum\s+(.+?))\s+of\s+(.+?)\s+on\s+(\S+)$/i.exec(value);
-      if (!source) {
+      // INT-003: `from <name> = figure <what that screen calls it> on <address>`.
+      const figure = source ? null : /^([A-Za-z][A-Za-z0-9_]*)\s*=\s*figure\s+(.+?)\s+on\s+(\S+)$/i.exec(value);
+      // INT-022: `from <name> = json <path> of <address>`, the address on this application or absolute.
+      const json = source || figure ? null : /^([A-Za-z][A-Za-z0-9_]*)\s*=\s*json\s+(\S+)\s+of\s+(\S+)$/i.exec(value);
+      if (figure) {
+        if (!figure[3]!.startsWith('/') || figure[3]!.startsWith('//')) {
+          problems.push({ line: lineNumber, text: raw.trim(),
+            problem: `rule ${current.id}: a 'from' line reads an address on this application starting with '/', `
+              + `and '${figure[3]}' is not; a rule never takes the browser somewhere else` });
+        } else current.sources.push({ name: figure[1]!, kind: 'figure', field: figure[2]!.trim(), table: '', screen: figure[3]! });
+      } else if (json) {
+        const path = json[2]!;
+        const address = json[3]!;
+        if (!/^[A-Za-z0-9_$-]+(\.[A-Za-z0-9_$-]+)*$/.test(path)) {
+          problems.push({ line: lineNumber, text: raw.trim(),
+            problem: `rule ${current.id}: a 'json' path is names and indexes joined by dots, such as 'totals.amount' or 'items.length', and '${path}' is not` });
+        } else if (!(address.startsWith('/') && !address.startsWith('//')) && !/^https?:\/\/[^/\s]+/i.test(address)) {
+          problems.push({ line: lineNumber, text: raw.trim(),
+            problem: `rule ${current.id}: a 'json' source reads an address on this application starting with '/', or another system's http(s) address, and '${address}' is neither` });
+        } else current.sources.push({ name: json[1]!, kind: 'json', field: path, table: '', screen: address });
+      } else if (!source) {
         problems.push({ line: lineNumber, text: raw.trim(),
-          problem: `rule ${current.id}: a 'from' line reads '<name> = count of <table> on <address>' or `
-            + `'<name> = sum <column> of <table> on <address>', and '${value}' is not that shape` });
+          problem: `rule ${current.id}: a 'from' line reads '<name> = count of <table> on <address>', `
+            + `'<name> = sum <column> of <table> on <address>', '<name> = figure <field> on <address>' or `
+            + `'<name> = json <path> of <address>', and '${value}' is not that shape` });
       } else if (!source[5]!.startsWith('/') || source[5]!.startsWith('//')) {
         problems.push({ line: lineNumber, text: raw.trim(),
           problem: `rule ${current.id}: a 'from' line reads an address on this application starting with '/', `

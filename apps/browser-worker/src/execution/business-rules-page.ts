@@ -1,6 +1,6 @@
 import type { Page } from 'playwright';
 import { readNumberOrPercentage } from './calculation-oracles.js';
-import { type CalculationRule,
+import { type CalculationRule, type SourceValue,
   cellsForRow, checkRule, fieldsIn, normaliseName, openAddressFor, parseRules, rowIsAskable, rulesFor,
   type RuleOutcome, type SubmissionRule, type TableRule
 } from './business-rules.js';
@@ -554,11 +554,26 @@ export async function readSources(page: Page, rule: CalculationRule): Promise<Ma
       const filled = source.screen.replace(/\{id\}|:id\b/g, () => idFromAddress(rule.screen, here.pathname) ?? '{id}');
       const url = new URL(filled, here);
       const said = `${rule.id} reads '${source.name}' from ${source.screen}`;
+      if (source.kind === 'json') { read.set(normaliseName(source.name), await readJsonSource(tab, url, here, source, said)); continue; }
       if (url.origin !== here.origin) throw new InconclusiveError(`Not evaluated: ${said}, which is not on this application.`);
       const response = await tab.goto(url.toString(), { waitUntil: 'domcontentloaded', timeout: 15000 });
       const status = response?.status() ?? 0;
       if (status === 0 || status >= 400) throw new InconclusiveError(`Not evaluated: ${said}, and that screen answered ${status || 'nothing'}.`);
       await tab.waitForLoadState('networkidle', { timeout: 3000 }).catch(() => undefined);
+      if (source.kind === 'figure') {
+        // INT-003: one value, read the way the rule's own screen is read, with the same refusal of
+        // a name the screen gives two different figures.
+        const { values, ambiguous } = namedValuesFrom(await readNamedValues(tab));
+        const wanted = normaliseName(source.field!);
+        if (ambiguous.includes(wanted)) throw new InconclusiveError(`Not evaluated: ${said}, and that screen shows '${source.field}' with two different figures.`);
+        const value = values.get(wanted);
+        if (value === undefined) {
+          throw new InconclusiveError(`Not evaluated: ${said}, and that screen shows no figure called '${source.field}'. `
+            + `It shows: ${[...values.keys()].slice(0, 12).map(k => `'${k}'`).join(', ') || 'no named figures'}.`);
+        }
+        read.set(normaliseName(source.name), value);
+        continue;
+      }
       const table = await readTable(tab, source.table);
       if ('problem' in table) throw new InconclusiveError(`Not evaluated: ${said} — ${table.problem}.`);
       if (source.kind === 'count') { read.set(normaliseName(source.name), table.rows.length); continue; }
@@ -582,6 +597,56 @@ export async function readSources(page: Page, rule: CalculationRule): Promise<Ma
     await tab.close().catch(() => undefined);
   }
   return read;
+}
+
+/**
+ * INT-022: the origins of other systems a rule may read a JSON value from, set by the operator
+ * (QANXT_RULE_SOURCE_ORIGINS, comma-separated). A rule is written by whoever edits a project; the
+ * worker fetching any address a rule names would be a request on their behalf to anywhere, so
+ * another system is read only once the operator has named it.
+ */
+export function allowedRuleOrigins(value = process.env.QANXT_RULE_SOURCE_ORIGINS ?? ''): Set<string> {
+  const origins = new Set<string>();
+  for (const part of value.split(',')) {
+    try { const u = new URL(part.trim()); if (u.protocol === 'http:' || u.protocol === 'https:') origins.add(u.origin); } catch { /* not an address */ }
+  }
+  return origins;
+}
+
+/** The value at a dotted path in a JSON answer: `totals.amount`, `items.0.price`, `items.length` (an array's own property). */
+export function valueAtPath(document: unknown, path: string): { value: number } | { problem: string } {
+  let at: unknown = document;
+  const walked: string[] = [];
+  for (const part of path.split('.')) {
+    if (at === null || typeof at !== 'object' || !(part in (at as Record<string, unknown>))) {
+      return { problem: `the answer has nothing at '${[...walked, part].join('.')}'` };
+    }
+    at = (at as Record<string, unknown>)[part];
+    walked.push(part);
+  }
+  if (typeof at === 'number' && Number.isFinite(at)) return { value: at };
+  if (typeof at === 'string') { const n = readNumberOrPercentage(at); if (n !== null) return { value: n }; }
+  return { problem: `the value at '${path}' is ${JSON.stringify(at)?.slice(0, 60) ?? 'undefined'}, which is not a figure` };
+}
+
+async function readJsonSource(tab: Page, url: URL, here: URL, source: SourceValue, said: string): Promise<number> {
+  if (url.origin !== here.origin && !allowedRuleOrigins().has(url.origin)) {
+    throw new InconclusiveError(`Not evaluated: ${said}, which is another system (${url.origin}) the operator has not allowed. `
+      + 'Name its origin in QANXT_RULE_SOURCE_ORIGINS on the worker to have it read.');
+  }
+  // Through the browser context's own request client, so this application's session goes with a
+  // request to it and nothing of it goes to another origin.
+  const response = await tab.context().request.get(url.toString(), { timeout: 15000, failOnStatusCode: false, maxRedirects: 0 })
+    .catch((e: Error) => { throw new InconclusiveError(`Not evaluated: ${said}, and it could not be reached (${e.message.split('\n')[0]}).`); });
+  const status = response.status();
+  if (status >= 300) throw new InconclusiveError(`Not evaluated: ${said}, and it answered ${status}.`);
+  let document: unknown;
+  try { document = await response.json(); } catch {
+    throw new InconclusiveError(`Not evaluated: ${said}, and its answer is not JSON (${response.headers()['content-type'] ?? 'no content type'}).`);
+  }
+  const found = valueAtPath(document, source.field!);
+  if ('problem' in found) throw new InconclusiveError(`Not evaluated: ${said} — ${found.problem}.`);
+  return found.value;
 }
 
 /** The `{id}` of a rule's screen, read from the address the rule is being checked on. */
