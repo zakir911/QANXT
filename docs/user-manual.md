@@ -1746,6 +1746,20 @@ at an application on purpose. Three of them are worth knowing before you start:
 - **A scan that did not run is never reported as a clean one.** "Queued", "abandoned" and "no
   findings" are three different states and the product keeps them apart everywhere.
 
+**Comparing environments.** `node packages/security-engine/cli/compare-environments.mjs
+staging=https://staging.example.com production=https://www.example.com` sends one GET to each
+address and lists every setting that differs, with both values: security and cache headers, what
+the server announces about itself, each cookie's Secure, HttpOnly, SameSite and Domain settings
+(never its value), and the versions the page states. It does not say which side is right, because
+a debug header on staging may be deliberate. An environment that does not answer is reported as
+not compared, never as matching.
+
+**Test data in production.** On a scan of an environment marked as production, every page is
+also searched for the values only QA NXT's own tests type: `QANXT-` followed by an
+eight-character hash, and "QA NXT test". One there means a record from testing reached real
+users. It is reported as *Test data is showing on the live site*. On a test environment these
+values are expected and are not looked for.
+
 **The tool is held to the same standard.** `make verify-self` (and the `QA NXT self-check`
 workflow on every release tag) checks the control plane's and the console's dependencies against
 the NuGet and npm advisory feeds, reads the package for keys and customer data, and points the

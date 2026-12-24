@@ -631,6 +631,18 @@ export function sameSiteScripts(html, pageUrl) {
  * itself a placeholder, is recorded and not reported. The point is precision — a detector
  * that flags `example@example.com` teaches its readers to skim.
  */
+/** DEP-008: values only QA NXT's own tests type, found in a page's text. */
+export function testDataMarkers(text) {
+  const kinds = [
+    { kind: 'marker', label: 'a QANXT- marker', pattern: /\bQANXT-[0-9a-f]{8}\b/gi },
+    { kind: 'synthesised', label: 'a "QA NXT test" value', pattern: /\bQA NXT test(?: value)?\b/g }
+  ];
+  return kinds.flatMap(({ kind, label, pattern }) => {
+    const found = [...String(text ?? '').matchAll(pattern)].map(m => m[0]);
+    return found.length === 0 ? [] : [{ kind, label, count: found.length, sample: found[0] }];
+  });
+}
+
 export async function checkSensitiveData(scanner, url, testId = 'SECP-SENSITIVE', options = {}) {
   const result = await scanner.request({
     url, risk: SECURITY_RISK.PASSIVE, testId, headers: options.headers ?? {}
@@ -751,6 +763,36 @@ export async function checkSensitiveData(scanner, url, testId = 'SECP-SENSITIVE'
       confidence: confidenceFrom({ reproduced: false, corroborated: false, unambiguous: false }),
       exchanges: [result]
     });
+  }
+
+  // DEP-008: the tool's own test data on a production page. The markers are values only QA NXT
+  // types: "QANXT-" with an eight-character hash, and the synthesiser's "QA NXT test" values. On a
+  // test environment they are expected, so they are looked for only when the scan says this is
+  // production, where finding one means a record from testing reached real users. One fact per
+  // kind of marker, whichever page showed it: a record listed everywhere is one leftover.
+  if (scanner.context?.isProductionEnvironment) {
+    for (const marker of testDataMarkers(text)) {
+      observations.push({ pattern: `test data ${marker.kind}`, matched: true, benign: false });
+      findings.push({
+        category: 'TestDataInProduction',
+        subject: `test-data:${marker.kind}`,
+        title: 'Test data from QA NXT appears on a production page',
+        endpoint: new URL(url).pathname,
+        description: `The page shows ${marker.count === 1 ? 'a value' : `${marker.count} values`} that only QA NXT's own `
+          + `tests enter (${marker.label}, e.g. "${marker.sample}"). It is on an environment marked as production, so `
+          + 'a record made during testing reached the live system, or the environment was tested as if it were not live.',
+        impact: 'Real users see records nobody meant them to, and figures that include them (totals, counts, '
+          + 'reports) are wrong by that much.',
+        remediation: 'Find and remove the records carrying the marker, and check why a test run wrote to production: '
+          + 'an environment\'s base address pointing at production is the usual cause.',
+        cwe: 'CWE-1188', cweConfidence: 'likely',
+        owaspWebCategory: 'A05:2021', owaspApiCategory: 'API8:2023',
+        severityFactors: new SeverityFactors('straightforward', 'limited', 'none', 'nonSensitive', 'public'),
+        // The marker is the tool's own, so the match is not a coincidence of shape.
+        confidence: confidenceFrom({ reproduced: false, corroborated: false, unambiguous: true }),
+        exchanges: [result]
+      });
+    }
   }
 
   // The page's own scripts, which is where a key put in front-end code ends up: a page can be
