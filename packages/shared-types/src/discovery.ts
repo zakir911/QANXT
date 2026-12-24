@@ -35,6 +35,8 @@ export interface DiscoveredPage {
    * application.
    */
   reachedAs?: string;
+  /** TSC-048: which sources found this page: 'start address', 'links', 'sitemap', 'route list', 'another account'. */
+  foundBy?: string[];
 }
 
 export interface DiscoveredElement {

@@ -225,6 +225,8 @@ export class Crawler {
    *  say which of them were not mapped and why. A route list is a statement of what the
    *  application has; a map that silently lacks one of them reads as complete. */
   private readonly seeds = new Map<string, { url: string; source: string }>();
+  /** TSC-048: every list a seeded address appeared in, by visitKey ('route list', 'sitemap'). */
+  private readonly seedSources = new Map<string, Set<string>>();
   /** Why an address was passed over, by visit key, from wherever the crawl decided it. */
   private readonly passedOver = new Map<string, string>();
   /** Where an address was answered from after a redirect, by the key that was asked for. */
@@ -349,6 +351,7 @@ export class Crawler {
         if (resolved && visitKey(resolved) !== visitKey(this.options.baseUrl)) {
           queue.push({ url: resolved, depth: 0, viaAccessibleName: 'a route you listed' });
           if (!this.seeds.has(visitKey(resolved))) this.seeds.set(visitKey(resolved), { url: resolved, source: 'your route list' });
+          this.addSeedSource(resolved, 'route list');
         }
       }
 
@@ -358,6 +361,7 @@ export class Crawler {
             queue.push({ url: fromSitemap, depth: 0, viaAccessibleName: 'the sitemap' });
           }
           if (!this.seeds.has(visitKey(fromSitemap))) this.seeds.set(visitKey(fromSitemap), { url: fromSitemap, source: 'the sitemap' });
+          this.addSeedSource(fromSitemap, 'sitemap');
         }
       }
 
@@ -681,8 +685,11 @@ export class Crawler {
       completedAt: new Date().toISOString(),
       workerId,
       // `links` is crawl state; the report carries only the page model.
-      pages: [...this.pages.values()]
-        .map(({ links, navHrefs, apiInstanceCandidates, rowCellsByHref, ...page }) => page),
+      pages: (() => {
+        const linked = this.linkedAddresses();
+        return [...this.pages.values()]
+          .map(({ links, navHrefs, apiInstanceCandidates, rowCellsByHref, ...page }) => ({ ...page, foundBy: this.foundBy(page, linked) }));
+      })(),
       transitions: this.transitions,
       apiEndpoints: [...this.apiEndpoints.values()],
       // Only pages more than one account was asked about. A page with one reading cannot
@@ -1848,6 +1855,38 @@ export class Crawler {
     }
 
     return found;
+  }
+
+  private addSeedSource(url: string, source: string): void {
+    const key = visitKey(url);
+    if (!this.seedSources.has(key)) this.seedSources.set(key, new Set());
+    this.seedSources.get(key)!.add(source);
+  }
+
+  /** Every address some other mapped page links to or was clicked through to. */
+  private linkedAddresses(): Set<string> {
+    const linked = new Set<string>();
+    for (const page of this.pages.values()) {
+      const self = visitKey(page.url);
+      for (const href of page.links) { const key = visitKey(href); if (key !== self) linked.add(key); }
+    }
+    for (const t of this.transitions) if (t.fromNormalizedUrl !== t.toNormalizedUrl) linked.add(visitKey(t.toNormalizedUrl));
+    return linked;
+  }
+
+  /**
+   * TSC-048: which sources found a page. A page only a list names, and no page links to, is an
+   * orphan a user cannot navigate to; a page only links found, when a sitemap was read, is one
+   * the sitemap forgot. The ingest flags both.
+   */
+  private foundBy(page: DiscoveredPage, linked: Set<string>): string[] {
+    const key = visitKey(page.url);
+    const sources: string[] = [];
+    if (key === visitKey(this.options.baseUrl)) sources.push('start address');
+    if (linked.has(key)) sources.push('links');
+    for (const s of this.seedSources.get(key) ?? []) sources.push(s);
+    if (page.reachedAs) sources.push('another account');
+    return sources;
   }
 
   private collectLinks(page: CrawledPage, depth: number): QueueEntry[] {

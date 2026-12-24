@@ -41,6 +41,7 @@ public sealed class KnowledgeGraphController : ApiControllerBase
                 p.LoadTimeMs,
                 p.ConsoleErrorCount,
                 parentPageId = p.ParentPageId,
+                p.FoundBy,
                 hasScreenshot = p.ScreenshotArtifactKey != null,
                 p.LastSeenAt
             })
@@ -78,7 +79,7 @@ public sealed class KnowledgeGraphController : ApiControllerBase
             {
                 id = p.Id, p.Url, p.Route, p.Title, kind = p.Kind, p.Depth,
                 p.RequiresAuthentication, p.ElementCount, p.HttpStatus, p.LoadTimeMs,
-                p.ConsoleErrorCount, p.VisibleTextExcerpt, p.LastSeenAt,
+                p.ConsoleErrorCount, p.VisibleTextExcerpt, p.LastSeenAt, p.FoundBy,
                 hasScreenshot = p.ScreenshotArtifactKey != null
             })
             .ToListAsync(ct));

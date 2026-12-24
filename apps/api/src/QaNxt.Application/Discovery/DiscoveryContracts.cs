@@ -221,6 +221,7 @@ public sealed record DiscoveredPagePayload
     [JsonPropertyName("requiresAuthentication")] public bool RequiresAuthentication { get; init; }
     /// <summary>The account this screen was reached as, where only one account reached it.</summary>
     [JsonPropertyName("reachedAs")] public string? ReachedAs { get; init; }
+    [JsonPropertyName("foundBy")] public List<string>? FoundBy { get; init; }
     [JsonPropertyName("httpStatus")] public int? HttpStatus { get; init; }
     [JsonPropertyName("loadTimeMs")] public int LoadTimeMs { get; init; }
     [JsonPropertyName("consoleErrorCount")] public int ConsoleErrorCount { get; init; }

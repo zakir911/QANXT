@@ -40,6 +40,9 @@ public class ApplicationPage : BaseEntity, ITenantOwned
     /// one account configured.
     /// </remarks>
     public string? ReachedAsAccount { get; set; }
+    /// <summary>TSC-048: which sources found the page, comma-separated: start address, links,
+    /// sitemap, route list, another account.</summary>
+    public string? FoundBy { get; set; }
 
     public int? HttpStatus { get; set; }
     public int LoadTimeMs { get; set; }

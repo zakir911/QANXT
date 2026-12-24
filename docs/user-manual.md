@@ -326,6 +326,12 @@ discovery did not map, with the reason. That last kind needs a person to say whe
 still exists, and it is added to the page count, so a listed page nothing reached lowers page
 coverage. The next discovery replaces these gaps with its own.
 
+Each mapped page also records which sources found it: the start address, links or controls on
+other pages, the sitemap, your route list, or another account. The application map shows them on
+every page. A page that only the sitemap or the route list names, with no mapped page linking to
+it, is marked "not linked from any page", because a user cannot navigate there. When a sitemap
+was read, the run's log also lists pages that links reach and the sitemap leaves out.
+
 Every discovery after the first also ends its log with a comparison against the previous
 completed one: the pages it found that no discovery had seen before, the pages the previous one
 saw and this one did not, and the pages whose title, kind or answer changed (a page that started

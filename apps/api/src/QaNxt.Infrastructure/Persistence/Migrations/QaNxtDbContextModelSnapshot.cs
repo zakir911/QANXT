@@ -1939,6 +1939,11 @@ namespace QaNxt.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(8000)")
                         .HasColumnName("controls_offered_by_account_json");
 
+                    b.Property<string>("FoundBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("found_by");
+
                     b.Property<string>("ReachedAsAccount")
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)")

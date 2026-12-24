@@ -245,6 +245,28 @@ public class StateChangingLinkGapTests
         db.DiscoveryRuns.Single(r => r.Id == second.Id).ProgressLog.Should().NotContain("the same 2 pages");
     }
 
+    /// <summary>TSC-048, end to end: each page keeps the sources that found it, and a page only the
+    /// sitemap names is flagged in the run's log.</summary>
+    [Fact]
+    public async Task Each_page_keeps_the_sources_that_found_it_and_an_orphan_is_flagged()
+    {
+        var (service, db, runId) = Create();
+        DiscoveredPagePayload Page(string route, params string[] foundBy) => new()
+        {
+            Url = $"http://127.0.0.1:4700{route}", NormalizedUrl = $"http://127.0.0.1:4700{route}", Route = route, Title = route, HttpStatus = 200,
+            FoundBy = foundBy.ToList()
+        };
+        await service.CompleteAsync(runId, Completion() with
+        {
+            Pages = new() { Page("/", "start address", "links"), Page("/offer", "sitemap", "made-up source"), Page("/about", "links", "sitemap") }
+        });
+
+        db.ApplicationPages.Single(p => p.Route == "/offer").FoundBy.Should().Be("sitemap", "a source the worker may not name is dropped");
+        db.ApplicationPages.Single(p => p.Route == "/").FoundBy.Should().Be("start address, links");
+        db.DiscoveryRuns.Single().ProgressLog.Should()
+            .Contain("1 page found only in the sitemap or the route list, with no mapped page linking to it, so a user cannot navigate there: /offer.");
+    }
+
     private static DiscoveryCompletionPayload Completion(params StateChangingLinkPayload[] links)
         => new()
         {

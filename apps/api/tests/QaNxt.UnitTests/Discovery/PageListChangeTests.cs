@@ -50,3 +50,29 @@ public sealed class PageListChangeTests
         => Describe(new[] { P("/a", status: null) }, new[] { P("/a", status: 404) })
             .Should().Contain("/a (answer none → 404)");
 }
+
+/// <summary>TSC-048: pages one source found and another should have.</summary>
+public sealed class SingleSourcePageTests
+{
+    private static string? Describe(params (string Route, string[] FoundBy)[] pages)
+        => DiscoveryIngestService.DescribeSingleSourcePages(pages.Select(p => (p.Route, (IReadOnlyList<string>)p.FoundBy)));
+
+    [Fact]
+    public void A_page_only_a_list_names_is_flagged_as_one_nobody_can_navigate_to()
+        => Describe(("/", new[] { "start address" }), ("/orphan", new[] { "sitemap" }), ("/listed", new[] { "route list" }), ("/about", new[] { "links", "sitemap" }))
+            .Should().Be("2 pages found only in the sitemap or the route list, with no mapped page linking to them, so a user cannot navigate there: /listed, /orphan.");
+
+    [Fact]
+    public void A_page_links_reach_and_the_sitemap_leaves_out_is_flagged_only_when_a_sitemap_was_read()
+    {
+        Describe(("/", new[] { "start address", "links" }), ("/about", new[] { "links", "sitemap" }), ("/contact", new[] { "links" }))
+            .Should().Be("1 page reached by links and missing from the sitemap: /contact.");
+        Describe(("/", new[] { "start address" }), ("/contact", new[] { "links" }))
+            .Should().BeNull("with no sitemap read, nothing can be missing from it");
+    }
+
+    [Fact]
+    public void A_page_another_account_reached_or_the_start_address_is_not_an_orphan()
+        => Describe(("/", new[] { "start address", "route list" }), ("/admin", new[] { "another account", "route list" }), ("/old", Array.Empty<string>()))
+            .Should().BeNull();
+}

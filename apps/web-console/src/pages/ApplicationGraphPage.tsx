@@ -12,6 +12,16 @@ interface GraphPage {
   depth: number; requiresAuthentication: boolean; elementCount: number;
   httpStatus?: number; loadTimeMs: number; consoleErrorCount: number;
   parentPageId?: string; hasScreenshot: boolean; lastSeenAt: string;
+  /** TSC-048: which sources found the page, comma-separated. */
+  foundBy?: string;
+}
+
+/** A page only a list names, with nothing linking to it, cannot be navigated to. */
+export function onlyListed(foundBy?: string): boolean {
+  if (!foundBy) return false;
+  const sources = foundBy.split(',').map(s => s.trim());
+  return !sources.some(s => s === 'links' || s === 'start address' || s === 'another account')
+    && sources.some(s => s === 'sitemap' || s === 'route list');
 }
 
 interface GraphView {
@@ -107,6 +117,12 @@ export default function ApplicationGraphPage() {
                       )}
                       {page.consoleErrorCount > 0 && (
                         <span className="badge bg-bad-light text-bad">{plural(page.consoleErrorCount, 'console error')}</span>
+                      )}
+                      {page.foundBy && (
+                        <span className="badge bg-surface-sunken text-ink-muted" data-testid="found-by">found by: {page.foundBy}</span>
+                      )}
+                      {onlyListed(page.foundBy) && (
+                        <span className="badge bg-warn-light text-warn" title="Only the sitemap or the route list names this page, and no mapped page links to it.">not linked from any page</span>
                       )}
                       <span className="ml-auto text-xs text-ink-subtle">{page.elementCount} elements</span>
                     </div>

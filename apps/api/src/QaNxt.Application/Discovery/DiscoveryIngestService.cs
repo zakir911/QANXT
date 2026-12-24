@@ -193,6 +193,8 @@ public sealed class DiscoveryIngestService : IDiscoveryIngestService
             if (previousPages is not null)
                 run.ProgressLog = Append(run.ProgressLog, $"[{_clock.UtcNow:HH:mm:ss}] " + _masker.MaskText(DescribePageChanges(previousPages,
                     completion.Pages.Select(p => new PageSnapshot(p.NormalizedUrl, p.Route, p.Title, p.Kind, p.HttpStatus)).ToList(), knownUrls)));
+            if (DescribeSingleSourcePages(completion.Pages.Select(p => (p.Route, (IReadOnlyList<string>)(p.FoundBy ?? new List<string>())))) is { } singleSource)
+                run.ProgressLog = Append(run.ProgressLog, $"[{_clock.UtcNow:HH:mm:ss}] " + _masker.MaskText(singleSource));
             await UpsertTransitionsAsync(run, application.Id, completion, pageIdsByNormalizedUrl, token);
             await UpsertApiEndpointsAsync(run, application.Id, completion, pageIdsByNormalizedUrl, token);
             await RecordConsoleErrorsAsync(run, completion, token);
@@ -442,6 +444,32 @@ public sealed class DiscoveryIngestService : IDiscoveryIngestService
         }
     }
 
+    /// <summary>The sources the worker may name for a page; anything else is dropped.</summary>
+    private static readonly HashSet<string> PageSources = new(StringComparer.Ordinal) { "start address", "links", "sitemap", "route list", "another account" };
+
+    /// <summary>
+    /// TSC-048: pages one source found and another should have. A page that only the sitemap or
+    /// the route list names, and that no mapped page links to, is one a user cannot navigate to.
+    /// A page only links found, when the sitemap was read, is one the sitemap leaves out.
+    /// </summary>
+    public static string? DescribeSingleSourcePages(IEnumerable<(string Route, IReadOnlyList<string> FoundBy)> pages)
+    {
+        static string List(List<string> routes) => string.Join(", ", routes.Take(10)) + (routes.Count > 10 ? $" and {routes.Count - 10} more" : string.Empty);
+        var all = pages.Where(p => p.FoundBy.Count > 0).ToList();
+        var orphans = all.Where(p => !p.FoundBy.Contains("links") && !p.FoundBy.Contains("start address") && !p.FoundBy.Contains("another account")
+                                     && (p.FoundBy.Contains("sitemap") || p.FoundBy.Contains("route list")))
+            .Select(p => p.Route).OrderBy(r => r, StringComparer.Ordinal).ToList();
+        var sitemapRead = all.Any(p => p.FoundBy.Contains("sitemap"));
+        var missingFromSitemap = !sitemapRead ? new List<string>() : all.Where(p => p.FoundBy.Contains("links") && !p.FoundBy.Contains("sitemap") && !p.FoundBy.Contains("start address"))
+            .Select(p => p.Route).OrderBy(r => r, StringComparer.Ordinal).ToList();
+        var parts = new List<string>();
+        if (orphans.Count > 0)
+            parts.Add($"{Say.Count(orphans.Count, "page")} found only in the sitemap or the route list, with no mapped page linking to {(orphans.Count == 1 ? "it" : "them")}, so a user cannot navigate there: {List(orphans)}");
+        if (missingFromSitemap.Count > 0)
+            parts.Add($"{Say.Count(missingFromSitemap.Count, "page")} reached by links and missing from the sitemap: {List(missingFromSitemap)}");
+        return parts.Count == 0 ? null : string.Join(". ", parts) + ".";
+    }
+
     public sealed record PageSnapshot(string NormalizedUrl, string Route, string Title, PageKind Kind, int? HttpStatus);
 
     /// <summary>
@@ -585,6 +613,9 @@ public sealed class DiscoveryIngestService : IDiscoveryIngestService
             // caller configured and can be a person's name.
             page.ReachedAsAccount = payload.ReachedAs is { Length: > 0 }
                 ? Truncate(_masker.MaskText(payload.ReachedAs), 120)
+                : null;
+            page.FoundBy = payload.FoundBy is { Count: > 0 } sources
+                ? Truncate(string.Join(", ", sources.Where(PageSources.Contains).Distinct()), 200)
                 : null;
             page.HttpStatus = payload.HttpStatus;
             page.LoadTimeMs = payload.LoadTimeMs;
