@@ -37,6 +37,9 @@ export class ControlPlaneError extends Error {
   }
 }
 
+/** What a snapshot test reads off a listing: see recorded-figures-oracle.ts. */
+export type RecordedValues = { rows: number; totals: Record<string, number>; samples: Array<{ text: string; link: string | null; heading: string | null }> };
+
 export class ControlPlaneClient {
   private readonly baseUrl: string;
   private readonly logger: Logger;
@@ -225,6 +228,29 @@ export class ControlPlaneClient {
       await this.ensureOk(response, `store baseline ${query.name}`);
       const body = await response.json() as { storageKey: string };
       return body.storageKey;
+    });
+  }
+
+  /** DAT-011: the figures a test recorded under a name, or null when none are recorded. */
+  async recordedFigures(executionId: string, name: string): Promise<{ values: RecordedValues; recordedAt: string } | null> {
+    const url = `${this.baseUrl}/api/v1/worker/executions/${executionId}/recorded-figures?name=${encodeURIComponent(name)}`;
+    return this.withRetry(`read recorded figures ${name}`, this.maxAttempts, async () => {
+      const response = await fetch(url, { headers: { authorization: `Bearer ${this.token}` } });
+      if (response.status === 404) return null;
+      await this.ensureOk(response, `read recorded figures ${name}`);
+      return await response.json() as { values: RecordedValues; recordedAt: string };
+    });
+  }
+
+  /** DAT-011: records figures where none are recorded. The control plane refuses (409) to replace
+   *  a recording, so a run can never move its own reference. */
+  async recordFigures(executionId: string, name: string, values: RecordedValues): Promise<void> {
+    const url = `${this.baseUrl}/api/v1/worker/executions/${executionId}/recorded-figures?name=${encodeURIComponent(name)}`;
+    await this.withRetry(`record figures ${name}`, this.maxAttempts, async () => {
+      const response = await fetch(url, {
+        method: 'PUT', headers: { authorization: `Bearer ${this.token}`, 'content-type': 'application/json' }, body: JSON.stringify(values)
+      });
+      await this.ensureOk(response, `record figures ${name}`);
     });
   }
 

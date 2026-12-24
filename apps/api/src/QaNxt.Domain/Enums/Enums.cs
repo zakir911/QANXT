@@ -352,7 +352,8 @@ public enum BrowserActionType
     AssertLayoutWithDataExtremes = 125,
     /// <summary>DAT-006: on a listing, a value made for one execution is on one row only, and a
     /// listed record QA NXT made still opens. Not evaluated where no such record is listed.</summary>
-    AssertTestRecordsOnce = 126
+    AssertTestRecordsOnce = 126,
+    AssertRecordedFigures = 127
 }
 
 public enum AssertionType

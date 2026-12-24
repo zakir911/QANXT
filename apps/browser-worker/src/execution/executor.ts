@@ -1,4 +1,5 @@
 import { mkdir, rm } from 'node:fs/promises';
+import type { FigureStore } from './recorded-figures-oracle.js';
 import { randomBytes } from 'node:crypto';
 import { join } from 'node:path';
 import type { BrowserContext, Page } from 'playwright';
@@ -47,6 +48,8 @@ export interface ExecutorOptions {
    * a local directory in a test.
    */
   visualStore?: BaselineStore;
+  /** DAT-011: where recorded figures are kept. Passed in for the same reason as visualStore. */
+  figureStore?: FigureStore;
 }
 
 export class TestExecutor {
@@ -220,6 +223,7 @@ export class TestExecutor {
         resolveValue: raw => resolveReference(raw, job),
         resolveTemplate: raw => interpolateReferences(raw, job),
         visualStore: options.visualStore,
+        figureStore: options.figureStore,
         browserName: job.browser,
         observations: {
           network: () => collector.getNetworkEvents(),

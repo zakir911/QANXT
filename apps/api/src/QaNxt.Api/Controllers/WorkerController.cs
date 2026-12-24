@@ -303,6 +303,51 @@ public sealed class WorkerController : ApiControllerBase
         }
     }
 
+    /// <summary>DAT-011, REG-014: the figures this execution's test recorded under a name, or 404
+    /// when none were recorded, which the worker turns into "recorded now, compared next run".</summary>
+    [HttpGet("executions/{executionId:guid}/recorded-figures")]
+    public async Task<IActionResult> GetRecordedFigures(Guid executionId, [FromQuery] string name, CancellationToken ct)
+    {
+        if (!Authorize(executionId, "execution", out var failure)) return failure!;
+        if (string.IsNullOrWhiteSpace(name)) return Problem(Error.Validation("A snapshot name is required."));
+        using (_tenant.EnterSystemContext("worker reading recorded figures"))
+        {
+            var testCaseId = await _db.TestExecutions.Where(e => e.Id == executionId).Select(e => e.TestCaseId).FirstOrDefaultAsync(ct);
+            if (testCaseId == Guid.Empty) return Problem(Error.NotFound("The execution"));
+            var recorded = await _db.RecordedFigures.FirstOrDefaultAsync(r => r.TestCaseId == testCaseId && r.Name == name, ct);
+            if (recorded is null) return NotFound();
+            return Ok(new { values = System.Text.Json.JsonDocument.Parse(recorded.ValuesJson).RootElement, recordedAt = recorded.CreatedAt, recorded.RecordedInExecutionId });
+        }
+    }
+
+    /// <summary>Records figures for a test, only where none are recorded. A run never replaces its
+    /// own reference: one that did would agree with itself every time. 409 when a recording exists.</summary>
+    [HttpPut("executions/{executionId:guid}/recorded-figures")]
+    [RequestSizeLimit(256 * 1024)]
+    public async Task<IActionResult> PutRecordedFigures(Guid executionId, [FromQuery] string name, [FromBody] System.Text.Json.JsonElement values, CancellationToken ct)
+    {
+        if (!Authorize(executionId, "execution", out var failure)) return failure!;
+        if (string.IsNullOrWhiteSpace(name) || name.Length > 200) return Problem(Error.Validation("A snapshot name of at most 200 characters is required."));
+        if (values.ValueKind != System.Text.Json.JsonValueKind.Object) return Problem(Error.Validation("The figures must be a JSON object."));
+        var organizationId = OrganizationFromToken();
+        if (organizationId is null) return Problem(Error.Unauthorized("The worker token carries no organization."));
+        using (_tenant.EnterSystemContext("worker recording figures"))
+        {
+            var testCaseId = await _db.TestExecutions.Where(e => e.Id == executionId).Select(e => e.TestCaseId).FirstOrDefaultAsync(ct);
+            if (testCaseId == Guid.Empty) return Problem(Error.NotFound("The execution"));
+            if (await _db.RecordedFigures.AnyAsync(r => r.TestCaseId == testCaseId && r.Name == name, ct))
+                return Problem(Error.Conflict("figures.recorded", "Figures are already recorded under that name; a person clears them to record new ones."));
+            var recorded = new RecordedFigures
+            {
+                OrganizationId = organizationId.Value, TestCaseId = testCaseId, Name = name,
+                ValuesJson = values.GetRawText(), RecordedInExecutionId = executionId, CreatedAt = _clock.UtcNow
+            };
+            _db.RecordedFigures.Add(recorded);
+            await _db.SaveChangesAsync(ct);
+            return Ok(new { recorded.Id });
+        }
+    }
+
     public sealed record WorkerStartedBody(string WorkerId);
 
     /// <summary>Why a worker could not finish a job. <paramref name="Permanent"/> says

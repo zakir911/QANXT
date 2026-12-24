@@ -301,6 +301,33 @@ public sealed class TestCasesController : ApiControllerBase
         return NoContent();
     }
 
+    /// <summary>DAT-011, REG-014: what a snapshot test recorded, so a person can see the reference
+    /// a later run is held to.</summary>
+    [HttpGet("{id:guid}/recorded-figures")]
+    public async Task<IActionResult> RecordedFigures(Guid id, CancellationToken ct)
+    {
+        if (!await _db.TestCases.AnyAsync(tc => tc.Id == id, ct)) return Problem(Error.NotFound("The test case"));
+        var recorded = await _db.RecordedFigures.Where(r => r.TestCaseId == id).OrderBy(r => r.Name)
+            .Select(r => new { r.Name, r.ValuesJson, r.CreatedAt, r.RecordedInExecutionId }).ToListAsync(ct);
+        return Ok(recorded.Select(r => new { r.Name, values = System.Text.Json.JsonDocument.Parse(r.ValuesJson).RootElement, recordedAt = r.CreatedAt, r.RecordedInExecutionId }));
+    }
+
+    /// <summary>Clears a snapshot test's recorded figures, so its next run records new ones. A
+    /// decision a person makes, after a change that was meant to move the figures, so it is audited.</summary>
+    [HttpDelete("{id:guid}/recorded-figures")]
+    [RequirePermission(Permissions.TestWrite)]
+    public async Task<IActionResult> ClearRecordedFigures(Guid id, CancellationToken ct)
+    {
+        var testCase = await _db.TestCases.FirstOrDefaultAsync(tc => tc.Id == id, ct);
+        if (testCase is null) return Problem(Error.NotFound("The test case"));
+        var recorded = await _db.RecordedFigures.Where(r => r.TestCaseId == id).ToListAsync(ct);
+        _db.RecordedFigures.RemoveRange(recorded);
+        await _db.SaveChangesAsync(ct);
+        await _audit.LogAsync(AuditAction.TestCaseUpdated, "TestCase", testCase.Id,
+            $"Recorded figures of {testCase.Reference} cleared ({recorded.Count}); its next run records new ones.", projectId: testCase.ProjectId, ct: ct);
+        return NoContent();
+    }
+
     private static bool LooksLikeCredential(string value)
     {
         if (value.StartsWith("${secret:", StringComparison.Ordinal)) return false;

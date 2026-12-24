@@ -113,7 +113,8 @@ public static class BrowserActionVerbs
         BrowserActionType.AssertDisclosuresWork,
         BrowserActionType.AssertErrorExplains,
         BrowserActionType.AssertLayoutWithDataExtremes,
-        BrowserActionType.AssertTestRecordsOnce
+        BrowserActionType.AssertTestRecordsOnce,
+        BrowserActionType.AssertRecordedFigures
     };
 
     public static bool IsAssertion(BrowserActionType action) => Assertions.Contains(action);

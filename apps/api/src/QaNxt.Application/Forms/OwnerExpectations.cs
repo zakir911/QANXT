@@ -43,6 +43,8 @@ public static class OwnerExpectations
     public sealed record Access(string Account, string Path, string? Control, string Verdict, int Line, string? Method = null);
     public sealed record Search(string Path, string Term, string Finds, int Line, bool Exact = false);
     public sealed record Critical(string Name, int Line);
+    /// <summary>DAT-011: a listing whose figures are recorded once and held to by every later run.</summary>
+    public sealed record Snapshot(string Name, string Path, int Line);
     public sealed record Concurrent(string Path, string Field, string Verdict, int Line);
     public sealed record Gesture(string Kind, string Direction, string Path, string Target, string? Shows, int Line);
     public sealed record Problem(int Line, string Text, string Reason);
@@ -139,10 +141,12 @@ public static class OwnerExpectations
         public IReadOnlyList<Gesture> Gestures { get; init; } = Gestures ?? Array.Empty<Gesture>();
         /// <summary>FUN-073/074/075: workflows the owner stated, each walked by one test.</summary>
         public IReadOnlyList<Workflow> Workflows { get; init; } = Array.Empty<Workflow>();
-        public bool Any => this.Workflows.Count + Landings.Count + Accesses.Count + Searches.Count + Criticals.Count + this.Concurrents.Count + this.Gestures.Count > 0;
+        /// <summary>DAT-011: listings whose figures are recorded and held to.</summary>
+        public IReadOnlyList<Snapshot> Snapshots { get; init; } = Array.Empty<Snapshot>();
+        public bool Any => this.Snapshots.Count + this.Workflows.Count + Landings.Count + Accesses.Count + Searches.Count + Criticals.Count + this.Concurrents.Count + this.Gestures.Count > 0;
     }
 
-    private static readonly Regex Keyword = new(@"^(landing|access|search|critical|concurrent|swipe|pinch|session|socket)\b", RegexOptions.IgnoreCase);
+    private static readonly Regex Keyword = new(@"^(landing|access|search|critical|concurrent|swipe|pinch|session|socket|snapshot)\b", RegexOptions.IgnoreCase);
     private static readonly Regex SocketLine = new(@"^socket\s+(/\S+)\s+sends\s+(\{.*\})\s+only\s+([\w-]+)$", RegexOptions.IgnoreCase);
     private static readonly Regex SessionLine = new(@"^session\s+(idle|absolute)\s+(\d+)\s*(s|m|h)$", RegexOptions.IgnoreCase);
     private static readonly Regex ConcurrentLine = new(@"^concurrent\s+(/\S*)\s+""([^""]+)""\s+(refused|last-wins)$", RegexOptions.IgnoreCase);
@@ -152,6 +156,7 @@ public static class OwnerExpectations
     private static readonly Regex AccessLine = new(@"^access\s+(.+?)\s+(?:(GET|HEAD)\s+)?(/\S*)(?:\s+""([^""]+)"")?\s+(allowed|refused|offered|withheld)$", RegexOptions.IgnoreCase);
     private static readonly Regex AccessWrite = new(@"^access\s+.+?\s+(POST|PUT|PATCH|DELETE)\s+/", RegexOptions.IgnoreCase);
     private static readonly Regex SearchLine = new(@"^search\s+(/\S*)\s+""([^""]+)""\s+finds\s+""([^""]+)""(\s+exact)?$", RegexOptions.IgnoreCase);
+    private static readonly Regex SnapshotLine = new(@"^snapshot\s+([\w.-]{1,100})\s+on\s+(/\S*)$", RegexOptions.IgnoreCase);
     private static readonly Regex CriticalLine = new(@"^critical\s+""([^""]+)""$", RegexOptions.IgnoreCase);
 
     /// <summary>The statements in a business-rules file. Lines inside a `rule` block that start
@@ -167,6 +172,7 @@ public static class OwnerExpectations
         var gestures = new List<Gesture>();
         var sessionLimits = new List<SessionLimit>();
         var socketRules = new List<SocketRule>();
+        var snapshots = new List<Snapshot>();
         if (string.IsNullOrWhiteSpace(text)) return new(landings, accesses, searches, criticals, problems, concurrents, gestures, sessionLimits, socketRules);
 
         var number = 0;
@@ -194,6 +200,14 @@ public static class OwnerExpectations
             }
             else if ((m = SearchLine.Match(line)).Success) searches.Add(new(m.Groups[1].Value, m.Groups[2].Value, m.Groups[3].Value, number, m.Groups[4].Success));
             else if ((m = CriticalLine.Match(line)).Success) criticals.Add(new(m.Groups[1].Value.Trim(), number));
+            else if ((m = SnapshotLine.Match(line)).Success)
+            {
+                // Two snapshots under one name would share one recording, so the second would be
+                // held to the first one's figures.
+                if (snapshots.Any(s => string.Equals(s.Name, m.Groups[1].Value, StringComparison.OrdinalIgnoreCase)))
+                    problems.Add(new(number, line, $"The snapshot name '{m.Groups[1].Value}' is already used; give each listing its own name."));
+                else snapshots.Add(new(m.Groups[1].Value, m.Groups[2].Value, number));
+            }
             else if ((m = ConcurrentLine.Match(line)).Success) concurrents.Add(new(m.Groups[1].Value, m.Groups[2].Value.Trim(), m.Groups[3].Value.ToLowerInvariant(), number));
             else if ((m = SwipeLine.Match(line)).Success) gestures.Add(new("swipe", m.Groups[1].Value.ToLowerInvariant(), m.Groups[2].Value, m.Groups[3].Value.Trim(), m.Groups[4].Value.Trim(), number));
             else if ((m = PinchLine.Match(line)).Success) gestures.Add(new("pinch", m.Groups[1].Value.ToLowerInvariant(), m.Groups[2].Value, m.Groups[3].Value.Trim(), null, number));
@@ -211,12 +225,13 @@ public static class OwnerExpectations
                 "swipe" => "Write it as: swipe left|right|up|down on /path \"what to touch\" shows \"what should come into view\"",
                 "pinch" => "Write it as: pinch out|in on /path \"what to pinch\"",
                 "session" => "Write it as: session idle 15m, or session absolute 8h (s, m or h, more than zero)",
+                "snapshot" => "Write it as: snapshot <name> on /listing-path, with a name of letters, digits, dots, dashes or underscores",
                 "socket" => "Write it as: socket /path sends {\"type\":\"...\"} only <role>, with the message as one JSON object",
                 _ => "Write it as: critical \"Name of the recorded test\""
             }));
         }
         return new(landings, accesses, searches, criticals, problems, concurrents, gestures, sessionLimits, socketRules)
-            { Workflows = ParseWorkflows(text) };
+            { Workflows = ParseWorkflows(text), Snapshots = snapshots };
     }
 
     private static bool IsJsonObject(string text)
@@ -339,6 +354,23 @@ public static class OwnerExpectations
                         Value: Json(new { term = search.Term, finds = search.Finds, exact = search.Exact ? true : (bool?)null }))
                 },
                 new[] { "owner-stated", "smoke" }));
+        }
+
+        // ---- Figures recorded once and held to (DAT-011) ------------------------------------
+        foreach (var snap in statements.Snapshots)
+        {
+            if (Unaddressable(snap.Path) is { } why) { gaps.Add(Gap(TestCategory.DataIntegrity, $"the {snap.Name} snapshot", $"line {snap.Line}: {why}.", "Write the address of the listing screen.", CoverageGapStatus.NotCovered)); continue; }
+            tests.Add(Test($"owner:snapshot:{Key(snap.Name)}", TestCategory.DataIntegrity, "owner-snapshot",
+                $"{snap.Path} keeps the figures recorded as '{snap.Name}'",
+                $"The owner stated, on line {snap.Line}, that this listing's figures are recorded and held to, so a migration or upgrade that loses or changes data is caught.",
+                "The first run records the row count, each figures column's total and a few sample records. Every later run lists the same number of rows, the same totals, and each sample record still opens with the same heading.",
+                TestPriority.High, null,
+                new[]
+                {
+                    new DesignedStep(BrowserActionType.Navigate, $"Open {snap.Path}", Url: root + snap.Path),
+                    new DesignedStep(BrowserActionType.AssertRecordedFigures, $"Compare the listing with the figures recorded as '{snap.Name}'", Value: snap.Name)
+                },
+                new[] { "owner-stated", "data-integrity", "migration" }));
         }
 
         // ---- The same record saved from two tabs --------------------------------------------

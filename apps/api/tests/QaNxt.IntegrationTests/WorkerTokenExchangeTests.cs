@@ -190,6 +190,51 @@ public class WorkerTokenExchangeTests(ApiFactory factory)
         (await ApprovedHeaderAsync()).Should().Be("false", "an approval covers the image its approver saw, not a new one");
     }
 
+    private TestTenant? _lastTenant;
+
+    [Fact]
+    public async Task Recorded_figures_are_kept_once_never_replaced_by_a_run_and_cleared_only_by_a_person()
+    {
+        var (organizationId, executionId) = await QueuedExecutionAsync();
+        var tenant = _lastTenant!;
+        using var worker = factory.WorkerClient(organizationId, executionId, "execution");
+        var address = $"/api/v1/worker/executions/{executionId}/recorded-figures?name=accounts";
+        var figures = new { rows = 4, totals = new { Balance = 1360 }, samples = Array.Empty<object>() };
+
+        (await worker.GetAsync(address)).StatusCode.Should().Be(HttpStatusCode.NotFound, "nothing is recorded yet");
+        var first = await worker.PutAsJsonAsync(address, figures, ApiFactory.Json);
+        first.StatusCode.Should().Be(HttpStatusCode.OK, await first.Content.ReadAsStringAsync());
+
+        var read = await worker.GetAsync(address);
+        read.StatusCode.Should().Be(HttpStatusCode.OK);
+        var body = await read.Content.ReadAsStringAsync();
+        body.Should().Contain("\"rows\":4").And.Contain("1360");
+
+        var again = await worker.PutAsJsonAsync(address, new { rows = 3, totals = new { }, samples = Array.Empty<object>() }, ApiFactory.Json);
+        again.StatusCode.Should().Be(HttpStatusCode.Conflict, "a run that replaced its own reference would agree with itself every time");
+        (await (await worker.GetAsync(address)).Content.ReadAsStringAsync()).Should().Contain("\"rows\":4");
+
+        var (_, otherExecution) = await QueuedExecutionAsync();
+        using var other = factory.WorkerClient(organizationId, otherExecution, "execution");
+        (await other.GetAsync(address)).StatusCode.Should().Be(HttpStatusCode.Forbidden, "a worker token names one job");
+        (await worker.PutAsJsonAsync(address, new[] { 1, 2 }, ApiFactory.Json)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        Guid testCaseId;
+        using (var scope = factory.Services.CreateScope())
+        {
+            using var _ = scope.ServiceProvider.GetRequiredService<ITenantContext>().EnterSystemContext("reading a test case in a test");
+            testCaseId = await scope.ServiceProvider.GetRequiredService<QaNxtDbContext>().TestExecutions
+                .Where(e => e.Id == executionId).Select(e => e.TestCaseId).SingleAsync();
+        }
+        (await (await tenant.Client.GetAsync($"/api/v1/testcases/{testCaseId}/recorded-figures")).Content.ReadAsStringAsync())
+            .Should().Contain("accounts").And.Contain("1360");
+        using var reader = await factory.ClientWithPermissionsAsync(tenant, "test:read");
+        (await reader.DeleteAsync($"/api/v1/testcases/{testCaseId}/recorded-figures")).StatusCode.Should().Be(HttpStatusCode.Forbidden,
+            "clearing the reference is a change to the test");
+        (await tenant.Client.DeleteAsync($"/api/v1/testcases/{testCaseId}/recorded-figures")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await worker.GetAsync(address)).StatusCode.Should().Be(HttpStatusCode.NotFound, "the next run records new figures");
+    }
+
     private async Task<HttpResponseMessage> RenewAsync(Guid jobId, string scope, string secret)
     {
         using var client = factory.NewClient();
@@ -210,6 +255,7 @@ public class WorkerTokenExchangeTests(ApiFactory factory)
         ExecutionStatus? settleAs = null)
     {
         var tenant = await factory.NewTenantAsync();
+        _lastTenant = tenant;
         var project = await (await tenant.Client.PostAsJsonAsync("/api/v1/projects", new
         {
             name = "Exchange", key = $"X{Guid.NewGuid():N}"[..8].ToUpperInvariant(), description = string.Empty

@@ -70,7 +70,11 @@ export async function handleExecutionJob(
       // Baselines outlive a run, so they live in the control plane rather than beside the
       // run's evidence. The three images a reviewer needs on a difference are ordinary
       // artifacts; only the agreed appearance is kept separately.
-      visualStore: createBaselineStore(client, job)
+      visualStore: createBaselineStore(client, job),
+      figureStore: {
+        load: name => client.recordedFigures(job.executionId, name),
+        save: (name, values) => client.recordFigures(job.executionId, name, values)
+      }
     }, signal);
 
     report.artifacts = await client.uploadArtifacts(report.artifacts);

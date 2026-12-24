@@ -55,6 +55,7 @@ import { assertDisclosuresWork } from './disclosure-oracle.js';
 import { assertErrorExplains } from './error-wording-oracle.js';
 import { assertLayoutWithDataExtremes } from './data-extremes-oracle.js';
 import { assertTestRecordsOnce } from './test-records-oracle.js';
+import { assertRecordedFigures, type FigureStore } from './recorded-figures-oracle.js';
 import { plural } from '../util/plural.js';
 
 /**
@@ -112,6 +113,8 @@ export interface ActionContext {
   onVisualResult?(comparison: VisualComparison): void;
   /** Where visual baselines are read from and written to. */
   visualStore?: BaselineStore;
+  /** DAT-011: where a snapshot test's recorded figures are kept, between runs. */
+  figureStore?: FigureStore;
   /** The browser this run is using. Part of a baseline's identity. */
   browserName?: string;
   /** What the execution has seen: network, console, the last navigation. The form
@@ -702,6 +705,8 @@ async function runFormOracle(
         return await assertTimeSurvivesTimeZones(page, action.value, timeout);
       case 'assertTestRecordsOnce':
         return await assertTestRecordsOnce(page);
+      case 'assertRecordedFigures':
+        return await assertRecordedFigures(page, action.value ?? 'listing', context.figureStore);
       case 'assertLayoutWithDataExtremes':
         await assertLayoutWithDataExtremes(page, oracleTimeout);
         return;

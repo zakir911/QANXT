@@ -32,6 +32,18 @@ public class RequirementConfiguration : IEntityTypeConfiguration<Requirement>
     }
 }
 
+public class RecordedFiguresConfiguration : IEntityTypeConfiguration<RecordedFigures>
+{
+    public void Configure(EntityTypeBuilder<RecordedFigures> b)
+    {
+        b.ToTable("recorded_figures");
+        b.Property(x => x.Name).HasMaxLength(200).IsRequired();
+        b.Property(x => x.ValuesJson).HasColumnType("text").IsRequired();
+        // One recording per test and name: two would make "the recorded figures" ambiguous.
+        b.HasIndex(x => new { x.TestCaseId, x.Name }).IsUnique();
+    }
+}
+
 public class VisualBaselineConfiguration : IEntityTypeConfiguration<VisualBaseline>
 {
     public void Configure(EntityTypeBuilder<VisualBaseline> b)

@@ -5207,6 +5207,54 @@ namespace QaNxt.Infrastructure.Persistence.Migrations
                     b.ToTable("human_verification_tasks", (string)null);
                 });
 
+            modelBuilder.Entity("QaNxt.Domain.Testing.RecordedFigures", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("name");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("organization_id");
+
+                    b.Property<Guid?>("RecordedInExecutionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("recorded_in_execution_id");
+
+                    b.Property<Guid>("TestCaseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("test_case_id");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("ValuesJson")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("values_json");
+
+                    b.HasKey("Id")
+                        .HasName("pk_recorded_figures");
+
+                    b.HasIndex("TestCaseId", "Name")
+                        .IsUnique()
+                        .HasDatabaseName("ix_recorded_figures_test_case_id_name");
+
+                    b.ToTable("recorded_figures", (string)null);
+                });
+
             modelBuilder.Entity("QaNxt.Domain.Testing.Requirement", b =>
                 {
                     b.Property<Guid>("Id")

@@ -443,6 +443,19 @@ someone confirms it. In the test repository, filter by Lifecycle: Draft, then co
 edit, or reject (Archived) each one. A rejected journey stays rejected when tests are generated
 again, and generation says how many journeys it filed as drafts.
 
+**Figures held across a migration.** In `business-rules.txt`, write
+`snapshot <name> on /listing-path`, for example `snapshot accounts on /accounts`, to get one
+data-integrity test for that listing. Its first run records how many rows the listing shows, the
+total of every column whose cells are all figures, and up to three sample records with the heading
+each one's own page opens with. That run is not evaluated, and its result says what it recorded.
+Every later run is held to those figures. It fails if the row count or a column total has moved,
+if a column no longer holds only figures, or if a sample record no longer opens or opens with a
+different heading. Run it before and after a migration or an upgrade. A run never replaces the
+recording. To record new figures after a change that was meant to move them, clear the recording
+under the test (`DELETE /api/v1/testcases/{id}/recorded-figures`, needs test write permission,
+and it is audited). Point it at a listing nothing else changes while it runs, because tests that
+add records would move its count.
+
 **Records a test made, listed once.** Every listing and report screen gets a data-integrity test
 that looks for the records QA NXT's own tests made. A value made fresh for one execution (`qanxt-`
 and twelve hex digits, or a business rule's `{unique}`) can only have been submitted once, so

@@ -34,6 +34,7 @@ public interface IQaNxtDbContext
     DbSet<Schedule> Schedules { get; }
     DbSet<NotificationDelivery> NotificationDeliveries { get; }
     DbSet<VisualBaseline> VisualBaselines { get; }
+    DbSet<RecordedFigures> RecordedFigures { get; }
     DbSet<Requirement> Requirements { get; }
 
     DbSet<Domain.Applications.Application> Applications { get; }
