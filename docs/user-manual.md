@@ -1859,6 +1859,12 @@ answer, and on a console it could not serve the shipped way. It writes
 `verification/self-scan-report.md`. It sends GET requests only. The checks that write or need an
 account are never pointed at an installation.
 
+Before a release, `make verify-mutations` breaks the tool's own checks on purpose, six changes
+per file, and runs the tests that reach each one. It fails when fewer than 75% of the broken
+checks are noticed, and it writes every survivor to `verification/mutation-report.md` so a person
+can decide whether a test is missing or the change was unobservable. The original file is put
+back after every change, and a run killed partway is undone by the next one.
+
 Depth on any of this is in **[docs/security/](security/)**; this section is how to use it.
 
 ### Authorize the application first

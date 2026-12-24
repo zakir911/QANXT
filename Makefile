@@ -5,7 +5,7 @@ SHELL := /bin/bash
 .PHONY: help setup dev test build migrate db-reset api worker console demo-bank clean \
 	docker-up docker-down docker-logs docker-reset lint verify verify-all verify-product \
 	verify-continuous-quality verify-security verify-autonomous-qa verify-complete-manual-testing golden demo \
-	demo-continuous-quality lab lab-stop scan-repository-secrets audit-package verify-self
+	demo-continuous-quality lab lab-stop scan-repository-secrets audit-package verify-self verify-mutations
 
 help: ## Show available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
@@ -36,6 +36,9 @@ verify-security: ## Prove the security engine against the vulnerable labs, with 
 
 verify-self: ## The tool's own security: NuGet and npm advisories, its package, and its own passive checks at the API and the shipped console
 	@bash scripts/verify-self
+
+verify-mutations: ## Break every check on purpose and see whether its tests notice (writes verification/mutation-report.md)
+	@node scripts/mutation-run.mjs --suite all --per-file 6
 
 scan-repository-secrets: ## Keys and passwords committed to a checkout (FOLDER=path, default .); never prints a value
 	@node packages/security-engine/cli/scan-repository-secrets.mjs $(or $(FOLDER),.)
