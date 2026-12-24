@@ -19,7 +19,17 @@ namespace QaNxt.Api.Controllers;
 public sealed class ReleaseController : ApiControllerBase
 {
     private readonly IRunComparisonService _comparisons;
-    public ReleaseController(IRunComparisonService comparisons) => _comparisons = comparisons;
+    private readonly ITimingBaselineService _timing;
+    public ReleaseController(IRunComparisonService comparisons, ITimingBaselineService timing)
+    {
+        _comparisons = comparisons;
+        _timing = timing;
+    }
+
+    /// <summary>Each passing test's time in a run against its own baseline from earlier runs.</summary>
+    [HttpGet("timing")]
+    public async Task<IActionResult> Timing([FromQuery] Guid run, CancellationToken ct)
+        => FromResult(await _timing.CompareAsync(run, ct));
 
     /// <summary>Two runs, side by side. Omit `previous` to use the one before it.</summary>
     [HttpGet("compare")]

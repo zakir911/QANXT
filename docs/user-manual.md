@@ -1469,6 +1469,16 @@ not agree point at a flaky test or an unstable environment, not at a change:
 `GET /api/v1/release/compare?run={new}&previous={old}` lists every test that moved, matched by
 test case, and says whether anything moved at all.
 
+**Slower than the earlier builds.** `GET /api/v1/release/timing?run={id}` compares each passing
+test's time in a run with the median of the same test's time over its last five passing runs
+before it, and names the builds that median came from. A test counts as slower only when it is
+half again as slow *and* at least half a second slower, so a 40ms check taking 70ms is not
+reported. Failures are not samples on either side: a failing test stops early or waits out a
+timeout. A test with fewer than three earlier passes is listed as not judged rather than as
+steady. This complements the fixed budgets a test asserts. A page that took 400ms in every
+earlier build and takes 1.4s now is under any budget a person would write, and it is still the
+regression this build introduced.
+
 **Stop if a critical smoke test fails.** A tick box beside *Watch in a browser window* (and
 `stopOnSmokeFailure: true` when starting a run through the API). When a smoke test of critical
 priority fails for good, the tests that have not started are recorded as **blocked**, each naming
