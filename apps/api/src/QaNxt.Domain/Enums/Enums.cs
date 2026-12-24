@@ -339,7 +339,9 @@ public enum BrowserActionType
     /// <summary>MOB-017: every field the form draws at this size is inside the window, not clipped by a container and not covered.</summary>
     AssertFieldsInView = 119,
     /// <summary>LOC-003: every text on the page made 40% longer in place; controls and headings it cuts off, and new sideways scrolling, fail.</summary>
-    AssertTextExpands = 120
+    AssertTextExpands = 120,
+    /// <summary>UIV-020: the page's own data requests failed, then slowed; it must say so, not spin, claim emptiness or lose its content.</summary>
+    AssertDataStatesDesigned = 121
 }
 
 public enum AssertionType

@@ -370,6 +370,14 @@ public static class PageTestDesigner
                     "On Slow 3G the page loads within 45 s, raises no script error the normal connection does not, and shows at least half the text it shows normally. Both load times are recorded.",
                     new List<DesignedStep> { open, new(BrowserActionType.AssertUsableOnSlowNetwork, "Open the page normally and over Slow 3G, and compare") },
                     TestPriority.Low, $"{signedIn}{name} exists at {page.Route}.", "Load time on each connection, and each script error and text length."));
+
+            // UIV-020: the same pages, with their own data requests failed and then slowed.
+            if (page.Route is "/" or "" || page.Kind is PageKind.Dashboard or PageKind.List or PageKind.Report)
+                tests.Add(Test(TestCategory.ErrorHandling, "data-states", "says so when its data fails or is still loading",
+                    $"{name} tells the user when its own data requests fail, and does not claim there is nothing while they are slow.",
+                    "With its data requests failing it shows an error, not an endless spinner, a broken value, an empty state or a blank area; with them held for 3 s it says nothing is there only once it knows, and shows the content when it arrives.",
+                    new List<DesignedStep> { open, new(BrowserActionType.AssertDataStatesDesigned, "Fail, then slow, the page's own data requests and read what it shows") },
+                    TestPriority.Medium, $"{signedIn}{name} exists at {page.Route}.", "What the page showed in each state, and how many data requests it made."));
         }
 
         // An outside provider's outage should not take the page's own content with it. Asked

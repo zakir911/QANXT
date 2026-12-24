@@ -107,7 +107,8 @@ public static class BrowserActionVerbs
         BrowserActionType.AssertPermissionsHandled,
         BrowserActionType.AssertUsableOnSlowNetwork,
         BrowserActionType.AssertFieldsInView,
-        BrowserActionType.AssertTextExpands
+        BrowserActionType.AssertTextExpands,
+        BrowserActionType.AssertDataStatesDesigned
     };
 
     public static bool IsAssertion(BrowserActionType action) => Assertions.Contains(action);

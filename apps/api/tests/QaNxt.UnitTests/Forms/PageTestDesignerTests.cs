@@ -527,6 +527,18 @@ public class PageTestDesignerTests
     }
 
     [Fact]
+    public void Pages_that_load_data_ask_how_their_data_failing_or_being_slow_is_shown()
+    {
+        Design(Page("/", "Home", Element("Home", ElementKind.Heading))).Tests
+            .Single(t => t.Technique == "data-states").Steps.Last().Action.Should().Be(BrowserActionType.AssertDataStatesDesigned);
+        foreach (var kind in new[] { PageKind.Dashboard, PageKind.List, PageKind.Report })
+            Design(Page("/x", "X", Element("X", ElementKind.Heading)) with { Kind = kind }).Tests
+                .Should().Contain(t => t.Technique == "data-states" && t.Category == TestCategory.ErrorHandling, $"a {kind} page loads data");
+        Design(Page("/about", "About", Element("About", ElementKind.Heading))).Tests
+            .Should().NotContain(t => t.Technique == "data-states");
+    }
+
+    [Fact]
     public void A_slow_connection_is_asked_of_the_entry_page_and_of_pages_that_load_data()
     {
         Design(Page("/", "Home", Element("Welcome", ElementKind.Heading))).Tests
