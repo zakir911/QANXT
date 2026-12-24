@@ -1588,6 +1588,11 @@ export const RUNNERS: Record<string, CheckRunner> = {
       password: a.password ?? null, username: a.username
     });
   },
+  'auth.signup-verify': async (scanner, _target, context) =>
+    logic.checkSignUpVerification(scanner, {
+      baseUrl: context.baseUrl, pages: (context.mappedPaths ?? []).filter(p => !p.includes('{')),
+      inbox: operatorInbox(), testId: 'auth.signup-verify'
+    }),
   'auth.session-limits': async (scanner, _target, context) => {
     const a = owner(context);
     if (!a?.password) return inconclusive('An account with a known password is needed to start a session to wait out.');

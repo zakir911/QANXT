@@ -484,6 +484,7 @@ export namespace logic {
   const checkSecondFactor: Check;
   const checkSessionLimits: Check;
   const checkResetHostPoisoning: Check;
+  const checkSignUpVerification: Check;
   const totp: (secret: string, options?: { at?: number; offset?: number; digits?: number; period?: number }) => string;
 }
 export namespace oauth {

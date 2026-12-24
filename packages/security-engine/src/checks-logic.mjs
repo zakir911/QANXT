@@ -33,6 +33,9 @@ export function readPostForms(html, pageUrl) {
     const open = /<form\b[^>]*>/i.exec(form)[0];
     if ((attr(open, 'method') ?? 'get').toLowerCase() !== 'post') continue;
     const fields = {}; const hidden = new Set(); const types = {};
+    // A required checkbox left unticked ("I accept the terms"): its value, for a check that has
+    // to complete the form as a person would. Not in `fields`, so no other check sends it.
+    const mustTick = {};
     // Fields drawn for a person to see and not change: read-only, or disabled.
     const locked = new Map();
     const bare = tag => tag.replace(/"[^"]*"|'[^']*'/g, '""');
@@ -42,7 +45,10 @@ export function readPostForms(html, pageUrl) {
       if (!name) continue;
       const type = (attr(input, 'type') ?? 'text').toLowerCase();
       if (['submit', 'button', 'image', 'reset', 'file'].includes(type)) continue;
-      if ((type === 'checkbox' || type === 'radio') && !/\bchecked\b/i.test(input)) continue;
+      if ((type === 'checkbox' || type === 'radio') && !/\bchecked\b/i.test(input)) {
+        if (type === 'checkbox' && /\brequired\b/i.test(input)) mustTick[name] = attr(input, 'value') ?? 'on';
+        continue;
+      }
       let value = attr(input, 'value') ?? '';
       if (value === '' && /\brequired\b/i.test(input)) value = type === 'number' ? '1' : type === 'email' ? 'qa@example.test' : 'QA NXT';
       fields[name] = value; types[name] = type;
@@ -67,7 +73,7 @@ export function readPostForms(html, pageUrl) {
     }
     let action;
     try { action = new URL(attr(open, 'action') || pageUrl, pageUrl).toString(); } catch { continue; }
-    out.push({ action, fields, hidden, types, locked });
+    out.push({ action, fields, hidden, types, locked, mustTick });
   }
   return out;
 }
@@ -1080,6 +1086,101 @@ export function resetCompletionFindings({ endpoint, email, how, oldStillWorks, n
     exchanges
   }];
   return [];
+}
+
+/**
+ * FUN-054: sign up as a new person whose mail reaches the test mailbox, follow the verification
+ * email, and sign in. Destructive: it creates an account that this check cannot remove, and says
+ * so, naming it.
+ *
+ * Two findings, each a thing that is wrong whatever the application's policy: the link in the
+ * verification email does not open, and an account that did everything asked of it cannot sign
+ * in. Whether a new account signs in before it is verified is said, never reported: many
+ * applications allow that on purpose, and nothing here knows which this one means to be.
+ */
+export async function checkSignUpVerification(scanner, { baseUrl, pages = [], inbox, emailDomain = 'example.test', timeoutMs = 15000, testId = 'SECA-SIGNUP-VERIFY' }) {
+  if (!inbox) return { skipped: false, findings: [], inconclusive: true, reason: 'No test mailbox is configured (QANXT_INBOX_URL), so a verification email cannot be read; signing up was not tried.' };
+  const candidates = [...pages].filter(p => !p.includes('{'))
+    .sort((a, b) => Number(SIGN_UP_PATH.test(b)) - Number(SIGN_UP_PATH.test(a))).slice(0, 12);
+  let page = null;
+  for (const candidate of candidates) {
+    const r = await scanner.request({ url: at(baseUrl, candidate), risk: SECURITY_RISK.PASSIVE, as: 'unauthenticated', testId: `${testId}:find`, note: 'looking for the sign-up form' });
+    if (!r.allowed) continue;
+    if (readPostForms(r.responseText ?? '', at(baseUrl, candidate)).some(f => submissionPurposeOf(f, at(baseUrl, candidate)) === 'sign-up')) { page = candidate; break; }
+  }
+  if (!page) return { skipped: false, findings: [], inconclusive: true, reason: `No mapped page carries a sign-up form (${candidates.length} looked at).` };
+  const pageUrl = at(baseUrl, page);
+  const run = Date.now().toString(36);
+  const email = `qanxt-signup-${run}@${emailDomain}`;
+  const password = `Qx7!${run}-Verify`;
+  const since = Date.now() - 1000;
+  const r = await submitAndRead(scanner, { baseUrl, page, risk: SECURITY_RISK.DESTRUCTIVE, testId: `${testId}:sign-up`, note: `signing up as ${email}`,
+    pick: forms => forms.find(f => submissionPurposeOf(f, pageUrl) === 'sign-up'),
+    override: f => ({ ...(f.mustTick ?? {}), ...Object.fromEntries(Object.entries(f.types).flatMap(([name, type]) => {
+      if (type === 'hidden') return [];
+      if (type === 'email' || /e-?mail|user/i.test(name)) return [[name, email]];
+      if (type === 'password') return [[name, password]];
+      if (type === 'tel' || /phone|mobile/i.test(name)) return [[name, '07700900123']];
+      return [];
+    })) }) });
+  if (r.refusedByScope) return { skipped: true, decision: r.refusedByScope.decision, findings: [] };
+  if (r.noForm) return { skipped: false, findings: [], inconclusive: true, reason: `${page} no longer carries a sign-up form.` };
+  if (!r.verdict.accepted) {
+    return { skipped: false, findings: [], inconclusive: true, reason: `The sign-up as ${email} was not accepted (${r.verdict.how}), so there is no account to verify.` };
+  }
+  const created = `an account ${email} was created and is not removed by this check`;
+  const before = Boolean(await scanner.signIn(baseUrl, email, password));
+  let message;
+  try { message = await inbox.waitFor({ to: email, since, timeoutMs }); } catch (e) {
+    return { skipped: false, findings: [], inconclusive: true, reason: `The test mailbox could not be read: ${e.message}. ${created}.` };
+  }
+  const beforeNote = before ? 'the new account signed in before it was verified' : 'the new account could not sign in before it was verified';
+  if (!message) {
+    return { skipped: false, findings: [], ok: true,
+             detail: `no email reached the test mailbox for ${email} within ${timeoutMs / 1000}s of signing up, so the application does not appear to verify addresses; ${beforeNote}; ${created}` };
+  }
+  const host = new URL(baseUrl).host;
+  const own = linksIn(message.body).filter(u => { try { return new URL(u).host === host; } catch { return false; } });
+  const link = own.find(u => /verif|confirm|activat|token|code|key/i.test(u)) ?? own[0];
+  if (!link) {
+    return { skipped: false, findings: [], inconclusive: true,
+             reason: `The email to ${email} ("${message.subject || 'no subject'}") has no link on ${host}, so there was nothing to follow; a code to type is not read. ${beforeNote}; ${created}.` };
+  }
+  const shown = link.replace(/([?&](token|code|key)=)[^&]+/i, '$1…');
+  const opened = await scanner.request({ url: link, risk: SECURITY_RISK.STATE_CHANGING, as: 'unauthenticated', testId: `${testId}:verify`, note: 'the link in the verification email, opened as the new person would' });
+  if (!opened.allowed) return { skipped: true, decision: opened.decision, findings: [] };
+  if (!opened.status || opened.status >= 400) {
+    return { skipped: false, findings: [{
+      category: 'BrokenEmailLink', subject: `verify-link:${new URL(link).pathname}`,
+      title: 'The link in the sign-up verification email does not work',
+      endpoint: new URL(link).pathname, httpMethod: 'GET', observedAsRole: 'unauthenticated',
+      description: `Signing up as ${email} on ${page} sent an email linking to ${shown}, which answered ${opened.status || 'nothing'} when opened without a session, as the new person would open it.`,
+      impact: 'Nobody who signs up can confirm their address, so new people may never get in.',
+      remediation: 'Point the email at the page that accepts the token, built from the public address, and check the token is stored before the email is sent.',
+      cwe: 'CWE-840', cweConfidence: 'likely', owaspWebCategory: 'A04:2021', owaspApiCategory: 'API6:2023',
+      severityFactors: new SeverityFactors('straightforward', 'limited', 'none', 'nonSensitive', 'public'),
+      confidence: confidenceFrom({ reproduced: false, corroborated: true, unambiguous: true }),
+      coverageNote: created, exchanges: [r.sent, opened]
+    }], detail: `${beforeNote}; ${created}` };
+  }
+  const after = Boolean(await scanner.signIn(baseUrl, email, password));
+  if (!after) {
+    return { skipped: false, findings: [{
+      category: 'AccountNotActivated', subject: `signup-activation:${new URL(r.form.action).pathname}`,
+      title: 'A new account cannot sign in after following its verification email',
+      endpoint: new URL(r.form.action).pathname, httpMethod: 'POST', observedAsRole: 'unauthenticated',
+      description: `Signing up as ${email} on ${page} was accepted (${r.verdict.how}), the verification email's link ${shown} answered ${opened.status}, `
+        + `and signing in with the address and password just chosen then failed.`,
+      impact: 'People who sign up and do everything asked of them are locked out of the account they just made.',
+      remediation: 'Mark the account verified when the link is opened, store the password the sign-up form was given, and check the sign-in reads the same account.',
+      cwe: 'CWE-840', cweConfidence: 'likely', owaspWebCategory: 'A04:2021', owaspApiCategory: 'API6:2023',
+      severityFactors: new SeverityFactors('straightforward', 'limited', 'none', 'nonSensitive', 'public'),
+      confidence: confidenceFrom({ reproduced: false, corroborated: true, unambiguous: true }),
+      coverageNote: created, exchanges: [r.sent, opened]
+    }], detail: `${beforeNote}; ${created}` };
+  }
+  return { skipped: false, findings: [], ok: true,
+           detail: `signing up as ${email} sent a verification email whose link answered ${opened.status}, and the account then signed in; ${beforeNote}; ${created}` };
 }
 
 /** INT-017: one email per request, and its link works. Read off the plain reset's own email. */
