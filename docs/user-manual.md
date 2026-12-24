@@ -676,6 +676,16 @@ the scan reports it: a cache in front of the application could serve the poisone
 and a password-reset link built the same way would point elsewhere. The scan cannot read emails, so
 it reports what the page did, not that a reset email was affected.
 
+**A password reset is finished end to end, when a test mailbox is configured.** With
+`QANXT_INBOX_URL` set, an account with a known password and destructive testing allowed, the scan
+requests a reset, opens the link in the email, sets a new password through the page it leads to,
+and then signs in twice. The old password still signing in is reported as High; neither password
+signing in is reported as a lockout. A form that only sends you back to sign in and changes
+nothing is not called a defect, because it cannot be told from a refused reset. The original
+password is put back through a second reset and checked by signing in; if that fails the result
+says so in capitals, because the account is left on a password you did not choose. Whether a reset
+link expires after a time is not checked: that needs a clock the product cannot move.
+
 **Signing in is asked whether it renews the session.** On a sign-in page served as HTML, the scan
 keeps the cookies the page hands an anonymous visitor, signs in through the form carrying exactly
 those, and then sends only those old cookies to a page that tells signed-in from anonymous. If they

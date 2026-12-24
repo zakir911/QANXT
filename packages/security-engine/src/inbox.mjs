@@ -41,7 +41,9 @@ export function mailCatcher(baseUrl) {
   return {
     async messages({ to = null, since = 0 } = {}) {
       const k = await detect();
-      const want = m => (!to || m.to.some(a => a.toLowerCase() === to.toLowerCase())) && m.at.getTime() >= since;
+      // A message with no recipient (BCC only, or a malformed one) is simply not this person's: it must
+      // not make the whole mailbox unreadable, which is what reading `.toLowerCase()` off null did.
+      const want = m => (!to || m.to.some(a => typeof a === 'string' && a.toLowerCase() === to.toLowerCase())) && m.at.getTime() >= since;
       if (k === 'mailpit') {
         const list = await json(`${base}/api/v1/messages?limit=50`);
         const out = [];

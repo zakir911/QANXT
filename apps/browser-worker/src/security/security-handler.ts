@@ -1583,7 +1583,9 @@ export const RUNNERS: Record<string, CheckRunner> = {
     if (!a) return inconclusive('A configured account is needed whose reset email can be read.');
     return logic.checkResetHostPoisoning(scanner, {
       baseUrl: context.baseUrl, pages: (context.mappedPaths ?? []).filter(p => !p.includes('{')),
-      email: a.username, inbox: operatorInbox(), testId: 'auth.reset-host'
+      email: a.username, inbox: operatorInbox(), testId: 'auth.reset-host',
+      // FUN-056: with the password, the reset is finished through its link and the original put back.
+      password: a.password ?? null, username: a.username
     });
   },
   'auth.session-limits': async (scanner, _target, context) => {

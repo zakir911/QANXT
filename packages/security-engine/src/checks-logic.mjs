@@ -914,7 +914,7 @@ export const FORGED_RESET_HOST = 'qanxt-reset-probe.invalid';
  * answers 404 or 500 is a reset that cannot be completed. Links to other hosts (help pages,
  * social icons) are not the application's to answer for and are not opened.
  */
-export async function checkResetHostPoisoning(scanner, { baseUrl, page = null, pages = [], email, inbox, timeoutMs = 15000, settleMs = 3000, testId = 'SECA-RESET-HOST' }) {
+export async function checkResetHostPoisoning(scanner, { baseUrl, page = null, pages = [], email, inbox, password = null, username = null, timeoutMs = 15000, settleMs = 3000, testId = 'SECA-RESET-HOST' }) {
   if (!inbox) return { skipped: false, findings: [], inconclusive: true, reason: 'No test mailbox is configured (QANXT_INBOX_URL), so the reset email cannot be read; what host its link names was not asked.' };
   if (!email || !email.includes('@')) return { skipped: false, findings: [], inconclusive: true, reason: 'The configured account has no email address to reset.' };
   // The reset page: the one named, else the first mapped page whose address reads like a reset
@@ -946,6 +946,13 @@ export async function checkResetHostPoisoning(scanner, { baseUrl, page = null, p
   const hostsOf = m => [...new Set(linksIn(m.body).map(u => { try { return new URL(u).host; } catch { return null; } }).filter(Boolean))];
   const usual = hostsOf(plain.message);
   const delivery = await checkResetDelivery(scanner, { baseUrl, email, inbox, since: plain.since, message: plain.message, settleMs, sent: plain.r.sent, pageUrl, testId });
+  // FUN-056: the reset itself, end to end, before the forged request, so that request's own email
+  // is not mistaken for one of these. Only with the account's password, which it puts back.
+  if (password) {
+    const completion = await completeResetThroughEmail(scanner, { baseUrl, email, username: username ?? email, password, inbox, send, used: new Set([plain.message.id]), timeoutMs, testId });
+    delivery.findings.push(...completion.findings);
+    delivery.detail = [delivery.detail, completion.detail].filter(Boolean).join('; ');
+  }
   const forged = await send('forged', { 'x-forwarded-host': FORGED_RESET_HOST, forwarded: `host=${FORGED_RESET_HOST}` },
     `the same reset with X-Forwarded-Host: ${FORGED_RESET_HOST}`);
   if (forged.scope) return { skipped: true, decision: forged.scope.decision, findings: [] };
@@ -974,6 +981,105 @@ export async function checkResetHostPoisoning(scanner, { baseUrl, page = null, p
     confidence: confidenceFrom({ reproduced: false, corroborated: true, unambiguous: true }),
     exchanges: [plain.r.sent, forged.r.sent]
   }] };
+}
+
+/**
+ * FUN-056: a reset finished through the email's own link: the link's page sets a new password, then
+ * the old password must stop signing in and the new one must start. The original is put back by a
+ * second reset, and the result says plainly when it could not be. Destructive.
+ */
+async function completeResetThroughEmail(scanner, { baseUrl, email, username, password, inbox, send, used, timeoutMs, testId }) {
+  const host = new URL(baseUrl).host;
+  const setTo = async (suffix, to) => {
+    const s = await send(suffix, {}, suffix === 'restore' ? 'a second reset, to put the original password back' : 'a reset to finish through its email link');
+    if (s.scope) return { problem: 'the reset request is outside the scope' };
+    if (s.noForm || s.inboxError) return { problem: s.inboxError ? `the mailbox could not be read (${s.inboxError})` : 'the reset form was not found again' };
+    let message = s.message;
+    // The mailbox can hand back the previous reset's email, which arrived inside the same window and
+    // whose token is spent. Wait on for one not yet used rather than following a dead link.
+    if (message && used.has(message.id)) {
+      const deadline = Date.now() + timeoutMs;
+      message = null;
+      while (!message && Date.now() < deadline) {
+        try { message = (await inbox.messages({ to: email, since: s.since })).find(m => !used.has(m.id)) ?? null; } catch { break; }
+        if (!message) await new Promise(r => setTimeout(r, 200));
+      }
+    }
+    if (!message) return { problem: `no new reset email arrived within ${timeoutMs / 1000}s` };
+    used.add(message.id);
+    const own = linksIn(message.body).filter(u => { try { return new URL(u).host === host; } catch { return false; } });
+    const link = own.find(u => /token|code|key|reset/i.test(u)) ?? own[0];
+    if (!link) return { problem: `the email has no link on ${host}` };
+    const opened = await scanner.request({ url: link, risk: SECURITY_RISK.PASSIVE, as: 'unauthenticated', testId: `${testId}:${suffix}-link`, note: 'the reset link, opened to set a password' });
+    if (!opened.allowed) return { problem: 'the reset link is outside the scope' };
+    const form = readPostForms(opened.responseText ?? '', link).find(f => Object.values(f.types).includes('password'));
+    if (!form) return { problem: `the reset link's page (${opened.status}) carries no form with a password field` };
+    const fields = { ...form.fields };
+    for (const [name, type] of Object.entries(form.types)) if (type === 'password') fields[name] = to;
+    const sent = await scanner.request({ url: form.action, method: 'POST', risk: SECURITY_RISK.DESTRUCTIVE,
+      headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(fields).toString(),
+      as: 'unauthenticated', testId: `${testId}:${suffix}`, note: suffix === 'restore' ? 'the original password put back through a reset' : 'a new password set through the reset link' });
+    if (!sent.allowed) return { problem: 'setting a password is outside the scope (destructive)' };
+    return { sent, accepted: stateChangeAccepted(sent, new URL(form.action).pathname), path: new URL(form.action).pathname };
+  };
+
+  const changed = `${password}Rz8!`;
+  const c = await setTo('complete', changed);
+  if (c.problem) return { findings: [], detail: `the reset was not finished: ${c.problem}` };
+  // A reset usually ends by sending the person to sign in, which `stateChangeAccepted` cannot tell
+  // from a refusal that does the same. So a redirect to sign-in is not taken as either: the
+  // sign-ins decide. Only an error status is a refusal outright.
+  const signInRedirect = !c.accepted.accepted && c.sent.status > 0 && c.sent.status < 400;
+  if (!c.accepted.accepted && !signInRedirect) return { findings: [], detail: `the new password was not accepted through the reset link (${c.accepted.how})` };
+  const oldStillWorks = Boolean(await scanner.signIn(baseUrl, username, password));
+  const newWorks = Boolean(await scanner.signIn(baseUrl, username, changed));
+  // Old still works and new does not, after an answer that only sent the person to sign in: the
+  // reset may simply have been refused. That is not evidence of a reset reported and not made.
+  const unproven = signInRedirect && oldStillWorks && !newWorks;
+  const findings = unproven ? [] : resetCompletionFindings({ endpoint: c.path, email, how: c.accepted.how, oldStillWorks, newWorks, exchanges: [c.sent] });
+
+  let restored = false;
+  if (newWorks) {
+    const r = await setTo('restore', password);
+    // Judged by signing in with the original, for the same reason as above.
+    restored = !r.problem && r.sent.status > 0 && r.sent.status < 400 && Boolean(await scanner.signIn(baseUrl, username, password));
+  } else if (oldStillWorks) restored = true;
+  const restoreNote = restored ? (newWorks ? 'the original password was put back through a second reset and signs in' : 'the original password still signs in; the reset never took')
+    : `THE ORIGINAL PASSWORD COULD NOT BE PUT BACK: ${username} now signs in only with the reset one`;
+  const verdict = unproven ? `the reset link's form ${c.accepted.how} and the password did not change, so whether the reset was refused or reported and not made cannot be told`
+    : findings.length === 0 ? 'the reset set a new password, which signs in, and the old one no longer does' : 'the reset was finished through its email link';
+  for (const f of findings) f.coverageNote = restoreNote;
+  return { findings, detail: `${verdict}; ${restoreNote}` };
+}
+
+/** FUN-056: what a reset the application accepted actually did to the account's passwords. */
+export function resetCompletionFindings({ endpoint, email, how, oldStillWorks, newWorks, exchanges }) {
+  if (oldStillWorks) return [{
+    category: 'OldPasswordStillAccepted', subject: `old-password-after-reset:${endpoint}`,
+    title: 'The old password still signs in after a password reset',
+    endpoint, httpMethod: 'POST', observedAsRole: 'unauthenticated',
+    description: `A new password for ${email} was set through the link in the reset email (${how}). Signing in with the previous password then succeeded`
+      + `${newWorks ? ', and so did the new one' : ', and the new one did not, so the reset was reported but never made'}.`,
+    impact: 'Someone who knows the old password, which is why people reset it, can still sign in.',
+    remediation: 'Replace the stored password hash when a reset is accepted, and only report success once it has been.',
+    cwe: 'CWE-640', cweConfidence: 'likely', owaspApiCategory: 'API2:2023', owaspWebCategory: 'A07:2021',
+    severityFactors: new SeverityFactors('straightforward', 'serious', 'none', 'credentials', 'public'),
+    confidence: confidenceFrom({ reproduced: false, corroborated: true, unambiguous: true }),
+    exchanges
+  }];
+  if (!newWorks) return [{
+    category: 'PasswordChangeNotApplied', subject: `new-password-after-reset:${endpoint}`,
+    title: 'After a password reset, neither the old nor the new password signs in',
+    endpoint, httpMethod: 'POST', observedAsRole: 'unauthenticated',
+    description: `A new password for ${email} was set through the link in the reset email (${how}). Neither the previous password nor the new one then signed in.`,
+    impact: 'Anyone who resets a forgotten password is locked out of their account.',
+    remediation: 'Store the password the reset form was given, and check the sign-in reads the same store.',
+    cwe: 'CWE-640', cweConfidence: 'likely', owaspApiCategory: 'API2:2023', owaspWebCategory: 'A07:2021',
+    severityFactors: new SeverityFactors('straightforward', 'limited', 'none', 'nonSensitive', 'public'),
+    confidence: confidenceFrom({ reproduced: false, corroborated: true, unambiguous: true }),
+    exchanges
+  }];
+  return [];
 }
 
 /** INT-017: one email per request, and its link works. Read off the plain reset's own email. */

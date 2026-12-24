@@ -246,7 +246,9 @@ public static class SecurityChecks
     public const string SessionLimits = "auth.session-limits";
     /// <summary>The password-reset email read from the test mailbox (QANXT_INBOX_URL), once as a
     /// person requests it and once with a forged X-Forwarded-Host: a link to that host is
-    /// CWE-640. Not asked without a mailbox.</summary>
+    /// CWE-640. Not asked without a mailbox. With the account's password and destructive testing
+    /// allowed, the reset is also finished through the email's link: the old password must stop
+    /// signing in and the new one start (FUN-056), and the original is put back by a second reset.</summary>
     public const string ResetHost = "auth.reset-host";
     /// <summary>A socket message the business rules restrict to one role, sent as that role (the
     /// control) and as another account (CWE-285). Not asked without a statement.</summary>
