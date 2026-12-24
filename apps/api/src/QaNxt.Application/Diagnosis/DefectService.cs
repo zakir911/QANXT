@@ -434,6 +434,7 @@ public sealed class DefectService : IDefectService
                 BrowserActionType.AssertTextExpands => "cuts off its labels when the text is longer, as in German or Finnish",
                 BrowserActionType.AssertDataStatesDesigned => "does not tell the user when its data fails to load or is still loading",
                 BrowserActionType.AssertFieldsHaveVisibleLabels => "has a field with no visible label beside or above it",
+                BrowserActionType.AssertDisclosuresWork => "has a menu, tab, accordion, tooltip or carousel that does not open, show its content or close",
                 BrowserActionType.AssertCustomControlsOperable => "draws a control of its own that the keyboard cannot operate or that does not say what state it is in",
                 BrowserActionType.AssertStatusAnnounced => "shows a message after a submission that no screen reader announces",
                 BrowserActionType.AssertDialogFocus => "leaves keyboard focus outside a dialog it opens, or loses it when the dialog closes",

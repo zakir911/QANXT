@@ -762,6 +762,15 @@ public static class PageTestDesigner
                     new List<DesignedStep> { open, new(BrowserActionType.AssertPermissionsHandled, "Open the page with the permissions granted, then refused, and compare") },
                     TestPriority.Low, $"{signedIn}{name} exists at {page.Route}.", "What the page asked for, and each script error and text length with the permission granted and refused."));
         }
+        // UIV-034: what reveals content is driven open, read and closed. Asked of the entry page
+        // and of pages discovery saw a menu, tab set or navigation on.
+        if (profile.Includes(TestCategory.Functional)
+            && (page.Route is "/" or "" || page.Elements.Any(e => e.Visible && e.Kind is ElementKind.Menu or ElementKind.Tab or ElementKind.Navigation)))
+            tests.Add(Test(TestCategory.Functional, "disclosures", "opens, shows and closes its menus, tabs, accordions and tooltips",
+                $"Each menu, accordion, tab, details block, tooltip and carousel on {name} opens, shows its own content, says it is open, and closes again.",
+                "Each control that reveals content changes its announced state with what is shown, reveals content with text, and closes (a menu with Escape, a tooltip with Escape); each tab shows only its own panel; Next moves a carousel. A page with none reaches no verdict.",
+                new List<DesignedStep> { open, new(BrowserActionType.AssertDisclosuresWork, "Open, read and close each menu, tab, accordion, tooltip and carousel") },
+                TestPriority.Medium, $"{signedIn}{name} exists at {page.Route}.", "Each control driven, and what it showed or failed to."));
         // LOC-009. How a date should look is the owner's call; a page that prints Invalid Date or
         // stops its script only when the browser is set to German or Hindi is nobody's. Judged
         // against the same page in the default locale, so a page broken for everyone is not

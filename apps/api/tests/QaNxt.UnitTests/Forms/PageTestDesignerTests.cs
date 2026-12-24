@@ -551,6 +551,17 @@ public class PageTestDesignerTests
     }
 
     [Fact]
+    public void Menus_tabs_and_navigation_are_driven_open_and_closed_where_discovery_saw_them()
+    {
+        Design(Page("/", "Home", Element("Home", ElementKind.Heading))).Tests
+            .Single(t => t.Technique == "disclosures").Steps.Last().Action.Should().Be(BrowserActionType.AssertDisclosuresWork);
+        foreach (var kind in new[] { ElementKind.Menu, ElementKind.Tab, ElementKind.Navigation })
+            Design(Page("/x", "X", Element("X", kind))).Tests.Should().Contain(t => t.Technique == "disclosures", $"a page with a {kind}");
+        Design(Page("/x", "X", Element("X", ElementKind.Tab, visible: false))).Tests.Should().NotContain(t => t.Technique == "disclosures", "a hidden tab set is not driven");
+        Design(Page("/x", "X", Element("X", ElementKind.Heading))).Tests.Should().NotContain(t => t.Technique == "disclosures");
+    }
+
+    [Fact]
     public void Longer_text_is_asked_of_every_page()
     {
         foreach (var route in new[] { "/", "/orders" })

@@ -343,7 +343,9 @@ public enum BrowserActionType
     /// <summary>UIV-020: the page's own data requests failed, then slowed; it must say so, not spin, claim emptiness or lose its content.</summary>
     AssertDataStatesDesigned = 121,
     /// <summary>USA-003: every drawn field has a visible label beside or above it, not only a placeholder or aria-label.</summary>
-    AssertFieldsHaveVisibleLabels = 122
+    AssertFieldsHaveVisibleLabels = 122,
+    /// <summary>UIV-034: menus, accordions, tabs, details, tooltips and carousels opened, read and closed.</summary>
+    AssertDisclosuresWork = 123
 }
 
 public enum AssertionType
