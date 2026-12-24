@@ -1656,6 +1656,15 @@ public class FormEngineTests
     }
 
     [Fact]
+    public void Every_form_asks_for_a_visible_label_beside_or_above_each_field()
+    {
+        var test = Design(Registration()).Tests.Single(t => t.Technique == "visible-labels");
+        test.Category.Should().Be(TestCategory.Accessibility);
+        test.Steps[^1].Action.Should().Be(BrowserActionType.AssertFieldsHaveVisibleLabels);
+        test.Steps[^1].Target!.Value.Should().Be("registration-form");
+    }
+
+    [Fact]
     public void Each_viewport_test_also_asks_that_every_field_is_inside_the_window_uncut_and_uncovered()
     {
         // MOB-017: the viewport tests asked only that each field was visible.

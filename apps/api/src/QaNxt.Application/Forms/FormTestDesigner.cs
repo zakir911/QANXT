@@ -3196,6 +3196,13 @@ public static class FormTestDesigner
                 From(new DesignedStep(BrowserActionType.CheckAccessibility, "Run the accessibility rules on the form", Value: descriptor) ),
                 null, TestPriority.High, new[] { $"a11y:{_ctx.FormId:N}/rules" },
                 evidence: "axe-core results (violations, incomplete, passes), screenshot."));
+            // USA-003: axe passes a field named only by its placeholder or aria-label; a sighted
+            // person sees no label. Asked of the form itself, so a run scoped to the form says which.
+            Add(Test(TestCategory.Accessibility, "visible-labels", "shows a label beside or above every field",
+                "Every field the form draws has a label a person can read where they look for it, not only a placeholder that disappears or an aria-label that is never drawn.",
+                "Each drawn field has a visible label above it or to its left (a checkbox or radio: to its right), within 48 px.",
+                From(new DesignedStep(BrowserActionType.AssertFieldsHaveVisibleLabels, "Read where each field's visible label is", _form.Locator)),
+                null, TestPriority.Medium, new[] { $"a11y:{_ctx.FormId:N}/visible-labels" }));
             if (include is null)
                 Gap(TestCategory.Accessibility, null, "a scan scoped to the form", "The form has no selector the scanner can be scoped with, so the whole page is scanned.",
                     "Give the form an id or test id.", CoverageGapStatus.PartiallyCovered);

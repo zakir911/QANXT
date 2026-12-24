@@ -108,7 +108,8 @@ public static class BrowserActionVerbs
         BrowserActionType.AssertUsableOnSlowNetwork,
         BrowserActionType.AssertFieldsInView,
         BrowserActionType.AssertTextExpands,
-        BrowserActionType.AssertDataStatesDesigned
+        BrowserActionType.AssertDataStatesDesigned,
+        BrowserActionType.AssertFieldsHaveVisibleLabels
     };
 
     public static bool IsAssertion(BrowserActionType action) => Assertions.Contains(action);

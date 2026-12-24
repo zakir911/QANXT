@@ -50,6 +50,7 @@ import { assertUsableOnSlowNetwork } from './slow-network-oracle.js';
 import { assertFieldsInView } from './field-widths-oracle.js';
 import { assertTextExpands } from './text-expansion-oracle.js';
 import { assertDataStatesDesigned } from './data-states-oracle.js';
+import { assertFieldsHaveVisibleLabels } from './visible-labels-oracle.js';
 import { plural } from '../util/plural.js';
 
 /**
@@ -689,6 +690,9 @@ async function runFormOracle(
         return await assertConsentHonoured(page);
       case 'assertTimeSurvivesTimeZones':
         return await assertTimeSurvivesTimeZones(page, action.value, timeout);
+      case 'assertFieldsHaveVisibleLabels':
+        await assertFieldsHaveVisibleLabels(await locate(page, target, timeout));
+        return;
       case 'assertDataStatesDesigned':
         await assertDataStatesDesigned(page, timeout);
         return;

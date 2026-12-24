@@ -341,7 +341,9 @@ public enum BrowserActionType
     /// <summary>LOC-003: every text on the page made 40% longer in place; controls and headings it cuts off, and new sideways scrolling, fail.</summary>
     AssertTextExpands = 120,
     /// <summary>UIV-020: the page's own data requests failed, then slowed; it must say so, not spin, claim emptiness or lose its content.</summary>
-    AssertDataStatesDesigned = 121
+    AssertDataStatesDesigned = 121,
+    /// <summary>USA-003: every drawn field has a visible label beside or above it, not only a placeholder or aria-label.</summary>
+    AssertFieldsHaveVisibleLabels = 122
 }
 
 public enum AssertionType
