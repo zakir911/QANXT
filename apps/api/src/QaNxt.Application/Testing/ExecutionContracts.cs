@@ -25,6 +25,9 @@ public sealed record ExecutionJobPayload
     /// API is served from the same origin as the UI.</summary>
     [JsonPropertyName("apiBaseUrl")] public string ApiBaseUrl { get; init; } = string.Empty;
     [JsonPropertyName("auth")] public Discovery.AuthConfigPayload Auth { get; init; } = new();
+    /// <summary>E2E-002: credentials for the other accounts a step names (`by manager kim`), and
+    /// only those. Absent when no step names one.</summary>
+    [JsonPropertyName("actors")] public List<ActorPayload>? Actors { get; init; }
     [JsonPropertyName("steps")] public List<ExecutionStepPayload> Steps { get; init; } = new();
     [JsonPropertyName("data")] public Dictionary<string, string> Data { get; init; } = new();
     [JsonPropertyName("secrets")] public Dictionary<string, string> Secrets { get; init; } = new();
@@ -304,4 +307,12 @@ public sealed record HealingEventPayload
     [JsonPropertyName("outcomeVerified")] public bool OutcomeVerified { get; init; }
     [JsonPropertyName("applied")] public bool Applied { get; init; }
     [JsonPropertyName("occurredAt")] public DateTimeOffset OccurredAt { get; init; }
+}
+
+/// <summary>E2E-002: one other account a step acts as, by the name the owner wrote.</summary>
+public sealed record ActorPayload
+{
+    [JsonPropertyName("account")] public string Account { get; init; } = string.Empty;
+    [JsonPropertyName("username")] public string Username { get; init; } = string.Empty;
+    [JsonPropertyName("password")] public string Password { get; init; } = string.Empty;
 }

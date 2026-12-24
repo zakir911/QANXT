@@ -78,6 +78,12 @@ export interface ActionContext {
   navigateInApp?: (page: Page, url: string, timeoutMs: number) => Promise<void>;
   /** Set when a step cleared the session: from then on pages are loaded, signed out. */
   sessionCleared?: boolean;
+  /**
+   * E2E-002: a page signed in as another account the job carries, in a browser context of its
+   * own, signed in once and kept for the test; or why there is none. Absent when the job carries
+   * no other account.
+   */
+  pageAs?: (account: string) => Promise<Page | string>;
   /** Whether the environment permits destructive tests (FUN-033). Absent means it does not. */
   allowDestructive?: boolean;
   /**
@@ -760,7 +766,7 @@ async function runFormOracle(
       case 'assertExportMatchesTable':
         return await assertExportMatchesTable(page, action.value);
       case 'assertWorkflow':
-        return await assertWorkflow(page, action.value);
+        return await assertWorkflow(page, action.value, context.pageAs);
       case 'assertRepeatableGroup':
         return await assertRepeatableGroup(page, action.value);
       case 'assertUrlNotReached': {

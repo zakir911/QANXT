@@ -386,6 +386,12 @@ export interface ExecutionJob {
   /** Where relative API paths resolve. Falls back to baseUrl when the API shares the origin. */
   apiBaseUrl?: string;
   auth: AuthConfig;
+  /**
+   * E2E-002: the other accounts a step acts as, by the name the owner wrote (`by approver kim`),
+   * sent only for accounts a step names. `primary` is the application's own account. Registered
+   * with the masker on arrival, like `secrets`.
+   */
+  actors?: Array<{ account: string; username: string; password: string }>;
   steps: ExecutionStepPlan[];
   /** Values for `${data:...}` references, already resolved and, where sensitive, masked in logs. */
   data: Record<string, string>;

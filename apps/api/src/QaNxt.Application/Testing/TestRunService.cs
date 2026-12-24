@@ -680,6 +680,11 @@ public sealed class TestRunService : ITestRunService
             fingerprintsByApplication[fingerprintApplicationId] = fingerprintIndex;
         }
 
+        // E2E-002: the other accounts a workflow's moves are made by, resolved against the
+        // application's own accounts before the test's own identity is chosen below.
+        var actors = ResolveActors(steps, credentials);
+        if (actors.Problem is not null) return Error.Validation($"{testCase.Reference}: {actors.Problem}");
+
         // A test of a screen only another account reaches signs in as that account.
         if (ExecutionIdentity.For(credentials, testCase.RunAsAccount) is not { } signInAs)
             return Error.Validation($"{testCase.Reference} runs as {testCase.RunAsAccount}, and that account is no longer "
@@ -727,6 +732,7 @@ public sealed class TestRunService : ITestRunService
                 TokenHeader = LoginFlowHints.Read(application.LoginFlowJson, "tokenHeader"),
                 TokenPrefix = LoginFlowHints.Read(application.LoginFlowJson, "tokenPrefix")
             },
+            Actors = actors.Actors.Count > 0 ? actors.Actors.ToList() : null,
             Steps = steps.Select(step => new ExecutionStepPayload
             {
                 TestStepId = step.Id,
@@ -816,6 +822,31 @@ public sealed class TestRunService : ITestRunService
     /// <summary>Resolves the secrets a test may reference. The application's own credentials
     /// are always available under well-known names so a generated test can sign in without
     /// any additional configuration.</summary>
+    /// <summary>
+    /// E2E-002: credentials for every account a workflow step in this test is made by, and no
+    /// others. "primary" (or the primary's username) is the application's own account, so a test
+    /// that runs as another account can still have a move made by the primary one. An account
+    /// that is no longer configured is a problem stated, not a step silently made by someone else.
+    /// </summary>
+    public static (IReadOnlyList<ActorPayload> Actors, string? Problem) ResolveActors(IEnumerable<TestStep> steps, Applications.ApplicationCredentials credentials)
+    {
+        var names = steps.Where(s => s.Action == BrowserActionType.AssertWorkflow)
+            .SelectMany(s => Forms.OwnerExpectations.WorkflowActors(s.Value))
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var actors = new List<ActorPayload>();
+        foreach (var name in names)
+        {
+            var primary = name.Equals("primary", StringComparison.OrdinalIgnoreCase)
+                || (!string.IsNullOrWhiteSpace(credentials.Username) && name.Equals(credentials.Username, StringComparison.OrdinalIgnoreCase));
+            var who = primary ? credentials : ExecutionIdentity.For(credentials, name);
+            if (who is null || primary && (string.IsNullOrWhiteSpace(who.Username) || string.IsNullOrWhiteSpace(who.Password)))
+                return (Array.Empty<ActorPayload>(), $"a workflow move is made by {name}, and that account is no longer configured with a username and password for this application. "
+                    + "Add it back under the application's sign-in accounts, or regenerate the tests.");
+            actors.Add(new ActorPayload { Account = name, Username = who.Username!, Password = who.Password! });
+        }
+        return (actors, null);
+    }
+
     private Dictionary<string, string> ResolveSecrets(
         Domain.Projects.Environment? environment, ApplicationCredentials credentials,
         IReadOnlyList<TestDataField> dataFields)

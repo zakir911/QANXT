@@ -72,6 +72,8 @@ export class TestExecutor {
     const healingEvents: HealingEventReport[] = [];
 
     let context: BrowserContext | undefined;
+    // E2E-002: one context per other account a step acts as, closed with the test's own.
+    const actorContexts: BrowserContext[] = [];
     let page: Page | undefined;
     // The application's session gate, left when the job is over; and whether this job signed in.
     let leaveSession: (() => void) | undefined;
@@ -102,6 +104,7 @@ export class TestExecutor {
         bearerToken: resolveReference(job.auth.bearerToken, job)
       };
       masker.withLiterals([auth.password, auth.bearerToken]);
+      masker.withLiterals((job.actors ?? []).map(a => a.password));
 
       context = await this.pool.createContext(job.browser, {
         watch: job.headless === false,
@@ -207,6 +210,13 @@ export class TestExecutor {
         allowedHosts: job.allowedHosts,
         allowPrivateNetworks: job.allowPrivateNetworks,
         baseUrl: job.baseUrl,
+        pageAs: page && (job.actors?.length ?? 0) > 0
+          ? accountPages(auth, job.actors ?? [], async () => {
+              const made = await this.pool.createContext(job.browser, { defaultTimeoutMs: job.defaultTimeoutMs, navigationTimeoutMs: Math.max(job.defaultTimeoutMs, 30_000) });
+              actorContexts.push(made);
+              return made;
+            }, { navigationTimeoutMs: Math.max(job.defaultTimeoutMs, 30_000), actionTimeoutMs: job.defaultTimeoutMs })
+          : undefined,
         resolveValue: raw => resolveReference(raw, job),
         resolveTemplate: raw => interpolateReferences(raw, job),
         visualStore: options.visualStore,
@@ -353,6 +363,7 @@ export class TestExecutor {
       // The context must close before the video file is finalised on disk; registering it
       // any earlier records a zero-byte artifact.
       await context?.close().catch(() => undefined);
+      for (const other of actorContexts) await other.close().catch(() => undefined);
       leaveSession?.();
 
       if (video) {
@@ -966,4 +977,35 @@ export function credentialsSentOnEveryRequest(auth: AuthConfig | undefined): str
     return 'it is signed in by a bearer token sent as a header with every request.';
   }
   return undefined;
+}
+
+/**
+ * E2E-002: pages signed in as the job's other accounts, by the name the owner wrote. Each account
+ * gets a browser context of its own, signed in once, so nothing of one account's session goes
+ * with another's requests and the test's own session is never touched. Only a form sign-in can
+ * be made for another account: a header or saved-state session belongs to the primary account.
+ */
+export function accountPages(
+  auth: AuthConfig, actors: ReadonlyArray<{ account: string; username: string; password: string }>,
+  newContext: () => Promise<BrowserContext>, options: { navigationTimeoutMs: number; actionTimeoutMs: number }
+): (account: string) => Promise<Page | string> {
+  const opened = new Map<string, Page | string>();
+  return async account => {
+    const key = account.trim().toLowerCase();
+    const known = opened.get(key);
+    if (known !== undefined) return known;
+    const actor = actors.find(a => a.account.trim().toLowerCase() === key);
+    let result: Page | string;
+    if (auth.strategy !== 'formLogin') {
+      result = `this application signs in by ${auth.strategy}, which belongs to the primary account, so a step cannot act as another`;
+    } else if (!actor) {
+      result = `the account "${account}" was not sent with this test, so it is not configured on the application`;
+    } else {
+      const page = await (await newContext()).newPage();
+      const login = await performLogin(page, { ...auth, username: actor.username, password: actor.password }, options);
+      result = login.succeeded ? page : `signing in as ${account} failed: ${login.message}`;
+    }
+    opened.set(key, result);
+    return result;
+  };
 }

@@ -53,7 +53,31 @@ public static class OwnerExpectations
 
     /// <summary>A `workflow` block: its name, the account it runs as (null for the primary), the
     /// record it walks, and the block's text, which the worker reads.</summary>
-    public sealed record Workflow(string Id, string? Account, string Record, string Text, int Line, string? Problem);
+    public sealed record Workflow(string Id, string? Account, string Record, string Text, int Line, string? Problem)
+    {
+        /// <summary>E2E-002: the accounts a `move` or `refuse` line says makes it (`by manager kim`).</summary>
+        public IReadOnlyList<string> Actors { get; init; } = Array.Empty<string>();
+    }
+
+    private static readonly Regex ByAccount = new(@"\sby\s+(.+?)\s+on\s+/", RegexOptions.IgnoreCase);
+
+    /// <summary>E2E-002: the accounts the move and refuse lines of a workflow's text are made by,
+    /// in the order first named. The worker is sent credentials for exactly these.</summary>
+    public static IReadOnlyList<string> WorkflowActors(string? text)
+    {
+        var found = new List<string>();
+        foreach (var raw in (text ?? string.Empty).Replace("\r\n", "\n").Split('\n'))
+        {
+            var line = raw.Trim();
+            if (!Regex.IsMatch(line, @"^(move|refuse)\s", RegexOptions.IgnoreCase)) continue;
+            if (ByAccount.Match(line) is { Success: true } m)
+            {
+                var name = m.Groups[1].Value.Trim();
+                if (!found.Contains(name, StringComparer.OrdinalIgnoreCase)) found.Add(name);
+            }
+        }
+        return found;
+    }
 
     private static readonly Regex WorkflowStart = new(@"^workflow\s+(\S+)$", RegexOptions.IgnoreCase);
     private static readonly Regex WorkflowKey = new(@"^(means|as|record|status|move|refuse)\s+(.+)$", RegexOptions.IgnoreCase);
@@ -74,7 +98,8 @@ public static class OwnerExpectations
                 : !hasStatus ? "it does not say what the record screen calls its state (expected: status <name>)"
                 : moves == 0 ? "it states no move (expected: move <from> -> <to> on /screen submit <field> = <value>)"
                 : null;
-            found.Add(new Workflow(id, account, record, string.Join("\n", lines), start, problem));
+            var body = string.Join("\n", lines);
+            found.Add(new Workflow(id, account, record, body, start, problem) { Actors = WorkflowActors(body) });
             id = null; account = null; record = string.Empty; lines = new List<string>(); hasStatus = false; moves = 0;
         }
         var number = 0;
@@ -345,6 +370,10 @@ public static class OwnerExpectations
             if (Unaddressable(wf.Record) is { } why) { gaps.Add(Gap(TestCategory.Workflow, label, $"line {wf.Line}: {why}.", "Write the address of one record that is safe to change, such as /orders/ord-1.", CoverageGapStatus.NotCovered)); continue; }
             var who = wf.Account is null ? (Ok: true, RunAs: (string?)null, Why: (string?)null) : Resolve(wf.Account, wf.Line);
             if (!who.Ok) { gaps.Add(Gap(TestCategory.Workflow, label, who.Why!, "Add the account to the application's accounts, or correct the name.", CoverageGapStatus.NotCovered)); continue; }
+            // E2E-002: every account a move is made by has to be one the worker can sign in as.
+            var unknownActor = wf.Actors.Select(a => Resolve(a, wf.Line)).FirstOrDefault(r => !r.Ok);
+            if (unknownActor.Why is not null) { gaps.Add(Gap(TestCategory.Workflow, label, unknownActor.Why, "Add the account to the application's accounts, or correct the name on the move.", CoverageGapStatus.NotCovered)); continue; }
+            if (wf.Actors.Count > 0 && !hasSignIn) { gaps.Add(Gap(TestCategory.Workflow, label, $"line {wf.Line}: its moves are made by other accounts, and this application has no sign-in form to sign in as them through.", "Configure a form sign-in for the application.", CoverageGapStatus.NotCovered)); continue; }
             tests.Add(Test($"owner:workflow:{Key(wf.Id)}", TestCategory.Workflow, "owner-workflow",
                 $"The {wf.Id} workflow allows only the moves it states, on {wf.Record}",
                 $"The owner stated, from line {wf.Line}, which moves a record may make from each state, and what each state refuses.",
@@ -425,6 +454,10 @@ public static class OwnerExpectations
             gaps.Add(Gap(TestCategory.Workflow, "the states a record moves through, and the moves allowed between them",
                 "Needs review: no workflow is stated, so no test sends a move a state should refuse (a skipped approval, a reversed step, a payment from a frozen account) or checks where an allowed move lands.",
                 "Add a workflow block: workflow NAME, record /one-record, status <what its screen calls the state>, then a move line per allowed move", CoverageGapStatus.NotCovered));
+        if (statements.Workflows.Count > 0 && accounts.Count > 0 && statements.Workflows.All(w => w.Actors.Count == 0))
+            gaps.Add(Gap(TestCategory.Workflow, "a journey that crosses roles (request, approve, fulfil)",
+                "Needs review: every stated workflow is walked as one account, so no test checks that each role's step is accepted from that role, or that one role cannot take another's step (a requester approving their own request).",
+                "Add 'by <account>' to the moves a different role makes: move pending -> approved by manager kim on /requests/r-7 submit action = approve; and refuse pending by <requester> for the step they may not take", CoverageGapStatus.NotCovered));
         if (statements.Criticals.Count == 0)
             gaps.Add(Gap(TestCategory.Workflow, "the single most important business flow",
                 "Needs review: no flow is named as the critical one, so nothing makes sure it runs in every smoke and regression selection.",

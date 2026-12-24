@@ -30,6 +30,15 @@ import { namedValuesFrom, normaliseName, readNamedValues } from './business-rule
  * way. A move it never reached keeps the test from passing: a workflow that held on the moves it
  * tried was not seen to hold on the rest. Every move is a real submission, so the record named
  * has to be one that is safe to change.
+ *
+ * E2E-002: a move or a refusal can name the account that makes it, so one walk crosses roles —
+ *
+ *       move    draft -> pending     by requester ana  on /requests/r-7  submit action = submit
+ *       move    pending -> approved  by manager kim    on /requests/r-7  submit action = approve
+ *       refuse  pending              by requester ana  on /requests/r-7  submit action = approve
+ *
+ * The submission is made from a page signed in as that account, in a browser context of its own;
+ * the record is always read from the test's own page, so the state is read the same way each time.
  */
 export interface WorkflowMove {
   from: string;
@@ -38,9 +47,11 @@ export interface WorkflowMove {
   submit: Array<[string, string]>;
   press?: string;
   then?: { field: string; is: string };
+  /** E2E-002: the account that makes this move, as the owner wrote it; absent for the test's own. */
+  by?: string;
   line: number;
 }
-export interface WorkflowRefusal { state: string; screen: string; submit: Array<[string, string]>; press?: string; line: number }
+export interface WorkflowRefusal { state: string; screen: string; submit: Array<[string, string]>; press?: string; by?: string; line: number }
 export interface Workflow {
   id: string;
   means: string;
@@ -97,18 +108,19 @@ export function parseWorkflow(text: string): { workflow: Workflow | null; proble
         problems.push(`line ${n}: 'record' is the address of one record on this application, such as /orders/ord-1, and '${value}' is not`);
       } else w.record = value;
     } else if (key === 'move') {
-      const m = /^(.+?)\s*->\s*(.+?)\s+on\s+(\/\S*)\s+submit\s+(.+)$/i.exec(value);
-      if (!m) { problems.push(`line ${n}: a 'move' line reads '<from> -> <to> on <address> submit <field> = <value>, …'`); return; }
+      const m = /^(.+?)\s*->\s*(.+?)(?:\s+by\s+(.+?))?\s+on\s+(\/\S*)\s+submit\s+(.+)$/i.exec(value);
+      if (!m) { problems.push(`line ${n}: a 'move' line reads '<from> -> <to> [by <account>] on <address> submit <field> = <value>, …'`); return; }
+      const action = readAction(m[5]!);
+      if (typeof action === 'string') { problems.push(`line ${n}: ${action}`); return; }
+      w.moves.push({ from: m[1]!.trim(), to: m[2]!.trim(), screen: m[4]!, ...action, ...(m[3] ? { by: m[3].trim() } : {}), line: n });
+    } else {
+      const m = /^(.+?)(?:\s+by\s+(.+?))?\s+on\s+(\/\S*)\s+submit\s+(.+)$/i.exec(value);
+      if (!m) { problems.push(`line ${n}: a 'refuse' line reads '<state> [by <account>] on <address> submit <field> = <value>, …'`); return; }
       const action = readAction(m[4]!);
       if (typeof action === 'string') { problems.push(`line ${n}: ${action}`); return; }
-      w.moves.push({ from: m[1]!.trim(), to: m[2]!.trim(), screen: m[3]!, ...action, line: n });
-    } else {
-      const m = /^(.+?)\s+on\s+(\/\S*)\s+submit\s+(.+)$/i.exec(value);
-      if (!m) { problems.push(`line ${n}: a 'refuse' line reads '<state> on <address> submit <field> = <value>, …'`); return; }
-      const action = readAction(m[3]!);
-      if (typeof action === 'string') { problems.push(`line ${n}: ${action}`); return; }
       if (action.then) { problems.push(`line ${n}: a refusal changes nothing, so it has no 'then'`); return; }
-      w.refusals.push({ state: m[1]!.trim(), screen: m[2]!, submit: action.submit, ...(action.press ? { press: action.press } : {}), line: n });
+      w.refusals.push({ state: m[1]!.trim(), screen: m[3]!, submit: action.submit, ...(action.press ? { press: action.press } : {}),
+                        ...(m[2] ? { by: m[2].trim() } : {}), line: n });
     }
   });
   const got = wf as Workflow | null;
@@ -121,14 +133,17 @@ export function parseWorkflow(text: string): { workflow: Workflow | null; proble
 }
 
 /** Two submissions the application cannot tell apart. */
-const sameSubmission = (a: { screen: string; submit: Array<[string, string]>; press?: string }, b: typeof a) =>
-  a.screen === b.screen && fold(a.press ?? '') === fold(b.press ?? '')
+const sameSubmission = (a: { screen: string; submit: Array<[string, string]>; press?: string; by?: string }, b: typeof a) =>
+  a.screen === b.screen && fold(a.press ?? '') === fold(b.press ?? '') && fold(a.by ?? '') === fold(b.by ?? '')
   && JSON.stringify([...a.submit].map(([f, v]) => [normaliseName(f), v]).sort()) === JSON.stringify([...b.submit].map(([f, v]) => [normaliseName(f), v]).sort());
 
-const said = (s: { screen: string; submit: Array<[string, string]> }) =>
-  `${s.submit.map(([f, v]) => `${f}=${v}`).join(', ')} on ${s.screen}`;
+const said = (s: { screen: string; submit: Array<[string, string]>; by?: string }) =>
+  `${s.submit.map(([f, v]) => `${f}=${v}`).join(', ')} on ${s.screen}${s.by ? ` by ${s.by}` : ''}`;
 
-export async function assertWorkflow(page: Page, value: string | undefined): Promise<void> {
+export async function assertWorkflow(
+  page: Page, value: string | undefined,
+  pageAs?: (account: string) => Promise<Page | string>
+): Promise<void> {
   const { workflow, problems } = parseWorkflow(value ?? '');
   if (!workflow || problems.length > 0) {
     throw new InconclusiveError(`Not evaluated: the workflow could not be read — ${problems.join('; ') || 'the step carried none'}.`);
@@ -136,6 +151,19 @@ export async function assertWorkflow(page: Page, value: string | undefined): Pro
   const wf = workflow;
   const base = page.url();
   const at = (path: string) => new URL(path, base).toString();
+
+  // E2E-002: the accounts the steps are made by, each with a page of its own.
+  const actors = [...new Set([...wf.moves, ...wf.refusals].map(s => s.by).filter((b): b is string => Boolean(b)))];
+  if (actors.length > 0 && !pageAs) {
+    throw new InconclusiveError(`Not evaluated: ${wf.id} has steps made by ${actors.map(a => `"${a}"`).join(', ')}, and this test carries no other account to sign in as. `
+      + 'Configure those accounts on the application and regenerate the tests.');
+  }
+  const pageFor = async (by: string | undefined): Promise<Page> => {
+    if (!by) return page;
+    const got = await pageAs!(by);
+    if (typeof got === 'string') throw new InconclusiveError(`Not evaluated: ${wf.id} could not act as ${by} — ${got}.`);
+    return got;
+  };
 
   const readState = async (field = wf.status): Promise<string> => {
     const response = await page.goto(at(wf.record), { waitUntil: 'domcontentloaded' });
@@ -152,7 +180,8 @@ export async function assertWorkflow(page: Page, value: string | undefined): Pro
     return text.trim();
   };
 
-  const send = async (step: { screen: string; submit: Array<[string, string]>; press?: string }): Promise<SubmissionVerdict> => {
+  const send = async (step: { screen: string; submit: Array<[string, string]>; press?: string; by?: string }): Promise<SubmissionVerdict> => {
+    const page = await pageFor(step.by);
     const response = await page.goto(at(step.screen), { waitUntil: 'domcontentloaded' });
     if ((response?.status() ?? 0) >= 400) {
       throw new InconclusiveError(`Not evaluated: ${step.screen} answered ${response!.status()}, so ${said(step)} could not be sent.`);
