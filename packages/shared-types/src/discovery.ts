@@ -37,6 +37,15 @@ export interface DiscoveredPage {
   reachedAs?: string;
   /** TSC-048: which sources found this page: 'start address', 'links', 'sitemap', 'route list', 'another account'. */
   foundBy?: string[];
+  /** TSC-050: loading, empty and error states this page was seen in while it was mapped, each
+   * with what showed it. Only what was observed: a state not listed was not seen, which is not
+   * the same as the page having no such state. */
+  states?: PageStateObservation[];
+}
+
+export interface PageStateObservation {
+  kind: 'loading' | 'empty' | 'error';
+  evidence: string;
 }
 
 export interface DiscoveredElement {

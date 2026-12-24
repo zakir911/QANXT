@@ -16,6 +16,17 @@ interface GraphPage {
   foundBy?: string;
   /** TSC-005: a person's corrections. */
   displayName?: string; removedAt?: string; removedReason?: string;
+  /** TSC-050: states discovery saw the page in, one per line as "kind: what showed it". */
+  observedStates?: string;
+}
+
+/** TSC-050: the stored states, read back as kind and evidence. */
+export function pageStates(stored?: string): { kind: string; evidence: string }[] {
+  if (!stored) return [];
+  return stored.split('\n').map(line => {
+    const at = line.indexOf(': ');
+    return at < 0 ? null : { kind: line.slice(0, at), evidence: line.slice(at + 2) };
+  }).filter((s): s is { kind: string; evidence: string } => s !== null);
 }
 
 /**
@@ -178,6 +189,10 @@ export default function ApplicationGraphPage() {
                       {page.foundBy && (
                         <span className="badge bg-surface-sunken text-ink-muted" data-testid="found-by">found by: {page.foundBy}</span>
                       )}
+                      {pageStates(page.observedStates).map(state => (
+                        <span key={state.kind} className={`badge ${state.kind === 'error' ? 'bg-bad-light text-bad' : 'bg-surface-sunken text-ink-muted'}`}
+                              title={`Seen while mapping: ${state.evidence}`} data-testid="page-state">{state.kind} state</span>
+                      ))}
                       {onlyListed(page.foundBy) && (
                         <span className="badge bg-warn-light text-warn" title="Only the sitemap or the route list names this page, and no mapped page links to it.">not linked from any page</span>
                       )}

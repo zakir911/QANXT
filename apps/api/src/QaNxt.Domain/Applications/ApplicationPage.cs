@@ -43,6 +43,18 @@ public class ApplicationPage : BaseEntity, ITenantOwned
     /// <summary>TSC-048: which sources found the page, comma-separated: start address, links,
     /// sitemap, route list, another account.</summary>
     public string? FoundBy { get; set; }
+    /// <summary>TSC-050: the loading, empty and error states discovery saw the page in, one per
+    /// line as "kind: what showed it". Null when none was seen, which is not the same as the page
+    /// having none.</summary>
+    public string? ObservedStates { get; set; }
+
+    /// <summary>The states in <see cref="ObservedStates"/>, read back.</summary>
+    public static IReadOnlyList<(string Kind, string Evidence)> ReadStates(string? stored)
+        => string.IsNullOrEmpty(stored) ? Array.Empty<(string, string)>()
+            : stored.Split('\n', StringSplitOptions.RemoveEmptyEntries)
+                .Select(line => line.Split(": ", 2))
+                .Where(parts => parts.Length == 2)
+                .Select(parts => (parts[0], parts[1])).ToList();
 
     /// <summary>TSC-005: the name a person gave this page. Discovery never writes it, so a
     /// later crawl keeps the correction; null shows the page's own title.</summary>

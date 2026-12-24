@@ -446,6 +446,7 @@ public sealed class DiscoveryIngestService : IDiscoveryIngestService
 
     /// <summary>The sources the worker may name for a page; anything else is dropped.</summary>
     private static readonly HashSet<string> PageSources = new(StringComparer.Ordinal) { "start address", "links", "sitemap", "route list", "another account" };
+    private static readonly HashSet<string> PageStateKinds = new(StringComparer.Ordinal) { "loading", "empty", "error" };
 
     /// <summary>
     /// TSC-048: pages one source found and another should have. A page that only the sitemap or
@@ -631,6 +632,11 @@ public sealed class DiscoveryIngestService : IDiscoveryIngestService
                 : null;
             page.FoundBy = payload.FoundBy is { Count: > 0 } sources
                 ? Truncate(string.Join(", ", sources.Where(PageSources.Contains).Distinct()), 200)
+                : null;
+            // Masked: an empty-state line or an error message is the page's own text.
+            page.ObservedStates = payload.States is { Count: > 0 } seen
+                ? Truncate(string.Join("\n", seen.Where(s => PageStateKinds.Contains(s.Kind) && s.Evidence.Length > 0)
+                    .Select(s => $"{s.Kind}: {Truncate(_masker.MaskText(s.Evidence.Replace('\n', ' ')), 200)}").Distinct()), 1000) is { Length: > 0 } text ? text : null
                 : null;
             page.HttpStatus = payload.HttpStatus;
             page.LoadTimeMs = payload.LoadTimeMs;

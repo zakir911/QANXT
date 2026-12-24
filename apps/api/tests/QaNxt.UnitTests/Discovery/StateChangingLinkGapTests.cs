@@ -329,6 +329,35 @@ public class StateChangingLinkGapTests
             .Contain("1 page found only in the sitemap or the route list, with no mapped page linking to it, so a user cannot navigate there: /offer.");
     }
 
+    /// <summary>TSC-050: each page keeps the loading, empty and error states it was seen in, masked,
+    /// one per line; an unknown kind or an empty reading is dropped, and none leaves the column null.</summary>
+    [Fact]
+    public async Task Each_page_keeps_the_states_it_was_seen_in()
+    {
+        var (service, db, _) = Create();
+        var runId = db.DiscoveryRuns.Single().Id;
+        DiscoveredPagePayload Page(string route, params (string Kind, string Evidence)[] states) => new()
+        {
+            Url = $"http://127.0.0.1:4700{route}", NormalizedUrl = $"http://127.0.0.1:4700{route}", Route = route, Title = route, HttpStatus = 200,
+            States = states.Select(s => new DiscoveredPageState { Kind = s.Kind, Evidence = s.Evidence }).ToList()
+        };
+        await service.CompleteAsync(runId, Completion() with
+        {
+            Pages = new()
+            {
+                Page("/payees", ("empty", "\"No payees yet\""), ("loading", "div.spinner showed\nwhile the page loaded"), ("hover", "x"), ("error", "")),
+                Page("/plain"),
+                Page("/odd", ("hover", "x"), ("error", ""))
+            }
+        });
+
+        var payees = db.ApplicationPages.Single(p => p.Route == "/payees");
+        payees.ObservedStates.Should().Be("empty: \"No payees yet\"\nloading: div.spinner showed while the page loaded");
+        QaNxt.Domain.Applications.ApplicationPage.ReadStates(payees.ObservedStates).Should().Equal(("empty", "\"No payees yet\""), ("loading", "div.spinner showed while the page loaded"));
+        db.ApplicationPages.Single(p => p.Route == "/plain").ObservedStates.Should().BeNull();
+        db.ApplicationPages.Single(p => p.Route == "/odd").ObservedStates.Should().BeNull("every reading it sent was dropped");
+    }
+
     private static DiscoveryCompletionPayload Completion(params StateChangingLinkPayload[] links)
         => new()
         {

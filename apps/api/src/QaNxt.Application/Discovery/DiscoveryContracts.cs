@@ -222,6 +222,8 @@ public sealed record DiscoveredPagePayload
     /// <summary>The account this screen was reached as, where only one account reached it.</summary>
     [JsonPropertyName("reachedAs")] public string? ReachedAs { get; init; }
     [JsonPropertyName("foundBy")] public List<string>? FoundBy { get; init; }
+    /// <summary>TSC-050: loading, empty and error states the page was seen in.</summary>
+    [JsonPropertyName("states")] public List<DiscoveredPageState>? States { get; init; }
     [JsonPropertyName("httpStatus")] public int? HttpStatus { get; init; }
     [JsonPropertyName("loadTimeMs")] public int LoadTimeMs { get; init; }
     [JsonPropertyName("consoleErrorCount")] public int ConsoleErrorCount { get; init; }
@@ -322,3 +324,10 @@ public sealed record ConsoleErrorPayload(
     [property: JsonPropertyName("message")] string Message,
     [property: JsonPropertyName("url")] string? Url,
     [property: JsonPropertyName("occurredAt")] DateTimeOffset OccurredAt);
+
+/// <summary>TSC-050: a state a page was seen in while it was mapped, and what showed it.</summary>
+public sealed record DiscoveredPageState
+{
+    [JsonPropertyName("kind")] public string Kind { get; init; } = string.Empty;
+    [JsonPropertyName("evidence")] public string Evidence { get; init; } = string.Empty;
+}

@@ -116,6 +116,35 @@ public sealed class CoverageService : ICoverageService
         _applications = applications;
     }
 
+    private sealed record SeenStates(int Count, int Tested, int Executed, string Detail);
+
+    /// <summary>TSC-050: the loading, empty and error states discovery saw pages in, each a state
+    /// of its page. A loading or error state is tested where that page has the data-states test,
+    /// which forces both; an empty state has no check that reads it, and says so.</summary>
+    private async Task<SeenStates> ObservedStatesAsync(Guid applicationId, CancellationToken ct)
+    {
+        var pages = await _db.ApplicationPages.Active()
+            .Where(p => p.ApplicationId == applicationId && p.ObservedStates != null)
+            .Select(p => new { p.Id, p.ObservedStates }).ToListAsync(ct);
+        if (pages.Count == 0) return new SeenStates(0, 0, 0, string.Empty);
+        var dataStates = (await _db.TestCases
+                .Where(tc => tc.ApplicationId == applicationId && tc.Lifecycle == TestCaseLifecycle.Active && tc.Technique == "data-states")
+                .Select(tc => new { tc.CoverageKeysJson, tc.LastStatus, tc.LastExecutedAt }).ToListAsync(ct))
+            .Select(t => (Keys: CoverageKeys(t.CoverageKeysJson).ToHashSet(StringComparer.Ordinal),
+                Executed: t.LastExecutedAt is not null && t.LastStatus is { } s && Verdicts.Contains(s)))
+            .ToList();
+        var states = pages.SelectMany(p => Domain.Applications.ApplicationPage.ReadStates(p.ObservedStates).Select(s => (p.Id, s.Kind))).Distinct().ToList();
+        bool Forced(string kind) => kind is "loading" or "error";
+        var tested = states.Count(s => Forced(s.Kind) && dataStates.Any(t => t.Keys.Contains($"page:{s.Id:N}")));
+        var executed = states.Count(s => Forced(s.Kind) && dataStates.Any(t => t.Executed && t.Keys.Contains($"page:{s.Id:N}")));
+        string Of(string kind) => $"{states.Count(s => s.Kind == kind)} {kind}";
+        var empty = states.Count(s => s.Kind == "empty");
+        return new SeenStates(states.Count, tested, executed,
+            $"{Say.Count(states.Count, "page state")} discovery saw ({Of("loading")}, {Of("empty")}, {Of("error")}); "
+            + "a loading or error state counts as tested where its page has the data-states test"
+            + (empty == 0 ? "." : ", and no check reads an empty state yet, so each one counts as untested."));
+    }
+
     /// <summary>TSC-031: the account a test signs in as; null is the primary one.</summary>
     internal const string PrimaryAccount = "the primary account";
 
@@ -308,6 +337,7 @@ public sealed class CoverageService : ICoverageService
         // tested, so it counts in the denominator rather than vanishing from it.
         var unreached = gaps.Count(g => g.Source == QaNxt.Domain.Testing.CoverageGapSources.Discovery
             && g.Missing.StartsWith(Discovery.DiscoveryIngestService.UnreachedRouteGapPrefix, StringComparison.Ordinal));
+        var seen = await ObservedStatesAsync(applicationId, ct);
         var dimensions = new List<DimensionCoverage>
         {
             new("Pages", pages + unreached, Math.Min(pages, PagesIn(tests, _ => true) + forms.Select(f => f.ApplicationPageId).Distinct().Count(f => !PagesIn(tests, _ => true, f))),
@@ -328,7 +358,8 @@ public sealed class CoverageService : ICoverageService
             new("Viewports", profile.Viewports.Count, viewports.Tested, viewports.Executed, $"Viewports configured: {string.Join(", ", profile.Viewports.Select(v => $"{v.Name} {v.Size}"))}."),
             new("Security controls", security.Tested, security.Tested, security.Executed, "Per-form security checks (reflection, anti-forgery, password handling)."),
             new("Accessibility checks", a11y.Tested, a11y.Tested, a11y.Executed, "Automated rules, error association, keyboard order and keyboard submission. Human checks are separate."),
-            new("States", states.Tested, states.Tested, states.Executed, "Form and application states the tests drive through."),
+            new("States", states.Tested + seen.Count, states.Tested + seen.Tested, states.Executed + seen.Executed,
+                "Form and application states the tests drive through" + (seen.Count == 0 ? "." : $", plus {seen.Detail}")),
             new("Workflows", journeys, tests.Count(t => t.Category == TestCategory.Workflow), tests.Count(t => t.Category == TestCategory.Workflow && Executed(t)),
                 "Recorded journeys; workflow tests generated and run.")
         };

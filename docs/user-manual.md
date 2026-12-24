@@ -342,6 +342,14 @@ every page. A page that only the sitemap or the route list names, with no mapped
 it, is marked "not linked from any page", because a user cannot navigate there. When a sitemap
 was read, the run's log also lists pages that links reach and the sitemap leaves out.
 
+The map also lists the **states** each page was seen in while it was mapped: a loading
+indicator as the page arrived (or one still showing three seconds after it settled), a line
+saying there is nothing to show, and an error, either an error status or an error alert outside
+a form. Hover a state to see what showed it. Only what was seen is listed: a page with no state
+listed may still have one. In coverage, these states count in the States row. A loading or error
+state counts as tested where its page has the test that forces its data requests to fail and to
+be slow. No check yet reads an empty state, so each one counts as untested, and the row says so.
+
 Applications built with a bundler and CSS-in-JS are mapped the same way. Discovery never stores
 a locator that leans on a hashed class name or an element id a framework generated (React's
 `:r1:`, MUI, Ember, Ext JS, Headless UI, Radix, react-select and ids carrying a hash or a long

@@ -1,4 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises';
+import { readPageStates } from './page-states.js';
+import { visibleLoadingIndicators } from '../execution/page-sweeps.js';
 import { watchSettling } from '../browser/settle.js';
 import { join } from 'node:path';
 import type { BrowserContext, ConsoleMessage, Page, Request, Response } from 'playwright';
@@ -1280,6 +1282,7 @@ export class Crawler {
   }
 
   private async visit(page: Page, entry: QueueEntry, authenticated: boolean): Promise<CrawledPage | null> {
+    let loadingAtArrival: string[] = [];
     await this.waitForCrawlDelay(entry.url);
 
     const started = Date.now();
@@ -1300,6 +1303,7 @@ export class Crawler {
         });
         httpStatus = response?.status();
         documentContentType = response?.headers()['content-type'];
+        loadingAtArrival = await visibleLoadingIndicators(page).catch(() => []);
         if (response && (isJsonContentType(documentContentType) || !isScreenContentType(documentContentType))) {
           documentBody = await response.text().catch(() => undefined);
           // Whether this request carried a session, read from the request itself rather
@@ -1382,6 +1386,7 @@ export class Crawler {
     const screenshotKey = await this.captureScreenshot(page, normalized);
     const domKey = await this.captureDom(page, normalized);
     await this.noteUnsupportedSurfaces(page, capture.url);
+    const states = await readPageStates(page, httpStatus, loadingAtArrival);
     const accessibilityKey = await this.captureAccessibilityTree(page, normalized);
     // The controls this account is shown here, read the same way the extra-account pass reads
     // them. Before `captureForms`, which probes and therefore changes the page's controls.
@@ -1418,6 +1423,7 @@ export class Crawler {
       requiresAuthentication: inferRequiresAuthentication(capture, authenticated),
       httpStatus,
       loadTimeMs,
+      ...(states.length > 0 ? { states } : {}),
       consoleErrorCount: 0,
       visibleTextExcerpt: this.masker.maskText(capture.visibleTextExcerpt),
       screenshotKey,

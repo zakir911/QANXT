@@ -43,6 +43,7 @@ public sealed class KnowledgeGraphController : ApiControllerBase
                 p.ConsoleErrorCount,
                 parentPageId = p.ParentPageId,
                 p.FoundBy,
+                p.ObservedStates,
                 p.DisplayName, p.RemovedAt, p.RemovedReason,
                 hasScreenshot = p.ScreenshotArtifactKey != null,
                 p.LastSeenAt

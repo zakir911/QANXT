@@ -9,7 +9,7 @@ vi.mock('../api/client', async () => {
   return { ...actual, apiRequest: (path: string, options?: unknown) => apiRequest(path, options) };
 });
 
-import { onlyListed, PageCorrection } from './ApplicationGraphPage';
+import { onlyListed, pageStates, PageCorrection } from './ApplicationGraphPage';
 
 /** TSC-048: a page only the sitemap or the route list names is marked as not linked from any page. */
 describe('onlyListed', () => {
@@ -25,6 +25,17 @@ describe('onlyListed', () => {
     expect(onlyListed('links')).toBe(false);
     expect(onlyListed(undefined)).toBe(false);
     expect(onlyListed('')).toBe(false);
+  });
+});
+
+/** TSC-050: the states a page was seen in are read back one per line; a line without a kind is not a state. */
+describe('pageStates', () => {
+  test('reads each line as a kind and what showed it, keeping a colon inside the evidence', () => {
+    expect(pageStates('empty: "No payees: none yet"\nloading: div.spinner showed while the page loaded'))
+      .toEqual([{ kind: 'empty', evidence: '"No payees: none yet"' }, { kind: 'loading', evidence: 'div.spinner showed while the page loaded' }]);
+    expect(pageStates('broken line\nerror: the page answered 500')).toEqual([{ kind: 'error', evidence: 'the page answered 500' }]);
+    expect(pageStates(undefined)).toEqual([]);
+    expect(pageStates('')).toEqual([]);
   });
 });
 

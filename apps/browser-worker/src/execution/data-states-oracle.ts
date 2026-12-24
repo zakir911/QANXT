@@ -20,8 +20,8 @@ import { visibleLoadingIndicators } from './page-sweeps.js';
  * applies to it: no verdict.
  */
 
-const ERROR_WORDS = /\b(?:error|couldn['’]?t|could not|can['’]?t|cannot|unable|failed|failure|try again|retry|went wrong|problem|unavailable|not available|isn['’]?t available|offline|reload)\b/i;
-const EMPTY_WORDS = /\b(?:no (?:\w+ ){0,2}(?:found|yet|to show|available|results?|records?|items?|data|entries|orders|accounts|transactions|messages)|nothing (?:here|to show|yet|found)|is empty|0 (?:results|items|records))\b/i;
+export const ERROR_WORDS = /\b(?:error|couldn['’]?t|could not|can['’]?t|cannot|unable|failed|failure|try again|retry|went wrong|problem|unavailable|not available|isn['’]?t available|offline|reload)\b/i;
+export const EMPTY_WORDS = /\b(?:no (?:\w+ ){0,2}(?:found|yet|to show|available|results?|records?|items?|data|entries|orders|accounts|transactions|messages)|nothing (?:here|to show|yet|found)|is empty|0 (?:results|items|records))\b/i;
 export const SLOW_MS = 3000;
 
 async function visibleText(page: Page): Promise<string> {
