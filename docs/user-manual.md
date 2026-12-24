@@ -1559,7 +1559,10 @@ guessed at.
   spaces are still tried.
 - **`critical`** names a test you recorded. It is tagged `critical` and `smoke` with Critical
   priority, so every smoke run and every regression selection includes it. If no test has that
-  name, or more than one does, generation says so.
+  name, or more than one does, generation says so. A critical flow must also state its expected final result: a check
+  after its last action, such as the confirmation, the status or a figure. If the recording
+  checks nothing, or checks nothing after its last action, the coverage plan lists it as needing
+  review and names that last step.
 
 **A refusal is only tested when it is paired.** `refused` needs some other account stated as
 `allowed` on the same screen, and `withheld` needs some other account `offered` the same control.

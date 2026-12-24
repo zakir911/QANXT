@@ -1,0 +1,141 @@
+using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
+using QaNxt.Application.Abstractions;
+using QaNxt.Application.Applications;
+using QaNxt.Application.Contracts;
+using QaNxt.Application.Forms;
+using QaNxt.Domain.Applications;
+using QaNxt.Domain.Enums;
+using QaNxt.Domain.Projects;
+using QaNxt.Domain.Testing;
+using QaNxt.Infrastructure.Persistence;
+using Xunit;
+
+namespace QaNxt.UnitTests.Forms;
+
+/// <summary>E2E-001: a recorded flow named critical must state its expected final result, a check
+/// after its last action; without one the coverage plan says it needs review, naming the step.</summary>
+public sealed class CriticalFlowResultTests
+{
+    private static readonly Guid OrgId = Guid.NewGuid();
+    private static readonly DateTimeOffset Noon = new(2026, 12, 24, 12, 0, 0, TimeSpan.Zero);
+    private const string Critical = "critical \"Place an order\"";
+    private const string Missing = "the expected final result of the critical flow \"Place an order\"";
+
+    private static async Task<List<CoverageGap>> Gaps(string? rules, params (BrowserActionType, string)[] recorded)
+    {
+        var (service, db, applicationId) = Seed(rules, recorded);
+        var result = await service.GenerateAsync(new GenerateFormTestsRequest(applicationId));
+        result.IsSuccess.Should().BeTrue(result.IsSuccess ? string.Empty : result.Error!.Message);
+        return db.CoverageGaps.AsNoTracking().ToList();
+    }
+
+    [Fact]
+    public async Task A_critical_flow_that_checks_nothing_needs_review()
+        => (await Gaps(Critical, (BrowserActionType.Navigate, "Open the shop"), (BrowserActionType.Click, "Press Buy")))
+            .Should().ContainSingle(g => g.Missing == Missing && g.Reason == "Needs review: the critical flow \"Place an order\" records 2 steps and checks nothing, so it passes whatever the application ends up showing.");
+
+    [Fact]
+    public async Task A_critical_flow_whose_last_steps_are_unchecked_needs_review_naming_the_last_one()
+        => (await Gaps(Critical, (BrowserActionType.Navigate, "Open the shop"), (BrowserActionType.AssertVisible, "The basket shows"),
+                (BrowserActionType.Click, "Press Buy"), (BrowserActionType.Click, "Press Confirm")))
+            .Should().ContainSingle(g => g.Missing == Missing && g.Reason == "Needs review: the critical flow \"Place an order\" checks nothing after its last step, \"Press Confirm\" (2 steps unchecked at the end), so its final result is not stated.");
+
+    [Fact]
+    public async Task A_critical_flow_that_ends_on_a_check_is_not_a_gap()
+        => (await Gaps(Critical, (BrowserActionType.Navigate, "Open the shop"), (BrowserActionType.Click, "Press Buy"), (BrowserActionType.AssertText, "Order placed")))
+            .Should().NotContain(g => g.Missing == Missing);
+
+    [Fact]
+    public async Task A_critical_flow_checked_along_the_way_and_at_the_end_is_not_a_gap()
+        => (await Gaps(Critical, (BrowserActionType.Navigate, "Open the shop"), (BrowserActionType.AssertVisible, "The basket shows"),
+                (BrowserActionType.Click, "Press Buy"), (BrowserActionType.AssertText, "Order placed")))
+            .Should().NotContain(g => g.Missing == Missing);
+
+    [Fact]
+    public async Task A_flow_not_named_critical_is_not_asked_for_a_final_result()
+        => (await Gaps("search /x \"a\" finds \"b\"", (BrowserActionType.Navigate, "Open the shop"), (BrowserActionType.Click, "Press Buy")))
+            .Should().NotContain(g => g.Missing == Missing);
+
+    private static (FormTestingService, QaNxtDbContext, Guid) Seed(string? rules, params (BrowserActionType Action, string Description)[] recorded)
+    {
+        var tenant = new TenantContext();
+        var db = new QaNxtDbContext(new DbContextOptionsBuilder<QaNxtDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .ConfigureWarnings(w => w.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.InMemoryEventId.TransactionIgnoredWarning)).Options, tenant, new Clock());
+        var project = new Project { OrganizationId = OrgId, Name = "Ledger", Key = "LDG", Domain = "banking" };
+        var application = new QaNxt.Domain.Applications.Application
+        {
+            OrganizationId = OrgId, ProjectId = project.Id, Name = "Ledger", BaseUrl = "http://127.0.0.1:4800/", AllowedDomains = "127.0.0.1", BusinessRules = rules
+        };
+        var page = new ApplicationPage { OrganizationId = OrgId, ApplicationId = application.Id, Url = "http://127.0.0.1:4800/refund", NormalizedUrl = "http://127.0.0.1:4800/refund", Route = "/refund", Title = "Refund", Kind = PageKind.Form };
+        var model = new DiscoveredFormModel
+        {
+            Key = "refund", Name = "Refund", Action = "/refund", Method = "post", HasFormElement = true, HasCsrfToken = false, NoValidate = false,
+            Locator = new LocatorDescriptor { Strategy = LocatorStrategy.Css, Value = "form" },
+            Fields = new() { new FormFieldModel { Key = "amount", Name = "amount", Label = "Amount", ControlType = "number", HasAssociatedLabel = true,
+                Locator = new LocatorDescriptor { Strategy = LocatorStrategy.Label, Value = "Amount" } } },
+            Buttons = new() { new FormButtonModel { Label = "Refund", Type = "submit", Role = "submit", Visible = true,
+                Locator = new LocatorDescriptor { Strategy = LocatorStrategy.Role, Value = "button", Name = "Refund" } } }
+        };
+        var form = new ApplicationForm
+        {
+            OrganizationId = OrgId, ApplicationId = application.Id, ApplicationPageId = page.Id, FormKey = "refund", Name = "Refund",
+            Route = "/refund", PageUrl = page.Url, Method = "post", FieldCount = 1, ModelJson = model.ToJson(), IsPresent = true, LastSeenAt = Noon
+        };
+        using (tenant.EnterSystemContext("seed"))
+        {
+            db.Projects.Add(project); db.Applications.Add(application); db.ApplicationPages.Add(page); db.ApplicationForms.Add(form);
+            if (recorded.Length > 0)
+            {
+                var flow = new TestCase { OrganizationId = OrgId, ProjectId = project.Id, Reference = "TC-9001", Name = "Place an order", Source = TestCaseSource.RecordedJourney };
+                db.TestCases.Add(flow);
+                for (var i = 0; i < recorded.Length; i++)
+                    db.TestSteps.Add(new TestStep { OrganizationId = OrgId, TestCaseId = flow.Id, Order = i + 1, Action = recorded[i].Action, Description = recorded[i].Description, Url = "http://127.0.0.1:4800/shop" });
+            }
+            db.SaveChanges();
+        }
+        tenant.SetOrganization(OrgId);
+        return (new FormTestingService(db, new User(), new Clock(), new Audit(), new NoCredentials(), NullLogger<FormTestingService>.Instance), db, application.Id);
+    }
+
+    private sealed class TenantContext : ITenantContext
+    {
+        private int _depth;
+        public Guid? OrganizationId { get; private set; }
+        public bool IsSystemContext => _depth > 0;
+        public void SetOrganization(Guid organizationId) => OrganizationId = organizationId;
+        public IDisposable EnterSystemContext(string reason) { _depth++; return new Scope(() => _depth--); }
+        private sealed class Scope(Action onDispose) : IDisposable { public void Dispose() => onDispose(); }
+    }
+
+    private sealed class Clock : IClock { public DateTimeOffset UtcNow => Noon; }
+
+    private sealed class User : ICurrentUser
+    {
+        public Guid? UserId => Guid.Empty;
+        public Guid? OrganizationId => OrgId;
+        public string? Email => null;
+        public bool IsAuthenticated => true;
+        public IReadOnlySet<string> Permissions => new HashSet<string>();
+        public bool HasPermission(string permission) => true;
+        public string? CorrelationId => null;
+    }
+
+    private sealed class Audit : IAuditLogger
+    {
+        public Task LogAsync(AuditAction action, string entityType, Guid? entityId, string summary, object? changes = null, bool succeeded = true,
+            Guid? organizationId = null, Guid? projectId = null, Guid? userId = null, string? userEmail = null, CancellationToken ct = default) => Task.CompletedTask;
+    }
+
+    private sealed class NoCredentials : IApplicationService
+    {
+        public Task<ApplicationCredentials> ResolveCredentialsAsync(QaNxt.Domain.Applications.Application application, CancellationToken ct = default)
+            => Task.FromResult(new ApplicationCredentials(null, null, null, null));
+        public Task<IReadOnlyList<ApplicationSummary>> ListAsync(Guid? projectId, CancellationToken ct = default) => throw new NotSupportedException();
+        public Task<QaNxt.Domain.Common.Result<ApplicationDetail>> GetAsync(Guid id, CancellationToken ct = default) => throw new NotSupportedException();
+        public Task<QaNxt.Domain.Common.Result<ApplicationDetail>> CreateAsync(CreateApplicationRequest request, CancellationToken ct = default) => throw new NotSupportedException();
+        public Task<QaNxt.Domain.Common.Result<ApplicationDetail>> UpdateAsync(Guid id, UpdateApplicationRequest request, CancellationToken ct = default) => throw new NotSupportedException();
+        public Task<QaNxt.Domain.Common.Result> DeleteAsync(Guid id, CancellationToken ct = default) => throw new NotSupportedException();
+    }
+}

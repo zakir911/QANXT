@@ -512,6 +512,23 @@ public sealed class FormTestingService : IFormTestingService
                     if (!tags.Contains(tag, StringComparer.OrdinalIgnoreCase)) { tags.Add(tag); changed = true; }
                 if (flow.Priority != TestPriority.Critical) { flow.Priority = TestPriority.Critical; changed = true; }
                 if (changed) { flow.Tags = string.Join(",", tags); updated++; }
+
+                // E2E-001: a critical flow is only as good as what it checks at the end. A recording
+                // of what to do, with nothing stated about what should then be true, passes on any
+                // outcome that does not throw.
+                var flowSteps = await _db.TestSteps.Where(st => st.TestCaseId == flow.Id).OrderBy(st => st.Order)
+                    .Select(st => new { st.Action, st.Description }).ToListAsync(ct);
+                var lastCheck = flowSteps.FindLastIndex(st => BrowserActionVerbs.IsAssertion(st.Action));
+                var lastAction = flowSteps.FindLastIndex(st => !BrowserActionVerbs.IsAssertion(st.Action));
+                if (flowSteps.Count > 0 && (lastCheck < 0 || lastAction > lastCheck))
+                {
+                    var unchecked_ = flowSteps.Skip(lastCheck + 1).Count(st => !BrowserActionVerbs.IsAssertion(st.Action));
+                    ownerGaps.Add(new DesignedGap(TestCategory.Workflow, null, $"the expected final result of the critical flow \"{name}\"",
+                        lastCheck < 0
+                            ? $"Needs review: the critical flow \"{name}\" records {Say.Count(flowSteps.Count, "step")} and checks nothing, so it passes whatever the application ends up showing."
+                            : $"Needs review: the critical flow \"{name}\" checks nothing after its last step, \"{flowSteps[lastAction].Description}\" ({Say.Count(unchecked_, "step")} unchecked at the end), so its final result is not stated.",
+                        "Add a check at the end of the recording for what must be true when the flow is done: the confirmation, the status, the figure.", CoverageGapStatus.NotCovered));
+                }
             }
             foreach (var gap in ownerGaps)
             {
