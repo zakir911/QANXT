@@ -45,6 +45,8 @@ public static class OwnerExpectations
     public sealed record Critical(string Name, int Line);
     /// <summary>DAT-011: a listing whose figures are recorded once and held to by every later run.</summary>
     public sealed record Snapshot(string Name, string Path, int Line);
+    /// <summary>FUN-059: an account that closes itself, and must stop working.</summary>
+    public sealed record CloseAccount(string Account, string Path, string Press, int Line);
     /// <summary>INT-002: a change made on one record, and what each dependent screen shows after.</summary>
     public sealed record Affects(string Path, string Press, IReadOnlyList<(string Screen, string Shows)> Then, int Line);
     /// <summary>FUN-034: deleting a record another depends on, and what the owner says must happen.</summary>
@@ -74,13 +76,18 @@ public static class OwnerExpectations
     /// <summary>E2E-002: the accounts the move and refuse lines of a workflow's text are made by,
     /// in the order first named. The worker is sent credentials for exactly these.</summary>
     /// <summary>NEG-027: the account a `deleted-while-open` step deletes the record as, if any.</summary>
-    public static string? DeleterOf(string? stepValue)
+    public static string? DeleterOf(string? stepValue) => StringField(stepValue, "by");
+
+    /// <summary>FUN-059: the account a `close-account` step closes.</summary>
+    public static string? ClosedAccountOf(string? stepValue) => StringField(stepValue, "account");
+
+    private static string? StringField(string? stepValue, string name)
     {
         if (string.IsNullOrWhiteSpace(stepValue)) return null;
         try
         {
             using var doc = System.Text.Json.JsonDocument.Parse(stepValue);
-            return doc.RootElement.TryGetProperty("by", out var by) && by.ValueKind == System.Text.Json.JsonValueKind.String ? by.GetString() : null;
+            return doc.RootElement.ValueKind == System.Text.Json.JsonValueKind.Object && doc.RootElement.TryGetProperty(name, out var v) && v.ValueKind == System.Text.Json.JsonValueKind.String ? v.GetString() : null;
         }
         catch (System.Text.Json.JsonException) { return null; }
     }
@@ -171,10 +178,12 @@ public static class OwnerExpectations
         public IReadOnlyList<DeleteParent> DeleteParents { get; init; } = Array.Empty<DeleteParent>();
         /// <summary>INT-002: changes that must reach the screens depending on a record.</summary>
         public IReadOnlyList<Affects> Affects { get; init; } = Array.Empty<Affects>();
-        public bool Any => this.Affects.Count + this.DeleteParents.Count + this.Bulks.Count + this.DeletedWhileOpen.Count + this.Snapshots.Count + this.Workflows.Count + Landings.Count + Accesses.Count + Searches.Count + Criticals.Count + this.Concurrents.Count + this.Gestures.Count > 0;
+        /// <summary>FUN-059: accounts closed by their owner.</summary>
+        public IReadOnlyList<CloseAccount> CloseAccounts { get; init; } = Array.Empty<CloseAccount>();
+        public bool Any => this.CloseAccounts.Count + this.Affects.Count + this.DeleteParents.Count + this.Bulks.Count + this.DeletedWhileOpen.Count + this.Snapshots.Count + this.Workflows.Count + Landings.Count + Accesses.Count + Searches.Count + Criticals.Count + this.Concurrents.Count + this.Gestures.Count > 0;
     }
 
-    private static readonly Regex Keyword = new(@"^(landing|access|search|critical|concurrent|swipe|pinch|session|socket|snapshot|deleted-while-open|bulk|delete-parent|affects)(?![\w-])", RegexOptions.IgnoreCase);
+    private static readonly Regex Keyword = new(@"^(landing|access|search|critical|concurrent|swipe|pinch|session|socket|snapshot|deleted-while-open|bulk|delete-parent|affects|close-account)(?![\w-])", RegexOptions.IgnoreCase);
     private static readonly Regex SocketLine = new(@"^socket\s+(/\S+)\s+sends\s+(\{.*\})\s+only\s+([\w-]+)$", RegexOptions.IgnoreCase);
     private static readonly Regex SessionLine = new(@"^session\s+(idle|absolute)\s+(\d+)\s*(s|m|h)$", RegexOptions.IgnoreCase);
     private static readonly Regex ConcurrentLine = new(@"^concurrent\s+(/\S*)\s+""([^""]+)""\s+(refused|last-wins)$", RegexOptions.IgnoreCase);
@@ -190,6 +199,7 @@ public static class OwnerExpectations
     private static readonly Regex DeleteParentLine = new(@"^delete-parent\s+(/\S*)\s+press\s+""([^""]+)""\s+with\s+child\s+(/\S*)\s+(blocked|cascade)$", RegexOptions.IgnoreCase);
     private static readonly Regex AffectsLine = new(@"^affects\s+(/\S*)\s+press\s+""([^""]+)""\s+then\s+(.+)$", RegexOptions.IgnoreCase);
     private static readonly Regex AffectsEach = new(@"^(/\S*)\s+shows\s+""([^""]+)""$", RegexOptions.IgnoreCase);
+    private static readonly Regex CloseAccountLine = new(@"^close-account\s+(.+?)\s+on\s+(/\S*)\s+press\s+""([^""]+)""$", RegexOptions.IgnoreCase);
     private static readonly Regex CriticalLine = new(@"^critical\s+""([^""]+)""$", RegexOptions.IgnoreCase);
 
     /// <summary>The statements in a business-rules file. Lines inside a `rule` block that start
@@ -210,6 +220,7 @@ public static class OwnerExpectations
         var bulks = new List<Bulk>();
         var deleteParents = new List<DeleteParent>();
         var affects = new List<Affects>();
+        var closeAccounts = new List<CloseAccount>();
         if (string.IsNullOrWhiteSpace(text)) return new(landings, accesses, searches, criticals, problems, concurrents, gestures, sessionLimits, socketRules);
 
         var number = 0;
@@ -237,6 +248,14 @@ public static class OwnerExpectations
             }
             else if ((m = SearchLine.Match(line)).Success) searches.Add(new(m.Groups[1].Value, m.Groups[2].Value, m.Groups[3].Value, number, m.Groups[4].Success));
             else if ((m = CriticalLine.Match(line)).Success) criticals.Add(new(m.Groups[1].Value.Trim(), number));
+            else if ((m = CloseAccountLine.Match(line)).Success)
+            {
+                // The run signs in as the primary account for everything else it does; closing it
+                // would end the run's own access part way through.
+                if (m.Groups[1].Value.Trim().Equals("primary", StringComparison.OrdinalIgnoreCase))
+                    problems.Add(new(number, line, "The primary account is the one every test signs in as; name a configured account that is safe to close."));
+                else closeAccounts.Add(new(m.Groups[1].Value.Trim(), m.Groups[2].Value, m.Groups[3].Value.Trim(), number));
+            }
             else if ((m = AffectsLine.Match(line)).Success)
             {
                 var parts = Regex.Split(m.Groups[3].Value.Trim(), @"\s+and\s+(?=/)", RegexOptions.IgnoreCase).Select(p => AffectsEach.Match(p.Trim())).ToList();
@@ -288,6 +307,7 @@ public static class OwnerExpectations
                 "swipe" => "Write it as: swipe left|right|up|down on /path \"what to touch\" shows \"what should come into view\"",
                 "pinch" => "Write it as: pinch out|in on /path \"what to pinch\"",
                 "session" => "Write it as: session idle 15m, or session absolute 8h (s, m or h, more than zero)",
+                "close-account" => "Write it as: close-account <account> on /settings-screen press \"Close my account\"",
                 "affects" => "Write it as: affects /record press \"Cancel order\" then /a-dependent-screen shows \"Void\" and /another shows \"Cancelled\"",
                 "delete-parent" => "Write it as: delete-parent /parent-record press \"Delete\" with child /a-record-that-depends-on-it blocked (or cascade)",
                 "bulk" => "Write it as: bulk /listing select \"row 1\", \"row 2\" press \"Approve selected\" sets \"Status\" to \"Approved\"",
@@ -298,7 +318,7 @@ public static class OwnerExpectations
             }));
         }
         return new(landings, accesses, searches, criticals, problems, concurrents, gestures, sessionLimits, socketRules)
-            { Workflows = ParseWorkflows(text), Snapshots = snapshots, DeletedWhileOpen = deletedWhileOpen, Bulks = bulks, DeleteParents = deleteParents, Affects = affects };
+            { Workflows = ParseWorkflows(text), Snapshots = snapshots, DeletedWhileOpen = deletedWhileOpen, Bulks = bulks, DeleteParents = deleteParents, Affects = affects, CloseAccounts = closeAccounts };
     }
 
     private static bool IsJsonObject(string text)
@@ -446,6 +466,33 @@ public static class OwnerExpectations
                         Value: Json(new { field = d.Field, deleteOn = root + d.DeletePath, press = d.Press, by = d.By }))
                 },
                 new[] { "owner-stated", "writes", "destructive", "negative" }));
+        }
+
+        // ---- An account closed by its owner (FUN-059) -------------------------------------
+        foreach (var c in statements.CloseAccounts)
+        {
+            var label = $"closing the account {c.Account}";
+            if (Unaddressable(c.Path) is { } why) { gaps.Add(Gap(TestCategory.Security, label, $"line {c.Line}: {why}.", "Write the address of the screen the account is closed from.", CoverageGapStatus.NotCovered)); continue; }
+            var who = Resolve(c.Account, c.Line);
+            if (!who.Ok) { gaps.Add(Gap(TestCategory.Security, label, who.Why!, "Add the account to the application's accounts, or correct the name.", CoverageGapStatus.NotCovered)); continue; }
+            if (who.RunAs is null) { gaps.Add(Gap(TestCategory.Security, label, $"line {c.Line}: {c.Account} is the primary account, which every test signs in as.", "Name a configured account that is safe to close.", CoverageGapStatus.NotCovered)); continue; }
+            if (!hasSignIn) { gaps.Add(Gap(TestCategory.Security, label, $"line {c.Line}: this application has no sign-in form, so whether {c.Account} can still sign in cannot be tried.", "Configure a form sign-in for the application.", CoverageGapStatus.NotCovered)); continue; }
+            tests.Add(Test($"owner:close-account:{Key(c.Account)}", TestCategory.Security, "owner-close-account",
+                $"{c.Account} closing their account on {c.Path} stops it working",
+                $"The owner stated, on line {c.Line}, an account that is safe to close and where it is closed from.",
+                $"{c.Account} signs in before; after \"{c.Press}\", a new sign-in is refused and the session it closed from no longer opens the application.",
+                TestPriority.High, null,
+                new[]
+                {
+                    new DesignedStep(BrowserActionType.Navigate, "Open the application", Url: root),
+                    new DesignedStep(BrowserActionType.AssertAccountCloses, $"Close {c.Account}'s account on {c.Path} and try signing in as them",
+                        Value: Json(new { account = c.Account, screen = root + c.Path, press = c.Press }))
+                },
+                new[] { "owner-stated", "writes", "destructive", "account" }));
+            // The sign-in half is measured; what becomes of the account's records is policy.
+            gaps.Add(Gap(TestCategory.Security, $"what happens to {c.Account}'s data once the account is closed",
+                $"Needs review: line {c.Line} closes the account, and whether its records are kept, anonymised or removed, and for how long, is the owner's data policy, which a test cannot read.",
+                "Check the closed account's records against the data policy by hand.", CoverageGapStatus.NotCovered));
         }
 
         // ---- A change reaching the screens that depend on the record (INT-002) ---------------

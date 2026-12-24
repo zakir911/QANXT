@@ -220,6 +220,10 @@ export class TestExecutor {
               return made;
             }, { navigationTimeoutMs: Math.max(job.defaultTimeoutMs, 30_000), actionTimeoutMs: job.defaultTimeoutMs })
           : undefined,
+        signInFresh: page && (job.actors?.length ?? 0) > 0
+          ? freshSignIn(auth, job.actors ?? [], () => this.pool.createContext(job.browser, { defaultTimeoutMs: job.defaultTimeoutMs, navigationTimeoutMs: Math.max(job.defaultTimeoutMs, 30_000) }),
+              { navigationTimeoutMs: Math.max(job.defaultTimeoutMs, 30_000), actionTimeoutMs: job.defaultTimeoutMs })
+          : undefined,
         resolveValue: raw => resolveReference(raw, job),
         resolveTemplate: raw => interpolateReferences(raw, job),
         visualStore: options.visualStore,
@@ -981,6 +985,27 @@ export function credentialsSentOnEveryRequest(auth: AuthConfig | undefined): str
     return 'it is signed in by a bearer token sent as a header with every request.';
   }
   return undefined;
+}
+
+/**
+ * FUN-059: a sign-in made from nothing, each time it is asked for, in a browser context that is
+ * closed straight after. Unlike accountPages nothing is kept, because the question is whether the
+ * application lets this account in now, not whether a session made earlier still works.
+ */
+export function freshSignIn(
+  auth: AuthConfig, actors: ReadonlyArray<{ account: string; username: string; password: string }>,
+  newContext: () => Promise<BrowserContext>, options: { navigationTimeoutMs: number; actionTimeoutMs: number }
+): (account: string) => Promise<{ succeeded: boolean; message: string } | string> {
+  return async account => {
+    const actor = actors.find(a => a.account.trim().toLowerCase() === account.trim().toLowerCase());
+    if (auth.strategy !== 'formLogin') return `this application signs in by ${auth.strategy}, so a sign-in cannot be tried for another account`;
+    if (!actor) return `the account "${account}" was not sent with this test, so it is not configured on the application`;
+    const context = await newContext();
+    try {
+      const login = await performLogin(await context.newPage(), { ...auth, username: actor.username, password: actor.password }, options);
+      return { succeeded: login.succeeded, message: login.message };
+    } finally { await context.close().catch(() => undefined); }
+  };
 }
 
 /**

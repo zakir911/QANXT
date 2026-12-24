@@ -59,6 +59,7 @@ import { assertRecordedFigures, type FigureStore } from './recorded-figures-orac
 import { assertBulkAction } from './bulk-action-oracle.js';
 import { assertParentDelete } from './parent-delete-oracle.js';
 import { assertDependentsFollow } from './dependents-oracle.js';
+import { assertAccountCloses } from './account-close-oracle.js';
 import { plural } from '../util/plural.js';
 
 /**
@@ -89,6 +90,8 @@ export interface ActionContext {
    * no other account.
    */
   pageAs?: (account: string) => Promise<Page | string>;
+  /** FUN-059: a sign-in as another account, made from nothing and not kept. */
+  signInFresh?: (account: string) => Promise<{ succeeded: boolean; message: string } | string>;
   /** Whether the environment permits destructive tests (FUN-033). Absent means it does not. */
   allowDestructive?: boolean;
   /**
@@ -708,6 +711,8 @@ async function runFormOracle(
         return await assertTimeSurvivesTimeZones(page, action.value, timeout);
       case 'assertTestRecordsOnce':
         return await assertTestRecordsOnce(page);
+      case 'assertAccountCloses':
+        return await assertAccountCloses(page, action.value, timeout, context.allowDestructive === true, context.pageAs, context.signInFresh);
       case 'assertDependentsFollow':
         return await assertDependentsFollow(page, action.value, timeout, context.allowDestructive === true);
       case 'assertParentDelete':

@@ -118,7 +118,8 @@ public static class BrowserActionVerbs
         BrowserActionType.AssertSaveAfterDelete,
         BrowserActionType.AssertBulkAction,
         BrowserActionType.AssertParentDelete,
-        BrowserActionType.AssertDependentsFollow
+        BrowserActionType.AssertDependentsFollow,
+        BrowserActionType.AssertAccountCloses
     };
 
     public static bool IsAssertion(BrowserActionType action) => Assertions.Contains(action);

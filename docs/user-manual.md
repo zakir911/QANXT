@@ -443,6 +443,17 @@ someone confirms it. In the test repository, filter by Lifecycle: Draft, then co
 edit, or reject (Archived) each one. A rejected journey stays rejected when tests are generated
 again, and generation says how many journeys it filed as drafts.
 
+**Closing an account.** Write
+`close-account tester two on /settings/close press "Close my account"` to name a configured
+account that is safe to close and the screen it is closed from. The primary account cannot be
+named, because every other test signs in as it. The test signs in as the account first; if that
+fails it is not evaluated, since a refused sign-in afterwards would prove nothing. Then the
+account closes itself from its own session (confirmations are accepted). The test fails if a new
+sign-in as the account still succeeds, or if the session it closed from still opens the screen.
+It also fails on a 5xx answer. What happens to the closed account's records is the owner's data
+policy, so every `close-account` line also lists that as needing review. It runs only when the run
+allows destructive actions and the application signs in with a form.
+
 **A change reaching the screens that depend on it.** Write
 `affects /orders/o-1 press "Cancel order" then /invoices/inv-1 shows "Void" and /shipments/s-1 shows "Cancelled"`
 to name the screens that depend on a record and what each should show once it changes. The record
