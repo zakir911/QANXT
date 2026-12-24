@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, apiRequest } from '../api/client';
 import { Permissions, useAuth } from '../lib/auth';
 import { useProject } from '../lib/project';
+import { CompliancePanel } from './CompliancePanel';
 import { Card, EmptyState, FilterNote, Metric, PageHeader, Pagination, Spinner, StatusBadge, TableSearch, useMetricFilter, useTableView } from '../components/ui';
 import { formatDuration, formatRelative, humanize, plural } from '../lib/format';
 import SecurityScopeEditor from './SecurityScopeEditor';
@@ -556,6 +557,7 @@ export default function SecurityPage() {
 
         </>
       )}
+      {projectId && <CompliancePanel projectId={projectId} />}
     </>
   );
 }

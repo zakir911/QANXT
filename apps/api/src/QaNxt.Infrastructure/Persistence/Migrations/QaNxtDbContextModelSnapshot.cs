@@ -4022,6 +4022,11 @@ namespace QaNxt.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("capture_har");
 
+                    b.Property<string>("CompliancePacks")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("compliance_packs");
+
                     b.Property<bool>("CaptureTrace")
                         .HasColumnType("boolean")
                         .HasColumnName("capture_trace");

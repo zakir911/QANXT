@@ -28,6 +28,8 @@ public class Project : BaseEntity, ITenantOwned, IAuditable, ISoftDeletable
     /// disk, and none of the passing ones was ever opened.</summary>
     public bool RetainHeavyArtifactsOnPass { get; set; }
     public bool CaptureHar { get; set; } = true;
+    /// <summary>CMP-015: the compliance rule packs that apply, comma-separated ids. Null when none is chosen.</summary>
+    public string? CompliancePacks { get; set; }
 
     // ---- Self-healing policy ------------------------------------------------
     public HealingPolicy HealingPolicy { get; set; } = HealingPolicy.Suggest;

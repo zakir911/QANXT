@@ -2108,6 +2108,26 @@ Worth reading before you rely on any of it:
 
 ---
 
+### Compliance rules
+
+At the foot of the Security page, **Compliance rules** lets you choose the rules that apply to the
+project: GDPR, India DPDP, CCPA, PCI DSS, HIPAA and SOX (`PUT /api/v1/projects/{id}/compliance`
+with `{"packs": ["gdpr", "pci-dss"]}`). Each pack names the edition it was written against, such as
+*PCI DSS v4.0.1 (June 2024)*, so the report says which text it measured.
+
+Each clause shows one of five statuses, and it is never stronger than its evidence:
+
+- **Failing**: an open security finding of a kind that breaks it, or a browser check that failed.
+  The evidence is listed.
+- **Passing**: browser checks that bear on it ran and passed, and nothing open contradicts it.
+- **No open finding**: its evidence is security findings only, a scan has finished, and none of those
+  kinds is open. This is not a pass, because a scan records how many checks it ran, not which.
+- **Not tested**: no scan has finished, or none of its browser checks has run.
+- **Person check**: nothing a web test can see decides it (a retention period, a breach process,
+  answering a request for a copy of personal data). The reason is given.
+
+These are test results against stated obligations, not a legal or compliance certification.
+
 ## 11. The autonomous agent
 
 **Agent → Start a pass.** The agent explores an application, scores where the risk is, works

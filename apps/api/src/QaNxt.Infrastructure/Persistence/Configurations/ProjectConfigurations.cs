@@ -13,6 +13,7 @@ public class ProjectConfiguration : IEntityTypeConfiguration<Project>
         b.Property(x => x.Key).HasMaxLength(40).IsRequired();
         b.Property(x => x.Description).HasMaxLength(2000);
         b.Property(x => x.Domain).HasMaxLength(40);
+        b.Property(x => x.CompliancePacks).HasMaxLength(200);
         b.Property(x => x.AiModel).HasMaxLength(100);
         b.HasIndex(x => new { x.OrganizationId, x.Key }).IsUnique();
         b.HasOne(x => x.Organization).WithMany(o => o.Projects)

@@ -70,6 +70,7 @@ public static class DependencyInjection
         services.AddScoped<IRunComparisonService, RunComparisonService>();
         services.AddScoped<ITimingBaselineService, TimingBaselineService>();
         services.AddScoped<IBehaviourChangeService, BehaviourChangeService>();
+        services.AddScoped<Compliance.IComplianceService, Compliance.ComplianceService>();
         services.AddScoped<IAuditQueryService, AuditQueryService>();
         services.AddScoped<IAiRequestQueryService, AiRequestQueryService>();
         services.AddScoped<IUserService, UserService>();
