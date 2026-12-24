@@ -539,6 +539,18 @@ public class PageTestDesignerTests
     }
 
     [Fact]
+    public void Pages_that_load_data_ask_for_their_layout_with_no_data_and_very_long_data()
+    {
+        Design(Page("/", "Home", Element("Home", ElementKind.Heading))).Tests
+            .Single(t => t.Technique == "data-extremes").Steps.Last().Action.Should().Be(BrowserActionType.AssertLayoutWithDataExtremes);
+        foreach (var kind in new[] { PageKind.Dashboard, PageKind.List, PageKind.Report })
+            Design(Page("/x", "X", Element("X", ElementKind.Heading)) with { Kind = kind }).Tests
+                .Should().Contain(t => t.Technique == "data-extremes" && t.Category == TestCategory.Visual, $"a {kind} page loads data");
+        Design(Page("/about", "About", Element("About", ElementKind.Heading))).Tests
+            .Should().NotContain(t => t.Technique == "data-extremes");
+    }
+
+    [Fact]
     public void A_slow_connection_is_asked_of_the_entry_page_and_of_pages_that_load_data()
     {
         Design(Page("/", "Home", Element("Welcome", ElementKind.Heading))).Tests

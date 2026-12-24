@@ -53,6 +53,7 @@ import { assertDataStatesDesigned } from './data-states-oracle.js';
 import { assertFieldsHaveVisibleLabels } from './visible-labels-oracle.js';
 import { assertDisclosuresWork } from './disclosure-oracle.js';
 import { assertErrorExplains } from './error-wording-oracle.js';
+import { assertLayoutWithDataExtremes } from './data-extremes-oracle.js';
 import { plural } from '../util/plural.js';
 
 /**
@@ -692,6 +693,9 @@ async function runFormOracle(
         return await assertConsentHonoured(page);
       case 'assertTimeSurvivesTimeZones':
         return await assertTimeSurvivesTimeZones(page, action.value, timeout);
+      case 'assertLayoutWithDataExtremes':
+        await assertLayoutWithDataExtremes(page, oracleTimeout);
+        return;
       case 'assertErrorExplains':
         await assertErrorExplains(page, await locate(page, target, timeout));
         return;

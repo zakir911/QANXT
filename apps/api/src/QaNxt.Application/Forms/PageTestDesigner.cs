@@ -380,6 +380,14 @@ public static class PageTestDesigner
                     TestPriority.Medium, $"{signedIn}{name} exists at {page.Route}.", "What the page showed in each state, and how many data requests it made."));
         }
 
+        // UIV-030: the same pages' layout with their data emptied and made very long.
+        if (profile.Includes(TestCategory.Visual) && (page.Route is "/" or "" || page.Kind is PageKind.Dashboard or PageKind.List or PageKind.Report))
+            tests.Add(Test(TestCategory.Visual, "data-extremes", "keeps its layout with no data and with very long data",
+                $"{name} cuts off no control or heading and does not scroll sideways when its own data is empty, or when every value is very long and every list five times longer.",
+                "No control or heading cut off and no sideways scrolling that the page with its normal data did not have.",
+                new List<DesignedStep> { open, new(BrowserActionType.AssertLayoutWithDataExtremes, "Reload with the page's data emptied, then lengthened, and check the layout each time") },
+                TestPriority.Low, $"{signedIn}{name} exists at {page.Route}.", "What was cut off or how far the page scrolled, in each state."));
+
         // An outside provider's outage should not take the page's own content with it. Asked
         // where reliability is in scope; a page loading nothing from elsewhere says so.
         if (profile.Includes(TestCategory.Reliability))

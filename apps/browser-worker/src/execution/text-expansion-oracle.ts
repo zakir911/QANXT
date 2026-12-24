@@ -14,11 +14,11 @@ import { InconclusiveError, OracleError } from './form-oracles.js';
  * The page is reloaded afterwards, so nothing of the expansion is left behind.
  */
 
-const CONTROLS = 'button, a, label, [role="tab"], [role="menuitem"], [role="button"], h1, h2, h3, th, legend, summary, nav li';
+export const CONTROLS = 'button, a, label, [role="tab"], [role="menuitem"], [role="button"], h1, h2, h3, th, legend, summary, nav li';
 
-interface Measure { clipped: string[]; pageOverflow: number; count: number }
+export interface Measure { clipped: string[]; pageOverflow: number; count: number }
 
-async function measure(page: Page): Promise<Measure> {
+export async function measure(page: Page): Promise<Measure> {
   return page.evaluate((selector) => {
     const els = Array.from(document.querySelectorAll(selector)) as HTMLElement[];
     const clipped: string[] = [];

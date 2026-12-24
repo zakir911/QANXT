@@ -347,7 +347,9 @@ public enum BrowserActionType
     /// <summary>UIV-034: menus, accordions, tabs, details, tooltips and carousels opened, read and closed.</summary>
     AssertDisclosuresWork = 123,
     /// <summary>USA-004: the field's error message says what is wrong and how to fix it, not only that it is wrong.</summary>
-    AssertErrorExplains = 124
+    AssertErrorExplains = 124,
+    /// <summary>UIV-030: the layout holds with the page's own data emptied and made very long.</summary>
+    AssertLayoutWithDataExtremes = 125
 }
 
 public enum AssertionType
