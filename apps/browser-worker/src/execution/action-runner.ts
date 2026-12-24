@@ -25,7 +25,7 @@ import { assertNoBrokenValues } from './broken-values-oracle.js';
 import { assertHoverContentReachableByTouch } from './touch-oracle.js';
 import { assertWorksInEveryLocale } from './locale-oracle.js';
 import { assertAccess, assertSearchFinds } from './owner-expectations-oracle.js';
-import { assertConcurrentEdit, assertGesture } from './owner-behaviour-oracle.js';
+import { assertConcurrentEdit, assertSaveAfterDelete, assertGesture } from './owner-behaviour-oracle.js';
 import { urlNotReached } from './url-oracle.js';
 import { assertEditTouchesOnlyItsField } from './edit-isolation-oracle.js';
 import { assertCurrencyMinorUnits } from './currency-oracle.js';
@@ -56,6 +56,8 @@ import { assertErrorExplains } from './error-wording-oracle.js';
 import { assertLayoutWithDataExtremes } from './data-extremes-oracle.js';
 import { assertTestRecordsOnce } from './test-records-oracle.js';
 import { assertRecordedFigures, type FigureStore } from './recorded-figures-oracle.js';
+import { assertBulkAction } from './bulk-action-oracle.js';
+import { assertParentDelete } from './parent-delete-oracle.js';
 import { plural } from '../util/plural.js';
 
 /**
@@ -705,6 +707,12 @@ async function runFormOracle(
         return await assertTimeSurvivesTimeZones(page, action.value, timeout);
       case 'assertTestRecordsOnce':
         return await assertTestRecordsOnce(page);
+      case 'assertParentDelete':
+        return await assertParentDelete(page, action.value, timeout, context.allowDestructive === true);
+      case 'assertBulkAction':
+        return await assertBulkAction(page, action.value, timeout, context.allowDestructive === true);
+      case 'assertSaveAfterDelete':
+        return await assertSaveAfterDelete(page, action.value, timeout, context.allowDestructive === true, context.pageAs);
       case 'assertRecordedFigures':
         return await assertRecordedFigures(page, action.value ?? 'listing', context.figureStore);
       case 'assertLayoutWithDataExtremes':

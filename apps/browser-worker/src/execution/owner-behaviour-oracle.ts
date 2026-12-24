@@ -104,6 +104,84 @@ export async function assertConcurrentEdit(page: Page, value: string | undefined
   }
 }
 
+/** NEG-027: `deleted-while-open /x/1/edit "Name" delete on /x/1 press "Delete" [by account]`. */
+export interface DeletedWhileOpenDescriptor { field: string; deleteOn: string; press: string; by?: string }
+
+/** Words an application uses to say the record being saved is gone. */
+const GONE_WORDS = /\b(no longer exists?|(?:has|had|was) been (?:deleted|removed)|was (?:deleted|removed)|(?:record|item|entry|page) (?:is )?not found|does not exist|doesn't exist|cannot be found|could not be found)\b/i;
+const GONE_STATUS = new Set([404, 409, 410, 412]);
+/** What a crash looks like on a screen: the server's own error page or a trace leaking through. */
+const CRASH_WORDS = /\b(internal server error|traceback \(most recent call last\)|stack ?trace|unhandled (?:exception|error)|nullreferenceexception|null pointer|undefined method|cannot read propert(?:y|ies) of (?:undefined|null)|sqlstate|exception in thread)\b/i;
+
+/** Whether a record's own screen answers as present: 2xx without being sent elsewhere. */
+async function opens(page: Page, address: string): Promise<number> {
+  const answer = await page.context().request.get(address, { maxRedirects: 0, failOnStatusCode: false }).catch(() => null);
+  return answer?.status() ?? 0;
+}
+
+/**
+ * Someone has the edit screen open; someone else deletes the record; the first person saves.
+ * Whether the application refuses, explains or recreates is not one answer for every product,
+ * but three are never right: a crash, a save that brings the deleted record back, and a save
+ * answered as if it worked while the change went nowhere.
+ */
+export async function assertSaveAfterDelete(
+  page: Page, value: string | undefined, timeoutMs: number,
+  allowDestructive: boolean, pageAs?: (account: string) => Promise<Page | string>
+): Promise<void> {
+  let config: DeletedWhileOpenDescriptor;
+  try { config = JSON.parse(value ?? '') as DeletedWhileOpenDescriptor; } catch { throw new InconclusiveError('The step does not say which record to delete or which field to save.'); }
+  if (!allowDestructive) {
+    throw new InconclusiveError('Not evaluated: this test deletes a record, and the run does not allow changes that cannot be undone. Allow destructive actions for a test environment to run it.');
+  }
+  await fieldOn(page, config.field);
+  const record = new URL(config.deleteOn, page.url()).toString();
+  if (await opens(page, record) >= 300) throw new InconclusiveError(`Not evaluated: ${config.deleteOn} does not open before anything is deleted, so there is no record to delete.`);
+
+  let deleter: Page;
+  let own = false;
+  if (config.by) {
+    if (!pageAs) throw new InconclusiveError(`Not evaluated: the record is deleted by ${config.by}, and this test carries no other account to sign in as.`);
+    const got = await pageAs(config.by);
+    if (typeof got === 'string') throw new InconclusiveError(`Not evaluated: could not act as ${config.by} — ${got}.`);
+    deleter = got;
+  } else { deleter = await page.context().newPage(); own = true; }
+
+  try {
+    await deleter.goto(record, { waitUntil: 'domcontentloaded', timeout: timeoutMs });
+    await settlePage(deleter);
+    deleter.on('dialog', dialog => { dialog.accept().catch(() => undefined); });
+    const control = deleter.getByRole('button', { name: config.press }).or(deleter.getByRole('link', { name: config.press })).first();
+    if (await control.count() === 0) throw new InconclusiveError(`Not evaluated: nothing on ${config.deleteOn} is called "${config.press}", so the record could not be deleted.`);
+    await control.click({ timeout: timeoutMs });
+    await settlePage(deleter);
+    // A confirmation drawn on the page rather than by the browser.
+    const confirm = deleter.getByRole('button', { name: /^(yes|confirm|delete|ok)\b/i }).first();
+    if (await confirm.isVisible().catch(() => false)) { await confirm.click({ timeout: timeoutMs }).catch(() => undefined); await settlePage(deleter); }
+  } finally { if (own) await deleter.close().catch(() => undefined); }
+
+  const afterDelete = await opens(page, record);
+  if (afterDelete >= 200 && afterDelete < 300) {
+    throw new InconclusiveError(`Not evaluated: ${config.deleteOn} still opens (${afterDelete}) after "${config.press}" was pressed, so the record is not known to be deleted.`);
+  }
+
+  const result = await save(page, config.field, `QA NXT after delete ${Date.now().toString(36)}`, timeoutMs);
+  const crashStatus = result.statuses.find(s => s >= 500);
+  const crashWords = CRASH_WORDS.exec(result.newText)?.[0];
+  if (crashStatus !== undefined || crashWords) {
+    throw new OracleError(`Saving a record someone had just deleted crashed the application: ${crashStatus !== undefined ? `it answered HTTP ${crashStatus}` : ''}${crashStatus !== undefined && crashWords ? ' and ' : ''}${crashWords ? `the screen says "${crashWords}"` : ''}. It should say the record no longer exists.`);
+  }
+  const afterSave = await opens(page, record);
+  if (afterSave >= 200 && afterSave < 300) {
+    throw new OracleError(`Saving a record someone had just deleted brought it back: ${config.deleteOn} answered ${afterDelete} after the delete and ${afterSave} after the save. A deleted record must stay deleted, or the delete has to be refused.`);
+  }
+  const goneStatus = result.statuses.find(s => GONE_STATUS.has(s));
+  const goneWords = GONE_WORDS.exec(result.newText)?.[0];
+  if (goneStatus === undefined && !goneWords) {
+    throw new OracleError(`Saving a record someone had just deleted was answered as if it worked${result.statuses.length ? ` (HTTP ${result.statuses.join(', ')})` : ''}, and the record is still gone: the change went nowhere and nobody was told. It should say the record no longer exists.`);
+  }
+}
+
 export interface GestureDescriptor { gesture: 'swipe' | 'pinch'; direction: 'left' | 'right' | 'up' | 'down' | 'out' | 'in'; target: string; shows?: string }
 
 /**

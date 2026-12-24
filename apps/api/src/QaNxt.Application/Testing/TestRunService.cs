@@ -832,6 +832,8 @@ public sealed class TestRunService : ITestRunService
     {
         var names = steps.Where(s => s.Action == BrowserActionType.AssertWorkflow)
             .SelectMany(s => Forms.OwnerExpectations.WorkflowActors(s.Value))
+            .Concat(steps.Where(s => s.Action == BrowserActionType.AssertSaveAfterDelete)
+                .Select(s => Forms.OwnerExpectations.DeleterOf(s.Value)).OfType<string>())
             .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         var actors = new List<ActorPayload>();
         foreach (var name in names)

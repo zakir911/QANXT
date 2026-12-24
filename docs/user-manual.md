@@ -443,6 +443,39 @@ someone confirms it. In the test repository, filter by Lifecycle: Draft, then co
 edit, or reject (Archived) each one. A rejected journey stays rejected when tests are generated
 again, and generation says how many journeys it filed as drafts.
 
+**Deleting a record others depend on.** Write
+`delete-parent /customers/c-9 press "Delete customer" with child /orders/o-77 blocked` (or
+`cascade`) to state your rule for deleting a record that another record depends on. Both records
+must be safe to delete. The test presses the control on the parent (confirmations are accepted)
+and then asks whether each record still opens. With `blocked`, the test fails if the parent was
+deleted, if the dependent was deleted instead, or if the refusal was silent. A refusal must come
+with a refusal status (400, 403, 409 or 422) or a message saying the record is in use. With
+`cascade`, the test fails if the dependent still opens after the parent is gone, because that
+record is now an orphan. A 5xx answer fails under either rule. With no `delete-parent` line, the
+coverage plan lists this as needing review. It runs only when the run allows destructive actions.
+
+**Bulk actions on the rows you name.** Write
+`bulk /orders select "ord-1", "ord-10" press "Approve selected" sets "Status" to "Approved"` to get
+one test of a bulk action. Name at least two rows that are safe to change, each by a cell that
+reads exactly its name. The test ticks those rows' checkboxes, presses the control (confirmations
+are accepted) and reads the listing again. It fails if any row that was not selected changed, if
+the action answers 5xx, or if a selected row was left unchanged without the application saying so.
+When some rows fail, the message has to name them. When the whole action fails, saying so is
+enough. A row that is no longer listed counts as changed, so an action that removes rows instead
+of setting the value fails. A selected row already showing the new value, or no other row that could show a change,
+is not evaluated. It runs only when the run allows destructive actions.
+
+**A save after the record was deleted.** Write
+`deleted-while-open /payees/p-9/edit "Nickname" delete on /payees/p-9 press "Remove payee"` to get
+one negative test for a record that is safe to delete. It opens the edit screen and deletes the
+record from another tab, then changes the field and saves. Add `by supervisor vance` at the end to
+make the delete as another configured account instead (that needs a form sign-in). Browser and
+on-page confirmations are accepted. The test fails if the save crashes (a 5xx answer or a server
+error on the screen), if the save brings the deleted record back, or if the save is answered as
+if it worked while the change went nowhere. It passes when the application answers 404, 409, 410
+or 412, or says the record no longer exists. If pressing the control leaves the record in place,
+the test is not evaluated. It runs only when the run allows destructive actions.
+
 **Figures held across a migration.** In `business-rules.txt`, write
 `snapshot <name> on /listing-path`, for example `snapshot accounts on /accounts`, to get one
 data-integrity test for that listing. Its first run records how many rows the listing shows, the

@@ -45,6 +45,12 @@ public static class OwnerExpectations
     public sealed record Critical(string Name, int Line);
     /// <summary>DAT-011: a listing whose figures are recorded once and held to by every later run.</summary>
     public sealed record Snapshot(string Name, string Path, int Line);
+    /// <summary>FUN-034: deleting a record another depends on, and what the owner says must happen.</summary>
+    public sealed record DeleteParent(string Path, string Press, string Child, string Expect, int Line);
+    /// <summary>FUN-038: a bulk action run on named rows of a listing.</summary>
+    public sealed record Bulk(string Path, IReadOnlyList<string> Select, string Press, string Column, string To, int Line);
+    /// <summary>NEG-027: an edit screen held open while the record is deleted, then saved.</summary>
+    public sealed record DeletedWhileOpen(string EditPath, string Field, string DeletePath, string Press, string? By, int Line);
     public sealed record Concurrent(string Path, string Field, string Verdict, int Line);
     public sealed record Gesture(string Kind, string Direction, string Path, string Target, string? Shows, int Line);
     public sealed record Problem(int Line, string Text, string Reason);
@@ -65,6 +71,18 @@ public static class OwnerExpectations
 
     /// <summary>E2E-002: the accounts the move and refuse lines of a workflow's text are made by,
     /// in the order first named. The worker is sent credentials for exactly these.</summary>
+    /// <summary>NEG-027: the account a `deleted-while-open` step deletes the record as, if any.</summary>
+    public static string? DeleterOf(string? stepValue)
+    {
+        if (string.IsNullOrWhiteSpace(stepValue)) return null;
+        try
+        {
+            using var doc = System.Text.Json.JsonDocument.Parse(stepValue);
+            return doc.RootElement.TryGetProperty("by", out var by) && by.ValueKind == System.Text.Json.JsonValueKind.String ? by.GetString() : null;
+        }
+        catch (System.Text.Json.JsonException) { return null; }
+    }
+
     public static IReadOnlyList<string> WorkflowActors(string? text)
     {
         var found = new List<string>();
@@ -143,10 +161,16 @@ public static class OwnerExpectations
         public IReadOnlyList<Workflow> Workflows { get; init; } = Array.Empty<Workflow>();
         /// <summary>DAT-011: listings whose figures are recorded and held to.</summary>
         public IReadOnlyList<Snapshot> Snapshots { get; init; } = Array.Empty<Snapshot>();
-        public bool Any => this.Snapshots.Count + this.Workflows.Count + Landings.Count + Accesses.Count + Searches.Count + Criticals.Count + this.Concurrents.Count + this.Gestures.Count > 0;
+        /// <summary>NEG-027: saves made after the record was deleted elsewhere.</summary>
+        public IReadOnlyList<DeletedWhileOpen> DeletedWhileOpen { get; init; } = Array.Empty<DeletedWhileOpen>();
+        /// <summary>FUN-038: bulk actions on named rows.</summary>
+        public IReadOnlyList<Bulk> Bulks { get; init; } = Array.Empty<Bulk>();
+        /// <summary>FUN-034: deletes of records others depend on.</summary>
+        public IReadOnlyList<DeleteParent> DeleteParents { get; init; } = Array.Empty<DeleteParent>();
+        public bool Any => this.DeleteParents.Count + this.Bulks.Count + this.DeletedWhileOpen.Count + this.Snapshots.Count + this.Workflows.Count + Landings.Count + Accesses.Count + Searches.Count + Criticals.Count + this.Concurrents.Count + this.Gestures.Count > 0;
     }
 
-    private static readonly Regex Keyword = new(@"^(landing|access|search|critical|concurrent|swipe|pinch|session|socket|snapshot)\b", RegexOptions.IgnoreCase);
+    private static readonly Regex Keyword = new(@"^(landing|access|search|critical|concurrent|swipe|pinch|session|socket|snapshot|deleted-while-open|bulk|delete-parent)(?![\w-])", RegexOptions.IgnoreCase);
     private static readonly Regex SocketLine = new(@"^socket\s+(/\S+)\s+sends\s+(\{.*\})\s+only\s+([\w-]+)$", RegexOptions.IgnoreCase);
     private static readonly Regex SessionLine = new(@"^session\s+(idle|absolute)\s+(\d+)\s*(s|m|h)$", RegexOptions.IgnoreCase);
     private static readonly Regex ConcurrentLine = new(@"^concurrent\s+(/\S*)\s+""([^""]+)""\s+(refused|last-wins)$", RegexOptions.IgnoreCase);
@@ -157,6 +181,9 @@ public static class OwnerExpectations
     private static readonly Regex AccessWrite = new(@"^access\s+.+?\s+(POST|PUT|PATCH|DELETE)\s+/", RegexOptions.IgnoreCase);
     private static readonly Regex SearchLine = new(@"^search\s+(/\S*)\s+""([^""]+)""\s+finds\s+""([^""]+)""(\s+exact)?$", RegexOptions.IgnoreCase);
     private static readonly Regex SnapshotLine = new(@"^snapshot\s+([\w.-]{1,100})\s+on\s+(/\S*)$", RegexOptions.IgnoreCase);
+    private static readonly Regex DeletedWhileOpenLine = new(@"^deleted-while-open\s+(/\S*)\s+""([^""]+)""\s+delete\s+on\s+(/\S*)\s+press\s+""([^""]+)""(?:\s+by\s+(.+?))?$", RegexOptions.IgnoreCase);
+    private static readonly Regex BulkLine = new(@"^bulk\s+(/\S*)\s+select\s+((?:""[^""]+""\s*,\s*)*""[^""]+"")\s+press\s+""([^""]+)""\s+sets\s+""([^""]+)""\s+to\s+""([^""]+)""$", RegexOptions.IgnoreCase);
+    private static readonly Regex DeleteParentLine = new(@"^delete-parent\s+(/\S*)\s+press\s+""([^""]+)""\s+with\s+child\s+(/\S*)\s+(blocked|cascade)$", RegexOptions.IgnoreCase);
     private static readonly Regex CriticalLine = new(@"^critical\s+""([^""]+)""$", RegexOptions.IgnoreCase);
 
     /// <summary>The statements in a business-rules file. Lines inside a `rule` block that start
@@ -173,6 +200,9 @@ public static class OwnerExpectations
         var sessionLimits = new List<SessionLimit>();
         var socketRules = new List<SocketRule>();
         var snapshots = new List<Snapshot>();
+        var deletedWhileOpen = new List<DeletedWhileOpen>();
+        var bulks = new List<Bulk>();
+        var deleteParents = new List<DeleteParent>();
         if (string.IsNullOrWhiteSpace(text)) return new(landings, accesses, searches, criticals, problems, concurrents, gestures, sessionLimits, socketRules);
 
         var number = 0;
@@ -200,6 +230,23 @@ public static class OwnerExpectations
             }
             else if ((m = SearchLine.Match(line)).Success) searches.Add(new(m.Groups[1].Value, m.Groups[2].Value, m.Groups[3].Value, number, m.Groups[4].Success));
             else if ((m = CriticalLine.Match(line)).Success) criticals.Add(new(m.Groups[1].Value.Trim(), number));
+            else if ((m = DeleteParentLine.Match(line)).Success)
+            {
+                if (string.Equals(m.Groups[1].Value, m.Groups[3].Value, StringComparison.OrdinalIgnoreCase))
+                    problems.Add(new(number, line, "The child is the record being deleted; name a record that depends on it."));
+                else deleteParents.Add(new(m.Groups[1].Value, m.Groups[2].Value.Trim(), m.Groups[3].Value, m.Groups[4].Value.ToLowerInvariant(), number));
+            }
+            else if ((m = BulkLine.Match(line)).Success)
+            {
+                var rows = Regex.Matches(m.Groups[2].Value, @"""([^""]+)""").Select(x => x.Groups[1].Value.Trim()).ToList();
+                // Two rows at least: a bulk action on one row is an ordinary action, and the question
+                // is whether the selection, and only the selection, was acted on.
+                if (rows.Count < 2) problems.Add(new(number, line, "Select at least two rows, so the action is a bulk one and the selection can be checked."));
+                else if (rows.Distinct(StringComparer.OrdinalIgnoreCase).Count() != rows.Count) problems.Add(new(number, line, "A row is selected twice; name each row once."));
+                else bulks.Add(new(m.Groups[1].Value, rows, m.Groups[3].Value.Trim(), m.Groups[4].Value.Trim(), m.Groups[5].Value.Trim(), number));
+            }
+            else if ((m = DeletedWhileOpenLine.Match(line)).Success)
+                deletedWhileOpen.Add(new(m.Groups[1].Value, m.Groups[2].Value.Trim(), m.Groups[3].Value, m.Groups[4].Value.Trim(), m.Groups[5].Success ? m.Groups[5].Value.Trim() : null, number));
             else if ((m = SnapshotLine.Match(line)).Success)
             {
                 // Two snapshots under one name would share one recording, so the second would be
@@ -225,13 +272,16 @@ public static class OwnerExpectations
                 "swipe" => "Write it as: swipe left|right|up|down on /path \"what to touch\" shows \"what should come into view\"",
                 "pinch" => "Write it as: pinch out|in on /path \"what to pinch\"",
                 "session" => "Write it as: session idle 15m, or session absolute 8h (s, m or h, more than zero)",
+                "delete-parent" => "Write it as: delete-parent /parent-record press \"Delete\" with child /a-record-that-depends-on-it blocked (or cascade)",
+                "bulk" => "Write it as: bulk /listing select \"row 1\", \"row 2\" press \"Approve selected\" sets \"Status\" to \"Approved\"",
+                "deleted-while-open" => "Write it as: deleted-while-open /edit-screen \"Field\" delete on /record-screen press \"Delete\", with by <account> at the end to delete as another account",
                 "snapshot" => "Write it as: snapshot <name> on /listing-path, with a name of letters, digits, dots, dashes or underscores",
                 "socket" => "Write it as: socket /path sends {\"type\":\"...\"} only <role>, with the message as one JSON object",
                 _ => "Write it as: critical \"Name of the recorded test\""
             }));
         }
         return new(landings, accesses, searches, criticals, problems, concurrents, gestures, sessionLimits, socketRules)
-            { Workflows = ParseWorkflows(text), Snapshots = snapshots };
+            { Workflows = ParseWorkflows(text), Snapshots = snapshots, DeletedWhileOpen = deletedWhileOpen, Bulks = bulks, DeleteParents = deleteParents };
     }
 
     private static bool IsJsonObject(string text)
@@ -356,6 +406,70 @@ public static class OwnerExpectations
                 new[] { "owner-stated", "smoke" }));
         }
 
+        // ---- A save made after someone else deleted the record (NEG-027) ---------------------
+        foreach (var d in statements.DeletedWhileOpen)
+        {
+            var label = $"a save on {d.EditPath} after the record is deleted";
+            if ((Unaddressable(d.EditPath) ?? Unaddressable(d.DeletePath)) is { } why) { gaps.Add(Gap(TestCategory.Negative, label, $"line {d.Line}: {why}.", "Write the addresses of one record that is safe to delete.", CoverageGapStatus.NotCovered)); continue; }
+            if (d.By is not null)
+            {
+                var by = Resolve(d.By, d.Line);
+                if (!by.Ok) { gaps.Add(Gap(TestCategory.Negative, label, by.Why!, "Add the account to the application's accounts, or correct the name.", CoverageGapStatus.NotCovered)); continue; }
+                if (!hasSignIn) { gaps.Add(Gap(TestCategory.Negative, label, $"line {d.Line}: the record is deleted by {d.By}, and this application has no sign-in form to sign in as them through.", "Configure a form sign-in for the application.", CoverageGapStatus.NotCovered)); continue; }
+            }
+            tests.Add(Test($"owner:deleted-while-open:{d.EditPath.ToLowerInvariant()}", TestCategory.Negative, "owner-deleted-while-open",
+                $"Saving {d.EditPath} after the record is deleted{(d.By is null ? " in another tab" : $" by {d.By}")} is handled",
+                $"The owner stated, on line {d.Line}, a record safe to delete, so a save made from a screen opened before it was deleted can be tried.",
+                "The save does not crash, does not bring the deleted record back, and tells the person the record no longer exists.",
+                TestPriority.Medium, null,
+                new[]
+                {
+                    new DesignedStep(BrowserActionType.Navigate, $"Open {d.EditPath}", Url: root + d.EditPath),
+                    new DesignedStep(BrowserActionType.AssertSaveAfterDelete, $"Delete the record on {d.DeletePath}, then save \"{d.Field}\" here",
+                        Value: Json(new { field = d.Field, deleteOn = root + d.DeletePath, press = d.Press, by = d.By }))
+                },
+                new[] { "owner-stated", "writes", "destructive", "negative" }));
+        }
+
+        // ---- Deleting a record others depend on (FUN-034) ----------------------------------
+        foreach (var d in statements.DeleteParents)
+        {
+            var label = $"deleting {d.Path}, which {d.Child} depends on";
+            if ((Unaddressable(d.Path) ?? Unaddressable(d.Child)) is { } why) { gaps.Add(Gap(TestCategory.DataIntegrity, label, $"line {d.Line}: {why}.", "Write the addresses of a parent and a child that are safe to delete.", CoverageGapStatus.NotCovered)); continue; }
+            tests.Add(Test($"owner:delete-parent:{d.Path.ToLowerInvariant()}", TestCategory.DataIntegrity, "owner-delete-parent",
+                d.Expect == "blocked" ? $"Deleting {d.Path} is refused while {d.Child} depends on it" : $"Deleting {d.Path} also deletes {d.Child}",
+                $"The owner stated, on line {d.Line}, that deleting a record with dependents is {(d.Expect == "blocked" ? "refused" : "carried through to them")}.",
+                d.Expect == "blocked"
+                    ? $"{d.Path} and {d.Child} both still open after \"{d.Press}\" is pressed, and the application says why."
+                    : $"Neither {d.Path} nor {d.Child} opens after \"{d.Press}\" is pressed: no record is left pointing at one that is gone.",
+                TestPriority.High, null,
+                new[]
+                {
+                    new DesignedStep(BrowserActionType.Navigate, $"Open {d.Path}", Url: root + d.Path),
+                    new DesignedStep(BrowserActionType.AssertParentDelete, $"Press \"{d.Press}\" and check {d.Child}",
+                        Value: Json(new { press = d.Press, child = root + d.Child, expect = d.Expect }))
+                },
+                new[] { "owner-stated", "writes", "destructive", "data-integrity" }));
+        }
+
+        // ---- A bulk action on the named rows and no others (FUN-038) -------------------------
+        foreach (var b in statements.Bulks)
+        {
+            if (Unaddressable(b.Path) is { } why) { gaps.Add(Gap(TestCategory.Functional, $"\"{b.Press}\" on {b.Path}", $"line {b.Line}: {why}.", "Write the address of the listing screen.", CoverageGapStatus.NotCovered)); continue; }
+            tests.Add(Test($"owner:bulk:{b.Path.ToLowerInvariant()}:{Key(b.Press)}", TestCategory.Functional, "owner-bulk",
+                $"\"{b.Press}\" on {b.Path} changes the {b.Select.Count} selected rows and no others",
+                $"The owner stated, on line {b.Line}, rows that are safe to change in bulk and what the action sets.",
+                $"Each selected row's {b.Column} reads \"{b.To}\" afterwards, or the application says which rows failed; no row that was not selected changes.",
+                TestPriority.Medium, null,
+                new[]
+                {
+                    new DesignedStep(BrowserActionType.Navigate, $"Open {b.Path}", Url: root + b.Path),
+                    new DesignedStep(BrowserActionType.AssertBulkAction, $"Select {string.Join(", ", b.Select.Select(r => $"\"{r}\""))} and press \"{b.Press}\"",
+                        Value: Json(new { select = b.Select, press = b.Press, column = b.Column, to = b.To }))
+                },
+                new[] { "owner-stated", "writes", "destructive", "bulk" }));
+        }
+
         // ---- Figures recorded once and held to (DAT-011) ------------------------------------
         foreach (var snap in statements.Snapshots)
         {
@@ -478,6 +592,10 @@ public static class OwnerExpectations
             gaps.Add(Gap(TestCategory.Smoke, "a search on known data",
                 "Needs review: no search is stated, so no test searches for a record the owner knows exists.",
                 "Add: search /screen \"term\" finds \"text on the matching row\"", CoverageGapStatus.NotCovered));
+        if (statements.DeleteParents.Count == 0)
+            gaps.Add(Gap(TestCategory.DataIntegrity, "deleting a record others depend on",
+                "Needs review: no rule is stated for deleting a record that others depend on, so whether it is refused, carried through, or leaves orphans is not checked.",
+                "Add: delete-parent /a-parent-record press \"Delete\" with child /a-record-that-depends-on-it blocked (or cascade)", CoverageGapStatus.NotCovered));
         if (statements.Concurrents.Count == 0)
             gaps.Add(Gap(TestCategory.DataIntegrity, "the same record saved from two tabs",
                 "Needs review: no policy is stated for a save made from a screen opened before someone else's save, so whether one person's change is silently lost is not checked.",
