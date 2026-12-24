@@ -424,6 +424,15 @@ public static class PageTestDesigner
                 new List<DesignedStep> { open, new(BrowserActionType.AssertLayoutWithDataExtremes, "Reload with the page's data emptied, then lengthened, and check the layout each time") },
                 TestPriority.Low, $"{signedIn}{name} exists at {page.Route}.", "What was cut off or how far the page scrolled, in each state."));
 
+        // DAT-006: the records the suite's own forms made, each listed once and still there.
+        if (profile.Includes(TestCategory.DataIntegrity) && page.Kind is PageKind.List or PageKind.Report)
+            tests.Add(Test(TestCategory.DataIntegrity, "test-records-once", "lists each record a test made once, and each still opens",
+                $"{name} shows a record made by one submission on one row, and every listed record QA NXT made still has its page.",
+                "No value made for a single execution on two rows; no listed test record whose own link answers 404 or 410.",
+                new List<DesignedStep> { open, new(BrowserActionType.AssertTestRecordsOnce, "Find the records QA NXT's tests made, check none is listed twice, and open each one's link") },
+                TestPriority.Low, $"{signedIn}{name} exists at {page.Route}. Run after the form tests that submit records here.",
+                "The rows carrying QA NXT's markers, and the answer each one's link gave."));
+
         // An outside provider's outage should not take the page's own content with it. Asked
         // where reliability is in scope; a page loading nothing from elsewhere says so.
         if (profile.Includes(TestCategory.Reliability))

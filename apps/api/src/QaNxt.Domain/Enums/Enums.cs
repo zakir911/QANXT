@@ -349,7 +349,10 @@ public enum BrowserActionType
     /// <summary>USA-004: the field's error message says what is wrong and how to fix it, not only that it is wrong.</summary>
     AssertErrorExplains = 124,
     /// <summary>UIV-030: the layout holds with the page's own data emptied and made very long.</summary>
-    AssertLayoutWithDataExtremes = 125
+    AssertLayoutWithDataExtremes = 125,
+    /// <summary>DAT-006: on a listing, a value made for one execution is on one row only, and a
+    /// listed record QA NXT made still opens. Not evaluated where no such record is listed.</summary>
+    AssertTestRecordsOnce = 126
 }
 
 public enum AssertionType

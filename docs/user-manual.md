@@ -443,6 +443,15 @@ someone confirms it. In the test repository, filter by Lifecycle: Draft, then co
 edit, or reject (Archived) each one. A rejected journey stays rejected when tests are generated
 again, and generation says how many journeys it filed as drafts.
 
+**Records a test made, listed once.** Every listing and report screen gets a data-integrity test
+that looks for the records QA NXT's own tests made. A value made fresh for one execution (`qanxt-`
+and twelve hex digits, or a business rule's `{unique}`) can only have been submitted once, so
+finding it on two rows means one submission made two records, and the test fails. A listed test
+record whose own link answers 404 or 410 is an orphan, and the test fails. Only links on the
+application's own address are opened. The fixed form markers (`QANXT-` and a short code) are the
+same every run, so two of them on a listing are two runs and do not fail. A listing that shows no
+test record is not evaluated, so run it after the form tests that submit there.
+
 **UI checks as every account.** Tick **Run each screen's UI checks as every account** to repeat
 each screen's whole-screen checks (the accessibility scan, layout at every width, text at 200%, and
 the resource check) signed in as every other configured account that discovery saw that screen

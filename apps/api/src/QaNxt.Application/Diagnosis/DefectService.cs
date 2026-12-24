@@ -443,6 +443,7 @@ public sealed class DefectService : IDefectService
                 BrowserActionType.AssertDataStatesDesigned => "does not tell the user when its data fails to load or is still loading",
                 BrowserActionType.AssertFieldsHaveVisibleLabels => "has a field with no visible label beside or above it",
                 BrowserActionType.AssertLayoutWithDataExtremes => "breaks its layout when its data is empty or very long",
+                BrowserActionType.AssertTestRecordsOnce => "lists one submission as more than one record, or a record whose page is gone",
                 BrowserActionType.AssertErrorExplains => "shows an error that does not say what is wrong or how to fix it",
                 BrowserActionType.AssertDisclosuresWork => "has a menu, tab, accordion, tooltip or carousel that does not open, show its content or close",
                 BrowserActionType.AssertCustomControlsOperable => "draws a control of its own that the keyboard cannot operate or that does not say what state it is in",
