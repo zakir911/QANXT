@@ -9,6 +9,54 @@ import {
   type ApplicationCoverage, type CategoryCoverage, type FormCoverage, type GapView
 } from '../lib/quality';
 
+/** TSC-051: one page's result for one check, as the API reports it. */
+export interface CheckCell { status: string; testCaseId?: string | null; note?: string | null }
+export interface CheckGrid {
+  checks: string[];
+  pages: { pageId: string; route: string; name: string; cells: Record<string, CheckCell> }[];
+  totals: Record<string, number>;
+}
+
+const CELL: Record<string, { label: string; tone: string }> = {
+  passed: { label: 'Passed', tone: 'bg-good-light text-good' },
+  failed: { label: 'Failed', tone: 'bg-bad-light text-bad' },
+  'needs-review': { label: 'Needs review', tone: 'bg-warn-light text-warn' },
+  skipped: { label: 'Skipped', tone: 'bg-surface-sunken text-ink-muted' },
+  'not-run': { label: 'Not run', tone: 'bg-surface-sunken text-ink-muted' },
+  'not-applicable': { label: 'N/A', tone: 'text-ink-subtle' }
+};
+
+/** TSC-051: every page against every page check. A cell links to its test where there is one. */
+export function CheckGridTable({ grid }: { grid: CheckGrid }) {
+  if (grid.pages.length === 0 || grid.checks.length === 0)
+    return <p className="text-sm text-ink-muted">No page has a page-level check yet. Generate tests to fill the grid.</p>;
+  return (
+    <div className="space-y-2">
+      <p className="text-xs text-ink-muted" data-testid="check-grid-totals">
+        {Object.keys(CELL).filter(k => grid.totals[k]).map(k => `${grid.totals[k]} ${CELL[k]!.label.toLowerCase()}`).join(', ')}
+      </p>
+      <div className="overflow-x-auto">
+        <table className="table text-xs">
+          <thead><tr><th>Page</th>{grid.checks.map(c => <th key={c} scope="col">{c}</th>)}</tr></thead>
+          <tbody>
+            {grid.pages.map(row => (
+              <tr key={row.pageId}>
+                <th scope="row" className="text-left font-normal"><span className="font-mono">{row.route}</span> <span className="text-ink-muted">{row.name}</span></th>
+                {grid.checks.map(check => {
+                  const cell = row.cells[check] ?? { status: 'not-applicable' };
+                  const shown = CELL[cell.status] ?? { label: cell.status, tone: '' };
+                  const badge = <span className={`badge ${shown.tone}`} title={cell.note ?? undefined}>{shown.label}</span>;
+                  return <td key={check}>{cell.testCaseId ? <Link to={`/tests/${cell.testCaseId}`} aria-label={`${row.route} ${check}: ${shown.label}`}>{badge}</Link> : badge}</td>;
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
 const DISPUTE_STATUS_LABEL: Record<string, string> = {
   pending: 'Under review', passed: 'Reviewed: the reason stands', failed: 'Reviewed: the reason was wrong',
   blocked: 'Review blocked', notapplicable: 'Review closed'
@@ -84,6 +132,12 @@ export default function CoveragePage() {
     queryFn: () => apiRequest<ApplicationCoverage>(`/api/v1/applications/${applicationId}/coverage`),
     enabled: Boolean(applicationId),
     refetchInterval: 15_000
+  });
+  const { data: checkGrid } = useQuery({
+    queryKey: ['check-grid', applicationId],
+    queryFn: () => apiRequest<CheckGrid>(`/api/v1/applications/${applicationId}/check-grid`),
+    enabled: Boolean(applicationId),
+    refetchInterval: 30_000
   });
 
   const gaps = useMemo(() => (coverage?.gaps ?? []).filter(g => gapFilter === 'all' || g.status === gapFilter), [coverage, gapFilter]);
@@ -197,6 +251,12 @@ export default function CoveragePage() {
             matchCount={formView.matchCount} total={coverage.forms.length}
             onPage={formView.setPage} noun="forms"
           />
+
+          {checkGrid ? (
+            <Card title="Checks by page" description="Every page against every page check, from each test's latest run. Hover a cell for why it reads as it does.">
+              <CheckGridTable grid={checkGrid} />
+            </Card>
+          ) : null}
 
           <Card
             title={`Gaps (${coverage.gaps.length})`}

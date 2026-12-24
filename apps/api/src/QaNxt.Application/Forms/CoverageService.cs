@@ -58,7 +58,18 @@ public interface ICoverageService
 
     /// <summary>Every structural finding on an application, worst first.</summary>
     Task<Result<IReadOnlyList<FormFindingView>>> FindingsAsync(Guid applicationId, CancellationToken ct = default);
+
+    /// <summary>TSC-051: every page against every page check, with where each one stands.</summary>
+    Task<Result<CheckGrid>> CheckGridAsync(Guid applicationId, CancellationToken ct = default);
 }
+
+/// <summary>TSC-051: one page's result for one check. Status is one of passed, failed, needs-review,
+/// skipped, not-run or not-applicable.</summary>
+public sealed record CheckCell(string Status, Guid? TestCaseId, string? Note);
+
+public sealed record CheckGridRow(Guid PageId, string Route, string Name, IReadOnlyDictionary<string, CheckCell> Cells);
+
+public sealed record CheckGrid(IReadOnlyList<string> Checks, IReadOnlyList<CheckGridRow> Pages, IReadOnlyDictionary<string, int> Totals);
 
 /// <summary>Measures coverage from what actually ran.
 ///
@@ -68,7 +79,7 @@ public interface ICoverageService
 /// ten tests run and two unknown boundaries is at 83%, not 100%. Coverage is not the pass
 /// rate — a form whose every test ran and half failed is fully covered and half broken —
 /// and the two are reported side by side so neither can stand in for the other.</summary>
-public sealed class CoverageService : ICoverageService
+public sealed partial class CoverageService : ICoverageService
 {
     /// <summary>Distinct pages named by the tests' page coverage keys ("page:{id}").</summary>
     private static int PagesIn(IEnumerable<TestRow> tests, Func<TestRow, bool> filter)

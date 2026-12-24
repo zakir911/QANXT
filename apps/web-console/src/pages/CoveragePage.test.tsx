@@ -10,7 +10,7 @@ vi.mock('../api/client', async () => {
   return { ...actual, apiRequest: (path: string, options?: unknown) => apiRequest(path, options) };
 });
 
-import { GapDispute } from './CoveragePage';
+import { CheckGridTable, GapDispute, type CheckGrid } from './CoveragePage';
 import type { GapView } from '../lib/quality';
 
 /** TSC-052: a person disputes the reason given for a gap, and must say why. */
@@ -48,5 +48,37 @@ describe('GapDispute', () => {
     await user.type(screen.getByLabelText('Why is this reason wrong?'), ' x');
     await user.click(screen.getByRole('button', { name: 'Send for review' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Say why the reason is wrong');
+  });
+});
+
+/** TSC-051: the grid shows each page against each check, links a cell to its test, and says why. */
+describe('CheckGridTable', () => {
+  const grid: CheckGrid = {
+    checks: ['page-opens', 'data-states'],
+    pages: [
+      { pageId: 'p1', route: '/payments', name: 'Make a payment', cells: {
+        'page-opens': { status: 'passed', testCaseId: 't1' },
+        'data-states': { status: 'not-applicable', note: 'no such check was designed for this page' } } },
+      { pageId: 'p2', route: '/statements', name: 'statements', cells: {
+        'page-opens': { status: 'needs-review', testCaseId: 't2', note: "failed, classified as locator change rather than the application's" },
+        'data-states': { status: 'failed', testCaseId: 't3' } } }
+    ],
+    totals: { passed: 1, 'needs-review': 1, failed: 1, 'not-applicable': 1 }
+  };
+  const show = (g: CheckGrid) => render(<MemoryRouter><CheckGridTable grid={g} /></MemoryRouter>);
+
+  test('each cell reads as its status, links to its test, and carries why', () => {
+    show(grid);
+    expect(screen.getByRole('link', { name: '/payments page-opens: Passed' })).toHaveAttribute('href', '/tests/t1');
+    expect(screen.getByRole('link', { name: '/statements data-states: Failed' })).toHaveAttribute('href', '/tests/t3');
+    expect(screen.getByText('Needs review')).toHaveAttribute('title', "failed, classified as locator change rather than the application's");
+    expect(screen.getByText('N/A')).toHaveAttribute('title', 'no such check was designed for this page');
+    expect(screen.queryByRole('link', { name: /payments data-states/ })).toBeNull();
+    expect(screen.getByTestId('check-grid-totals')).toHaveTextContent('1 passed, 1 failed, 1 needs review, 1 n/a');
+  });
+
+  test('an empty grid says what to do', () => {
+    show({ checks: [], pages: [], totals: {} });
+    expect(screen.getByText('No page has a page-level check yet. Generate tests to fill the grid.')).toBeInTheDocument();
   });
 });

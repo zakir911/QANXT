@@ -891,6 +891,14 @@ category by category, a measured coverage score and the gaps against it. Coverag
 of applicable tests that ran, with each open gap counted against it; a category that does not
 apply to a form is N/A and does not count. It is never shown as 100% while anything is open.
 
+**Checks by page**, on the coverage view, lays every page against every page-level check, from
+each test's latest run. A cell reads Passed, Failed (the failure was classified as the
+application's), Needs review (it failed for another reason or not yet classified, or it was
+flaky), Skipped (blocked, skipped or cancelled, so it says nothing about the page), Not run, or
+N/A (no such check was designed for that page). Where a page has several tests for one check,
+one per stated rule, the cell shows the worst of them. Hover a cell for why it reads that way,
+and click it to open its test.
+
 Coverage also counts **roles** and **requirements**. A role is an account the application is
 tested as: the primary account and each further account you configured. A role with no test
 counts against coverage and is named, for example "No test runs as supervisor vance". A

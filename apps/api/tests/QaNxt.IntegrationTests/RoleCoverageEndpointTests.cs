@@ -45,4 +45,23 @@ public class RoleCoverageEndpointTests(ApiFactory factory)
         requirements.GetProperty("discovered").GetInt32().Should().Be(1);
         requirements.GetProperty("detail").GetString().Should().Contain("No test checks NO_OVERDRAFT");
     }
+    /// <summary>TSC-051, through HTTP: the check grid answers for an application and refuses an unknown one.</summary>
+    [Fact]
+    public async Task The_check_grid_answers_for_an_application_and_not_for_an_unknown_one()
+    {
+        var tenant = await factory.NewTenantAsync();
+        var project = await (await tenant.Client.PostAsJsonAsync("/api/v1/projects", new
+        {
+            name = "Grid", key = $"K{Guid.NewGuid():N}"[..8].ToUpperInvariant(), description = string.Empty
+        }, ApiFactory.Json)).Content.ReadFromJsonAsync<IdResponse>(ApiFactory.Json);
+        var application = await (await tenant.Client.PostAsJsonAsync("/api/v1/applications", new
+        {
+            projectId = project!.Id, name = "Grid", baseUrl = "https://grid.example.test/", description = "Created by an integration test", authStrategy = "none"
+        }, ApiFactory.Json)).Content.ReadFromJsonAsync<IdResponse>(ApiFactory.Json);
+
+        var grid = JsonDocument.Parse(await tenant.Client.GetStringAsync($"/api/v1/applications/{application!.Id}/check-grid")).RootElement;
+        grid.GetProperty("checks").GetArrayLength().Should().Be(0);
+        grid.GetProperty("pages").GetArrayLength().Should().Be(0);
+        (await tenant.Client.GetAsync($"/api/v1/applications/{Guid.NewGuid()}/check-grid")).StatusCode.Should().Be(System.Net.HttpStatusCode.NotFound);
+    }
 }

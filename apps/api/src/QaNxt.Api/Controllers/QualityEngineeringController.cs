@@ -87,6 +87,12 @@ public sealed class QualityEngineeringController : ApiControllerBase
     public async Task<IActionResult> Coverage(Guid applicationId, CancellationToken ct)
         => FromResult(await _coverage.ForApplicationAsync(applicationId, ct));
 
+    /// <summary>TSC-051: every page against every page check: passed, failed, needs review,
+    /// skipped, not run or not applicable.</summary>
+    [HttpGet("~/api/v1/applications/{applicationId:guid}/check-grid")]
+    public async Task<IActionResult> CheckGrid(Guid applicationId, CancellationToken ct)
+        => FromResult(await _coverage.CheckGridAsync(applicationId, ct));
+
     /// <summary>Every structural finding on this application, worst first.</summary>
     /// <remarks>
     /// Coverage reports how many findings each form has. This says what they are: which form,
