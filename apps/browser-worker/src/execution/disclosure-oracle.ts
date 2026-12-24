@@ -1,4 +1,5 @@
 import type { Locator, Page } from 'playwright';
+import { watchSettling } from '../browser/settle.js';
 import { InconclusiveError, OracleError } from './form-oracles.js';
 
 /**
@@ -66,8 +67,9 @@ async function expanders(page: Page, problems: string[]): Promise<number> {
       problems.push(`"${label}" says it is collapsed (aria-expanded="false") while what it controls is showing`);
       continue;
     }
+    const settled1 = await watchSettling(page);
     await trigger.click({ timeout: 3000 }).catch(() => undefined);
-    await page.waitForTimeout(350);
+    await settled1.wait({ atLeastMs: 350 });
     const open = await shown(target);
     const saysOpen = (await trigger.getAttribute('aria-expanded')) === 'true';
     if (!open.visible || open.text.length === 0) {
@@ -79,8 +81,9 @@ async function expanders(page: Page, problems: string[]): Promise<number> {
     if (!saysOpen) problems.push(`"${label}" shows its content but still says aria-expanded="false", so a screen reader is told it is closed`);
     // Close: Escape for a menu, otherwise the same control again.
     const isMenu = (await trigger.getAttribute('aria-haspopup')) !== null;
+    const settled2 = await watchSettling(page);
     if (isMenu) await page.keyboard.press('Escape'); else await trigger.click({ timeout: 3000 }).catch(() => undefined);
-    await page.waitForTimeout(350);
+    await settled2.wait({ atLeastMs: 350 });
     if ((await shown(target)).visible)
       problems.push(`"${label}" could not be closed again ${isMenu ? 'with Escape' : 'by pressing it'}`);
     if (startExpanded) await trigger.click({ timeout: 3000 }).catch(() => undefined);
@@ -98,8 +101,9 @@ async function tabs(page: Page, problems: string[]): Promise<number> {
     if (!panelId) continue;
     asked++;
     const label = await name(tab);
+    const settled3 = await watchSettling(page);
     await tab.click({ timeout: 3000 }).catch(() => undefined);
-    await page.waitForTimeout(300);
+    await settled3.wait({ atLeastMs: 300 });
     const panel = await shown(page.locator(`[id="${panelId}"]`));
     if ((await tab.getAttribute('aria-selected')) !== 'true') problems.push(`the tab "${label}" was pressed but is not marked selected`);
     if (!panel.visible || panel.text.length === 0) { problems.push(`the tab "${label}" shows no panel of its own`); continue; }
@@ -141,12 +145,14 @@ async function tooltips(page: Page, problems: string[]): Promise<number> {
     if ((await tip.count()) === 0) continue;
     asked++;
     const label = await name(trigger);
+    const settled4 = await watchSettling(page);
     await trigger.hover({ timeout: 3000 }).catch(() => undefined);
-    await page.waitForTimeout(400);
+    await settled4.wait({ atLeastMs: 400 });
     const open = await shown(tip);
     if (!open.visible || open.text.length === 0) { problems.push(`hovering "${label}" did not show its tooltip`); continue; }
+    const settled5 = await watchSettling(page);
     await page.keyboard.press('Escape');
-    await page.waitForTimeout(250);
+    await settled5.wait({ atLeastMs: 250 });
     if ((await shown(tip)).visible) problems.push(`the tooltip of "${label}" cannot be dismissed with Escape without moving the pointer away`);
     await page.mouse.move(0, 0);
   }
@@ -162,8 +168,9 @@ async function carousels(page: Page, problems: string[]): Promise<number> {
     const next = region.getByRole('button', { name: /next|forward|›|→|»/i }).first();
     if ((await next.count()) === 0) { problems.push(`the ${label} carousel has no Next control`); continue; }
     const before = await region.evaluate(el => (el as HTMLElement).innerText.replace(/\s+/g, ' ').trim());
+    const settled6 = await watchSettling(page);
     await next.click({ timeout: 3000 }).catch(() => undefined);
-    await page.waitForTimeout(500);
+    await settled6.wait({ atLeastMs: 500 });
     const after = await region.evaluate(el => (el as HTMLElement).innerText.replace(/\s+/g, ' ').trim());
     if (after === before) problems.push(`pressing Next in the ${label} carousel did not change what it shows`);
   }

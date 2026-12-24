@@ -1,4 +1,5 @@
 import type { Page } from 'playwright';
+import { watchSettling } from '../browser/settle.js';
 import { InconclusiveError, OracleError, settlePage, type Observations } from './form-oracles.js';
 import { refuseNonHtml } from './focus-oracles.js';
 
@@ -667,8 +668,9 @@ async function readVitals(page: Page): Promise<Vitals> {
   });
   // A key that does nothing, so responsiveness is measured without acting on the application.
   await page.locator('body').focus().catch(() => undefined);
+  const settled1 = await watchSettling(page);
   await page.keyboard.press('Shift');
-  await page.waitForTimeout(400);
+  await settled1.wait({ atLeastMs: 400 });
   return page.evaluate(() => new Promise<{ lcpMs: number | null; shifts: Array<{ t: number; value: number }>; inpMs: number | null }>(resolve => {
     let lcp: number | null = null;
     const shifts: Array<{ t: number; value: number }> = [];
@@ -777,8 +779,9 @@ export async function assertLayoutAcrossWidths(page: Page, widths: readonly numb
   const found: string[] = [];
   try {
     for (const width of widths) {
+      const settled2 = await watchSettling(page);
       await page.setViewportSize({ width, height: width < 768 ? 800 : 900 });
-      await page.waitForTimeout(300);
+      await settled2.wait({ atLeastMs: 300 });
       const first = await problemsAtWidth(page);
       if (first.length === 0) continue;
       await page.waitForTimeout(500);
@@ -820,8 +823,9 @@ export async function assertTextResizes(page: Page): Promise<void> {
     return candidates.reduce((sum, el) => sum + parseFloat(getComputedStyle(el).fontSize || '0'), 0) / candidates.length;
   });
   try {
+    const settled3 = await watchSettling(page);
     await page.setViewportSize({ width: 1280, height: 900 });
-    await page.waitForTimeout(300);
+    await settled3.wait({ atLeastMs: 300 });
     const before = new Set(await problemsAtWidth(page));
     const textBefore = await sizeOfText();
     await page.evaluate(() => {

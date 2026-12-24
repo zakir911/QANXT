@@ -1530,6 +1530,12 @@ date, the build, the decision and a summary of the run.
 A red test is a question: *is the application broken, or is the test?* The **Failures** page
 exists to answer it quickly.
 
+A slow application is not read early. After the tool presses, types or hovers, it waits at least
+as long as it always did, then for as long as the page is still working: a request that action
+started is still pending, or the page is still changing. It stops at a ceiling a few seconds
+later. A dialog that opens only once its content has been fetched is therefore checked, rather
+than reported as never having opened.
+
 ![The failures page: failure rate, new failures, a breakdown by category and the most frequent failures](images/manual/13-failures.png)
 
 - **New failures** are the ones that correlate with the most recent change. Start here.

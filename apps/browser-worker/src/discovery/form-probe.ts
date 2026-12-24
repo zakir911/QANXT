@@ -1,4 +1,5 @@
 import type { Page } from 'playwright';
+import { watchSettling } from '../browser/settle.js';
 import type { FormDependency, LocatorDescriptor } from '@qa-nxt/shared-types';
 import { buildLocator } from '../browser/locator-resolver.js';
 import { snapshotFormState, type RawForm, type RawFormField } from './form-extractor.js';
@@ -88,6 +89,7 @@ export async function probeForm(page: Page, form: RawForm, maxInteractions: numb
       for (const option of values) {
         if (interactions >= maxInteractions || unsafe) break;
         interactions += 1;
+        const settling = await watchSettling(page);
         try {
           if (field.controlType === 'select') {
             await buildLocator(page, field.locator).first().selectOption(option.value, { timeout: 2000 });
@@ -99,7 +101,7 @@ export async function probeForm(page: Page, form: RawForm, maxInteractions: numb
         } catch {
           continue;
         }
-        await page.waitForTimeout(SETTLE_MS);
+        await settling.wait({ atLeastMs: SETTLE_MS });
         if (unsafe || page.url() !== startUrl) { unsafe ??= 'changing a control navigated the page'; break; }
 
         const after = await page.evaluate(snapshotFormState, form.domIndex);
@@ -201,12 +203,13 @@ export async function findOpener(page: Page, form: RawForm, reset: PageReset = l
       const locator: LocatorDescriptor = candidate.testId
         ? { strategy: 'testId', value: candidate.testId }
         : { strategy: 'role', value: candidate.kind, name: candidate.label, exact: true };
+      const settling = await watchSettling(page);
       try {
         await buildLocator(page, locator).first().click({ timeout: 2000 });
       } catch {
         continue;
       }
-      await page.waitForTimeout(SETTLE_MS * 2);
+      await settling.wait({ atLeastMs: SETTLE_MS * 2 });
       if (!unsafe && await formIsVisible(page, form)) return { opener: { label: candidate.label, locator } };
       restoring = true;
       await reset(page, startUrl);

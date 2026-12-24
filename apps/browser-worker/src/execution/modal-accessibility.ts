@@ -1,4 +1,5 @@
 import type { Page } from 'playwright';
+import { watchSettling } from '../browser/settle.js';
 import type { AccessibilityViolation } from '@qa-nxt/shared-types';
 import { InconclusiveError, OracleError } from './form-oracles.js';
 import { refuseNonHtml } from './focus-oracles.js';
@@ -182,27 +183,31 @@ export async function assertDialogFocus(page: Page, maxOpeners = 6): Promise<voi
   for (const opener of openers.slice(0, maxOpeners)) {
     const control = page.locator(`[data-qanxt-opener="${opener.key}"]`);
     await control.focus().catch(() => undefined);
+    let settling = await watchSettling(page);
     await page.keyboard.press('Enter');
-    await page.waitForTimeout(400);
+    await settling.wait({ atLeastMs: 400 });
     const opened = await openDialog();
     if (!opened) continue;
     if (opened.nonModal) {
       nonModal.push(opener.name);
+      settling = await watchSettling(page);
       await control.press('Enter').catch(() => undefined);
-      await page.waitForTimeout(300);
+      await settling.wait({ atLeastMs: 300 });
       if (await openDialog()) await page.keyboard.press('Escape').catch(() => undefined);
       continue;
     }
     tried++;
     if (!opened.inside) problems.push(`"${opener.name}" opens a dialog and focus stays on ${opened.focusedOn === opener.name ? 'the button behind it' : opened.focusedOn}, outside the dialog`);
+    settling = await watchSettling(page);
     await page.keyboard.press('Escape');
-    await page.waitForTimeout(300);
+    await settling.wait({ atLeastMs: 300 });
     if (await openDialog()) {
       const close = page.locator('[data-qanxt-dialog] button, [data-qanxt-dialog] [role="button"]').filter({ hasText: /close|cancel|dismiss|done|ok|×|✕/i }).first();
       const closeByLabel = page.locator('[data-qanxt-dialog] [aria-label*="close" i]').first();
+      settling = await watchSettling(page);
       if (await close.count()) await close.press('Enter').catch(() => undefined);
       else if (await closeByLabel.count()) await closeByLabel.press('Enter').catch(() => undefined);
-      await page.waitForTimeout(300);
+      await settling.wait({ atLeastMs: 300 });
     }
     if (await openDialog()) {
       problems.push(`the dialog "${opener.name}" opens closes neither with Escape nor with a Close or Cancel control of its own`);

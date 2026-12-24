@@ -1,4 +1,5 @@
 import type { Browser, BrowserContext, Page } from 'playwright';
+import { watchSettling } from '../browser/settle.js';
 import { InconclusiveError, OracleError } from './form-oracles.js';
 
 /**
@@ -57,8 +58,9 @@ async function readWith(browser: Browser, page: Page, grant: boolean, timeoutMs:
     for (const role of ['button', 'link'] as const) {
       const control = tab.getByRole(role, { name: ASKING_CONTROL }).first();
       if (await control.isVisible().catch(() => false)) {
+        const settled1 = await watchSettling(tab);
         await control.click({ timeout: 5000 }).catch(() => undefined);
-        await tab.waitForTimeout(1200);
+        await settled1.wait({ atLeastMs: 1200 });
         break;
       }
     }

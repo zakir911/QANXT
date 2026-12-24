@@ -1,4 +1,5 @@
 import { mkdir, writeFile } from 'node:fs/promises';
+import { watchSettling } from '../browser/settle.js';
 import { join } from 'node:path';
 import type { BrowserContext, ConsoleMessage, Page, Request, Response } from 'playwright';
 import type {
@@ -1526,8 +1527,9 @@ export class Crawler {
       }
       const open = async () => {
         if (!opener) return;
+        const settling = await watchSettling(page);
         await buildLocator(page, opener.locator).first().click({ timeout: 2000 }).catch(() => undefined);
-        await page.waitForTimeout(300);
+        await settling.wait({ atLeastMs: 300 });
       };
       let current = masked;
       if (opener) {

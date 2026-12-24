@@ -1,4 +1,5 @@
 import type { Page } from 'playwright';
+import { watchSettling } from '../browser/settle.js';
 import { PNG } from 'pngjs';
 import pixelmatch from 'pixelmatch';
 import { InconclusiveError, OracleError, settlePage } from './form-oracles.js';
@@ -93,8 +94,9 @@ export async function assertCustomControlsOperable(page: Page, maxControls = 12)
     await at.scrollIntoViewIfNeeded().catch(() => undefined);
     // Keyboard first. Read once focused, so the focus ring is in both pictures and is not
     // taken for the control changing.
+    const settled1 = await watchSettling(page);
     const focused = await at.focus({ timeout: 1500 }).then(() => at.evaluate(el => el === document.activeElement), () => false);
-    await page.waitForTimeout(100);
+    await settled1.wait({ atLeastMs: 100 });
     const start = await read(control.key, control.role);
     let keyboardState = start;
     if (focused) {
@@ -110,8 +112,9 @@ export async function assertCustomControlsOperable(page: Page, maxControls = 12)
       }
       for (const attempt of attempts) {
         await at.focus().catch(() => undefined);
+        const settled2 = await watchSettling(page);
         await page.keyboard.press(attempt.key);
-        await page.waitForTimeout(250);
+        await settled2.wait({ atLeastMs: 250 });
         keyboardState = await read(control.key, control.role);
         if (keyboardState.state !== start.state || pictureChanged(start, keyboardState)) {
           await at.focus().catch(() => undefined);
@@ -129,13 +132,15 @@ export async function assertCustomControlsOperable(page: Page, maxControls = 12)
             && a.closest('[role="tablist"]') === document.querySelector(`[data-qanxt-widget="${key}"]`)?.closest('[role="tablist"]'));
         }, control.key);
         if (onNextTab) {
+          const settled3 = await watchSettling(page);
           await page.keyboard.press('Enter');
-          await page.waitForTimeout(250);
+          await settled3.wait({ atLeastMs: 250 });
           keyboardState = await read(control.key, control.role);
           if (keyboardState.state !== start.state || pictureChanged(start, keyboardState)) {
             await at.focus().catch(() => undefined);
+            const settled4 = await watchSettling(page);
             await page.keyboard.press('Enter').catch(() => undefined);
-            await page.waitForTimeout(150);
+            await settled4.wait({ atLeastMs: 150 });
           }
         }
       }
@@ -148,8 +153,9 @@ export async function assertCustomControlsOperable(page: Page, maxControls = 12)
     const pressed = control.role === 'tab'
       ? page.locator(`[data-qanxt-widget="${control.key}"] ~ [role="tab"]`).first()
       : at;
+    const settled5 = await watchSettling(page);
     await pressed.click({ timeout: 1500 }).catch(() => undefined);
-    await page.waitForTimeout(250);
+    await settled5.wait({ atLeastMs: 250 });
     const clicked = await read(control.key, control.role);
     const mouseState = clicked.state !== reset.state;
     const mouseDrew = pictureChanged(reset, clicked);

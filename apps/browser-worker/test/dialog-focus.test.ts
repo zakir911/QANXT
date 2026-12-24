@@ -71,4 +71,28 @@ describe('focus in and out of a dialog', () => {
     expect(await ask('nonmodal-opens')).toBeInstanceOf(InconclusiveError);
     expect(await pg.locator('#d').isHidden()).toBe(true);
   }, 60_000);
+
+  /** TSC-015: a dialog that opens only once its content has been fetched. Read at a fixed 400ms
+   * it was not open yet, and the check gave up as "none opened one"; it is now read once the
+   * page has finished, and the defect in it (focus left behind) is reported. */
+  test('a dialog that opens after a slow fetch is still checked', async () => {
+    await pg.close().catch(() => undefined);
+    pg = await context.newPage();
+    await pg.route('https://app.test/details.json', route => setTimeout(() => void route.fulfill({
+      status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"title":"Payment details"}'
+    }), 900));
+    await pg.setContent(`<body><button id="open" aria-haspopup="dialog">Details</button>
+      <div id="d" role="dialog" aria-modal="true" hidden><h2></h2><input aria-label="Reference"><button id="close">Close</button></div>
+      <script>
+        const d = document.getElementById('d');
+        document.getElementById('open').addEventListener('click', async () => {
+          const body = await (await fetch('https://app.test/details.json')).json();
+          d.querySelector('h2').textContent = body.title; d.hidden = false;
+        });
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') { d.hidden = true; document.getElementById('open').focus(); } });
+      </script></body>`);
+    const e = await assertDialogFocus(pg).then(() => undefined, (error: unknown) => error as Error);
+    expect(e).toBeInstanceOf(OracleError);
+    expect(e!.message).toContain('"Details" opens a dialog and focus stays on the button behind it');
+  }, 60_000);
 });

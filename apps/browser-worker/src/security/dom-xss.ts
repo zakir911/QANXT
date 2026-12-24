@@ -1,4 +1,5 @@
 import type { BrowserContext } from 'playwright';
+import { watchSettling } from '../browser/settle.js';
 import { SECURITY_RISK, SeverityFactors, confidenceFrom } from '@qa-nxt/security-engine';
 import type { CheckResult, SecurityScanner as Scanner } from '@qa-nxt/security-engine';
 import type { Logger } from '../util/logger.js';
@@ -110,8 +111,9 @@ export async function checkDomXssInBrowser(options: DomXssOptions): Promise<Chec
       const response = await page.goto(url, { waitUntil: 'load' });
       // The sink may run on hashchange rather than on load, so nudge it and give the page a
       // moment. Short: this is a marker firing synchronously, not an application booting.
+      const settling = await watchSettling(page);
       await page.evaluate('window.dispatchEvent(new HashChangeEvent("hashchange"))').catch(() => {});
-      await page.waitForTimeout(250);
+      await settling.wait({ atLeastMs: 250 });
 
       const fired = await page.evaluate(`window.__${MARKER} ?? null`) as string | null;
       const html = await page.content();

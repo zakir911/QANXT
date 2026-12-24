@@ -1,4 +1,5 @@
 import type { Page } from 'playwright';
+import { watchSettling } from '../browser/settle.js';
 import { PNG } from 'pngjs';
 import pixelmatch from 'pixelmatch';
 import { InconclusiveError, OracleError, settlePage } from './form-oracles.js';
@@ -43,8 +44,9 @@ export async function assertFocusVisible(page: Page, maxStops = 25): Promise<voi
   const stops: FocusStop[] = [];
   const seen = new Set<string>();
   for (let i = 0; i < maxStops; i++) {
+    const settled1 = await watchSettling(page);
     await page.keyboard.press('Tab');
-    await page.waitForTimeout(80);
+    await settled1.wait({ atLeastMs: 80 });
     const at = await page.evaluate(() => {
       const el = document.activeElement as HTMLElement | null;
       if (!el || el === document.body || el === document.documentElement) return null;
@@ -130,8 +132,9 @@ export async function assertNoKeyboardTrap(page: Page, maxStops = 60): Promise<v
   const order: string[] = [];
   let circled: string | null = null;
   for (let i = 0; i < maxStops; i++) {
+    const settled2 = await watchSettling(page);
     await page.keyboard.press('Tab');
-    await page.waitForTimeout(40);
+    await settled2.wait({ atLeastMs: 40 });
     const at = await page.evaluate(() => {
       const el = document.activeElement as HTMLElement | null;
       if (!el || el === document.body || el === document.documentElement) return null;

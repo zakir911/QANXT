@@ -1,4 +1,5 @@
 import type { Page } from 'playwright';
+import { watchSettling } from '../browser/settle.js';
 import { InconclusiveError, OracleError } from './form-oracles.js';
 
 /**
@@ -43,8 +44,9 @@ async function hoverReveals(page: Page): Promise<Revealed[]> {
   for (const path of paths) {
     const box = await page.locator(path).boundingBox().catch(() => null);
     if (!box) continue;
+    let settling = await watchSettling(page);
     await page.mouse.move(box.x + Math.min(10, box.width / 2), box.y + box.height / 2);
-    await page.waitForTimeout(300);
+    await settling.wait({ atLeastMs: 300 });
     const revealed = await page.evaluate((p) => {
       const el = document.querySelector(p);
       if (!el) return null;
@@ -56,8 +58,9 @@ async function hoverReveals(page: Page): Promise<Revealed[]> {
       const href = trigger?.matches('a[href]') ? (trigger as HTMLAnchorElement).getAttribute('href') : null;
       return { trigger: (trigger?.textContent ?? '').trim().slice(0, 40), triggerHref: href, links };
     }, path);
+    settling = await watchSettling(page);
     await page.mouse.move(0, 0);
-    await page.waitForTimeout(150);
+    await settling.wait({ atLeastMs: 150 });
     if (revealed && revealed.links.length > 0) found.push({ path, ...revealed });
   }
   return found;
@@ -116,14 +119,16 @@ async function hoverActions(page: Page): Promise<RowActions[]> {
   for (const row of rows) {
     const box = await page.locator(row.path).boundingBox().catch(() => null);
     if (!box) continue;
+    let settling = await watchSettling(page);
     await page.mouse.move(box.x + 3, box.y + box.height / 2);
-    await page.waitForTimeout(250);
+    await settling.wait({ atLeastMs: 250 });
     const names = await page.evaluate(({ p, names, visibleSrc }) => {
       const el = document.querySelector(p); if (!el) return [];
       return (new Function(`return (${visibleSrc})`)() as (root: Element, n: string[]) => string[])(el, names);
     }, { p: row.path, names: row.hidden, visibleSrc: visibleIn.toString() });
+    settling = await watchSettling(page);
     await page.mouse.move(0, 0);
-    await page.waitForTimeout(100);
+    await settling.wait({ atLeastMs: 100 });
     if (names.length > 0) found.push({ path: row.path, row: row.row, names: [...new Set(names)] });
   }
   return found;
@@ -146,8 +151,9 @@ export async function assertHoverContentReachableByTouch(page: Page, timeoutMs =
         const trigger = tab.locator(`${menu.path} > *`).filter({ hasText: menu.trigger }).first();
         if (await trigger.count() === 0 || !(await trigger.isVisible())) continue;
         const before = tab.url();
+        const settling = await watchSettling(tab);
         await trigger.tap({ timeout: timeoutMs });
-        await tab.waitForTimeout(400);
+        await settling.wait({ atLeastMs: 400 });
         await tab.waitForLoadState('domcontentloaded').catch(() => undefined);
         const shown = async () => tab.evaluate((hrefs: string[]) => hrefs.filter(h => Array.from(document.querySelectorAll('a[href]'))
           .some(a => (a as HTMLAnchorElement).href === h && (a as HTMLElement).getBoundingClientRect().height > 0
@@ -169,8 +175,9 @@ export async function assertHoverContentReachableByTouch(page: Page, timeoutMs =
         const box = await tab.locator(row.path).boundingBox().catch(() => null);
         if (!box) continue;
         const before = tab.url();
+        const settling = await watchSettling(tab);
         await tab.touchscreen.tap(box.x + 3, box.y + box.height / 2);
-        await tab.waitForTimeout(400);
+        await settling.wait({ atLeastMs: 400 });
         await tab.waitForLoadState('domcontentloaded').catch(() => undefined);
         const navigated = tab.url() !== before;
         const reached = await tab.evaluate(({ p, names, visibleSrc }) => {

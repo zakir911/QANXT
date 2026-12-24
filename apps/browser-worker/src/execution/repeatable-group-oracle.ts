@@ -1,4 +1,5 @@
 import type { Page } from 'playwright';
+import { watchSettling } from '../browser/settle.js';
 import type { LocatorDescriptor } from '@qa-nxt/shared-types';
 import { buildLocator } from '../browser/locator-resolver.js';
 import { InconclusiveError, OracleError, serialiseForm, submitDirectly } from './form-oracles.js';
@@ -73,8 +74,9 @@ export async function assertRepeatableGroup(page: Page, value: string | undefine
     const offered = await add.isVisible().catch(() => false) && await add.isEnabled().catch(() => false);
     if (!offered) { declaredLimit = true; break; }
     const known = new Set([...before, ...groups.flat()]);
+    const settled1 = await watchSettling(page);
     await add.click({ timeout: 5_000 });
-    await page.waitForTimeout(150);
+    await settled1.wait({ atLeastMs: 150 });
     const added = (await namesNow()).filter(n => !known.has(n));
     if (added.length === 0) { declaredLimit = true; break; }
     groups.push(added);
