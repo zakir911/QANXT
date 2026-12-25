@@ -26,7 +26,7 @@ export type FieldValues = Record<string, string>;
 
 const OURS = /qanxt|qa nxt/i;
 
-async function readForm(form: Locator): Promise<FieldValues> {
+export async function readForm(form: Locator): Promise<FieldValues> {
   return form.evaluate((el: Element) => {
     const out: Record<string, string> = {};
     for (const control of Array.from((el as HTMLFormElement).elements)) {
@@ -52,7 +52,7 @@ export function changedOthers(before: FieldValues, after: FieldValues, edited: s
     .map(name => ({ name, from: before[name] ?? '', to: after[name] ?? '' }));
 }
 
-async function save(page: Page, form: Locator, timeoutMs: number): Promise<void> {
+export async function save(page: Page, form: Locator, timeoutMs: number): Promise<void> {
   const submit = form.locator('button[type=submit], input[type=submit], button:not([type])').first();
   await Promise.all([
     page.waitForLoadState('load', { timeout: timeoutMs }).catch(() => undefined),

@@ -542,13 +542,16 @@ export async function assertColumnsSort(page: Page): Promise<void> {
 // The pager moves
 // ---------------------------------------------------------------------------------------
 
-async function readRows(page: Page): Promise<string[]> {
+export async function readRows(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const table = Array.from(document.querySelectorAll('table')).find(t => t.querySelectorAll('tbody tr').length > 0)
       ?? document.querySelector('table');
-    if (table) return Array.from(table.querySelectorAll('tbody tr')).map(r => (r as HTMLElement).innerText.replace(/\s+/g, ' ').trim()).filter(Boolean);
+    // innerText of a row that is not drawn is its whole text, so a row a filter or a client-side
+    // pager hides would be read as shown; only rows with a box on the page count.
+    const shown = (r: Element) => r.getClientRects().length > 0;
+    if (table) return Array.from(table.querySelectorAll('tbody tr')).filter(shown).map(r => (r as HTMLElement).innerText.replace(/\s+/g, ' ').trim()).filter(Boolean);
     const list = document.querySelector('[role="list"], ul.results, ol.results');
-    return list ? Array.from(list.children).map(r => (r as HTMLElement).innerText.replace(/\s+/g, ' ').trim()).filter(Boolean) : [];
+    return list ? Array.from(list.children).filter(shown).map(r => (r as HTMLElement).innerText.replace(/\s+/g, ' ').trim()).filter(Boolean) : [];
   });
 }
 
@@ -759,7 +762,7 @@ export async function assertSurvivesThirdPartyFailure(page: Page): Promise<void>
 /** Phones (320 is WCAG 1.4.10's reflow width), large phones, tablet, laptop, desktop. */
 export const COMMON_WIDTHS = [320, 360, 390, 430, 768, 1024, 1366, 1920] as const;
 
-async function problemsAtWidth(page: Page): Promise<string[]> {
+export async function problemsAtWidth(page: Page): Promise<string[]> {
   const layout = await readLayoutProblems(page);
   const sideways = await page.evaluate(() => {
     const doc = document.documentElement;

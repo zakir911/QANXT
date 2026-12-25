@@ -62,6 +62,8 @@ import { assertDependentsFollow } from './dependents-oracle.js';
 import { assertAccountCloses } from './account-close-oracle.js';
 import { assertRoleChangeApplies } from './role-change-oracle.js';
 import { assertNotification } from './notify-oracle.js';
+import { assertBreadcrumbsLead, assertCancelDiscards, assertCorrectionKeepsValues, assertDatePickerAgrees, assertDialogsCloseAndBlock, assertJourneyResumesElsewhere, assertLanguageSwitchKeepsValues, assertMultiValueControls, assertOptionListsClean, assertPrimaryActionVisible, assertRadioGroupsExclusive, assertReopensSafely, assertReorderWorks, assertRequiredErrorsTogether, assertSelectAllFollows, assertSurvivesBeingHidden } from './widget-audits.js';
+import { assertBreakpointsHold, assertHealthAddressHealthy, assertHoldsAtPixelRatios, assertMissingAddressHandled, assertNoMemoryGrowth, assertNotIndexable, assertSafeAreaRespected, assertScrollsSmoothly, assertStaticFilesCached, assertTextCompressed, assertUnsupportedLanguageHandled, assertWorksOffline, assertWorksWithContentBlocker, assertWorksWithoutScript } from './site-audits.js';
 import { assertDarkModeReadable, assertImagesSound, assertLeadsSomewhere, assertOneFormatPerKind, assertOwnTitle, assertPersonalAutocomplete, assertSkipLinkWorks, assertSpecificControlNames, assertTargetSize, assertTextSpacingHolds } from './page-audits.js';
 import { assertLayoutAcrossBrowsers } from './cross-browser-layout-oracle.js';
 import { assertChangeBehaves } from './change-request-oracle.js';
@@ -729,6 +731,74 @@ async function runFormOracle(
         return await assertTimeSurvivesTimeZones(page, action.value, timeout);
       case 'assertTestRecordsOnce':
         return await assertTestRecordsOnce(page);
+      case 'assertBreadcrumbsLead':
+        return await (async () => { await assertBreadcrumbsLead(page, timeout); })();
+      case 'assertLanguageSwitchKeepsValues':
+        return await (async () => { if (!target) throw new ActionError('assertLanguageSwitchKeepsValues requires the form as its target.', false); await assertLanguageSwitchKeepsValues(page, buildLocator(page, target), timeout); })();
+      case 'assertJourneyResumesElsewhere':
+        return await (async () => { await assertJourneyResumesElsewhere(page, timeout); })();
+      case 'assertReopensSafely':
+        return await (async () => { if (!target) throw new ActionError('assertReopensSafely requires the form as its target.', false); await assertReopensSafely(page, buildLocator(page, target), timeout); })();
+      case 'assertSurvivesBeingHidden':
+        return await (async () => { if (!target) throw new ActionError('assertSurvivesBeingHidden requires the form as its target.', false); await assertSurvivesBeingHidden(page, buildLocator(page, target)); })();
+      case 'assertCancelDiscards':
+        return await (async () => { if (!target) throw new ActionError('assertCancelDiscards requires the form as its target.', false); await assertCancelDiscards(page, buildLocator(page, target), timeout); })();
+      case 'assertCorrectionKeepsValues':
+        return await (async () => { if (!target) throw new ActionError('assertCorrectionKeepsValues requires the form as its target.', false); await assertCorrectionKeepsValues(page, buildLocator(page, target), action.value, timeout); })();
+      case 'assertRequiredErrorsTogether':
+        return await (async () => { if (!target) throw new ActionError('assertRequiredErrorsTogether requires the form as its target.', false); await assertRequiredErrorsTogether(page, buildLocator(page, target), timeout); })();
+      case 'assertPrimaryActionVisible':
+        return await assertPrimaryActionVisible(page, action.value);
+      case 'assertDialogsCloseAndBlock':
+        return await (async () => { await assertDialogsCloseAndBlock(page); })();
+      case 'assertReorderWorks':
+        return await (async () => { await assertReorderWorks(page, context.allowDestructive === true, timeout); })();
+      case 'assertDatePickerAgrees':
+        return await (async () => { await assertDatePickerAgrees(page); })();
+      case 'assertMultiValueControls':
+        return await (async () => { await assertMultiValueControls(page); })();
+      case 'assertOptionListsClean':
+        return await (async () => { await assertOptionListsClean(page); })();
+      case 'assertSelectAllFollows':
+        return await (async () => { await assertSelectAllFollows(page); })();
+      case 'assertRadioGroupsExclusive':
+        return await (async () => { await assertRadioGroupsExclusive(page); })();
+      case 'assertWorksOffline':
+        await assertWorksOffline(page, action.value, timeout)
+        return;
+      case 'assertNotIndexable':
+        return await assertNotIndexable(page, action.value);
+      case 'assertHealthAddressHealthy':
+        await assertHealthAddressHealthy(page, action.value)
+        return;
+      case 'assertMissingAddressHandled':
+        return await assertMissingAddressHandled(page, action.value, timeout);
+      case 'assertScrollsSmoothly':
+        await assertScrollsSmoothly(page)
+        return;
+      case 'assertNoMemoryGrowth':
+        await assertNoMemoryGrowth(page)
+        return;
+      case 'assertUnsupportedLanguageHandled':
+        return await assertUnsupportedLanguageHandled(page, timeout);
+      case 'assertWorksWithContentBlocker':
+        await assertWorksWithContentBlocker(page, timeout)
+        return;
+      case 'assertHoldsAtPixelRatios':
+        return await assertHoldsAtPixelRatios(page, timeout);
+      case 'assertSafeAreaRespected':
+        return await assertSafeAreaRespected(page);
+      case 'assertBreakpointsHold':
+        return await assertBreakpointsHold(page);
+      case 'assertTextCompressed':
+        await assertTextCompressed(page, timeout)
+        return;
+      case 'assertStaticFilesCached':
+        await assertStaticFilesCached(page, timeout)
+        return;
+      case 'assertWorksWithoutScript':
+        await assertWorksWithoutScript(page, timeout)
+        return;
       case 'assertLeadsSomewhere':
         return await assertLeadsSomewhere(page);
       case 'assertSpecificControlNames':

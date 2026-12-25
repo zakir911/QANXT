@@ -126,6 +126,15 @@ describe('in a real browser', () => {
     expect(e!.message).toContain('disabled');
   }, 30_000);
 
+  test('a pager that hides rows in the page rather than removing them passes', async () => {
+    // All rows are in the document and Next only changes which are drawn. Hidden rows used to be
+    // read as shown, so both pages read as all four rows and the pager was reported as stuck.
+    await context.route('**/client-pager', route => route.fulfill({ contentType: 'text/html', body: `<table><tbody>${['A1 x', 'A2 y', 'A3 z', 'A4 w'].map((r, i) => `<tr ${i > 1 ? 'hidden' : ''}><td>${r}</td></tr>`).join('')}</tbody></table>
+      <button onclick="for(const [i,r] of [...document.querySelectorAll('tr')].entries())r.hidden=i<2">Next</button>` }));
+    await page.goto(`${base}/client-pager`);
+    expect(await failure(assertPagerMoves(page))).toBeUndefined();
+  }, 30_000);
+
   test('a pager whose pages overlap is reported', async () => {
     await context.route('**/*', async route => {
       const u = new URL(route.request().url());

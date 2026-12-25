@@ -418,6 +418,7 @@ public static class FormTestDesigner
             TimeZoneReadBack();
             DeleteOwnRecord();
             NumberAndAddressInputs();
+            NamesAndPhones();
             DomainExpectations();
             PastDefectChecks();
             StatedFormats();
@@ -434,6 +435,7 @@ public static class FormTestDesigner
             Performance();
             Responsive();
             EditIsolation();
+            WhatTheFormKeeps();
             Compatibility();
             Visual();
             Exploratory();
@@ -2135,6 +2137,48 @@ public static class FormTestDesigner
             }
         }
 
+        /// <summary>NEG-006: names as people have them. An apostrophe ends a string in a query
+        /// built by concatenation, and a one-letter name trips a minimum nobody stated.</summary>
+        private static readonly (string Technique, string Value, string What)[] NameValues =
+        {
+            ("apostrophe-name", "O'Brien", "a name with an apostrophe (O'Brien)"),
+            ("single-letter-name", "Q", "a one-letter name"),
+            ("hyphenated-name", "Smith-Jones", "a hyphenated name"),
+            ("particle-name", "van der Berg", "a name with lower-case particles")
+        };
+
+        /// <summary>NEG-020: telephone numbers written the ways people write them, for a phone
+        /// field that states no pattern. Each is asked only to be handled cleanly; which ones the
+        /// application keeps is its rule, which nothing states.</summary>
+        private static readonly (string Technique, string Value, string What)[] PhoneValues =
+        {
+            ("phone-country-code", "+44 20 7946 0000", "an international number with a country code and spaces"),
+            ("phone-spaces", "020 7946 0000", "a national number with spaces"),
+            ("phone-punctuation", "(020) 7946-0000", "brackets and a hyphen"),
+            ("phone-too-short", "12", "two digits, too short to be a number"),
+            ("phone-too-long", "+44207946000012345678", "twenty digits, longer than any number")
+        };
+
+        private void NamesAndPhones()
+        {
+            if (_submit is null || !Wanted(TestCategory.InputValidation)) return;
+            var names = _fields.Where(f => ValueSynthesizer.IsFreeText(f) && Mentions(f, "name") && !Mentions(f, "user", "company", "business", "file")).Select(f => (f, NameValues));
+            var phones = _fields.Where(f => (f.ControlType == "tel" || Mentions(f, "phone", "mobile")) && !f.Constraints.ContainsKey("pattern")).Select(f => (f, PhoneValues));
+            foreach (var (field, values) in names.Concat(phones))
+                foreach (var (technique, value, what) in values)
+                {
+                    var (_, max) = ValueSynthesizer.LengthLimits(field);
+                    if (max is { } m && value.Length > m) continue;
+                    var fill = FillValid(new Dictionary<string, string> { [field.Identity] = value });
+                    if (fill.Failure is not null) { FillGap(TestCategory.InputValidation, field, fill.Failure); break; }
+                    Add(Test(TestCategory.InputValidation, technique, $"handles {what} in {field.DisplayName}",
+                        $"{field.DisplayName} copes with {what}: accepted or refused, but never an error.",
+                        "The application accepts or refuses the value cleanly. A server error, an uncaught script error or internal detail on the page is a failure.",
+                        Reach().Concat(fill.Steps).Append(SubmitStep()).Append(NoServerError()).ToList(),
+                        field.Identity, TestPriority.Low, new[] { $"input:{_ctx.FormId:N}/{field.Identity}/{technique}" }, fill.Data));
+                }
+        }
+
         /// <summary>Numbers as people and other programs write them. Each is asked only to be
         /// handled cleanly (accepted or refused, never a crash), because whether "1,000" means a
         /// thousand is the application's decision; whether it produces a stack trace is not.
@@ -3539,6 +3583,68 @@ public static class FormTestDesigner
         /// than about the value. The worker reads every field before and after, puts the old value
         /// back, and treats a value another test wrote as no verdict.
         /// </summary>
+        /// <summary>FUN-022, FUN-027, FUN-026, MOB-011, REC-009, LOC-002: what the form does with
+        /// what was typed when it is refused, cancelled, put aside or reopened. Each is read in the
+        /// worker from the form as drawn; none of them keeps a record.</summary>
+        private void WhatTheFormKeeps()
+        {
+            if (_credentialForm) return;
+            var named = _fields.Where(f => !string.IsNullOrEmpty(f.Name)).ToList();
+            var text = named.Where(f => f.ControlType is "text" or "email" or "textarea" || f.HtmlType is "text" or "email").ToList();
+            DesignedStep On(BrowserActionType action, string description, string? value = null) => new(action, description, _form.Locator, Value: value);
+
+            if (Wanted(TestCategory.Validation) && _submit is not null && named.Count(f => f.Required) >= 2)
+                Add(Test(TestCategory.Validation, "required-together", "marks every required field at once when submitted empty",
+                    "A person who submits the form empty is told about every required field together, not one at a time.",
+                    "Each required field carries an error after one empty submission.",
+                    Reach().Append(On(BrowserActionType.AssertRequiredErrorsTogether, "Submit the form empty and read the error beside each required field")).ToList(),
+                    null, TestPriority.Medium, new[] { "state:required-together" }, null));
+
+            var email = named.FirstOrDefault(f => f.HtmlType == "email" || f.ControlType == "email");
+            if (Wanted(TestCategory.Validation) && _submit is not null && email is not null && named.Count >= 2)
+            {
+                var fill = FillValid();
+                if (fill.Failure is null)
+                    Add(Test(TestCategory.Validation, "correction-keeps-values", "keeps the other fields when it refuses one",
+                        $"When {email.DisplayName} is refused, everything else typed into the form is still there to correct it.",
+                        "After the refusal, every other field holds what was typed.",
+                        Reach().Concat(fill.Steps).Append(On(BrowserActionType.AssertCorrectionKeepsValues,
+                            $"Put \"not-an-email\" in {email.DisplayName}, submit, and read every other field",
+                            JsonSerializer.Serialize(new { field = email.Name, invalid = "not-an-email" }, JsonDefaults.Options))).ToList(),
+                        null, TestPriority.Medium, new[] { "state:correction" }, fill.Data));
+            }
+
+            if (Wanted(TestCategory.Functional) && _form.Buttons.Any(b => Regex.IsMatch(b.Label ?? "", @"^\s*(cancel|discard)\s*$", RegexOptions.IgnoreCase)) && text.Count > 0)
+                Add(Test(TestCategory.Functional, "cancel-discards", "throws away what was typed when cancelled",
+                    "Typing into the form and pressing Cancel keeps nothing: the form opens empty again.",
+                    "The text typed before Cancel is nowhere on the form when it is opened again.",
+                    Reach().Append(On(BrowserActionType.AssertCancelDiscards, "Type a marker, press Cancel, and open the form again")).ToList(),
+                    null, TestPriority.Medium, new[] { "state:cancel" }, null));
+
+            if (text.Count == 0) return;
+            // At a phone's size, set before the form is reached, like every responsive test.
+            var phone = _profile.Viewports.Where(v => v.Width < v.Height).OrderBy(v => v.Width).FirstOrDefault() ?? new NamedViewport("phone", 390, 844);
+            if (Wanted(TestCategory.Responsive))
+                Add(Test(TestCategory.Responsive, "survives-being-hidden", "keeps what was typed when the page is hidden and shown again",
+                    "As when a phone switches to another app and back, the page is hidden and shown, and the form keeps every value.",
+                    "Every text field holds what was typed, and no script error is raised.",
+                    new List<DesignedStep> { new(BrowserActionType.SetViewport, $"Use a {phone.Name} screen ({phone.Size})", Value: phone.Size) }
+                        .Concat(Reach()).Append(On(BrowserActionType.AssertSurvivesBeingHidden, "Type into the fields, hide the page for 1.5 s and show it again")).ToList(),
+                    null, TestPriority.Low, new[] { "state:hidden" }, null));
+            if (Wanted(TestCategory.Recovery))
+                Add(Test(TestCategory.Recovery, "reopens-safely", "opens in a safe state after the browser is closed mid-form",
+                    "With the browser closed part-way through the form and opened again with only what it kept, the form opens without error, signed in.",
+                    "No error status or script error, no sign-in asked for, and the form present (empty or with a draft).",
+                    Reach().Append(On(BrowserActionType.AssertReopensSafely, "Type into the fields, then reopen the address in a new browser with the same storage")).ToList(),
+                    null, TestPriority.Low, new[] { "state:reopen" }, null));
+            if (Wanted(TestCategory.Compatibility))
+                Add(Test(TestCategory.Compatibility, "language-switch-keeps-values", "keeps what was typed when the language is switched",
+                    "Where the page offers a language control, switching it part-way through the form keeps every value typed.",
+                    "Every text field holds what was typed after the switch.",
+                    Reach().Append(On(BrowserActionType.AssertLanguageSwitchKeepsValues, "Type into the fields and switch the language")).ToList(),
+                    null, TestPriority.Low, new[] { "state:language-switch" }, null));
+        }
+
         private void EditIsolation()
         {
             if (_submit is null || !CanSucceed || !Wanted(TestCategory.DataIntegrity)) return;

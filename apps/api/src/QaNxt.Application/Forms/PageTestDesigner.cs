@@ -458,6 +458,137 @@ public static class PageTestDesigner
                 new List<DesignedStep> { open, new(BrowserActionType.AssertLeadsSomewhere, "Count the links and controls") },
                 TestPriority.Low, $"{signedIn}{name} exists at {page.Route}.", "The links and controls found."));
 
+        // ---- Controls on the page, driven as a person drives them (P2/P3) -----------------------
+        bool Has(params ElementKind[] kinds) => page.Elements.Any(e => kinds.Contains(e.Kind));
+        DesignedTest Drive(TestCategory category, string technique, string title, string objective, string expected, BrowserActionType action, string step, string evidence, string? value = null)
+            => Test(category, technique, title, objective, expected, new List<DesignedStep> { open, new(action, step, Value: value) },
+                TestPriority.Low, $"{signedIn}{name} exists at {page.Route}.", evidence);
+        if (profile.Includes(TestCategory.Functional))
+        {
+            if (Has(ElementKind.Radio))
+                tests.Add(Drive(TestCategory.Functional, "radio-exclusive", "keeps one answer in each radio group",
+                    $"Choosing one option and then another in each radio group on {name} leaves only the second chosen.",
+                    "Exactly one option chosen in each group, the last one pressed.", BrowserActionType.AssertRadioGroupsExclusive,
+                    "Choose two options in turn in each radio group", "Each group and how many options it left chosen."));
+            if (Has(ElementKind.Checkbox) && (Has(ElementKind.Table) || page.Kind is PageKind.List))
+                tests.Add(Drive(TestCategory.Functional, "select-all", "has a select-all box that follows its rows",
+                    $"Ticking the select-all box on {name} ticks every row, unticking a row shows a partial selection, and unticking it clears them.",
+                    "All rows follow the box both ways, and a partial selection is not shown as all.", BrowserActionType.AssertSelectAllFollows,
+                    "Tick and untick the select-all box and one row", "The rows left out of step."));
+            if (Has(ElementKind.Select))
+                tests.Add(Drive(TestCategory.Functional, "option-lists", "offers each choice once in its drop-down lists",
+                    $"No drop-down list on {name} offers the same choice twice or a choice with no text.",
+                    "Every option label appears once, and only a leading placeholder is blank.", BrowserActionType.AssertOptionListsClean,
+                    "Read each drop-down list's options", "Each repeated or empty choice."));
+            if (Has(ElementKind.Select, ElementKind.TextInput))
+                tests.Add(Drive(TestCategory.Functional, "multi-value", "adds and removes values, and says when a search matches nothing",
+                    $"A multi-select on {name} keeps two values chosen and lets one be removed; a combobox shows no suggestions, and says so, for text that matches nothing.",
+                    "Two values kept, one removed; no suggestion for \"zqxjv\" and a no-results message.", BrowserActionType.AssertMultiValueControls,
+                    "Choose and remove values, and type text that matches nothing", "What each control kept or suggested."));
+            if (Has(ElementKind.DateInput) || page.Elements.Any(e => e.Kind == ElementKind.Button && Regex.IsMatch(e.Name, "date|calendar", RegexOptions.IgnoreCase)))
+                tests.Add(Drive(TestCategory.Functional, "date-picker", "fills the date picked in its calendar",
+                    $"Picking a day in a calendar on {name} puts that day in its field, and a disabled day cannot be picked.",
+                    "The field holds the 15th after the 15th is picked; pressing a disabled day changes nothing.", BrowserActionType.AssertDatePickerAgrees,
+                    "Open the calendar, pick the 15th, then press a disabled day", "The field's value after each."));
+            if (page.Kind is PageKind.List or PageKind.Dashboard)
+                tests.Add(Drive(TestCategory.Functional, "reorder", "reorders its list by dragging and keeps the order",
+                    $"Dragging an item on {name} moves it, and, where writes are allowed, the new order is kept after a reload.",
+                    "The order changes after the drag; with writes allowed it is the same after a reload.", BrowserActionType.AssertReorderWorks,
+                    "Drag the first item onto the third, then reload", "The order before, after and after the reload."));
+            if (Has(ElementKind.Dialog, ElementKind.Button))
+                tests.Add(Drive(TestCategory.Functional, "dialog-close", "closes its dialog every usual way and blocks the page behind",
+                    $"The dialog {name} opens closes with Escape, its × and its Cancel, and the page behind it cannot be clicked while it is open.",
+                    "Each way closes it; the control behind is covered while it is open.", BrowserActionType.AssertDialogsCloseAndBlock,
+                    "Open the dialog, try the page behind, and close it each way", "Each way that failed."));
+            if (page.Kind is PageKind.Detail or PageKind.Form or PageKind.Settings or PageKind.Report)
+                tests.Add(Drive(TestCategory.Functional, "breadcrumbs", "has a breadcrumb that leads to each level above",
+                    $"Each link in the breadcrumb on {name} opens.", "Every breadcrumb link answers below 400.", BrowserActionType.AssertBreadcrumbsLead,
+                    "Request each breadcrumb link", "Each level and its answer."));
+        }
+        if (profile.Includes(TestCategory.Usability) && (Has(ElementKind.Form) || page.Kind is PageKind.Form))
+            tests.Add(Drive(TestCategory.Usability, "main-action-visible", "shows its main action on the first screen at every size",
+                $"At every configured screen size, the main action of {name} is inside the first screen.",
+                "The first submit or primary button ends above the bottom of the window at each size.", BrowserActionType.AssertPrimaryActionVisible,
+                "Read where the main action is at each screen size", "How far below the first screen it starts, at each size.",
+                JsonSerializer.Serialize(new { viewports = profile.Viewports.Select(v => new { width = v.Width, height = v.Height, name = v.Name }) }, JsonDefaults.Options)));
+        if (profile.Includes(TestCategory.Reliability) && ctx.HasSignIn && (page.Route is "/" or "" || page.Kind is PageKind.Dashboard or PageKind.List))
+            tests.Add(Drive(TestCategory.Reliability, "resume-elsewhere", "can be continued on another device with the same session",
+                $"Opened on a phone with the session of this browser, {name} opens signed in and shows the same headings.",
+                "No error status, no sign-in asked for, and some heading in common.", BrowserActionType.AssertJourneyResumesElsewhere,
+                "Open the same address in a phone-shaped browser with this session", "The headings on each."));
+
+        // Asked of the entry page and the pages that load data, like the slow-network check: a
+        // setting of the server or of the whole front end shows on those, and every page would
+        // repeat one finding.
+        var dataPage = page.Route is "/" or "" || page.Kind is PageKind.Dashboard or PageKind.List or PageKind.Report;
+        if (profile.Includes(TestCategory.Compatibility))
+        {
+            tests.Add(Test(TestCategory.Compatibility, "without-script", "is not blank with JavaScript turned off",
+                $"With JavaScript turned off, {name} shows its content or a message that JavaScript is needed.",
+                "The page shows some text: its content rendered on the server, or a <noscript> message.",
+                new List<DesignedStep> { open, new(BrowserActionType.AssertWorksWithoutScript, "Open the page again with JavaScript turned off") },
+                TestPriority.Low, $"{signedIn}{name} exists at {page.Route}.", "What the page showed without script."));
+            tests.Add(Test(TestCategory.Compatibility, "unsupported-language", "falls back for a language it does not offer",
+                $"Asked for a language the application does not offer, {name} opens in its default language.",
+                "No error status, no script error, no translation keys shown, and at least half the text it shows normally.",
+                new List<DesignedStep> { open, new(BrowserActionType.AssertUnsupportedLanguageHandled, "Open the page again with Accept-Language: tlh") },
+                TestPriority.Low, $"{signedIn}{name} exists at {page.Route}.", "The status, script errors and any raw keys shown."));
+            if (dataPage)
+            {
+                tests.Add(Test(TestCategory.Compatibility, "pixel-ratios", "keeps its layout at other pixel ratios and at 125% zoom",
+                    $"{name} cuts nothing off and does not scroll sideways at pixel ratios of 1.25, 1.5 and 2 and at 125% browser zoom, where it does not at 1.",
+                    "No layout problem at another ratio or zoom that the page does not have at a ratio of 1.",
+                    new List<DesignedStep> { open, new(BrowserActionType.AssertHoldsAtPixelRatios, "Open the page at three pixel ratios and at 125% zoom") },
+                    TestPriority.Low, $"{signedIn}{name} exists at {page.Route}.", "The problems at each ratio."));
+                tests.Add(Test(TestCategory.Compatibility, "content-blocker", "keeps its content with a content blocker",
+                    $"With advertising and analytics requests refused as a content blocker would, {name} raises no new script error and keeps its text and headings.",
+                    "No new script error, at least half the text, and some heading still shown.",
+                    new List<DesignedStep> { open, new(BrowserActionType.AssertWorksWithContentBlocker, "Open the page with advertising and analytics refused") },
+                    TestPriority.Low, $"{signedIn}{name} exists at {page.Route}.", "The requests refused, and the errors and text before and after."));
+            }
+        }
+        if (profile.Includes(TestCategory.Responsive))
+        {
+            tests.Add(Test(TestCategory.Responsive, "breakpoints", "keeps its layout either side of each breakpoint",
+                $"One pixel either side of every width {name}'s own stylesheets switch layout at, nothing is cut off, covered or scrolling sideways.",
+                "No layout problem, read twice, at any of those widths.",
+                new List<DesignedStep> { open, new(BrowserActionType.AssertBreakpointsHold, "Read the stylesheets' breakpoints and the layout either side of each") },
+                TestPriority.Low, $"{signedIn}{name} exists at {page.Route}.", "Each width and what broke there."));
+            tests.Add(Test(TestCategory.Responsive, "safe-area", "keeps fixed bars out of a phone's notch and home bar",
+                $"Where {name} asks to draw edge to edge (viewport-fit=cover), every bar fixed to the top or bottom of the screen uses the safe-area insets.",
+                "Each fixed or sticky element at an edge takes env(safe-area-inset-*) into account.",
+                new List<DesignedStep> { open, new(BrowserActionType.AssertSafeAreaRespected, "Read the fixed elements at the screen's edges") },
+                TestPriority.Low, $"{signedIn}{name} exists at {page.Route}.", "Each fixed element at an edge without the insets."));
+        }
+        if (profile.Includes(TestCategory.Performance))
+        {
+            if (dataPage)
+            {
+                tests.Add(Test(TestCategory.Performance, "static-cached", "lets the browser keep its static files",
+                    $"Every script, stylesheet, image and font {name} loads from its own site can be kept by the browser or revalidated cheaply.",
+                    "Each such file has a positive max-age, immutable, an Expires in the future, an ETag or a Last-Modified, and none is no-store.",
+                    new List<DesignedStep> { open, new(BrowserActionType.AssertStaticFilesCached, "Reload the page and read each static file's caching headers") },
+                    TestPriority.Low, $"{signedIn}{name} exists at {page.Route}.", "Each file that must be downloaded in full every visit, with its headers."));
+                tests.Add(Test(TestCategory.Performance, "text-compressed", "sends its text compressed",
+                    $"Every HTML, script, stylesheet, JSON and SVG response of 1.5 KB or more {name} loads from its own site is compressed.",
+                    "Each carries Content-Encoding gzip, br, zstd or deflate.",
+                    new List<DesignedStep> { open, new(BrowserActionType.AssertTextCompressed, "Reload the page and read each text response's encoding") },
+                    TestPriority.Low, $"{signedIn}{name} exists at {page.Route}.", "Each uncompressed response and its size."));
+            }
+            if (page.Kind is PageKind.List or PageKind.Report or PageKind.Dashboard)
+                tests.Add(Test(TestCategory.Performance, "scrolls-smoothly", "scrolls without stalling",
+                    $"Scrolling through {name} does not block the main thread repeatedly.",
+                    "Fewer than three tasks over 50 ms, or under 300 ms beyond 50 ms in all, on at least one of two passes.",
+                    new List<DesignedStep> { open, new(BrowserActionType.AssertScrollsSmoothly, "Scroll through the page twice and record long tasks") },
+                    TestPriority.Low, $"{signedIn}{name} exists at {page.Route}.", "The long tasks on each pass."));
+            if (page.Elements.Any(e => e.Kind is ElementKind.Dialog or ElementKind.Button))
+                tests.Add(Test(TestCategory.Performance, "memory-stable", "releases memory when a dialog closes",
+                    $"Opening and closing the dialog {name} declares 30 times leaves the heap, after garbage collection, where it was.",
+                    "The heap grows by no more than 1 MB or 15% over 30 openings.",
+                    new List<DesignedStep> { open, new(BrowserActionType.AssertNoMemoryGrowth, "Open and close the dialog 30 times and compare the heap") },
+                    TestPriority.Low, $"{signedIn}{name} exists at {page.Route}.", "The heap before and after."));
+        }
+
         if (profile.Includes(TestCategory.Performance))
         {
             var budget = profile.PageLoadBudgetMs.ToString(System.Globalization.CultureInfo.InvariantCulture);

@@ -58,7 +58,13 @@ export class BrowserPool {
     private readonly logger: Logger,
     private readonly displayAvailable: () => boolean = hasDisplay,
     private readonly contextsPerBrowser: number = BrowserPool.DEFAULT_CONTEXTS_PER_BROWSER
-  ) {}
+  ) {
+    // A service worker's own requests are outside offline emulation and request routing unless
+    // Playwright is told to watch them (it reads this as each worker starts, Chromium only).
+    // Without it an offline check passes any application whose worker only forwards requests,
+    // and a faked backend failure never reaches a request the worker makes.
+    process.env.PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS ??= '1';
+  }
 
   /**
    * Whether a job's browser opens a window. The worker's own setting (WORKER_HEADLESS=false)

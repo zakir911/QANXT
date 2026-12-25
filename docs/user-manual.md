@@ -571,6 +571,15 @@ run records where the screen's headings, controls, fields, images, tables and la
 or resized by more than the tolerance, and names it. Images are not compared pixel by pixel,
 because every browser draws fonts differently. A recorded layout is kept until a person clears it.
 
+**The health address.** Write `health /healthz`. Every generation asks the application once
+whether that address answers 2xx and, where it lists its parts as JSON, whether any is down. With
+no line, `/health`, `/healthz`, `/api/health`, `/actuator/health`, `/status` and `/health/ready`
+are tried in turn. Each is compared with a request to an address that cannot exist, so a
+single-page application that answers every address with the same page is not read as healthy.
+The same generation also asks once what an address that does not exist shows, whether an
+environment of the project marked as anything but production can be indexed by search engines,
+and, where the application declares a web app manifest, whether it opens offline.
+
 **The whole life of a record.** Write
 `lifecycle /orders/new "Customer" press "Save" then "Approve" shows "Approved", "Ship" shows "Shipped", "Archive" shows "Archived"`.
 The test creates the record, then on the record's own page presses each control in order,

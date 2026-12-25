@@ -463,6 +463,14 @@ public sealed class FormTestingService : IFormTestingService
             var designedOwnerKeys = new HashSet<string>(StringComparer.Ordinal);
             var ownerTests = owner.Tests.ToList();
             if (statements.Explores.Count == 0) ownerTests.Add(OwnerExpectations.Walk(application.BaseUrl, "/", 25, 1, null));
+            // FUN-006, SMK-005, DEP-012, MOB-015: asked once of the whole application. The
+            // environment is the project's own one whose address is this application's host.
+            var host = Uri.TryCreate(application.BaseUrl, UriKind.Absolute, out var appUri) ? appUri.Authority : null;
+            var environments = await _db.Environments.Where(e => e.ProjectId == application.ProjectId).Select(e => new { e.BaseUrl, e.Kind, e.IsProduction }).ToListAsync(ct);
+            var environment = environments.FirstOrDefault(e => host is not null && Uri.TryCreate(e.BaseUrl, UriKind.Absolute, out var u) && string.Equals(u.Authority, host, StringComparison.OrdinalIgnoreCase));
+            ownerTests.AddRange(SiteChecks.Tests(application.BaseUrl,
+                environment is null ? null : environment.IsProduction ? EnvironmentKind.Production : environment.Kind,
+                statements.Healths.FirstOrDefault()?.Path, profile));
             foreach (var designed in ownerTests)
             {
                 if (Invalid(designed, policy) is { } invalid)

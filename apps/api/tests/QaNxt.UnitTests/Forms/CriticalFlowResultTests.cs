@@ -117,7 +117,28 @@ public sealed class CriticalFlowResultTests
         stated.TestCases.Where(tc => tc.Name.StartsWith("An exploratory walk")).Select(tc => tc.Name).Should().Equal("An exploratory walk of 10 steps from /refund keeps every screen's rules (seed 4)");
     }
 
-    private static (FormTestingService, QaNxtDbContext, Guid) Seed(string? rules, (BrowserActionType Action, string Description)[] recorded, (BrowserActionType Action, string Description)[]? alternative = null)
+    /// <summary>FUN-006, SMK-005, DEP-012, MOB-015: the site checks are generated once, with the
+    /// kind of the project environment at this application's address and the stated health address.</summary>
+    [Theory]
+    [InlineData("http://127.0.0.1:4800", EnvironmentKind.Staging, false, "Staging")]
+    [InlineData("http://127.0.0.1:4800/app/", EnvironmentKind.Qa, true, "Production")]
+    [InlineData("http://127.0.0.1:9999", EnvironmentKind.Staging, false, null)]
+    public async Task The_site_checks_carry_the_matching_environment_and_health_address(string environmentUrl, EnvironmentKind kind, bool production, string? expected)
+    {
+        var (service, db, applicationId) = Seed("critical \"Place an order\"\nhealth /healthz", Checked, null,
+            new QaNxt.Domain.Projects.Environment { OrganizationId = OrgId, Name = "E", Key = "e", BaseUrl = environmentUrl, Kind = kind, IsProduction = production });
+        (await service.GenerateAsync(new GenerateFormTestsRequest(applicationId))).IsSuccess.Should().BeTrue();
+        var steps = db.TestSteps.AsNoTracking().ToList();
+        string? Value(BrowserActionType action) => steps.Single(s => s.Action == action).Value;
+        var indexing = System.Text.Json.JsonDocument.Parse(Value(BrowserActionType.AssertNotIndexable)!).RootElement;
+        (indexing.TryGetProperty("environment", out var e) ? e.GetString() : null).Should().Be(expected);
+        Value(BrowserActionType.AssertHealthAddressHealthy).Should().Contain("\"path\":\"/healthz\"");
+        steps.Count(s => s.Action == BrowserActionType.AssertMissingAddressHandled).Should().Be(1);
+        steps.Count(s => s.Action == BrowserActionType.AssertWorksOffline).Should().Be(1);
+    }
+
+    private static (FormTestingService, QaNxtDbContext, Guid) Seed(string? rules, (BrowserActionType Action, string Description)[] recorded, (BrowserActionType Action, string Description)[]? alternative = null,
+        QaNxt.Domain.Projects.Environment? environment = null)
     {
         var tenant = new TenantContext();
         var db = new QaNxtDbContext(new DbContextOptionsBuilder<QaNxtDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString())
@@ -145,6 +166,7 @@ public sealed class CriticalFlowResultTests
         using (tenant.EnterSystemContext("seed"))
         {
             db.Projects.Add(project); db.Applications.Add(application); db.ApplicationPages.Add(page); db.ApplicationForms.Add(form);
+            if (environment is not null) { environment.ProjectId = project.Id; db.Environments.Add(environment); }
             if (recorded.Length > 0)
             {
                 var flow = new TestCase { OrganizationId = OrgId, ProjectId = project.Id, Reference = "TC-9001", Name = "Place an order", Source = TestCaseSource.RecordedJourney };

@@ -53,6 +53,8 @@ public static class OwnerExpectations
     public sealed record ChangeRequest(string Ref, string Path, IReadOnlyList<(string Field, string Value)> With, string Press, IReadOnlyList<string> Shows, string? On, int Line);
     /// <summary>CBR-005: a screen whose layout in every browser must match the reference browser's within a tolerance.</summary>
     public sealed record BrowserLayout(string Path, int Tolerance, string Reference, int Line);
+    /// <summary>SMK-005: the address the application reports its health at.</summary>
+    public sealed record HealthAddress(string Path, int Line);
     /// <summary>CMP-005: a correction (edit, save) or erasure (one control) of a created record, and the screens it must reach.</summary>
     public sealed record DataRequest(string Kind, Creation Create, string? Edit, string Control, IReadOnlyList<string> Screens, int Line);
     /// <summary>SEC-104: how the records tests create are removed: a listing that shows one by its marker, and the control beside it.</summary>
@@ -245,10 +247,11 @@ public static class OwnerExpectations
         public IReadOnlyList<DataRequest> DataRequests { get; init; } = Array.Empty<DataRequest>();
         public IReadOnlyList<ChangeRequest> Changes { get; init; } = Array.Empty<ChangeRequest>();
         public IReadOnlyList<BrowserLayout> BrowserLayouts { get; init; } = Array.Empty<BrowserLayout>();
-        public bool Any => this.Changes.Count + this.BrowserLayouts.Count + this.DataRequests.Count + this.Cleanups.Count + this.Privates.Count + this.Explores.Count + this.PastDefects.Count + this.Lifecycles.Count + this.Dates.Count + this.Totals.Count + this.Effects.Count + this.Imports.Count + this.Follows.Count + this.Keeps.Count + this.Alternatives.Count + this.Notifies.Count + this.RoleChanges.Count + this.CloseAccounts.Count + this.Affects.Count + this.DeleteParents.Count + this.Bulks.Count + this.DeletedWhileOpen.Count + this.Snapshots.Count + this.Workflows.Count + Landings.Count + Accesses.Count + Searches.Count + Criticals.Count + this.Concurrents.Count + this.Gestures.Count > 0;
+        public IReadOnlyList<HealthAddress> Healths { get; init; } = Array.Empty<HealthAddress>();
+        public bool Any => this.Healths.Count + this.Changes.Count + this.BrowserLayouts.Count + this.DataRequests.Count + this.Cleanups.Count + this.Privates.Count + this.Explores.Count + this.PastDefects.Count + this.Lifecycles.Count + this.Dates.Count + this.Totals.Count + this.Effects.Count + this.Imports.Count + this.Follows.Count + this.Keeps.Count + this.Alternatives.Count + this.Notifies.Count + this.RoleChanges.Count + this.CloseAccounts.Count + this.Affects.Count + this.DeleteParents.Count + this.Bulks.Count + this.DeletedWhileOpen.Count + this.Snapshots.Count + this.Workflows.Count + Landings.Count + Accesses.Count + Searches.Count + Criticals.Count + this.Concurrents.Count + this.Gestures.Count > 0;
     }
 
-    private static readonly Regex Keyword = new(@"^(landing|access|search|critical|concurrent|swipe|pinch|session|socket|snapshot|deleted-while-open|bulk|delete-parent|affects|close-account|role-change|notify|alternative|follow|keep|import|effect|dates|total|lifecycle|past-defect|explore|private|cleanup|correct|erase|change|browsers)(?![\w-])", RegexOptions.IgnoreCase);
+    private static readonly Regex Keyword = new(@"^(landing|access|search|critical|concurrent|swipe|pinch|session|socket|snapshot|deleted-while-open|bulk|delete-parent|affects|close-account|role-change|notify|alternative|follow|keep|import|effect|dates|total|lifecycle|past-defect|explore|private|cleanup|correct|erase|change|browsers|health)(?![\w-])", RegexOptions.IgnoreCase);
     private static readonly Regex SocketLine = new(@"^socket\s+(/\S+)\s+sends\s+(\{.*\})\s+only\s+([\w-]+)$", RegexOptions.IgnoreCase);
     private static readonly Regex SessionLine = new(@"^session\s+(idle|absolute)\s+(\d+)\s*(s|m|h)$", RegexOptions.IgnoreCase);
     private static readonly Regex ConcurrentLine = new(@"^concurrent\s+(/\S*)\s+""([^""]+)""\s+(refused|last-wins)$", RegexOptions.IgnoreCase);
@@ -284,6 +287,7 @@ public static class OwnerExpectations
     private static readonly Regex CorrectLine = new(@"^correct\s+(.+?)(?:\s+edit\s+""([^""]+)"")?\s+save\s+""([^""]+)""\s+shows\s+on\s+(.+)$", RegexOptions.IgnoreCase);
     private static readonly Regex EraseLine = new(@"^erase\s+(.+?)\s+then\s+""([^""]+)""\s+gone\s+from\s+(.+)$", RegexOptions.IgnoreCase);
     private static readonly Regex ChangeLine = new(@"^change\s+""([^""]+)""\s+(/\S*)\s+(?:with\s+(.+?)\s+)?press\s+""([^""]+)""\s+shows\s+(.+?)(?:\s+on\s+(\S+))?$", RegexOptions.IgnoreCase);
+    private static readonly Regex HealthLine = new(@"^health\s+(/\S*)$", RegexOptions.IgnoreCase);
     private static readonly Regex BrowsersLine = new(@"^browsers\s+(/\S*)\s+tolerance\s+(\d+)\s*px(?:\s+reference\s+(\w+))?$", RegexOptions.IgnoreCase);
     private static readonly Regex FollowLine = new(@"^follow\s+(.+?)\s+shows\s+on\s+(.+)$", RegexOptions.IgnoreCase);
     private static readonly Regex KeepLine = new(@"^keep\s+(.+?)\s+(/\S*\s.+?)(?:\s+edit\s+""([^""]+)""\s+save\s+""([^""]+)"")?$", RegexOptions.IgnoreCase);
@@ -333,6 +337,7 @@ public static class OwnerExpectations
         var dataRequests = new List<DataRequest>();
         var changes = new List<ChangeRequest>();
         var browserLayouts = new List<BrowserLayout>();
+        var healths = new List<HealthAddress>();
         if (string.IsNullOrWhiteSpace(text)) return new(landings, accesses, searches, criticals, problems, concurrents, gestures, sessionLimits, socketRules);
 
         var number = 0;
@@ -380,6 +385,11 @@ public static class OwnerExpectations
                 else if (m.Groups[6].Success && !m.Groups[6].Value.StartsWith('/')) problems.Add(new(number, line, "Name the screen the change shows on as an address, as in /quotes."));
                 else if (changes.Any(c => c.Ref.Equals(m.Groups[1].Value.Trim(), StringComparison.OrdinalIgnoreCase))) problems.Add(new(number, line, $"{m.Groups[1].Value.Trim()} is already stated; give each expectation of one change request its own reference, as in CR-42a."));
                 else changes.Add(new(m.Groups[1].Value.Trim(), m.Groups[2].Value, with, m.Groups[4].Value.Trim(), Regex.Matches(shows, @"""([^""]+)""").Select(x => x.Groups[1].Value).ToList(), m.Groups[6].Success ? m.Groups[6].Value : null, number));
+            }
+            else if ((m = HealthLine.Match(line)).Success)
+            {
+                if (healths.Count > 0) problems.Add(new(number, line, $"The health address is already stated as {healths[0].Path}, on line {healths[0].Line}."));
+                else healths.Add(new(m.Groups[1].Value, number));
             }
             else if ((m = BrowsersLine.Match(line)).Success)
             {
@@ -563,6 +573,7 @@ public static class OwnerExpectations
                 "erase" => "Write it as: erase /customers/new \"Name\" press \"Save\" then \"Delete\" gone from /customers, /report",
                 "change" => "Write it as: change \"CR-42\" /quote with \"Amount\" = \"120\" press \"Get quote\" shows \"Monthly £10.00\" [on /quotes]",
                 "browsers" => "Write it as: browsers /orders tolerance 8px [reference chromium]",
+                "health" => "Write it as: health /healthz",
                 "cleanup" => "Write it as: cleanup /orders?q={value} press \"Delete\"",
                 "private" => "Write it as: private /signup \"Email\", \"Full name\" press \"Sign up\" then /welcome",
                 "explore" => "Write it as: explore /dashboard steps 40 seed 3",
@@ -588,7 +599,7 @@ public static class OwnerExpectations
             }));
         }
         return new(landings, accesses, searches, criticals, problems, concurrents, gestures, sessionLimits, socketRules)
-            { Workflows = ParseWorkflows(text), Snapshots = snapshots, DeletedWhileOpen = deletedWhileOpen, Bulks = bulks, DeleteParents = deleteParents, Affects = affects, CloseAccounts = closeAccounts, RoleChanges = roleChanges, Notifies = notifies, Alternatives = alternatives, Follows = follows, Keeps = keeps, Imports = imports, Effects = effects, Dates = dates, Totals = totals, Lifecycles = lifecycles, PastDefects = pastDefects, Explores = explores, Privates = privates, Cleanups = cleanups, DataRequests = dataRequests, Changes = changes, BrowserLayouts = browserLayouts };
+            { Workflows = ParseWorkflows(text), Snapshots = snapshots, DeletedWhileOpen = deletedWhileOpen, Bulks = bulks, DeleteParents = deleteParents, Affects = affects, CloseAccounts = closeAccounts, RoleChanges = roleChanges, Notifies = notifies, Alternatives = alternatives, Follows = follows, Keeps = keeps, Imports = imports, Effects = effects, Dates = dates, Totals = totals, Lifecycles = lifecycles, PastDefects = pastDefects, Explores = explores, Privates = privates, Cleanups = cleanups, DataRequests = dataRequests, Changes = changes, BrowserLayouts = browserLayouts, Healths = healths };
     }
 
     private static bool IsJsonObject(string text)
