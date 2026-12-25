@@ -48,6 +48,19 @@ public sealed class TestDataController : ApiControllerBase
         => FromResult(await _data.CreateAsync(request, ct),
             summary => CreatedAtAction(nameof(Get), new { id = summary.Id }, summary));
 
+    /// <summary>TSC-024: a data set from a file, with the columns key and value (optionally kind and
+    /// sensitive), or a JSON object. Refused whole, naming each row at fault.</summary>
+    [HttpPost("import")]
+    [RequirePermission(Permissions.TestWrite)]
+    [RequestSizeLimit(TestDataFile.MaxBytes + 64 * 1024)]
+    public async Task<IActionResult> Import(IFormFile file, [FromForm] Guid projectId, [FromForm] string? name, CancellationToken ct)
+    {
+        using var buffer = new MemoryStream();
+        await file.CopyToAsync(buffer, ct);
+        return FromResult(await _data.ImportAsync(projectId, name ?? string.Empty, file.FileName, buffer.ToArray(), ct),
+            summary => CreatedAtAction(nameof(Get), new { id = summary.Id }, summary));
+    }
+
     [HttpPatch("{id:guid}")]
     [RequirePermission(Permissions.TestWrite)]
     public async Task<IActionResult> Update(Guid id, [FromBody] UpdateTestDataSetRequest request, CancellationToken ct)

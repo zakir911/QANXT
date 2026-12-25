@@ -38,6 +38,8 @@ public interface ITestDataService
     Task<IReadOnlyList<TestDataSetSummary>> ListAsync(Guid? projectId, CancellationToken ct = default);
     Task<Result<TestDataSetSummary>> GetAsync(Guid id, CancellationToken ct = default);
     Task<Result<TestDataSetSummary>> CreateAsync(CreateTestDataSetRequest request, CancellationToken ct = default);
+    /// <summary>TSC-024: a data set from a CSV, TSV, Excel or JSON file, accepted whole or refused with every problem.</summary>
+    Task<Result<TestDataSetSummary>> ImportAsync(Guid projectId, string name, string fileName, byte[] content, CancellationToken ct = default);
     Task<Result<TestDataSetSummary>> UpdateAsync(Guid id, UpdateTestDataSetRequest request, CancellationToken ct = default);
     Task<Result> DeleteAsync(Guid id, CancellationToken ct = default);
 
@@ -116,6 +118,15 @@ public sealed class TestDataService : ITestDataService
             .Where(f => f.TestDataSetId == id).ToListAsync(ct);
 
         return Result<TestDataSetSummary>.Success(Project(set, fields));
+    }
+
+    public async Task<Result<TestDataSetSummary>> ImportAsync(Guid projectId, string name, string fileName, byte[] content, CancellationToken ct = default)
+    {
+        var (fields, problems) = TestDataFile.Parse(fileName, content);
+        if (problems.Count > 0) return Problems(problems.ToArray());
+        if (fields.Count == 0) return Error.Validation("The file has no fields.");
+        var setName = string.IsNullOrWhiteSpace(name) ? Path.GetFileNameWithoutExtension(fileName) : name;
+        return await CreateAsync(new CreateTestDataSetRequest(projectId, setName, $"Imported from {Path.GetFileName(fileName)}.", null, fields), ct);
     }
 
     public async Task<Result<TestDataSetSummary>> CreateAsync(CreateTestDataSetRequest request, CancellationToken ct = default)

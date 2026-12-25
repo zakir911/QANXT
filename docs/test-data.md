@@ -34,6 +34,20 @@ A field with no generator spec is inferred from its own name — `customerEmail`
 email address, `deliveryPostcode` a postcode. That is what makes a generated test usable
 without anybody configuring it.
 
+## From a spreadsheet
+
+`POST /api/v1/test-data/import` takes a file as multipart `file`, with `projectId` and an optional
+`name`; the file's name is used when no name is given. Accepted files:
+
+- CSV, TSV or Excel (`.xlsx`). The first row names the columns `key` and `value`, and optionally
+  `kind` and `sensitive` (true or false).
+- A JSON object of key to value, such as `{"customer": "Ada", "amount": 12.50}`.
+
+The whole file is read before anything is saved. If any row is wrong, nothing is saved, and the
+answer lists every problem with its row number (`Row 4 ("c"): kind "often" is not one of ...`). The
+fields then pass the same checks as a data set typed in, so a file cannot carry a literal password.
+A file is limited to 1 MB and 500 fields.
+
 ## Why a seed
 
 **A seeded field produces the same value on every run.** That is the only reason a seed
