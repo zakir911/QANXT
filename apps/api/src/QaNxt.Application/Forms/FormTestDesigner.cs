@@ -265,6 +265,43 @@ public static class FormTestDesigner
         return design.Result();
     }
 
+    /// <summary>
+    /// The rows of an all-pairs covering set: every value of every choice is used beside every
+    /// value of every other choice at least once. Built greedily and deterministically: each
+    /// row takes, choice by choice, the value that covers the most pairs not yet covered.
+    /// </summary>
+    public static List<int[]> PairwiseRows(IReadOnlyList<int> sizes, int maxRows = 64)
+    {
+        var uncovered = new HashSet<(int, int, int, int)>();
+        for (var i = 0; i < sizes.Count; i++)
+            for (var j = i + 1; j < sizes.Count; j++)
+                for (var a = 0; a < sizes[i]; a++)
+                    for (var b = 0; b < sizes[j]; b++) uncovered.Add((i, a, j, b));
+        var rows = new List<int[]>();
+        while (uncovered.Count > 0 && rows.Count < maxRows)
+        {
+            var row = new int[sizes.Count];
+            for (var i = 0; i < sizes.Count; i++)
+            {
+                var best = 0; var bestScore = -1;
+                for (var a = 0; a < sizes[i]; a++)
+                {
+                    // Pairs this value makes with the values already chosen, then with any value still to be chosen.
+                    var score = 0;
+                    for (var k = 0; k < i; k++) if (uncovered.Contains((k, row[k], i, a))) score += 1000;
+                    for (var j = i + 1; j < sizes.Count; j++) for (var b = 0; b < sizes[j]; b++) if (uncovered.Contains((i, a, j, b))) score++;
+                    if (score > bestScore) { best = a; bestScore = score; }
+                }
+                row[i] = best;
+            }
+            // The first value chosen is the one meeting the most pairs still open, so every row meets at least one.
+            for (var i = 0; i < sizes.Count; i++)
+                for (var j = i + 1; j < sizes.Count; j++) uncovered.Remove((i, row[i], j, row[j]));
+            rows.Add(row);
+        }
+        return rows;
+    }
+
     private sealed class Builder
     {
         private readonly FormDesignContext _ctx;
@@ -420,6 +457,7 @@ public static class FormTestDesigner
             DeleteOwnRecord();
             NumberAndAddressInputs();
             NamesAndPhones();
+            Pairwise();
             DomainExpectations();
             PastDefectChecks();
             StatedFormats();
@@ -1804,6 +1842,16 @@ public static class FormTestDesigner
                                 Value: Json(new { name, fixture }))).ToList(),
                             file.Identity, TestPriority.Medium, new[] { $"data:{_ctx.FormId:N}/{file.Identity}/{key}" }, data));
                 }
+                // FUN-066: the upload's own request is cut off; the failure must be shown and a second press must send it.
+                var retryFixture = $"fixture:{ext}:2000";
+                var retryFill = FillValid(new Dictionary<string, string> { [file.Identity] = retryFixture });
+                if (Wanted(TestCategory.Recovery) && retryFill.Failure is null)
+                    Add(Test(TestCategory.Recovery, "upload-retry", $"reports an upload to {file.DisplayName} that is cut off, and sends it when pressed again",
+                        "The connection drops while the form's own request carries the file. The page must say it failed, and pressing the button again must send the file and be accepted.",
+                        "An error is shown, the retry is sent and answered below 400. A form that uploads by a page load reaches no verdict, because the browser shows that failure.",
+                        Reach().Concat(retryFill.Steps).Append(new DesignedStep(BrowserActionType.AssertUploadRetryWorks, "Cut the upload off, then press the button again", _form.Locator,
+                            Json(new { submit = _submit.Locator, file = file.Locator, fixture = retryFixture }))).ToList(),
+                        file.Identity, TestPriority.Medium, new[] { $"recovery:{_ctx.FormId:N}/{file.Identity}/upload-retry" }, retryFill.Data));
                 var photo = accepted.FirstOrDefault(e => e is "jpg" or "jpeg") ?? (accepted.Count == 0 && Mentions(file, "photo", "image", "picture", "avatar") ? "jpg" : null);
                 if (photo is not null && file.Constraint("accept") is var acc && (acc is null || acc.Contains("image", StringComparison.OrdinalIgnoreCase) || acc.Contains("jp", StringComparison.OrdinalIgnoreCase))
                     && Wanted(TestCategory.Compatibility) && Saved(new() { [file.Identity] = $"fixture:{photo}:0:sideways" }, file, out var pdata) is { } psteps)
@@ -1812,6 +1860,54 @@ public static class FormTestDesigner
                         "The photo is shown taller than wide. A record that shows no image reaches no verdict.",
                         psteps.Append(new DesignedStep(BrowserActionType.AssertPhotoShownUpright, "Reopen the record and measure the photo")).ToList(),
                         file.Identity, TestPriority.Low, new[] { $"compat:{_ctx.FormId:N}/{file.Identity}/photo-upright" }, pdata));
+            }
+        }
+
+        /// <summary>The values of a choice: up to four real options of a select or radio group, or on and off.</summary>
+        private static List<string> ChoiceValues(FormFieldModel field) => field.ControlType switch
+        {
+            "select" or "radio" => field.Options.Where(o => !o.Disabled && o.Value.Length > 0 && !IsPlaceholderLabel(o.Label))
+                .Select(o => o.Value).Distinct().Take(4).ToList(),
+            "checkbox" or "switch" when !field.Required => new List<string> { "on", "off" },
+            _ => new List<string>()
+        };
+
+        /// <summary>
+        /// NEG-035, EXP-015: a form with three or more choices is submitted with an all-pairs set of
+        /// their values, each handled without a server error. Faults that need two choices to meet
+        /// are the common ones; every pair is met here in far fewer submissions than every combination.
+        /// </summary>
+        private void Pairwise()
+        {
+            if (_submit is null || !CanSucceed || _credentialForm || !Wanted(TestCategory.Equivalence)) return;
+            var factors = _fields.Where(f => !IsConditional(f) && !IsStepHidden(f) && !f.ReadOnly)
+                .Select(f => (Field: f, Values: ChoiceValues(f))).Where(x => x.Values.Count >= 2).Take(8).ToList();
+            if (factors.Count < 3) return;
+            const int Cap = 12;
+            var sizes = factors.Select(x => x.Values.Count).ToList();
+            var rows = PairwiseRows(sizes);
+            var pairs = 0;
+            for (var i = 0; i < sizes.Count; i++) for (var j = i + 1; j < sizes.Count; j++) pairs += sizes[i] * sizes[j];
+            var every = sizes.Aggregate(1L, (n, v) => n * v);
+            var used = rows.Take(Cap).ToList();
+            var covered = new HashSet<(int, int, int, int)>();
+            foreach (var row in used)
+                for (var i = 0; i < sizes.Count; i++) for (var j = i + 1; j < sizes.Count; j++) covered.Add((i, row[i], j, row[j]));
+            var names = string.Join(", ", factors.Select(x => x.Field.DisplayName));
+            var summary = $"{used.Count} submissions meet {covered.Count} of the {pairs} pairs of values of {factors.Count} choices ({names}), in place of the {every} it would take to try every combination."
+                + (covered.Count < pairs ? $" The set is capped at {Cap}, so {pairs - covered.Count} pairs are not met." : "");
+            for (var n = 0; n < used.Count; n++)
+            {
+                var values = new Dictionary<string, string>();
+                for (var i = 0; i < factors.Count; i++) values[factors[i].Field.Identity] = factors[i].Values[used[n][i]];
+                var fill = FillValid(values);
+                if (fill.Failure is not null) { FillGap(TestCategory.Equivalence, factors[0].Field, fill.Failure); return; }
+                var described = string.Join(", ", factors.Select((x, i) => $"{x.Field.DisplayName} = {x.Values[used[n][i]]}"));
+                Add(Test(TestCategory.Equivalence, $"pairwise-{n + 1}", $"handles combination {n + 1} of {used.Count} of its choices: {described}",
+                    summary + " An application may refuse a combination; it must not fail on one.",
+                    "Accepted or refused with a message, never a server error or leaked detail.",
+                    Reach().Concat(fill.Steps).Append(SubmitStep()).Append(NoServerError()).ToList(),
+                    null, TestPriority.Low, new[] { $"pairwise:{_ctx.FormId:N}/{n + 1}" }, fill.Data));
             }
         }
 

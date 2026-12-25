@@ -8,7 +8,7 @@ import type { BrowserContext, Page } from 'playwright';
 import { BrowserPool } from '../src/browser/browser-pool.js';
 import { Logger } from '../src/util/logger.js';
 import { InconclusiveError, OracleError, inputFileFor, materialiseFixture, type Observations } from '../src/execution/form-oracles.js';
-import { assertHistoryRecorded, assertNameShownElsewhere, assertPhotoShownUpright, assertSavedFieldState, assertToastBehaves, assertUploadReadBack } from '../src/execution/record-audits.js';
+import { assertHistoryRecorded, assertNameShownElsewhere, assertPhotoShownUpright, assertSavedFieldState, assertToastBehaves, assertUploadReadBack, assertUploadRetryWorks } from '../src/execution/record-audits.js';
 import { SIDEWAYS_PHOTO } from '../src/execution/photo-fixture.js';
 
 /** The same photo with its orientation instruction removed: what an application that re-encodes without turning it serves. */
@@ -18,7 +18,22 @@ const STRIPPED = Buffer.concat([SIDEWAYS_PHOTO.subarray(0, 2), SIDEWAYS_PHOTO.su
 const TOAST = (ms: number, extra = '') => `<button id="b" style="position:fixed;top:10px;right:10px">Undo</button><form><button type="button" id="save">Save</button></form>
   <script>save.onclick=()=>setTimeout(()=>{const t=document.createElement('div');t.setAttribute('role','status');t.textContent='Saved';t.style.cssText='position:fixed;${extra}padding:12px;background:#222;color:#fff';document.body.append(t);setTimeout(()=>t.remove(),${ms})},100)</script>`;
 
+/** A form that uploads by script: on failure it shows an error, and the variants get stuck, clear the file or post where the server refuses. */
+const RETRY = (mode: string) => `<form id="up"><input type="file" name="f" aria-label="File"><button>Upload</button><p role="${mode === 'lies' ? 'status' : 'alert'}" id="msg"></p></form><script>
+  let busy=false;const f=document.getElementById('up');
+  f.onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;
+    try{const r=await fetch('/store?mode=${mode}',{method:'POST',body:new FormData(f)});msg.textContent=r.ok?'Uploaded':'Upload failed';}
+    catch{msg.textContent=${mode === 'lies' ? `'Uploaded'` : `'Upload failed, try again'`};${mode === 'clears' || mode === 'refuses' ? 'f.reset();' : ''}${mode === 'refuses' ? `f.f.onchange=()=>{f.f.value='';};` : ''}}
+    ${mode === 'stuck' ? '' : 'busy=false;'}}</script>`;
+
 const PAGES: Record<string, string> = {
+  '/retry-good': RETRY('good'),
+  '/retry-stuck': RETRY('stuck'),
+  '/retry-lies': RETRY('lies'),
+  '/retry-refuses': RETRY('refuses'),
+  '/retry-blocked': RETRY('blocked'),
+  '/retry-clears': RETRY('clears'),
+  '/retry-classic': '<form method="post" enctype="multipart/form-data" action="/store"><input type="file" name="f" aria-label="File"><button>Upload</button></form>',
   '/rec-ticked': '<form><input type="checkbox" name="agree" checked aria-label="Agree"></form>',
   '/rec-unticked': '<form><input type="checkbox" name="agree" aria-label="Agree"></form>',
   '/rec-email-spaced': '<form><input name="email" value="  ada@example.test " aria-label="Email"></form>',
@@ -72,6 +87,7 @@ describe('what a saved record looks like afterwards (P2/P3)', () => {
         });
         return;
       }
+      if (url.pathname === '/store') { req.resume(); req.on('end', () => { res.writeHead(url.searchParams.get('mode') === 'blocked' ? 409 : 200); res.end(); }); return; }
       if (url.pathname === '/upload-form') return page(`<form method="post" enctype="multipart/form-data" action="/upload?${url.searchParams}"><input type="file" name="f" aria-label="File"><button>Upload</button></form>`);
       if (url.pathname === '/files') return page(stored ? `<a href="/files/${encodeURIComponent(stored.name)}">${stored.name}</a>` : '');
       if (url.pathname.startsWith('/files/')) { res.writeHead(200, { 'content-type': 'application/octet-stream' }); return res.end(stored?.body); }
@@ -159,4 +175,23 @@ describe('what a saved record looks like afterwards (P2/P3)', () => {
     await fails(assertPhotoShownUpright(await open('/photo-bad'), from('/new')), /is shown 40×20 at \/photo-bad: on its side/);
     expect(await outcome(assertPhotoShownUpright(await open('/photo-none'), from('/new')))).toBeInstanceOf(InconclusiveError);
   }, 30_000);
+
+  test('an upload cut off midway is reported and pressing again sends it (FUN-066)', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'qanxt-retry-'));
+    const path = await materialiseFixture('fixture:txt:2000', dir);
+    const run = async (route: string, sent: string | null = path) => {
+      await open(route); await pg.getByLabel('File').setInputFiles(path);
+      return assertUploadRetryWorks(pg, pg.locator('form'), pg.getByRole('button', { name: 'Upload' }), pg.getByLabel('File'), sent ?? undefined, 5000);
+    };
+    expect(await outcome(run('/retry-good'))).toBe('The cut-off upload was reported, and sending it again was accepted (HTTP 200).');
+    expect(await outcome(run('/retry-clears'))).toBe('The cut-off upload was reported, and sending it again was accepted (HTTP 200) once the file was chosen again.');
+    await fails(run('/retry-lies'), /the page still said "Uploaded"/);
+    await fails(run('/retry-stuck'), /pressing the button again sent nothing: the form is stuck/);
+    await fails(run('/retry-blocked'), /sending it again was refused \(HTTP 409\)/);
+    expect(await outcome(run('/retry-clears', null))).toBeInstanceOf(InconclusiveError);
+    // A field that empties itself when a file is chosen again leaves a retry with nothing to carry.
+    expect(await outcome(run('/retry-refuses'))).toBeInstanceOf(InconclusiveError);
+    // A form that uploads by a page load is shown failing by the browser, not by the application.
+    expect(await outcome(run('/retry-classic'))).toBeInstanceOf(InconclusiveError);
+  }, 60_000);
 });

@@ -102,6 +102,13 @@ public class RecordShowsDesignTests
         var longName = Asked(doc["upload-long-name"]).GetProperty("name").GetString()!;
         longName.Should().HaveLength(200).And.EndWith(".pdf");
         Asked(doc["upload-long-name"]).GetProperty("fixture").GetString().Should().EndWith(Uri.EscapeDataString(longName));
+        var retry = doc["upload-retry"];
+        retry.Category.Should().Be(TestCategory.Recovery);
+        retry.Steps.Last().Action.Should().Be(BrowserActionType.AssertUploadRetryWorks);
+        retry.Steps.Last().Target!.Value.Should().Be("form#rec");
+        Asked(retry).GetProperty("fixture").GetString().Should().Be("fixture:pdf:2000");
+        Asked(retry).GetProperty("submit").GetProperty("name").GetString().Should().Be("Save");
+        retry.Steps.Should().Contain(s => s.Action == BrowserActionType.Upload && s.Value == "fixture:pdf:2000");
         doc.Should().NotContainKey("photo-upright");
 
         var photo = Design(Form(Field("title", "text"), Field("photo", "file") with { Constraints = new() { ["accept"] = "image/jpeg" } }))["photo-upright"];
@@ -109,5 +116,38 @@ public class RecordShowsDesignTests
         photo.Steps.Last().Action.Should().Be(BrowserActionType.AssertPhotoShownUpright);
         Design(Form(Field("title", "text"), Field("avatar", "file"))).Should().ContainKey("photo-upright");
         Design(Form(Field("title", "text"), Field("contract", "file"))).Should().NotContainKey("photo-upright");
+    }
+}
+
+/// <summary>FUN-037, FUN-035: duplicate and delete-then-restore are asked of a record's own page when it offers them.</summary>
+public class RecordActionsDesignTests
+{
+    private static DesignElement El(ElementKind kind, string name)
+        => new(Guid.NewGuid(), kind, name, true, new LocatorDescriptor { Strategy = LocatorStrategy.Role, Value = "button", Name = name });
+
+    private static Dictionary<string, DesignedTest> Page(PageKind kind, params DesignElement[] elements)
+    {
+        var page = new DesignPage(Guid.NewGuid(), "https://app.test/orders/7", "/orders/{id}", "Order 7", kind, true, 200, elements);
+        return PageTestDesigner.Design(new PageDesignContext(page, Array.Empty<NavigationHop>(), true, new HashSet<string>(), new TestingProfile()))
+            .Tests.ToDictionary(t => t.Technique);
+    }
+
+    [Fact]
+    public void A_record_page_offering_duplicate_and_delete_gets_both_checks()
+    {
+        var tests = Page(PageKind.Detail, El(ElementKind.Button, "Duplicate order"), El(ElementKind.Link, "Delete"));
+        tests["duplicate-record"].Steps.Last().Action.Should().Be(BrowserActionType.AssertDuplicateMakesCopy);
+        tests["delete-restore"].Steps.Last().Action.Should().Be(BrowserActionType.AssertDeleteRestores);
+        Page(PageKind.Detail, El(ElementKind.Button, "Move to trash")).Should().ContainKey("delete-restore");
+        Page(PageKind.Detail, El(ElementKind.Button, "Make a copy")).Should().ContainKey("duplicate-record");
+    }
+
+    [Fact]
+    public void Neither_is_asked_without_its_control_on_another_kind_of_page_or_of_a_control_that_only_mentions_the_word()
+    {
+        Page(PageKind.Detail, El(ElementKind.Button, "Edit")).Keys.Should().NotContain(new[] { "duplicate-record", "delete-restore" });
+        Page(PageKind.List, El(ElementKind.Button, "Duplicate"), El(ElementKind.Button, "Delete")).Keys.Should().NotContain(new[] { "duplicate-record", "delete-restore" });
+        Page(PageKind.Detail, El(ElementKind.Button, "Copyright notice"), El(ElementKind.Button, "Undelete")).Keys.Should().NotContain(new[] { "duplicate-record", "delete-restore" });
+        Page(PageKind.Detail, El(ElementKind.TextInput, "Delete")).Keys.Should().NotContain("delete-restore");
     }
 }

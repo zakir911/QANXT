@@ -428,7 +428,10 @@ public enum BrowserActionType
     AssertHistoryRecorded = 199,
     AssertNameShownElsewhere = 200,
     AssertUploadReadBack = 201,
-    AssertPhotoShownUpright = 202
+    AssertPhotoShownUpright = 202,
+    AssertUploadRetryWorks = 203,
+    AssertDuplicateMakesCopy = 204,
+    AssertDeleteRestores = 205
 }
 
 public enum AssertionType

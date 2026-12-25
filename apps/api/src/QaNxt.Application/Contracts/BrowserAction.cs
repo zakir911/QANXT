@@ -189,7 +189,10 @@ public static class BrowserActionVerbs
         BrowserActionType.AssertHistoryRecorded,
         BrowserActionType.AssertNameShownElsewhere,
         BrowserActionType.AssertUploadReadBack,
-        BrowserActionType.AssertPhotoShownUpright
+        BrowserActionType.AssertPhotoShownUpright,
+        BrowserActionType.AssertUploadRetryWorks,
+        BrowserActionType.AssertDuplicateMakesCopy,
+        BrowserActionType.AssertDeleteRestores
     };
 
     public static bool IsAssertion(BrowserActionType action) => Assertions.Contains(action);

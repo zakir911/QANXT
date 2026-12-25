@@ -62,7 +62,8 @@ import { assertDependentsFollow } from './dependents-oracle.js';
 import { assertAccountCloses } from './account-close-oracle.js';
 import { assertRoleChangeApplies } from './role-change-oracle.js';
 import { assertNotification } from './notify-oracle.js';
-import { assertHistoryRecorded, assertNameShownElsewhere, assertPhotoShownUpright, assertSavedFieldState, assertToastBehaves, assertUploadReadBack } from './record-audits.js';
+import { assertDeleteRestores, assertDuplicateMakesCopy } from './record-actions.js';
+import { assertHistoryRecorded, assertNameShownElsewhere, assertPhotoShownUpright, assertSavedFieldState, assertToastBehaves, assertUploadReadBack, assertUploadRetryWorks } from './record-audits.js';
 import { assertDraftRestored, assertHugePasteResponsive, assertOtherScriptsKept, assertPastedMarkupClean, assertWizardTabsSeparate } from './input-audits.js';
 import { assertCellsHoldText, assertFilterClears, assertListStateKept, assertPageSizeHolds, assertSearchIgnoresAccents } from './list-audits.js';
 import { assertBreadcrumbsLead, assertCancelDiscards, assertCorrectionKeepsValues, assertDatePickerAgrees, assertDialogsCloseAndBlock, assertJourneyResumesElsewhere, assertLanguageSwitchKeepsValues, assertMultiValueControls, assertOptionListsClean, assertPrimaryActionVisible, assertRadioGroupsExclusive, assertReopensSafely, assertReorderWorks, assertRequiredErrorsTogether, assertSelectAllFollows, assertSurvivesBeingHidden } from './widget-audits.js';
@@ -738,6 +739,12 @@ async function runFormOracle(
         return await assertTimeSurvivesTimeZones(page, action.value, timeout);
       case 'assertTestRecordsOnce':
         return await assertTestRecordsOnce(page);
+      case 'assertDeleteRestores':
+        return await (async () => { await assertDeleteRestores(page, context.allowDestructive === true, timeout); })();
+      case 'assertDuplicateMakesCopy':
+        return await (async () => { await assertDuplicateMakesCopy(page, context.allowDestructive === true, timeout); })();
+      case 'assertUploadRetryWorks':
+        return await (async () => { if (!target) throw new ActionError('assertUploadRetryWorks requires the form as its target.', false); const spec = parseJsonValue<{ submit?: LocatorDescriptor; file?: LocatorDescriptor; fixture?: string }>(action.value); if (!spec.submit || !spec.file) throw new ActionError('assertUploadRetryWorks requires the submit control and the file field in its value.', false); const sent = spec.fixture ? await materialiseFixture(spec.fixture, observationsOf(context).workDir) : undefined; await assertUploadRetryWorks(page, buildLocator(page, target), buildLocator(page, spec.submit), buildLocator(page, spec.file), sent, timeout); })();
       case 'assertPhotoShownUpright':
         return await (async () => { await assertPhotoShownUpright(page, observationsOf(context)); })();
       case 'assertUploadReadBack':

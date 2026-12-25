@@ -505,6 +505,22 @@ public static class PageTestDesigner
                     $"Each link in the breadcrumb on {name} opens.", "Every breadcrumb link answers below 400.", BrowserActionType.AssertBreadcrumbsLead,
                     "Request each breadcrumb link", "Each level and its answer."));
         }
+        // ---- Actions on a record (FUN-037, FUN-035): they write, so the worker asks only when writes are allowed --
+        if (page.Kind is PageKind.Detail && profile.Includes(TestCategory.Functional))
+        {
+            bool Offers(string pattern) => page.Elements.Any(e => e.Kind is ElementKind.Button or ElementKind.Link
+                && System.Text.RegularExpressions.Regex.IsMatch(e.Name ?? "", pattern, System.Text.RegularExpressions.RegexOptions.IgnoreCase));
+            if (Offers(@"^(duplicate|copy|clone|make a copy)\b"))
+                tests.Add(Drive(TestCategory.Functional, "duplicate-record", "makes a full copy when the record is duplicated, leaving the original unchanged",
+                    $"Duplicating the record on {name} makes a new record at a new address showing everything the original shows, and the original is unchanged.",
+                    "The copy shows every line of the original (its id and times aside) and the original still shows all of them. Without writes allowed the test reaches no verdict.",
+                    BrowserActionType.AssertDuplicateMakesCopy, "Duplicate the record, read the copy, and reopen the original", "Lines missing from the copy or changed on the original."));
+            if (Offers(@"^(delete|remove|archive|move to (trash|bin))\b"))
+                tests.Add(Drive(TestCategory.Functional, "delete-restore", "brings a deleted record back whole when it is restored",
+                    $"The record on {name} is deleted, then restored by Undo, Restore or from the trash, and its address shows everything it showed before.",
+                    "The address answers and shows every line it showed. A delete with nothing to restore it, or writes not allowed, reaches no verdict.",
+                    BrowserActionType.AssertDeleteRestores, "Delete the record, restore it, and reopen it", "Lines lost, or the answer at its address."));
+        }
         // ---- A list's state (P2/P3): filter, accents, page size, Back, cells ------------------
         if (page.Kind is PageKind.List or PageKind.Report && Has(ElementKind.Table))
         {

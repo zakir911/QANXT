@@ -1,6 +1,6 @@
 import type { Locator, Page } from 'playwright';
 import { readFile } from 'node:fs/promises';
-import { InconclusiveError, OracleError, settlePage, sameScreen, routeOf, type Observations } from './form-oracles.js';
+import { InconclusiveError, OracleError, backendFailureHandled, inputFileFor, settlePage, sameScreen, routeOf, type Observations } from './form-oracles.js';
 
 /**
  * Checks of what a saved record looks like afterwards, for the audit's P2 and P3 items: a
@@ -207,4 +207,30 @@ export async function assertPhotoShownUpright(page: Page, obs: Observations): Pr
   if (!shown) throw new InconclusiveError(`Not evaluated: ${routeOf(landed)} shows no image of its own after the photo was uploaded.`);
   if (shown.w > shown.h) throw new OracleError(`A photo taken on its side (stored ${shown.w}×${shown.h} with an instruction to turn it upright) is shown ${shown.w}×${shown.h} at ${routeOf(landed)}: on its side. The application dropped the orientation without turning the picture.`);
   return `The photo is shown upright (${shown.w}×${shown.h}).`;
+}
+
+// ---------------------------------------------------------------------------------------
+// FUN-066: an upload cut off midway is reported, and pressing again sends it
+// ---------------------------------------------------------------------------------------
+
+export async function assertUploadRetryWorks(page: Page, form: Locator, submit: Locator, file: Locator, sentPath: string | undefined, timeoutMs: number): Promise<string> {
+  const first = await backendFailureHandled(page, form, submit, 'network', timeoutMs);
+  if (first.notAsked) throw new InconclusiveError(`Not evaluated: ${first.notAsked}`);
+  if (first.failure) throw new OracleError(first.failure);
+  // The file a person chose is still chosen, or they choose it again.
+  const held = await file.evaluate(el => (el as HTMLInputElement).files?.length ?? 0).catch(() => 0);
+  if (held === 0) {
+    if (!sentPath) throw new InconclusiveError('Not evaluated: the form cleared the file after the failure and there is no file to choose again.');
+    await file.setInputFiles(await inputFileFor(sentPath));
+    // A retry that carries no file proves nothing, however it is answered.
+    if ((await file.evaluate(el => (el as HTMLInputElement).files?.length ?? 0).catch(() => 0)) === 0) {
+      throw new InconclusiveError('Not evaluated: the file could not be chosen again after the failure, so a retry would carry nothing.');
+    }
+  }
+  const answer = page.waitForResponse(r => r.request().method() !== 'GET' && ['fetch', 'xhr', 'document'].includes(r.request().resourceType()), { timeout: Math.min(timeoutMs, 8000) }).catch(() => null);
+  await submit.first().click({ timeout: timeoutMs });
+  const response = await answer;
+  if (!response) throw new OracleError('After the upload was cut off and an error shown, pressing the button again sent nothing: the form is stuck until the page is reloaded.');
+  if (response.status() >= 400) throw new OracleError(`After the upload was cut off, sending it again was refused (HTTP ${response.status()}): a failed upload leaves something behind that blocks the retry.`);
+  return `The cut-off upload was reported, and sending it again was accepted (HTTP ${response.status()})${held === 0 ? ' once the file was chosen again' : ''}.`;
 }
