@@ -439,6 +439,17 @@ public sealed class WhichSurfacesEachCheckReachesTests
         offered[0].Why.Should().Contain("TLS handshake");
     }
 
+    /// <summary>SEC-080: abandoned DNS records are an application-wide question, asked once from the root.</summary>
+    [Fact]
+    public void Dangling_dns_is_asked_once_per_application_from_the_root()
+    {
+        var surface = Build(Page("/accounts", true), Page("/", authenticated: true), Page("/payees", true));
+        var offered = surface.Items.Where(i => i.RelevantChecks.Contains(SecurityChecks.DanglingDns)).ToArray();
+        offered.Should().ContainSingle();
+        offered[0].Identifier.Should().Be("/");
+        offered[0].Why.Should().Contain("unclaimed hosting name");
+    }
+
     [Fact]
     public void Websocket_origin_is_asked_once_per_application_from_the_root()
     {

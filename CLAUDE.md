@@ -781,8 +781,9 @@ only to strictly better-worded evidence. Re-scored from the saved runs: **19 of 
 by hand**, the six between them true detections the shared-evidence guard voids because another
 defect's keywords also match. Keyword lists unchanged.
 
-**Every OWASP WSTG v4.2 test is now covered, manual with a reason, or nothing: 101 tests, 73
-covered, 0 gaps, 28 manual** (2026-12-21, defects 215 to 228). `packages/security-engine/wstg/coverage-map.json`
+**Every OWASP WSTG v4.2 test is now covered, manual with a reason, or nothing: 101 tests, 77
+covered, 0 gaps, 24 manual** (73 and 28 on 2026-12-21, defects 215 to 228; WSTG-CONF-10 moved
+to partly covered on 2026-12-25 with `passive.dangling-dns`). `packages/security-engine/wstg/coverage-map.json`
 holds the map and `test/wstg-coverage.test.mjs` fails on a gap, an unknown check id, or a manual
 entry whose reason is not a sentence. Manual is not a gap closed by wording: JWT tampering, business
 logic, CAPTCHA and the like need a person, and the map says so test by test. Fourteen gaps were

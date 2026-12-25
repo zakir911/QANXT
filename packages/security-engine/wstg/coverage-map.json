@@ -163,8 +163,13 @@
     {
       "id": "WSTG-CONF-10",
       "title": "Test for subdomain takeover",
-      "status": "manual",
-      "reason": "Needs the organisation's DNS records and other hosts, outside the declared application."
+      "status": "covered",
+      "partly": [
+        "passive.dangling-dns"
+      ],
+      "checks": [
+        "passive.dangling-dns"
+      ]
     },
     {
       "id": "WSTG-CONF-11",

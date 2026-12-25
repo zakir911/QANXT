@@ -252,6 +252,9 @@ public static class SecurityChecks
     /// and a Bcc header; a message reaching that address in the test mailbox means the value
     /// became a header (SEC-007). Needs QANXT_INBOX_URL.</summary>
     public const string MailHeaderInjection = "request.mail-header";
+    /// <summary>A host on the application's domain that its start page uses, whose CNAME points at a
+    /// hosting name nobody holds any more, so anyone can claim it (CWE-350). Asked once per application.</summary>
+    public const string DanglingDns = "passive.dangling-dns";
     /// <summary>The password-reset email read from the test mailbox (QANXT_INBOX_URL), once as a
     /// person requests it and once with a forged X-Forwarded-Host: a link to that host is
     /// CWE-640. Not asked without a mailbox. With the account's password and destructive testing
@@ -306,7 +309,7 @@ public static class SecurityChecks
         CsrfToken, OriginValidation, UploadRestrictions, OpenRedirect, HeaderInjection, StateChangeBySafeVerb, Ssrf, HostHeaderInjection,
         SecurityHeaders, Cookies, Cors, SensitiveData, Misconfiguration, PersonalDataInUrl,
         CacheablePrivatePage, VersionDisclosure, SubresourceIntegrity, CleartextCredentials,
-        PasswordChangeWithoutCurrent, SessionInUrl, GraphqlIntrospection, GraphqlLimits, BackupFiles, Tls, BrowserStorage, WebSocketOrigin,
+        PasswordChangeWithoutCurrent, SessionInUrl, GraphqlIntrospection, GraphqlLimits, BackupFiles, Tls, DanglingDns, BrowserStorage, WebSocketOrigin,
         HttpsRedirect, SourceMaps, PasswordEcho, PrototypePollution, CsvInjection, SelfApproval,
         VulnerableLibraries, SerialisedObjects, StorageListing,
         HostVariants, OldApiVersions, PathVariants, UndeclaredSignIn, SqlInjectionInHeaders, ActiveContentUpload,

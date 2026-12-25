@@ -372,7 +372,7 @@ public static class SecurityAttackSurfaceBuilder
             items[rootAt] = items[rootAt] with
             {
                 RelevantChecks = items[rootAt].RelevantChecks
-                    .Concat(new[] { SecurityChecks.Misconfiguration, SecurityChecks.GraphqlIntrospection, SecurityChecks.GraphqlLimits, SecurityChecks.Tls,
+                    .Concat(new[] { SecurityChecks.Misconfiguration, SecurityChecks.GraphqlIntrospection, SecurityChecks.GraphqlLimits, SecurityChecks.Tls, SecurityChecks.DanglingDns,
                         SecurityChecks.WebSocketOrigin, SecurityChecks.HttpsRedirect,
                         SecurityChecks.HostVariants, SecurityChecks.OldApiVersions, SecurityChecks.UndeclaredSignIn, SecurityChecks.SqlInjectionInHeaders, SecurityChecks.GuessedFiles, SecurityChecks.OAuthAuthorize, SecurityChecks.RefreshRotation, SecurityChecks.SecondFactor, SecurityChecks.SessionLimits, SecurityChecks.ResetHost, SecurityChecks.SignUpVerification, SecurityChecks.SocketMessageRights, SecurityChecks.MethodHandling, SecurityChecks.ErrorShape, SecurityChecks.SessionRevoke, SecurityChecks.MailHeaderInjection })
                     .Distinct(StringComparer.Ordinal)
@@ -380,7 +380,7 @@ public static class SecurityAttackSurfaceBuilder
                     .ToList(),
                 Why = $"{items[rootAt].Why}; and the application's files that should not be served "
                     + "are probed once, from here, as is whether a GraphQL endpoint hands out its schema or limits what one request may ask "
-                    + "and what the TLS handshake accepts, whether its sockets check who opens them, "
+                    + "and what the TLS handshake accepts, whether a host its start page uses points through DNS at an unclaimed hosting name, whether its sockets check who opens them, "
                     + "whether its plain-HTTP address sends a visitor to HTTPS, whether it answers at both www and the bare host, "
                     + "whether an older version of its API is still served, and whether it keeps sign-in endpoints its pages do not use, "
                 + "whether it echoes TRACE or answers a method it does not handle, whether its API answers errors in one structure, "

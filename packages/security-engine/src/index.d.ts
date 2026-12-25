@@ -440,6 +440,12 @@ export namespace transport {
   const checkTls: (scanner: SecurityScanner, baseUrl: string, options?: { testId?: string }) => Promise<CheckResult>;
 }
 
+export namespace dnsRecords {
+  const checkDanglingDns: (scanner: SecurityScanner, baseUrl: string, options?: { testId?: string }) => Promise<CheckResult>;
+  const registrableDomain: (host: string) => string;
+  const relatedHosts: (html: string, applicationHost: string, max?: number) => string[];
+}
+
 /**
  * Where a probe goes: an absolute path resolved against the base URL's origin, so a base
  * URL with a path of its own does not have the probe's path appended to it.

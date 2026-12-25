@@ -4,7 +4,7 @@ import { controlsTheSurfaceDoesNotHold, declaredControlsIn, unseenControlGap }
   from './controls-other-identities-see.js';
 import {
   SEVERITY_ORDER, CONFIDENCE_ORDER, SECURITY_RISK, SecurityScanner, at, authHeaders, isSignedIn,
-  api, auth, authz, consistency, inbox, injection, limits, logic, oauth, passive, pollution, review, scripts, request, transport, variants, websocket, xss
+  api, auth, authz, consistency, dnsRecords, inbox, injection, limits, logic, oauth, passive, pollution, review, scripts, request, transport, variants, websocket, xss
 } from '@qa-nxt/security-engine';
 import type { CheckResult, SecurityFinding, SecurityScanner as Scanner } from '@qa-nxt/security-engine';
 import { checkBrowserStorage } from './browser-storage.js';
@@ -1858,6 +1858,8 @@ export const RUNNERS: Record<string, CheckRunner> = {
   },
   'passive.tls': async (scanner, _target, context) =>
     transport.checkTls(scanner, context.baseUrl, { testId: 'passive.tls' }),
+  'passive.dangling-dns': async (scanner, _target, context) =>
+    dnsRecords.checkDanglingDns(scanner, context.baseUrl, { testId: 'passive.dangling-dns' }),
   'passive.misconfiguration': async (scanner, _target, context) =>
     passive.checkMisconfiguration(scanner, context.baseUrl, 'passive.misconfiguration'),
   // Read as a signed-in identity, for the same reason sensitive-data is: the forms that

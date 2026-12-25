@@ -13,6 +13,8 @@ export const SHIPPED_FOLDERS = ['apps/api/src', 'apps/browser-worker/src', 'apps
 
 /** Each entry names the file and the fingerprint, so a new value on the same line is not covered. */
 export const REVIEWED = [
+  { file: 'apps/browser-worker/src/execution/page-behaviour-audits.ts', fingerprint: '03d248c87c74',
+    reason: 'a made-up value the autofill check types into a password field it never submits; it is no account\'s password' },
   { file: 'packages/security-engine/src/checks-variants.mjs', fingerprint: 'c528957cabb8',
     reason: 'a deliberately wrong password the sign-in probes send, so a refusal can be told from an endpoint that is not there' },
   { file: 'packages/security-engine/src/engine.mjs', fingerprint: 'f3de9dd75ddd',
