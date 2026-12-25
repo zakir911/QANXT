@@ -15,7 +15,7 @@
  * AI is off throughout, for the same reason as the freight driver: the claim worth
  * testing is the deterministic engine, and a hosted model makes a run unreproducible.
  *
- *   node run-target.mjs clinic-spa [permits-legacy ...] [--budget 240] [--parallelism 4]
+ *   node run-target.mjs clinic-spa [permits-legacy ...] [--budget 240] [--parallelism 4] [--wait 30]
  *
  * Writes <target>/run-result.json per target and prints one table across all of them.
  */
@@ -371,7 +371,9 @@ async function runOne(key) {
   }
   const runId = started.json?.testRunId ?? started.json?.runId ?? started.json?.id;
   line(`  run ${runId} with ${started.json?.selected ?? started.json?.testCaseCount ?? '?'} test(s)`);
-  const finished = await waitForRun(tenant, runId, 30 * 60 * 1000);
+  // --wait: minutes to wait for the run. A run that outlasts it is scored as it stands and its
+  // status says "running"; the bank's 2,426 tests need about forty minutes on one worker.
+  const finished = await waitForRun(tenant, runId, Number(flag('wait', 30)) * 60 * 1000);
   const executions = await request(`/api/v1/testruns/${runId}/executions?pageSize=2000`,
     { token: tenant.token });
   const rows = executions.json?.items ?? executions.json ?? [];
