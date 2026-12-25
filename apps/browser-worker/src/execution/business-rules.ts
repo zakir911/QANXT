@@ -1252,3 +1252,39 @@ export function rulesFor(rules: readonly BusinessRule[], route: string): Busines
     return new RegExp(`^${pattern}$`).test(wanted);
   });
 }
+
+const RELATIVE_DATE = /\{today((?:\s*[+-]\s*\d+\s*[dwmy])*)\s*(?:\|\s*(yyyy-mm-dd|dd\/mm\/yyyy|mm\/dd\/yyyy|dd\.mm\.yyyy|dd-mm-yyyy))?\s*\}/gi;
+
+/**
+ * CMP-013, LOC-011: a date relative to the day the test runs, so a rule about an age limit stays
+ * true next year. `{today - 18y}` is eighteen years ago today, `{today - 18y + 1d}` the day after
+ * (someone one day short of eighteen), `{today + 2w}`, `{today - 3m}`; units d, w, m, y. A date a
+ * month or year away that does not exist (29 February in a common year, 31 April) is the last day
+ * of that month. The format defaults to yyyy-mm-dd, the value a date input sends; after a bar it
+ * may be dd/mm/yyyy, mm/dd/yyyy, dd.mm.yyyy or dd-mm-yyyy for a text box. Worked in UTC.
+ */
+export function relativeDates(value: string, now: Date = new Date()): string {
+  return value.replace(RELATIVE_DATE, (_all, moves: string, format: string | undefined) => {
+    let y = now.getUTCFullYear(); let m = now.getUTCMonth(); let d = now.getUTCDate();
+    const days: number[] = [];
+    for (const step of moves.matchAll(/([+-])\s*(\d+)\s*([dwmy])/gi)) {
+      const n = Number(step[2]) * (step[1] === '-' ? -1 : 1);
+      const unit = step[3]!.toLowerCase();
+      if (unit === 'y') y += n;
+      else if (unit === 'm') { const total = y * 12 + m + n; y = Math.floor(total / 12); m = total - y * 12; }
+      else days.push(unit === 'w' ? n * 7 : n);
+    }
+    // Years and months first, clamped to the month's last day, then days: "18 years ago, plus a day".
+    const last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+    const date = new Date(Date.UTC(y, m, Math.min(d, last)));
+    for (const n of days) date.setUTCDate(date.getUTCDate() + n);
+    const dd = String(date.getUTCDate()).padStart(2, '0'); const mm = String(date.getUTCMonth() + 1).padStart(2, '0'); const yyyy = String(date.getUTCFullYear()).padStart(4, '0');
+    switch ((format ?? 'yyyy-mm-dd').toLowerCase()) {
+      case 'dd/mm/yyyy': return `${dd}/${mm}/${yyyy}`;
+      case 'mm/dd/yyyy': return `${mm}/${dd}/${yyyy}`;
+      case 'dd.mm.yyyy': return `${dd}.${mm}.${yyyy}`;
+      case 'dd-mm-yyyy': return `${dd}-${mm}-${yyyy}`;
+      default: return `${yyyy}-${mm}-${dd}`;
+    }
+  });
+}

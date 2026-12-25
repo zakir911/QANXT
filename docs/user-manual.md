@@ -1419,6 +1419,32 @@ named, not the first form on the page — a search box above the form that matte
 have its search submitted instead. Where no form carries them, or more than one does, the test
 is skipped saying so.
 
+**Dates relative to the day the test runs.** A value in braces starting `today` is worked out
+when the test runs, so an age limit stated today is still right next year. `{today - 18y}` is
+eighteen years ago today; `{today - 18y + 1d}` is someone one day short of eighteen. The units are
+`d`, `w`, `m` and `y`. A day that does not exist in the month landed on, such as 29 February in a
+common year, becomes that month's last day. The value is written `yyyy-mm-dd`, as a date input
+sends it; for a text box, put a format after a bar: `{today - 18y | dd/mm/yyyy}`
+(also `mm/dd/yyyy`, `dd.mm.yyyy` and `dd-mm-yyyy`). Dates are worked out in UTC.
+
+```
+rule UNDER_EIGHTEEN_IS_REFUSED
+  on      /register
+  means   Nobody under 18 may open an account.
+  submit  dateOfBirth = {today - 18y + 1d}
+  expect  refused
+
+rule EIGHTEEN_TODAY_IS_ACCEPTED
+  on      /register
+  submit  dateOfBirth = {today - 18y}
+  expect  accepted
+```
+
+**Formats each country uses.** Postcodes, phone numbers and names a form must take are stated the
+same way, as one `expect accepted` rule per country's format, plus an `expect refused` rule for a
+value no country uses. Examples: `postcode = SW1A 1AA`, `postcode = 75008`,
+`phone = +49 30 901820`, `surname = O'Brien-Núñez`.
+
 **This one sends a request.** If the application is wrong, the record is created — that is the
 defect, and there is no way to find it without asking. Put these rules on a target you are
 willing to write to.
