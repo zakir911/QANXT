@@ -85,6 +85,28 @@ public sealed class CriticalFlowResultTests
         => (await Gaps("search /x \"a\" finds \"b\"", (BrowserActionType.Navigate, "Open the shop"), (BrowserActionType.Click, "Press Buy")))
             .Should().NotContain(g => g.Missing == Missing);
 
+    /// <summary>EXP-011: the seeded form has an Amount field; a past defect for amounts reaches it,
+    /// and one for a kind of field no form carries is reported rather than silently asking nothing.</summary>
+    [Fact]
+    public async Task A_past_defect_reaches_the_form_and_one_matching_no_field_is_a_gap()
+    {
+        var (gaps, db) = await Generate("past-defect \"amount\" \"-1\" because \"refunds went negative\"\npast-defect \"postcode\" \"ZZ\" because \"a bad postcode was saved\"", Checked, null);
+        db.TestCases.Where(tc => tc.Name.Contains("(past defect, line 1)")).Should().ContainSingle();
+        gaps.Should().ContainSingle(g => g.Missing == "the past defect on line 2 (\"postcode\")" && g.Reason.Contains("carries every word of \"postcode\""));
+        gaps.Should().NotContain(g => g.Missing.StartsWith("the past defect on line 1"));
+    }
+
+    /// <summary>UAT-005: the seeded project is a bank. Its policies no stated rule mentions are listed for
+    /// a person; one the rules do mention is not.</summary>
+    [Fact]
+    public async Task A_banking_policy_no_rule_mentions_is_listed_for_a_person()
+    {
+        var gaps = await Gaps("critical \"Place an order\"\nThe daily transfer limit is 5,000.", Checked);
+        var policy = gaps.Where(g => g.Missing.StartsWith("the banking policy on ")).ToList();
+        policy.Should().Contain(g => g.Missing == "the banking policy on fees and charges" && g.Status == CoverageGapStatus.HumanRequired && g.Reason.StartsWith("Needs review"));
+        policy.Should().NotContain(g => g.Missing == "the banking policy on transaction limits", "the rules mention a limit");
+    }
+
     private static (FormTestingService, QaNxtDbContext, Guid) Seed(string? rules, (BrowserActionType Action, string Description)[] recorded, (BrowserActionType Action, string Description)[]? alternative = null)
     {
         var tenant = new TenantContext();

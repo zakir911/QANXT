@@ -49,6 +49,13 @@ public static class OwnerExpectations
     public sealed record Creation(string Path, string Field, IReadOnlyList<(string Field, string Value)> With, string Press);
     /// <summary>FUN-030 / INT-001: a created record, and every screen that must show it.</summary>
     public sealed record Follow(Creation Create, IReadOnlyList<string> Shows, int Line);
+    /// <summary>EXP-011: a defect found before, kept by component: every field of that kind on every
+    /// form is given the value that broke it, and must refuse it.</summary>
+    public sealed record PastDefect(string Component, string Value, string Why, int Line)
+    {
+        /// <summary>The component's words, lower-cased; a field matches when it carries all of them.</summary>
+        public IReadOnlyList<string> Words => Regex.Split(this.Component.ToLowerInvariant(), "[^a-z]+").Where(w => w.Length > 0).ToList();
+    }
     /// <summary>E2E-004 / TSC-003: a record created, then moved through each state by a control on its page.</summary>
     public sealed record Lifecycle(Creation Create, IReadOnlyList<(string Press, string Shows)> Steps, int Line);
     /// <summary>DAT-014: a record dated on a period boundary, and a report filtered by {from} and {to}.</summary>
@@ -219,10 +226,11 @@ public static class OwnerExpectations
         public IReadOnlyList<Dates> Dates { get; init; } = Array.Empty<Dates>();
         public IReadOnlyList<RawTotal> Totals { get; init; } = Array.Empty<RawTotal>();
         public IReadOnlyList<Lifecycle> Lifecycles { get; init; } = Array.Empty<Lifecycle>();
-        public bool Any => this.Lifecycles.Count + this.Dates.Count + this.Totals.Count + this.Effects.Count + this.Imports.Count + this.Follows.Count + this.Keeps.Count + this.Alternatives.Count + this.Notifies.Count + this.RoleChanges.Count + this.CloseAccounts.Count + this.Affects.Count + this.DeleteParents.Count + this.Bulks.Count + this.DeletedWhileOpen.Count + this.Snapshots.Count + this.Workflows.Count + Landings.Count + Accesses.Count + Searches.Count + Criticals.Count + this.Concurrents.Count + this.Gestures.Count > 0;
+        public IReadOnlyList<PastDefect> PastDefects { get; init; } = Array.Empty<PastDefect>();
+        public bool Any => this.PastDefects.Count + this.Lifecycles.Count + this.Dates.Count + this.Totals.Count + this.Effects.Count + this.Imports.Count + this.Follows.Count + this.Keeps.Count + this.Alternatives.Count + this.Notifies.Count + this.RoleChanges.Count + this.CloseAccounts.Count + this.Affects.Count + this.DeleteParents.Count + this.Bulks.Count + this.DeletedWhileOpen.Count + this.Snapshots.Count + this.Workflows.Count + Landings.Count + Accesses.Count + Searches.Count + Criticals.Count + this.Concurrents.Count + this.Gestures.Count > 0;
     }
 
-    private static readonly Regex Keyword = new(@"^(landing|access|search|critical|concurrent|swipe|pinch|session|socket|snapshot|deleted-while-open|bulk|delete-parent|affects|close-account|role-change|notify|alternative|follow|keep|import|effect|dates|total|lifecycle)(?![\w-])", RegexOptions.IgnoreCase);
+    private static readonly Regex Keyword = new(@"^(landing|access|search|critical|concurrent|swipe|pinch|session|socket|snapshot|deleted-while-open|bulk|delete-parent|affects|close-account|role-change|notify|alternative|follow|keep|import|effect|dates|total|lifecycle|past-defect)(?![\w-])", RegexOptions.IgnoreCase);
     private static readonly Regex SocketLine = new(@"^socket\s+(/\S+)\s+sends\s+(\{.*\})\s+only\s+([\w-]+)$", RegexOptions.IgnoreCase);
     private static readonly Regex SessionLine = new(@"^session\s+(idle|absolute)\s+(\d+)\s*(s|m|h)$", RegexOptions.IgnoreCase);
     private static readonly Regex ConcurrentLine = new(@"^concurrent\s+(/\S*)\s+""([^""]+)""\s+(refused|last-wins)$", RegexOptions.IgnoreCase);
@@ -251,6 +259,7 @@ public static class OwnerExpectations
     private static readonly Regex TotalLine = new(@"^total\s+""([^""]+)""\s+on\s+(\S+)\s+equals\s+sum\s+of\s+""([^""]+)""\s+in\s+(\S+)$", RegexOptions.IgnoreCase);
     private static readonly Regex LifecycleLine = new(@"^lifecycle\s+(.+?)\s+then\s+(.+)$", RegexOptions.IgnoreCase);
     private static readonly Regex LifecycleSteps = new(@"^""[^""]+""\s+shows\s+""[^""]+""(\s*,\s*""[^""]+""\s+shows\s+""[^""]+"")*$", RegexOptions.IgnoreCase);
+    private static readonly Regex PastDefectLine = new(@"^past-defect\s+""([^""]+)""\s+""([^""]*)""\s+because\s+""([^""]+)""$", RegexOptions.IgnoreCase);
     private static readonly Regex FollowLine = new(@"^follow\s+(.+?)\s+shows\s+on\s+(.+)$", RegexOptions.IgnoreCase);
     private static readonly Regex KeepLine = new(@"^keep\s+(.+?)\s+(/\S*\s.+?)(?:\s+edit\s+""([^""]+)""\s+save\s+""([^""]+)"")?$", RegexOptions.IgnoreCase);
     private static readonly Regex WithPair = new(@"""([^""]+)""\s*=\s*""([^""]*)""");
@@ -292,6 +301,7 @@ public static class OwnerExpectations
         var dates = new List<Dates>();
         var totals = new List<RawTotal>();
         var lifecycles = new List<Lifecycle>();
+        var pastDefects = new List<PastDefect>();
         if (string.IsNullOrWhiteSpace(text)) return new(landings, accesses, searches, criticals, problems, concurrents, gestures, sessionLimits, socketRules);
 
         var number = 0;
@@ -319,6 +329,12 @@ public static class OwnerExpectations
             }
             else if ((m = SearchLine.Match(line)).Success) searches.Add(new(m.Groups[1].Value, m.Groups[2].Value, m.Groups[3].Value, number, m.Groups[4].Success));
             else if ((m = CriticalLine.Match(line)).Success) criticals.Add(new(m.Groups[1].Value.Trim(), number));
+            else if ((m = PastDefectLine.Match(line)).Success)
+            {
+                var defect = new PastDefect(m.Groups[1].Value.Trim(), m.Groups[2].Value, m.Groups[3].Value.Trim(), number);
+                if (defect.Words.Count == 0) problems.Add(new(number, line, "Name the kind of field in words, as in \"amount\" or \"date of birth\"."));
+                else pastDefects.Add(defect);
+            }
             else if ((m = LifecycleLine.Match(line)).Success)
             {
                 var creation = ReadCreation(m.Groups[1].Value);
@@ -464,6 +480,7 @@ public static class OwnerExpectations
                 "swipe" => "Write it as: swipe left|right|up|down on /path \"what to touch\" shows \"what should come into view\"",
                 "pinch" => "Write it as: pinch out|in on /path \"what to pinch\"",
                 "session" => "Write it as: session idle 15m, or session absolute 8h (s, m or h, more than zero)",
+                "past-defect" => "Write it as: past-defect \"amount\" \"-0.01\" because \"a negative amount was accepted in release 3.2\"",
                 "lifecycle" => "Write it as: lifecycle /orders/new \"Customer\" press \"Save\" then \"Approve\" shows \"Approved\", \"Ship\" shows \"Shipped\", \"Archive\" shows \"Archived\"",
                 "dates" => "Write it as: dates /orders/new \"Customer\" date \"Order date\" press \"Save\" report /reports/orders?from={from}&to={to}",
                 "total" => "Write it as: total \"Total\" on /reports/sales equals sum of \"orders[].amount\" in /api/orders",
@@ -485,7 +502,7 @@ public static class OwnerExpectations
             }));
         }
         return new(landings, accesses, searches, criticals, problems, concurrents, gestures, sessionLimits, socketRules)
-            { Workflows = ParseWorkflows(text), Snapshots = snapshots, DeletedWhileOpen = deletedWhileOpen, Bulks = bulks, DeleteParents = deleteParents, Affects = affects, CloseAccounts = closeAccounts, RoleChanges = roleChanges, Notifies = notifies, Alternatives = alternatives, Follows = follows, Keeps = keeps, Imports = imports, Effects = effects, Dates = dates, Totals = totals, Lifecycles = lifecycles };
+            { Workflows = ParseWorkflows(text), Snapshots = snapshots, DeletedWhileOpen = deletedWhileOpen, Bulks = bulks, DeleteParents = deleteParents, Affects = affects, CloseAccounts = closeAccounts, RoleChanges = roleChanges, Notifies = notifies, Alternatives = alternatives, Follows = follows, Keeps = keeps, Imports = imports, Effects = effects, Dates = dates, Totals = totals, Lifecycles = lifecycles, PastDefects = pastDefects };
     }
 
     private static bool IsJsonObject(string text)
@@ -658,6 +675,14 @@ public static class OwnerExpectations
             gaps.Add(Gap(TestCategory.DataIntegrity, "where a created record must appear: lists, search, reports and other modules",
                 "Needs review: no line says where a newly created record must show, so a record is read back on its own page only, not looked for in the list, the search, reports or the next module.",
                 "Add: follow /orders/new \"Customer\" press \"Save\" shows on /orders, /orders?q={value}, /invoices", CoverageGapStatus.NotCovered));
+
+        // ---- Defects found before, by component (EXP-011) -----------------------------------
+        // The form designer turns each into a test on every matching field; the plan only says when
+        // there is no library at all.
+        if (statements.PastDefects.Count == 0)
+            gaps.Add(Gap(TestCategory.Validation, "a library of defects found before, by kind of field",
+                "Needs review: no past defect is recorded, so the checks by kind of field are the built-in domain ones only, not what broke in this application before.",
+                "Add, for each defect fixed: past-defect \"amount\" \"-0.01\" because \"a negative amount was accepted in release 3.2\"", CoverageGapStatus.NotCovered));
 
         // ---- A record's whole life (E2E-004, TSC-003) ------------------------------------------
         foreach (var lc in statements.Lifecycles)

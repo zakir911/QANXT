@@ -134,7 +134,10 @@ public sealed record FormDesignContext(
     /// <summary>TSC-009: the values the owner's stated `expect accepted` rules for this screen submit.
     /// A domain refusal of the same value is not designed: the stated rule wins, and the conflict is
     /// recorded so someone confirms the rule is meant.</summary>
-    IReadOnlyList<BusinessRuleFile.AcceptedValue>? StatedAcceptances = null);
+    IReadOnlyList<BusinessRuleFile.AcceptedValue>? StatedAcceptances = null,
+    /// <summary>EXP-011: the defects the owner recorded by kind of field. Each field carrying every
+    /// word of a component gets the value that broke it before, and must refuse it.</summary>
+    IReadOnlyList<OwnerExpectations.PastDefect>? PastDefects = null);
 
 /// <summary>What an <see cref="BrowserActionType.AssertHiddenMeansForbidden"/> step carries:
 /// the control this identity is not given, and the form to read the submission off.</summary>
@@ -416,6 +419,7 @@ public static class FormTestDesigner
             DeleteOwnRecord();
             NumberAndAddressInputs();
             DomainExpectations();
+            PastDefectChecks();
             StatedFormats();
             CrossField();
             Dynamic();
@@ -1481,6 +1485,30 @@ public static class FormTestDesigner
                         new[] { $"domain:{_ctx.Domain}", $"rule:{_ctx.FormId:N}/{field.Identity}/{refusal.Technique}" },
                         fill.Data);
                     Add(test with { Tags = test.Tags.Append($"domain:{_ctx.Domain}").ToList() });
+                }
+            }
+        }
+
+        /// <summary>EXP-011: a defect found before is asked again of every field of its kind, on every
+        /// form, so a fix that regresses, or the same mistake made on a new form, is caught.</summary>
+        private void PastDefectChecks()
+        {
+            if (_submit is null || _credentialForm || !Wanted(TestCategory.Validation)) return;
+            foreach (var defect in _ctx.PastDefects ?? Array.Empty<OwnerExpectations.PastDefect>())
+            {
+                foreach (var field in _fields.Where(f => defect.Words.All(DomainKnowledge.Words(f).Contains)))
+                {
+                    var what = defect.Value.Length == 0 ? "an empty value" : $"\"{defect.Value}\"";
+                    var fill = FillValid(new Dictionary<string, string> { [field.Identity] = defect.Value });
+                    if (fill.Failure is not null) { FillGap(TestCategory.Validation, field, fill.Failure); continue; }
+                    var test = Test(TestCategory.Validation, "past-defect", $"refuses {what} in {field.DisplayName} (past defect, line {defect.Line})",
+                        $"A defect found before, recorded on line {defect.Line} for every \"{defect.Component}\" field: {defect.Why}.",
+                        $"The form is not accepted and {field.DisplayName} is reported as invalid.",
+                        Reach().Concat(fill.Steps).Append(SubmitStep()).Concat(RefusedEverywhere($"Confirm {what} was refused", what)).ToList(),
+                        field.Identity, TestPriority.High,
+                        new[] { $"past-defect:{defect.Line}", $"rule:{_ctx.FormId:N}/{field.Identity}/past-defect-{defect.Line}" },
+                        fill.Data);
+                    Add(test with { Tags = test.Tags.Append("past-defect").ToList() });
                 }
             }
         }

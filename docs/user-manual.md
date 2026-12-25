@@ -503,6 +503,18 @@ wrong reading is taken again from a fresh start and only counts if it happens tw
 a submission that was accepted is not evaluated, because no failure was forced. Without each kind
 of line, the coverage plan lists it as needing review.
 
+**Defects found before.** Each time a defect is fixed, record it by the kind of field it was in:
+`past-defect "amount" "-0.01" because "a negative amount was accepted in release 3.2"`. Every
+field carrying all of those words (in its label, name or id), on every form, is then given that
+value and must refuse it. So the same fix regressing, or the same mistake on a new form, fails.
+A line whose words match no field on any form is listed so it can be corrected. With no
+`past-defect` line, the coverage plan says the library is empty.
+
+**Policies the business has.** When the project names its business domain, the coverage plan
+lists each policy every application in that domain has (for a bank: limits, approvals, fees, rates,
+rounding, refunds, eligibility, data retention) that no stated rule mentions. Each one is for a
+person: state the rule, or confirm with the owner that it does not apply.
+
 **The whole life of a record.** Write
 `lifecycle /orders/new "Customer" press "Save" then "Approve" shows "Approved", "Ship" shows "Shipped", "Archive" shows "Archived"`.
 The test creates the record, then on the record's own page presses each control in order,

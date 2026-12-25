@@ -46,6 +46,42 @@ public static class DomainKnowledge
     private static readonly string[] ScoreWords = { "threshold", "score", "confidence", "percent", "percentage" };
 
     /// <summary>Whether a project's domain asks anything of forms at all.</summary>
+    /// <summary>UAT-005: a policy practically every application in a business has, the words a stated
+    /// rule about it would use, and an example of one.</summary>
+    public sealed record PolicyTopic(string Topic, string[] Words, string Example);
+
+    private static readonly PolicyTopic Limits = new("transaction limits", new[] { "limit", "maximum", "max", "cap" }, "a payment above the daily limit is refused");
+    private static readonly PolicyTopic Fees = new("fees and charges", new[] { "fee", "charge", "commission" }, "the fee is 1% of the amount, at least 0.50");
+    private static readonly PolicyTopic Rates = new("rates: interest, tax or exchange", new[] { "rate", "interest", "apr", "tax", "vat", "gst", "exchange" }, "interest = balance * rate / 365 per day");
+    private static readonly PolicyTopic Rounding = new("rounding of money", new[] { "round", "rounding", "decimal", "pence", "cents" }, "every amount is rounded half up to 2 decimals");
+    private static readonly PolicyTopic Refunds = new("refunds and cancellations", new[] { "refund", "cancel", "return", "reversal" }, "a cancelled order is refunded in full within 14 days");
+    private static readonly PolicyTopic Approvals = new("approvals: who must approve what", new[] { "approve", "approval", "authoris", "authoriz", "maker", "checker" }, "a payment over 10,000 needs a second approver");
+    private static readonly PolicyTopic Eligibility = new("eligibility: age, residency or status", new[] { "eligib", "age", "resident", "minimum age", "qualif" }, "an applicant must be 18 or over");
+    private static readonly PolicyTopic Retention = new("retention and deletion of personal data", new[] { "retain", "retention", "delete", "erase", "gdpr", "keep" }, "records are erased 6 years after an account closes");
+    private static readonly PolicyTopic Stock = new("stock and availability", new[] { "stock", "inventory", "available", "availability", "backorder" }, "an order for more than is in stock is refused");
+    private static readonly PolicyTopic Deadlines = new("cut-off times and deadlines", new[] { "cut-off", "cutoff", "deadline", "due", "before", "after" }, "orders after 15:00 ship the next working day");
+
+    /// <summary>The policies a business in this domain has, whether or not anyone wrote them down. A
+    /// topic its stated rules never mention is a rule nobody checks, and is listed for a person.</summary>
+    public static IReadOnlyList<PolicyTopic> PolicyTopicsFor(string? domain)
+    {
+        // An unknown domain, or none, is in no set below and gets no topics.
+        if (domain is null) return Array.Empty<PolicyTopic>();
+        var topics = new List<PolicyTopic>();
+        if (PaymentDomains.Contains(domain!)) topics.AddRange(new[] { Limits, Approvals });
+        if (MoneyDomains.Contains(domain!)) topics.AddRange(new[] { Fees, Rates, Rounding, Refunds });
+        if (PeopleDomains.Contains(domain!)) topics.AddRange(new[] { Eligibility, Retention });
+        if (GoodsDomains.Contains(domain!)) topics.AddRange(new[] { Stock, Deadlines });
+        return topics.Distinct().ToList();
+    }
+
+    /// <summary>The topics no stated rule mentions, by any of the topic's words (case ignored).</summary>
+    public static IReadOnlyList<PolicyTopic> UnstatedPolicies(string? domain, string? statedRules)
+    {
+        var text = (statedRules ?? string.Empty).ToLowerInvariant();
+        return PolicyTopicsFor(domain).Where(t => !t.Words.Any(w => Regex.IsMatch(text, $@"\b{Regex.Escape(w)}"))).ToList();
+    }
+
     public static bool Knows(string? domain) => domain is not null && BusinessDomains.IsKnown(domain) && domain != BusinessDomains.Other;
 
     /// <summary>A valid value for a field that a person in this business would recognise, where

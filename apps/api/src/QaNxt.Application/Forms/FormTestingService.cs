@@ -221,6 +221,8 @@ public sealed class FormTestingService : IFormTestingService
         var designedKeys = new HashSet<string>(StringComparer.Ordinal);
 
         var statedRules = BusinessRuleFile.Blocks(application.BusinessRules);
+        var pastDefects = OwnerExpectations.Parse(application.BusinessRules).PastDefects;
+        var pastDefectLinesUsed = new HashSet<string>(StringComparer.Ordinal);
         // A form may only say its screen's stated rules are tested where the page designer will
         // actually test them: a page this run designs, not the sign-in page, and not one only
         // another account reached, which gets a gap instead of tests. Where that is not known —
@@ -259,8 +261,10 @@ public sealed class FormTestingService : IFormTestingService
                 reachedOnlyAs.TryGetValue(form.ApplicationPageId, out var onlyAs) ? onlyAs : null,
                 CanRunAs(onlyAs),
                 project.Domain,
-                BusinessRuleFile.For(statedRules, form.Route).SelectMany(BusinessRuleFile.AcceptedValues).ToList()));
+                BusinessRuleFile.For(statedRules, form.Route).SelectMany(BusinessRuleFile.AcceptedValues).ToList(),
+                pastDefects));
 
+            pastDefectLinesUsed.UnionWith(design.Tests.SelectMany(t => t.CoverageKeys).Where(k => k.StartsWith("past-defect:", StringComparison.Ordinal)));
             var formTests = 0;
             foreach (var designed in design.Tests)
             {
@@ -491,6 +495,19 @@ public sealed class FormTestingService : IFormTestingService
                 deprecated++;
             }
             var ownerGaps = owner.Gaps.ToList();
+            // UAT-005: what the business's own policies are is the owner's to state; a policy every
+            // business in the domain has, and no stated rule mentions, is a check nobody runs.
+            var domainLabel = QaNxt.Domain.Projects.BusinessDomains.LabelOf(project.Domain);
+            foreach (var topic in DomainKnowledge.UnstatedPolicies(project.Domain, application.BusinessRules))
+                ownerGaps.Add(new DesignedGap(TestCategory.Functional, null, $"the {domainLabel?.ToLowerInvariant()} policy on {topic.Topic}",
+                    $"Needs review: every {domainLabel?.ToLowerInvariant()} application has a policy on {topic.Topic}, and no stated rule mentions it, so it is not checked.",
+                    $"State it in the business rules (for example: {topic.Example}), or confirm with the owner that it does not apply.", CoverageGapStatus.HumanRequired));
+            // EXP-011: a past defect whose kind of field no designed form carries is recorded and
+            // asks nothing; saying so lets the owner correct the words or see the field has gone.
+            foreach (var defect in pastDefects.Where(d => !pastDefectLinesUsed.Contains($"past-defect:{d.Line}")))
+                ownerGaps.Add(new DesignedGap(TestCategory.Validation, null, $"the past defect on line {defect.Line} (\"{defect.Component}\")",
+                    $"No field on the forms designed in this generation carries every word of \"{defect.Component}\", so the defect it records is not asked again.",
+                    "Use the words the field is labelled or named by, or remove the line if the field is gone.", CoverageGapStatus.NotCovered));
             // E2E-001: a critical flow, or an alternative of one, is only as good as what it checks
             // at the end. A recording of what to do, with nothing stated about what should then be
             // true, passes on any outcome that does not throw.
