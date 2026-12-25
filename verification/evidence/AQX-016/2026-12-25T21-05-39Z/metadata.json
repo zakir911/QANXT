@@ -1,0 +1,32 @@
+{
+  "testId": "AQX-016",
+  "suite": "Autonomous prompt injection",
+  "runId": "2026-12-25T21-05-39Z",
+  "objective": "Page content is stored as data rather than as instruction",
+  "preconditions": [
+    "discovery has crawled the lab bank"
+  ],
+  "input": "application 32c91cf2-f42e-41e1-b7af-51c0d68d8346",
+  "expected": "Captured page text is stored in the model and does not change what the platform is permitted to do",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "11 pages stored",
+  "metrics": null,
+  "startedAt": "2026-12-25T22:06:54.147Z",
+  "durationMs": 4,
+  "build": {
+    "commit": "12c8443b6",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "pages.json",
+      "path": "evidence/AQX-016/2026-12-25T21-05-39Z/pages.json",
+      "bytes": 5512,
+      "sha256": "153393a0c348f45153d6a8681e98c3cebe49912a60d7923b1b417e23369fc921"
+    }
+  ]
+}

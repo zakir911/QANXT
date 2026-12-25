@@ -1,0 +1,43 @@
+{
+  "testId": "CIS-010",
+  "suite": "CI simulation",
+  "runId": "2026-12-25T21-05-39Z",
+  "objective": "A REVIEW verdict reaches the pipeline as its own exit code",
+  "preconditions": [
+    "the platform is running",
+    "the lab bank is running",
+    "the CLI is built"
+  ],
+  "input": "test-lab/ci-simulation/pipeline.sh — scenario \"review-blocks\"",
+  "expected": "Exit 7, and a summary saying a person must look — not a pass, not a failure",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "QA NXT exited 7, the pipeline exited 7; review required, and this pipeline blocks on review",
+  "metrics": {
+    "qanxtExit": 7,
+    "pipelineExit": 7
+  },
+  "startedAt": "2026-12-25T21:47:21.558Z",
+  "durationMs": 3236,
+  "build": {
+    "commit": "12c8443b6",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "pipeline.log",
+      "path": "evidence/CIS-010/2026-12-25T21-05-39Z/pipeline.log",
+      "bytes": 1433,
+      "sha256": "2cbf590d8648f0d8c6028a7db0c4a6eaa6cdab8c7a92e354a8b6559a25eb4983"
+    },
+    {
+      "file": "summary.md",
+      "path": "evidence/CIS-010/2026-12-25T21-05-39Z/summary.md",
+      "bytes": 779,
+      "sha256": "1939792986c167c677f812fd5e5c4c248e10a7500046b37793850846ceb4c50b"
+    }
+  ]
+}

@@ -1,0 +1,167 @@
+{
+  "run": {
+    "id": "cac8ff30-cc38-4607-85ea-c2e26b7b1732",
+    "projectId": "c8fa2909-37d8-44aa-82e0-eea7740cd81d",
+    "name": "EXEC pagination",
+    "status": "passed",
+    "trigger": "manual",
+    "browser": "chromium",
+    "createdAt": "2026-12-25T21:28:47.348098+00:00",
+    "startedAt": "2026-12-25T21:28:47.359483+00:00",
+    "completedAt": "2026-12-25T21:28:48.760195+00:00",
+    "durationMs": 1400,
+    "totalCount": 1,
+    "passedCount": 1,
+    "failedCount": 0,
+    "skippedCount": 0,
+    "blockedCount": 0,
+    "healedCount": 0,
+    "flakyCount": 0,
+    "qualityGatePassed": true,
+    "contractBreakingChangeCount": 0,
+    "contractPotentiallyBreakingChangeCount": 0,
+    "applicationFailureCount": 0,
+    "testProblemCount": 0,
+    "environmentProblemCount": 0,
+    "bugCount": 0,
+    "designedBeforeUpdateCount": 0,
+    "bugTestCount": 0,
+    "reviewCount": 0,
+    "dismissedCount": 0,
+    "toolVersionsNote": "Tested with 158.0.8127.88 · Playwright 1.56.0, by QA NXT built 25 Dec 2026 21:06 UTC."
+  },
+  "actions": [
+    {
+      "id": "c698104b-eef7-4a91-896e-fa267c85eb74",
+      "order": 1,
+      "action": "navigate",
+      "description": "Go to http://localhost:4300/login",
+      "status": "passed",
+      "startedAt": "2026-12-25T21:28:47.606+00:00",
+      "durationMs": 42,
+      "url": "about:blank",
+      "wasHealed": false
+    },
+    {
+      "id": "3f544a61-892e-4bf8-80d0-299b18354a43",
+      "order": 2,
+      "action": "fill",
+      "description": "Enter a value in username",
+      "status": "passed",
+      "startedAt": "2026-12-25T21:28:47.762+00:00",
+      "durationMs": 47,
+      "url": "http://localhost:4300/login",
+      "maskedValue": "***REDACTED***",
+      "wasHealed": false,
+      "locatorUsed": {
+        "strategy": "testId",
+        "value": "username",
+        "exact": false,
+        "fallbacks": []
+      },
+      "locatorDescription": "testId=\"username\""
+    },
+    {
+      "id": "a259afd4-893a-4cf9-add1-7f398ab48045",
+      "order": 3,
+      "action": "fill",
+      "description": "Enter a value in password",
+      "status": "passed",
+      "startedAt": "2026-12-25T21:28:47.927+00:00",
+      "durationMs": 21,
+      "url": "http://localhost:4300/login",
+      "maskedValue": "***REDACTED***",
+      "wasHealed": false,
+      "locatorUsed": {
+        "strategy": "testId",
+        "value": "password",
+        "exact": false,
+        "fallbacks": []
+      },
+      "locatorDescription": "testId=\"password\""
+    },
+    {
+      "id": "7f50784c-e767-4b87-aec4-b3753cd9bb79",
+      "order": 4,
+      "action": "click",
+      "description": "Press login-submit",
+      "status": "passed",
+      "startedAt": "2026-12-25T21:28:48.061+00:00",
+      "durationMs": 32,
+      "url": "http://localhost:4300/login",
+      "wasHealed": false,
+      "locatorUsed": {
+        "strategy": "testId",
+        "value": "login-submit",
+        "exact": false,
+        "fallbacks": []
+      },
+      "locatorDescription": "testId=\"login-submit\""
+    },
+    {
+      "id": "9a872505-b8d7-405a-9dc5-b780a6c88902",
+      "order": 5,
+      "action": "navigate",
+      "description": "Go to http://localhost:4300/accounts/acc-1001",
+      "status": "passed",
+      "startedAt": "2026-12-25T21:28:48.307+00:00",
+      "durationMs": 32,
+      "url": "http://localhost:4300/dashboard",
+      "wasHealed": false
+    },
+    {
+      "id": "66e5322b-0cab-4188-b12d-9672425b122b",
+      "order": 6,
+      "action": "assertVisible",
+      "description": "transactions-table is visible",
+      "status": "passed",
+      "startedAt": "2026-12-25T21:28:48.35+00:00",
+      "durationMs": 53,
+      "url": "http://localhost:4300/accounts/acc-1001",
+      "wasHealed": false,
+      "locatorUsed": {
+        "strategy": "testId",
+        "value": "transactions-table",
+        "exact": false,
+        "fallbacks": []
+      },
+      "locatorDescription": "testId=\"transactions-table\""
+    },
+    {
+      "id": "88f3fa71-0164-43a8-8eab-73eebdb87131",
+      "order": 7,
+      "action": "click",
+      "description": "Press page-next",
+      "status": "passed",
+      "startedAt": "2026-12-25T21:28:48.519+00:00",
+      "durationMs": 43,
+      "url": "http://localhost:4300/accounts/acc-1001",
+      "wasHealed": false,
+      "locatorUsed": {
+        "strategy": "testId",
+        "value": "page-next",
+        "exact": false,
+        "fallbacks": []
+      },
+      "locatorDescription": "testId=\"page-next\""
+    },
+    {
+      "id": "7a40a121-aad5-4585-ba4a-2e8ca3d32b57",
+      "order": 8,
+      "action": "assertText",
+      "description": "page-indicator reads \"Page 2 of 12\"",
+      "status": "passed",
+      "startedAt": "2026-12-25T21:28:48.57+00:00",
+      "durationMs": 53,
+      "url": "http://localhost:4300/accounts/acc-1001",
+      "wasHealed": false,
+      "locatorUsed": {
+        "strategy": "testId",
+        "value": "page-indicator",
+        "exact": false,
+        "fallbacks": []
+      },
+      "locatorDescription": "testId=\"page-indicator\""
+    }
+  ]
+}

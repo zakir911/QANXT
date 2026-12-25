@@ -1,0 +1,32 @@
+{
+  "testId": "REG-001",
+  "suite": "Regression selection",
+  "runId": "2026-12-25T21-05-39Z",
+  "objective": "A changed file is mapped to what a rule says it affects, and the mapping is marked as declared",
+  "preconditions": [
+    "three impact rules are configured"
+  ],
+  "input": "A change to src/pages/accounts/List.tsx",
+  "expected": "The /accounts route affected, the mapping marked declared, and the rule's own note carried into the reason",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "1/1 path(s) mapped; routes [\"/accounts\",\"/dashboard\"]; declared=true",
+  "metrics": null,
+  "startedAt": "2026-12-25T21:46:37.317Z",
+  "durationMs": 53,
+  "build": {
+    "commit": "12c8443b6",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "impact.json",
+      "path": "evidence/REG-001/2026-12-25T21-05-39Z/impact.json",
+      "bytes": 927,
+      "sha256": "88948fd730d5468dda5944aaae945d246fee5597d0b6c54034abcd7799716724"
+    }
+  ]
+}

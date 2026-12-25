@@ -1,0 +1,63 @@
+{
+  "current": {
+    "id": "23098ec1-1274-4b89-bee9-3c1623b0a9ab",
+    "name": "Only the smoke test",
+    "status": "Passed",
+    "completedAt": "2026-12-25T21:50:38.110411+00:00",
+    "total": 1,
+    "passed": 1,
+    "failed": 0,
+    "blocked": 0,
+    "healed": 0,
+    "flaky": 0,
+    "durationMs": 42,
+    "qualityGatePassed": true
+  },
+  "previous": {
+    "id": "03f64f72-c1e8-4961-a30e-e717953d00ab",
+    "name": "Both tests",
+    "status": "Passed",
+    "completedAt": "2026-12-25T21:50:36.082839+00:00",
+    "total": 2,
+    "passed": 2,
+    "failed": 0,
+    "blocked": 0,
+    "healed": 0,
+    "flaky": 1,
+    "durationMs": 60,
+    "qualityGatePassed": true
+  },
+  "tests": [
+    {
+      "testCaseId": "7be563fa-3856-4183-88ae-89865a204b49",
+      "reference": "TC-0001",
+      "name": "The application answers",
+      "suite": "Release",
+      "movement": "stillPassing",
+      "currentStatus": "Passed",
+      "previousStatus": "Passed",
+      "currentDurationMs": 20,
+      "previousDurationMs": 27
+    },
+    {
+      "testCaseId": "c3f62ece-1654-450e-8af5-a94b244f1bb7",
+      "reference": "TC-0002",
+      "name": "An account carries its sort code",
+      "suite": "Release",
+      "movement": "removed",
+      "previousStatus": "Flaky",
+      "currentDurationMs": 0,
+      "previousDurationMs": 34
+    }
+  ],
+  "counts": {
+    "newlyFailing": 0,
+    "fixed": 0,
+    "stillFailing": 0,
+    "stillPassing": 1,
+    "added": 0,
+    "removed": 1
+  },
+  "unchanged": false,
+  "summary": "1 that ran before did not run this time."
+}

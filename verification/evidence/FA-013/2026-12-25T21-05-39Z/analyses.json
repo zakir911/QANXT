@@ -1,0 +1,172 @@
+[
+  {
+    "case": "http-400",
+    "analysis": {
+      "summary": "The step failed because the API call it made was rejected with 400.",
+      "likelyCause": "GET /api/answer → 400 in 9ms — either the request the application sent was wrong, or the data the test used is not acceptable to this endpoint.",
+      "evidence": "GET /api/answer → 400 in 9ms. Engine message: Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15044ms).",
+      "suggestedAction": "Read the request in the network evidence. A 4xx here is usually the application sending something the service will not accept.",
+      "category": "applicationDefect",
+      "confidence": 85,
+      "isLikelyApplicationDefect": true,
+      "isHealable": false,
+      "producedByAi": false,
+      "provider": "local",
+      "model": "qanxt-rules-v1",
+      "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"1db0e851-d2d3-43f9-ae51-ccbd3878e65a\", \"kind\": \"AccessibilityTree\", \"name\": \"step-3-failure.a11y.json\"}, {\"id\": \"8c7ac004-f106-41a5-b161-f5d91d80f6bd\", \"kind\": \"ConsoleLog\", \"name\": \"execution.console.json\"}, {\"id\": \"993981da-7789-4bb0-91ce-35164dac9d2f\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"a1492e3f-d965-4918-b712-1379e013739d\", \"kind\": \"DomSnapshot\", \"name\": \"step-3-failure.html\"}, {\"id\": \"a567036a-b7ad-4756-a915-13def8f70aa4\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"ac8d3073-c081-49bc-b07d-de2f454dbfda\", \"kind\": \"Video\", \"name\": \"execution.webm\"}, {\"id\": \"bea8c010-4032-4240-ae25-01e8fb1c7533\", \"kind\": \"Screenshot\", \"name\": \"step-3-failure.png\"}, {\"id\": \"ed6f873e-ed01-4808-a9ef-6d13c332b709\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}], \"executionId\": \"163245e2-faac-4247-a085-52af9a29a8f6\"}"
+    }
+  },
+  {
+    "case": "http-401",
+    "analysis": {
+      "summary": "The step before this one made an API call that was refused with 401.",
+      "likelyCause": "GET /api/answer → 401 in 8ms — the session was not accepted, so the page had nothing to render.",
+      "evidence": "GET /api/answer → 401 in 8ms, made by step 2. Engine message: Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15024ms).",
+      "suggestedAction": "Check the test account's permissions and this environment's session lifetime.",
+      "category": "authenticationIssue",
+      "confidence": 85,
+      "isLikelyApplicationDefect": false,
+      "isHealable": false,
+      "producedByAi": false,
+      "provider": "local",
+      "model": "qanxt-rules-v1",
+      "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"00cc1f28-86c4-4bcb-a036-685a54a66c0a\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"252d7253-cf9e-4b7f-a6be-6cd7829d0ee3\", \"kind\": \"ConsoleLog\", \"name\": \"execution.console.json\"}, {\"id\": \"69267740-c75b-4405-a0a3-637583813bc6\", \"kind\": \"DomSnapshot\", \"name\": \"step-3-failure.html\"}, {\"id\": \"7ee194e9-4918-4c29-a001-1f2156856043\", \"kind\": \"Screenshot\", \"name\": \"step-3-failure.png\"}, {\"id\": \"a7412f8f-2c89-423c-84ea-67d615ef34e9\", \"kind\": \"AccessibilityTree\", \"name\": \"step-3-failure.a11y.json\"}, {\"id\": \"cfe06b61-3359-439c-bdce-2e8e7e66acec\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"de44d67e-0016-4dfb-bb4d-dcc99a333286\", \"kind\": \"Video\", \"name\": \"execution.webm\"}, {\"id\": \"f200a84a-a012-42d2-8c09-b13a85746487\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}], \"executionId\": \"286d28b5-937e-4fe0-bf52-4d61d4eb32ed\"}"
+    }
+  },
+  {
+    "case": "http-403",
+    "analysis": {
+      "summary": "The step failed because the API call it made was refused with 403.",
+      "likelyCause": "GET /api/answer → 403 in 10ms — the session was not accepted, or the account lacks a permission this endpoint requires.",
+      "evidence": "GET /api/answer → 403 in 10ms. Engine message: Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15042ms).",
+      "suggestedAction": "Check the test account's permissions and this environment's session lifetime.",
+      "category": "authenticationIssue",
+      "confidence": 90,
+      "isLikelyApplicationDefect": false,
+      "isHealable": false,
+      "producedByAi": false,
+      "provider": "local",
+      "model": "qanxt-rules-v1",
+      "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"03a6b26b-f6a7-48dc-9339-8edadb2892a3\", \"kind\": \"DomSnapshot\", \"name\": \"step-3-failure.html\"}, {\"id\": \"0718face-6d9d-429a-9fb9-6807f5048084\", \"kind\": \"ConsoleLog\", \"name\": \"execution.console.json\"}, {\"id\": \"0bee13e6-c6ef-4b1f-940d-43d18f458d26\", \"kind\": \"Video\", \"name\": \"execution.webm\"}, {\"id\": \"209b8e23-5fb8-449f-abff-1cbabe34e0fe\", \"kind\": \"AccessibilityTree\", \"name\": \"step-3-failure.a11y.json\"}, {\"id\": \"40bb9a93-2d2c-4c60-83c5-8679f7d67d3d\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"5be8d2d7-f903-4b80-90e4-834783385a3b\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}, {\"id\": \"d728f3b3-ce58-41be-b913-71cf39087344\", \"kind\": \"Screenshot\", \"name\": \"step-3-failure.png\"}, {\"id\": \"fac7ea4e-7400-4dee-b2dd-d8d46cd9b1da\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}], \"executionId\": \"b45b32d1-54a6-47a3-9c97-6153e53c1432\"}"
+    }
+  },
+  {
+    "case": "http-404",
+    "analysis": {
+      "summary": "The step before this one made an API call that was rejected with 404.",
+      "likelyCause": "GET /api/answer → 404 in 7ms — either the request the application sent was wrong, or the data the test used is not acceptable to this endpoint.",
+      "evidence": "GET /api/answer → 404 in 7ms, made by step 2. Engine message: Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15048ms).",
+      "suggestedAction": "Read the request in the network evidence before looking at the failing step.",
+      "category": "applicationDefect",
+      "confidence": 80,
+      "isLikelyApplicationDefect": true,
+      "isHealable": false,
+      "producedByAi": false,
+      "provider": "local",
+      "model": "qanxt-rules-v1",
+      "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"24c7bbff-29b2-41d9-96a7-5ceed8e27170\", \"kind\": \"DomSnapshot\", \"name\": \"step-3-failure.html\"}, {\"id\": \"3e68cd0b-5188-4110-9e11-a632f2d12025\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}, {\"id\": \"6bcaf633-1ba5-455e-a70d-fdfe0545dc07\", \"kind\": \"Screenshot\", \"name\": \"step-3-failure.png\"}, {\"id\": \"741c12df-f03b-44f1-a234-ca367f88dd99\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"957111ca-9cd1-4539-8c4c-782f5ba76101\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"b462bf50-6470-45df-af78-2782e117c893\", \"kind\": \"ConsoleLog\", \"name\": \"execution.console.json\"}, {\"id\": \"c1d52132-7441-436f-9c7c-bc223817c9af\", \"kind\": \"Video\", \"name\": \"execution.webm\"}, {\"id\": \"e083ac89-2f66-4ab8-b712-711a281df37e\", \"kind\": \"AccessibilityTree\", \"name\": \"step-3-failure.a11y.json\"}], \"executionId\": \"5ddef89b-ad21-4169-81a2-efe41440e239\"}"
+    }
+  },
+  {
+    "case": "http-500",
+    "analysis": {
+      "summary": "The step before this one made an API call that returned 500.",
+      "likelyCause": "GET /api/answer → 500 in 6ms — the page had nothing to render, so the step that followed found nothing. The fault is in the application or a service it depends on, not in the test.",
+      "evidence": "GET /api/answer → 500 in 6ms, made by step 2. Engine message: Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15012ms).",
+      "suggestedAction": "Take this request to the team that owns the endpoint. The failing assertion is the symptom; this call is the cause.",
+      "category": "applicationDefect",
+      "confidence": 90,
+      "isLikelyApplicationDefect": true,
+      "isHealable": false,
+      "producedByAi": false,
+      "provider": "local",
+      "model": "qanxt-rules-v1",
+      "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"18479e70-e41f-4e11-a5fc-0503840f081c\", \"kind\": \"Video\", \"name\": \"execution.webm\"}, {\"id\": \"1c4b1fa8-48ee-4980-a3ea-28119d0fab73\", \"kind\": \"ConsoleLog\", \"name\": \"execution.console.json\"}, {\"id\": \"4fdd3452-f9df-43a6-a15e-fd82e5203a1c\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"5228b2c8-e744-4400-9c64-1e5a2c8a5705\", \"kind\": \"DomSnapshot\", \"name\": \"step-3-failure.html\"}, {\"id\": \"95a5b17c-8bae-427f-a099-53891d33d6ee\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}, {\"id\": \"cfdf5c59-4725-4fc2-9abc-0e64a5582b38\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"d7679583-e7c3-475d-bd0b-75d911392487\", \"kind\": \"Screenshot\", \"name\": \"step-3-failure.png\"}, {\"id\": \"ddebb8aa-ff10-475c-982b-0d426baa0b41\", \"kind\": \"AccessibilityTree\", \"name\": \"step-3-failure.a11y.json\"}], \"executionId\": \"c9c3f3eb-8f53-4525-bc91-dde920cab052\"}"
+    }
+  },
+  {
+    "case": "timeout",
+    "analysis": {
+      "summary": "An assertion failed on outcome reads \"OK 42\".",
+      "likelyCause": "The application produced a different value from the one the test expects. Either the application's behaviour changed, or the expectation is out of date.",
+      "evidence": "Expected the element to contain \"OK 42\" but it read \"calculating…\" (waited 15002ms).",
+      "suggestedAction": "Compare the expected and actual values in the failure message. If the application's new value is correct, update the expectation deliberately — never silently.",
+      "category": "applicationDefect",
+      "confidence": 70,
+      "isLikelyApplicationDefect": true,
+      "isHealable": false,
+      "producedByAi": false,
+      "provider": "local",
+      "model": "qanxt-rules-v1",
+      "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"142e754a-2452-45b5-9e3f-12c6ca3a5808\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}, {\"id\": \"4e37f6f3-2830-4415-b87b-5c810f95bc15\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"58cadb27-fa39-464a-b50a-6dc78357b672\", \"kind\": \"Screenshot\", \"name\": \"step-3-failure.png\"}, {\"id\": \"65f640de-6759-41fc-b7c6-4f1eefa55246\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"ddbcfdb6-ea71-4bb4-a7ef-6b2e0fc2a082\", \"kind\": \"Video\", \"name\": \"execution.webm\"}, {\"id\": \"e08c863a-0997-4687-8ad0-934eb26cecc2\", \"kind\": \"DomSnapshot\", \"name\": \"step-3-failure.html\"}, {\"id\": \"e1e1703e-0546-45b6-af8b-d15674a036f1\", \"kind\": \"AccessibilityTree\", \"name\": \"step-3-failure.a11y.json\"}], \"executionId\": \"2e4cac19-2bc8-4194-a67a-eb0975bfad62\"}"
+    }
+  },
+  {
+    "case": "connection-reset",
+    "analysis": {
+      "summary": "The step before this one made an API call that never completed.",
+      "likelyCause": "GET /api/answer did not complete (net::ERR_EMPTY_RESPONSE) — the request did not reach the service, so the page had nothing to render.",
+      "evidence": "GET /api/answer did not complete (net::ERR_EMPTY_RESPONSE), made by step 2. Engine message: Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15024ms).",
+      "suggestedAction": "Confirm the service is running and reachable from the worker, then re-run.",
+      "category": "networkIssue",
+      "confidence": 85,
+      "isLikelyApplicationDefect": false,
+      "isHealable": false,
+      "producedByAi": false,
+      "provider": "local",
+      "model": "qanxt-rules-v1",
+      "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"0fe03da0-f6f5-4b99-a11b-d964d59771b7\", \"kind\": \"Screenshot\", \"name\": \"step-3-failure.png\"}, {\"id\": \"3c20031c-de2e-4c1c-83fa-428c69f2baae\", \"kind\": \"ConsoleLog\", \"name\": \"execution.console.json\"}, {\"id\": \"45c85367-3658-4ad9-9d4a-c751e4f8528d\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}, {\"id\": \"6c5c915a-5b22-4e7e-959e-63b0e2b6a24d\", \"kind\": \"AccessibilityTree\", \"name\": \"step-3-failure.a11y.json\"}, {\"id\": \"73804e0a-860c-4fb3-a5d7-200f5bd17ba2\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"85268467-3812-4b8f-8b0b-26ad044d07aa\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"8544f009-0f2f-4711-afab-f5effd8e5ff1\", \"kind\": \"Video\", \"name\": \"execution.webm\"}, {\"id\": \"e9cfba27-5984-4d94-9fd0-3d8dcc671af5\", \"kind\": \"DomSnapshot\", \"name\": \"step-3-failure.html\"}], \"executionId\": \"00241dd8-f18b-4ca5-9ec7-b6f41b3535e3\"}"
+    }
+  },
+  {
+    "case": "js-error",
+    "analysis": {
+      "summary": "An assertion failed on outcome reads \"OK 42\".",
+      "likelyCause": "The application produced a different value from the one the test expects. Either the application's behaviour changed, or the expectation is out of date.",
+      "evidence": "Expected the element to contain \"OK 42\" but it read \"calculating…\" (waited 15038ms).",
+      "suggestedAction": "Compare the expected and actual values in the failure message. If the application's new value is correct, update the expectation deliberately — never silently.",
+      "category": "applicationDefect",
+      "confidence": 70,
+      "isLikelyApplicationDefect": true,
+      "isHealable": false,
+      "producedByAi": false,
+      "provider": "local",
+      "model": "qanxt-rules-v1",
+      "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"42c0a2f3-c9dc-4866-a330-32f691e3a247\", \"kind\": \"AccessibilityTree\", \"name\": \"step-3-failure.a11y.json\"}, {\"id\": \"5be84c20-f7e9-4121-9d12-2364878ac66c\", \"kind\": \"Video\", \"name\": \"execution.webm\"}, {\"id\": \"69247e43-4971-48d4-bead-9c92f482eb54\", \"kind\": \"ConsoleLog\", \"name\": \"execution.console.json\"}, {\"id\": \"73ebc2b3-72e5-46b7-9af3-24fe863b9d35\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"a85dc169-9cc7-47d9-afce-7213bfab3c04\", \"kind\": \"Screenshot\", \"name\": \"step-3-failure.png\"}, {\"id\": \"b0313522-ffba-44a3-80f0-635f0b187f9b\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"c8f322f4-cbcb-4848-bfbe-5824b7412393\", \"kind\": \"DomSnapshot\", \"name\": \"step-3-failure.html\"}, {\"id\": \"faf45d17-9e09-4053-a94b-e13e58d71d50\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}], \"executionId\": \"894bb5c8-36f9-4dd0-80ef-c3522ab13b4a\"}"
+    }
+  },
+  {
+    "case": "wrong-value",
+    "analysis": {
+      "summary": "An assertion failed on outcome reads \"OK 42\".",
+      "likelyCause": "The application produced a different value from the one the test expects. Either the application's behaviour changed, or the expectation is out of date.",
+      "evidence": "Expected the element to contain \"OK 42\" but it read \"OK 99\" (waited 15048ms).",
+      "suggestedAction": "Compare the expected and actual values in the failure message. If the application's new value is correct, update the expectation deliberately — never silently.",
+      "category": "applicationDefect",
+      "confidence": 70,
+      "isLikelyApplicationDefect": true,
+      "isHealable": false,
+      "producedByAi": false,
+      "provider": "local",
+      "model": "qanxt-rules-v1",
+      "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"04e290f5-f1b5-4c62-80a0-5acbe888f33b\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"230b8fef-e81a-4061-a3b6-93a2769ffa05\", \"kind\": \"Screenshot\", \"name\": \"step-3-failure.png\"}, {\"id\": \"4603b997-a6b5-4f53-bcd6-8b44339f35dd\", \"kind\": \"AccessibilityTree\", \"name\": \"step-3-failure.a11y.json\"}, {\"id\": \"7aaa3833-dbfb-4bec-b8ee-ca86b6df1c13\", \"kind\": \"DomSnapshot\", \"name\": \"step-3-failure.html\"}, {\"id\": \"7b47e1b0-d593-48ba-b24c-9577f0c988c8\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}, {\"id\": \"85b56a60-f8eb-4366-94b9-451e6f8f08f3\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"e00fad2c-d71f-4614-bb2f-df46ef33d96e\", \"kind\": \"Video\", \"name\": \"execution.webm\"}], \"executionId\": \"7a983670-90dd-4e70-a095-c38c05677bff\"}"
+    }
+  },
+  {
+    "case": "missing-element",
+    "analysis": {
+      "summary": "The element this step targets has changed.",
+      "likelyCause": "The stored locator no longer matches, but a closely resembling element was found (95% similarity). The markup changed, not the behaviour.",
+      "evidence": "A healing candidate scored 95% against the element's recorded signals.",
+      "suggestedAction": "Review and approve the healing proposal to update the locator.",
+      "category": "locatorChange",
+      "confidence": 90,
+      "isLikelyApplicationDefect": false,
+      "isHealable": true,
+      "producedByAi": false,
+      "provider": "local",
+      "model": "qanxt-rules-v1",
+      "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"20c4563d-5ba7-4e78-a37a-fb4af2e8500b\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"2a864f85-d253-4860-b5c6-941188a25d68\", \"kind\": \"AccessibilityTree\", \"name\": \"step-3-failure.a11y.json\"}, {\"id\": \"3f83c6d4-c032-4ff7-bc52-544403705e3e\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"473ab99d-180f-4d0d-bd2a-3a2a5a110fde\", \"kind\": \"Screenshot\", \"name\": \"step-3-failure.png\"}, {\"id\": \"57a9ed85-73f7-4aa1-a2ef-89a3e11aff85\", \"kind\": \"DomSnapshot\", \"name\": \"step-3-failure.html\"}, {\"id\": \"5f095057-f1d5-4fbf-b324-3f05118fe2d3\", \"kind\": \"Video\", \"name\": \"execution.webm\"}, {\"id\": \"de1a80d7-3a1d-4a32-954d-0e5db879e0a8\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}], \"executionId\": \"d204e92a-12a3-48e3-b370-04cc8d3fc2b7\"}"
+    }
+  }
+]

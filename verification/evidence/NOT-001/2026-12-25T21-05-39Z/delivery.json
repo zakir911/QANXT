@@ -1,0 +1,26 @@
+{
+  "at": "2026-12-25T21:50:06.085Z",
+  "path": "/hook",
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+    "x-qanxt-event": "RunPassed",
+    "x-qanxt-signature": "sha256=efaee6f650b620a406290e890ef798b8537a43d3c6ad228e22055f2a485f9e9f"
+  },
+  "signatureValid": true,
+  "bodyText": "{\"schemaVersion\":1,\"event\":\"RunPassed\",\"severity\":\"Information\",\"title\":\"QA NXT test notification\",\"body\":\"If you are reading this, the integration works. Nothing has failed; somebody pressed test.\",\"project\":{\"id\":\"0322d3a2-dde1-49cd-b6f6-6999b1f420fa\",\"name\":\"Golden notifications\"},\"facts\":{\"integration\":\"Sink (NOT-001)\"},\"sentAt\":\"2026-12-25T21:50:06.0583827+00:00\"}",
+  "body": {
+    "schemaVersion": 1,
+    "event": "RunPassed",
+    "severity": "Information",
+    "title": "QA NXT test notification",
+    "body": "If you are reading this, the integration works. Nothing has failed; somebody pressed test.",
+    "project": {
+      "id": "0322d3a2-dde1-49cd-b6f6-6999b1f420fa",
+      "name": "Golden notifications"
+    },
+    "facts": {
+      "integration": "Sink (NOT-001)"
+    },
+    "sentAt": "2026-12-25T21:50:06.0583827+00:00"
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "testId": "API-013",
+  "suite": "API testing",
+  "runId": "2026-12-25T21-05-39Z",
+  "objective": "A pipeline can author and run API tests through the CLI, and branch on its exit status",
+  "preconditions": [
+    "the CLI is built",
+    "the lab bank is running"
+  ],
+  "input": "\"qanxt api-test add --file\", then \"qanxt api-test run\" against a working API and again against a broken one",
+  "expected": "add exits 0 and creates the tests; run exits 0 while the API works and 1 (TEST_FAILURE) while it is broken",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "add exit 0, list exit 0, healthy run exit 0 (expected 0), broken run exit 1 (expected 1)",
+  "metrics": {
+    "addExit": 0,
+    "passExit": 0,
+    "failExit": 1
+  },
+  "startedAt": "2026-12-25T21:44:04.436Z",
+  "durationMs": 6946,
+  "build": {
+    "commit": "12c8443b6",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "definition.json",
+      "path": "evidence/API-013/2026-12-25T21-05-39Z/definition.json",
+      "bytes": 1438,
+      "sha256": "9a450502ea6cfcdb0a97ab637a49f8949ecb68c31e5c809009b222fa8852ead0"
+    },
+    {
+      "file": "cli-output.txt",
+      "path": "evidence/API-013/2026-12-25T21-05-39Z/cli-output.txt",
+      "bytes": 1370,
+      "sha256": "704459f6c07742734855b70a3f1b5047eeea936cef691602f768dc36e1c0075a"
+    }
+  ]
+}

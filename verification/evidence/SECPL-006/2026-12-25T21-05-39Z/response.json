@@ -1,0 +1,14 @@
+{
+  "status": 400,
+  "body": {
+    "code": "validation_failed",
+    "title": "1 finding arrived with no request/response exchange behind them: BOLA. A finding with nothing to show is a claim, not a finding.",
+    "status": 400,
+    "correlationId": "2ec09bc36a7c41cf89836d59d8ba02e1",
+    "errors": {
+      "findings": [
+        "BOLA (authz.bola) has no evidence."
+      ]
+    }
+  }
+}

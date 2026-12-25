@@ -1,0 +1,38 @@
+{
+  "testId": "REG-010",
+  "suite": "Regression selection",
+  "runId": "2026-12-25T21-05-39Z",
+  "objective": "The same change produces the same selection and the same scores",
+  "preconditions": [
+    "nothing has run between the two selections"
+  ],
+  "input": "The same selection request, twice",
+  "expected": "Identical tests, identical scores, identical component points — nothing learned, nothing tuned, nothing that drifts on its own",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "identical across both runs: 2 test(s)",
+  "metrics": null,
+  "startedAt": "2026-12-25T21:46:43.842Z",
+  "durationMs": 28,
+  "build": {
+    "commit": "12c8443b6",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "first.json",
+      "path": "evidence/REG-010/2026-12-25T21-05-39Z/first.json",
+      "bytes": 7287,
+      "sha256": "5934cb68eaa6c077163e361317eb477459077b54d7bcad9ea5ae2e895047d177"
+    },
+    {
+      "file": "second.json",
+      "path": "evidence/REG-010/2026-12-25T21-05-39Z/second.json",
+      "bytes": 7287,
+      "sha256": "5934cb68eaa6c077163e361317eb477459077b54d7bcad9ea5ae2e895047d177"
+    }
+  ]
+}

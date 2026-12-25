@@ -1,0 +1,35 @@
+{
+  "testId": "SECM-015",
+  "suite": "Security scanning",
+  "runId": "2026-12-25T21-05-39Z",
+  "objective": "The excessive-data finding carries the CWE, OWASP category and severity it should",
+  "preconditions": [
+    "the detection scenario produced a finding"
+  ],
+  "input": "The finding produced by the detection scenario, compared against the lab ground truth",
+  "expected": "CWE CWE-213, OWASP API3:2023, severity High, and a severity derived from stored factors rather than assigned",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "CWE-213, A01:2021, High (15/19) — High (15/19): trivial to exploit, serious impact, any signed-in user, reaches credentials, reachable by signed-in users.",
+  "metrics": {
+    "score": 15,
+    "maxScore": 19
+  },
+  "startedAt": "2026-12-25T21:52:42.126Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "12c8443b6",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "mapping.json",
+      "path": "evidence/SECM-015/2026-12-25T21-05-39Z/mapping.json",
+      "bytes": 988,
+      "sha256": "1d2a6d28d35f52f01e82c6b63fda9ba6c9a6c9d75cf240cfbe1f46aabf73f744"
+    }
+  ]
+}

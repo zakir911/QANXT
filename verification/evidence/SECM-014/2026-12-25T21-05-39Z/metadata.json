@@ -1,0 +1,35 @@
+{
+  "testId": "SECM-014",
+  "suite": "Security scanning",
+  "runId": "2026-12-25T21-05-39Z",
+  "objective": "The rate-limit finding carries the CWE, OWASP category and severity it should",
+  "preconditions": [
+    "the detection scenario produced a finding"
+  ],
+  "input": "The finding produced by the detection scenario, compared against the lab ground truth",
+  "expected": "CWE CWE-770, OWASP API4:2023, severity Medium, and a severity derived from stored factors rather than assigned",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "CWE-770, A04:2021, Medium (11/19) — Medium (11/19): trivial to exploit, minimal impact, no account needed, reaches non-sensitive data, publicly reachable.",
+  "metrics": {
+    "score": 11,
+    "maxScore": 19
+  },
+  "startedAt": "2026-12-25T21:52:42.099Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "12c8443b6",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "mapping.json",
+      "path": "evidence/SECM-014/2026-12-25T21-05-39Z/mapping.json",
+      "bytes": 1273,
+      "sha256": "8c46a8d7e7ea9f49d459d116bedd25a1a2056950c8020138afbe0b7eb15c379a"
+    }
+  ]
+}

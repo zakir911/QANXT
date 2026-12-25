@@ -2,7 +2,7 @@
 
 **Status: CERTIFIED**
 
-Run `2026-12-21T17-07-29Z` · build `dbb0d50a7` · generated 2026-12-21T18:01:01.830Z
+Run `2026-12-25T21-05-39Z` · build `12c8443b6` · generated 2026-12-25T22:11:36.545Z
 
 10 of 10 questions answered YES, 0 NO, 0 NOT VERIFIED.
 Every answer below is derived from golden tests that executed in this run; none is asserted.
@@ -10,8 +10,8 @@ Every answer below is derived from golden tests that executed in this run; none 
 | | |
 | --- | --- |
 | Golden tests executed | 770 of 774 |
-| Passed | 766 |
-| Failed | 4 |
+| Passed | 764 |
+| Failed | 6 |
 | Not verified | 4 |
 | **False-healing rate** | **0.0%** (0 incorrect heals) |
 | Healing confidence margin | 16 points |
@@ -28,7 +28,7 @@ Measured against hand-written ground truth for a React single-page application, 
 
 | Test | Result | Detail |
 | --- | --- | --- |
-| DISC-001 | **PASS** | status completed, 11 page(s) in 28s |
+| DISC-001 | **PASS** | status completed, 11 page(s) in 25s |
 | DISC-002 | **PASS** | recall 100.0% (9/9) |
 | DISC-003 | **PASS** | precision 100.0% |
 | DISC-004 | **PASS** | found, requiresAuthentication=false |
@@ -85,15 +85,15 @@ Eleven failure classes, each on its own page of an application otherwise identic
 | Test | Result | Detail |
 | --- | --- | --- |
 | DET-001 | **PASS** | passed, 4/4 steps; 1 screenshot(s) |
-| DET-002 | **PASS** | failed, 3/4 steps; failed at step 4 (assertText): Expected the element to contain "OK 42" but it read "failed" (waited 15034ms).; 2 screenshot(s); classified applicationD |
-| DET-003 | **PASS** | failed, 3/4 steps; failed at step 4 (assertText): Expected the element to contain "OK 42" but it read "failed" (waited 15030ms).; 2 screenshot(s); classified authenticati |
-| DET-004 | **PASS** | failed, 3/4 steps; failed at step 4 (assertText): Expected the element to contain "OK 42" but it read "failed" (waited 15035ms).; 2 screenshot(s); classified authenticati |
-| DET-005 | **PASS** | failed, 3/4 steps; failed at step 4 (assertText): Expected the element to contain "OK 42" but it read "failed" (waited 15016ms).; 2 screenshot(s); classified applicationD |
-| DET-006 | **PASS** | failed, 3/4 steps; failed at step 4 (assertText): Expected the element to contain "OK 42" but it read "failed" (waited 15005ms).; 2 screenshot(s); classified applicationD |
-| DET-007 | **PASS** | failed, 3/4 steps; failed at step 4 (assertText): Expected the element to contain "OK 42" but it read "calculating…" (waited 15040ms).; 2 screenshot(s); classified applic |
-| DET-008 | **PASS** | failed, 3/4 steps; failed at step 4 (assertText): Expected the element to contain "OK 42" but it read "failed" (waited 15065ms).; 2 screenshot(s); classified networkIssue |
-| DET-009 | **PASS** | failed, 3/4 steps; failed at step 4 (assertText): Expected the element to contain "OK 42" but it read "calculating…" (waited 15067ms).; 2 screenshot(s); classified applic |
-| DET-010 | **PASS** | failed, 3/4 steps; failed at step 4 (assertText): Expected the element to contain "OK 42" but it read "OK 99" (waited 15019ms).; 2 screenshot(s); classified applicationDe |
+| DET-002 | **PASS** | failed, 3/4 steps; failed at step 4 (assertText): Expected the element to contain "OK 42" but it read "failed" (waited 15038ms).; 2 screenshot(s); classified applicationD |
+| DET-003 | **PASS** | failed, 3/4 steps; failed at step 4 (assertText): Expected the element to contain "OK 42" but it read "failed" (waited 15067ms).; 2 screenshot(s); classified authenticati |
+| DET-004 | **PASS** | failed, 3/4 steps; failed at step 4 (assertText): Expected the element to contain "OK 42" but it read "failed" (waited 15059ms).; 2 screenshot(s); classified authenticati |
+| DET-005 | **PASS** | failed, 3/4 steps; failed at step 4 (assertText): Expected the element to contain "OK 42" but it read "failed" (waited 15061ms).; 2 screenshot(s); classified applicationD |
+| DET-006 | **PASS** | failed, 3/4 steps; failed at step 4 (assertText): Expected the element to contain "OK 42" but it read "failed" (waited 15039ms).; 2 screenshot(s); classified applicationD |
+| DET-007 | **PASS** | failed, 3/4 steps; failed at step 4 (assertText): Expected the element to contain "OK 42" but it read "calculating…" (waited 15074ms).; 2 screenshot(s); classified applic |
+| DET-008 | **PASS** | failed, 3/4 steps; failed at step 4 (assertText): Expected the element to contain "OK 42" but it read "failed" (waited 15051ms).; 2 screenshot(s); classified networkIssue |
+| DET-009 | **PASS** | failed, 3/4 steps; failed at step 4 (assertText): Expected the element to contain "OK 42" but it read "calculating…" (waited 15077ms).; 2 screenshot(s); classified applic |
+| DET-010 | **PASS** | failed, 3/4 steps; failed at step 4 (assertText): Expected the element to contain "OK 42" but it read "OK 99" (waited 15068ms).; 2 screenshot(s); classified applicationDe |
 | DET-011 | **PASS** | failed, 3/4 steps; failed at step 4 (assertText): testId="outcome" could not be used: No element matched testId="outcome".; 2 screenshot(s); classified locatorChange |
 | DET-012 | **PASS** | http-500: passed, timeout: passed, connection-reset: passed |
 
@@ -172,13 +172,13 @@ Includes a payment that is confirmed on screen and never recorded, a value that 
 
 | Test | Result | Detail |
 | --- | --- | --- |
-| DET-010 | **PASS** | failed, 3/4 steps; failed at step 4 (assertText): Expected the element to contain "OK 42" but it read "OK 99" (waited 15019ms).; 2 screenshot(s); classified applicationDe |
+| DET-010 | **PASS** | failed, 3/4 steps; failed at step 4 (assertText): Expected the element to contain "OK 42" but it read "OK 99" (waited 15068ms).; 2 screenshot(s); classified applicationDe |
 | DET-011 | **PASS** | failed, 3/4 steps; failed at step 4 (assertText): testId="outcome" could not be used: No element matched testId="outcome".; 2 screenshot(s); classified locatorChange |
 | FA-016 | **PASS** | failed; the confirmation banner passed, the payment list assertion failed |
 | ASRT-001 | **PASS** | holds → passed; breaks → failed; message: testId="no-such-element-anywhere" could not be used: No element matched testId="no-such-element-anywhere". |
-| ASRT-002 | **PASS** | holds → passed; breaks → failed; message: Expected the element to contain "Something Else Entirely" but it read "Dashboard" (waited 15014ms). |
+| ASRT-002 | **PASS** | holds → passed; breaks → failed; message: Expected the element to contain "Something Else Entirely" but it read "Dashboard" (waited 15039ms). |
 | ASRT-003 | **PASS** | holds → passed; breaks → failed; message: Expected the URL to contain "/nowhere-at-all" but it was "http://localhost:4300/dashboard". |
-| ASRT-004 | **PASS** | holds → passed; breaks → failed; message: Expected the value "999" but found "250" (waited 15086ms). |
+| ASRT-004 | **PASS** | holds → passed; breaks → failed; message: Expected the value "999" but found "250" (waited 15004ms). |
 | ASRT-005 | **PASS** | holds → passed; breaks → failed; message: The element was expected to be hidden but was visible. |
 | GEN-011 | **PASS** | FAULT_LOGIN_BUTTON_REMOVED on /login (nothing submits the sign-in form): 2/5 test(s) that visit that page failed (all 5 passed when it was healthy): TC-0001 failed, TC-00 |
 
@@ -194,9 +194,9 @@ Ten identical runs, twenty runs against a genuinely unstable application, and te
 
 | Test | Result | Detail |
 | --- | --- | --- |
-| REL-001 | **PASS** | 10/10 passed; verdicts: passed; duration 930–1108ms (median 960ms) |
-| REL-002 | **PASS** | 8 passed, 12 failed across 20 runs; delays the application served: 100ms, 800ms, 2500ms, 6000ms |
-| REL-003 | **PASS** | the platform records 20 execution(s): 8 passed, 12 failed, flakiness score 56; this suite observed 8/20 passing |
+| REL-001 | **PASS** | 10/10 passed; verdicts: passed; duration 851–996ms (median 892ms) |
+| REL-002 | **PASS** | 6 passed, 14 failed across 20 runs; delays the application served: 100ms, 2500ms, 6000ms |
+| REL-003 | **PASS** | the platform records 20 execution(s): 6 passed, 14 failed, flakiness score 22; this suite observed 6/20 passing |
 | REL-005 | **PASS** | 10/10 reached a verdict, 10 passed; statuses: passed |
 
 Evidence: 4 artifact(s) under `verification/evidence/`
@@ -212,9 +212,9 @@ Screenshots, a Playwright trace, console and network logs, and a screenshot per 
 | Test | Result | Detail |
 | --- | --- | --- |
 | EXEC-012 | **PASS** | 1 screenshot(s), 3 artifact(s) in total |
-| EXEC-013 | **PASS** | failed run: 1 trace(s) 323772 byte(s); passing run: 0 trace(s); the pass keeps screenshot, consolelog, networklog and 20 step result(s) |
+| EXEC-013 | **PASS** | failed run: 1 trace(s) 453293 byte(s); passing run: 0 trace(s); the pass keeps screenshot, consolelog, networklog and 20 step result(s) |
 | EXEC-014 | **PASS** | 8 network event(s) of which 7 are API calls; 1 console event(s) |
-| DET-002 | **PASS** | failed, 3/4 steps; failed at step 4 (assertText): Expected the element to contain "OK 42" but it read "failed" (waited 15034ms).; 2 screenshot(s); classified applicationD |
+| DET-002 | **PASS** | failed, 3/4 steps; failed at step 4 (assertText): Expected the element to contain "OK 42" but it read "failed" (waited 15038ms).; 2 screenshot(s); classified applicationD |
 | DISC-014 | **PASS** | 11/11 page(s) have a screenshot |
 
 Evidence: 6 artifact(s) under `verification/evidence/`

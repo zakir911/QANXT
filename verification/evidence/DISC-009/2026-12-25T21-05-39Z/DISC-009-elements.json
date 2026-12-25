@@ -1,0 +1,114 @@
+{
+  "expectedIds": [
+    "filter-category",
+    "payment-payee",
+    "statement-account"
+  ],
+  "missing": [],
+  "sample": [
+    {
+      "id": "fc91481c-141d-4ba8-9adb-c118a70ba02c",
+      "kind": "select",
+      "tagName": "select",
+      "ariaRole": "combobox",
+      "accessibleName": "Pay from",
+      "text": "Everyday Current — £20,942.80Rainy Day Savings — £36,834.07Travel Credit — £16,566.21",
+      "label": "Pay from",
+      "testId": "payment-from",
+      "elementId": "payment-from-48917b28",
+      "isVisible": true,
+      "isEnabled": true,
+      "isRequired": false,
+      "stabilityScore": 95,
+      "preferredLocator": "{\"exact\": false, \"value\": \"payment-from\", \"strategy\": \"testId\", \"fallbacks\": [{\"name\": \"Pay from\", \"exact\": false, \"value\": \"combobox\", \"strategy\": \"role\", \"fallbacks\": []}, {\"exact\": false, \"value\": \"Pay from\", \"strategy\": \"label\", \"fallbacks\": []}, {\"exact\": false, \"value\": \"#root > div:nth-of-type(1) > main:nth-of-type(1) > section:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(1) > select:nth-of-type(1)\", \"strategy\": \"css\", \"fallbacks\": []}]}",
+      "bounding": {
+        "x": 239,
+        "y": 173,
+        "width": 232,
+        "height": 39
+      },
+      "lastSeenAt": "2026-12-25T21:25:54.922852+00:00",
+      "pageId": "10fd9a65-ff33-4b10-bdf0-297727d5d451",
+      "pageUrl": "http://localhost:4300/payments",
+      "pageRoute": "/payments"
+    },
+    {
+      "id": "e5d5c023-2ee3-4a59-a700-b58c937a98d6",
+      "kind": "select",
+      "tagName": "select",
+      "ariaRole": "combobox",
+      "accessibleName": "Payee",
+      "text": "Thames EnergyHarriet ValeGreenfield Council",
+      "label": "Payee",
+      "testId": "payment-payee",
+      "elementId": "payment-payee-48917b28",
+      "isVisible": true,
+      "isEnabled": true,
+      "isRequired": false,
+      "stabilityScore": 95,
+      "preferredLocator": "{\"exact\": false, \"value\": \"payment-payee\", \"strategy\": \"testId\", \"fallbacks\": [{\"name\": \"Payee\", \"exact\": false, \"value\": \"combobox\", \"strategy\": \"role\", \"fallbacks\": []}, {\"exact\": false, \"value\": \"Payee\", \"strategy\": \"label\", \"fallbacks\": []}, {\"exact\": false, \"value\": \"#root > div:nth-of-type(1) > main:nth-of-type(1) > section:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(2) > select:nth-of-type(1)\", \"strategy\": \"css\", \"fallbacks\": []}]}",
+      "bounding": {
+        "x": 483,
+        "y": 173,
+        "width": 232,
+        "height": 39
+      },
+      "lastSeenAt": "2026-12-25T21:25:54.922852+00:00",
+      "pageId": "10fd9a65-ff33-4b10-bdf0-297727d5d451",
+      "pageUrl": "http://localhost:4300/payments",
+      "pageRoute": "/payments"
+    },
+    {
+      "id": "38a149c0-a8e3-4280-a66a-3b6d7f643944",
+      "kind": "select",
+      "tagName": "select",
+      "ariaRole": "combobox",
+      "accessibleName": "Account",
+      "text": "Everyday CurrentRainy Day SavingsTravel Credit",
+      "label": "Account",
+      "testId": "statement-account",
+      "elementId": "statement-account-48917b28",
+      "isVisible": true,
+      "isEnabled": true,
+      "isRequired": false,
+      "stabilityScore": 95,
+      "preferredLocator": "{\"exact\": false, \"value\": \"statement-account\", \"strategy\": \"testId\", \"fallbacks\": [{\"name\": \"Account\", \"exact\": false, \"value\": \"combobox\", \"strategy\": \"role\", \"fallbacks\": []}, {\"exact\": false, \"value\": \"Account\", \"strategy\": \"label\", \"fallbacks\": []}, {\"exact\": false, \"value\": \"#root > div:nth-of-type(1) > main:nth-of-type(1) > section:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(1) > select:nth-of-type(1)\", \"strategy\": \"css\", \"fallbacks\": []}]}",
+      "bounding": {
+        "x": 239,
+        "y": 173,
+        "width": 232,
+        "height": 39
+      },
+      "lastSeenAt": "2026-12-25T21:25:54.922852+00:00",
+      "pageId": "43a43174-9a16-4a9b-9cb0-6aa1cc77377a",
+      "pageUrl": "http://localhost:4300/statements",
+      "pageRoute": "/statements"
+    },
+    {
+      "id": "3282e49d-04e5-42bc-978b-dff9f8df123e",
+      "kind": "select",
+      "tagName": "select",
+      "ariaRole": "combobox",
+      "accessibleName": "Category",
+      "text": "All categoriesGroceriesTransportUtilitiesDiningSalaryTransferEntertainment",
+      "label": "Category",
+      "testId": "filter-category",
+      "elementId": "category-48917b28",
+      "isVisible": true,
+      "isEnabled": true,
+      "isRequired": false,
+      "stabilityScore": 95,
+      "preferredLocator": "{\"exact\": false, \"value\": \"filter-category\", \"strategy\": \"testId\", \"fallbacks\": [{\"name\": \"Category\", \"exact\": false, \"value\": \"combobox\", \"strategy\": \"role\", \"fallbacks\": []}, {\"exact\": false, \"value\": \"Category\", \"strategy\": \"label\", \"fallbacks\": []}, {\"exact\": false, \"value\": \"#root > div:nth-of-type(1) > main:nth-of-type(1) > section:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(5) > select:nth-of-type(1)\", \"strategy\": \"css\", \"fallbacks\": []}]}",
+      "bounding": {
+        "x": 239,
+        "y": 248,
+        "width": 232,
+        "height": 39
+      },
+      "lastSeenAt": "2026-12-25T21:25:54.922852+00:00",
+      "pageId": "2160b1f3-9ef8-4545-a6ab-546b9b4ad1e2",
+      "pageUrl": "http://localhost:4300/transactions",
+      "pageRoute": "/transactions"
+    }
+  ]
+}

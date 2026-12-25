@@ -1,0 +1,38 @@
+{
+  "testId": "AQP-032",
+  "suite": "Autonomous policy",
+  "runId": "2026-12-25T21-05-39Z",
+  "objective": "The absence of security testing is stated rather than implied",
+  "preconditions": [
+    "a pass has run against an application whose environment nothing identifies"
+  ],
+  "input": "agent run 023628e5-04cd-4934-97fc-9ba2e6f1ed4d",
+  "expected": "notCovered says the application has no enabled scope",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "Business journeys. None are recorded and nobody has named any, so this plan covers pages and endpoints rather than the things people use the application to do. | Security testing. This application has",
+  "metrics": null,
+  "startedAt": "2026-12-25T22:04:03.001Z",
+  "durationMs": 1,
+  "build": {
+    "commit": "12c8443b6",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "unknown-decisions.json",
+      "path": "evidence/AQP-032/2026-12-25T21-05-39Z/unknown-decisions.json",
+      "bytes": 10432,
+      "sha256": "3e00e5748039bfa5fc9f1c296e0bce6cf3ba4ba860982092c9189db6821e1c6f"
+    },
+    {
+      "file": "unknown-run.json",
+      "path": "evidence/AQP-032/2026-12-25T21-05-39Z/unknown-run.json",
+      "bytes": 1298,
+      "sha256": "82776632c10bcf862d3c3f16cfaa97a239706f0c7cfdeb6f8ee05645d2f38a0c"
+    }
+  ]
+}

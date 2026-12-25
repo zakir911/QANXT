@@ -1,0 +1,22 @@
+{
+  "id": "5a52a9ff-5e51-4473-946e-79f6700d58ff",
+  "projectId": "60ba6018-e2ea-44dd-910a-51c0e39b6826",
+  "applicationId": "32ba9efc-668b-407c-a091-27148e5423d2",
+  "applicationName": "AgentPolicy application",
+  "name": "Golden autonomous pass",
+  "objective": "Release validation",
+  "status": "awaitingApproval",
+  "phase": "awaitingApproval",
+  "createdAt": "2026-12-25T22:03:10.018251+00:00",
+  "startedAt": "2026-12-25T22:03:20.469081+00:00",
+  "completedAt": "2026-12-25T22:03:20.592257+00:00",
+  "pagesConsidered": 10,
+  "areasAssessed": 10,
+  "testsGenerated": 6,
+  "testsExecuted": 0,
+  "failuresInvestigated": 0,
+  "proposalsMade": 0,
+  "aiCostUsd": 0,
+  "stopReason": "Waiting for somebody to answer: whether to run 6 tests",
+  "testSuiteId": "89bfa06e-9531-4d43-bea7-16acbc9e839b"
+}

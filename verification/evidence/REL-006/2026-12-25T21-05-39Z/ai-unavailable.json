@@ -1,0 +1,29 @@
+{
+  "status": "failed",
+  "failure": {
+    "id": "f616e1bf-b6ad-4c9c-ac2f-721d6c4e2a27",
+    "category": "applicationDefect",
+    "categoryConfidence": 95,
+    "rawMessage": "Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15047ms).",
+    "signature": "57fda0d5c214a94780d3a99bd5afb44191f1b978537652af3f542ca99e20e5e2",
+    "isNewFailure": true,
+    "isRegression": false,
+    "occurrenceCount": 1,
+    "firstSeenAt": "2026-12-25T22:00:12.431573+00:00",
+    "lastSeenAt": "2026-12-25T22:00:12.431574+00:00",
+    "analysis": {
+      "summary": "The step failed because the API call it made returned 500.",
+      "likelyCause": "GET /api/answer → 500 in 8ms — the fault is in the application or a service it depends on, not in the test.",
+      "evidence": "The failing step made 1 API call; GET /api/answer → 500 in 8ms. Engine message: Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15047ms).",
+      "suggestedAction": "Take this request to the team that owns the endpoint. Re-running will not help until the service is fixed.",
+      "category": "applicationDefect",
+      "confidence": 95,
+      "isLikelyApplicationDefect": true,
+      "isHealable": false,
+      "producedByAi": false,
+      "provider": "local",
+      "model": "qanxt-rules-v1",
+      "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"443438f7-a4aa-48a5-8f95-1773141dd302\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"541e52d4-c9d3-4530-a41e-595c036c813c\", \"kind\": \"Video\", \"name\": \"execution.webm\"}, {\"id\": \"5e70c3cb-97f0-4f83-990c-fd5be115f323\", \"kind\": \"ConsoleLog\", \"name\": \"execution.console.json\"}, {\"id\": \"6cf7c86c-eda0-400d-80b0-4dbb55f01e14\", \"kind\": \"AccessibilityTree\", \"name\": \"step-3-failure.a11y.json\"}, {\"id\": \"7de87da8-787e-40a9-91f4-6f38da64d314\", \"kind\": \"DomSnapshot\", \"name\": \"step-3-failure.html\"}, {\"id\": \"8d930e8b-d5c7-4684-8757-d949b056a179\", \"kind\": \"Screenshot\", \"name\": \"step-3-failure.png\"}, {\"id\": \"b92a0304-7a63-4f3c-8b95-5a3fb3e2e8ce\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"e045b319-ff43-4fa1-aa82-8122232498be\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}], \"executionId\": \"6bc19332-41cd-4122-8d87-f0da507629a9\"}"
+    }
+  }
+}

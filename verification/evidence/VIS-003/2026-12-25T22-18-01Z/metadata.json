@@ -1,0 +1,38 @@
+{
+  "testId": "VIS-003",
+  "suite": "Visual regression",
+  "runId": "2026-12-25T22-18-01Z",
+  "objective": "A difference does not fail the step by default; it asks for a person",
+  "preconditions": [
+    "a baseline, and a page that has visibly changed"
+  ],
+  "input": "The same change with the default policy and with onDifference \"fail\"",
+  "expected": "The default run passes its step with a \"differs\" verdict recorded, and the run configured to fail does fail — most visual differences are intentional, and a check that fails the build on every redesign is one a team switches off",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "default: run passed, verdict differs; onDifference=fail: run failed, verdict differs",
+  "metrics": null,
+  "startedAt": "2026-12-25T22:18:20.276Z",
+  "durationMs": 8270,
+  "build": {
+    "commit": "12c8443b6",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": true
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "review.json",
+      "path": "evidence/VIS-003/2026-12-25T22-18-01Z/review.json",
+      "bytes": 724,
+      "sha256": "c51480d20f5d9fbf92c6caa1249bf4ef73e242e2c799fe61e58a76194fb63a24"
+    },
+    {
+      "file": "strict.json",
+      "path": "evidence/VIS-003/2026-12-25T22-18-01Z/strict.json",
+      "bytes": 724,
+      "sha256": "13503f3ee189125b7dfe7b631237b7390e89895593b252e773d54132affde0db"
+    }
+  ]
+}

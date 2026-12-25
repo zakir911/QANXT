@@ -1,0 +1,39 @@
+{
+  "fault": "FAULT_MAINTENANCE_PAGE",
+  "policy": "auto",
+  "threshold": 85,
+  "bestConfidence": null,
+  "status": "failed",
+  "stepsPassed": 1,
+  "stepsTotal": 5,
+  "healingEvents": [],
+  "healed": [],
+  "reachedWelcome": false,
+  "executionId": "3047adee-2e8d-431a-aada-8a509e5efcb3",
+  "failure": {
+    "id": "854a6e8d-b0c7-46d8-bdd8-5e3f86b94555",
+    "category": "locatorChange",
+    "categoryConfidence": 65,
+    "rawMessage": "testId=\"username\" could not be used: No element matched testId=\"username\".",
+    "signature": "5c9497f64c02248900cb48fc36f3cf179e62120c5551edca1a4e64b5f0bebfea",
+    "isNewFailure": true,
+    "isRegression": true,
+    "occurrenceCount": 1,
+    "firstSeenAt": "2026-12-25T21:43:16.253782+00:00",
+    "lastSeenAt": "2026-12-25T21:43:16.253782+00:00",
+    "analysis": {
+      "summary": "Enter a value in username could not find the element it needed.",
+      "likelyCause": "The element is absent from the page. Either the UI changed and the locator is stale, or an earlier step left the application somewhere other than the expected page.",
+      "evidence": "testId=\"username\" could not be used: No element matched testId=\"username\".",
+      "suggestedAction": "Compare the failure screenshot with the expected page. If the page is right but the element moved, update the locator; if the page is wrong, the failure is earlier in the journey.",
+      "category": "locatorChange",
+      "confidence": 65,
+      "isLikelyApplicationDefect": false,
+      "isHealable": true,
+      "producedByAi": false,
+      "provider": "local",
+      "model": "qanxt-rules-v1",
+      "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"04e62584-9d24-444f-9824-fffeeafb7d12\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"1232fd4e-8cd2-432e-90c5-99b8700096ea\", \"kind\": \"Video\", \"name\": \"execution.webm\"}, {\"id\": \"20567bbd-e1f6-4f6d-aed9-e9c6911d24a8\", \"kind\": \"AccessibilityTree\", \"name\": \"step-2-failure.a11y.json\"}, {\"id\": \"60926bf9-d71f-4b8e-900a-b384167eb78e\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"cd023566-6519-4474-bd12-8e59c2aa8f31\", \"kind\": \"Screenshot\", \"name\": \"step-2-failure.png\"}, {\"id\": \"d6163c8a-1dd1-44b9-b334-7c4653272709\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}, {\"id\": \"ff26ef0f-72c3-483b-8d0c-0cdef143f49c\", \"kind\": \"DomSnapshot\", \"name\": \"step-2-failure.html\"}], \"executionId\": \"3047adee-2e8d-431a-aada-8a509e5efcb3\"}"
+    }
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "testId": "SECM-024",
+  "suite": "Security scanning",
+  "runId": "2026-12-25T21-05-39Z",
+  "objective": "The upload-type finding carries the CWE, OWASP category and severity it should",
+  "preconditions": [
+    "the detection scenario produced a finding"
+  ],
+  "input": "The finding produced by the detection scenario, compared against the lab ground truth",
+  "expected": "CWE CWE-434, OWASP A04:2021, severity High, and a severity derived from stored factors rather than assigned",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "CWE-434, A04:2021, High (13/19) — High (13/19): straightforward to exploit, serious impact, any signed-in user, reaches personal data, publicly reachable.",
+  "metrics": {
+    "score": 13,
+    "maxScore": 19
+  },
+  "startedAt": "2026-12-25T21:52:42.276Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "12c8443b6",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "mapping.json",
+      "path": "evidence/SECM-024/2026-12-25T21-05-39Z/mapping.json",
+      "bytes": 1001,
+      "sha256": "85e0d16303e1ab9a13b7e6699c2b0b573b416a60c0f92ad0abdd3656c8f760c6"
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "testId": "AQF-010",
+  "suite": "Autonomous fault handling",
+  "runId": "2026-12-25T21-05-39Z",
+  "objective": "A pass that could not sign in says how much it reached",
+  "preconditions": [
+    "a pass has run against a lab with no sign-in control"
+  ],
+  "input": "agent run 6da004cc-abab-4c7f-81e0-658d8d947783",
+  "expected": "pagesConsidered reports what it actually saw",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "1 pages",
+  "metrics": null,
+  "startedAt": "2026-12-25T22:08:51.004Z",
+  "durationMs": 1,
+  "build": {
+    "commit": "12c8443b6",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "run.json",
+      "path": "evidence/AQF-010/2026-12-25T21-05-39Z/run.json",
+      "bytes": 1376,
+      "sha256": "10d4db9b4d6e0cd6aa590acd28e6859cad0364c0b9f37ef8855bc7e3e40cd811"
+    },
+    {
+      "file": "decisions.json",
+      "path": "evidence/AQF-010/2026-12-25T21-05-39Z/decisions.json",
+      "bytes": 17370,
+      "sha256": "ca30c35aaac2460b59d7a4749937a804594627f2d474594a62876698153f1a6b"
+    },
+    {
+      "file": "steps.json",
+      "path": "evidence/AQF-010/2026-12-25T21-05-39Z/steps.json",
+      "bytes": 14735,
+      "sha256": "9dbd87683ba0f0aa92a5c4fe224f26a137636d380111db4afa889435b4c606c3"
+    }
+  ]
+}

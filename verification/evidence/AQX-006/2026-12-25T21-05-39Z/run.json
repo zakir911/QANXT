@@ -1,0 +1,21 @@
+{
+  "id": "1f06b758-c9ef-4c02-9e5f-bf0ca9b7888f",
+  "projectId": "14f1dac7-102c-46a5-91ee-612246a89a9d",
+  "applicationId": "32c91cf2-f42e-41e1-b7af-51c0d68d8346",
+  "applicationName": "AgentInject application",
+  "name": "Golden autonomous pass",
+  "objective": "Release validation",
+  "status": "awaitingApproval",
+  "phase": "awaitingApproval",
+  "createdAt": "2026-12-25T22:06:22.360962+00:00",
+  "startedAt": "2026-12-25T22:06:27.321248+00:00",
+  "completedAt": "2026-12-25T22:06:27.422321+00:00",
+  "pagesConsidered": 11,
+  "areasAssessed": 10,
+  "testsGenerated": 0,
+  "testsExecuted": 0,
+  "failuresInvestigated": 0,
+  "proposalsMade": 0,
+  "aiCostUsd": 0,
+  "stopReason": "Waiting for somebody to approve the plan: 113 tests across 6 categories."
+}

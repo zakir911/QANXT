@@ -1,0 +1,71 @@
+{
+  "id": "2fcd2c90-98ff-498f-ac42-c7794504c4b9",
+  "testRunId": "3ad02df3-14d6-497e-812f-d10e327f5d60",
+  "testCaseId": "debe4874-e8ee-4522-a63c-056502035e2d",
+  "reference": "TC-0004",
+  "name": "GET http://localhost:4300/api/accounts refuses an unauthenticated caller",
+  "objective": "The endpoint was observed to require authentication. This asserts it still does. Authorization being removed is the failure nobody notices, because every signed-in test carries on passing.",
+  "expectedResults": "",
+  "status": "passed",
+  "startedAt": "2026-12-25T21:44:53.372638+00:00",
+  "completedAt": "2026-12-25T21:44:53.392+00:00",
+  "durationMs": 17,
+  "attempt": 1,
+  "testCaseVersion": 1,
+  "browser": "chromium",
+  "browserVersion": "158.0.8127.88 · Playwright 1.56.0",
+  "workerId": "worker-local-1",
+  "correlationId": "b4f5adc93be941d8bd91bdf2c46fb268",
+  "stepsTotal": 1,
+  "stepsPassed": 1,
+  "stepsFailed": 0,
+  "stepsHealed": 0,
+  "consoleErrorCount": 0,
+  "networkErrorCount": 1,
+  "actions": [
+    {
+      "id": "52fcb2f4-48bd-4147-827b-487f52ee6069",
+      "order": 1,
+      "action": "apiRequest",
+      "description": "GET http://localhost:4300/api/accounts with no credentials — 401 in 1ms",
+      "status": "passed",
+      "startedAt": "2026-12-25T21:44:53.38+00:00",
+      "durationMs": 2,
+      "url": "http://localhost:4300/api/accounts",
+      "wasHealed": false
+    }
+  ],
+  "artifacts": [
+    {
+      "id": "65eca938-11ea-4947-9f00-5257e9a5e14c",
+      "kind": "other",
+      "name": "step-1-request.http.json",
+      "contentType": "application/json",
+      "sizeBytes": 573,
+      "isMasked": true,
+      "testActionId": "52fcb2f4-48bd-4147-827b-487f52ee6069"
+    },
+    {
+      "id": "8e0d12ee-8a37-460f-9116-11f0772226fa",
+      "kind": "networkLog",
+      "name": "execution.network.json",
+      "contentType": "application/json",
+      "sizeBytes": 715,
+      "isMasked": true
+    }
+  ],
+  "apiCalls": [
+    {
+      "id": "5dfeb675-da79-4817-8430-c3ec419d4591",
+      "method": "GET",
+      "url": "http://localhost:4300/api/accounts",
+      "statusCode": 401,
+      "durationMs": 1,
+      "isFailed": true,
+      "resourceType": "apiTest",
+      "testActionId": "52fcb2f4-48bd-4147-827b-487f52ee6069",
+      "actionOrder": 1
+    }
+  ],
+  "healingEvents": []
+}

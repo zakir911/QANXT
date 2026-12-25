@@ -1,0 +1,40 @@
+{
+  "testId": "SCH-003",
+  "suite": "Scheduling",
+  "runId": "2026-12-25T21-05-39Z",
+  "objective": "Firing moves the schedule forward, so one occurrence starts exactly one run",
+  "preconditions": [
+    "a schedule that has fired"
+  ],
+  "input": "The schedule from SCH-001, read after it fired",
+  "expected": "nextRunAt is strictly later than the occurrence that fired, and the schedule did not start a second run for the same occurrence",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "fired at 2026-12-25T21:50:04.398594+00:00, next 2026-12-25T21:51:00+00:00 (advanced: true); 1 run(s) started for this schedule",
+  "metrics": {
+    "runs": 1
+  },
+  "startedAt": "2026-12-25T21:49:05.022Z",
+  "durationMs": 60217,
+  "build": {
+    "commit": "12c8443b6",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "schedule.json",
+      "path": "evidence/SCH-003/2026-12-25T21-05-39Z/schedule.json",
+      "bytes": 576,
+      "sha256": "462fcaf3355ae931b7116d93390b160f42f53e88ec7be15040c9c4c84c55486f"
+    },
+    {
+      "file": "runs.json",
+      "path": "evidence/SCH-003/2026-12-25T21-05-39Z/runs.json",
+      "bytes": 1166,
+      "sha256": "6e05c0456abd84ca807f02f6aa31c5fd4619c713827911738c088d53c4b0801d"
+    }
+  ]
+}

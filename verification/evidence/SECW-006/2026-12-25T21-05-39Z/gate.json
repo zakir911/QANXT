@@ -1,0 +1,54 @@
+{
+  "outcome": "fail",
+  "summary": "BLOCKED. 5 open findings (1 High, 3 Medium, 1 Low) from 21 of 45 configured checks, 141 requests issued. Findings describe what these tests reached; areas they did not reach are untested, not clean. Untested: api.error-shape on /: Inconclusive: Not evaluated: 0 API addresses were mapped, and comparing error structures needs at least three.; auth.oauth on /: Inconclusive: No page read offers an OAuth or OpenID Connect authorize link, so this application was not asked.; auth.refresh-rotation on /: Inconclusive: An account with a known password is needed to obtain a refresh token.; auth.reset-host on /: Inconclusive: A configured account is needed whose reset email can be read.; auth.second-factor on /: Inconclusive: An account with a known password is needed to reach the code step.; auth.session-limits on /: Inconclusive: An account with a known password is needed to start a session to wait out.; auth.session-revoke on /: Inconclusive: An account with a known password is needed to sign in twice.; auth.signup-verify on /: Inconclusive: No test mailbox is configured (QANXT_INBOX_URL), so a verification email cannot be read; signing up was not tried.; passive.cleartext on /: Inconclusive: Not evaluated: http://127.0.0.1:4406/ answered 200 with no password field to read.; passive.cookies on /: Inconclusive: Not evaluated: no credentials were supplied, so only the page under test could be read, and it set no session cookie. A session cookie is issued by signing in, which this check was not given the means to do.; passive.dangling-dns on /: Inconclusive: 127.0.0.1 is an IP or loopback address, which has no public DNS record to abandon.; passive.guessed-files on /: Inconclusive: The crawl saw no file address carrying a number, so there was nothing to count from.; passive.host-variants on /: Inconclusive: 127.0.0.1 has no www form, so there is no second address to compare.; passive.https-redirect on /: Inconclusive: http://127.0.0.1:4406 is served over plain HTTP, so there is no HTTPS address to redirect to; passive.cleartext asks whether a password crosses it.; passive.old-api-versions on /: Inconclusive: No mapped API address carries a version above 1 (/v2/ or later) without a placeholder, so there is no older version to ask for.; passive.pii-in-url on /: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.; passive.script-inventory on /: Inconclusive: No script inventory was supplied, so whether these 0 scripts on the page are the authorised ones was not asked. Record one from a build you trust, review it, and give it to the scan.; passive.tls on /: Inconclusive: http://127.0.0.1:4406 is served over plain HTTP, so there is no handshake to read. Whether a password crosses it in clear is asked by the cleartext check.; request.mail-header on /: Inconclusive: No test mailbox is configured (QANXT_INBOX_URL), so whether an injected header added a recipient cannot be seen; nothing was sent.; request.websocket-messages on /: Inconclusive: No socket message is stated as restricted to a role (`socket /path sends {...} only <role>` in the business rules), so which messages a role may send is not known and was not asked.; request.websocket-origin on /: Inconclusive: A signed-in account is needed: the question is whether another site can open a socket with its session.; passive.cleartext on /strict: Inconclusive: Not evaluated: http://127.0.0.1:4406/strict answered 200 with no password field to read.; passive.pii-in-url on /strict: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.; passive.script-inventory on /strict: Inconclusive: No script inventory was supplied, so whether these 0 scripts on the page are the authorised ones was not asked. Record one from a build you trust, review it, and give it to the scan.; passive.cleartext on /weak: Inconclusive: Not evaluated: http://127.0.0.1:4406/weak answered 200 with no password field to read.; passive.pii-in-url on /weak: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.; passive.script-inventory on /weak: Inconclusive: No script inventory was supplied, so whether these 0 scripts on the page are the authorised ones was not asked. Record one from a build you trust, review it, and give it to the scan.; api.page-size on http://127.0.0.1:4406/api/public: Inconclusive: http://127.0.0.1:4406/api/public answered 200 with no rows that could be counted, so whether its page size can be raised could not be asked.; authz.missing on http://127.0.0.1:4406/api/public: Inconclusive: An owning identity is needed to establish the control.; authz.token on http://127.0.0.1:4406/api/public: Inconclusive: Answered without credentials: 200 to a request carrying no sign-in at all. Whether that is data anyone can read or a refusal sent with a 200 needs a person to look: open the address in a private browser window. A forged token proves nothing here, and deciding missing authorization needs a signed-in account to compare against.; authz.vertical on http://127.0.0.1:4406/api/public: Inconclusive: A privileged and a lesser identity are needed; both were not available.; api.page-size on http://127.0.0.1:4406/api/data: Inconclusive: None of limit, pageSize, per_page, page_size, size, take, count changed how many rows http://127.0.0.1:4406/api/data returned, so its page size is not set by a parameter these names reach.; authz.missing on http://127.0.0.1:4406/api/data: Inconclusive: An owning identity is needed to establish the control.; authz.token on http://127.0.0.1:4406/api/data: Inconclusive: Answered without credentials: 200 to a request carrying no sign-in at all. Whether that is data anyone can read or a refusal sent with a 200 needs a person to look: open the address in a private browser window. A forged token proves nothing here, and deciding missing authorization needs a signed-in account to compare against.; authz.vertical on http://127.0.0.1:4406/api/data: Inconclusive: A privileged and a lesser identity are needed; both were not available..",
+  "rules": [
+    {
+      "name": "A security scan ran",
+      "passed": true,
+      "measured": true,
+      "explanation": "141 requests issued under the Standard profile."
+    },
+    {
+      "name": "Enough of the configured checks executed",
+      "passed": false,
+      "measured": true,
+      "explanation": "21 of 45 configured checks executed (47%; the policy requires 80%)."
+    },
+    {
+      "name": "The scan reached what it was aiming at",
+      "passed": true,
+      "measured": true,
+      "explanation": "0 of 141 requests were refused by the scope (0%)."
+    },
+    {
+      "name": "Every suppressed finding carries a written justification and a name",
+      "passed": true,
+      "measured": true,
+      "explanation": "No finding is suppressed without a reason."
+    },
+    {
+      "name": "Every finding carries evidence",
+      "passed": true,
+      "measured": true,
+      "explanation": "Every finding carries at least one request/response exchange."
+    },
+    {
+      "name": "No previously resolved finding has reappeared",
+      "passed": true,
+      "measured": true,
+      "explanation": "No regression."
+    },
+    {
+      "name": "No new finding at or above High",
+      "passed": false,
+      "measured": true,
+      "explanation": "DangerousCorsPolicy (High, Medium)"
+    },
+    {
+      "name": "No open finding at or above Critical",
+      "passed": true,
+      "measured": true,
+      "explanation": "No pre-existing finding at or above Critical."
+    }
+  ]
+}

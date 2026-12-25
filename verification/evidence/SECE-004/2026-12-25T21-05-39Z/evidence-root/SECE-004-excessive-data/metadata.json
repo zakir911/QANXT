@@ -1,0 +1,42 @@
+{
+  "findingId": "SECE-004-excessive-data",
+  "title": "The response carries passwordHash, apiToken",
+  "category": "SensitiveDataExposure",
+  "severityScore": null,
+  "severityFactors": {
+    "cvssVector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:L/A:N",
+    "cvssScore": 7.1,
+    "exploitability": "trivial",
+    "impact": "serious",
+    "privilegeRequired": "authenticatedUser",
+    "affectedData": "credentials",
+    "exposure": "authenticatedUsers",
+    "requiresUnusualConditions": false,
+    "score": 15,
+    "maxScore": 19,
+    "severity": "High",
+    "explanation": "High (15/19): trivial to exploit, serious impact, any signed-in user, reaches credentials, reachable by signed-in users."
+  },
+  "confidence": "Medium",
+  "cwe": "CWE-213",
+  "cweConfidence": "confirmed",
+  "owaspApiCategory": "API3:2023",
+  "owaspWebCategory": "A01:2021",
+  "owaspEdition": null,
+  "owaspEditionVerifiedAgainstSource": false,
+  "environment": null,
+  "endpoint": "/api/users",
+  "parameter": null,
+  "observedAsRole": "alice",
+  "testId": null,
+  "exchanges": 1,
+  "recordedAt": "2026-12-25T21:52:48.592Z",
+  "files": [
+    "request.txt",
+    "response.txt",
+    "sanitized-request.txt",
+    "sanitized-response.txt",
+    "reproduction.md",
+    "metadata.json"
+  ]
+}

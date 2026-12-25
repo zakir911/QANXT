@@ -1,0 +1,28 @@
+{
+  "id": "4fbab2a2-b837-4633-b34c-61d5e95e9129",
+  "sequence": 13,
+  "phase": "executing",
+  "tool": "test.execute",
+  "summary": "Started a verification run against build golden-my3jmtbf.",
+  "reason": "The build reference travels with the run, so the release assessment for this build includes what this pass executed.",
+  "evidence": [
+    {
+      "name": "testRunId",
+      "value": "3c96626b-d62e-4f7b-85c4-50779d7b39ad"
+    },
+    {
+      "name": "buildRef",
+      "value": "golden-my3jmtbf"
+    },
+    {
+      "name": "testsQueued",
+      "value": "10"
+    }
+  ],
+  "result": "started",
+  "allowed": true,
+  "risk": "Interaction",
+  "modelContributed": false,
+  "aiCostUsd": 0,
+  "occurredAt": "2026-12-25T22:10:04.953216+00:00"
+}

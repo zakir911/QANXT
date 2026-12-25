@@ -1,0 +1,206 @@
+{
+  "runs": [
+    {
+      "attempt": 1,
+      "status": "failed",
+      "durationMs": 2847,
+      "error": "Expected the element to contain \"OK 42\" but it read \"calculating…\" (waited 2022ms)."
+    },
+    {
+      "attempt": 2,
+      "status": "passed",
+      "durationMs": 670,
+      "error": null
+    },
+    {
+      "attempt": 3,
+      "status": "failed",
+      "durationMs": 2849,
+      "error": "Expected the element to contain \"OK 42\" but it read \"calculating…\" (waited 2017ms)."
+    },
+    {
+      "attempt": 4,
+      "status": "failed",
+      "durationMs": 2861,
+      "error": "Expected the element to contain \"OK 42\" but it read \"calculating…\" (waited 2015ms)."
+    },
+    {
+      "attempt": 5,
+      "status": "failed",
+      "durationMs": 2872,
+      "error": "Expected the element to contain \"OK 42\" but it read \"calculating…\" (waited 2018ms)."
+    },
+    {
+      "attempt": 6,
+      "status": "passed",
+      "durationMs": 656,
+      "error": null
+    },
+    {
+      "attempt": 7,
+      "status": "passed",
+      "durationMs": 657,
+      "error": null
+    },
+    {
+      "attempt": 8,
+      "status": "failed",
+      "durationMs": 2982,
+      "error": "Expected the element to contain \"OK 42\" but it read \"calculating…\" (waited 2016ms)."
+    },
+    {
+      "attempt": 9,
+      "status": "failed",
+      "durationMs": 2851,
+      "error": "Expected the element to contain \"OK 42\" but it read \"calculating…\" (waited 2015ms)."
+    },
+    {
+      "attempt": 10,
+      "status": "failed",
+      "durationMs": 2831,
+      "error": "Expected the element to contain \"OK 42\" but it read \"calculating…\" (waited 2014ms)."
+    },
+    {
+      "attempt": 11,
+      "status": "passed",
+      "durationMs": 619,
+      "error": null
+    },
+    {
+      "attempt": 12,
+      "status": "passed",
+      "durationMs": 637,
+      "error": null
+    },
+    {
+      "attempt": 13,
+      "status": "failed",
+      "durationMs": 2836,
+      "error": "Expected the element to contain \"OK 42\" but it read \"calculating…\" (waited 2007ms)."
+    },
+    {
+      "attempt": 14,
+      "status": "failed",
+      "durationMs": 2822,
+      "error": "Expected the element to contain \"OK 42\" but it read \"calculating…\" (waited 2007ms)."
+    },
+    {
+      "attempt": 15,
+      "status": "failed",
+      "durationMs": 2824,
+      "error": "Expected the element to contain \"OK 42\" but it read \"calculating…\" (waited 2017ms)."
+    },
+    {
+      "attempt": 16,
+      "status": "failed",
+      "durationMs": 2816,
+      "error": "Expected the element to contain \"OK 42\" but it read \"calculating…\" (waited 2009ms)."
+    },
+    {
+      "attempt": 17,
+      "status": "failed",
+      "durationMs": 2837,
+      "error": "Expected the element to contain \"OK 42\" but it read \"calculating…\" (waited 2012ms)."
+    },
+    {
+      "attempt": 18,
+      "status": "failed",
+      "durationMs": 2837,
+      "error": "Expected the element to contain \"OK 42\" but it read \"calculating…\" (waited 2009ms)."
+    },
+    {
+      "attempt": 19,
+      "status": "failed",
+      "durationMs": 2805,
+      "error": "Expected the element to contain \"OK 42\" but it read \"calculating…\" (waited 2002ms)."
+    },
+    {
+      "attempt": 20,
+      "status": "passed",
+      "durationMs": 600,
+      "error": null
+    }
+  ],
+  "delaysServed": [
+    {
+      "at": "2026-12-25T21:58:25.885Z",
+      "delayMs": 2500
+    },
+    {
+      "at": "2026-12-25T21:58:29.945Z",
+      "delayMs": 100
+    },
+    {
+      "at": "2026-12-25T21:58:31.985Z",
+      "delayMs": 2500
+    },
+    {
+      "at": "2026-12-25T21:58:36.051Z",
+      "delayMs": 6000
+    },
+    {
+      "at": "2026-12-25T21:58:40.118Z",
+      "delayMs": 2500
+    },
+    {
+      "at": "2026-12-25T21:58:44.169Z",
+      "delayMs": 100
+    },
+    {
+      "at": "2026-12-25T21:58:46.220Z",
+      "delayMs": 100
+    },
+    {
+      "at": "2026-12-25T21:58:48.269Z",
+      "delayMs": 6000
+    },
+    {
+      "at": "2026-12-25T21:58:52.318Z",
+      "delayMs": 6000
+    },
+    {
+      "at": "2026-12-25T21:58:56.366Z",
+      "delayMs": 2500
+    },
+    {
+      "at": "2026-12-25T21:59:00.418Z",
+      "delayMs": 100
+    },
+    {
+      "at": "2026-12-25T21:59:02.467Z",
+      "delayMs": 100
+    },
+    {
+      "at": "2026-12-25T21:59:04.518Z",
+      "delayMs": 2500
+    },
+    {
+      "at": "2026-12-25T21:59:08.567Z",
+      "delayMs": 2500
+    },
+    {
+      "at": "2026-12-25T21:59:12.633Z",
+      "delayMs": 2500
+    },
+    {
+      "at": "2026-12-25T21:59:16.665Z",
+      "delayMs": 2500
+    },
+    {
+      "at": "2026-12-25T21:59:20.732Z",
+      "delayMs": 6000
+    },
+    {
+      "at": "2026-12-25T21:59:24.799Z",
+      "delayMs": 6000
+    },
+    {
+      "at": "2026-12-25T21:59:28.847Z",
+      "delayMs": 6000
+    },
+    {
+      "at": "2026-12-25T21:59:32.880Z",
+      "delayMs": 100
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "testId": "AQN-035",
+  "suite": "Autonomous planning",
+  "runId": "2026-12-25T21-05-39Z",
+  "objective": "The planning decision carries the evidence it rests on",
+  "preconditions": [
+    "a real autonomous pass has run against the lab bank and produced a plan"
+  ],
+  "input": "agent run 4a33e578-63cb-4c8a-b3b6-8d78ef30cdcc",
+  "expected": "It names the pages, endpoints and authorization it counted",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "pagesPlannable, endpointsDiscovered, journeysKnown, securityAuthorized, openSecurityFindings, criticalAreasNamedByAPerson, excludedByAPerson",
+  "metrics": null,
+  "startedAt": "2026-12-25T22:02:41.241Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "12c8443b6",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "plan.json",
+      "path": "evidence/AQN-035/2026-12-25T21-05-39Z/plan.json",
+      "bytes": 4666,
+      "sha256": "e82ecc96f89dd5f4a896d9e1763b5f20d27964b7646b4ffda763ceafb9cc9480"
+    },
+    {
+      "file": "run.json",
+      "path": "evidence/AQN-035/2026-12-25T21-05-39Z/run.json",
+      "bytes": 755,
+      "sha256": "effea90a3302ba1e3d683c8c880670d00aeded20d629ae89a9efeb1f127d8314"
+    },
+    {
+      "file": "decisions.json",
+      "path": "evidence/AQN-035/2026-12-25T21-05-39Z/decisions.json",
+      "bytes": 3545,
+      "sha256": "aa54620b9278a1460dbf41d2e9f7990c42d5df970175f3966399e50e2a679fe2"
+    }
+  ]
+}

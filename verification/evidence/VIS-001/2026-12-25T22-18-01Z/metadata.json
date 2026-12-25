@@ -1,0 +1,40 @@
+{
+  "testId": "VIS-001",
+  "suite": "Visual regression",
+  "runId": "2026-12-25T22-18-01Z",
+  "objective": "A first run stores a baseline and reports that nothing was compared",
+  "preconditions": [
+    "a test with no stored baseline"
+  ],
+  "input": "Two consecutive runs of the same visual check against an unchanged page",
+  "expected": "The first reports newBaseline, the second reports match — and the first is not reported as a pass, because \"nothing to compare against\" and \"identical to the baseline\" are different statements",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "first newBaseline (1280x1700); second matchUnapproved at 0.0028% — the live timestamp's own noise, tolerated by the default threshold",
+  "metrics": {
+    "noiseFloorPercent": 0.002849264705882353
+  },
+  "startedAt": "2026-12-25T22:18:02.754Z",
+  "durationMs": 5128,
+  "build": {
+    "commit": "12c8443b6",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": true
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "first.json",
+      "path": "evidence/VIS-001/2026-12-25T22-18-01Z/first.json",
+      "bytes": 463,
+      "sha256": "8d6f1575a6463249f9a07652e6301ed790c892e539418ec17405c3fcac9b7bfa"
+    },
+    {
+      "file": "second.json",
+      "path": "evidence/VIS-001/2026-12-25T22-18-01Z/second.json",
+      "bytes": 362,
+      "sha256": "9c4290a7b146fe18377d7fff9f06f1f1ad71e5776fa5352612f21169c12aaa14"
+    }
+  ]
+}

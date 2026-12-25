@@ -1,0 +1,35 @@
+{
+  "testId": "SECM-020",
+  "suite": "Security scanning",
+  "runId": "2026-12-25T21-05-39Z",
+  "objective": "The command-injection finding carries the CWE, OWASP category and severity it should",
+  "preconditions": [
+    "the detection scenario produced a finding"
+  ],
+  "input": "The finding produced by the detection scenario, compared against the lab ground truth",
+  "expected": "CWE CWE-78, OWASP A03:2021, severity Critical, and a severity derived from stored factors rather than assigned",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "CWE-78, A03:2021, Critical (19/19) — Critical (19/19): trivial to exploit, severe impact, no account needed, reaches credentials, publicly reachable.",
+  "metrics": {
+    "score": 19,
+    "maxScore": 19
+  },
+  "startedAt": "2026-12-25T21:52:42.182Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "12c8443b6",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "mapping.json",
+      "path": "evidence/SECM-020/2026-12-25T21-05-39Z/mapping.json",
+      "bytes": 975,
+      "sha256": "66844ca5609db3e725051bebb3b3507f79b6a7c7526f714fb52be35b6bac5fc9"
+    }
+  ]
+}

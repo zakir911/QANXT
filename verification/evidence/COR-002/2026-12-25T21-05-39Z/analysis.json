@@ -1,0 +1,14 @@
+{
+  "summary": "The step failed because the API call it made returned 500.",
+  "likelyCause": "GET /api/accounts/acc-1001/transactions → 500 in 11ms — the fault is in the application or a service it depends on, not in the test.",
+  "evidence": "The failing step made 2 API calls; GET /api/accounts/acc-1001/transactions → 500 in 11ms. Engine message: testId=\"transactions-table\" could not be used: No element matched testId=\"transactions-table\".",
+  "suggestedAction": "Take this request to the team that owns the endpoint. Re-running will not help until the service is fixed.",
+  "category": "applicationDefect",
+  "confidence": 95,
+  "isLikelyApplicationDefect": true,
+  "isHealable": false,
+  "producedByAi": false,
+  "provider": "local",
+  "model": "qanxt-rules-v1",
+  "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"2731b1aa-6625-4ea1-9063-a2d1e67f07a1\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}, {\"id\": \"2a456b26-db64-43c5-bbc7-c0084cb37b0f\", \"kind\": \"Video\", \"name\": \"execution.webm\"}, {\"id\": \"471b771d-bcb1-42aa-b6ea-214a69f35416\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"a57144d4-8ec4-4135-ade9-cee2ee67f46d\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"aef15778-7cea-4544-8d48-f963d387097d\", \"kind\": \"ConsoleLog\", \"name\": \"execution.console.json\"}, {\"id\": \"c24c3d38-8d9e-45b1-a9dd-4bc8ed0e77c3\", \"kind\": \"Screenshot\", \"name\": \"step-4-failure.png\"}, {\"id\": \"c82abe25-b2fd-49ba-b5df-61d89a0fd458\", \"kind\": \"DomSnapshot\", \"name\": \"step-4-failure.html\"}, {\"id\": \"e692faf4-442c-456a-99ac-e71edc48fd2a\", \"kind\": \"AccessibilityTree\", \"name\": \"step-4-failure.a11y.json\"}], \"executionId\": \"8372a9fd-10c0-4111-a7ab-67cd4dc41df9\"}"
+}

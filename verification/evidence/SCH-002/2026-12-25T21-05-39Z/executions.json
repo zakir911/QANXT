@@ -1,0 +1,26 @@
+[
+  {
+    "id": "6ff05f7c-17ef-48e1-9325-67da7b34d67b",
+    "testCaseId": "14e61c77-75ae-49b5-9ac5-bd2311e8f7b0",
+    "reference": "TC-0002",
+    "name": "The accounts endpoint needs a session",
+    "suite": "Scheduled nightly",
+    "status": "passed",
+    "startedAt": "2026-12-25T21:49:04.367575+00:00",
+    "completedAt": "2026-12-25T21:49:04.386+00:00",
+    "durationMs": 16,
+    "attempt": 1,
+    "stepsTotal": 1,
+    "stepsPassed": 1,
+    "stepsFailed": 0,
+    "stepsHealed": 0,
+    "consoleErrorCount": 0,
+    "networkErrorCount": 1,
+    "workerId": "worker-local-1",
+    "browser": "chromium",
+    "browserVersion": "158.0.8127.88 · Playwright 1.56.0",
+    "correlationId": "3c12a96dc8f541539b51a4d0f6e251da",
+    "priority": "medium",
+    "kind": "api"
+  }
+]

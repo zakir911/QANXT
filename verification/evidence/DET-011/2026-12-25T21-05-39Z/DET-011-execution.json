@@ -1,0 +1,42 @@
+{
+  "id": "DET-011",
+  "case": "missing-element",
+  "expectation": "fails",
+  "status": "failed",
+  "stepsPassed": 3,
+  "stepsTotal": 4,
+  "failure": {
+    "id": "6fb36d4e-5e94-49b6-9c13-994b69d50693",
+    "category": "locatorChange",
+    "categoryConfidence": 90,
+    "rawMessage": "testId=\"outcome\" could not be used: No element matched testId=\"outcome\".",
+    "signature": "c2915e77216740ea22e96290e50293cfb89d463702c6d13d2db52f423db92087",
+    "isNewFailure": true,
+    "isRegression": false,
+    "occurrenceCount": 1,
+    "firstSeenAt": "2026-12-25T21:35:10.739129+00:00",
+    "lastSeenAt": "2026-12-25T21:35:10.739129+00:00",
+    "analysis": {
+      "summary": "The element this step targets has changed.",
+      "likelyCause": "The stored locator no longer matches, but a closely resembling element was found (95% similarity). The markup changed, not the behaviour.",
+      "evidence": "A healing candidate scored 95% against the element's recorded signals.",
+      "suggestedAction": "Review and approve the healing proposal to update the locator.",
+      "category": "locatorChange",
+      "confidence": 90,
+      "isLikelyApplicationDefect": false,
+      "isHealable": true,
+      "producedByAi": false,
+      "provider": "local",
+      "model": "qanxt-rules-v1",
+      "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"1ad864ae-17f7-424c-849d-326407b54b19\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}, {\"id\": \"1d86adbb-a453-4941-874d-3d740a7496d8\", \"kind\": \"DomSnapshot\", \"name\": \"step-4-failure.html\"}, {\"id\": \"527c89c2-34de-454b-973c-7cdae0bd86f9\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"b0cc1b01-dd0e-44ee-88a6-6d7e735e945f\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"d4470d95-17ef-4957-9b25-78528576cf4e\", \"kind\": \"Video\", \"name\": \"execution.webm\"}, {\"id\": \"de323a97-64bc-4522-a3ba-6896f4bb1529\", \"kind\": \"Screenshot\", \"name\": \"step-4-failure.png\"}, {\"id\": \"ea34ada8-147f-4cec-93b5-67c5f0163d80\", \"kind\": \"AccessibilityTree\", \"name\": \"step-4-failure.a11y.json\"}], \"executionId\": \"8b909fb9-3b82-4738-8678-a2bb24389b74\"}"
+    }
+  },
+  "failingStep": {
+    "order": 4,
+    "action": "assertText",
+    "error": "testId=\"outcome\" could not be used: No element matched testId=\"outcome\"."
+  },
+  "consoleErrors": 0,
+  "networkErrors": 0,
+  "screenshots": 2
+}

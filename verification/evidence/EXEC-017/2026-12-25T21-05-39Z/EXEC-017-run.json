@@ -1,0 +1,51 @@
+{
+  "run": {
+    "id": "81f65bfa-f7b3-4ded-8e6d-fc7a8dbe69a0",
+    "projectId": "c8fa2909-37d8-44aa-82e0-eea7740cd81d",
+    "name": "EXEC late content",
+    "status": "passed",
+    "trigger": "manual",
+    "browser": "chromium",
+    "createdAt": "2026-12-25T21:28:37.176855+00:00",
+    "startedAt": "2026-12-25T21:28:37.186073+00:00",
+    "completedAt": "2026-12-25T21:28:44.731855+00:00",
+    "durationMs": 7545,
+    "totalCount": 1,
+    "passedCount": 1,
+    "failedCount": 0,
+    "skippedCount": 0,
+    "blockedCount": 0,
+    "healedCount": 0,
+    "flakyCount": 0,
+    "qualityGatePassed": true,
+    "contractBreakingChangeCount": 0,
+    "contractPotentiallyBreakingChangeCount": 0,
+    "applicationFailureCount": 0,
+    "testProblemCount": 0,
+    "environmentProblemCount": 0,
+    "bugCount": 0,
+    "designedBeforeUpdateCount": 0,
+    "bugTestCount": 0,
+    "reviewCount": 0,
+    "dismissedCount": 0,
+    "toolVersionsNote": "Tested with 158.0.8127.88 · Playwright 1.56.0, by QA NXT built 25 Dec 2026 21:06 UTC."
+  },
+  "assertion": {
+    "id": "f31d48aa-881f-4979-bdaa-2b6a32f1d168",
+    "order": 2,
+    "action": "assertVisible",
+    "description": "late-content is visible",
+    "status": "passed",
+    "startedAt": "2026-12-25T21:28:37.455+00:00",
+    "durationMs": 6367,
+    "url": "http://localhost:4330/late",
+    "wasHealed": false,
+    "locatorUsed": {
+      "strategy": "testId",
+      "value": "late-content",
+      "exact": false,
+      "fallbacks": []
+    },
+    "locatorDescription": "testId=\"late-content\""
+  }
+}

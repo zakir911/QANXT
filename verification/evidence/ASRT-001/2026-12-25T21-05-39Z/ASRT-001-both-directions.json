@@ -1,0 +1,72 @@
+{
+  "holds": {
+    "status": "passed",
+    "assertion": {
+      "id": "2c693a7b-9f92-4686-bd1a-eecc5f049bee",
+      "order": 5,
+      "action": "assertVisible",
+      "description": "total-balance is visible",
+      "status": "passed",
+      "startedAt": "2026-12-25T21:28:54.384+00:00",
+      "durationMs": 53,
+      "url": "http://localhost:4300/login",
+      "wasHealed": false,
+      "locatorUsed": {
+        "strategy": "testId",
+        "value": "total-balance",
+        "exact": false,
+        "fallbacks": []
+      },
+      "locatorDescription": "testId=\"total-balance\""
+    }
+  },
+  "breaks": {
+    "status": "failed",
+    "assertion": {
+      "id": "22904ee4-2341-4189-88cf-b77db96753ab",
+      "order": 5,
+      "action": "assertVisible",
+      "description": "no-such-element-anywhere is visible",
+      "status": "failed",
+      "startedAt": "2026-12-25T21:28:56.469+00:00",
+      "durationMs": 15038,
+      "url": "http://localhost:4300/dashboard",
+      "wasHealed": false,
+      "errorMessage": "testId=\"no-such-element-anywhere\" could not be used: No element matched testId=\"no-such-element-anywhere\".",
+      "locatorUsed": {
+        "strategy": "testId",
+        "value": "no-such-element-anywhere",
+        "exact": false,
+        "fallbacks": []
+      },
+      "locatorDescription": "testId=\"no-such-element-anywhere\"",
+      "locatorAlternativesJson": "[]"
+    },
+    "failure": {
+      "id": "918bafde-bc7c-48df-9d1f-3df643ff26b3",
+      "category": "locatorChange",
+      "categoryConfidence": 65,
+      "rawMessage": "testId=\"no-such-element-anywhere\" could not be used: No element matched testId=\"no-such-element-anywhere\".",
+      "signature": "b2c5b5b956527bd12e9d90756f4739d528e5dc7c09485417f23047c2061cc0e6",
+      "isNewFailure": true,
+      "isRegression": false,
+      "occurrenceCount": 1,
+      "firstSeenAt": "2026-12-25T21:29:13.94705+00:00",
+      "lastSeenAt": "2026-12-25T21:29:13.94705+00:00",
+      "analysis": {
+        "summary": "No-such-element-anywhere is visible could not find the element it needed.",
+        "likelyCause": "The element is absent from the page. Either the UI changed and the locator is stale, or an earlier step left the application somewhere other than the expected page.",
+        "evidence": "testId=\"no-such-element-anywhere\" could not be used: No element matched testId=\"no-such-element-anywhere\". 1 request also returned 401 or 403, which is ordinary on a signed-out page but would also follow a session that expired mid-test.",
+        "suggestedAction": "Compare the failure screenshot with the expected page. If the page is right but the element moved, update the locator; if the page is wrong, the failure is earlier in the journey.",
+        "category": "locatorChange",
+        "confidence": 65,
+        "isLikelyApplicationDefect": false,
+        "isHealable": true,
+        "producedByAi": false,
+        "provider": "local",
+        "model": "qanxt-rules-v1",
+        "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"08724dec-8b3e-4b16-9504-09e138c24eda\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"34b57dd2-4157-4177-9f84-04a9b2a176a0\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"4afe4dd9-8e2d-4daf-8bab-bebbe875e481\", \"kind\": \"Screenshot\", \"name\": \"step-5-failure.png\"}, {\"id\": \"55eb8d86-2f75-4e74-8280-10075e082335\", \"kind\": \"DomSnapshot\", \"name\": \"step-5-failure.html\"}, {\"id\": \"8fa271d5-0077-461c-8155-972b4fb8f743\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}, {\"id\": \"ab991126-25ea-42ef-bb79-0d5f3e034ef3\", \"kind\": \"Video\", \"name\": \"execution.webm\"}, {\"id\": \"adf23df4-0ad7-46f9-9ef0-a777721477b7\", \"kind\": \"AccessibilityTree\", \"name\": \"step-5-failure.a11y.json\"}, {\"id\": \"e0be7492-8f9b-49c8-9482-b00fc3fa41fa\", \"kind\": \"ConsoleLog\", \"name\": \"execution.console.json\"}], \"executionId\": \"8c17c7d6-ebba-4094-8375-a1216094f602\"}"
+      }
+    }
+  }
+}

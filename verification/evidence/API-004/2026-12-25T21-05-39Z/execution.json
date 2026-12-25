@@ -1,0 +1,71 @@
+{
+  "id": "a9358745-f22a-4824-b8f6-1ed175e29389",
+  "testRunId": "4d8b576e-9802-40db-a01c-1c957a635218",
+  "testCaseId": "930c9d5e-d71f-4a27-a6d9-1a0712a091e7",
+  "reference": "TC-0003",
+  "name": "The accounts endpoint refuses an unauthenticated caller",
+  "objective": "",
+  "expectedResults": "",
+  "status": "passed",
+  "startedAt": "2026-12-25T21:43:53.91072+00:00",
+  "completedAt": "2026-12-25T21:43:53.936+00:00",
+  "durationMs": 22,
+  "attempt": 1,
+  "testCaseVersion": 1,
+  "browser": "chromium",
+  "browserVersion": "158.0.8127.88 · Playwright 1.56.0",
+  "workerId": "worker-local-1",
+  "correlationId": "9b29c37965e8482eacc629fdd1fba159",
+  "stepsTotal": 1,
+  "stepsPassed": 1,
+  "stepsFailed": 0,
+  "stepsHealed": 0,
+  "consoleErrorCount": 0,
+  "networkErrorCount": 1,
+  "actions": [
+    {
+      "id": "877ede5b-00cc-45af-bbb3-d13321e00829",
+      "order": 1,
+      "action": "apiRequest",
+      "description": "Read the accounts with no credentials at all — 401 in 1ms",
+      "status": "passed",
+      "startedAt": "2026-12-25T21:43:53.919+00:00",
+      "durationMs": 3,
+      "url": "http://localhost:4300/api/accounts",
+      "wasHealed": false
+    }
+  ],
+  "artifacts": [
+    {
+      "id": "1d01fd40-7be9-4cb4-97bf-92f9479fb997",
+      "kind": "other",
+      "name": "step-1-request.http.json",
+      "contentType": "application/json",
+      "sizeBytes": 573,
+      "isMasked": true,
+      "testActionId": "877ede5b-00cc-45af-bbb3-d13321e00829"
+    },
+    {
+      "id": "cd335a0c-2de6-4976-a440-3f6ac6795c26",
+      "kind": "networkLog",
+      "name": "execution.network.json",
+      "contentType": "application/json",
+      "sizeBytes": 715,
+      "isMasked": true
+    }
+  ],
+  "apiCalls": [
+    {
+      "id": "35988ad8-f06b-4a78-a542-c71ffd2cbfc7",
+      "method": "GET",
+      "url": "http://localhost:4300/api/accounts",
+      "statusCode": 401,
+      "durationMs": 1,
+      "isFailed": true,
+      "resourceType": "apiTest",
+      "testActionId": "877ede5b-00cc-45af-bbb3-d13321e00829",
+      "actionOrder": 1
+    }
+  ],
+  "healingEvents": []
+}

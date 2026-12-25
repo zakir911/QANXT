@@ -1,0 +1,35 @@
+{
+  "testId": "SECM-022",
+  "suite": "Security scanning",
+  "runId": "2026-12-25T21-05-39Z",
+  "objective": "The csrf-token finding carries the CWE, OWASP category and severity it should",
+  "preconditions": [
+    "the detection scenario produced a finding"
+  ],
+  "input": "The finding produced by the detection scenario, compared against the lab ground truth",
+  "expected": "CWE CWE-352, OWASP A01:2021, severity High, and a severity derived from stored factors rather than assigned",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "CWE-352, A01:2021, High (14/19) — High (14/19): straightforward to exploit, serious impact, no account needed, reaches personal data, publicly reachable.",
+  "metrics": {
+    "score": 14,
+    "maxScore": 19
+  },
+  "startedAt": "2026-12-25T21:52:42.227Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "12c8443b6",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "mapping.json",
+      "path": "evidence/SECM-022/2026-12-25T21-05-39Z/mapping.json",
+      "bytes": 972,
+      "sha256": "1c899ef1c766393ef95e972dcd05a2a05badb9586bf8f85b9c236e8ffe96a9a9"
+    }
+  ]
+}

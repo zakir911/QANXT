@@ -1,0 +1,35 @@
+{
+  "case": "missing-element",
+  "lab": "elementNotFound",
+  "accept": [
+    "locatorChange",
+    "applicationDefect"
+  ],
+  "actual": "locatorChange",
+  "failure": {
+    "id": "72beb618-b49f-4d39-a1d7-1c14f0b86246",
+    "category": "locatorChange",
+    "categoryConfidence": 90,
+    "rawMessage": "testId=\"outcome\" could not be used: No element matched testId=\"outcome\".",
+    "signature": "20477aec88d38b8b4dcaa9f2f111865cae45e0ba09594d6e6bb26bbf2d8bf240",
+    "isNewFailure": true,
+    "isRegression": false,
+    "occurrenceCount": 1,
+    "firstSeenAt": "2026-12-25T21:38:38.672968+00:00",
+    "lastSeenAt": "2026-12-25T21:38:38.672969+00:00",
+    "analysis": {
+      "summary": "The element this step targets has changed.",
+      "likelyCause": "The stored locator no longer matches, but a closely resembling element was found (95% similarity). The markup changed, not the behaviour.",
+      "evidence": "A healing candidate scored 95% against the element's recorded signals.",
+      "suggestedAction": "Review and approve the healing proposal to update the locator.",
+      "category": "locatorChange",
+      "confidence": 90,
+      "isLikelyApplicationDefect": false,
+      "isHealable": true,
+      "producedByAi": false,
+      "provider": "local",
+      "model": "qanxt-rules-v1",
+      "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"20c4563d-5ba7-4e78-a37a-fb4af2e8500b\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"2a864f85-d253-4860-b5c6-941188a25d68\", \"kind\": \"AccessibilityTree\", \"name\": \"step-3-failure.a11y.json\"}, {\"id\": \"3f83c6d4-c032-4ff7-bc52-544403705e3e\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"473ab99d-180f-4d0d-bd2a-3a2a5a110fde\", \"kind\": \"Screenshot\", \"name\": \"step-3-failure.png\"}, {\"id\": \"57a9ed85-73f7-4aa1-a2ef-89a3e11aff85\", \"kind\": \"DomSnapshot\", \"name\": \"step-3-failure.html\"}, {\"id\": \"5f095057-f1d5-4fbf-b324-3f05118fe2d3\", \"kind\": \"Video\", \"name\": \"execution.webm\"}, {\"id\": \"de1a80d7-3a1d-4a32-954d-0e5db879e0a8\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}], \"executionId\": \"d204e92a-12a3-48e3-b370-04cc8d3fc2b7\"}"
+    }
+  }
+}

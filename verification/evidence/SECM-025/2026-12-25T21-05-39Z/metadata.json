@@ -1,0 +1,35 @@
+{
+  "testId": "SECM-025",
+  "suite": "Security scanning",
+  "runId": "2026-12-25T21-05-39Z",
+  "objective": "The upload-size finding carries the CWE, OWASP category and severity it should",
+  "preconditions": [
+    "the detection scenario produced a finding"
+  ],
+  "input": "The finding produced by the detection scenario, compared against the lab ground truth",
+  "expected": "CWE CWE-770, OWASP A04:2021, severity Low, and a severity derived from stored factors rather than assigned",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "CWE-770, A04:2021, Low (6/19) — Low (6/19): straightforward to exploit, minimal impact, any signed-in user, reaches no data, reachable by signed-in users.",
+  "metrics": {
+    "score": 6,
+    "maxScore": 19
+  },
+  "startedAt": "2026-12-25T21:52:42.302Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "12c8443b6",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "mapping.json",
+      "path": "evidence/SECM-025/2026-12-25T21-05-39Z/mapping.json",
+      "bytes": 977,
+      "sha256": "059c1c35c816a56459c3ee7de73ac054bb8ab97f179df9134adcd8c910d9b694"
+    }
+  ]
+}

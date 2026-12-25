@@ -1,0 +1,32 @@
+{
+  "testId": "ASRT-003",
+  "suite": "Assertions",
+  "runId": "2026-12-25T21-05-39Z",
+  "objective": "assertUrl holds when it should and fails when it should not",
+  "preconditions": [
+    "the lab bank is running with no faults"
+  ],
+  "input": "Two journeys: one where the assertUrl is satisfied, one where it is deliberately wrong",
+  "expected": "The first run passes; the second FAILS with a message naming expected and actual",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "holds → passed; breaks → failed; message: Expected the URL to contain \"/nowhere-at-all\" but it was \"http://localhost:4300/dashboard\".",
+  "metrics": null,
+  "startedAt": "2026-12-25T21:30:00.386Z",
+  "durationMs": 1,
+  "build": {
+    "commit": "12c8443b6",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "ASRT-003-both-directions.json",
+      "path": "evidence/ASRT-003/2026-12-25T21-05-39Z/ASRT-003-both-directions.json",
+      "bytes": 3404,
+      "sha256": "53941b30691dc3134f052342d5944e75662d3bdc49542fa0d9901c6e1f03cd2e"
+    }
+  ]
+}

@@ -2,25 +2,25 @@
 
 Each requirement names the golden tests that verify it. traceability.mjs checks this file against what actually ran: a requirement with no test, a test id that does not exist, and a named test that did not pass are all failures. A table nobody checks is a table that rots.
 
-Checked against golden run `2026-12-21T17-07-29Z`.
+Checked against golden run `2026-12-25T21-05-39Z`.
 
 **30 of 34 requirements verified.** 4 unverified.
 
 | Requirement | Verified by | Status |
 | --- | --- | --- |
 | **CQ-R01** A pipeline can run QA NXT from a command line and act on the result without parsing output. | CI-001, CI-006, CIS-001 | VERIFIED |
-| **CQ-R02** Every documented exit code can actually be produced, and each distinguishes who should look at the failure. | CIS-001, **CIS-002 FAIL**, CIS-003, CIS-004, CIS-005, CIS-006, CIS-007, CIS-008, CIS-010, CIS-012, CI-005 | **FAILED** |
-| **CQ-R03** A run publishes evidence whether it passed or failed. | CI-001, **CIS-002 FAIL**, VIS-004 | **FAILED** |
-| **CQ-R04** A failure is reported with enough context to act on without opening the platform. | **CI-002 FAIL**, ACC-004, COR-001, COR-003 | **FAILED** |
+| **CQ-R02** Every documented exit code can actually be produced, and each distinguishes who should look at the failure. | CIS-001, CIS-002, CIS-003, CIS-004, CIS-005, CIS-006, CIS-007, CIS-008, CIS-010, CIS-012, CI-005 | VERIFIED |
+| **CQ-R03** A run publishes evidence whether it passed or failed. | CI-001, CIS-002, **VIS-004 FAIL** | **FAILED** |
+| **CQ-R04** A failure is reported with enough context to act on without opening the platform. | CI-002, ACC-004, COR-001, COR-003 | VERIFIED |
 | **CQ-R05** A run records where it came from, so a failure can be traced to the commit and the deployment that produced it. | CI-007, CIS-009 | VERIFIED |
 | **CQ-R06** API endpoints can be tested as first-class test cases, in the same engine as UI tests. | API-001, API-002, API-004, API-013 | VERIFIED |
 | **CQ-R07** An API contract change is detected against a stored baseline and classified by how badly it breaks callers. | CON-001, CON-002, CON-003, CON-005, CON-006 | VERIFIED |
 | **CQ-R08** A UI failure caused by an API call is explained as such, rather than as a broken locator. | COR-001, COR-002, COR-003 | VERIFIED |
-| **CQ-R09** A change selects the tests it reaches, and says why each was or was not selected. | REG-001, REG-002, REG-008, REG-009 | VERIFIED |
+| **CQ-R09** A change selects the tests it reaches, and says why each was or was not selected. | REG-001, REG-002, **REG-008 FAIL**, REG-009 | **FAILED** |
 | **CQ-R10** Regression runs happen on a schedule without anybody asking, and a schedule that stops running says so. | SCH-001, SCH-002, SCH-003, SCH-004, SCH-005 | VERIFIED |
 | **CQ-R11** A quality gate produces PASS, FAIL or REVIEW, and REVIEW survives to the pipeline as its own answer. | CIS-003, CIS-010, CIS-011, CI-004 | VERIFIED |
 | **CQ-R12** A quality gate rule whose metric this run could not measure is reported as unmeasured, never as satisfied. | ACC-005, VIS-005 | VERIFIED |
-| **CQ-R13** A release decision can be made from what changed, not only from what is broken. | RLS-001, RLS-002, RLS-003, RLS-005, **RLS-007 FAIL** | **FAILED** |
+| **CQ-R13** A release decision can be made from what changed, not only from what is broken. | RLS-001, RLS-002, RLS-003, RLS-005, RLS-007 | VERIFIED |
 | **CQ-R14** Coverage that stops being exercised is visible rather than silently dropped. | RLS-004 | VERIFIED |
 | **CQ-R15** A failure is told to whoever configured a channel, and whether they were told is recorded. | NOT-001, NOT-002, NOT-006 | VERIFIED |
 | **CQ-R16** Notifications never carry a credential, checked against the bytes sent. | NOT-005, NOT-007 | VERIFIED |
@@ -28,8 +28,8 @@ Checked against golden run `2026-12-21T17-07-29Z`.
 | **CQ-R18** A credential is never stored as a literal in test data, and is never returned by any read. | DAT-003, DAT-004, DAT-005 | VERIFIED |
 | **CQ-R19** Accessibility is measured against named rules, and a clean result is not reported as a clearance. | ACC-001, ACC-002, ACC-006 | VERIFIED |
 | **CQ-R20** A team can measure accessibility before enforcing it. | ACC-003 | VERIFIED |
-| **CQ-R21** Visual changes are detected against a baseline, with a noise floor that does not produce false differences. | VIS-001, VIS-002, VIS-006 | VERIFIED |
-| **CQ-R22** A visual difference asks for a person by default rather than failing the build, and what was masked is on the record. | VIS-003, VIS-006 | VERIFIED |
+| **CQ-R21** Visual changes are detected against a baseline, with a noise floor that does not produce false differences. | **VIS-001 FAIL**, **VIS-002 FAIL**, **VIS-006 FAIL** | **FAILED** |
+| **CQ-R22** A visual difference asks for a person by default rather than failing the build, and what was masked is on the record. | VIS-003, **VIS-006 FAIL** | **FAILED** |
 | **CQ-R23** QA NXT never tests outside its configured authorization boundary, and production is refused without an explicit written authorization. | CIS-008, SCH-005, API-008, NOT-008 | VERIFIED |
 | **CQ-R24** A security refusal is reported distinctly from a permissions failure, so nobody resolves it by widening access. | CIS-005, CIS-008 | VERIFIED |
 | **CQ-R25** A run is never silently finished twice, and one occurrence of a schedule starts exactly one run. | SCH-003, NOT-002 | VERIFIED |
@@ -45,10 +45,10 @@ Checked against golden run `2026-12-21T17-07-29Z`.
 
 ## Unverified
 
-- **CQ-R02** — FAILED. Failed: CIS-002.
-- **CQ-R03** — FAILED. Failed: CIS-002.
-- **CQ-R04** — FAILED. Failed: CI-002.
-- **CQ-R13** — FAILED. Failed: RLS-007.
+- **CQ-R03** — FAILED. Failed: VIS-004.
+- **CQ-R09** — FAILED. Failed: REG-008.
+- **CQ-R21** — FAILED. Failed: VIS-001, VIS-002, VIS-006.
+- **CQ-R22** — FAILED. Failed: VIS-006.
 
 ## Tests claimed by no requirement
 

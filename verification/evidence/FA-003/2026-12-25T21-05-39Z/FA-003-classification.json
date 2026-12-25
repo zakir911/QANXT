@@ -1,0 +1,34 @@
+{
+  "case": "http-401",
+  "lab": "authenticationFailure",
+  "accept": [
+    "authenticationIssue"
+  ],
+  "actual": "authenticationIssue",
+  "failure": {
+    "id": "ba22722b-ccd9-45f6-88d8-3ebcd41c8266",
+    "category": "authenticationIssue",
+    "categoryConfidence": 85,
+    "rawMessage": "Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15024ms).",
+    "signature": "3ea428dc2b0c14be63e7d804d95590a1ddca3d1357e50d993eabe1c247b1a585",
+    "isNewFailure": true,
+    "isRegression": false,
+    "occurrenceCount": 1,
+    "firstSeenAt": "2026-12-25T21:35:54.067258+00:00",
+    "lastSeenAt": "2026-12-25T21:35:54.067259+00:00",
+    "analysis": {
+      "summary": "The step before this one made an API call that was refused with 401.",
+      "likelyCause": "GET /api/answer → 401 in 8ms — the session was not accepted, so the page had nothing to render.",
+      "evidence": "GET /api/answer → 401 in 8ms, made by step 2. Engine message: Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15024ms).",
+      "suggestedAction": "Check the test account's permissions and this environment's session lifetime.",
+      "category": "authenticationIssue",
+      "confidence": 85,
+      "isLikelyApplicationDefect": false,
+      "isHealable": false,
+      "producedByAi": false,
+      "provider": "local",
+      "model": "qanxt-rules-v1",
+      "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"00cc1f28-86c4-4bcb-a036-685a54a66c0a\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"252d7253-cf9e-4b7f-a6be-6cd7829d0ee3\", \"kind\": \"ConsoleLog\", \"name\": \"execution.console.json\"}, {\"id\": \"69267740-c75b-4405-a0a3-637583813bc6\", \"kind\": \"DomSnapshot\", \"name\": \"step-3-failure.html\"}, {\"id\": \"7ee194e9-4918-4c29-a001-1f2156856043\", \"kind\": \"Screenshot\", \"name\": \"step-3-failure.png\"}, {\"id\": \"a7412f8f-2c89-423c-84ea-67d615ef34e9\", \"kind\": \"AccessibilityTree\", \"name\": \"step-3-failure.a11y.json\"}, {\"id\": \"cfe06b61-3359-439c-bdce-2e8e7e66acec\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"de44d67e-0016-4dfb-bb4d-dcc99a333286\", \"kind\": \"Video\", \"name\": \"execution.webm\"}, {\"id\": \"f200a84a-a012-42d2-8c09-b13a85746487\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}], \"executionId\": \"286d28b5-937e-4fe0-bf52-4d61d4eb32ed\"}"
+    }
+  }
+}

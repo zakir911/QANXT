@@ -1,0 +1,26 @@
+{
+  "action": {
+    "id": "6c54a9c7-38ef-41e1-a447-bebff0c74c99",
+    "order": 7,
+    "action": "assertUrl",
+    "description": "The address contains \"/dashboard\"",
+    "status": "passed",
+    "startedAt": "2026-12-25T21:28:07.726+00:00",
+    "durationMs": 19,
+    "url": "http://localhost:4300/dashboard",
+    "wasHealed": false
+  },
+  "allOfThisType": [
+    {
+      "id": "6c54a9c7-38ef-41e1-a447-bebff0c74c99",
+      "order": 7,
+      "action": "assertUrl",
+      "description": "The address contains \"/dashboard\"",
+      "status": "passed",
+      "startedAt": "2026-12-25T21:28:07.726+00:00",
+      "durationMs": 19,
+      "url": "http://localhost:4300/dashboard",
+      "wasHealed": false
+    }
+  ]
+}
