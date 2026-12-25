@@ -220,6 +220,8 @@ public sealed class ManualTestImportService : IManualTestImportService
         ["priority"] = "priority", ["category"] = "category", ["type"] = "category", ["test type"] = "category", ["tags"] = "tags", ["labels"] = "tags"
     };
 
+    internal static IReadOnlyCollection<string> ColumnNames => Columns.Keys;
+
     private static List<ManualCase> FromRows(List<string[]> rows, List<string> problems)
     {
         if (rows.Count < 2) return new List<ManualCase>();
@@ -333,6 +335,13 @@ public sealed class ManualTestImportService : IManualTestImportService
 }
 
 /// <summary>The literal step grammar manual tests are read with.</summary>
+/// <summary>Which property or column names the manual-test import reads, so an exporter can be
+/// held to the same list.</summary>
+public static class ManualTestImportColumns
+{
+    public static bool Reads(string name) => ManualTestImportService.ColumnNames.Contains(name);
+}
+
 public static class StepGrammar
 {
     private const RegexOptions Options = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;

@@ -139,3 +139,30 @@ public class PersonChecklistTemplateTests
         ChecklistService.TroubleSpotsFor("calendar")[0].Try.Should().StartWith("leave half way");
     }
 }
+
+/// <summary>EXP-008: a recorded session exported as a manual test the import reads.</summary>
+public class SessionExportTests
+{
+    [Fact]
+    public void The_numbered_steps_and_expected_lines_become_one_manual_test()
+    {
+        var comment = "Looked at delivery options.\n1. Open /basket\n 2) Choose next-day delivery\nSaw the total jump by 4.99 twice.\nExpected: Total is 24.99\n3. Press Pay\nexpected: one charge";
+        var json = ChecklistService.SessionAsManualTest("Session: Checkout (45m)", "Charter: explore Checkout looking for totals, for 45m.", comment);
+        json.IsSuccess.Should().BeTrue();
+        var test = System.Text.Json.JsonDocument.Parse(json.Value!).RootElement.GetProperty("tests")[0];
+        test.GetProperty("title").GetString().Should().Be("Checkout (45m)");
+        test.GetProperty("preconditions").GetString().Should().Be("Charter: explore Checkout looking for totals, for 45m.");
+        test.GetProperty("steps").GetString().Should().Be("1. Open /basket\n2) Choose next-day delivery\n3. Press Pay");
+        test.GetProperty("expected").GetString().Should().Be("Total is 24.99\none charge");
+        foreach (var name in test.EnumerateObject().Select(p => p.Name))
+            ManualTestImportColumns.Reads(name).Should().BeTrue($"the import must read \"{name}\", or the field is dropped silently");
+    }
+
+    [Fact]
+    public void A_session_with_no_numbered_step_is_refused_and_a_number_alone_is_not_a_step()
+    {
+        ChecklistService.SessionAsManualTest("Session: X", "c", "Nothing broke.\n12\n3.").IsSuccess.Should().BeFalse();
+        ChecklistService.SessionAsManualTest("Session: X", "c", null).IsSuccess.Should().BeFalse();
+        ChecklistService.SessionAsManualTest("Other check", "c", "1. Do it").Value.Should().Contain("\"title\": \"Other check\"");
+    }
+}

@@ -345,6 +345,22 @@ public sealed class ChecklistService : IChecklistService
         return parts.Length == 3 ? (parts[0], parts[1], parts[2]) : ("", "", line.Trim());
     }
 
+    /// <summary>EXP-008: a recorded session as a manual test, in the JSON the manual-test import
+    /// reads, so importing it makes the test (automated where its lines follow the step grammar,
+    /// a person's check otherwise). The steps are the numbered lines of the session's comment;
+    /// "Expected:" lines are what the test will hold the application to. A session with no
+    /// numbered line has nothing to repeat and is refused.</summary>
+    public static Result<string> SessionAsManualTest(string title, string charter, string? comments)
+    {
+        var lines = (comments ?? string.Empty).Split('\n').Select(l => l.Trim()).ToList();
+        var steps = lines.Where(l => System.Text.RegularExpressions.Regex.IsMatch(l, @"^\d+[.)]\s+\S")).ToList();
+        if (steps.Count == 0) return Error.Validation("The session's comment has no numbered steps (\"1. Open the basket\"), so there is nothing to turn into a test.");
+        var expected = lines.Where(l => l.StartsWith("Expected:", StringComparison.OrdinalIgnoreCase)).Select(l => l["Expected:".Length..].Trim()).Where(l => l.Length > 0).ToList();
+        var test = new { title = title.StartsWith("Session: ", StringComparison.Ordinal) ? title["Session: ".Length..] : title, preconditions = charter,
+            steps = string.Join("\n", steps), expected = string.Join("\n", expected) };
+        return Result<string>.Success(System.Text.Json.JsonSerializer.Serialize(new { tests = new[] { test } }, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
+    }
+
     /// <summary>USA-013: the System Usability Scale score from ten answers of 1 to 5, read from
     /// "SUS 4 2 5 1 4 2 5 1 4 2" in a comment. Odd statements are positive (answer − 1), even
     /// ones negative (5 − answer); the sum times 2.5 gives 0 to 100. Null when the comment does

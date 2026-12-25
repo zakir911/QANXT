@@ -193,6 +193,17 @@ public sealed class QualityEngineeringController : ApiControllerBase
     [HttpGet("~/api/v1/human-tasks/{id:guid}")]
     public async Task<IActionResult> HumanTask(Guid id, CancellationToken ct) => FromResult(await _human.GetAsync(id, ct));
 
+    /// <summary>EXP-008: a recorded session (or any person check whose comment lists numbered
+    /// steps) as a manual test file, ready for the manual-test import.</summary>
+    [HttpGet("~/api/v1/human-tasks/{id:guid}/as-manual-test")]
+    public async Task<IActionResult> HumanTaskAsManualTest(Guid id, CancellationToken ct)
+    {
+        var task = await _human.GetAsync(id, ct);
+        if (!task.IsSuccess) return FromResult(task);
+        var file = ChecklistService.SessionAsManualTest(task.Value!.Title, task.Value.Steps.Split('\n')[0], task.Value.Comments);
+        return file.IsSuccess ? File(System.Text.Encoding.UTF8.GetBytes(file.Value!), "application/json", $"session-{id:N}.json") : FromResult(file);
+    }
+
     [HttpPost("~/api/v1/human-tasks")]
     [RequirePermission(Permissions.TestWrite)]
     public async Task<IActionResult> CreateHumanTask([FromBody] CreateHumanTaskRequest request, CancellationToken ct)
