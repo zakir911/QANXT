@@ -832,7 +832,29 @@ public sealed class DiscoveryIngestService : IDiscoveryIngestService
             }
 
             var hash = Forms.FormShape.Hash(model);
-            if (!string.IsNullOrEmpty(form.ModelHash) && form.ModelHash != hash) form.ChangedAt = now;
+            if (!string.IsNullOrEmpty(form.ModelHash) && form.ModelHash != hash)
+            {
+                form.ChangedAt = now;
+                // SAN-011: a change a release was meant to make is confirmed by a person, so the
+                // fields and defaults that moved become a task naming each one.
+                if (Forms.DiscoveredFormModel.FromJson(form.ModelJson) is { } previous
+                    && Forms.FormChanges.Between(previous, model) is { Count: > 0 } changes)
+                {
+                    var generationKey = $"{Forms.FormChanges.Origin}|{form.Id:N}|{hash}";
+                    if (!await _db.HumanVerificationTasks.AnyAsync(t => t.GenerationKey == generationKey, ct))
+                        _db.HumanVerificationTasks.Add(new Domain.Testing.HumanVerificationTask
+                        {
+                            OrganizationId = run.OrganizationId, ProjectId = run.ProjectId, ApplicationId = applicationId,
+                            ApplicationFormId = form.Id, Category = TestCategory.Functional,
+                            Title = Truncate($"Confirm what changed on {form.Name}", 300),
+                            Reason = Truncate($"Discovery found {changes.Count} change(s) to this form since it was last mapped:\n- {string.Join("\n- ", changes)}", 2000),
+                            Steps = Truncate($"1. Open {page.Url}.\n2. Check each change listed against what the release was meant to change.\n"
+                                + "3. Record Passed if every change was intended, or Failed naming any that was not.", 4000),
+                            ExpectedResult = "Every change listed was intended by the release.",
+                            Origin = Forms.FormChanges.Origin, GenerationKey = generationKey, CreatedAt = now
+                        });
+                }
+            }
             form.ModelHash = hash;
             form.DiscoveryRunId = run.Id;
             form.Name = Truncate(model.Name, 300);

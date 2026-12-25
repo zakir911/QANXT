@@ -306,6 +306,18 @@ Worth understanding here:
 
 Re-run discovery whenever the application changes shape. It does not overwrite your tests.
 
+When a re-run finds that a form changed, it files a task for a person, titled *Confirm what
+changed on* the form. The task lists each change:
+
+- a field added, with any default and whether it is required;
+- a field removed;
+- a default value or checked state that changed;
+- a field that became required, or stopped being required.
+
+Check each change against what the release was meant to do, and record Passed or Failed. Values
+that change on every load are left out: a hidden field's value, and a date default that moved to
+another date. These tasks do not count as human checks in coverage.
+
 ### What a map leaves out, and how to tell
 
 A crawl stops when it runs out of budget, not when it runs out of application, and on a

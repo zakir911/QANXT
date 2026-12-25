@@ -149,6 +149,45 @@ public class StateChangingLinkGapTests
         db.Applications.Single().ObservedSocketPaths.Should().Be("/live\n/rt/feed-7");
     }
 
+    // ---- SAN-011: what changed in a form since the last discovery --------------------------
+
+    private static DiscoveryCompletionPayload WithForm(params QaNxt.Application.Forms.FormFieldModel[] fields) => Completion() with
+    {
+        Pages = new()
+        {
+            new DiscoveredPagePayload
+            {
+                Url = "http://127.0.0.1:4700/apply.asp", NormalizedUrl = "http://127.0.0.1:4700/apply.asp", Route = "/apply.asp", Title = "Apply",
+                Forms = new() { new QaNxt.Application.Forms.DiscoveredFormModel { Key = "apply", Name = "Application", Fields = fields.ToList() } }
+            }
+        }
+    };
+
+    [Fact]
+    public async Task A_changed_default_and_a_new_field_become_a_task_and_returning_to_a_state_already_asked_about_adds_none()
+    {
+        var (service, db, runId) = Create();
+        var fee = new QaNxt.Application.Forms.FormFieldModel { Key = "fee", Label = "Fee", DefaultValue = "75" };
+        await service.CompleteAsync(runId, WithForm(fee));
+        db.HumanVerificationTasks.Should().BeEmpty("a first discovery has nothing to compare with");
+
+        var changed = WithForm(fee with { DefaultValue = "95" }, new QaNxt.Application.Forms.FormFieldModel { Key = "vat", Label = "VAT number", Required = true });
+        await service.CompleteAsync(runId, changed);
+        await service.CompleteAsync(runId, changed);
+        db.HumanVerificationTasks.Should().ContainSingle("an unchanged form is not compared at all");
+        // Back to the first shape (a second change, asked about), then to the changed one again,
+        // which was already asked about: that one is not asked twice.
+        await service.CompleteAsync(runId, WithForm(fee));
+        await service.CompleteAsync(runId, changed);
+        db.HumanVerificationTasks.Should().HaveCount(2);
+
+        var task = db.HumanVerificationTasks.AsEnumerable().First(t => t.Reason.Contains("VAT"));
+        task.Origin.Should().Be("form-change");
+        task.Title.Should().Be("Confirm what changed on Application");
+        task.Reason.Should().Contain("New field \"VAT number\" (vat) (required).").And.Contain("Field \"Fee\" (fee): default changed from \"75\" to \"95\".");
+        task.ApplicationFormId.Should().Be(db.ApplicationForms.Single().Id);
+    }
+
     // ---- TSC-004, TSC-056: the limits a crawl reached ------------------------------------
 
     private static DiscoveryLimitPayload Limit(string kind, string subject, int count, string reason, params string[] examples)

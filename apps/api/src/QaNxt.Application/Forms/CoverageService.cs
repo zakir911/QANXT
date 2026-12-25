@@ -287,7 +287,8 @@ public sealed partial class CoverageService : ICoverageService
         var gaps = await _db.CoverageGaps.Where(g => g.ApplicationId == applicationId).ToListAsync(ct);
         // A dispute is a review of the tool's own reasoning, not a check of the application, so it
         // is not counted as a human check; it is shown on the gap it disputes.
-        var tasks = await _db.HumanVerificationTasks.Where(t => t.ApplicationId == applicationId && t.Origin != Domain.Testing.CoverageGapIdentity.DisputeOrigin)
+        // A form-change confirmation (SAN-011) asks about the release, not a category of testing.
+        var tasks = await _db.HumanVerificationTasks.Where(t => t.ApplicationId == applicationId && t.Origin != Domain.Testing.CoverageGapIdentity.DisputeOrigin && t.Origin != FormChanges.Origin)
             .Select(t => new { t.ApplicationFormId, t.Category, t.Status }).ToListAsync(ct);
         var disputes = (await _db.HumanVerificationTasks.Where(t => t.ApplicationId == applicationId && t.Origin == Domain.Testing.CoverageGapIdentity.DisputeOrigin)
                 .OrderByDescending(t => t.CreatedAt).Select(t => new { t.Id, t.GenerationKey, t.Status }).ToListAsync(ct))
