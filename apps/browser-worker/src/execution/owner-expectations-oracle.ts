@@ -41,7 +41,8 @@ export async function assertEndpointAccess(page: Page, config: AccessDescriptor,
   const location = response.headers()['location'] ?? '';
   let movedTo = '';
   try { movedTo = location ? new URL(location, url).pathname : ''; } catch { movedTo = location; }
-  const refused = status === 401 || status === 403 || status === 404 || (status >= 300 && status < 400 && SIGN_IN_PATH.test(movedTo));
+  // 410 is how a retired API version says it is gone (API-023): stated as `refused`.
+  const refused = status === 401 || status === 403 || status === 404 || status === 410 || (status >= 300 && status < 400 && SIGN_IN_PATH.test(movedTo));
   const allowed = status >= 200 && status < 300;
   if (status >= 500) throw new InconclusiveError(`${call} answered HTTP ${status}. A server error is neither a refusal nor a permission.`);
   if (!refused && !allowed)

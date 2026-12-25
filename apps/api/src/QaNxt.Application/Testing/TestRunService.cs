@@ -57,7 +57,9 @@ public sealed record TestRunSummary(
     /// <summary>Failed tests whose cause the evidence does not settle, for a person to look at.</summary>
     int ReviewCount = 0,
     /// <summary>Failed tests filed under a bug a person marked "not a bug".</summary>
-    int DismissedCount = 0);
+    int DismissedCount = 0,
+    /// <summary>SMK-018: the smoke tests' time against the stated <c>smoke-time</c> limit. Null with no limit or no smoke test.</summary>
+    string? SmokeTimeNote = null);
 
 public interface ITestRunService
 {
@@ -377,7 +379,7 @@ public sealed class TestRunService : ITestRunService
                 _db.Environments.Where(e => e.Id == r.EnvironmentId).Select(e => e.Key).FirstOrDefault(),
                 _db.Environments.Where(e => e.Id == r.EnvironmentId).Select(e => e.Name).FirstOrDefault(),
                 r.ContractCheckedAt, r.ContractBreakingChangeCount,
-                r.ContractPotentiallyBreakingChangeCount, r.SecurityScanId, 0, 0, 0, 0, 0, null, 0, 0, 0))
+                r.ContractPotentiallyBreakingChangeCount, r.SecurityScanId, 0, 0, 0, 0, 0, null, 0, 0, 0, null))
             .ToListAsync(ct);
         var counts = await FailureCountsAsync(runs.Select(r => r.Id).ToList(), ct);
         return runs.Select(r => WithCounts(r, counts)).ToList();
@@ -432,9 +434,10 @@ public sealed class TestRunService : ITestRunService
 
         var counts = await FailureCountsAsync(new[] { run.Id }, ct);
         var age = await DesignAge.ForRunAsync(_db, run.Id, ct);
+        var smoke = await SmokeTiming.ForRunAsync(_db, run.Id, ct);
         return Result<TestRunSummary>.Success(WithCounts(Map(run, environment), counts) with
         {
-            DesignedBeforeUpdateCount = age.DesignedBeforeUpdate, DesignAgeNote = age.Note
+            DesignedBeforeUpdateCount = age.DesignedBeforeUpdate, DesignAgeNote = age.Note, SmokeTimeNote = smoke
         });
     }
 

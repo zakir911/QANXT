@@ -29,11 +29,14 @@ public sealed record SiteExpectations
     public List<FieldDefault> Defaults { get; } = new();
     public List<string> Cookies { get; } = new();
     public List<Service> Services { get; } = new();
+    /// <summary>SMK-018: how long the smoke tests may take, said on each run against it.</summary>
+    public TimeSpan? SmokeLimit { get; private set; }
+    private int _smokeLine;
 
     public bool Any => Versions.Count + Budgets.Count + ClickLimits.Count + Glossary.Count + Fonts.Count + Colours.Count + Logos.Count
                        + Defaults.Count + Cookies.Count + Services.Count > 0;
 
-    public const string Keywords = "version|page-budget|clicks|glossary|style|logo|default|cookies|service";
+    public const string Keywords = "smoke-time|version|page-budget|clicks|glossary|style|logo|default|cookies|service";
 
     private static readonly Regex VersionLine = new(@"^version\s+(\S+)\s+at\s+(/\S*)$", RegexOptions.IgnoreCase);
     private static readonly Regex BudgetLine = new(@"^page-budget((?:\s+(?:\d+\s*(?:kb|mb)|\d+\s+requests|\d+\s*%\s+unused))+)$", RegexOptions.IgnoreCase);
@@ -45,6 +48,7 @@ public sealed record SiteExpectations
     private static readonly Regex LogoLine = new(@"^logo\s+(\S.*)$", RegexOptions.IgnoreCase);
     private static readonly Regex DefaultLine = new(@"^default\s+(/\S*)\s+""([^""]+)""\s+""([^""]*)""$", RegexOptions.IgnoreCase);
     private static readonly Regex CookiesLine = new(@"^cookies\s+([\w*.\-]+(?:\s*,\s*[\w*.\-]+)*)$", RegexOptions.IgnoreCase);
+    private static readonly Regex SmokeLine = new(@"^smoke-time\s+(\d+)\s*(s|m)$", RegexOptions.IgnoreCase);
     private static readonly Regex ServiceLine = new(@"^service\s+(https?://\S+)\s+(\d{3})$", RegexOptions.IgnoreCase);
 
     private static IReadOnlyList<string> Quoted(string text) => Regex.Matches(text, @"""([^""]+)""").Select(x => x.Groups[1].Value.Trim()).ToList();
@@ -54,6 +58,14 @@ public sealed record SiteExpectations
     public string? Read(string line, int number)
     {
         Match m;
+        if ((m = SmokeLine.Match(line)).Success)
+        {
+            if (SmokeLimit is not null) return $"The smoke time limit is already stated, on line {_smokeLine}.";
+            var amount = int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture);
+            if (amount == 0) return "A smoke time limit has to be more than zero.";
+            SmokeLimit = m.Groups[2].Value.Equals("m", StringComparison.OrdinalIgnoreCase) ? TimeSpan.FromMinutes(amount) : TimeSpan.FromSeconds(amount);
+            _smokeLine = number; return "";
+        }
         if ((m = VersionLine.Match(line)).Success)
         {
             if (Versions.Count > 0) return $"The build meant to be deployed is already stated, on line {Versions[0].Line}.";
@@ -96,6 +108,7 @@ public sealed record SiteExpectations
 
     public static string Hint(string keyword) => keyword switch
     {
+        "smoke-time" => "Write it as: smoke-time 5m (or 90s)",
         "version" => "Write it as: version 2.4.1 at /api/version",
         "page-budget" => "Write it as: page-budget 1500KB 60 requests 40% unused (any of the three)",
         "clicks" => "Write it as: clicks /payments/new 3",

@@ -19,6 +19,8 @@ beforeAll(async () => {
     if (req.url === '/api/elsewhere') return void res.writeHead(302, { location: '/dashboard' }).end();
     if (req.url === '/api/broken') return void res.writeHead(500).end();
     if (req.url === '/api/teapot') return void res.writeHead(418).end();
+    if (req.url === '/api/v1/orders') return void res.writeHead(410).end('{"error":"v1 retired"}');
+    if (req.url === '/api/v2/orders') return void res.writeHead(200).end('[]');
     res.writeHead(200, { 'content-type': 'text/html' }).end('<p>home</p>');
   });
   await new Promise<void>(r => server.listen(0, '127.0.0.1', () => r()));
@@ -66,4 +68,11 @@ describe('who may call which endpoint', () => {
   test('an open endpoint stated refused fails', async () => {
     await expect(ask(await as('teller'), 'refused', '/api/open')).rejects.toThrow(OracleError);
   }, 30_000);
+  test('API-023: a retired version answering 410 is refused, and the supported one is allowed', async () => {
+    const page = await as('customer');
+    await expect(ask(page, 'refused', '/api/v1/orders')).resolves.toBeUndefined();
+    await expect(ask(page, 'allowed', '/api/v1/orders')).rejects.toThrow(/answered HTTP 410/);
+    await expect(ask(page, 'allowed', '/api/v2/orders')).resolves.toBeUndefined();
+    await expect(ask(page, 'refused', '/api/v2/orders')).rejects.toThrow(OracleError);
+  });
 });

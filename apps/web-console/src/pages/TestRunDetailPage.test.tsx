@@ -10,7 +10,7 @@ vi.mock('../api/client', async () => {
   return { ...actual, apiRequest: (path: string, options?: unknown) => apiRequest(path, options) };
 });
 
-import { CreatedRecords, type RunCreatedRecords } from './TestRunDetailPage';
+import { CreatedRecords, SmokeTime, type RunCreatedRecords } from './TestRunDetailPage';
 
 /** TSC-023: the run's created records are listed, and a clean-up test is made only on request. */
 describe('CreatedRecords', () => {
@@ -46,5 +46,21 @@ describe('CreatedRecords', () => {
     show();
     expect(await screen.findByText('Records this run created (1)')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /clean-up/ })).toBeNull();
+  });
+});
+
+/** SMK-018: the smoke tests' time is shown, and marked when it is over the stated limit. */
+describe('SmokeTime', () => {
+  test('over the limit is marked; within it is plain; no note shows nothing', () => {
+    const { unmount } = render(<SmokeTime note="The smoke tests took 3m 20s, over the stated limit of 3m 00s." />);
+    expect(screen.getByTestId('run-smoke-time')).toHaveTextContent('Smoke over its limit: The smoke tests took 3m 20s, over the stated limit of 3m 00s.');
+    expect(screen.getByTestId('run-smoke-time').className).toContain('text-bad');
+    unmount();
+    const within = render(<SmokeTime note="The smoke tests took 40s, within the stated limit of 1m 00s." />);
+    expect(screen.getByTestId('run-smoke-time')).toHaveTextContent(/^The smoke tests took 40s/);
+    expect(screen.getByTestId('run-smoke-time').className).not.toContain('text-bad');
+    within.unmount();
+    render(<SmokeTime note={null} />);
+    expect(screen.queryByTestId('run-smoke-time')).toBeNull();
   });
 });

@@ -257,6 +257,7 @@ public static class OwnerExpectations
         public long? RequestLimitBytes => this.RequestLimits.FirstOrDefault()?.Bytes;
         /// <summary>Statements about the application as a whole that design site-level tests.</summary>
         public SiteExpectations Site { get; init; } = new();
+        public TimeSpan? SmokeTimeLimit => this.Site.SmokeLimit;
         public bool Any => (this.Site.Any ? 1 : 0) + this.ResponseTimes.Count + this.Healths.Count + this.Changes.Count + this.BrowserLayouts.Count + this.DataRequests.Count + this.Cleanups.Count + this.Privates.Count + this.Explores.Count + this.PastDefects.Count + this.Lifecycles.Count + this.Dates.Count + this.Totals.Count + this.Effects.Count + this.Imports.Count + this.Follows.Count + this.Keeps.Count + this.Alternatives.Count + this.Notifies.Count + this.RoleChanges.Count + this.CloseAccounts.Count + this.Affects.Count + this.DeleteParents.Count + this.Bulks.Count + this.DeletedWhileOpen.Count + this.Snapshots.Count + this.Workflows.Count + Landings.Count + Accesses.Count + Searches.Count + Criticals.Count + this.Concurrents.Count + this.Gestures.Count > 0;
     }
 

@@ -618,6 +618,24 @@ without a verdict. A field is found by its label; a label used by two fields rea
 A feature that should be shown to one account and not another is stated with
 `access <account> /path "Control" offered|withheld`, described below.
 
+`smoke-time 5m` (or `90s`) states how long the smoke tests may take. Each run's page then shows
+the time from the first smoke test starting to the last one finishing, and marks it when it is over
+the limit. When a run covers several applications, the strictest limit applies. A smoke test is
+one in the Smoke category or tagged `smoke`.
+
+**API versions.** State each supported version as allowed and each retired one as refused:
+`access customer GET /api/v2/orders allowed` and `access customer GET /api/v1/orders refused`.
+A retired version that answers 410 Gone counts as refused, the same as 401, 403 and 404.
+
+**Reference results from an old system.** When a figure must match what the system being
+replaced produced, state it as a calculation rule with the old figure on one side:
+`expect totalRevenue == 12345.67` on `/reports/monthly?month=2026-03`. Anything else on the
+screen fails the rule, naming both figures.
+
+**The wording of a message.** `change` states the exact text a screen must show after an action.
+For example, `change "MSG-1" /payees/new with "Sort code" = "12" press "Save" shows "Enter a
+6-digit sort code"` requires that sentence after the save, and requires it to be absent beforehand.
+
 **The whole life of a record.** Write
 `lifecycle /orders/new "Customer" press "Save" then "Approve" shows "Approved", "Ship" shows "Shipped", "Archive" shows "Archived"`.
 The test creates the record, then on the record's own page presses each control in order,

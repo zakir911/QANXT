@@ -23,6 +23,7 @@ interface TestRunSummary {
   bugTestCount?: number; reviewCount?: number; dismissedCount?: number;
   /** Said when tests in this run were designed before QA NXT was last updated. */
   designAgeNote?: string | null;
+  smokeTimeNote?: string | null;
 }
 
 // A failed test is exactly one of bug, review, test, environment or dismissed, decided by the
@@ -280,6 +281,7 @@ export default function TestRunDetailPage() {
           {run.designAgeNote}
         </p>
       )}
+      <SmokeTime note={run.smokeTimeNote} />
 
       {isActive && (
         <div className="mb-4">
@@ -466,5 +468,16 @@ export default function TestRunDetailPage() {
         </table>
       </div>
     </>
+  );
+}
+
+/** SMK-018: the smoke tests' time against the stated `smoke-time` limit, marked when over. */
+export function SmokeTime({ note }: { note?: string | null }) {
+  if (!note) return null;
+  const over = note.includes('over the stated limit');
+  return (
+    <p data-testid="run-smoke-time" className={`mb-4 rounded-md border px-3 py-2 text-sm ${over ? 'border-bad bg-bad-light text-bad' : 'border-line text-ink-muted'}`}>
+      {over ? 'Smoke over its limit: ' : ''}{note}
+    </p>
   );
 }
