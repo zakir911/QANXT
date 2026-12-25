@@ -580,6 +580,19 @@ The same generation also asks once what an address that does not exist shows, wh
 environment of the project marked as anything but production can be indexed by search engines,
 and, where the application declares a web app manifest, whether it opens offline.
 
+**Response times and request size.** Write `response-time GET /api/orders 500ms` (or `2s`; the
+method defaults to GET). Each line becomes one performance test that calls the address once to
+warm up and then twenty times in a row as the signed-in account, and fails when the 95th
+percentile is above the limit. Only GET and HEAD can be timed, because timing repeats the call:
+a write would be made twenty times. An answer that is not 2xx stops the test without a verdict.
+This measures one person's wait, not the server under load.
+
+Write `request-limit 1MB` (or `256KB`, or bytes) for the largest request body the application is
+meant to accept. Where destructive testing is authorised, the security scan's payload check then
+sends each write a body 1 KB under the limit, which has to be accepted, and one 1 KB over, which
+has to be refused. A body refused at both sizes reaches no verdict, since a field-length rule can
+refuse both. With no line, the check only asks whether a 12 MB body is refused.
+
 **The whole life of a record.** Write
 `lifecycle /orders/new "Customer" press "Save" then "Approve" shows "Approved", "Ship" shows "Shipped", "Archive" shows "Archived"`.
 The test creates the record, then on the record's own page presses each control in order,
