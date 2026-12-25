@@ -374,7 +374,7 @@ public static class SecurityAttackSurfaceBuilder
                 RelevantChecks = items[rootAt].RelevantChecks
                     .Concat(new[] { SecurityChecks.Misconfiguration, SecurityChecks.GraphqlIntrospection, SecurityChecks.GraphqlLimits, SecurityChecks.Tls,
                         SecurityChecks.WebSocketOrigin, SecurityChecks.HttpsRedirect,
-                        SecurityChecks.HostVariants, SecurityChecks.OldApiVersions, SecurityChecks.UndeclaredSignIn, SecurityChecks.SqlInjectionInHeaders, SecurityChecks.GuessedFiles, SecurityChecks.OAuthAuthorize, SecurityChecks.RefreshRotation, SecurityChecks.SecondFactor, SecurityChecks.SessionLimits, SecurityChecks.ResetHost, SecurityChecks.SignUpVerification, SecurityChecks.SocketMessageRights, SecurityChecks.MethodHandling, SecurityChecks.ErrorShape })
+                        SecurityChecks.HostVariants, SecurityChecks.OldApiVersions, SecurityChecks.UndeclaredSignIn, SecurityChecks.SqlInjectionInHeaders, SecurityChecks.GuessedFiles, SecurityChecks.OAuthAuthorize, SecurityChecks.RefreshRotation, SecurityChecks.SecondFactor, SecurityChecks.SessionLimits, SecurityChecks.ResetHost, SecurityChecks.SignUpVerification, SecurityChecks.SocketMessageRights, SecurityChecks.MethodHandling, SecurityChecks.ErrorShape, SecurityChecks.SessionRevoke })
                     .Distinct(StringComparer.Ordinal)
                     .OrderBy(check => check, StringComparer.Ordinal)
                     .ToList(),
@@ -383,7 +383,8 @@ public static class SecurityAttackSurfaceBuilder
                     + "and what the TLS handshake accepts, whether its sockets check who opens them, "
                     + "whether its plain-HTTP address sends a visitor to HTTPS, whether it answers at both www and the bare host, "
                     + "whether an older version of its API is still served, and whether it keeps sign-in endpoints its pages do not use, "
-                + "whether it echoes TRACE or answers a method it does not handle, and whether its API answers errors in one structure",
+                + "whether it echoes TRACE or answers a method it does not handle, whether its API answers errors in one structure, "
+                + "and whether a session ended from its active-sessions page stops working",
                 SocketPaths = observedSocketPaths is { Count: > 0 } ? observedSocketPaths.ToList() : null
             };
         }

@@ -1236,3 +1236,122 @@ export async function checkResetDelivery(scanner, { baseUrl, email, inbox, since
   return { findings, detail: notes.join('; ') };
 }
 
+
+// ---- ending another session from an active-sessions page (SEC-037) -------------------------
+
+const REVOKE = /revoke|sign\s*out|log\s*out|end\s+(?:this\s+)?session|terminate|remove|disconnect/i;
+const CURRENT = /\b(?:current(?:\s+session)?|this\s+(?:device|session|browser)|you(?:'re| are)\s+(?:here|using))\b/i;
+const decodeAttr = v => String(v ?? '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+/** An attribute's value, quoted with either mark or not at all; null when absent. */
+const attrOf = (tag, name) => {
+  const m = new RegExp(`\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>"']+))`, 'i').exec(tag);
+  return m ? decodeAttr(m[1] ?? m[2] ?? m[3]) : null;
+};
+
+/**
+ * The forms on a sessions page that end a session, each with the text of the row it closes: the
+ * page cut at each `</form>`, so a row's words belong to the form that ends it. A form whose
+ * words do not say it ends something is left out, and so is one that ends every session at once.
+ */
+export function revokeForms(html) {
+  const forms = [];
+  const text = String(html ?? '');
+  let from = 0;
+  for (const m of text.matchAll(/<form\b([^>]*)>([\s\S]*?)<\/form>/gi)) {
+    const row = text.slice(from, m.index + m[0].length);
+    from = m.index + m[0].length;
+    const words = row.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!REVOKE.test(m[2].replace(/<[^>]+>/g, ' ') + ' ' + [...m[2].matchAll(/<(?:input|button)\b[^>]*>/gi)].map(t => attrOf(t[0], 'value') ?? '').join(' '))) continue;
+    if (/\b(?:all|every|other)\s+(?:other\s+)?(?:sessions|devices)\b|everywhere/i.test(words)) continue;
+    const action = attrOf(m[1], 'action') ?? '';
+    const method = (attrOf(m[1], 'method') ?? 'get').toUpperCase();
+    const fields = {};
+    for (const input of m[2].matchAll(/<input\b[^>]*>/gi)) {
+      const name = attrOf(input[0], 'name');
+      if (!name || (attrOf(input[0], 'type') ?? '').toLowerCase() !== 'hidden') continue;
+      fields[name] = attrOf(input[0], 'value') ?? '';
+    }
+    forms.push({ action, method, fields, current: CURRENT.test(words), words });
+  }
+  return forms;
+}
+
+/** What identifies a session's form apart from the reader's anti-forgery token: its address and its other fields. */
+const sessionKey = (form, tokenNames) => `${form.method} ${form.action} ${Object.entries(form.fields)
+  .filter(([n]) => !tokenNames.has(n)).sort(([a], [b]) => a.localeCompare(b)).map(([n, v]) => `${n}=${v}`).join('&')}`;
+
+/**
+ * SEC-037: when one session is ended from an active-sessions page, does it stop working?
+ *
+ * The scan signs the account in twice, A and B, so the only sessions it touches are its own. B's
+ * row is found by comparing the page as each of them sees it: the row missing from B's own view,
+ * or the one B's view marks as current. Anything else is ambiguous and stops the check rather than
+ * ending a session the scan did not open. A ends B; B must then be refused the protected page
+ * while A is still served it (the control that the revocation was aimed, not a sign-out of all).
+ */
+export async function checkSessionRevocation(scanner, { baseUrl, username, password, witness, sessionsPage, testId = 'SECA-SESSION-REVOKE' }) {
+  if (!username || !password || !witness) return { skipped: false, findings: [], inconclusive: true, reason: 'An account with its password and a page behind the sign-in are needed.' };
+  if (!sessionsPage) return { skipped: false, findings: [], inconclusive: true, reason: 'No page listing active sessions was mapped, so ending one from it could not be tried.' };
+  const served = r => r.status === 200 && !/type\s*=\s*["']?password/i.test(r.responseText ?? '');
+  const read = (who, url, suffix, note) => scanner.request({ url: at(baseUrl, url), risk: SECURITY_RISK.PASSIVE, headers: authHeaders(who), as: who.label, testId: `${testId}:${suffix}`, note });
+  const sign = async label => { const c = await scanner.signIn(baseUrl, username, password); return c ? { ...c, label } : null; };
+  const a = await sign(`${username} (session A)`);
+  const b = a && await sign(`${username} (session B)`);
+  if (!a || !b) return { skipped: false, findings: [], inconclusive: true, reason: `${username} could not be signed in twice.` };
+
+  const exchanges = [];
+  for (const who of [a, b]) {
+    const control = await read(who, witness, 'control', `the protected page as ${who.label}, the control`);
+    if (!control.allowed) return { skipped: true, decision: control.decision, findings: [] };
+    exchanges.push(control);
+    if (!served(control)) return { skipped: false, findings: [], inconclusive: true, exchanges, reason: `${witness} was not served to ${who.label} (${control.status}), so losing it afterwards would say nothing.` };
+  }
+  const pageA = await read(a, sessionsPage, 'list-a', 'the sessions page as session A');
+  const pageB = await read(b, sessionsPage, 'list-b', 'the sessions page as session B');
+  exchanges.push(pageA, pageB);
+  const formsA = revokeForms(pageA.responseText); const formsB = revokeForms(pageB.responseText);
+  if (formsA.length === 0) return { skipped: false, findings: [], inconclusive: true, exchanges, reason: `${sessionsPage} (${pageA.status}) offers no form that ends a single session.` };
+  const tokens = new Set([...formsA, ...formsB].flatMap(f => Object.keys(f.fields)).filter(n => /csrf|xsrf|token|authenticity|nonce/i.test(n)));
+  const keysB = new Set(formsB.map(f => sessionKey(f, tokens)));
+  const currentB = formsB.filter(f => f.current).map(f => sessionKey(f, tokens));
+  let target = formsA.filter(f => !keysB.has(sessionKey(f, tokens)));
+  let how = 'the row missing from session B\'s own view';
+  if (target.length !== 1 && currentB.length === 1) { target = formsA.filter(f => sessionKey(f, tokens) === currentB[0]); how = 'the row session B\'s view marks as current'; }
+  if (target.length !== 1) return { skipped: false, findings: [], inconclusive: true, exchanges, reason: `Which of the ${formsA.length} rows on ${sessionsPage} is session B could not be told apart, and a session the scan did not open is not ended on a guess.` };
+  const [form] = target;
+  const actionUrl = new URL(form.action || sessionsPage, at(baseUrl, sessionsPage)).toString();
+
+  const revoke = await scanner.request({ url: actionUrl, method: form.method === 'GET' ? 'GET' : 'POST', risk: SECURITY_RISK.ACTIVE, as: a.label, testId: `${testId}:revoke`,
+    headers: { ...authHeaders(a), 'content-type': 'application/x-www-form-urlencoded' },
+    body: form.method === 'GET' ? undefined : new URLSearchParams(form.fields).toString(), note: `session A ending session B, found as ${how}` });
+  if (!revoke.allowed) return { skipped: true, decision: revoke.decision, findings: [] };
+  exchanges.push(revoke);
+  // Whether the end took is read off the list, not the status: the ordinary answer is a redirect
+  // back to the sessions page, which a status-and-location rule reads as a refusal or a sign-in.
+  const location = revoke.responseHeaders?.location;
+  const accepted = { how: `answered ${revoke.status}${location ? ` to ${location}` : ''}` };
+  if (revoke.status >= 400) return { skipped: false, findings: [], inconclusive: true, exchanges, reason: `Ending session B from ${sessionsPage} ${accepted.how}, so whether a revoked session stops working was not reached.` };
+  const listed = await read(a, sessionsPage, 'list-after', 'the sessions page after ending session B');
+  exchanges.push(listed);
+  if (revokeForms(listed.responseText).some(f => sessionKey(f, tokens) === sessionKey(form, tokens))) {
+    return { skipped: false, findings: [], inconclusive: true, exchanges, reason: `Ending session B was accepted (${accepted.how}) but ${sessionsPage} still lists it, so the application does not claim to have ended it.` };
+  }
+  const afterB = await read(b, witness, 'after-b', 'the protected page as the session that was ended');
+  const afterA = await read(a, witness, 'after-a', 'the protected page as the session that ended it, the control');
+  exchanges.push(afterB, afterA);
+  if (served(afterB)) {
+    return { skipped: false, exchanges, findings: [{
+      category: 'RevokedSessionStillWorks', subject: `RevokedSessionStillWorks:${sessionsPage}`,
+      title: 'A session ended from the active-sessions page keeps working',
+      endpoint: new URL(actionUrl).pathname, httpMethod: form.method === 'GET' ? 'GET' : 'POST', parameter: null, observedAsRole: username,
+      description: `${username} was signed in twice. Session A ended session B from ${sessionsPage} (${accepted.how}), and the page stopped listing it, yet session B was still served ${witness} (${afterB.status}).`,
+      impact: 'Someone who ends a session on a lost or stolen device is told it is gone while whoever holds that device keeps using the account.',
+      remediation: 'Invalidate the session on the server when it is ended from the sessions page, not only remove it from the list.',
+      cwe: 'CWE-613', cweConfidence: 'confirmed', owaspWebCategory: 'A07:2021', owaspApiCategory: 'API2:2023',
+      severityFactors: new SeverityFactors('straightforward', 'serious', 'authenticatedUser', 'personalData', 'authenticatedUsers'),
+      confidence: confidenceFrom({ reproduced: false, corroborated: true, unambiguous: true })
+    }] };
+  }
+  return { skipped: false, findings: [], ok: true, exchanges,
+    detail: `Session B, found as ${how}, was ended from ${sessionsPage} and then refused ${witness} (${afterB.status}); session A ${served(afterA) ? `was still served it (${afterA.status})` : `was refused it too (${afterA.status}), so ending one session ended both, which is not a security fault`}.` };
+}

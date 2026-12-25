@@ -400,7 +400,8 @@
       "title": "Testing for logout functionality",
       "status": "covered",
       "checks": [
-        "auth.session-logout"
+        "auth.session-logout",
+        "auth.session-revoke"
       ]
     },
     {

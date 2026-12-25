@@ -244,6 +244,10 @@ public static class SecurityChecks
     /// <summary>A session against the idle and absolute limits the owner states in the business
     /// rules, waited out up to thirty minutes each (CWE-613). Not asked without a stated limit.</summary>
     public const string SessionLimits = "auth.session-limits";
+    /// <summary>The account signed in twice; one session ends the other from the active-sessions
+    /// page, which must then stop working while the first still works (SEC-037). Only the scan's
+    /// own two sessions are touched, and an ambiguous row is never ended.</summary>
+    public const string SessionRevoke = "auth.session-revoke";
     /// <summary>The password-reset email read from the test mailbox (QANXT_INBOX_URL), once as a
     /// person requests it and once with a forged X-Forwarded-Host: a link to that host is
     /// CWE-640. Not asked without a mailbox. With the account's password and destructive testing
@@ -304,7 +308,7 @@ public static class SecurityChecks
         HostVariants, OldApiVersions, PathVariants, UndeclaredSignIn, SqlInjectionInHeaders, ActiveContentUpload,
         PageSizeLimit, PayloadLimit, GuessedFiles, ClientDecidedPrice, DecimalsKept, HiddenFieldTrusted,
         SensitiveChangeWithoutPassword, SessionsAfterPasswordChange, CommonPasswordAccepted, OAuthAuthorize, RefreshRotation, FormSubmissionRate, ScriptInventory, SecondFactor, SessionLimits, ResetHost, SignUpVerification, SocketMessageRights,
-        ScriptReview, DocumentMetadata, ParameterPollution, ContentTypeConfusion, MethodHandling, ErrorShape, StaleWrite
+        ScriptReview, DocumentMetadata, ParameterPollution, ContentTypeConfusion, MethodHandling, ErrorShape, StaleWrite, SessionRevoke
     };
 
     /// <summary>Checks that only a browser-driven scan can perform. Named so a response-only

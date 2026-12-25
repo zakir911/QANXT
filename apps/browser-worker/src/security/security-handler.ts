@@ -1593,6 +1593,16 @@ export const RUNNERS: Record<string, CheckRunner> = {
       baseUrl: context.baseUrl, pages: (context.mappedPaths ?? []).filter(p => !p.includes('{')),
       inbox: operatorInbox(), testId: 'auth.signup-verify'
     }),
+  // A page listing where the account is signed in, by the words of its address.
+  'auth.session-revoke': async (scanner, _target, context) => {
+    const a = owner(context);
+    if (!a?.password) return inconclusive('An account with a known password is needed to sign in twice.');
+    const sessionsPage = (context.mappedPaths ?? []).find(p => !p.includes('{') && /(^|\/)(sessions|active-sessions|devices|signed-in|where-signed-in|login-activity)(\/|$|\?)/i.test(p)) ?? null;
+    return logic.checkSessionRevocation(scanner, {
+      baseUrl: context.baseUrl, username: a.username, password: a.password,
+      witness: context.authenticatedPages?.[0] ?? null, sessionsPage, testId: 'auth.session-revoke'
+    });
+  },
   'auth.session-limits': async (scanner, _target, context) => {
     const a = owner(context);
     if (!a?.password) return inconclusive('An account with a known password is needed to start a session to wait out.');

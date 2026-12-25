@@ -483,6 +483,8 @@ export namespace logic {
   const checkFormSubmissionRate: Check;
   const checkSecondFactor: Check;
   const checkSessionLimits: Check;
+  const checkSessionRevocation: Check;
+  const revokeForms: (html: string) => Array<{ action: string; method: string; fields: Record<string, string>; current: boolean; words: string }>;
   const checkResetHostPoisoning: Check;
   const checkSignUpVerification: Check;
   const totp: (secret: string, options?: { at?: number; offset?: number; digits?: number; period?: number }) => string;
