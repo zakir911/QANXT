@@ -39,7 +39,9 @@ public sealed record ApplicationCoverage(
     SurfaceSummary Surface, double? OverallCoveragePercent, double? PassPercent,
     IReadOnlyList<FormCoverage> Forms, IReadOnlyList<DimensionCoverage> Dimensions,
     IReadOnlyList<CategoryCoverage> Categories, IReadOnlyList<GapView> Gaps,
-    IReadOnlyDictionary<string, int> HumanTasksByStatus, string Statement);
+    IReadOnlyDictionary<string, int> HumanTasksByStatus, string Statement,
+    /// <summary>TSC-010: the general relations tested where no exact answer exists.</summary>
+    IReadOnlyList<RelationCoverage>? Relations = null);
 
 /// <summary>One structural finding, as the engine recorded it.
 ///
@@ -225,7 +227,7 @@ public sealed partial class CoverageService : ICoverageService
     }
 
     private sealed record TestRow(Guid Id, TestCategory? Category, Guid? FormId, string? FieldKey, string? Keys,
-        ExecutionStatus? Status, DateTimeOffset? LastExecutedAt);
+        ExecutionStatus? Status, DateTimeOffset? LastExecutedAt, string? Technique = null);
 
     private static bool Executed(TestRow t) => t.LastExecutedAt is not null && t.Status is { } s && Verdicts.Contains(s);
     private static bool Passed(TestRow t) => t.Status is ExecutionStatus.Passed or ExecutionStatus.Healed or ExecutionStatus.Flaky;
@@ -278,9 +280,9 @@ public sealed partial class CoverageService : ICoverageService
             .OrderBy(f => f.Route).ThenBy(f => f.FormKey).ToListAsync(ct);
         var tests = (await _db.TestCases
             .Where(tc => tc.ApplicationId == applicationId && tc.Lifecycle == TestCaseLifecycle.Active)
-            .Select(tc => new { tc.Id, tc.Category, tc.ApplicationFormId, tc.FieldKey, tc.CoverageKeysJson, tc.LastStatus, tc.LastExecutedAt })
+            .Select(tc => new { tc.Id, tc.Category, tc.ApplicationFormId, tc.FieldKey, tc.CoverageKeysJson, tc.LastStatus, tc.LastExecutedAt, tc.Technique })
             .ToListAsync(ct))
-            .Select(t => new TestRow(t.Id, t.Category, t.ApplicationFormId, t.FieldKey, t.CoverageKeysJson, t.LastStatus, t.LastExecutedAt))
+            .Select(t => new TestRow(t.Id, t.Category, t.ApplicationFormId, t.FieldKey, t.CoverageKeysJson, t.LastStatus, t.LastExecutedAt, t.Technique))
             .ToList();
         var gaps = await _db.CoverageGaps.Where(g => g.ApplicationId == applicationId).ToListAsync(ct);
         // A dispute is a review of the tool's own reasoning, not a check of the application, so it
@@ -400,7 +402,7 @@ public sealed partial class CoverageService : ICoverageService
                 disputes.TryGetValue(Domain.Testing.CoverageGapIdentity.Key(g), out var dispute) ? dispute.Id : null,
                 dispute?.Status.ToString().ToLowerInvariant())).ToList(),
             tasks.GroupBy(t => t.Status.ToString().ToLowerInvariant()).ToDictionary(g => g.Key, g => g.Count()),
-            statement));
+            statement, Relations.Coverage(tests.Select(t => (t.Technique, Executed(t), Passed(t))))));
     }
 
     private static CategoryCoverage Category(TestCategory category, List<TestRow> tests, List<Domain.Testing.CoverageGap> gaps,

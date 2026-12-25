@@ -337,6 +337,21 @@ export default function CoveragePage() {
             </div>
           </Card>
 
+          {coverage.relations && coverage.relations.length > 0 && (
+            <Card title="Relations tested" description="General relations checked where no exact expected value exists. A relation with no tests was not offered by this application's screens.">
+              <div className="table-wrap">
+                <table className="table" data-testid="coverage-relations">
+                  <thead><tr><th>Relation</th><th>Tests</th><th>Executed</th><th>Failed</th></tr></thead>
+                  <tbody>
+                    {coverage.relations.map(r => (
+                      <tr key={r.technique}><td>{r.relation}</td><td>{r.tests}</td><td>{r.executed}</td><td>{r.failed}</td></tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </Card>
+          )}
+
           <Card title="Coverage by testing category">
             <CategoryTable categories={coverage.categories} />
           </Card>

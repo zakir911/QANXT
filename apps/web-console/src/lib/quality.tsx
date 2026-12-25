@@ -80,6 +80,7 @@ export interface ApplicationCoverage {
   gaps: GapView[];
   humanTasksByStatus: Record<string, number>;
   statement: string;
+  relations?: { technique: string; relation: string; tests: number; executed: number; failed: number }[] | null;
 }
 
 export const CATEGORY_LABEL: Record<string, string> = {

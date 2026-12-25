@@ -1290,6 +1290,12 @@ category by category, a measured coverage score and the gaps against it. Coverag
 of applicable tests that ran, with each open gap counted against it; a category that does not
 apply to a form is N/A and does not count. It is never shown as 100% while anything is open.
 
+**Relations tested** lists the general relations QA NXT checks where no exact expected value
+exists. Examples: applying a filter never adds a row, a count matches the rows shown, a total is the
+sum of its lines, an export holds the table's rows, and a saved record reads back as saved. Each
+relation shows how many tests apply it, how many ran and how many failed. A relation with no tests
+is still listed, because this application's screens gave it nothing to test.
+
 **Browsers and screen sizes**, on the coverage view (`GET /api/v1/applications/{id}/browser-matrix`),
 lays the browsers you configured against the screen sizes you configured. Each cell counts every
 active test that ran there, by its latest result in that browser, and reads Passed, Failed or
