@@ -78,8 +78,29 @@ export class SeverityFactors {
       + '.';
   }
 
+  /**
+   * A CVSS 3.1 base vector derived from the same factors (SEC-103), so a finding can be compared
+   * with a scanner or a ticket that speaks CVSS. Derived, not assessed: the factors carry no
+   * availability or scope, so A is N and S is U, and user interaction is folded into attack
+   * complexity through `requiresUnusualConditions`. The mapping is stated here and mirrored
+   * exactly in the control plane.
+   */
+  get cvssVector() {
+    const av = this.exposure === 'internalOnly' ? 'A' : 'N';
+    const ac = this.requiresUnusualConditions || EXPLOITABILITY[this.exploitability] <= 1 ? 'H' : 'L';
+    const pr = { none: 'N', authenticatedUser: 'L', administrator: 'H' }[this.privilegeRequired];
+    const sensitive = this.affectedData === 'personalData' || this.affectedData === 'credentials';
+    const c = this.affectedData === 'none' ? 'N' : sensitive && IMPACT[this.impact] >= 2 ? 'H' : 'L';
+    const i = this.impact === 'severe' ? 'H' : this.impact === 'serious' ? 'L' : 'N';
+    return `CVSS:3.1/AV:${av}/AC:${ac}/PR:${pr}/UI:N/S:U/C:${c}/I:${i}/A:N`;
+  }
+
+  /** The CVSS 3.1 base score of that vector, by the specification's own formula and rounding. */
+  get cvssScore() { return cvssBaseScore(this.cvssVector); }
+
   toJSON() {
     return {
+      cvssVector: this.cvssVector, cvssScore: this.cvssScore,
       exploitability: this.exploitability, impact: this.impact,
       privilegeRequired: this.privilegeRequired, affectedData: this.affectedData,
       exposure: this.exposure, requiresUnusualConditions: this.requiresUnusualConditions,
@@ -97,4 +118,18 @@ export function confidenceFrom({ reproduced = false, corroborated = false, unamb
   if (reproduced && unambiguous) return 'High';
   if (reproduced || corroborated) return 'Medium';
   return 'Low';
+}
+
+/** CVSS 3.1 base score for a vector with S:U, by the specification's formula and its Roundup. */
+export function cvssBaseScore(vector) {
+  const m = Object.fromEntries(String(vector).split('/').slice(1).map(p => p.split(':')));
+  const cia = { H: 0.56, L: 0.22, N: 0 };
+  const iss = 1 - (1 - cia[m.C]) * (1 - cia[m.I]) * (1 - cia[m.A]);
+  const impact = 6.42 * iss;
+  const exploitability = 8.22 * { N: 0.85, A: 0.62, L: 0.55, P: 0.2 }[m.AV] * { L: 0.77, H: 0.44 }[m.AC]
+    * { N: 0.85, L: 0.62, H: 0.27 }[m.PR] * { N: 0.85, R: 0.62 }[m.UI];
+  if (impact <= 0) return 0;
+  const raw = Math.min(impact + exploitability, 10);
+  const int = Math.round(raw * 100000);
+  return int % 10000 === 0 ? int / 100000 : (Math.floor(int / 10000) + 1) / 10;
 }

@@ -1080,11 +1080,16 @@ public sealed class SecurityScanService : ISecurityScanService
         try
         {
             using var document = System.Text.Json.JsonDocument.Parse(factorsJson);
-            return document.RootElement.ValueKind == System.Text.Json.JsonValueKind.Object
-                && document.RootElement.TryGetProperty("explanation", out var value)
-                && value.ValueKind == System.Text.Json.JsonValueKind.String
-                ? value.GetString()
-                : null;
+            var root = document.RootElement;
+            if (root.ValueKind != System.Text.Json.JsonValueKind.Object
+                || !root.TryGetProperty("explanation", out var value)
+                || value.ValueKind != System.Text.Json.JsonValueKind.String) return null;
+            // The CVSS 3.1 vector derived from the same factors, when the engine recorded one (SEC-103).
+            var cvss = root.TryGetProperty("cvssVector", out var vector) && vector.ValueKind == System.Text.Json.JsonValueKind.String
+                && root.TryGetProperty("cvssScore", out var score) && score.ValueKind == System.Text.Json.JsonValueKind.Number
+                ? $" CVSS 3.1 base {score.GetDouble().ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)} ({vector.GetString()}), derived from these factors."
+                : string.Empty;
+            return value.GetString() + cvss;
         }
         catch (System.Text.Json.JsonException)
         {

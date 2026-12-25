@@ -292,6 +292,7 @@ export async function checkDocumentMetadata(scanner, url, { testId = 'SECP-METAD
     try { const u = new URL(m[1].replace(/&amp;/g, '&'), url); if (u.host === host && DOCUMENT.test(u.pathname)) files.add(u.toString()); } catch { /* not an address */ }
   }
   const leaks = [];
+  const secrets = [];
   const exchanges = [page];
   for (const f of [...files].slice(0, 6)) {
     const got = await scanner.request({ url: f, headers, binary: true, risk: SECURITY_RISK.PASSIVE, testId: `${testId}:file`, note: 'a document or photo the page links to, to read its metadata' });
@@ -300,7 +301,24 @@ export async function checkDocumentMetadata(scanner, url, { testId = 'SECP-METAD
     const ext = DOCUMENT.exec(new URL(f).pathname)[1].toLowerCase();
     const meta = ext === 'pdf' ? pdfMetadata(got.responseBytes) : ext.startsWith('jp') ? exifMetadata(got.responseBytes) : officeMetadata(got.responseBytes);
     if (Object.keys(meta).length > 0) leaks.push({ file: new URL(f).pathname, meta });
+    // The file's own text, the way `strings` reads it, through the same patterns as scripts (SEC-120).
+    // An Office document is compressed, so its parts are read out first.
+    const text = ext === 'pdf' || ext.startsWith('jp') ? stringsIn(got.responseBytes).join('\n')
+      : ['word/document.xml', 'xl/sharedStrings.xml', 'ppt/slides/slide1.xml', 'docProps/core.xml'].map(n => zipEntry(got.responseBytes, n) ?? '').join('\n');
+    for (const p of SCRIPT_SECRET_PATTERNS) if (p.pattern.test(text)) secrets.push({ file: new URL(f).pathname, name: p.name, cwe: p.cwe, exchange: got });
   }
+  const secretFindings = secrets.map(x => ({
+    category: 'SecretInDownload', subject: `SecretInDownload:${x.file}:${x.name}`,
+    title: `A file the site publishes carries a ${x.name}`,
+    endpoint: x.file, httpMethod: 'GET', parameter: x.file,
+    description: `${x.file}, linked from ${new URL(url).pathname}, contains a string in the format of a ${x.name}.`,
+    impact: 'Anyone who downloads the file can take the credential.',
+    remediation: 'Remove it from the file, revoke it, and republish the file.',
+    cwe: x.cwe, cweConfidence: 'confirmed', owaspWebCategory: 'A02:2021',
+    severityFactors: new SeverityFactors('straightforward', 'severe', 'none', 'credentials', 'public'),
+    confidence: confidenceFrom({ reproduced: false, corroborated: false, unambiguous: true }), exchanges: [page, x.exchange]
+  }));
+  if (leaks.length === 0 && secretFindings.length > 0) return { skipped: false, findings: secretFindings };
   if (leaks.length === 0) return { skipped: false, findings: [], ok: true, detail: files.size === 0 ? 'The page links to no document or photo on its own site.' : `${Math.min(files.size, 6)} documents or photos read; none carries metadata worth reporting.` };
   const located = leaks.some(l => l.meta.location);
   const people = leaks.some(l => l.meta.author || l.meta.artist || l.meta['last modified by']);
@@ -314,5 +332,5 @@ export async function checkDocumentMetadata(scanner, url, { testId = 'SECP-METAD
     cwe: 'CWE-212', cweConfidence: 'confirmed', owaspWebCategory: 'A01:2021',
     severityFactors: new SeverityFactors('theoretical', located ? 'serious' : 'minimal', 'none', people || located ? 'personalData' : 'nonSensitive', 'public'),
     confidence: confidenceFrom({ reproduced: false, corroborated: false, unambiguous: true }), exchanges
-  }] };
+  }, ...secretFindings] };
 }

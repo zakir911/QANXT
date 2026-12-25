@@ -205,3 +205,24 @@ test('a page behind a sign-in is read as the account the scan holds, and its rou
   assert.deepEqual((await checkScriptReview(scannerFor(), `${base}/home`)).findings, []);
   assert.deepEqual((await checkDocumentMetadata(scannerFor(), `${base}/home`)).findings, []);
 }));
+
+test('a key inside a published PDF or Office document is reported, and a clean one is not (SEC-120)', async () => {
+  await withSite({
+    '/': html('<a href="/files/setup.pdf">Setup</a><a href="/files/notes.docx">Notes</a>'),
+    '/files/setup.pdf': { body: Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.from([0, 1, 2]), Buffer.from('aws AKIAQ7XGHJ2KLMNP4R5T\n')]) },
+    '/files/notes.docx': { body: zip({ 'word/document.xml': '<w:t>token ghp_abcdefghijklmnopqrstuvwxyz0123456789AB</w:t>' }) }
+  }, async ({ base }) => {
+    const f = (await checkDocumentMetadata(scannerFor(), `${base}/`)).findings;
+    assert.deepEqual(f.map(x => x.category), ['SecretInDownload', 'SecretInDownload']);
+    assert.match(f[0].description, /^\/files\/setup\.pdf, linked from \/, contains a string in the format of a AWS access key\.$/);
+    assert.match(f[1].title, /GitHub token/);
+    assert.doesNotMatch(JSON.stringify(f.map(x => x.description)), /AKIAQ7XGHJ2KLMNP4R5T|ghp_/);
+  });
+  // Beside metadata, both are reported.
+  await withSite({ '/': html('<a href="/files/setup.pdf">Setup</a>'), '/files/setup.pdf': { body: Buffer.from('%PDF-1.4 << /Author (Dana Ruiz) >> AKIAQ7XGHJ2KLMNP4R5T') } }, async ({ base }) => {
+    assert.deepEqual((await checkDocumentMetadata(scannerFor(), `${base}/`)).findings.map(x => x.category), ['DocumentMetadata', 'SecretInDownload']);
+  });
+  await withSite({ '/': html('<a href="/files/notes.docx">Notes</a>'), '/files/notes.docx': { body: zip({ 'word/document.xml': '<w:t>nothing here</w:t>' }) } }, async ({ base }) => {
+    assert.deepEqual((await checkDocumentMetadata(scannerFor(), `${base}/`)).findings, []);
+  });
+});

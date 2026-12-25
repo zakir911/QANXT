@@ -86,6 +86,49 @@ public sealed record SeverityFactors(
         _ => SecuritySeverity.Informational
     };
 
+    /// <summary>
+    /// A CVSS 3.1 base vector derived from the same factors (SEC-103). Derived, not assessed: the
+    /// factors carry no availability or scope, so A is N and S is U, and user interaction is
+    /// folded into attack complexity. Mirrors `cvssVector` in the engine's severity.mjs exactly;
+    /// both are pinned to the same table of cases.
+    /// </summary>
+    [JsonIgnore]
+    public string CvssVector
+    {
+        get
+        {
+            var av = Exposure == Exposure.InternalOnly ? "A" : "N";
+            var ac = RequiresUnusualConditions || (int)Exploitability <= 1 ? "H" : "L";
+            var pr = PrivilegeRequired switch { PrivilegeRequired.None => "N", PrivilegeRequired.AuthenticatedUser => "L", _ => "H" };
+            var sensitive = AffectedData is AffectedData.PersonalData or AffectedData.Credentials;
+            var c = AffectedData == AffectedData.None ? "N" : sensitive && (int)Impact >= 2 ? "H" : "L";
+            var i = Impact switch { SecurityImpact.Severe => "H", SecurityImpact.Serious => "L", _ => "N" };
+            return $"CVSS:3.1/AV:{av}/AC:{ac}/PR:{pr}/UI:N/S:U/C:{c}/I:{i}/A:N";
+        }
+    }
+
+    /// <summary>The base score of <see cref="CvssVector"/>, by the specification's formula and Roundup.</summary>
+    [JsonIgnore]
+    public double CvssScore => CvssBaseScore(CvssVector);
+
+    /// <summary>CVSS 3.1 base score for a vector with S:U.</summary>
+    public static double CvssBaseScore(string vector)
+    {
+        var m = vector.Split('/').Skip(1).Select(p => p.Split(':')).ToDictionary(p => p[0], p => p[1]);
+        double Cia(string k) => m[k] switch { "H" => 0.56, "L" => 0.22, _ => 0 };
+        var iss = 1 - (1 - Cia("C")) * (1 - Cia("I")) * (1 - Cia("A"));
+        var impact = 6.42 * iss;
+        var exploitability = 8.22
+            * (m["AV"] switch { "N" => 0.85, "A" => 0.62, "L" => 0.55, _ => 0.2 })
+            * (m["AC"] == "L" ? 0.77 : 0.44)
+            * (m["PR"] switch { "N" => 0.85, "L" => 0.62, _ => 0.27 })
+            * (m["UI"] == "N" ? 0.85 : 0.62);
+        if (impact <= 0) return 0;
+        var raw = Math.Min(impact + exploitability, 10);
+        var integer = (long)Math.Round(raw * 100000, MidpointRounding.AwayFromZero);
+        return integer % 10000 == 0 ? integer / 100000.0 : (Math.Floor(integer / 10000.0) + 1) / 10.0;
+    }
+
     /// <summary>The sentence a report prints beside the severity, so the number never
     /// appears without the reasoning that produced it.</summary>
     public string Explain() =>
