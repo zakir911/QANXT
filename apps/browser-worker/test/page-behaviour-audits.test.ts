@@ -4,7 +4,7 @@ import type { AddressInfo } from 'node:net';
 import type { Page } from 'playwright';
 import { BrowserPool } from '../src/browser/browser-pool.js';
 import { Logger } from '../src/util/logger.js';
-import { assertAutofillAccepted, assertNoDeadClicks, assertNoRepeatedRequests } from '../src/execution/page-behaviour-audits.js';
+import { assertAutofillAccepted, assertFeatureFallbacks, assertNoDeadClicks, assertNoRepeatedRequests } from '../src/execution/page-behaviour-audits.js';
 
 const doc = (body: string, script = '') => `<!doctype html><html lang="en"><head><title>T</title></head><body>${body}<script>${script}</script></body></html>`;
 let flaky = 0;
@@ -33,6 +33,11 @@ const PAGES: Record<string, () => string> = {
     `document.getElementById('card').addEventListener('click', () => { document.getElementById('out').textContent = 'Chosen'; });`),
   '/navigates': () => doc(`<h1>Plans</h1><div id="card" style="cursor:pointer">Premium plan</div>`, `document.getElementById('card').addEventListener('click', () => { location.href = '/quiet'; });`),
   '/hash': () => doc(`<h1>Plans</h1><div id="card" style="cursor:pointer">Jump to prices</div>`, `document.getElementById('card').onclick = () => { location.hash = 'prices'; };`),
+  '/guarded': () => doc('<h1>Feed</h1>', `if ('IntersectionObserver' in window) new IntersectionObserver(() => {}); let saved = null; try { saved = localStorage.getItem('x'); } catch (e) {} if (navigator.clipboard) navigator.clipboard.writeText;`),
+  '/needs-observer': () => doc('<h1>Feed</h1>', `new IntersectionObserver(() => {}).observe(document.body);`),
+  '/needs-storage': () => doc('<h1>Feed</h1>', `document.title = localStorage.getItem('theme') ?? 'light';`),
+  '/broken-anyway': () => doc('<h1>Feed</h1>', `undefinedFunction();`),
+  '/signed-in': () => doc('<h1>Feed</h1>', `if (!document.cookie.includes('session=yes')) throw new Error('signed out: ' + document.cookie);`),
   '/risky': () => doc(`<h1>Plans</h1><div style="cursor:pointer">Delete plan</div><a href="/quiet">A real link</a><button>Real</button>`),
   '/inherited': () => doc(`<h1>Plans</h1><div id="card" style="cursor:pointer"><span>Premium</span> <b>plan</b></div>`, `document.getElementById('card').onclick = () => { document.title = 'x'; document.body.append('chosen'); };`),
 };
@@ -99,5 +104,24 @@ describe('USA-011: something drawn as clickable does something', () => {
   });
   test('real controls and anything that reads as destructive are not pressed', async () => {
     expect(await assertNoDeadClicks(page, pages('/risky'))).toBe('On 1 page(s), nothing was drawn as clickable outside the real controls.');
+  });
+});
+
+describe('CBR-008: a page carries on without a feature it may use', () => {
+  test('a page that checks for each feature passes', async () => {
+    expect(await assertFeatureFallbacks(page, pages('/guarded'), 200)).toBe('On 1 page(s), no script error was thrown with IntersectionObserver, ResizeObserver, clipboard, share, Notification, serviceWorker, localStorage, sessionStorage missing.');
+  });
+  test('a page that needs IntersectionObserver or storage fails, naming the feature and the error', async () => {
+    await expect(assertFeatureFallbacks(page, pages('/needs-observer', '/needs-storage'), 200)).rejects
+      .toThrow(/\/needs-observer without IntersectionObserver \("IntersectionObserver is not defined"\); \/needs-storage without localStorage \("The operation is insecure\."\)/);
+  });
+  test('a page that throws anyway is left out, and is the only page gives no verdict', async () => {
+    expect(await assertFeatureFallbacks(page, pages('/guarded', '/broken-anyway'), 200)).toMatch(/Not checked: \/broken-anyway, which throw an error anyway\.$/);
+    await expect(assertFeatureFallbacks(page, pages('/broken-anyway'), 200)).rejects.toThrow('Not evaluated: /broken-anyway already throw a script error with every feature present');
+  });
+  test('the session is carried into the stripped browser, so a signed-in page is read signed in', async () => {
+    await page.context().addCookies([{ name: 'session', value: 'yes', url: base }]);
+    try { expect(await assertFeatureFallbacks(page, pages('/signed-in'), 200)).toMatch(/^On 1 page\(s\), no script error/); }
+    finally { await page.context().clearCookies(); }
   });
 });

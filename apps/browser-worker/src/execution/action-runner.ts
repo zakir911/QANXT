@@ -62,7 +62,7 @@ import { assertDependentsFollow } from './dependents-oracle.js';
 import { assertAccountCloses } from './account-close-oracle.js';
 import { assertRoleChangeApplies } from './role-change-oracle.js';
 import { assertNotification } from './notify-oracle.js';
-import { assertAutofillAccepted, assertNoDeadClicks, assertNoRepeatedRequests } from './page-behaviour-audits.js';
+import { assertAutofillAccepted, assertFeatureFallbacks, assertNoDeadClicks, assertNoRepeatedRequests } from './page-behaviour-audits.js';
 import { assertTimeLimitExtendable } from './time-limit-audit.js';
 import { assertChartsReadable, assertRepeatedItemsAligned, assertSpellingConsistent } from './page-detail-audits.js';
 import { assertBrowserFeatures, assertConsistentAcrossPages, assertDisabledLooksDisabled, assertFocusNotHidden, assertLowEndLoad, assertMediaControls, assertSeededWalk, assertTablesReadable, assertWideContentScrolls } from './page-consistency-audits.js';
@@ -748,6 +748,8 @@ async function runFormOracle(
         return await assertTimeSurvivesTimeZones(page, action.value, timeout);
       case 'assertTestRecordsOnce':
         return await assertTestRecordsOnce(page);
+      case 'assertFeatureFallbacks':
+        return await (async () => { await assertFeatureFallbacks(page, action.value); })();
       case 'assertPagerReachesEnd':
         return await (async () => { await assertPagerReachesEnd(page); })();
       case 'assertNoDeadClicks':

@@ -181,6 +181,9 @@ public class SiteStatementTests
         only(TestCategory.Performance).Should().Contain("site:repeated-requests").And.NotContain("site:autofill").And.NotContain("site:dead-clicks");
         only(TestCategory.Usability).Should().Contain("site:dead-clicks").And.NotContain("site:repeated-requests");
         only(TestCategory.Functional).Should().Contain("site:autofill").And.NotContain("site:dead-clicks");
+        all["site:feature-fallbacks"].Steps.Last().Action.Should().Be(BrowserActionType.AssertFeatureFallbacks);
+        only(TestCategory.Compatibility).Should().Contain("site:feature-fallbacks").And.NotContain("site:autofill");
+        only(TestCategory.Usability).Should().NotContain("site:feature-fallbacks");
     }
 
     /// <summary>ACC-018: the time-limit check watches the stated length, or 30 minutes, on the first mapped page.</summary>

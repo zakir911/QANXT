@@ -180,6 +180,11 @@ public static class SiteChecks
                 "The first mapped form is filled twice with the same values: typed key by key, then set as a password manager sets them (no keystrokes). Nothing is submitted.",
                 "The autofilled form keeps every value, and its submit is enabled whenever typing enables it.", TestPriority.Medium,
                 new[] { open(), Step(BrowserActionType.AssertAutofillAccepted, "Fill the first form by typing and as autofill", Pages()) });
+        if (profile.Includes(TestCategory.Compatibility))
+            yield return Test("site:feature-fallbacks", TestCategory.Compatibility, "feature-fallbacks", "Pages carry on in a browser that lacks a feature they use",
+                "Up to four pages are loaded with IntersectionObserver, ResizeObserver, clipboard, share, notifications and service workers missing, and with storage refusing access as in a private window. Each is first loaded as it is, so an error it throws anyway is not counted.",
+                "No new script error; one that appears names the missing feature that causes it.", TestPriority.Medium,
+                new[] { open(), Step(BrowserActionType.AssertFeatureFallbacks, $"Load {Math.Min(sample.Count, 4)} pages without common browser features", Pages()) });
         if (profile.Includes(TestCategory.Usability))
             yield return Test("site:dead-clicks", TestCategory.Usability, "dead-clicks", "Nothing drawn as clickable does nothing when pressed",
                 "On up to six pages, elements outside the real controls that have a pointer cursor, or are underlined in a link colour, are pressed. Anything whose words read as destructive is skipped.",

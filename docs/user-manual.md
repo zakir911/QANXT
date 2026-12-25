@@ -702,6 +702,12 @@ latency.
   nowhere is reported as a possible confusion point. Anything that reads as destructive is not
   pressed. Clicks real users repeat are not visible to the tool without their sessions.
 
+**Missing browser features (Compatibility).** Up to four pages are loaded with
+IntersectionObserver, ResizeObserver, clipboard, share, notifications and service workers missing,
+and with storage refusing access as in a private window. Each page is first loaded as it is, and
+one that throws an error anyway is left out. A new script error fails, naming the missing feature
+that causes it. The signed-in session is carried into the stripped browser.
+
 **Session time limit (WCAG 2.2.1).** Every application gets a check that watches the first mapped
 page. The page's own clock is moved forward a minute at a time for 30 minutes, or for the length
 stated with `time-limit 20m`. The verdict:

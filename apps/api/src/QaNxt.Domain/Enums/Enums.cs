@@ -464,7 +464,8 @@ public enum BrowserActionType
     AssertNoRepeatedRequests = 235,
     AssertAutofillAccepted = 236,
     AssertNoDeadClicks = 237,
-    AssertPagerReachesEnd = 238
+    AssertPagerReachesEnd = 238,
+    AssertFeatureFallbacks = 239
 }
 
 public enum AssertionType

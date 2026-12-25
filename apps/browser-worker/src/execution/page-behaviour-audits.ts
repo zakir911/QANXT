@@ -9,7 +9,8 @@ import { InconclusiveError, OracleError } from './form-oracles.js';
  *  - CBR-010: a form filled the way a password manager fills it (values set, no keystrokes) keeps
  *    the values and enables its submit exactly as typing does;
  *  - USA-011: something drawn as clickable (a pointer cursor, or underlined link-coloured text)
- *    that does nothing when pressed.
+ *    that does nothing when pressed;
+ *  - CBR-008: a page loaded in a browser that lacks a feature it may use throws no script error.
  */
 
 const short = (address: string) => { try { const u = new URL(address); return u.pathname + u.search; } catch { return address; } };
@@ -188,4 +189,65 @@ export async function assertNoDeadClicks(page: Page, value: string | undefined):
   return tried === 0
     ? `On ${opened} page(s), nothing was drawn as clickable outside the real controls.`
     : `On ${opened} page(s), each of the ${tried} thing(s) drawn as clickable outside the real controls did something when pressed.`;
+}
+
+/**
+ * CBR-008: browser features an older or locked-down browser lacks, and how each is taken away
+ * before the page's own scripts run. Storage throws rather than vanishing, which is what Safari's
+ * private mode and a browser blocking site data do.
+ */
+export const FEATURES: Record<string, string> = {
+  IntersectionObserver: 'delete window.IntersectionObserver;',
+  ResizeObserver: 'delete window.ResizeObserver;',
+  clipboard: "Object.defineProperty(Navigator.prototype, 'clipboard', { get: () => undefined, configurable: true });",
+  share: "Object.defineProperty(Navigator.prototype, 'share', { get: () => undefined, configurable: true });",
+  Notification: 'delete window.Notification;',
+  serviceWorker: "Object.defineProperty(Navigator.prototype, 'serviceWorker', { get: () => undefined, configurable: true });",
+  localStorage: "Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('The operation is insecure.', 'SecurityError'); }, configurable: true });",
+  sessionStorage: "Object.defineProperty(window, 'sessionStorage', { get() { throw new DOMException('The operation is insecure.', 'SecurityError'); }, configurable: true });",
+};
+
+/** The script errors a page throws while loading, in a fresh context with these features taken away. */
+async function errorsWithout(page: Page, address: string, removed: string[], settleMs: number): Promise<string[] | null> {
+  // A context of its own, so the init script never touches the test's page, carrying the session so a
+  // signed-in page is not read as its sign-in screen.
+  const context = await page.context().browser()!.newContext({ storageState: await page.context().storageState() });
+  try {
+    if (removed.length) await context.addInitScript(removed.map(f => `try { ${FEATURES[f]} } catch (e) {}`).join('\n'));
+    const fresh = await context.newPage(); const errors: string[] = [];
+    fresh.on('pageerror', e => errors.push(e.message.split('\n')[0]!.slice(0, 160)));
+    const answer = await fresh.goto(address, { waitUntil: 'load', timeout: 20000 }).catch(() => null);
+    if (!answer || answer.status() >= 400) return null;
+    await pause(settleMs);
+    return errors;
+  } finally { await context.close(); }
+}
+
+/** CBR-008: a page still loads without a script error when a feature it may use is missing. */
+export async function assertFeatureFallbacks(page: Page, value: string | undefined, settleMs = 800): Promise<string> {
+  const all = Object.keys(FEATURES); const problems: string[] = []; let checked = 0; const skipped: string[] = [];
+  for (const address of pagesOf(value).slice(0, 4)) {
+    // The control: the page as it is. An error it throws anyway is not caused by a missing feature.
+    const control = await errorsWithout(page, address, [], settleMs);
+    if (control === null) continue;
+    if (control.length > 0) { skipped.push(short(address)); continue; }
+    checked++;
+    const without = await errorsWithout(page, address, all, settleMs);
+    if (!without || without.length === 0) continue;
+    // Name the feature: each one taken away alone.
+    const culprits: string[] = [];
+    for (const feature of all) {
+      const errors = await errorsWithout(page, address, [feature], settleMs);
+      if (errors && errors.length > 0) culprits.push(`${feature} ("${errors[0]}")`);
+    }
+    problems.push(`${short(address)} without ${culprits.length ? culprits.join(', ') : `these features together ("${without[0]}")`}`);
+  }
+  if (problems.length > 0)
+    throw new OracleError(`A page throws a script error in a browser that lacks a feature it uses, instead of carrying on without it: ${list(problems)}.`);
+  if (checked === 0)
+    throw new InconclusiveError(skipped.length
+      ? `Not evaluated: ${list(skipped)} already throw a script error with every feature present, so a missing feature cannot be told apart.`
+      : 'Not evaluated: no mapped page could be opened.');
+  return `On ${checked} page(s), no script error was thrown with ${all.join(', ')} missing.`
+    + (skipped.length ? ` Not checked: ${list(skipped)}, which throw an error anyway.` : '');
 }
