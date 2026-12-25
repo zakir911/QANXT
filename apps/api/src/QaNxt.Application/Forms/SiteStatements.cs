@@ -39,6 +39,8 @@ public sealed record SiteExpectations
     public bool MinifiedScripts { get; private set; }
     /// <summary>E2E-010: production's address, whose response settings this environment must match.</summary>
     public string? Production { get; private set; }
+    /// <summary>UIV-012: words the spelling check accepts as they are written.</summary>
+    public List<string> ApprovedWords { get; } = new();
     /// <summary>MOB-012: how long the start page may take on a slow phone.</summary>
     public TimeSpan? LowEndLimit { get; private set; }
     private int _smokeLine;
@@ -46,11 +48,12 @@ public sealed record SiteExpectations
     public bool Any => (LowEndLimit is null ? 0 : 1) + (ReadingGrade is null ? 0 : 1) + (Units is null ? 0 : 1) + (MinifiedScripts ? 1 : 0) + (Production is null ? 0 : 1) + Versions.Count + Budgets.Count + ClickLimits.Count + Glossary.Count + Fonts.Count + Colours.Count + Logos.Count
                        + Defaults.Count + Cookies.Count + Services.Count > 0;
 
-    public const string Keywords = "low-end|reading-level|units|minified-scripts|production|smoke-time|version|page-budget|clicks|glossary|style|logo|default|cookies|service";
+    public const string Keywords = "spelling|low-end|reading-level|units|minified-scripts|production|smoke-time|version|page-budget|clicks|glossary|style|logo|default|cookies|service";
 
     private static readonly Regex VersionLine = new(@"^version\s+(\S+)\s+at\s+(/\S*)$", RegexOptions.IgnoreCase);
     private static readonly Regex BudgetLine = new(@"^page-budget((?:\s+(?:\d+\s*(?:kb|mb)|\d+\s+requests|\d+\s*%\s+unused))+)$", RegexOptions.IgnoreCase);
     private static readonly Regex ClicksLine = new(@"^clicks\s+(/\S*)\s+(\d+)$", RegexOptions.IgnoreCase);
+    private static readonly Regex SpellingLine = new(@"^spelling\s+allow\s+(""[^""]+""(?:\s*,\s*""[^""]+"")*)$", RegexOptions.IgnoreCase);
     private static readonly Regex GlossaryLine = new(@"^glossary\s+""([^""]+)""\s+not\s+(""[^""]+""(?:\s*,\s*""[^""]+"")*)$", RegexOptions.IgnoreCase);
     private static readonly Regex FontsLine = new(@"^style\s+fonts\s+(""[^""]+""(?:\s*,\s*""[^""]+"")*)$", RegexOptions.IgnoreCase);
     // Written without "#": a space followed by "#" starts a comment in the business rules.
@@ -121,6 +124,7 @@ public sealed record SiteExpectations
             if (clicks is < 1 or > 6) return "State a click limit from 1 to 6; the search follows every link a person sees, and beyond six that is most of the application.";
             ClickLimits.Add(new(m.Groups[1].Value, clicks, number)); return "";
         }
+        if ((m = SpellingLine.Match(line)).Success) { ApprovedWords.AddRange(Quoted(m.Groups[1].Value)); return ""; }
         if ((m = GlossaryLine.Match(line)).Success)
         {
             var right = m.Groups[1].Value.Trim(); var wrong = Quoted(m.Groups[2].Value);
@@ -147,6 +151,7 @@ public sealed record SiteExpectations
         "version" => "Write it as: version 2.4.1 at /api/version",
         "page-budget" => "Write it as: page-budget 1500KB 60 requests 40% unused (any of the three)",
         "clicks" => "Write it as: clicks /payments/new 3",
+        "spelling" => "Write it as: spelling allow \"Qanxt\", \"Payee\"",
         "glossary" => "Write it as: glossary \"Sign in\" not \"Log in\", \"Login\"",
         "style" => "Write it as: style fonts \"Inter\", \"Arial\" or style colours 0a2540, ffffff (hex, without #)",
         "logo" => "Write it as: logo img.site-logo",

@@ -136,6 +136,8 @@ public class SiteStatementTests
         var pages = Enumerable.Range(1, 10).Select(i => $"https://app.test/p{i}").ToList();
         var all = SiteChecks.Tests("https://app.test", null, null, new TestingProfile { Categories = TestingProfile.AllCategories.ToList() }, null, null, pages)
             .Where(t => t.Key.StartsWith("site:", StringComparison.Ordinal)).ToDictionary(t => t.Key);
+        all.Keys.Should().Contain(new[] { "site:aligned", "site:charts", "site:spelling" });
+        Json(all["site:spelling"].Steps.Last()).GetProperty("pages").GetArrayLength().Should().Be(10, "spelling reads up to twelve pages, and ten were mapped");
         all.Keys.Should().Contain(new[] { "site:focus-not-hidden", "site:media", "site:wide-content", "site:tables", "site:disabled-look", "site:consistency", "site:browser-features", "site:seeded-walk" });
         all["site:wide-content"].Steps.Last().Action.Should().Be(BrowserActionType.AssertWideContentScrolls);
         Json(all["site:tables"].Steps.Last()).GetProperty("pages").GetArrayLength().Should().Be(8);
@@ -159,5 +161,15 @@ public class SiteStatementTests
         Json(test.Steps.Last()).GetProperty("limitMs").GetInt32().Should().Be(4500);
         Parse("low-end 0s").Problems.Single().Reason.Should().Be("A slow-phone time limit has to be more than zero.");
         Parse("low-end soon").Problems.Single().Reason.Should().Be("Write it as: low-end 5s (the start page on a slow phone)");
+    }
+
+    [Fact]
+    public void Words_the_owner_approves_reach_the_spelling_check()
+    {
+        var site = Parse("spelling allow \"Qanxt\", \"Payee\"").Site;
+        site.ApprovedWords.Should().Equal("Qanxt", "Payee");
+        var test = SiteChecks.Tests("https://app.test", null, null, new TestingProfile(), null, null, new[] { "https://app.test/a" }, site).Single(t => t.Key == "site:spelling");
+        Json(test.Steps.Last()).GetProperty("approved").EnumerateArray().Select(e => e.GetString()).Should().Equal("Qanxt", "Payee");
+        Parse("spelling allow Qanxt").Problems.Single().Reason.Should().StartWith("Write it as: spelling allow");
     }
 }

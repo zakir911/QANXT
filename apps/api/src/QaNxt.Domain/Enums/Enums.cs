@@ -456,7 +456,10 @@ public enum BrowserActionType
     AssertDisabledLooksDisabled = 227,
     AssertBrowserFeatures = 228,
     AssertSeededWalk = 229,
-    AssertLowEndLoad = 230
+    AssertLowEndLoad = 230,
+    AssertRepeatedItemsAligned = 231,
+    AssertSpellingConsistent = 232,
+    AssertChartsReadable = 233
 }
 
 public enum AssertionType

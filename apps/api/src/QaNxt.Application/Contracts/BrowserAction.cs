@@ -217,7 +217,10 @@ public static class BrowserActionVerbs
         BrowserActionType.AssertDisabledLooksDisabled,
         BrowserActionType.AssertBrowserFeatures,
         BrowserActionType.AssertSeededWalk,
-        BrowserActionType.AssertLowEndLoad
+        BrowserActionType.AssertLowEndLoad,
+        BrowserActionType.AssertRepeatedItemsAligned,
+        BrowserActionType.AssertSpellingConsistent,
+        BrowserActionType.AssertChartsReadable
     };
 
     public static bool IsAssertion(BrowserActionType action) => Assertions.Contains(action);

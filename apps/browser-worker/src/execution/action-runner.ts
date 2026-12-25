@@ -62,6 +62,7 @@ import { assertDependentsFollow } from './dependents-oracle.js';
 import { assertAccountCloses } from './account-close-oracle.js';
 import { assertRoleChangeApplies } from './role-change-oracle.js';
 import { assertNotification } from './notify-oracle.js';
+import { assertChartsReadable, assertRepeatedItemsAligned, assertSpellingConsistent } from './page-detail-audits.js';
 import { assertBrowserFeatures, assertConsistentAcrossPages, assertDisabledLooksDisabled, assertFocusNotHidden, assertLowEndLoad, assertMediaControls, assertSeededWalk, assertTablesReadable, assertWideContentScrolls } from './page-consistency-audits.js';
 import { assertMatchesProduction, assertReadingLevel, assertScriptsMinified, assertUnits } from './owner-content-audits.js';
 import { assertCookiesListed, assertFieldDefault, assertGlossary, assertLogoUndistorted, assertPageBudget, assertReachableWithin, assertServicesAnswer, assertStyleGuide, assertVersionShown } from './owner-site-audits.js';
@@ -745,6 +746,12 @@ async function runFormOracle(
         return await assertTimeSurvivesTimeZones(page, action.value, timeout);
       case 'assertTestRecordsOnce':
         return await assertTestRecordsOnce(page);
+      case 'assertChartsReadable':
+        return await (async () => { await assertChartsReadable(page, action.value); })();
+      case 'assertSpellingConsistent':
+        return await (async () => { await assertSpellingConsistent(page, action.value); })();
+      case 'assertRepeatedItemsAligned':
+        return await (async () => { await assertRepeatedItemsAligned(page, action.value); })();
       case 'assertLowEndLoad':
         return await (async () => { await assertLowEndLoad(page, action.value); })();
       case 'assertSeededWalk':

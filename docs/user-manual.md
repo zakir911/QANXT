@@ -664,6 +664,15 @@ nothing for it to look at (no table, no video):
   sign-out, delete or file links, and never presses a button. The seed comes from the application's
   address, so every run takes the same walk and a failure names the path to reproduce it.
 
+- Three or more repeated items (rows, cards, fields) line up within 2px: a stacked list shares its
+  left edge and width, and items side by side keep one gap.
+- Charts have a name a screen reader announces. A chart with two or more series has a legend. A chart
+  that draws nothing says why. Whether its values are right is a `figures` statement's question.
+- No word is spelled differently from the way the application spells it elsewhere. There is no
+  dictionary: a word seen once or twice, one letter away from a word seen three times as often, is
+  reported. A word the application never spells correctly is not found this way. `spelling allow
+  "Qanxt", "Payee"` accepts words as written.
+
 `low-end 5s` adds the start page loaded as a slow phone: CPU four times slower, 1.6 Mbps, 150 ms
 latency.
 

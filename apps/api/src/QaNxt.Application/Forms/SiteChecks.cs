@@ -56,7 +56,7 @@ public static class SiteChecks
                     Value: Value(new { pages = socketPages.Take(8).ToList(), paths = socketPaths })) }));
 
         if (site is { Any: true }) tests.AddRange(Stated(root, site, socketPages ?? Array.Empty<string>(), Open, Value));
-        if (socketPages is { Count: > 0 }) tests.AddRange(General(root, socketPages, profile, Open, Value));
+        if (socketPages is { Count: > 0 }) tests.AddRange(General(root, socketPages, profile, Open, Value, site));
 
         if (profile.Includes(TestCategory.Security))
             tests.Add(Test("site:not-indexable", TestCategory.Security, "not-indexable", "A test environment cannot be indexed by search engines",
@@ -155,7 +155,7 @@ public static class SiteChecks
     /// than a policy. Each one that finds nothing to look at (no table, no video) says so instead
     /// of passing.</summary>
     private static IEnumerable<DesignedTest> General(string root, IReadOnlyList<string> pages, TestingProfile profile,
-        Func<DesignedStep> open, Func<object, string> value)
+        Func<DesignedStep> open, Func<object, string> value, SiteExpectations? site)
     {
         var sample = pages.Take(8).ToList();
         DesignedStep Step(BrowserActionType action, string description, object v) => new(action, description, Value: value(v));
@@ -179,10 +179,23 @@ public static class SiteChecks
             yield return Test("site:tables", TestCategory.Visual, "tables", "Tables name every column, align numbers one way and keep cells inside",
                 "Each data table on the mapped pages is read cell by cell.", "Every column has a header, each column of numbers is aligned one way, and no cell spills into the next.", TestPriority.Low,
                 new[] { open(), Step(BrowserActionType.AssertTablesReadable, $"Read the tables on {sample.Count} pages", Pages()) });
+            yield return Test("site:aligned", TestCategory.Visual, "alignment", "Repeated items line up",
+                "Three or more repeated items under one parent (rows, cards, fields) are measured: a stacked list shares its left edge and width, items side by side keep one top and one gap.",
+                "Every repeated item lines up with its siblings within 2px.", TestPriority.Low,
+                new[] { open(), Step(BrowserActionType.AssertRepeatedItemsAligned, $"Measure the repeated items on {sample.Count} pages", Pages()) });
+            yield return Test("site:charts", TestCategory.Visual, "charts", "Charts are named, carry a legend for several series and never show an empty frame",
+                "Each svg or canvas chart on the mapped pages is read: its accessible name, the colours its series are drawn in, a legend beside it, and whether it draws anything.",
+                "Every chart has a name, a chart with two or more series has a legend, and a chart with nothing to draw says why.", TestPriority.Low,
+                new[] { open(), Step(BrowserActionType.AssertChartsReadable, $"Read the charts on {sample.Count} pages", Pages()) });
             yield return Test("site:disabled-look", TestCategory.Visual, "state-disabled", "A disabled control looks disabled",
                 "Each disabled control is compared with an enabled control of the same kind and class on its page.", "Colour, background, opacity, border or cursor differ.", TestPriority.Low,
                 new[] { open(), Step(BrowserActionType.AssertDisabledLooksDisabled, $"Compare disabled and enabled controls on {sample.Count} pages", Pages()) });
         }
+        if (profile.Includes(TestCategory.Usability))
+            yield return Test("site:spelling", TestCategory.Usability, "spelling", "No word is spelled differently from the way the application spells it elsewhere",
+                "The words of headings, labels, buttons, links, messages and placeholders on up to twelve pages are counted. A word seen once or twice that is one letter from a word seen three times as often, and not its plural or tense, is reported. Words stated with spelling allow are accepted.",
+                "No such word.", TestPriority.Low,
+                new[] { open(), Step(BrowserActionType.AssertSpellingConsistent, $"Read the words on {Math.Min(pages.Count, 12)} pages", new { pages = pages.Take(12).ToList(), approved = site?.ApprovedWords ?? new List<string>() }) });
         if (profile.Includes(TestCategory.Usability))
             yield return Test("site:consistency", TestCategory.Usability, "consistency", "Help, a form's buttons and the shared header stay the same from page to page",
                 "WCAG 3.2.6 for help. The mapped pages are compared: where help is, which way round a form's confirm and cancel buttons are, and how each control in the header, navigation and footer is drawn.",
