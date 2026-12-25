@@ -433,7 +433,8 @@ public enum BrowserActionType
     AssertDuplicateMakesCopy = 204,
     AssertDeleteRestores = 205,
     AssertBackAfterSignOut = 206,
-    AssertResponseTimeWithin = 207
+    AssertResponseTimeWithin = 207,
+    AssertSocketReconnects = 208
 }
 
 public enum AssertionType

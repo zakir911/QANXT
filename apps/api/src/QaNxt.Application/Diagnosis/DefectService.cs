@@ -444,6 +444,7 @@ public sealed class DefectService : IDefectService
                 BrowserActionType.AssertFieldsHaveVisibleLabels => "has a field with no visible label beside or above it",
                 BrowserActionType.AssertLayoutWithDataExtremes => "breaks its layout when its data is empty or very long",
                 BrowserActionType.AssertTestRecordsOnce => "lists one submission as more than one record, or a record whose page is gone",
+                BrowserActionType.AssertSocketReconnects => "after its live connection was closed by the server the page did not reconnect, fetch, or tell the person",
                 BrowserActionType.AssertResponseTimeWithin => "a read the owner gave a time limit answered slower than that limit at the 95th percentile",
                 BrowserActionType.AssertBackAfterSignOut => "the browser's Back button showed a private page again after signing out",
                 BrowserActionType.AssertDeleteRestores => "A deleted record did not come back whole when restored.",

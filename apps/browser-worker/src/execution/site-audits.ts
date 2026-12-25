@@ -551,3 +551,58 @@ export async function assertResponseTimeWithin(page: Page, value: string | undef
   if (p95 > limitMs) throw new OracleError(`${summary}. The stated limit is ${limitMs} ms, and ${over} of ${samples} calls took longer.`);
   return `${summary}, within the stated ${limitMs} ms${over > 0 ? `; ${over} of ${samples} calls took longer, which the 95th percentile allows` : ''}.`;
 }
+
+const LOST_CONNECTION_WORDS = /disconnected|reconnect|offline|connection (?:lost|closed|interrupted)|lost (?:the )?connection|live updates? (?:paused|stopped)|refresh (?:the|this) page/i;
+
+/**
+ * API-026: when a live connection drops, does the page recover or say so?
+ *
+ * The worker visits the mapped pages in turn until one opens a socket at an address discovery
+ * recorded, and leaves it open for two seconds: a socket the page closes by itself is one-shot and
+ * is not judged. The server side is then closed with 1012 (service restart). Within the wait the
+ * page passes by opening a new connection to the same address, by falling back to HTTP requests,
+ * or by telling the person the connection was lost. Doing none of these is the failure: the screen
+ * goes on showing data that is no longer being updated, and nobody is told.
+ */
+export async function assertSocketReconnects(page: Page, value: string | undefined, waitMs = 10000): Promise<string> {
+  const { pages = [], paths = [] } = JSON.parse(value ?? '{}') as { pages?: string[]; paths?: string[] };
+  if (paths.length === 0 || pages.length === 0) throw new InconclusiveError('Not evaluated: no live connection was recorded by discovery, so there is nothing to drop.');
+  const wanted = (url: URL) => paths.includes(url.pathname);
+  for (const address of pages.slice(0, 8)) {
+    const opened: Array<{ at: number; route: import('playwright').WebSocketRoute; closedByPage: boolean }> = [];
+    await page.routeWebSocket(wanted, route => {
+      const entry = { at: Date.now(), route, closedByPage: false };
+      opened.push(entry);
+      route.connectToServer();
+      route.onClose(() => { entry.closedByPage = true; });
+    });
+    try {
+      await page.goto(address, { waitUntil: 'domcontentloaded', timeout: 15000 }).catch(() => undefined);
+      const started = Date.now();
+      while (opened.length === 0 && Date.now() - started < 4000) await page.waitForTimeout(100);
+      if (opened.length === 0) continue;
+      await page.waitForTimeout(2000);
+      const first = opened[0]!;
+      const socketPath = new URL(first.route.url()).pathname;
+      if (first.closedByPage) continue;
+      let requests = 0;
+      const count = (r: import('playwright').Request) => { if (['fetch', 'xhr', 'eventsource'].includes(r.resourceType())) requests++; };
+      page.on('request', count);
+      const droppedAt = Date.now();
+      await first.route.close({ code: 1012, reason: 'QA NXT: server restart' });
+      try {
+        while (Date.now() - droppedAt < waitMs) {
+          if (opened.length > 1) return `After the live connection to ${socketPath} on ${new URL(address).pathname} was closed by the server, the page opened a new one ${((opened[1]!.at - droppedAt) / 1000).toFixed(1)} s later.`;
+          if (requests > 0) return `After the live connection to ${socketPath} on ${new URL(address).pathname} was closed by the server, the page did not reopen it but went on fetching from the server (${requests} request${requests === 1 ? '' : 's'}).`;
+          const text = await page.locator('body').innerText({ timeout: 1000 }).catch(() => '');
+          if (LOST_CONNECTION_WORDS.test(text)) return `After the live connection to ${socketPath} on ${new URL(address).pathname} was closed by the server, the page told the person: "${(LOST_CONNECTION_WORDS.exec(text)?.[0] ?? '').trim()}".`;
+          await page.waitForTimeout(250);
+        }
+      } finally { page.off('request', count); }
+      throw new OracleError(`After the live connection to ${socketPath} on ${new URL(address).pathname} was closed by the server (1012, a restart), the page opened no new connection, made no request and said nothing for ${waitMs / 1000} s. It goes on showing what it last received as if it were current.`);
+    } finally {
+      await page.unrouteAll({ behavior: 'ignoreErrors' }).catch(() => undefined);
+    }
+  }
+  throw new InconclusiveError(`Not evaluated: none of the ${Math.min(pages.length, 8)} pages visited kept a connection open to ${paths.join(', ')} for two seconds, so a live connection to drop was not found.`);
+}

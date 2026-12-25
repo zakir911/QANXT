@@ -12,7 +12,8 @@ namespace QaNxt.Application.Forms;
 public static class SiteChecks
 {
     public static IReadOnlyList<DesignedTest> Tests(string baseUrl, EnvironmentKind? environment, string? healthPath, TestingProfile profile,
-        IReadOnlyList<OwnerExpectations.ResponseTime>? responseTimes = null)
+        IReadOnlyList<OwnerExpectations.ResponseTime>? responseTimes = null,
+        IReadOnlyList<string>? socketPaths = null, IReadOnlyList<string>? socketPages = null)
     {
         var root = baseUrl.TrimEnd('/');
         var tests = new List<DesignedTest>();
@@ -44,6 +45,15 @@ public static class SiteChecks
                     $"Every call answers 2xx and the 95th-percentile time is at most {limit.Milliseconds} ms.",
                     TestPriority.Medium, new[] { Open(), new DesignedStep(BrowserActionType.AssertResponseTimeWithin, $"Call {limit.Method} {limit.Path} twenty times and compare the 95th percentile with {limit.Milliseconds} ms",
                         Value: Value(new { @base = root, method = limit.Method, path = limit.Path, limitMs = limit.Milliseconds, samples = 20 })) }));
+
+        // API-026: where discovery saw the application open a live connection, it is dropped once
+        // and the page has to reopen it, fall back to fetching, or tell the person.
+        if (socketPaths is { Count: > 0 } && socketPages is { Count: > 0 } && (profile.Includes(TestCategory.Functional) || profile.Includes(TestCategory.ErrorHandling)))
+            tests.Add(Test("site:socket-reconnect", TestCategory.ErrorHandling, "socket-reconnect", "A dropped live connection is reopened or reported",
+                $"Discovery saw the application open a live connection to {string.Join(", ", socketPaths)}. The first page that keeps one open is found, the server side is closed as a restart would close it, and the page is watched for ten seconds.",
+                "The page opens a new connection, falls back to fetching from the server, or tells the person the connection was lost.",
+                TestPriority.Medium, new[] { Open(), new DesignedStep(BrowserActionType.AssertSocketReconnects, "Close the live connection from the server side and watch the page",
+                    Value: Value(new { pages = socketPages.Take(8).ToList(), paths = socketPaths })) }));
 
         if (profile.Includes(TestCategory.Security))
             tests.Add(Test("site:not-indexable", TestCategory.Security, "not-indexable", "A test environment cannot be indexed by search engines",

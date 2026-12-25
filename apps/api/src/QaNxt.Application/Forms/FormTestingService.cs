@@ -470,7 +470,11 @@ public sealed class FormTestingService : IFormTestingService
             var environment = environments.FirstOrDefault(e => host is not null && Uri.TryCreate(e.BaseUrl, UriKind.Absolute, out var u) && string.Equals(u.Authority, host, StringComparison.OrdinalIgnoreCase));
             ownerTests.AddRange(SiteChecks.Tests(application.BaseUrl,
                 environment is null ? null : environment.IsProduction ? EnvironmentKind.Production : environment.Kind,
-                statements.Healths.FirstOrDefault()?.Path, profile, statements.ResponseTimes));
+                statements.Healths.FirstOrDefault()?.Path, profile, statements.ResponseTimes,
+                (application.ObservedSocketPaths ?? string.Empty).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
+                // Screens a person works in, signed-in ones first: where a live connection is most likely opened.
+                designPages.Where(p => p.Kind != PageKind.Login && p.HttpStatus is null or (>= 200 and < 300))
+                    .OrderByDescending(p => p.RequiresAuthentication).Select(p => p.Url).Take(8).ToList()));
             foreach (var designed in ownerTests)
             {
                 if (Invalid(designed, policy) is { } invalid)

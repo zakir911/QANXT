@@ -63,3 +63,28 @@ public class StatedLimitsTests
         timed[1].Objective.Should().StartWith("The owner stated, on line 2 of the business rules,");
     }
 }
+
+/// <summary>API-026: a live connection discovery saw is dropped once by one site-level test.</summary>
+public class SocketReconnectDesignTests
+{
+    [Fact]
+    public void A_recorded_socket_becomes_one_test_carrying_the_paths_and_at_most_eight_pages()
+    {
+        var pages = Enumerable.Range(1, 10).Select(i => $"https://app.test/p{i}").ToList();
+        var tests = SiteChecks.Tests("https://app.test", null, null, new TestingProfile(), null, new[] { "/live" }, pages);
+        var t = tests.Single(x => x.Technique == "socket-reconnect");
+        t.Steps.Last().Action.Should().Be(BrowserActionType.AssertSocketReconnects);
+        var v = System.Text.Json.JsonDocument.Parse(t.Steps.Last().Value!).RootElement;
+        v.GetProperty("pages").GetArrayLength().Should().Be(8);
+        v.GetProperty("paths")[0].GetString().Should().Be("/live");
+    }
+
+    [Fact]
+    public void No_recorded_socket_or_no_page_means_no_test()
+    {
+        SiteChecks.Tests("https://app.test", null, null, new TestingProfile(), null, Array.Empty<string>(), new[] { "https://app.test/a" })
+            .Should().NotContain(t => t.Technique == "socket-reconnect");
+        SiteChecks.Tests("https://app.test", null, null, new TestingProfile(), null, new[] { "/live" }, Array.Empty<string>())
+            .Should().NotContain(t => t.Technique == "socket-reconnect");
+    }
+}

@@ -194,7 +194,8 @@ public static class BrowserActionVerbs
         BrowserActionType.AssertDuplicateMakesCopy,
         BrowserActionType.AssertDeleteRestores,
         BrowserActionType.AssertBackAfterSignOut,
-        BrowserActionType.AssertResponseTimeWithin
+        BrowserActionType.AssertResponseTimeWithin,
+        BrowserActionType.AssertSocketReconnects
     };
 
     public static bool IsAssertion(BrowserActionType action) => Assertions.Contains(action);
