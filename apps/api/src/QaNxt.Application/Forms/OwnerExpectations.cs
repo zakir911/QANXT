@@ -94,7 +94,7 @@ public static class OwnerExpectations
     /// <summary>FUN-061: a right the primary account takes away from another while it is signed in.</summary>
     public sealed record RoleChange(string Account, string Admin, string Press, string Refused, int Line);
     /// <summary>FUN-071: an email an action sends, to whom, and what it says.</summary>
-    public sealed record Notify(string Path, string Press, string To, IReadOnlyList<string> Contains, int Line);
+    public sealed record Notify(string Path, string Press, string To, IReadOnlyList<string> Contains, int Line, bool Nothing = false);
     /// <summary>INT-002: a change made on one record, and what each dependent screen shows after.</summary>
     public sealed record Affects(string Path, string Press, IReadOnlyList<(string Screen, string Shows)> Then, int Line);
     /// <summary>FUN-034: deleting a record another depends on, and what the owner says must happen.</summary>
@@ -279,6 +279,8 @@ public static class OwnerExpectations
     private static readonly Regex AffectsEach = new(@"^(/\S*)\s+shows\s+""([^""]+)""$", RegexOptions.IgnoreCase);
     private static readonly Regex CloseAccountLine = new(@"^close-account\s+(.+?)\s+on\s+(/\S*)\s+press\s+""([^""]+)""$", RegexOptions.IgnoreCase);
     private static readonly Regex RoleChangeLine = new(@"^role-change\s+(.+?)\s+on\s+(/\S*)\s+press\s+""([^""]+)""\s+then\s+(/\S*)\s+refused$", RegexOptions.IgnoreCase);
+    /// <summary>FUN-072: an action that must send nothing to an address, such as a notification the account opted out of.</summary>
+    private static readonly Regex NotifyNothingLine = new(@"^notify\s+(/\S*)\s+press\s+""([^""]+)""\s+sends\s+nothing\s+to\s+""([^""]+)""$", RegexOptions.IgnoreCase);
     private static readonly Regex NotifyLine = new(@"^notify\s+(/\S*)\s+press\s+""([^""]+)""\s+sends\s+to\s+""([^""]+)""\s+containing\s+(.+)$", RegexOptions.IgnoreCase);
     private static readonly Regex QuotedList = new(@"^""[^""]+""(\s*,\s*""[^""]+"")*$");
     private static readonly Regex EmailAddress = new(@"^[^@\s]+@[^@\s]+\.[^@\s]+$");
@@ -526,6 +528,12 @@ public static class OwnerExpectations
                     problems.Add(new(number, line, "An alternative path is a different recording from the flow it is an alternative to."));
                 else alternatives.Add(new(m.Groups[1].Value.Trim(), m.Groups[2].Value.Trim(), number));
             }
+            else if ((m = NotifyNothingLine.Match(line)).Success)
+            {
+                if (!EmailAddress.IsMatch(m.Groups[3].Value.Trim()))
+                    problems.Add(new(number, line, "Name the email address the message is sent to, as the test mailbox receives it."));
+                else notifies.Add(new(m.Groups[1].Value, m.Groups[2].Value.Trim(), m.Groups[3].Value.Trim(), Array.Empty<string>(), number, Nothing: true));
+            }
             else if ((m = NotifyLine.Match(line)).Success)
             {
                 var words = m.Groups[4].Value.Trim();
@@ -621,7 +629,7 @@ public static class OwnerExpectations
                 "follow" => "Write it as: follow /orders/new \"Customer\" with \"Amount\" = \"10\" press \"Save\" shows on /orders, /orders?q={value}, /invoices",
                 "keep" => "Write it as: keep a kept order /orders/new \"Customer\" press \"Save\" edit \"Edit\" save \"Save\"",
                 "alternative" => "Write it as: alternative \"name of the recorded alternative\" for \"name of the critical flow\"",
-                "notify" => "Write it as: notify /screen press \"Approve\" sends to \"buyer@shop.test\" containing \"o-1\", \"approved\"",
+                "notify" => "Write it as: notify /screen press \"Approve\" sends to \"buyer@shop.test\" containing \"o-1\", \"approved\" (or sends nothing to \"buyer@shop.test\")",
                 "role-change" => "Write it as: role-change <account> on /admin-screen press \"Remove ordering\" then /a-screen-they-lose refused",
                 "close-account" => "Write it as: close-account <account> on /settings-screen press \"Close my account\"",
                 "affects" => "Write it as: affects /record press \"Cancel order\" then /a-dependent-screen shows \"Void\" and /another shows \"Cancelled\"",
@@ -976,16 +984,17 @@ public static class OwnerExpectations
         {
             var label = $"the email \"{n.Press}\" on {n.Path} sends to {n.To}";
             if (Unaddressable(n.Path) is { } why) { gaps.Add(Gap(TestCategory.Functional, label, $"line {n.Line}: {why}.", "Write the address of one record the action is safe to take on.", CoverageGapStatus.NotCovered)); continue; }
-            tests.Add(Test($"owner:notify:{n.Path.ToLowerInvariant()}:{Key(n.Press)}:{n.To.ToLowerInvariant()}", TestCategory.Functional, "owner-notify",
-                $"\"{n.Press}\" on {n.Path} emails {n.To} once",
-                $"The owner stated, on line {n.Line}, the email this action sends and what it must say.",
-                $"One new email reaches {n.To} and mentions {string.Join(", ", n.Contains.Select(w => $"\"{w}\""))}.",
+            tests.Add(Test($"owner:notify:{n.Path.ToLowerInvariant()}:{Key(n.Press)}:{n.To.ToLowerInvariant()}{(n.Nothing ? ":nothing" : "")}", TestCategory.Functional, "owner-notify",
+                n.Nothing ? $"\"{n.Press}\" on {n.Path} emails nothing to {n.To}" : $"\"{n.Press}\" on {n.Path} emails {n.To} once",
+                n.Nothing ? $"The owner stated, on line {n.Line}, that this action sends nothing to {n.To}, for example because the account opted out of that notification. Pair it with a line for a type still sent, so a mailbox that receives nothing at all cannot pass it."
+                    : $"The owner stated, on line {n.Line}, the email this action sends and what it must say.",
+                n.Nothing ? $"No new email reaches {n.To} within 15 seconds of the press." : $"One new email reaches {n.To} and mentions {string.Join(", ", n.Contains.Select(w => $"\"{w}\""))}.",
                 TestPriority.High, null,
                 new[]
                 {
                     new DesignedStep(BrowserActionType.Navigate, $"Open {n.Path}", Url: root + n.Path),
                     new DesignedStep(BrowserActionType.AssertNotification, $"Press \"{n.Press}\" and read the test mailbox for {n.To}",
-                        Value: Json(new { press = n.Press, to = n.To, contains = n.Contains }))
+                        Value: n.Nothing ? Json(new { press = n.Press, to = n.To, contains = n.Contains, nothing = true }) : Json(new { press = n.Press, to = n.To, contains = n.Contains }))
                 },
                 new[] { "owner-stated", "writes", "destructive", "notification" }));
         }

@@ -455,6 +455,13 @@ run with no mailbox configured. With no `notify` line, the coverage plan lists n
 needing review. SMS, push and in-app messages are not read. It runs only when the run allows
 destructive actions.
 
+`notify /settings press "Post a comment" sends nothing to "c@shop.test"` states that an action sends
+nothing, for example a notification the account opted out of. The mailbox is watched for the whole
+15 seconds, and any email to that address fails it. Pair it with a `notify ... sends to` line for a
+type the account still receives. Otherwise a mailbox that receives nothing at all would pass it.
+The words a `notify` line requires are read as written, so writing them in the user's language
+checks that the email is in that language.
+
 **Where a created record must appear.** Write
 `follow /orders/new "Customer" with "Amount" = "12.50" press "Save order" shows on /orders, /orders?q={value}, /invoices`.
 The test types a unique marker into the named field, fills the other values, and saves. The screen

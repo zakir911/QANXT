@@ -25,7 +25,7 @@ import { assertNotification, configuredInbox } from '../src/execution/notify-ora
  * A message to the buyer is already in the mailbox before every run, so a test that read the
  * whole mailbox rather than what is new would pass "none".
  */
-type Mode = 'good' | 'tagged' | 'none' | 'wrong' | 'twice' | 'vague' | 'crash' | 'refused';
+type Mode = 'late' | 'good' | 'tagged' | 'none' | 'wrong' | 'twice' | 'vague' | 'crash' | 'refused';
 
 describe('an action sends the email the owner says it sends', () => {
   let server: Server;
@@ -37,9 +37,9 @@ describe('an action sends the email the owner says it sends', () => {
   let mails: Array<{ ID: string; To: Array<{ Address: string }>; Subject: string; Created: string; Text: string }>;
   let presses: number;
   const send = (to: string, subject: string, text: string) => mails.push({ ID: `m${mails.length + 1}`, To: [{ Address: to }], Subject: subject, Created: new Date().toISOString(), Text: text });
-  const run = async (destructive = true, withInbox = true, contains = ['o-1', 'approved']) => {
+  const run = async (destructive = true, withInbox = true, contains = ['o-1', 'approved'], nothing = false) => {
     await pg.goto(`${base}/orders/o-1`);
-    const step = JSON.stringify({ press: 'Approve', to: 'buyer@shop.test', contains, withinSeconds: 3, settleMs: 600 });
+    const step = JSON.stringify({ press: 'Approve', to: 'buyer@shop.test', contains, withinSeconds: 3, settleMs: 600, ...(nothing ? { nothing: true } : {}) });
     return assertNotification(pg, step, 5000, destructive, withInbox ? inbox.mailCatcher(`${base}/mail`) : null).then(() => 'passed', (e: Error) => e);
   };
 
@@ -60,6 +60,7 @@ describe('an action sends the email the owner says it sends', () => {
           if (mode === 'good' || mode === 'twice') send('buyer@shop.test', 'Order o-1 approved', '<p>Your order o-1 has been approved.</p>');
           if (mode === 'twice') setTimeout(() => send('buyer@shop.test', 'Order o-1 approved', 'Your order o-1 has been approved.'), 200);
           if (mode === 'tagged') send('buyer@shop.test', 'An update', '<p>Your order <b>o-1</b> has <strong>been</strong> approved.</p>');
+          if (mode === 'late') setTimeout(() => send('buyer@shop.test', 'Order o-1 approved', 'Your order o-1 has been approved.'), 1000);
           if (mode === 'wrong') send('someone@shop.test', 'Order o-1 approved', 'Your order o-1 has been approved.');
           if (mode === 'vague') send('buyer@shop.test', 'An update', 'Something changed on your account.');
         }, 400);
@@ -97,6 +98,18 @@ describe('an action sends the email the owner says it sends', () => {
   test('no new email fails, even with an older one already in the mailbox', async () => {
     mode = 'none';
     expect(((await run()) as Error).message).toBe('No email reached buyer@shop.test within 3 s of pressing "Approve".');
+  }, 30_000);
+
+  test('FUN-072: an action stated to send nothing passes when nothing comes, and fails when an email does', async () => {
+    mode = 'none';
+    expect(await run(true, true, [], true)).toBe('passed');
+    mode = 'good';
+    expect(((await run(true, true, [], true)) as Error).message).toBe('Pressing "Approve" sent 1 email to buyer@shop.test ("Order o-1 approved"), which was stated to receive nothing for it.');
+    mode = 'wrong';
+    expect(await run(true, true, [], true)).toBe('passed');
+    // An email a second late still counts: "nothing yet" is not "nothing".
+    mode = 'late';
+    expect(((await run(true, true, [], true)) as Error).message).toMatch(/^Pressing "Approve" sent 1 email to buyer@shop\.test/);
   }, 30_000);
 
   test('an email to someone else does not count', async () => {

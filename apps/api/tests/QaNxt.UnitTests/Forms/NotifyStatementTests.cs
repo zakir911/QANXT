@@ -49,4 +49,19 @@ public class NotifyStatementTests
     public void A_screen_named_by_its_shape_is_a_gap()
         => Plan("notify /orders/{id} press \"Approve\" sends to \"b@shop.test\" containing \"o-1\"").Gaps
             .Should().ContainSingle(g => g.Missing.StartsWith("the email \"Approve\"") && g.Reason.Contains("{placeholder}"));
+
+    [Fact]
+    public void FUN072_an_opted_out_notification_is_stated_as_sending_nothing_beside_one_still_sent()
+    {
+        var plan = Plan("notify /settings press \"Post a comment\" sends nothing to \"c@shop.test\"\n" + Line);
+        plan.Tests.Should().HaveCount(2, "the opted-out type and the one still sent are two tests");
+        var nothing = plan.Tests.Single(t => t.Key.EndsWith(":nothing"));
+        nothing.Name.Should().Be("\"Post a comment\" on /settings emails nothing to c@shop.test");
+        nothing.Expected.Should().Be("No new email reaches c@shop.test within 15 seconds of the press.");
+        var value = JsonDocument.Parse(nothing.Steps[1].Value!).RootElement;
+        value.GetProperty("nothing").GetBoolean().Should().BeTrue();
+        value.GetProperty("to").GetString().Should().Be("c@shop.test");
+        JsonDocument.Parse(plan.Tests.Single(t => !t.Key.EndsWith(":nothing")).Steps[1].Value!).RootElement.TryGetProperty("nothing", out _).Should().BeFalse();
+        OwnerExpectations.Parse("notify /s press \"X\" sends nothing to \"nobody\"").Problems.Single().Reason.Should().StartWith("Name the email address");
+    }
 }

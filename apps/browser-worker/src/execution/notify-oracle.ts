@@ -11,7 +11,7 @@ import { InconclusiveError, OracleError, settlePage } from './form-oracles.js';
  * one new message must reach the address within the window and carry every stated word in its
  * subject or body. A second message for the same action is a duplicate notification.
  */
-export interface NotifyDescriptor { press: string; to: string; contains: string[]; withinSeconds?: number; settleMs?: number }
+export interface NotifyDescriptor { press: string; to: string; contains: string[]; withinSeconds?: number; settleMs?: number; nothing?: boolean }
 
 /** The test mailbox named by QANXT_INBOX_URL, as the security checks read it; null when unset. */
 export function configuredInbox(address = process.env.QANXT_INBOX_URL): Inbox | null {
@@ -53,6 +53,14 @@ export async function assertNotification(page: Page, value: string | undefined, 
   const within = (config.withinSeconds ?? 15) * 1000;
   const end = Date.now() + within;
   let arrived = await fresh();
+  // FUN-072: an action stated to send nothing (a notification opted out of) is watched for the
+  // whole window, because "nothing yet" is not "nothing".
+  if (config.nothing) {
+    while (arrived.length === 0 && Date.now() < end) { await new Promise(r => setTimeout(r, 300)); arrived = await fresh(); }
+    if (arrived.length > 0)
+      throw new OracleError(`Pressing "${config.press}" sent ${arrived.length} email${arrived.length === 1 ? '' : 's'} to ${config.to} (${arrived.map(m => `"${m.subject}"`).join(', ')}), which was stated to receive nothing for it.`);
+    return;
+  }
   while (arrived.length === 0 && Date.now() < end) { await new Promise(r => setTimeout(r, 300)); arrived = await fresh(); }
   if (arrived.length === 0) throw new OracleError(`No email reached ${config.to} within ${within / 1000} s of pressing "${config.press}".`);
   // A duplicate is often sent a moment after the first, so wait briefly before counting.
