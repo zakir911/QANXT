@@ -482,6 +482,7 @@ export namespace limits {
 export namespace logic {
   const checkClientDecidedPrice: Check;
   const checkDecimalsKept: Check;
+  const checkSsrfForm: Check;
   const checkHiddenFieldTrusted: Check;
   const checkSensitiveChangeWithoutPassword: Check;
   const checkSessionsAfterPasswordChange: Check;

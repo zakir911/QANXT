@@ -1530,6 +1530,13 @@ export const RUNNERS: Record<string, CheckRunner> = {
     });
   },
   'request.ssrf': async (scanner, target, context) => {
+    // A form posts its address with a session and a token, which a signed-out GET with the
+    // address in the query never reaches (UR_D09: the timetable import answered that GET 404).
+    // It is submitted through its page instead, as a person would.
+    if (target.witnessUrl && (target.httpMethod ?? 'GET').toUpperCase() === 'POST') {
+      const a = owner(context);
+      return logic.checkSsrfForm(scanner, { baseUrl: context.baseUrl, page: target.witnessUrl, actor: a ? asActor(a) : null, testId: 'request.ssrf' });
+    }
     const parameter = target.parameters.find(p => REDIRECTISH.has(p.toLowerCase()))
       ?? target.parameters[0];
     if (!parameter) return inconclusive('No destination parameter was discovered on this endpoint.');

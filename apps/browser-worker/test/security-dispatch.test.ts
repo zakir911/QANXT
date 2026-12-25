@@ -737,3 +737,22 @@ describe('the passive cache and version checks', () => {
     expect(result.findings?.[0]?.parameter).toBe('server');
   });
 });
+
+describe('request.ssrf: a form is submitted through its page, a query parameter is asked in the query', () => {
+  test('a POST form with a recorded page is read from that page, as the owner, never as a signed-out GET', async () => {
+    const scanner = quietScanner();
+    const result = await RUNNERS['request.ssrf']!(scanner as never,
+      target({ identifier: '/timetable/import', httpMethod: 'POST', parameters: ['url'], witnessUrl: '/timetable' }),
+      context([identity('lecturer chen', 'owner')]));
+    expect(String(scanner.sent[0]!.url)).toBe('http://app.test/timetable');
+    expect(scanner.sent[0]!.as).toBe('lecturer chen');
+    expect(scanner.sent.some(s => String(s.url).includes('?url='))).toBe(false);
+    expect((result as { reason?: string }).reason).toMatch(/carries no form with a field that takes an address/);
+  });
+  test('an endpoint with no page keeps the query-string probes', async () => {
+    const scanner = quietScanner();
+    await RUNNERS['request.ssrf']!(scanner as never,
+      target({ identifier: '/fetch', httpMethod: 'GET', parameters: ['url'] }), context([]));
+    expect(String(scanner.sent[0]!.url)).toMatch(/^http:\/\/app\.test\/fetch\?url=/);
+  });
+});

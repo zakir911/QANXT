@@ -9386,3 +9386,28 @@ reaper exists for. Five tests and four mutations, all caught. What it gives up: 
 queues, one lost while another drains, the lost one's runs are ended only once everything is
 quiet, never left running for ever. The earlier three-project soak never met this because
 small runs finish inside the quiet period.
+
+## Defect 263
+
+**SSRF was never asked of a form, and registry's 10 of 11 held one credit on a 404.** Found by
+the lab re-read on 2026-12-25. Registry's UR_D09 is a timetable import: a POST form with a
+session, an anti-forgery token, and a feed address the server fetches. `request.ssrf` only
+ever sent signed-out GET requests with the address in the query string. The baseline run
+(12-21, 19:21) predates defect 240 (20:26), when the check read any answer but 400 or 403 as a
+fetch. Registry answers that signed-out GET with 404, so the credit came from a 404. Defect
+240 correctly stopped that, and registry was not re-measured after it. Its true figure on the
+12-21 build was 9 of 11, not 10. The ground truth is unchanged.
+
+`checkSsrfForm` submits through the page with the account's session and the form's own token,
+using a word that is not an address as the control. A probe counts as fetched only when its
+answer differs from the control, carries words only a connection attempt produces, and
+carries no refusal words. Twins: a fetching server (reported), an allowlist and an
+internal-address block that refuse in words (sound), a bare "something went wrong"
+(inconclusive, never clean), a form that refuses its own token (inconclusive), a form that
+acknowledges every value the same way (sound), and a 400 whose page names its own status
+(sound). 8 tests, 8 mutations caught. The worker sends a POST form with a recorded page to
+this arm and everything else to the query arm: 2 dispatch tests, 3 mutations caught.
+
+One fixture of mine was wrong and the check was right: in this container 10.255.255.1 is
+answered (403), so the "generic" twin really fetched it and printed the status. The twin now
+hides the outcome either way.

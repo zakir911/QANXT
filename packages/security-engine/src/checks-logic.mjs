@@ -1434,3 +1434,86 @@ export async function checkMailHeaderInjection(scanner, { baseUrl, pages = [], i
   return { skipped: false, findings: [], ok: true,
     detail: `A plain address on ${page} produced a message in the test mailbox; the same address followed by a line break and a Bcc header ${probe.verdict?.accepted === false ? `was refused (${probe.verdict.how})` : `was sent (${probe.verdict?.how ?? 'answered'})`} and no message reached the injected address within ${timeoutMs / 1000}s.` };
 }
+
+const DESTINATION_FIELD = /url|uri|link|feed|webhook|callback|endpoint|href|src|image|avatar|fetch|import|address/i;
+// Words only a connection attempt produces. A refusal of the address never says the connection
+// failed, timed out, or that the host answered with a status.
+const ATTEMPT_WORDS = /fetch failed|econnrefused|connection refused|refused to connect|timed? ?out|timeout|aborted|unreachable|ehostunreach|enetunreach|enotfound|getaddrinfo|no route to host|could not connect|failed to connect|socket hang up|answered \d{3}|responded with \d{3}|status (?:code )?\d{3}/i;
+// Words a validating application refuses an address with.
+const REFUSAL_WORDS = /not allowed|not permitted|disallowed|forbidden|blocked|denied|allow-?list|white-?list|approved|not on the|not (?:a )?(?:valid|permitted|supported|trusted) (?:host|address|url|destination|domain|feed|source)|internal (?:address|host|network|url)|private (?:address|range|network|ip)|local (?:address|host)|only (?:https?|external|public|approved|trusted)/i;
+const SSRF_NOT_AN_ADDRESS = 'qanxt-not-an-address';
+
+/**
+ * SSRF through a form: a field that takes an address, submitted the way a person would, with
+ * the session and the form's own token. The query-string arm (`checkSsrf`) cannot reach this
+ * shape, which is the common one: an import or webhook form that posts the address.
+ *
+ * Read against two things, because "answered differently from a word that is not an address"
+ * alone also describes an application that refuses internal addresses correctly. A probe
+ * counts only when its answer differs from that word's AND carries words only a connection
+ * attempt produces AND no refusal words. A fetching application that shows a bare "error" is
+ * reported as inconclusive, never as clean and never as a finding.
+ */
+export async function checkSsrfForm(scanner, { baseUrl, page, actor = null, testId = 'SECA-SSRF-FORM' }) {
+  const headers = actor ? authHeaders(actor) : {};
+  const as = actor?.label ?? 'unauthenticated';
+  const first = await scanner.request({ url: at(baseUrl, page), risk: SECURITY_RISK.PASSIVE, headers, as, testId: `${testId}:page`, note: 'the page, for its forms' });
+  if (!first.allowed) return { skipped: true, decision: first.decision, findings: [] };
+  const target = readPostForms(first.responseText, at(baseUrl, page))
+    .flatMap(f => Object.keys(f.fields).filter(n => !f.hidden.has(n) && (DESTINATION_FIELD.test(n) || /^https?:\/\//i.test(String(f.fields[n] ?? '')))).map(n => ({ action: f.action, name: n })))[0];
+  if (!target) return { skipped: false, findings: [], inconclusive: true, reason: `${page} carries no form with a field that takes an address.` };
+  const pick = forms => forms.find(f => f.action === target.action && target.name in f.fields) ?? null;
+  const send = (value, id, note) => submitAndRead(scanner, { baseUrl, page, actor, pick, override: () => ({ [target.name]: value }), testId: `${testId}:${id}`, note, risk: SECURITY_RISK.ACTIVE });
+  const textOf = r => String(r.sent?.responseText ?? '') + ' ' + String(r.shown ?? '');
+
+  const control = await send(SSRF_NOT_AN_ADDRESS, 'not-an-address', 'a word that is not an address, to establish how the form answers a value it cannot fetch');
+  if (control.refusedByScope) return { skipped: true, decision: control.refusedByScope.decision, findings: [] };
+  if (control.noForm) return { skipped: false, findings: [], inconclusive: true, reason: `The form at ${page} was not there on a second read.` };
+  if ([401, 403, 404, 405].includes(control.sent.status)) {
+    return { skipped: false, findings: [], inconclusive: true,
+             reason: `The form at ${page} refused even a submission carrying its own token (${control.sent.status}), so what it does with an address could not be asked.` };
+  }
+  const controlText = textOf(control).split(SSRF_NOT_AN_ADDRESS).join('');
+  const probes = [
+    { id: 'loopback', value: 'http://127.0.0.1:9/qanxt-probe', describes: 'a loopback address on the discard port, where nothing is listening' },
+    { id: 'private-range', value: 'http://10.255.255.1/qanxt-probe', describes: 'an address in a private range that does not route from here' }
+  ];
+  const fetched = []; const exchanges = [control.sent, control.after].filter(Boolean); const unclear = [];
+  for (const probe of probes) {
+    const r = await send(probe.value, probe.id, `SSRF probe: ${probe.describes}`);
+    if (r.refusedByScope) return { skipped: true, decision: r.refusedByScope.decision, findings: [] };
+    if (r.noForm) continue;
+    exchanges.push(r.sent, r.after);
+    if ([400, 403, 422].includes(r.sent.status)) continue;
+    const text = textOf(r).split(probe.value).join('');
+    if (text === controlText) continue;
+    if (REFUSAL_WORDS.test(text) && !REFUSAL_WORDS.test(controlText)) continue;
+    const attempt = text.match(ATTEMPT_WORDS);
+    if (attempt && !ATTEMPT_WORDS.test(controlText)) fetched.push({ probe, status: r.sent.status, said: attempt[0] });
+    else unclear.push(probe.id);
+  }
+  if (fetched.length === 0) {
+    if (unclear.length) {
+      return { skipped: false, findings: [], inconclusive: true,
+               reason: `${target.name} on ${page} answered ${unclear.join(' and ')} differently from a word that is not an address, but with neither a refusal nor words a connection attempt produces, so whether it fetched could not be read.` };
+    }
+    return { skipped: false, findings: [], ok: true, detail: `${target.name} on ${page}: each internal address was refused or answered exactly as a word that is not an address` };
+  }
+  const path = new URL(target.action).pathname;
+  return { skipped: false, findings: [{
+    category: 'ServerSideRequestForgery', subject: `ssrf-form:${path}:${target.name}`,
+    title: `'${target.name}' is fetched without validating the destination`,
+    endpoint: path, httpMethod: 'POST', parameter: target.name, observedAsRole: as,
+    description: `Submitted through the form on ${page} with its own token, ${target.name} was given `
+      + fetched.map(f => `${f.probe.value} (${f.status}, the answer says "${f.said}")`).join(' and ')
+      + `. A word that is not an address was answered differently and without those words, so the application tried to connect to the address it was given. `
+      + 'Each address routes nowhere from here; nothing was reached and nothing was read back. Cloud metadata endpoints were not probed.',
+    impact: 'The application will make requests to addresses the caller chooses, from inside the network where it runs.',
+    remediation: 'Resolve the destination and match the resolved address against an allowlist, refusing loopback, link-local and private ranges, and re-check after every redirect.',
+    cwe: 'CWE-918', cweConfidence: 'confirmed', owaspApiCategory: 'API7:2023', owaspWebCategory: 'A10:2021',
+    severityFactors: new SeverityFactors('straightforward', 'serious', actor ? 'authenticatedUser' : 'none', 'credentials', 'authenticatedUsers'),
+    confidence: confidenceFrom({ reproduced: fetched.length > 1, corroborated: true, unambiguous: true }),
+    exchanges: exchanges.filter(Boolean),
+    coverageNote: 'Cloud metadata and internal infrastructure were not probed. That area is untested, not clean.'
+  }] };
+}
