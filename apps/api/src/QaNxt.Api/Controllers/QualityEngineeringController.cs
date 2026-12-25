@@ -208,6 +208,12 @@ public sealed class QualityEngineeringController : ApiControllerBase
     [HttpGet("~/api/v1/checklist-templates")]
     public IActionResult ChecklistTemplates([FromServices] IChecklistService checklists) => Ok(checklists.Templates());
 
+    /// <summary>EXP-007: exploratory charters suggested from an application's least-covered and
+    /// most-changed forms, each line ready for the exploratory-session checklist.</summary>
+    [HttpGet("~/api/v1/checklists/charters")]
+    public async Task<IActionResult> Charters([FromQuery] Guid applicationId, [FromServices] IChecklistService checklists, CancellationToken ct)
+        => FromResult(await checklists.ChartersAsync(applicationId, ct));
+
     /// <summary>A project's checklists, each with its items and pass share.</summary>
     [HttpGet("~/api/v1/checklists")]
     public async Task<IActionResult> Checklists([FromQuery] Guid projectId, [FromServices] IChecklistService checklists, CancellationToken ct)

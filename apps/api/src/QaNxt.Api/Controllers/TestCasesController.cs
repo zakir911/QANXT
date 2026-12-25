@@ -301,6 +301,12 @@ public sealed class TestCasesController : ApiControllerBase
         return NoContent();
     }
 
+    /// <summary>REG-011: tests worth a person's review: never run, asserting nothing, or the same
+    /// steps as an older test. Listing changes nothing.</summary>
+    [HttpGet("upkeep")]
+    public async Task<IActionResult> Upkeep([FromQuery] Guid projectId, CancellationToken ct)
+        => FromResult(await _repository.UpkeepAsync(projectId, ct));
+
     /// <summary>DAT-011, REG-014: what a snapshot test recorded, so a person can see the reference
     /// a later run is held to.</summary>
     [HttpGet("{id:guid}/recorded-figures")]

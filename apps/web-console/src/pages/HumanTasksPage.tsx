@@ -168,6 +168,24 @@ export function ChecklistsCard({ projectId, mayWrite }: { projectId: string; may
     queryFn: () => apiRequest<Checklist[]>(`/api/v1/checklists?projectId=${projectId}`)
   });
   const chosen = templates.find(t => t.id === template) ?? templates[0];
+  // EXP-007: charters for an exploratory session, suggested from an application's least-covered
+  // and most-changed forms, put into the entries for a person to edit before making the checklist.
+  const exploring = chosen?.id === 'exploratory-session';
+  const [charterApp, setCharterApp] = useState('');
+  const [charterNote, setCharterNote] = useState('');
+  const { data: applications = [] } = useQuery({
+    queryKey: ['applications', projectId],
+    queryFn: () => apiRequest<{ id: string; name: string }[]>(`/api/v1/applications?projectId=${projectId}`),
+    enabled: exploring && mayWrite
+  });
+  const suggest = useMutation({
+    mutationFn: (applicationId: string) => apiRequest<{ line: string; because: string[] }[]>(`/api/v1/checklists/charters?applicationId=${applicationId}`),
+    onSuccess: found => {
+      if (found.length === 0) { setCharterNote('No form in this application has a coverage gap, a failing or healed test, or is new, so there is nothing to suggest.'); return; }
+      setCharterNote(found.map(f => `${(f.line.split('|')[0] ?? '').trim()}: ${f.because.join(', ')}`).join('\n'));
+      setEntries(found.map(f => f.line).join('\n'));
+    }
+  });
   const lines = entries.split('\n').map(l => l.trim()).filter(Boolean);
   const create = useMutation({
     mutationFn: () => apiRequest<Checklist>('/api/v1/checklists', { method: 'POST', body: { projectId, template: chosen!.id, name, entries: lines } }),
@@ -178,7 +196,7 @@ export function ChecklistsCard({ projectId, mayWrite }: { projectId: string; may
     }
   });
   return (
-    <Card title="Checklists" description="Guided checks a person makes: first-time user tasks, documents that leave the business, business scenarios. Each item becomes a check above, and the share that passed is counted here.">
+    <Card title="Checklists" description="Guided checks a person makes: tasks for a first-time user, documents, scenarios, accessibility and language judgements, usability measures, print, feedback and exploratory sessions. Each item becomes a check above, and the share that passed is counted here.">
       <div className="space-y-4">
         {checklists.length === 0 ? <p className="text-sm text-ink-muted">No checklists yet.</p> : (
           <table className="table text-sm">
@@ -203,6 +221,17 @@ export function ChecklistsCard({ projectId, mayWrite }: { projectId: string; may
               <input className="input flex-1" aria-label="Checklist name" placeholder="Name, e.g. Release 4.2 letters" value={name} onChange={e => setName(e.target.value)} />
             </div>
             <label htmlFor="checklist-entries" className="text-xs text-ink-muted">{chosen.entryPrompt}{chosen.itemsPerEntry > 1 ? ` Each line makes ${chosen.itemsPerEntry} checks.` : ''}</label>
+            {exploring ? (
+              <div className="flex gap-2 items-center">
+                <select className="input" aria-label="Suggest charters from" value={charterApp} onChange={e => setCharterApp(e.target.value)}>
+                  <option value="">Choose an application</option>
+                  {applications.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
+                </select>
+                <button className="btn" disabled={!charterApp || suggest.isPending} onClick={() => suggest.mutate(charterApp)}>Suggest charters</button>
+              </div>
+            ) : null}
+            {exploring && charterNote ? <p className="text-xs text-ink-muted whitespace-pre-line" data-testid="charter-reasons">{charterNote}</p> : null}
+            {suggest.error ? <ErrorNotice error={suggest.error} /> : null}
             <textarea id="checklist-entries" className="input w-full text-sm" rows={3} placeholder={chosen.entryExample} value={entries} onChange={e => setEntries(e.target.value)} />
             <button className="btn" disabled={lines.length === 0 || create.isPending} onClick={() => create.mutate()}>Make checklist</button>
             {create.error ? <ErrorNotice error={create.error} /> : null}

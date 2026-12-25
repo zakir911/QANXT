@@ -48,6 +48,26 @@ describe('ChecklistsCard', () => {
       { method: 'POST', body: { projectId: 'p1', template: 'outgoing-document', name: 'Q4', entries: ['Invoice', 'Statement'] } }));
   });
 
+  test('EXP-007: an exploratory session can be filled with charters suggested for an application, with the reasons', async () => {
+    const user = userEvent.setup();
+    const withSession = [...templates, { id: 'exploratory-session', label: 'Person-led exploratory sessions', entryPrompt: 'One charter per line.', entryExample: 'Checkout | totals | 45m', itemsPerEntry: 1 }];
+    apiRequest.mockImplementation((path: string) => Promise.resolve(
+      path === '/api/v1/checklist-templates' ? withSession
+        : path.startsWith('/api/v1/checklists?') ? lists
+          : path === '/api/v1/applications?projectId=p1' ? [{ id: 'a1', name: 'Shop' }]
+            : path === '/api/v1/checklists/charters?applicationId=a1' ? [{ line: 'Checkout (/checkout) | the behaviour the open gaps name | 60m', score: 4, because: ['2 coverage gaps open'] }]
+              : lists[0]));
+    show();
+    expect(screen.queryByRole('button', { name: 'Suggest charters' })).not.toBeInTheDocument();
+    await user.selectOptions(await screen.findByLabelText('Checklist kind'), 'exploratory-session');
+    const button = screen.getByRole('button', { name: 'Suggest charters' });
+    expect(button).toBeDisabled();
+    await user.selectOptions(await screen.findByLabelText('Suggest charters from'), 'a1');
+    await user.click(button);
+    expect(await screen.findByTestId('charter-reasons')).toHaveTextContent('Checkout (/checkout): 2 coverage gaps open');
+    expect(screen.getByLabelText(/One charter per line/)).toHaveValue('Checkout (/checkout) | the behaviour the open gaps name | 60m');
+  });
+
   test('a reader without write permission sees the results and no form', async () => {
     show(false);
     expect(await screen.findByTestId('checklist-share-b1')).toBeInTheDocument();

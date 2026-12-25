@@ -25,6 +25,8 @@ public interface IChecklistService
     IReadOnlyList<ChecklistTemplateView> Templates();
     Task<Result<ChecklistView>> CreateAsync(CreateChecklistRequest request, CancellationToken ct = default);
     Task<Result<IReadOnlyList<ChecklistView>>> ListAsync(Guid projectId, CancellationToken ct = default);
+    /// <summary>EXP-007: charters suggested from an application's least-covered and most-changed forms.</summary>
+    Task<Result<IReadOnlyList<CharterSuggestion>>> ChartersAsync(Guid applicationId, CancellationToken ct = default);
 }
 
 /// <summary>USA-012, UAT-004 and UAT-006: guided checks a person makes, from a template, with a
@@ -418,6 +420,26 @@ public sealed class ChecklistService : IChecklistService
         await _db.SaveChangesAsync(ct);
         var made = await ListAsync(request.ProjectId, ct);
         return Result<ChecklistView>.Success(made.Value!.First(c => c.Id == batch));
+    }
+
+    public async Task<Result<IReadOnlyList<CharterSuggestion>>> ChartersAsync(Guid applicationId, CancellationToken ct = default)
+    {
+        if (!await _db.Applications.AnyAsync(a => a.Id == applicationId, ct)) return Error.NotFound("The application");
+        var forms = await _db.ApplicationForms.Where(f => f.ApplicationId == applicationId && f.IsPresent)
+            .Select(f => new { f.Id, f.Name, f.Route, f.CreatedAt }).ToListAsync(ct);
+        var tests = await _db.TestCases.Where(t => t.ApplicationId == applicationId && t.Lifecycle == TestCaseLifecycle.Active && t.ApplicationFormId != null)
+            .GroupBy(t => t.ApplicationFormId!.Value)
+            .Select(g => new { Form = g.Key, Count = g.Count(), Failing = g.Count(t => t.LastStatus == ExecutionStatus.Failed), Healed = g.Count(t => t.HealCount > 0) })
+            .ToDictionaryAsync(x => x.Form, ct);
+        var gaps = await _db.CoverageGaps.Where(g => g.ApplicationId == applicationId && g.ApplicationFormId != null
+                && (g.Status == CoverageGapStatus.NotCovered || g.Status == CoverageGapStatus.PartiallyCovered))
+            .GroupBy(g => g.ApplicationFormId!.Value).Select(g => new { Form = g.Key, Count = g.Count() }).ToDictionaryAsync(x => x.Form, x => x.Count, ct);
+        var areas = forms.Select(f =>
+        {
+            tests.TryGetValue(f.Id, out var t);
+            return new CharterArea(f.Name, f.Route, f.CreatedAt, t?.Count ?? 0, gaps.GetValueOrDefault(f.Id), t?.Failing ?? 0, t?.Healed ?? 0);
+        });
+        return Result<IReadOnlyList<CharterSuggestion>>.Success(CharterSuggestions.Suggest(areas, _clock.UtcNow));
     }
 
     public async Task<Result<IReadOnlyList<ChecklistView>>> ListAsync(Guid projectId, CancellationToken ct = default)

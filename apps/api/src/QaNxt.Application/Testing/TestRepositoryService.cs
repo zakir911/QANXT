@@ -23,6 +23,8 @@ public interface ITestRepositoryService
     Task<Result<BulkResult>> BulkTagAsync(Guid projectId, Guid[] testCaseIds, string tag, bool remove, CancellationToken ct = default);
     Task<Result<IReadOnlyList<TestVersionView>>> VersionsAsync(Guid testCaseId, CancellationToken ct = default);
     Task<Result<VersionComparison>> CompareAsync(Guid testCaseId, int from, int to, CancellationToken ct = default);
+    /// <summary>REG-011: tests listed for review, never changed by listing them.</summary>
+    Task<Result<IReadOnlyList<UpkeepItem>>> UpkeepAsync(Guid projectId, CancellationToken ct = default);
     /// <summary>Records the current version before an edit, so the edit can be compared and undone.</summary>
     Task SnapshotBeforeEditAsync(TestCase testCase, string summary, CancellationToken ct = default);
 }
@@ -90,6 +92,25 @@ public sealed class TestRepositoryService : ITestRepositoryService
             copy.Steps.Add(stepCopy);
         }
         return copy;
+    }
+
+    public async Task<Result<IReadOnlyList<UpkeepItem>>> UpkeepAsync(Guid projectId, CancellationToken ct = default)
+    {
+        if (!await _db.Projects.AnyAsync(p => p.Id == projectId, ct)) return Error.NotFound("The project");
+        var cases = await _db.TestCases.Where(tc => tc.ProjectId == projectId && tc.Lifecycle != TestCaseLifecycle.Archived)
+            .Select(tc => new { tc.Id, tc.Reference, tc.Name, tc.CreatedAt, tc.IsEnabled }).ToListAsync(ct);
+        var ids = cases.Select(c => c.Id).ToList();
+        var steps = (await _db.TestSteps.Where(s => ids.Contains(s.TestCaseId))
+            .Select(s => new { s.TestCaseId, s.Order, s.Action, s.TargetJson, s.Value, s.Url, Assertions = s.Assertions.Count }).ToListAsync(ct))
+            .GroupBy(s => s.TestCaseId).ToDictionary(g => g.Key, g => g.OrderBy(s => s.Order).Select(s => new UpkeepStep(s.Action, s.TargetJson, s.Value, s.Url, s.Assertions)).ToList());
+        var runs = (await _db.TestExecutions.Where(e => ids.Contains(e.TestCaseId) && e.CompletedAt != null && !e.IsFlakinessCheck)
+            .GroupBy(e => e.TestCaseId)
+            .Select(g => new { Id = g.Key, Runs = g.Count(), Passes = g.Count(e => e.Status == ExecutionStatus.Passed), Last = g.Max(e => e.CompletedAt) }).ToListAsync(ct))
+            .ToDictionary(r => r.Id);
+        var view = cases.Select(c => new UpkeepCase(c.Id, c.Reference, c.Name, c.CreatedAt, c.IsEnabled,
+            steps.TryGetValue(c.Id, out var s) ? s : new List<UpkeepStep>(),
+            runs.TryGetValue(c.Id, out var r) ? r.Runs : 0, r?.Passes ?? 0, r?.Last));
+        return Result<IReadOnlyList<UpkeepItem>>.Success(TestUpkeep.Review(view, _clock.UtcNow));
     }
 
     public async Task<Result<Guid>> DuplicateAsync(Guid testCaseId, string? name, CancellationToken ct = default)
