@@ -357,6 +357,9 @@ public class PageTestDesignerTests
             .Should().Contain(BrowserActionType.AssertColumnsSort);
         Design(page).Tests.Single(t => t.Technique == "pager-moves").Steps.Select(st => st.Action)
             .Should().Contain(BrowserActionType.AssertPagerMoves);
+        // NEG-024: the walk to the end of the list, beside the first-page comparison.
+        Design(page).Tests.Single(t => t.Technique == "pager-reaches-end").Steps.Select(st => st.Action)
+            .Should().Contain(BrowserActionType.AssertPagerReachesEnd);
     }
 
     [Fact]
@@ -632,6 +635,7 @@ public class PageTestDesignerTests
         techniques.Should().NotContain("percentage-lines");
         techniques.Should().NotContain("columns-sort");
         techniques.Should().NotContain("pager-moves");
+        techniques.Should().NotContain("pager-reaches-end");
     }
 
     [Fact]

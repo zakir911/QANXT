@@ -224,7 +224,8 @@ public static class BrowserActionVerbs
         BrowserActionType.AssertTimeLimitExtendable,
         BrowserActionType.AssertNoRepeatedRequests,
         BrowserActionType.AssertAutofillAccepted,
-        BrowserActionType.AssertNoDeadClicks
+        BrowserActionType.AssertNoDeadClicks,
+        BrowserActionType.AssertPagerReachesEnd
     };
 
     public static bool IsAssertion(BrowserActionType action) => Assertions.Contains(action);

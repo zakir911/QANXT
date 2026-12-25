@@ -180,6 +180,12 @@ own settings authorise state-changing interaction, as everywhere else.
   driving the flow to it; if that did not arrive, the execution is reported **blocked**. Letting
   the oracle run would judge the application from whichever screen the browser landed on, and
   calling that a failure would file a defect against behaviour nothing observed.
+- **assertPagerReachesEnd** (a table with a pager) presses Next until it stops, up to 25 pages.
+  Every page before the last must be full, and the last must hold the remainder and not be empty.
+  No row may appear on two pages, and the rows must add up to a total the list states ("Showing
+  1–10 of 23", "23 results"). The result says whether this list ends on a page boundary or one row
+  past it, because those two boundaries are where pagers go wrong. The tool cannot make a list
+  hold a chosen number of rows, so each list is tested at whatever boundary its data puts it on.
 - **assertNoMarkupInjection**, **assertLoadTimeUnder**, **assertNoHorizontalScroll**,
   **assertFocused**, **assertPresent**, **assertValueLength**.
 

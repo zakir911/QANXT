@@ -29,7 +29,7 @@ import { assertConcurrentEdit, assertSaveAfterDelete, assertGesture } from './ow
 import { urlNotReached } from './url-oracle.js';
 import { assertEditTouchesOnlyItsField } from './edit-isolation-oracle.js';
 import { assertCurrencyMinorUnits } from './currency-oracle.js';
-import { assertControlBoundaries, assertTextResizes, assertLayoutAcrossWidths, assertColumnsSort, assertPagerMoves, assertWebVitals, assertSurvivesThirdPartyFailure, assertInputKeyboards, assertLayoutSound, assertLoadingEnds, assertMotionCanStop, assertNoPreTickedConsent, assertNoTrackingWithoutConsent } from './page-sweeps.js';
+import { assertControlBoundaries, assertTextResizes, assertLayoutAcrossWidths, assertColumnsSort, assertPagerMoves, assertPagerReachesEnd, assertWebVitals, assertSurvivesThirdPartyFailure, assertInputKeyboards, assertLayoutSound, assertLoadingEnds, assertMotionCanStop, assertNoPreTickedConsent, assertNoTrackingWithoutConsent } from './page-sweeps.js';
 import { assertResourcesLoad } from './resources-oracle.js';
 import { assertDisabledControlsInert } from './disabled-oracle.js';
 import { assertFigureNotTruncated } from './truncation-oracle.js';
@@ -748,6 +748,8 @@ async function runFormOracle(
         return await assertTimeSurvivesTimeZones(page, action.value, timeout);
       case 'assertTestRecordsOnce':
         return await assertTestRecordsOnce(page);
+      case 'assertPagerReachesEnd':
+        return await (async () => { await assertPagerReachesEnd(page); })();
       case 'assertNoDeadClicks':
         return await (async () => { await assertNoDeadClicks(page, action.value); })();
       case 'assertAutofillAccepted':

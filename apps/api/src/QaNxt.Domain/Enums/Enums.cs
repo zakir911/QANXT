@@ -463,7 +463,8 @@ public enum BrowserActionType
     AssertTimeLimitExtendable = 234,
     AssertNoRepeatedRequests = 235,
     AssertAutofillAccepted = 236,
-    AssertNoDeadClicks = 237
+    AssertNoDeadClicks = 237,
+    AssertPagerReachesEnd = 238
 }
 
 public enum AssertionType

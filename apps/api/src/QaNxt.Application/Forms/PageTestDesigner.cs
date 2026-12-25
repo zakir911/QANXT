@@ -879,6 +879,13 @@ public static class PageTestDesigner
                 TestPriority.Medium, $"{signedIn}{name} exists at {page.Route} and shows a table.",
                 "The rows on each page and the control pressed."));
 
+            tests.Add(Test(TestCategory.DataIntegrity, "pager-reaches-end", "reaches the end of its list without losing or repeating rows",
+                $"Next is pressed on {name} until it stops (up to 25 pages). Every page before the last is full, the last holds the remainder and is not empty, no row is on two pages, and the rows add up to any total the list states.",
+                "Next stops on a non-empty last page; earlier pages are full; no row repeats; the rows shown equal the stated total. The result says whether the list ends on a page boundary or one row past it.",
+                new List<DesignedStep> { open, new(BrowserActionType.AssertPagerReachesEnd, "Press Next to the end and count the rows") },
+                TestPriority.Medium, $"{signedIn}{name} exists at {page.Route} and shows a table.",
+                "The rows on each page, the stated total and the boundary the list ends at."));
+
             tests.Add(Test(TestCategory.DataIntegrity, "count-matches", "counts the rows it shows",
                 "A count the page states matches the rows it renders.",
                 "The stated count equals the number of rows shown, or the page says which range it is showing.",

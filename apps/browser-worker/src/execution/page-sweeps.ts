@@ -628,6 +628,58 @@ export async function assertPagerMoves(page: Page): Promise<void> {
   }
 }
 
+/** The total a list states about itself ("Showing 1-10 of 23", "23 results"), or null. */
+export function statedTotal(text: string): number | null {
+  const of = /\b\d[\d,]*\s*(?:-|–|to)\s*\d[\d,]*\s+of\s+(\d[\d,]*)\b/i.exec(text);
+  const count = of ?? /\b(\d[\d,]*)\s+(?:results?|items?|records?|rows?|entries|matches)\b/i.exec(text);
+  return count ? Number(count[1]!.replace(/,/g, '')) : null;
+}
+
+/**
+ * NEG-024: the pager reaches the end of the list correctly, whatever the list's size. Every page
+ * but the last is full, the last holds the remainder and is not empty, Next stops there, no row is
+ * on two pages, and the rows add up to the total the list states. Where the list ends exactly on a
+ * page, or one row past it, are the two boundaries that go wrong, and the result says which one
+ * this list is at.
+ */
+export async function assertPagerReachesEnd(page: Page, maxPages = 25): Promise<string> {
+  await settlePage(page);
+  const total = statedTotal(await page.locator('body').innerText().catch(() => ''));
+  const pages: string[][] = [await readRows(page)];
+  if (pages[0]!.length === 0) throw new InconclusiveError('The list shows no rows, so its pages cannot be walked.');
+  let ended = false;
+  while (pages.length < maxPages) {
+    const next = await pagerControl(page, 'next');
+    if (!next || await isDisabled(next)) { ended = true; break; }
+    const before = pages[pages.length - 1]!.join('\u0000');
+    await next.click({ timeout: 5000 });
+    await page.waitForLoadState('load').catch(() => undefined);
+    await settlePage(page);
+    let rows = await readRows(page);
+    if (rows.join('\u0000') === before) { await page.waitForTimeout(800); rows = await readRows(page); }
+    pages.push(rows);
+  }
+  if (!ended) throw new InconclusiveError(`Next was still enabled after ${maxPages} pages, so the end of the list was not reached.`);
+
+  const problems: string[] = [];
+  const size = pages[0]!.length; const last = pages[pages.length - 1]!; const shown = pages.reduce((n, p) => n + p.length, 0);
+  if (pages.length > 1 && last.length === 0)
+    problems.push(`Next was enabled on page ${pages.length - 1} and led to an empty page ${pages.length}: the pager offered a page that does not exist`);
+  pages.slice(0, -1).forEach((p, i) => { if (i > 0 && p.length !== size) problems.push(`page ${i + 1} holds ${p.length} rows where every page before the last holds ${size}`); });
+  if (last.length > size) problems.push(`the last page holds ${last.length} rows, more than the ${size} on a full page`);
+  const seen = new Map<string, number>();
+  pages.forEach((p, i) => p.forEach(r => { if (seen.has(r) && seen.get(r) !== i + 1 && new Set(p).size === p.length) problems.push(`"${r.slice(0, 60)}" is on page ${seen.get(r)} and page ${i + 1}`); else seen.set(r, i + 1); }));
+  if (total !== null && total !== shown)
+    problems.push(`the list says it holds ${total} but its ${pages.length} page(s) show ${shown}${total > shown ? `, so ${total - shown} row(s) can never be reached` : ''}`);
+  if (problems.length > 0) throw new OracleError(`The pager does not reach the end of the list correctly: ${problems.slice(0, 6).join('; ')}.`);
+
+  const boundary = pages.length === 1 ? 'everything fits on one page and Next is disabled'
+    : last.length === size ? 'the list ends exactly on a page boundary, and Next stops there'
+    : last.length === 1 ? 'the list ends one row past a full page, and that row has a page of its own'
+    : `the last page holds the remaining ${last.length}`;
+  return `Walked ${pages.length} page(s) of up to ${size} row(s) to the end: ${boundary}${total !== null ? `; the ${shown} rows shown match the stated total` : ''}.`;
+}
+
 // ---------------------------------------------------------------------------------------
 // Core Web Vitals
 // ---------------------------------------------------------------------------------------
