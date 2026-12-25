@@ -15,7 +15,9 @@ namespace QaNxt.Application.Testing;
 public sealed record StartTestRunRequest(
     Guid ProjectId, Guid? TestSuiteId, Guid[]? TestCaseIds, Guid? EnvironmentId,
     BrowserType? Browser, bool? Headless, int? Parallelism, int? MaxRetries,
-    string? Name, RunTrigger? Trigger, CiContext? Ci, bool? StopOnSmokeFailure = null, bool? RepeatFailuresToJudgeFlakiness = null);
+    string? Name, RunTrigger? Trigger, CiContext? Ci, bool? StopOnSmokeFailure = null, bool? RepeatFailuresToJudgeFlakiness = null,
+    /// <summary>REG-008: take the tests in an order shuffled from this seed. The seed is written into the run's name.</summary>
+    int? ShuffleSeed = null);
 
 public sealed record CiContext(string? Provider, string? BuildId, string? CommitSha, string? Branch, string? ApplicationBuildRef);
 
@@ -140,6 +142,7 @@ public sealed class TestRunService : ITestRunService
         var cases = await SelectCasesAsync(request, ct);
         if (cases.Count == 0)
             return Error.Validation("No enabled test cases matched the selection.");
+        if (request.ShuffleSeed is { } seed) cases = RunOrder.Shuffle(cases, seed);
 
         var environment = request.EnvironmentId is null
             ? null
@@ -164,9 +167,10 @@ public sealed class TestRunService : ITestRunService
             ProjectId = project.Id,
             TestSuiteId = request.TestSuiteId,
             EnvironmentId = environment?.Id,
-            Name = request.Name?.Trim() is { Length: > 0 } name
+            Name = (request.Name?.Trim() is { Length: > 0 } name
                 ? name
-                : $"{project.Key} run {_clock.UtcNow:yyyy-MM-dd HH:mm}",
+                : $"{project.Key} run {_clock.UtcNow:yyyy-MM-dd HH:mm}")
+                + (request.ShuffleSeed is { } shuffled ? $" ({RunOrder.Label(shuffled)})" : ""),
             Trigger = request.Trigger ?? RunTrigger.Manual,
             Browser = request.Browser ?? project.DefaultBrowser,
             Headless = request.Headless ?? true,

@@ -10,7 +10,7 @@ import { qualification, verdictOf } from '../verdict.js';
 import { plural } from '../support/plural.js';
 
 export const RUN_FLAGS = [
-  'project', 'environment', 'suite', 'test', 'browser', 'headed', 'parallelism', 'retries', 'name',
+  'project', 'environment', 'suite', 'test', 'browser', 'headed', 'parallelism', 'retries', 'name', 'shuffle',
   'timeout', 'poll', 'no-wait', 'junit', 'json', 'html', 'markdown', 'report-dir',
   'ci-provider', 'ci-build', 'ci-commit', 'ci-branch', 'app-build'
 ] as const;
@@ -26,6 +26,8 @@ ${bold('qanxt run')} — start a test run and wait for its verdict
   --headed               Run with a visible browser
   --parallelism <n>      Executions in flight at once
   --retries <n>          Retries for a failing execution
+  --shuffle <seed>       Take the tests in an order shuffled from this seed, to show none
+                         depends on another running first; the same seed repeats the order
   --name <text>          Name the run
   --timeout <seconds>    Give up waiting (default 1800)
   --poll <seconds>       How often to check progress (default 3)
@@ -86,6 +88,7 @@ export async function runCommand(args: ParsedArgs): Promise<number> {
     headless: boolFlag(args, 'headed') ? false : undefined,
     parallelism: intFlag(args, 'parallelism'),
     maxRetries: intFlag(args, 'retries'),
+    shuffleSeed: intFlag(args, 'shuffle'),
     name: flag(args, 'name'),
     // 'cicd' is the platform's own name for this trigger; the shared union is what keeps
     // the two sides from drifting apart again.

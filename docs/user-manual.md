@@ -2898,6 +2898,11 @@ in a later stage with `qanxt report <run-id>`.
 The exit code is the part a pipeline should key off, because it distinguishes things that
 need different responses:
 
+`--shuffle <seed>` (or `shuffleSeed` on `POST /api/v1/testruns`) dispatches the tests in an order
+shuffled from that seed, and adds the seed to the run's name. The same seed gives the same order
+again. To show that no test depends on another running first, compare a shuffled run with an
+ordinary one using `qanxt release compare`: a test whose result changed with the order is reported.
+
 | Code | Name | Meaning |
 | --- | --- | --- |
 | `0` | `PASS` | Tests passed and the quality gate passed |
