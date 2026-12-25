@@ -58,9 +58,84 @@ public class ChecklistTests
     public void Each_template_says_how_many_checks_one_entry_makes()
     {
         var templates = new ChecklistService(null!, null!).Templates().ToDictionary(t => t.Id);
-        templates.Keys.Should().BeEquivalentTo("first-time-user", "outgoing-document", "business-scenario");
+        templates.Keys.Should().Contain(new[] { "first-time-user", "outgoing-document", "business-scenario" }, "the full set is asserted in PersonChecklistTemplateTests");
         templates["first-time-user"].ItemsPerEntry.Should().Be(1);
         templates["outgoing-document"].ItemsPerEntry.Should().Be(6);
         templates["business-scenario"].ItemsPerEntry.Should().Be(1);
+    }
+}
+
+/// <summary>ACC-004/021/024/025, CMP-006/012, LOC-006/007, UAT-009/010, USA-013 to 017, FUN-069,
+/// EXP-008/009: the person checks the tool writes down rather than pretends to decide.</summary>
+public class PersonChecklistTemplateTests
+{
+    private static readonly IReadOnlyDictionary<string, ChecklistTemplateView> T = new ChecklistService(null!, null!).Templates().ToDictionary(t => t.Id);
+
+    [Fact]
+    public void Every_template_has_a_prompt_an_example_and_its_item_count()
+    {
+        T.Keys.Should().BeEquivalentTo("first-time-user", "outgoing-document", "business-scenario", "accessibility-judgement", "personal-data",
+            "legal-content", "language-review", "own-device", "usability-measure", "findability", "content-review", "heuristic-review",
+            "print", "feedback", "trouble-spots", "exploratory-session");
+        T["accessibility-judgement"].ItemsPerEntry.Should().Be(4);
+        T["legal-content"].ItemsPerEntry.Should().Be(3);
+        T["language-review"].ItemsPerEntry.Should().Be(4);
+        T["content-review"].ItemsPerEntry.Should().Be(2);
+        T["heuristic-review"].ItemsPerEntry.Should().Be(10);
+        T["trouble-spots"].ItemsPerEntry.Should().Be(4);
+        foreach (var id in new[] { "personal-data", "own-device", "usability-measure", "findability", "print", "feedback", "exploratory-session" })
+            T[id].ItemsPerEntry.Should().Be(1, id);
+    }
+
+    [Fact]
+    public void Sus_is_scored_by_the_published_rule_and_refuses_anything_but_ten_answers_in_range()
+    {
+        ChecklistService.SusScore("time 2m40s, errors 1, SUS 5 1 5 1 5 1 5 1 5 1").Should().Be(100);
+        ChecklistService.SusScore("SUS: 1 5 1 5 1 5 1 5 1 5").Should().Be(0);
+        ChecklistService.SusScore("sus 4,2,5,1,4,2,5,1,4,2").Should().Be(85);
+        ChecklistService.SusScore("SUS 3 3 3 3 3 3 3 3 3 3").Should().Be(50);
+        ChecklistService.SusScore("SUS 4 2 5 1 4 2 5 1 4").Should().BeNull("nine answers");
+        ChecklistService.SusScore("SUS 4 2 5 1 4 2 5 1 4 2 3").Should().BeNull("eleven answers");
+        ChecklistService.SusScore("SUS 4 2 5 1 4 2 5 1 4 6").Should().BeNull("6 is out of range");
+        ChecklistService.SusScore("SUS 0 2 5 1 4 2 5 1 4 2").Should().BeNull("0 is out of range");
+        ChecklistService.SusScore("time 3m").Should().BeNull();
+        ChecklistService.SusScore(null).Should().BeNull();
+    }
+
+    [Fact]
+    public void The_usability_summary_carries_the_mean_sus_and_how_many_reach_68()
+    {
+        var items = new[]
+        {
+            new ChecklistItemView(Guid.NewGuid(), "a", HumanTaskStatus.Passed, "SUS 5 1 5 1 5 1 5 1 5 1"),
+            new ChecklistItemView(Guid.NewGuid(), "b", HumanTaskStatus.Failed, "time 5m, SUS 3 3 3 3 3 3 3 3 3 3"),
+            new ChecklistItemView(Guid.NewGuid(), "c", HumanTaskStatus.Passed, "no answers")
+        };
+        ChecklistService.View("b", "usability-measure", "Ana", DateTimeOffset.UnixEpoch, items).Summary
+            .Should().Be("2 of 3 decided items passed (67%). Mean SUS 75 from 2 answer sets; 1 at or above 68, the published average.");
+        ChecklistService.View("b", "first-time-user", "x", DateTimeOffset.UnixEpoch, items).Summary.Should().NotContain("SUS");
+    }
+
+    [Fact]
+    public void The_heuristic_summary_counts_problems_by_severity_worst_first_and_leaves_out_zero()
+    {
+        var items = new[] { "severity 3", "Severity: 4", "severity 3", "severity 0", "fine", "severity=1", "severity 9" }
+            .Select(c => new ChecklistItemView(Guid.NewGuid(), "h", HumanTaskStatus.Passed, c)).ToList();
+        ChecklistService.View("b", "heuristic-review", "x", DateTimeOffset.UnixEpoch, items).Summary
+            .Should().EndWith(" Problems by severity: 1 at 4, 2 at 3, 1 at 1.");
+        ChecklistService.Severity("severity 0").Should().Be(0);
+        ChecklistService.Severity("severity 9").Should().BeNull();
+        ChecklistService.View("b", "print", "x", DateTimeOffset.UnixEpoch, items).Summary.Should().NotContain("severity");
+    }
+
+    [Fact]
+    public void Feedback_must_name_its_page_and_build_and_trouble_spots_fall_back_to_general_prompts()
+    {
+        ChecklistService.Feedback("/checkout | 2.4.1 | The total jumped").Should().Be(("/checkout", "2.4.1", "The total jumped"));
+        ChecklistService.Feedback("The total jumped").Page.Should().BeEmpty();
+        ChecklistService.Feedback("/checkout | 2.4.1").Should().Be(("", "", "/checkout | 2.4.1"), "a line without what happened is not split into a page and build");
+        ChecklistService.TroubleSpotsFor("Wizard").Select(t => t.Move).Should().Equal("interrupt", "repeat", "reverse", "overload");
+        ChecklistService.TroubleSpotsFor("wizard")[0].Try.Should().Contain("step two");
+        ChecklistService.TroubleSpotsFor("calendar")[0].Try.Should().StartWith("leave half way");
     }
 }
