@@ -472,6 +472,25 @@ marker. With `edit ... save ...` it also changes the marked field, checks the ch
 puts the value back. So an upgrade that breaks old records is caught on the first run after it.
 With no `keep` line, the coverage plan lists this as needing review.
 
+**Importing files.** Write
+`import /customers/import "Customer file" press "Import" columns "Name", "Email", "Amount" shows on /customers`.
+The test builds files from those columns, with a unique marker in the first column of each row:
+
+- a valid file of two rows: both rows must show on the listing;
+- the same file a second time: a row shown twice means a duplicate file made duplicate records;
+- a file whose second row has one wrong value: the answer must name that row ("row 2" or
+  "line 3") and the row must not be imported;
+- a file of headings only, and a file of bytes that are not CSV: neither may crash, and the
+  malformed one must be reported.
+
+A value is only called wrong where it is known to be: an address with no @ in an email column, a
+word in a number column, the thirteenth month in a date column. Add `bad "Column" = "value"` to
+name one yourself; with neither, the bad-row case is not evaluated and says so. A valid file that
+is refused means the columns are wrong, so the test is not evaluated. What should happen to a file
+that arrives late depends on a schedule, so it is always listed for a person to check. With no
+`import` line, the coverage plan lists imports as needing review. It runs only when the run allows
+destructive actions.
+
 **A role changed while the account is signed in.** Write
 `role-change tester two on /admin/users/u-2 press "Remove ordering" then /orders/new refused` to
 name a right the primary account (the administrator) can take from another account, and a screen

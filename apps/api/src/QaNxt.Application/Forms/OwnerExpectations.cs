@@ -49,6 +49,8 @@ public static class OwnerExpectations
     public sealed record Creation(string Path, string Field, IReadOnlyList<(string Field, string Value)> With, string Press);
     /// <summary>FUN-030 / INT-001: a created record, and every screen that must show it.</summary>
     public sealed record Follow(Creation Create, IReadOnlyList<string> Shows, int Line);
+    /// <summary>FUN-068 / INT-020: an import screen, its file field, its columns and where imported rows show.</summary>
+    public sealed record Import(string Path, string Field, string Press, IReadOnlyList<string> Columns, string Shows, (string Column, string Value)? Bad, int Line);
     /// <summary>REG-014 / DEP-002: a record kept across runs and builds, optionally edited each time.</summary>
     public sealed record Keep(string Name, Creation Create, string? Edit, string? Save, int Line);
     /// <summary>DAT-011: a listing whose figures are recorded once and held to by every later run.</summary>
@@ -203,10 +205,11 @@ public static class OwnerExpectations
         public IReadOnlyList<Alternative> Alternatives { get; init; } = Array.Empty<Alternative>();
         public IReadOnlyList<Follow> Follows { get; init; } = Array.Empty<Follow>();
         public IReadOnlyList<Keep> Keeps { get; init; } = Array.Empty<Keep>();
-        public bool Any => this.Follows.Count + this.Keeps.Count + this.Alternatives.Count + this.Notifies.Count + this.RoleChanges.Count + this.CloseAccounts.Count + this.Affects.Count + this.DeleteParents.Count + this.Bulks.Count + this.DeletedWhileOpen.Count + this.Snapshots.Count + this.Workflows.Count + Landings.Count + Accesses.Count + Searches.Count + Criticals.Count + this.Concurrents.Count + this.Gestures.Count > 0;
+        public IReadOnlyList<Import> Imports { get; init; } = Array.Empty<Import>();
+        public bool Any => this.Imports.Count + this.Follows.Count + this.Keeps.Count + this.Alternatives.Count + this.Notifies.Count + this.RoleChanges.Count + this.CloseAccounts.Count + this.Affects.Count + this.DeleteParents.Count + this.Bulks.Count + this.DeletedWhileOpen.Count + this.Snapshots.Count + this.Workflows.Count + Landings.Count + Accesses.Count + Searches.Count + Criticals.Count + this.Concurrents.Count + this.Gestures.Count > 0;
     }
 
-    private static readonly Regex Keyword = new(@"^(landing|access|search|critical|concurrent|swipe|pinch|session|socket|snapshot|deleted-while-open|bulk|delete-parent|affects|close-account|role-change|notify|alternative|follow|keep)(?![\w-])", RegexOptions.IgnoreCase);
+    private static readonly Regex Keyword = new(@"^(landing|access|search|critical|concurrent|swipe|pinch|session|socket|snapshot|deleted-while-open|bulk|delete-parent|affects|close-account|role-change|notify|alternative|follow|keep|import)(?![\w-])", RegexOptions.IgnoreCase);
     private static readonly Regex SocketLine = new(@"^socket\s+(/\S+)\s+sends\s+(\{.*\})\s+only\s+([\w-]+)$", RegexOptions.IgnoreCase);
     private static readonly Regex SessionLine = new(@"^session\s+(idle|absolute)\s+(\d+)\s*(s|m|h)$", RegexOptions.IgnoreCase);
     private static readonly Regex ConcurrentLine = new(@"^concurrent\s+(/\S*)\s+""([^""]+)""\s+(refused|last-wins)$", RegexOptions.IgnoreCase);
@@ -229,6 +232,7 @@ public static class OwnerExpectations
     private static readonly Regex EmailAddress = new(@"^[^@\s]+@[^@\s]+\.[^@\s]+$");
     private static readonly Regex AlternativeLine = new(@"^alternative\s+""([^""]+)""\s+for\s+""([^""]+)""$", RegexOptions.IgnoreCase);
     private static readonly Regex CreationPart = new(@"(/\S*)\s+""([^""]+)""(?:\s+with\s+((?:""[^""]+""\s*=\s*""[^""]*""\s*,?\s*)+))?\s+press\s+""([^""]+)""", RegexOptions.IgnoreCase);
+    private static readonly Regex ImportLine = new(@"^import\s+(/\S*)\s+""([^""]+)""\s+press\s+""([^""]+)""\s+columns\s+(.+?)\s+shows\s+on\s+(\S+)(?:\s+bad\s+""([^""]+)""\s*=\s*""([^""]*)"")?$", RegexOptions.IgnoreCase);
     private static readonly Regex FollowLine = new(@"^follow\s+(.+?)\s+shows\s+on\s+(.+)$", RegexOptions.IgnoreCase);
     private static readonly Regex KeepLine = new(@"^keep\s+(.+?)\s+(/\S*\s.+?)(?:\s+edit\s+""([^""]+)""\s+save\s+""([^""]+)"")?$", RegexOptions.IgnoreCase);
     private static readonly Regex WithPair = new(@"""([^""]+)""\s*=\s*""([^""]*)""");
@@ -265,6 +269,7 @@ public static class OwnerExpectations
         var alternatives = new List<Alternative>();
         var follows = new List<Follow>();
         var keeps = new List<Keep>();
+        var imports = new List<Import>();
         if (string.IsNullOrWhiteSpace(text)) return new(landings, accesses, searches, criticals, problems, concurrents, gestures, sessionLimits, socketRules);
 
         var number = 0;
@@ -292,6 +297,15 @@ public static class OwnerExpectations
             }
             else if ((m = SearchLine.Match(line)).Success) searches.Add(new(m.Groups[1].Value, m.Groups[2].Value, m.Groups[3].Value, number, m.Groups[4].Success));
             else if ((m = CriticalLine.Match(line)).Success) criticals.Add(new(m.Groups[1].Value.Trim(), number));
+            else if ((m = ImportLine.Match(line)).Success)
+            {
+                var columns = QuotedList.IsMatch(m.Groups[4].Value.Trim()) ? Regex.Matches(m.Groups[4].Value, @"""([^""]+)""").Select(w => w.Groups[1].Value.Trim()).ToList() : null;
+                if (columns is null) problems.Add(new(number, line, "Write the import's columns in quotes, separated by commas, in the order the file carries them."));
+                else if (!m.Groups[5].Value.StartsWith('/')) problems.Add(new(number, line, "Name the screen where imported records show as an address, as in /customers."));
+                else if (m.Groups[6].Success && !columns.Contains(m.Groups[6].Value.Trim(), StringComparer.OrdinalIgnoreCase)) problems.Add(new(number, line, $"The bad value is for \"{m.Groups[6].Value.Trim()}\", which is not one of the columns."));
+                else imports.Add(new(m.Groups[1].Value, m.Groups[2].Value.Trim(), m.Groups[3].Value.Trim(), columns, m.Groups[5].Value,
+                    m.Groups[6].Success ? (columns.First(c => c.Equals(m.Groups[6].Value.Trim(), StringComparison.OrdinalIgnoreCase)), m.Groups[7].Value) : null, number));
+            }
             else if ((m = FollowLine.Match(line)).Success)
             {
                 var creation = ReadCreation(m.Groups[1].Value);
@@ -387,6 +401,7 @@ public static class OwnerExpectations
                 "swipe" => "Write it as: swipe left|right|up|down on /path \"what to touch\" shows \"what should come into view\"",
                 "pinch" => "Write it as: pinch out|in on /path \"what to pinch\"",
                 "session" => "Write it as: session idle 15m, or session absolute 8h (s, m or h, more than zero)",
+                "import" => "Write it as: import /customers/import \"File\" press \"Import\" columns \"Name\", \"Email\" shows on /customers",
                 "follow" => "Write it as: follow /orders/new \"Customer\" with \"Amount\" = \"10\" press \"Save\" shows on /orders, /orders?q={value}, /invoices",
                 "keep" => "Write it as: keep a kept order /orders/new \"Customer\" press \"Save\" edit \"Edit\" save \"Save\"",
                 "alternative" => "Write it as: alternative \"name of the recorded alternative\" for \"name of the critical flow\"",
@@ -403,7 +418,7 @@ public static class OwnerExpectations
             }));
         }
         return new(landings, accesses, searches, criticals, problems, concurrents, gestures, sessionLimits, socketRules)
-            { Workflows = ParseWorkflows(text), Snapshots = snapshots, DeletedWhileOpen = deletedWhileOpen, Bulks = bulks, DeleteParents = deleteParents, Affects = affects, CloseAccounts = closeAccounts, RoleChanges = roleChanges, Notifies = notifies, Alternatives = alternatives, Follows = follows, Keeps = keeps };
+            { Workflows = ParseWorkflows(text), Snapshots = snapshots, DeletedWhileOpen = deletedWhileOpen, Bulks = bulks, DeleteParents = deleteParents, Affects = affects, CloseAccounts = closeAccounts, RoleChanges = roleChanges, Notifies = notifies, Alternatives = alternatives, Follows = follows, Keeps = keeps, Imports = imports };
     }
 
     private static bool IsJsonObject(string text)
@@ -576,6 +591,30 @@ public static class OwnerExpectations
             gaps.Add(Gap(TestCategory.DataIntegrity, "where a created record must appear: lists, search, reports and other modules",
                 "Needs review: no line says where a newly created record must show, so a record is read back on its own page only, not looked for in the list, the search, reports or the next module.",
                 "Add: follow /orders/new \"Customer\" press \"Save\" shows on /orders, /orders?q={value}, /invoices", CoverageGapStatus.NotCovered));
+
+        // ---- Import files (FUN-068, INT-020) -------------------------------------------------
+        foreach (var im in statements.Imports)
+        {
+            var label = $"the import on {im.Path}";
+            if (new[] { im.Path, im.Shows }.Select(Unaddressable).FirstOrDefault(w => w is not null) is { } why) { gaps.Add(Gap(TestCategory.DataIntegrity, label, $"line {im.Line}: {why}.", "Write real addresses.", CoverageGapStatus.NotCovered)); continue; }
+            tests.Add(Test($"owner:import:{im.Path.ToLowerInvariant()}", TestCategory.DataIntegrity, "owner-import",
+                $"The import on {im.Path} handles valid, bad, duplicate, empty and malformed files",
+                $"The owner stated, on line {im.Line}, the import screen and its columns ({string.Join(", ", im.Columns)}).",
+                $"Valid rows show on {im.Shows} once; a bad row is named by its number and not imported; an empty or malformed file causes no crash and the malformed one is reported.",
+                TestPriority.High, null,
+                new[] { new DesignedStep(BrowserActionType.AssertImportHandlesFiles, $"Import files built from the columns on {im.Path}",
+                    Value: Json(new { screen = root + im.Path, field = im.Field, press = im.Press, columns = im.Columns, shows = root + im.Shows,
+                        bad = im.Bad is { } b ? new { column = b.Column, value = b.Value } : null })) },
+                new[] { "owner-stated", "writes", "destructive", "import" }));
+        }
+        if (statements.Imports.Count > 0)
+            gaps.Add(Gap(TestCategory.DataIntegrity, "a file that arrives after its cut-off",
+                "Needs review: imports are tested with valid, bad, duplicate, empty and malformed files, but what should happen to a file that arrives late depends on a schedule no line states.",
+                "Check by hand, against the import schedule.", CoverageGapStatus.HumanRequired));
+        else
+            gaps.Add(Gap(TestCategory.DataIntegrity, "importing files: valid, with bad rows, duplicate, empty, malformed and late",
+                "Needs review: no line names an import screen, so no file is imported.",
+                "Add: import /customers/import \"File\" press \"Import\" columns \"Name\", \"Email\" shows on /customers", CoverageGapStatus.NotCovered));
 
         // ---- A record kept across runs and builds (REG-014, DEP-002) -----------------------
         foreach (var k in statements.Keeps)

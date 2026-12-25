@@ -62,6 +62,7 @@ import { assertDependentsFollow } from './dependents-oracle.js';
 import { assertAccountCloses } from './account-close-oracle.js';
 import { assertRoleChangeApplies } from './role-change-oracle.js';
 import { assertNotification } from './notify-oracle.js';
+import { assertImportHandlesFiles } from './import-oracle.js';
 import { assertCreatedRecordFollows, assertRecordKept, type KeptStore } from './created-record-oracle.js';
 import type { Inbox } from '@qa-nxt/security-engine';
 import { plural } from '../util/plural.js';
@@ -717,6 +718,8 @@ async function runFormOracle(
         return await assertTimeSurvivesTimeZones(page, action.value, timeout);
       case 'assertTestRecordsOnce':
         return await assertTestRecordsOnce(page);
+      case 'assertImportHandlesFiles':
+        return await assertImportHandlesFiles(page, action.value, timeout, context.allowDestructive === true);
       case 'assertRecordKept':
         return await assertRecordKept(page, action.value, timeout, context.allowDestructive === true, context.figureStore as unknown as KeptStore | undefined);
       case 'assertCreatedRecordFollows':

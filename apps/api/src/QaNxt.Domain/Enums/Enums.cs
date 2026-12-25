@@ -362,7 +362,8 @@ public enum BrowserActionType
     AssertRoleChangeApplies = 133,
     AssertNotification = 134,
     AssertCreatedRecordFollows = 135,
-    AssertRecordKept = 136
+    AssertRecordKept = 136,
+    AssertImportHandlesFiles = 137
 }
 
 public enum AssertionType
