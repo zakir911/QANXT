@@ -163,6 +163,26 @@ public class SiteStatementTests
         Parse("low-end soon").Problems.Single().Reason.Should().Be("Write it as: low-end 5s (the start page on a slow phone)");
     }
 
+    /// <summary>PER-017, CBR-010, USA-011: three page-behaviour checks, each under its own category.</summary>
+    [Fact]
+    public void Repeated_requests_autofill_and_dead_clicks_are_designed_by_category()
+    {
+        var pages = new[] { "https://app.test/a", "https://app.test/b" };
+        var all = SiteChecks.Tests("https://app.test", null, null, new TestingProfile { Categories = TestingProfile.AllCategories.ToList() }, null, null, pages).ToDictionary(t => t.Key);
+        all["site:repeated-requests"].Steps.Last().Action.Should().Be(BrowserActionType.AssertNoRepeatedRequests);
+        all["site:repeated-requests"].Category.Should().Be(TestCategory.Performance);
+        all["site:autofill"].Steps.Last().Action.Should().Be(BrowserActionType.AssertAutofillAccepted);
+        all["site:autofill"].Category.Should().Be(TestCategory.Functional);
+        all["site:dead-clicks"].Steps.Last().Action.Should().Be(BrowserActionType.AssertNoDeadClicks);
+        all["site:dead-clicks"].Category.Should().Be(TestCategory.Usability);
+        Json(all["site:dead-clicks"].Steps.Last()).GetProperty("pages").GetArrayLength().Should().Be(2);
+
+        var only = (TestCategory c) => SiteChecks.Tests("https://app.test", null, null, new TestingProfile { Mode = TestingMode.Custom, Categories = new List<TestCategory> { c } }, null, null, pages).Select(t => t.Key).ToList();
+        only(TestCategory.Performance).Should().Contain("site:repeated-requests").And.NotContain("site:autofill").And.NotContain("site:dead-clicks");
+        only(TestCategory.Usability).Should().Contain("site:dead-clicks").And.NotContain("site:repeated-requests");
+        only(TestCategory.Functional).Should().Contain("site:autofill").And.NotContain("site:dead-clicks");
+    }
+
     /// <summary>ACC-018: the time-limit check watches the stated length, or 30 minutes, on the first mapped page.</summary>
     [Fact]
     public void A_stated_time_limit_sets_how_long_the_check_watches_and_without_one_it_watches_thirty_minutes()

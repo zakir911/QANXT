@@ -688,6 +688,20 @@ nothing for it to look at (no table, no video):
 `low-end 5s` adds the start page loaded as a slow phone: CPU four times slower, 1.6 Mbps, 150 ms
 latency.
 
+**Three behaviour checks on mapped pages**, each under its own category:
+
+- **Repeated data calls (Performance).** The fetch and XHR calls each page sends while it loads are
+  recorded. A GET sent more than once fails, but only if it repeats on a second load. The pass
+  message lists the three slowest calls with their timings. Database queries behind those calls
+  are not visible to the tool.
+- **Autofill (Functional).** The first mapped form is filled twice: typed, then set the way a
+  password manager sets values (no keystrokes). It fails if the autofilled values are wiped, or
+  the submit stays disabled when typing enables it. Nothing is submitted.
+- **Dead clicks (Usability).** Things outside the real controls that have a pointer cursor, or are
+  underlined in a link colour, are pressed. One that changes nothing, sends nothing and goes
+  nowhere is reported as a possible confusion point. Anything that reads as destructive is not
+  pressed. Clicks real users repeat are not visible to the tool without their sessions.
+
 **Session time limit (WCAG 2.2.1).** Every application gets a check that watches the first mapped
 page. The page's own clock is moved forward a minute at a time for 30 minutes, or for the length
 stated with `time-limit 20m`. The verdict:

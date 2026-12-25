@@ -169,6 +169,24 @@ public static class SiteChecks
             yield return Test("site:media", TestCategory.Accessibility, "media-controls", "Video and audio can be controlled and videos have captions",
                 "Each video and audio element on the mapped pages is played muted and paused.", "Each has controls, advances when played, and each video has a captions track.", TestPriority.Low,
                 new[] { open(), Step(BrowserActionType.AssertMediaControls, $"Play the media on {sample.Count} pages", Pages()) });
+        }
+        if (profile.Includes(TestCategory.Performance))
+            yield return Test("site:repeated-requests", TestCategory.Performance, "repeated-requests", "No page asks for the same data twice while it loads",
+                $"The data calls (fetch and XHR) each of {sample.Count} pages sends while loading are recorded with their timings. A GET sent more than once counts only if it repeats on a second load.",
+                "No data call is sent twice; the slowest calls are listed with their timings.", TestPriority.Low,
+                new[] { open(), Step(BrowserActionType.AssertNoRepeatedRequests, $"Watch the data calls of {sample.Count} pages", Pages()) });
+        if (profile.Includes(TestCategory.Functional))
+            yield return Test("site:autofill", TestCategory.Functional, "autofill", "A form filled by a password manager or autofill works as when typed",
+                "The first mapped form is filled twice with the same values: typed key by key, then set as a password manager sets them (no keystrokes). Nothing is submitted.",
+                "The autofilled form keeps every value, and its submit is enabled whenever typing enables it.", TestPriority.Medium,
+                new[] { open(), Step(BrowserActionType.AssertAutofillAccepted, "Fill the first form by typing and as autofill", Pages()) });
+        if (profile.Includes(TestCategory.Usability))
+            yield return Test("site:dead-clicks", TestCategory.Usability, "dead-clicks", "Nothing drawn as clickable does nothing when pressed",
+                "On up to six pages, elements outside the real controls that have a pointer cursor, or are underlined in a link colour, are pressed. Anything whose words read as destructive is skipped.",
+                "Each one changes the page, navigates, opens a dialog or sends a request. One that does nothing is reported as a possible confusion point.", TestPriority.Low,
+                new[] { open(), Step(BrowserActionType.AssertNoDeadClicks, $"Press what looks clickable on {Math.Min(sample.Count, 6)} pages", Pages()) });
+        if (profile.Includes(TestCategory.Accessibility))
+        {
             var watch = site?.TimeLimitMinutes ?? 30;
             yield return Test("site:time-limit", TestCategory.Accessibility, "time-limit-adjustable", "A session time limit warns before it ends and can be extended",
                 $"WCAG 2.2.1. The page's own clock is moved forward a minute at a time for up to {watch} minutes"
