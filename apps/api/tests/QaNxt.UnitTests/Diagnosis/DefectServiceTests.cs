@@ -456,6 +456,43 @@ public class DefectServiceTests
         defects[0].Title.Should().Contain("/api/orders");
     }
 
+    [Fact]
+    public async Task A_resolved_defect_whose_failure_returns_is_reopened_with_the_run_and_build()
+    {
+        var harness = new Harness();
+        var crash = ("POST", "https://freight.test/api/orders", 500);
+        await harness.Service.CorrelateAsync(harness.NewFailure(harness.NewTest("T-1"), FailureCategory.ApplicationDefect,
+            message: "The server answered 500.", actionType: BrowserActionType.AssertNoServerError, serverError: crash));
+        var defect = harness.Db.Defects.Single();
+        defect.Status = DefectStatus.Resolved;
+        var run = new TestRun { OrganizationId = OrgId, ProjectId = harness.Project.Id, Name = "Nightly 41", ApplicationBuildRef = "2.4.2" };
+        harness.Db.TestRuns.Add(run);
+        harness.Db.SaveChanges();
+
+        await harness.Service.CorrelateAsync(harness.NewFailure(harness.NewTest("T-2"), FailureCategory.ApplicationDefect,
+            message: "The server answered 500.", actionType: BrowserActionType.AssertNoServerError, serverError: crash, runId: run.Id));
+
+        var after = harness.Db.Defects.AsNoTracking().Single();
+        after.Status.Should().Be(DefectStatus.Open);
+        after.Description.Should().EndWith("Reopened: the failure returned in run \"Nightly 41\" on build 2.4.2, in T-2.");
+        after.OccurrenceCount.Should().Be(2);
+        harness.Audit.Entries.Should().Contain(e => e.Action == AuditAction.DefectStatusChanged && e.Summary.StartsWith("Defect status changed from Resolved to Open."));
+    }
+
+    [Fact]
+    public async Task An_open_defect_seen_again_is_only_counted()
+    {
+        var harness = new Harness();
+        var crash = ("POST", "https://freight.test/api/orders", 500);
+        for (var i = 0; i < 2; i++)
+            await harness.Service.CorrelateAsync(harness.NewFailure(harness.NewTest($"T-{i}"), FailureCategory.ApplicationDefect,
+                message: "The server answered 500.", actionType: BrowserActionType.AssertNoServerError, serverError: crash));
+        var defect = harness.Db.Defects.AsNoTracking().Single();
+        defect.Status.Should().Be(DefectStatus.Proposed);
+        defect.Description.Should().NotContain("Reopened");
+        harness.Audit.Entries.Should().NotContain(e => e.Action == AuditAction.DefectStatusChanged);
+    }
+
     // ---- one component, many pages ---------------------------------------------------
 
     private static string ContrastMessage(string target, int others)

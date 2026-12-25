@@ -228,6 +228,21 @@ public sealed class DefectService : IDefectService
             }
         }
 
+        // REG-013: a resolved defect whose failure comes back is open again. Resolving it said the
+        // symptom was gone; a run showing it is the evidence that it is not, so the defect is
+        // reopened with the run and build that brought it back, rather than counted silently.
+        if (defect.Status == DefectStatus.Resolved)
+        {
+            var returnedIn = await _db.TestExecutions.Where(e => e.Id == failure.TestExecutionId)
+                .Join(_db.TestRuns, e => e.TestRunId, r => r.Id, (e, r) => new { r.Name, r.ApplicationBuildRef }).FirstOrDefaultAsync(ct);
+            var build = string.IsNullOrWhiteSpace(returnedIn?.ApplicationBuildRef) ? "a build that was not recorded" : $"build {returnedIn!.ApplicationBuildRef}";
+            var reason = $"Reopened: the failure returned in {(returnedIn is null ? "a run" : $"run \"{returnedIn.Name}\"")} on {build}, in {testCase.Reference}.";
+            defect.Status = DefectStatus.Open;
+            defect.Description = Truncate($"{defect.Description}\n\n{now:yyyy-MM-dd}: {reason}", 8000);
+            await _audit.LogAsync(AuditAction.DefectStatusChanged, nameof(Defect), defect.Id,
+                $"Defect status changed from Resolved to Open. {reason}", projectId: defect.ProjectId, ct: ct);
+        }
+
         failure.DefectId = defect.Id;
         defect.OccurrenceCount += 1;
         defect.LastSeenAt = now;
