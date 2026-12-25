@@ -925,9 +925,48 @@ public sealed class DefectService : IDefectService
         defect.RegressionTestCaseId = copy.Id;
         await _db.SaveChangesAsync(ct);
 
+        // SAN-005: the fix has to hold for the values next to the one that found it.
+        var neighbourNote = await AddNeighbourTestsAsync(source, copy, suite.Id, number, ct);
+
         await _audit.LogAsync(AuditAction.TestCaseCreated, nameof(TestCase), copy.Id,
-            $"Regression test {copy.Reference} made from defect DEF-{number:0000}.", projectId: defect.ProjectId, ct: ct);
+            $"Regression test {copy.Reference} made from defect DEF-{number:0000}. {neighbourNote}", projectId: defect.ProjectId, ct: ct);
         return Result<Guid>.Success(copy.Id);
+    }
+
+    /// <summary>One more regression test per neighbouring value of the input the defect was found with,
+    /// where <see cref="RegressionNeighbours"/> can name one that is certainly in the same class.</summary>
+    private async Task<string> AddNeighbourTestsAsync(TestCase source, TestCase copy, Guid suiteId, int number, CancellationToken ct)
+    {
+        if (source.ApplicationFormId is null || string.IsNullOrWhiteSpace(source.FieldKey))
+            return "No neighbouring values: the test is not about one field of a form.";
+        var modelJson = await _db.ApplicationForms.Where(f => f.Id == source.ApplicationFormId).Select(f => f.ModelJson).FirstOrDefaultAsync(ct);
+        var field = Forms.DiscoveredFormModel.FromJson(modelJson)?.Fields.FirstOrDefault(f => f.Key == source.FieldKey);
+        if (field is null) return "No neighbouring values: the field is no longer on the form.";
+
+        var names = new[] { field.TestId, field.ElementId, field.Name, field.Label }.Where(n => !string.IsNullOrWhiteSpace(n)).Select(n => $"\"{n}\"").ToList();
+        var fills = source.Steps.Where(st => st.Action == BrowserActionType.Fill && st.Value is not null).OrderBy(st => st.Order).ToList();
+        var step = fills.LastOrDefault(st => st.TargetJson is { } target && names.Any(target.Contains));
+        if (step is null) return $"No neighbouring values: no step types into {field.Label ?? field.Key}.";
+
+        var (values, reason) = RegressionNeighbours.For(field, step.Value!);
+        if (values.Count == 0) return reason!;
+        foreach (var neighbour in values)
+        {
+            var reference = await TestRepositoryService.NextReferenceAsync(_db, source.ProjectId, ct);
+            var variant = TestRepositoryService.Copy(copy, suiteId, reference, _currentUser.UserId, _clock.UtcNow);
+            variant.Steps.Single(st => st.Order == step.Order).Value = neighbour.Value;
+            variant.Name = Truncate($"Regression DEF-{number:0000} neighbour {neighbour.Value}: {source.Name}", 300);
+            variant.Category = TestCategory.Regression;
+            variant.Technique = $"{copy.Technique}:neighbour";
+            variant.Source = TestCaseSource.DefectRegression;
+            variant.SourceDefectId = copy.SourceDefectId;
+            variant.GenerationKey = null;
+            variant.Tags = copy.Tags;
+            variant.Objective = Truncate($"The fix for DEF-{number:0000} holds for {neighbour.Value} ({neighbour.Why}) as well as for {step.Value}. {source.Objective}", 2000);
+            _db.TestCases.Add(variant);
+            await _db.SaveChangesAsync(ct);
+        }
+        return $"{values.Count} neighbouring value(s) also tested: {string.Join(", ", values.Select(n => $"{n.Value} ({n.Why})"))}.";
     }
 
     public async Task<Result<FailureReport>> FailureReportAsync(Guid failureId, CancellationToken ct = default)

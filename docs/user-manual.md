@@ -1340,6 +1340,18 @@ objection to a gap that is still under review is added to that review.
 crash are one defect — as proposals for a person to confirm. A confirmed defect can become a
 permanent **regression test**.
 
+When the defect was found by typing one value into a form field, the regression test is joined by
+tests of nearby values, so a fix has to hold for more than the one value reported. A neighbour is
+only made where it is certainly in the same class as the failing value, so the same expectation
+applies to it:
+
+- beyond a declared maximum or minimum, the first value past the limit and one step further;
+- a negative number with no limit, the negative nearest zero and one step more negative;
+- beyond a declared length, the first length past the limit and one character further.
+
+The limit itself is never used as a neighbour, because the application is right to accept it.
+Where no neighbour is certainly in the class, none is made and the audit entry says why.
+
 A defect is **resolved only once it has been shown gone**. Pressing *Resolve* is refused, with the
 reason, until the defect's regression test has passed in its latest run. A defect found by a test
 that has no regression test yet must get one and run it first. **Report a defect found by hand**

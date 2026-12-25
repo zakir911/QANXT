@@ -829,6 +829,42 @@ public class DefectServiceTests
         copy.Objective.Should().Contain("Guards against");
     }
 
+    /// <summary>SAN-005: a regression test from a field's defect is joined by tests of its neighbouring values.</summary>
+    [Fact]
+    public async Task A_regression_test_for_a_value_over_the_maximum_also_tests_its_neighbours_above_it_and_not_the_maximum()
+    {
+        var harness = new Harness();
+        var formId = harness.NewForm();
+        var form = harness.Db.ApplicationForms.Single(f => f.Id == formId);
+        form.ModelJson = new QaNxt.Application.Forms.DiscoveredFormModel
+        {
+            Key = "credit", Name = "Credit note",
+            Fields = new() { new() { Key = "amount", TestId = "credit-amount", Label = "Amount", ControlType = "number",
+                Constraints = new() { ["max"] = "100" } } }
+        }.ToJson();
+        var test = harness.NewTest("T-1", formId, fieldKey: "amount");
+        // Another field is typed into first, so the step about Amount has to be found by its target.
+        harness.Db.TestSteps.Add(new TestStep { OrganizationId = test.OrganizationId, TestCaseId = test.Id, Order = 2, Description = "Type a reason",
+            Action = BrowserActionType.Fill, TargetJson = "{\"strategy\":\"testId\",\"value\":\"credit-reason\"}", Value = "Damaged" });
+        harness.Db.TestSteps.Add(new TestStep { OrganizationId = test.OrganizationId, TestCaseId = test.Id, Order = 3, Description = "Type 101 into Amount",
+            Action = BrowserActionType.Fill, TargetJson = "{\"strategy\":\"testId\",\"value\":\"credit-amount\"}", Value = "101" });
+        harness.Db.SaveChanges();
+        var defect = await harness.Service.CorrelateAsync(harness.NewFailure(test, FailureCategory.ApplicationDefect, actionType: BrowserActionType.AssertFormRejected));
+        await harness.Service.SetStatusAsync(defect!.Id, DefectStatus.Open, null);
+
+        var made = await harness.Service.CreateRegressionTestAsync(defect.Id);
+
+        var regression = harness.Db.TestCases.AsNoTracking().Include(tc => tc.Steps).Where(tc => tc.Category == TestCategory.Regression).ToList();
+        regression.Should().HaveCount(2, "101 is itself the first value above 100, so 102 is the one new neighbour");
+        regression.Single(tc => tc.Id == made.Value).Steps.Single(st => st.Order == 3).Value.Should().Be("101");
+        var neighbours = regression.Where(tc => tc.Id != made.Value).ToList();
+        neighbours.Select(tc => tc.Steps.Single(st => st.Order == 3).Value).Should().BeEquivalentTo("102");
+        neighbours.Single().Steps.Single(st => st.Order == 2).Value.Should().Be("Damaged");
+        neighbours.Should().OnlyContain(tc => tc.SourceDefectId == defect.Id && tc.Technique!.EndsWith(":neighbour"));
+        neighbours.Single().Objective.Should().Contain("holds for 102 (one step further above the maximum) as well as for 101");
+        harness.Audit.Entries.Last().Summary.Should().Contain("1 neighbouring value(s) also tested: 102");
+    }
+
     [Fact]
     public async Task Asking_twice_returns_the_same_regression_test_rather_than_a_second_copy()
     {
