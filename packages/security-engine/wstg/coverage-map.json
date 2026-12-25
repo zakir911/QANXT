@@ -36,7 +36,9 @@
       "status": "covered",
       "checks": [
         "passive.sensitive-data",
-        "passive.source-maps"
+        "passive.source-maps",
+        "passive.script-review",
+        "passive.document-metadata"
       ]
     },
     {
@@ -459,8 +461,10 @@
     {
       "id": "WSTG-INPV-04",
       "title": "Testing for HTTP parameter pollution",
-      "status": "manual",
-      "reason": "Which copy of a repeated parameter wins is ordinary behaviour; whether it matters depends on a component in front of the application that a direct scan does not see."
+      "status": "covered",
+      "checks": [
+        "request.parameter-pollution"
+      ]
     },
     {
       "id": "WSTG-INPV-05",
@@ -788,7 +792,7 @@
       "id": "WSTG-CLNT-11",
       "title": "Testing web messaging",
       "status": "manual",
-      "reason": "Which message origins a page should trust is a judgement about the page's partners."
+      "reason": "A message listener that never reads the sender's origin is reported by passive.script-review; which origins a page should trust is a judgement about the page's partners."
     },
     {
       "id": "WSTG-CLNT-12",

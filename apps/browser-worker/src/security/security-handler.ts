@@ -4,7 +4,7 @@ import { controlsTheSurfaceDoesNotHold, declaredControlsIn, unseenControlGap }
   from './controls-other-identities-see.js';
 import {
   SEVERITY_ORDER, CONFIDENCE_ORDER, SECURITY_RISK, SecurityScanner, at, authHeaders, isSignedIn,
-  api, auth, authz, inbox, injection, limits, logic, oauth, passive, review, scripts, request, transport, variants, websocket, xss
+  api, auth, authz, inbox, injection, limits, logic, oauth, passive, pollution, review, scripts, request, transport, variants, websocket, xss
 } from '@qa-nxt/security-engine';
 import type { CheckResult, SecurityFinding, SecurityScanner as Scanner } from '@qa-nxt/security-engine';
 import { checkBrowserStorage } from './browser-storage.js';
@@ -1778,6 +1778,21 @@ export const RUNNERS: Record<string, CheckRunner> = {
   },
   // Destructive: the scope guard refuses it unless destructive testing is authorised and the
   // caller may run it, and the result then says it was not run.
+  'request.parameter-pollution': async (scanner, target, context) => {
+    const parameter = target.parameters[0];
+    if (!parameter) return inconclusive('No parameter was discovered on this endpoint to send twice.');
+    const a = owner(context);
+    return pollution.checkParameterPollution(scanner, { baseUrl: context.baseUrl, path: target.identifier, parameter,
+      actor: a ? asActor(a) : null, testId: 'request.parameter-pollution' });
+  },
+  // The endpoint's own JSON sample under two other labels. Without a sample there is no body to relabel.
+  'request.content-type': async (scanner, target, context) => {
+    const a = owner(context);
+    const shape = requestShapeOf(target);
+    return pollution.checkContentTypeConfusion(scanner, { baseUrl: context.baseUrl, path: target.identifier,
+      method: (target.httpMethod ?? 'POST').toUpperCase(), body: Object.keys(shape.body).length > 0 ? shape.body : null,
+      actor: a ? asActor(a) : null, testId: 'request.content-type' });
+  },
   'api.prototype-pollution': async (scanner, target, context) => {
     const a = owner(context);
     const shape = requestShapeOf(target);

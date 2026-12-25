@@ -736,6 +736,8 @@ public static class SecurityAttackSurfaceBuilder
             // page, with no form involved at all.
             checks.Add(SecurityChecks.ReflectedXss);
             checks.Add(SecurityChecks.SqlInjection);
+            // The same parameter sent twice and double-encoded, beside a plain-value control.
+            checks.Add(SecurityChecks.ParameterPollution);
             if (queryParameters.Any(NamesAFile)) checks.Add(SecurityChecks.PathTraversal);
             reasons.Add($"the {Say.Word(queryParameters.Count, "query parameter", "query parameters")} {string.Join(", ", queryParameters)}");
         }
@@ -1038,7 +1040,12 @@ public static class SecurityAttackSurfaceBuilder
             // request: a form's urlencoded body cannot carry a nested key. Destructive, so the
             // scope decides whether it runs.
             if (endpoint.RequestContentType?.Contains("json", StringComparison.OrdinalIgnoreCase) == true)
+            {
                 checks.Add(SecurityChecks.PrototypePollution);
+                // And the same JSON body under another label, which a form on another site can
+                // send. Destructive for the same reason.
+                checks.Add(SecurityChecks.ContentTypeConfusion);
+            }
             // A body may be parsed as XML whatever the form or sample sent: many frameworks
             // choose the parser from the Content-Type the caller sets.
             checks.Add(SecurityChecks.XmlEntityExpansion);
@@ -1055,6 +1062,7 @@ public static class SecurityAttackSurfaceBuilder
             checks.Add(SecurityChecks.CommandInjection);
             checks.Add(SecurityChecks.LdapXpathInjection);
             checks.Add(SecurityChecks.TemplateInjection);
+            checks.Add(SecurityChecks.ParameterPollution);
             if (query.Any(NamesAFile)) checks.Add(SecurityChecks.PathTraversal);
             checks.Add(SecurityChecks.RateLimit);
             reasons.Add($"{Say.Count(query.Count, "query parameter")}");

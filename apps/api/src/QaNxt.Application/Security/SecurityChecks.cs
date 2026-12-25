@@ -268,6 +268,14 @@ public static class SecurityChecks
     /// <summary>Documents and photos the page links to on its own site, read for the author,
     /// software, device and GPS position held in their metadata (SEC-099, CWE-212).</summary>
     public const string DocumentMetadata = "passive.document-metadata";
+    /// <summary>A query parameter sent twice, a refused value beside an accepted copy, and a
+    /// double-encoded marker: validation and use reading different copies (CWE-235) or the value
+    /// decoded twice (CWE-174). Asked only where a value is refused alone (SEC-011).</summary>
+    public const string ParameterPollution = "request.parameter-pollution";
+    /// <summary>A JSON write endpoint that also accepts its body labelled text/plain or sent as a
+    /// form, which another site can send without a preflight (CWE-352). A garbage body first, so an
+    /// endpoint that ignores its body is not mistaken for one that parses it. Destructive.</summary>
+    public const string ContentTypeConfusion = "request.content-type";
 
     public static IReadOnlyList<string> All { get; } = new[]
     {
@@ -286,7 +294,7 @@ public static class SecurityChecks
         HostVariants, OldApiVersions, PathVariants, UndeclaredSignIn, SqlInjectionInHeaders, ActiveContentUpload,
         PageSizeLimit, PayloadLimit, GuessedFiles, ClientDecidedPrice, DecimalsKept, HiddenFieldTrusted,
         SensitiveChangeWithoutPassword, SessionsAfterPasswordChange, CommonPasswordAccepted, OAuthAuthorize, RefreshRotation, FormSubmissionRate, ScriptInventory, SecondFactor, SessionLimits, ResetHost, SignUpVerification, SocketMessageRights,
-        ScriptReview, DocumentMetadata
+        ScriptReview, DocumentMetadata, ParameterPollution, ContentTypeConfusion
     };
 
     /// <summary>Checks that only a browser-driven scan can perform. Named so a response-only

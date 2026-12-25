@@ -501,6 +501,11 @@ export namespace review {
   const checkScriptReview: (scanner: SecurityScanner, url: string, options?: { testId?: string; headers?: Record<string, string>; label?: string | null }) => Promise<CheckResult>;
   const checkDocumentMetadata: (scanner: SecurityScanner, url: string, options?: { testId?: string; headers?: Record<string, string> }) => Promise<CheckResult>;
 }
+export namespace pollution {
+  const checkParameterPollution: (scanner: SecurityScanner, options: { baseUrl: string; path: string; parameter: string; actor?: unknown; testId?: string }) => Promise<CheckResult>;
+  const checkContentTypeConfusion: (scanner: SecurityScanner, options: { baseUrl: string; path: string; method?: string; body?: Record<string, unknown> | null; actor?: unknown; testId?: string }) => Promise<CheckResult>;
+  const withPairs: (baseUrl: string, path: string, parameter: string, pairs: string[]) => string;
+}
 export namespace inbox {
   const mailCatcher: (baseUrl: string) => Inbox;
   const linksIn: (body: string) => string[];

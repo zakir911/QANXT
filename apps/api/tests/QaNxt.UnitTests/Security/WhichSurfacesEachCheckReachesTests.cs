@@ -343,13 +343,14 @@ public sealed class WhichSurfacesEachCheckReachesTests
             SecurityChecks.UnsafeMethod, SecurityChecks.RateLimit,
             SecurityChecks.StateChangeBySafeVerb, SecurityChecks.UploadRestrictions, SecurityChecks.ActiveContentUpload,
             SecurityChecks.TokenVerification, SecurityChecks.ExcessiveData,
-            // A write whose value comes back out in a CSV export, and a JSON body to merge.
-            SecurityChecks.CsvInjection, SecurityChecks.PrototypePollution,
+            // A write whose value comes back out in a CSV export, and a JSON body to merge or relabel.
+            SecurityChecks.CsvInjection, SecurityChecks.PrototypePollution, SecurityChecks.ContentTypeConfusion,
             // A parameter to inject into. A page carrying a query gets these; this bare one
             // does not, which is defect 106's lesson rather than a gap.
             SecurityChecks.ReflectedXss, SecurityChecks.StoredXss,
             SecurityChecks.SqlInjection, SecurityChecks.NoSqlInjection,
             SecurityChecks.CommandInjection, SecurityChecks.LdapXpathInjection, SecurityChecks.TemplateInjection,
+            SecurityChecks.ParameterPollution,
             // A body to parse, which a page does not send.
             SecurityChecks.XmlEntityExpansion,
             SecurityChecks.PathTraversal,
@@ -538,7 +539,7 @@ public sealed class WhichSurfacesEachCheckReachesTests
 
     /// <summary>A write whose body is JSON is also asked whether it can reach the object
     /// prototype; a form's urlencoded body cannot carry a nested key.</summary>
-    private static readonly string[] JsonWriteWithBody = WriteWithBody.Append("api.prototype-pollution")
+    private static readonly string[] JsonWriteWithBody = WriteWithBody.Append("api.prototype-pollution").Append("request.content-type")
         .OrderBy(c => c, StringComparer.Ordinal).ToArray();
 
     [Fact]
@@ -584,7 +585,7 @@ public sealed class WhichSurfacesEachCheckReachesTests
             .Should().Equal("api.excessive-data", "api.page-size", "api.rate-limit", "authz.missing", "authz.token",
                 "authz.vertical", "injection.command", "injection.ldap-xpath", "injection.path",
                 "injection.sql", "injection.template", "passive.cors", "passive.sensitive-data",
-                "xss.reflected");
+                "request.parameter-pollution", "xss.reflected");
     }
 
     [Fact]
@@ -610,8 +611,8 @@ public sealed class WhichSurfacesEachCheckReachesTests
                 "auth.reset-reuse", "auth.session-fixation", "auth.session-lifetime", "auth.session-logout",
                 "auth.session-predictable", "authz.missing", "authz.token", "authz.vertical",
                 "injection.command", "injection.ldap-xpath", "injection.sql", "injection.template",
-                "passive.cors", "passive.sensitive-data", "request.header-injection", "request.redirect",
-                "request.ssrf", "xss.reflected");
+                "passive.cors", "passive.sensitive-data", "request.header-injection", "request.parameter-pollution",
+                "request.redirect", "request.ssrf", "xss.reflected");
     }
 
     [Fact]

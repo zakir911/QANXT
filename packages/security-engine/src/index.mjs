@@ -43,4 +43,5 @@ export * as logic from './checks-logic.mjs';
 export * as oauth from './checks-oauth.mjs';
 export * as scripts from './checks-scripts.mjs';
 export * as review from './checks-review.mjs';
+export * as pollution from './checks-pollution.mjs';
 export * as inbox from './inbox.mjs';
