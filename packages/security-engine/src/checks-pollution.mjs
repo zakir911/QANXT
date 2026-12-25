@@ -150,3 +150,62 @@ export async function checkContentTypeConfusion(scanner, { baseUrl, path, method
     exchanges: [control, garbage, plain, form].filter(r => r.allowed)
   }] };
 }
+
+/**
+ * Methods an endpoint should refuse (API-010), asked without changing anything: TRACE, which must
+ * not echo the request back (cross-site tracing, CWE-693), and SEARCH, a read-only method almost
+ * no application handles, which
+ * must not be answered as if it were GET. Access rules written per method are stepped round by a
+ * server that treats an unknown method as a read (CWE-650). DELETE and PUT are not sent here: an
+ * endpoint that accepted one would have changed something the scan did not create.
+ */
+export async function checkMethodHandling(scanner, { baseUrl, paths = ['/'], actor = null, testId = 'SECA-METHODS' }) {
+  const who = asWhoever(actor);
+  const marker = `qanxt-${randomBytes(4).toString('hex')}`;
+  const findings = [];
+  const notes = [];
+  const root = at(baseUrl, paths[0] ?? '/');
+  const trace = await scanner.request({ url: root, method: 'TRACE', risk: SECURITY_RISK.PASSIVE, testId: `${testId}:trace`,
+    headers: { ...(who.headers ?? {}), 'X-QANXT-Trace': marker }, as: who.as, note: 'TRACE, with a marker header to see whether it is echoed' });
+  if (!trace.allowed) return { skipped: true, decision: trace.decision, findings: [] };
+  if (trace.status === 200 && trace.responseText.includes(marker)) {
+    findings.push({
+      category: 'TraceEnabled', subject: 'TraceEnabled', title: 'The server answers TRACE by echoing the request',
+      endpoint: new URL(root).pathname, httpMethod: 'TRACE', parameter: null,
+      description: `TRACE ${new URL(root).pathname} answered 200 with the request's own headers in its body, including the marker header sent with it${who.headers?.cookie ? ' and the session cookie' : ''}.`,
+      impact: 'A script that can make the browser send TRACE reads back headers it is not meant to see, cookies marked HttpOnly among them.',
+      remediation: 'Disable TRACE and TRACK on the server and any proxy in front of it.',
+      cwe: 'CWE-693', cweConfidence: 'confirmed', owaspWebCategory: 'A05:2021',
+      severityFactors: new SeverityFactors('difficult', 'limited', 'none', 'credentials', 'public', true),
+      confidence: confidenceFrom({ reproduced: false, corroborated: false, unambiguous: true }), exchanges: [trace]
+    });
+  } else notes.push(trace.status === 0 ? 'TRACE was not answered' : `TRACE answered ${trace.status} without echoing the request`);
+
+  const loose = [];
+  for (const path of paths.slice(0, 6)) {
+    const url = at(baseUrl, path);
+    const get = await scanner.request({ url, method: 'GET', risk: SECURITY_RISK.PASSIVE, testId: `${testId}:get`, ...who, note: 'the address read normally, as a control' });
+    if (!get.allowed || get.status < 200 || get.status >= 300) continue;
+    const odd = await scanner.request({ url, method: 'SEARCH', risk: SECURITY_RISK.PASSIVE, testId: `${testId}:invented`, ...who, note: 'SEARCH, a read-only method almost no application handles' });
+    if (!odd.allowed) continue;
+    if (odd.status >= 200 && odd.status < 300 && odd.responseText === get.responseText) loose.push({ path: new URL(url).pathname, get, odd });
+    else notes.push(`${new URL(url).pathname} answered SEARCH ${odd.status}`);
+  }
+  if (loose.length > 0) {
+    findings.push({
+      category: 'MethodNotChecked', subject: `MethodNotChecked:${loose.map(l => l.path).join(',')}`,
+      title: 'A method this address does not handle is answered as if it were GET',
+      endpoint: loose[0].path, httpMethod: 'SEARCH', parameter: null,
+      description: `${loose.map(l => l.path).join(', ')} answered the method SEARCH, which it does not handle, with ${loose[0].odd.status} and the same body as GET, so the server does not check which method it was sent.`,
+      impact: 'An access rule written for particular methods (a filter that guards GET and POST, say) can be stepped round by sending another one.',
+      remediation: 'Answer 405 or 501 to any method an address does not handle.',
+      cwe: 'CWE-650', cweConfidence: 'likely', owaspWebCategory: 'A05:2021',
+      severityFactors: new SeverityFactors('difficult', 'limited', actor ? 'authenticatedUser' : 'none', 'nonSensitive', 'public', true),
+      confidence: confidenceFrom({ reproduced: loose.length > 1, corroborated: false, unambiguous: true }),
+      exchanges: loose.flatMap(l => [l.get, l.odd])
+    });
+  }
+  if (findings.length > 0) return { skipped: false, findings };
+  if (notes.length <= 1) return { skipped: false, findings: [], inconclusive: true, reason: `Not evaluated: ${notes.join('; ') || 'TRACE was not answered'}, and no address answered GET with a 2xx to compare SEARCH against.` };
+  return { skipped: false, findings: [], ok: true, detail: `${notes.join('; ')}.` };
+}

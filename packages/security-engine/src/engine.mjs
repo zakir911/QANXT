@@ -16,6 +16,8 @@
 import { authHeaders, credentialFrom } from './credentials.mjs';
 import { SECURITY_RISK, SECURITY_PROFILE, evaluateScope } from './scope-guard.mjs';
 import { at } from './target-url.mjs';
+import http from 'node:http';
+import https from 'node:https';
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -238,7 +240,8 @@ export class SecurityScanner {
       const started = Date.now();
       let response;
       try {
-        response = await fetch(url, {
+        // fetch refuses TRACE and TRACK by specification, so those two go out as plain requests.
+        response = /^(TRACE|TRACK)$/i.test(method) ? await rawRequest(url, method, headers) : await fetch(url, {
           method,
           headers,
           body: body === undefined ? undefined
@@ -1041,4 +1044,24 @@ function attributesOf(source) {
     found[pair[1].toLowerCase()] = pair[3] ?? pair[4] ?? pair[5] ?? '';
   }
   return found;
+}
+
+/** A request fetch will not send, answered in the shape fetch answers: status, headers, text, arrayBuffer. */
+function rawRequest(url, method, headers) {
+  return new Promise((resolve, reject) => {
+    const target = new URL(url);
+    const req = (target.protocol === 'https:' ? https : http).request(target, { method, headers, timeout: 15000 }, res => {
+      const chunks = [];
+      res.on('data', c => chunks.push(c));
+      res.on('end', () => {
+        const body = Buffer.concat(chunks);
+        const h = new Headers();
+        for (const [k, v] of Object.entries(res.headers)) if (v !== undefined) h.set(k, Array.isArray(v) ? v.join(', ') : String(v));
+        resolve({ status: res.statusCode ?? 0, headers: h, text: async () => body.toString('utf8'), arrayBuffer: async () => body });
+      });
+    });
+    req.on('timeout', () => req.destroy(new Error('timeout')));
+    req.on('error', reject);
+    req.end();
+  });
 }

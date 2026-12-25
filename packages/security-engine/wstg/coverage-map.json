@@ -134,9 +134,9 @@
       "status": "covered",
       "checks": [
         "api.unsafe-method",
-        "request.safe-verb-state-change"
-      ],
-      "note": "TRACE cannot be sent through the scanner's HTTP client and is not asked."
+        "request.safe-verb-state-change",
+        "api.method-handling"
+      ]
     },
     {
       "id": "WSTG-CONF-07",
@@ -589,7 +589,8 @@
       "status": "covered",
       "checks": [
         "api.error-disclosure",
-        "api.input-validation"
+        "api.input-validation",
+        "api.error-shape"
       ]
     },
     {

@@ -505,6 +505,11 @@ export namespace pollution {
   const checkParameterPollution: (scanner: SecurityScanner, options: { baseUrl: string; path: string; parameter: string; actor?: unknown; testId?: string }) => Promise<CheckResult>;
   const checkContentTypeConfusion: (scanner: SecurityScanner, options: { baseUrl: string; path: string; method?: string; body?: Record<string, unknown> | null; actor?: unknown; testId?: string }) => Promise<CheckResult>;
   const withPairs: (baseUrl: string, path: string, parameter: string, pairs: string[]) => string;
+  const checkMethodHandling: (scanner: SecurityScanner, options: { baseUrl: string; paths?: string[]; actor?: unknown; testId?: string }) => Promise<CheckResult>;
+}
+export namespace consistency {
+  const checkErrorShape: (scanner: SecurityScanner, options: { baseUrl: string; paths?: string[]; actor?: unknown; testId?: string }) => Promise<CheckResult>;
+  const checkStaleWrite: (scanner: SecurityScanner, options: { baseUrl: string; path: string; method?: string; actor?: unknown; testId?: string }) => Promise<CheckResult>;
 }
 export namespace inbox {
   const mailCatcher: (baseUrl: string) => Inbox;

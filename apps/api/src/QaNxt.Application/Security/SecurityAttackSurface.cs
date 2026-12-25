@@ -374,7 +374,7 @@ public static class SecurityAttackSurfaceBuilder
                 RelevantChecks = items[rootAt].RelevantChecks
                     .Concat(new[] { SecurityChecks.Misconfiguration, SecurityChecks.GraphqlIntrospection, SecurityChecks.GraphqlLimits, SecurityChecks.Tls,
                         SecurityChecks.WebSocketOrigin, SecurityChecks.HttpsRedirect,
-                        SecurityChecks.HostVariants, SecurityChecks.OldApiVersions, SecurityChecks.UndeclaredSignIn, SecurityChecks.SqlInjectionInHeaders, SecurityChecks.GuessedFiles, SecurityChecks.OAuthAuthorize, SecurityChecks.RefreshRotation, SecurityChecks.SecondFactor, SecurityChecks.SessionLimits, SecurityChecks.ResetHost, SecurityChecks.SignUpVerification, SecurityChecks.SocketMessageRights })
+                        SecurityChecks.HostVariants, SecurityChecks.OldApiVersions, SecurityChecks.UndeclaredSignIn, SecurityChecks.SqlInjectionInHeaders, SecurityChecks.GuessedFiles, SecurityChecks.OAuthAuthorize, SecurityChecks.RefreshRotation, SecurityChecks.SecondFactor, SecurityChecks.SessionLimits, SecurityChecks.ResetHost, SecurityChecks.SignUpVerification, SecurityChecks.SocketMessageRights, SecurityChecks.MethodHandling, SecurityChecks.ErrorShape })
                     .Distinct(StringComparer.Ordinal)
                     .OrderBy(check => check, StringComparer.Ordinal)
                     .ToList(),
@@ -382,7 +382,8 @@ public static class SecurityAttackSurfaceBuilder
                     + "are probed once, from here, as is whether a GraphQL endpoint hands out its schema or limits what one request may ask "
                     + "and what the TLS handshake accepts, whether its sockets check who opens them, "
                     + "whether its plain-HTTP address sends a visitor to HTTPS, whether it answers at both www and the bare host, "
-                    + "whether an older version of its API is still served, and whether it keeps sign-in endpoints its pages do not use",
+                    + "whether an older version of its API is still served, and whether it keeps sign-in endpoints its pages do not use, "
+                + "whether it echoes TRACE or answers a method it does not handle, and whether its API answers errors in one structure",
                 SocketPaths = observedSocketPaths is { Count: > 0 } ? observedSocketPaths.ToList() : null
             };
         }
@@ -1050,6 +1051,10 @@ public static class SecurityAttackSurfaceBuilder
             // choose the parser from the Content-Type the caller sets.
             checks.Add(SecurityChecks.XmlEntityExpansion);
         }
+        // A record replaced or edited by this address may carry an ETag; a write with a stale one
+        // must be refused. Destructive, and it writes the original value back.
+        if (string.Equals(method, "PUT", StringComparison.OrdinalIgnoreCase) || string.Equals(method, "PATCH", StringComparison.OrdinalIgnoreCase))
+            checks.Add(SecurityChecks.StaleWrite);
         if (string.Equals(method, "DELETE", StringComparison.OrdinalIgnoreCase))
         {
             checks.Add(SecurityChecks.UnsafeMethod);

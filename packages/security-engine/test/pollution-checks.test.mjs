@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { SecurityScanner } from '../src/engine.mjs';
-import { checkContentTypeConfusion, checkParameterPollution, withPairs } from '../src/checks-pollution.mjs';
+import { checkContentTypeConfusion, checkMethodHandling, checkParameterPollution, withPairs } from '../src/checks-pollution.mjs';
 
 /** Each against a server with the flaw and its corrected twin. */
 function serve(handler) {
@@ -165,5 +165,60 @@ test('an endpoint that ignores its body, refuses the JSON, or has no known body 
   await withServer(notes(), async ({ base }) => {
     const r = await checkContentTypeConfusion(scannerFor(), { baseUrl: base, path: '/api/notes' });
     assert.match(r.reason, /^No JSON body is known for this endpoint/);
+  });
+});
+
+/** TRACE and a method the address does not handle, against servers that echo, ignore the method, and refuse both. */
+const methods = ({ echo = false, loose = false, refuseGet = false } = {}) => (req, res) => {
+  if (req.method === 'TRACE') {
+    if (!echo) { res.writeHead(405); return res.end(); }
+    res.writeHead(200, { 'content-type': 'message/http' });
+    return res.end(`TRACE ${req.url} HTTP/1.1\r\n${Object.entries(req.headers).map(([k, v]) => `${k}: ${v}`).join('\r\n')}`);
+  }
+  if (req.method === 'GET' || (loose && req.method === 'SEARCH')) {
+    if (refuseGet) { res.writeHead(401); return res.end(); }
+    res.writeHead(200, { 'content-type': 'text/html' }); return res.end(`<p>page ${req.url}</p>`);
+  }
+  res.writeHead(405); res.end();
+};
+
+test('a server that echoes TRACE, or answers SEARCH like GET, is reported; one that refuses both is not', async () => {
+  await withServer(methods({ echo: true }), async ({ base }) => {
+    const r = await checkMethodHandling(scannerFor(), { baseUrl: base, paths: ['/', '/api/orders'], actor: { label: 'customer', cookie: 'sid=1' } });
+    assert.deepEqual(r.findings.map(f => f.category), ['TraceEnabled']);
+    assert.match(r.findings[0].description, /including the marker header sent with it and the session cookie\.$/);
+  });
+  await withServer(methods({ loose: true }), async ({ base }) => {
+    const [f] = (await checkMethodHandling(scannerFor(), { baseUrl: base, paths: ['/', '/api/orders'] })).findings;
+    assert.equal(f.category, 'MethodNotChecked');
+    assert.match(f.description, /^\/, \/api\/orders answered the method SEARCH, which it does not handle, with 200 and the same body as GET/);
+  });
+  await withServer(methods(), async ({ base }) => {
+    const r = await checkMethodHandling(scannerFor(), { baseUrl: base, paths: ['/', '/api/orders'] });
+    assert.deepEqual(r.findings, []);
+    assert.equal(r.ok, true);
+    assert.equal(r.detail, 'TRACE answered 405 without echoing the request; / answered SEARCH 405; /api/orders answered SEARCH 405.');
+  });
+});
+
+test('SEARCH answered with a different body is not the method being ignored, and nothing to compare is not a pass', async () => {
+  await withServer((req, res) => {
+    if (req.method === 'TRACE') { res.writeHead(405); return res.end(); }
+    res.writeHead(200, { 'content-type': 'text/html' }); res.end(req.method === 'GET' ? '<p>page</p>' : '<p>Unsupported request</p>');
+  }, async ({ base }) => {
+    const r = await checkMethodHandling(scannerFor(), { baseUrl: base, paths: ['/'] });
+    assert.deepEqual(r.findings, []);
+    assert.match(r.detail, /\/ answered SEARCH 200/);
+  });
+  // A TRACE answered with an ordinary page echoes nothing.
+  await withServer((req, res) => { res.writeHead(req.method === 'SEARCH' ? 405 : 200, { 'content-type': 'text/html' }); res.end('<p>Welcome</p>'); }, async ({ base }) => {
+    const r = await checkMethodHandling(scannerFor(), { baseUrl: base, paths: ['/'], actor: { label: 'customer', cookie: 'sid=1' } });
+    assert.deepEqual(r.findings, []);
+    assert.match(r.detail, /^TRACE answered 200 without echoing the request;/);
+  });
+  await withServer(methods({ refuseGet: true }), async ({ base }) => {
+    const r = await checkMethodHandling(scannerFor(), { baseUrl: base, paths: ['/'] });
+    assert.equal(r.inconclusive, true);
+    assert.match(r.reason, /no address answered GET with a 2xx/);
   });
 });

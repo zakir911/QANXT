@@ -276,6 +276,16 @@ public static class SecurityChecks
     /// form, which another site can send without a preflight (CWE-352). A garbage body first, so an
     /// endpoint that ignores its body is not mistaken for one that parses it. Destructive.</summary>
     public const string ContentTypeConfusion = "request.content-type";
+    /// <summary>TRACE must not echo the request, and SEARCH (which almost nothing handles) must not
+    /// be answered like GET. Nothing that could change state is sent (API-010).</summary>
+    public const string MethodHandling = "api.method-handling";
+    /// <summary>A record that cannot exist, asked of up to ten mapped API addresses; the error
+    /// structures are compared and the ones differing from the rest named (API-013).</summary>
+    public const string ErrorShape = "api.error-shape";
+    /// <summary>A write carrying the record's ETag, then the original value written back with
+    /// that now stale ETag, which must be refused with 409 or 412; restored and read back
+    /// either way (API-019). Destructive.</summary>
+    public const string StaleWrite = "api.stale-write";
 
     public static IReadOnlyList<string> All { get; } = new[]
     {
@@ -294,7 +304,7 @@ public static class SecurityChecks
         HostVariants, OldApiVersions, PathVariants, UndeclaredSignIn, SqlInjectionInHeaders, ActiveContentUpload,
         PageSizeLimit, PayloadLimit, GuessedFiles, ClientDecidedPrice, DecimalsKept, HiddenFieldTrusted,
         SensitiveChangeWithoutPassword, SessionsAfterPasswordChange, CommonPasswordAccepted, OAuthAuthorize, RefreshRotation, FormSubmissionRate, ScriptInventory, SecondFactor, SessionLimits, ResetHost, SignUpVerification, SocketMessageRights,
-        ScriptReview, DocumentMetadata, ParameterPollution, ContentTypeConfusion
+        ScriptReview, DocumentMetadata, ParameterPollution, ContentTypeConfusion, MethodHandling, ErrorShape, StaleWrite
     };
 
     /// <summary>Checks that only a browser-driven scan can perform. Named so a response-only

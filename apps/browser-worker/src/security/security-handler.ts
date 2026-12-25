@@ -4,7 +4,7 @@ import { controlsTheSurfaceDoesNotHold, declaredControlsIn, unseenControlGap }
   from './controls-other-identities-see.js';
 import {
   SEVERITY_ORDER, CONFIDENCE_ORDER, SECURITY_RISK, SecurityScanner, at, authHeaders, isSignedIn,
-  api, auth, authz, inbox, injection, limits, logic, oauth, passive, pollution, review, scripts, request, transport, variants, websocket, xss
+  api, auth, authz, consistency, inbox, injection, limits, logic, oauth, passive, pollution, review, scripts, request, transport, variants, websocket, xss
 } from '@qa-nxt/security-engine';
 import type { CheckResult, SecurityFinding, SecurityScanner as Scanner } from '@qa-nxt/security-engine';
 import { checkBrowserStorage } from './browser-storage.js';
@@ -1778,6 +1778,28 @@ export const RUNNERS: Record<string, CheckRunner> = {
   },
   // Destructive: the scope guard refuses it unless destructive testing is authorised and the
   // caller may run it, and the result then says it was not run.
+  // Once per application, from the root: TRACE there, SEARCH there and at up to five mapped API addresses.
+  'api.method-handling': async (scanner, target, context) => {
+    const a = owner(context);
+    const api = (context.mappedPaths ?? []).filter(p => /^\/(api|v\d+|rest)\b/i.test(p) && !/\{[^}]*\}/.test(p));
+    return pollution.checkMethodHandling(scanner, { baseUrl: context.baseUrl, paths: [target.identifier, ...api.slice(0, 5)],
+      actor: a ? asActor(a) : null, testId: 'api.method-handling' });
+  },
+  'api.error-shape': async (scanner, _target, context) => {
+    const a = owner(context);
+    return consistency.checkErrorShape(scanner, { baseUrl: context.baseUrl, paths: context.mappedPaths ?? [],
+      actor: a ? asActor(a) : null, testId: 'api.error-shape' });
+  },
+  // As the account whose record the address writes: for a template, the owner's declared record.
+  'api.stale-write': async (scanner, target, context) => {
+    const a = owner(context);
+    if (!a) return inconclusive('A signed-in account that can write its own record is needed.');
+    const templated = /\{[^}]*\}/.test(target.identifier);
+    const reference = templated ? referencesOf(a)[0] : undefined;
+    if (templated && !reference) return inconclusive(`Writing a record needs one ${a.label} is declared to own, and none was declared. Give the identity a resourceId.`);
+    return consistency.checkStaleWrite(scanner, { baseUrl: context.baseUrl, path: target.identifier.replace(/\{[^}]*\}/, '{id}'),
+      method: (target.httpMethod ?? 'PUT').toUpperCase(), actor: { ...asActor(a), resourceId: reference ?? '' }, testId: 'api.stale-write' });
+  },
   'request.parameter-pollution': async (scanner, target, context) => {
     const parameter = target.parameters[0];
     if (!parameter) return inconclusive('No parameter was discovered on this endpoint to send twice.');

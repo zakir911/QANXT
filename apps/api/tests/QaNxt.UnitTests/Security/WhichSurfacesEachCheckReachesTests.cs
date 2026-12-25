@@ -340,7 +340,7 @@ public sealed class WhichSurfacesEachCheckReachesTests
             SecurityChecks.ReadOnlyWrite, SecurityChecks.VerticalEscalation,
             SecurityChecks.MassAssignment, SecurityChecks.InputValidation, SecurityChecks.PayloadLimit,
             SecurityChecks.ClientDecidedPrice, SecurityChecks.DecimalsKept, SecurityChecks.HiddenFieldTrusted, SecurityChecks.FormSubmissionRate,
-            SecurityChecks.UnsafeMethod, SecurityChecks.RateLimit,
+            SecurityChecks.UnsafeMethod, SecurityChecks.RateLimit, SecurityChecks.StaleWrite,
             SecurityChecks.StateChangeBySafeVerb, SecurityChecks.UploadRestrictions, SecurityChecks.ActiveContentUpload,
             SecurityChecks.TokenVerification, SecurityChecks.ExcessiveData,
             // A write whose value comes back out in a CSV export, and a JSON body to merge or relabel.
@@ -554,10 +554,11 @@ public sealed class WhichSurfacesEachCheckReachesTests
     public void An_endpoint_changing_one_record()
     {
         // A PATCH by id is a write with a body *and* a record: object-level authorization on
-        // writes (defect 199) and the malformed identifier both belong here.
+        // writes (defect 199) and the malformed identifier both belong here, and so does a write
+        // carrying a stale ETag, which only an edit of an existing record can be asked.
         EndpointOffered("PATCH", "/api/customers/{id}", "https://app.test/api/customers/c-1", true,
                 "application/json", "{\"name\":\"x\"}")
-            .Should().Equal(JsonWriteWithBody.Append("api.error-disclosure").Append("authz.bola")
+            .Should().Equal(JsonWriteWithBody.Append("api.error-disclosure").Append("authz.bola").Append("api.stale-write")
                 .OrderBy(c => c, StringComparer.Ordinal));
     }
 
