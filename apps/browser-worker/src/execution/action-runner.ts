@@ -62,6 +62,7 @@ import { assertDependentsFollow } from './dependents-oracle.js';
 import { assertAccountCloses } from './account-close-oracle.js';
 import { assertRoleChangeApplies } from './role-change-oracle.js';
 import { assertNotification } from './notify-oracle.js';
+import { assertResponseTimeWithin } from './site-audits.js';
 import { assertBackAfterSignOut } from './sign-out-audits.js';
 import { assertDeleteRestores, assertDuplicateMakesCopy } from './record-actions.js';
 import { assertHistoryRecorded, assertNameShownElsewhere, assertPhotoShownUpright, assertSavedFieldState, assertToastBehaves, assertUploadReadBack, assertUploadRetryWorks } from './record-audits.js';
@@ -740,6 +741,8 @@ async function runFormOracle(
         return await assertTimeSurvivesTimeZones(page, action.value, timeout);
       case 'assertTestRecordsOnce':
         return await assertTestRecordsOnce(page);
+      case 'assertResponseTimeWithin':
+        return await (async () => { await assertResponseTimeWithin(page, action.value); })();
       case 'assertBackAfterSignOut':
         return await (async () => { await assertBackAfterSignOut(page, timeout); })();
       case 'assertDeleteRestores':

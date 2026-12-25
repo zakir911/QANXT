@@ -193,7 +193,8 @@ public static class BrowserActionVerbs
         BrowserActionType.AssertUploadRetryWorks,
         BrowserActionType.AssertDuplicateMakesCopy,
         BrowserActionType.AssertDeleteRestores,
-        BrowserActionType.AssertBackAfterSignOut
+        BrowserActionType.AssertBackAfterSignOut,
+        BrowserActionType.AssertResponseTimeWithin
     };
 
     public static bool IsAssertion(BrowserActionType action) => Assertions.Contains(action);

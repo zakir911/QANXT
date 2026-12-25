@@ -331,6 +331,8 @@ export interface SecurityScanJob {
   correlationId: string;
   /** How long the owner says a session lasts (business rules: `session idle 15m`). */
   sessionLimits?: { idleSeconds?: number | null; absoluteSeconds?: number | null } | null;
+  /** API-009: the largest request body the owner says the application accepts, in bytes. */
+  requestLimitBytes?: number | null;
   /** Socket messages only one role may send (business rules: `socket /path sends {...} only <role>`). */
   socketRules?: Array<{ path: string; message: string; role: string }>;
 }

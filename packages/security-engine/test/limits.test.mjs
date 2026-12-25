@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { SecurityScanner } from '../src/engine.mjs';
-import { checkPageSizeLimit, checkPayloadLimit, checkGuessedFiles, neighbour, looksLikeFile } from '../src/checks-limits.mjs';
+import { checkPageSizeLimit, checkPayloadLimit, checkGuessedFiles, neighbour, looksLikeFile, bodyOfSize } from '../src/checks-limits.mjs';
 
 function serve(handler) {
   return new Promise(resolve => {
@@ -68,6 +68,32 @@ test('the twin with a 1 MB limit is sound', async () => {
   const r = await against(writer({ limit: 1024 * 1024 }), base => checkPayloadLimit(scanner(true), { baseUrl: base, path: '/api/notes' }));
   assert.deepEqual(r.findings, []);
   assert.match(r.detail, /refused \(413\)/);
+});
+
+// API-009: against a stated limit, the pair either side of it.
+test('a write accepting a body above the stated limit is reported; one refusing it is sound', async () => {
+  const stated = 256 * 1024;
+  const sizes = [];
+  const loose = await against((req, res, { size }) => { sizes.push(size); writer({ limit: 2 * stated })(req, res, { size }); },
+    base => checkPayloadLimit(scanner(true), { baseUrl: base, path: '/api/notes', sample: { title: 'a note' }, statedLimitBytes: stated }));
+  assert.deepEqual(sizes, [stated - 1024, stated + 1024], 'one body 1 KB under, one 1 KB over, and nothing else');
+  assert.equal(loose.findings[0].category, 'PayloadAboveStatedLimit');
+  assert.equal(loose.findings[0].description, 'The business rules state a request limit of 256 KB. A body 1 KB under it was accepted (201), and so was one 1 KB over it (201).');
+  const strict = await against(writer({ limit: stated }), base => checkPayloadLimit(scanner(true), { baseUrl: base, path: '/api/notes', statedLimitBytes: stated }));
+  assert.deepEqual(strict.findings, []);
+  assert.equal(strict.detail, 'a body 1 KB under the stated 256 KB was accepted (201) and one 1 KB over it was refused (413)');
+  const other = await against((req, res, { size }) => { res.writeHead(size > stated ? 400 : 201); res.end(); }, base => checkPayloadLimit(scanner(true), { baseUrl: base, path: '/api/notes', statedLimitBytes: stated }));
+  assert.match(other.detail, /was refused \(400, not the 413 that names the reason\)$/);
+});
+
+test('a body refused under the stated limit, or a limit too small to straddle, reaches no verdict', async () => {
+  const tight = await against(writer({ limit: 1000 }), base => checkPayloadLimit(scanner(true), { baseUrl: base, path: '/api/notes', statedLimitBytes: 64 * 1024 }));
+  assert.equal(tight.inconclusive, true);
+  assert.match(tight.reason, /refused a body 1 KB under the stated 64 KB \(413\)/);
+  const tiny = await against(writer({ limit: null }), base => checkPayloadLimit(scanner(true), { baseUrl: base, path: '/api/notes', statedLimitBytes: 1024 }));
+  assert.match(tiny.reason, /smaller than the ordinary body plus a 1 KB margin/);
+  assert.equal(JSON.stringify(bodyOfSize({ a: 'b' }, 100)).length, 100);
+  assert.equal(bodyOfSize({ a: 'b' }, 10), null);
 });
 
 test('without destructive authorisation nothing is sent', async () => {

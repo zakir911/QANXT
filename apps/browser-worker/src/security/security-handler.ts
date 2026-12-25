@@ -132,6 +132,7 @@ export interface ScanContext {
   baseUrl: string;
   /** How long the owner says a session lasts, from the business rules; null when unstated. */
   sessionLimits?: { idleSeconds?: number | null; absoluteSeconds?: number | null } | null;
+  requestLimitBytes?: number | null;
   /** Socket messages the owner restricts to one role. */
   socketRules?: Array<{ path: string; message: string; role: string }>;
   /** Pages discovery reached only as another account, by that account's label. */
@@ -431,6 +432,7 @@ export async function handleSecurityScanJob(
     mappedPaths: job.targets.map(t => t.identifier),
     endpointPaths: job.targets.filter(t => t.kind !== 'page').map(t => t.identifier),
     sessionLimits: job.sessionLimits ?? null,
+    requestLimitBytes: job.requestLimitBytes ?? null,
     socketRules: job.socketRules ?? [],
     pagesReachedAs: pagesByAccount(job.targets)
   };
@@ -1754,7 +1756,7 @@ export const RUNNERS: Record<string, CheckRunner> = {
     const shape = requestShapeOf(target);
     return limits.checkPayloadLimit(scanner, {
       baseUrl: context.baseUrl, path: target.identifier, method: (target.httpMethod ?? 'POST').toUpperCase(),
-      actor: a ? asActor(a) : null, sample: shape.body, testId: 'api.payload-limit'
+      actor: a ? asActor(a) : null, sample: shape.body, statedLimitBytes: context.requestLimitBytes ?? null, testId: 'api.payload-limit'
     });
   },
   'passive.guessed-files': async (scanner, _target, context) =>

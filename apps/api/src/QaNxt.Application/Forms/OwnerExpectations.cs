@@ -55,6 +55,10 @@ public static class OwnerExpectations
     public sealed record BrowserLayout(string Path, int Tolerance, string Reference, int Line);
     /// <summary>SMK-005: the address the application reports its health at.</summary>
     public sealed record HealthAddress(string Path, int Line);
+    /// <summary>API-028: the 95th-percentile time a read must answer within.</summary>
+    public sealed record ResponseTime(string Method, string Path, int Milliseconds, int Line);
+    /// <summary>API-009: the largest request body the application says it accepts.</summary>
+    public sealed record RequestLimit(long Bytes, int Line);
     /// <summary>CMP-005: a correction (edit, save) or erasure (one control) of a created record, and the screens it must reach.</summary>
     public sealed record DataRequest(string Kind, Creation Create, string? Edit, string Control, IReadOnlyList<string> Screens, int Line);
     /// <summary>SEC-104: how the records tests create are removed: a listing that shows one by its marker, and the control beside it.</summary>
@@ -248,10 +252,13 @@ public static class OwnerExpectations
         public IReadOnlyList<ChangeRequest> Changes { get; init; } = Array.Empty<ChangeRequest>();
         public IReadOnlyList<BrowserLayout> BrowserLayouts { get; init; } = Array.Empty<BrowserLayout>();
         public IReadOnlyList<HealthAddress> Healths { get; init; } = Array.Empty<HealthAddress>();
-        public bool Any => this.Healths.Count + this.Changes.Count + this.BrowserLayouts.Count + this.DataRequests.Count + this.Cleanups.Count + this.Privates.Count + this.Explores.Count + this.PastDefects.Count + this.Lifecycles.Count + this.Dates.Count + this.Totals.Count + this.Effects.Count + this.Imports.Count + this.Follows.Count + this.Keeps.Count + this.Alternatives.Count + this.Notifies.Count + this.RoleChanges.Count + this.CloseAccounts.Count + this.Affects.Count + this.DeleteParents.Count + this.Bulks.Count + this.DeletedWhileOpen.Count + this.Snapshots.Count + this.Workflows.Count + Landings.Count + Accesses.Count + Searches.Count + Criticals.Count + this.Concurrents.Count + this.Gestures.Count > 0;
+        public IReadOnlyList<ResponseTime> ResponseTimes { get; init; } = Array.Empty<ResponseTime>();
+        public IReadOnlyList<RequestLimit> RequestLimits { get; init; } = Array.Empty<RequestLimit>();
+        public long? RequestLimitBytes => this.RequestLimits.FirstOrDefault()?.Bytes;
+        public bool Any => this.ResponseTimes.Count + this.Healths.Count + this.Changes.Count + this.BrowserLayouts.Count + this.DataRequests.Count + this.Cleanups.Count + this.Privates.Count + this.Explores.Count + this.PastDefects.Count + this.Lifecycles.Count + this.Dates.Count + this.Totals.Count + this.Effects.Count + this.Imports.Count + this.Follows.Count + this.Keeps.Count + this.Alternatives.Count + this.Notifies.Count + this.RoleChanges.Count + this.CloseAccounts.Count + this.Affects.Count + this.DeleteParents.Count + this.Bulks.Count + this.DeletedWhileOpen.Count + this.Snapshots.Count + this.Workflows.Count + Landings.Count + Accesses.Count + Searches.Count + Criticals.Count + this.Concurrents.Count + this.Gestures.Count > 0;
     }
 
-    private static readonly Regex Keyword = new(@"^(landing|access|search|critical|concurrent|swipe|pinch|session|socket|snapshot|deleted-while-open|bulk|delete-parent|affects|close-account|role-change|notify|alternative|follow|keep|import|effect|dates|total|lifecycle|past-defect|explore|private|cleanup|correct|erase|change|browsers|health)(?![\w-])", RegexOptions.IgnoreCase);
+    private static readonly Regex Keyword = new(@"^(landing|access|search|critical|concurrent|swipe|pinch|session|socket|snapshot|deleted-while-open|bulk|delete-parent|affects|close-account|role-change|notify|alternative|follow|keep|import|effect|dates|total|lifecycle|past-defect|explore|private|cleanup|correct|erase|change|browsers|health|response-time|request-limit)(?![\w-])", RegexOptions.IgnoreCase);
     private static readonly Regex SocketLine = new(@"^socket\s+(/\S+)\s+sends\s+(\{.*\})\s+only\s+([\w-]+)$", RegexOptions.IgnoreCase);
     private static readonly Regex SessionLine = new(@"^session\s+(idle|absolute)\s+(\d+)\s*(s|m|h)$", RegexOptions.IgnoreCase);
     private static readonly Regex ConcurrentLine = new(@"^concurrent\s+(/\S*)\s+""([^""]+)""\s+(refused|last-wins)$", RegexOptions.IgnoreCase);
@@ -288,6 +295,8 @@ public static class OwnerExpectations
     private static readonly Regex EraseLine = new(@"^erase\s+(.+?)\s+then\s+""([^""]+)""\s+gone\s+from\s+(.+)$", RegexOptions.IgnoreCase);
     private static readonly Regex ChangeLine = new(@"^change\s+""([^""]+)""\s+(/\S*)\s+(?:with\s+(.+?)\s+)?press\s+""([^""]+)""\s+shows\s+(.+?)(?:\s+on\s+(\S+))?$", RegexOptions.IgnoreCase);
     private static readonly Regex HealthLine = new(@"^health\s+(/\S*)$", RegexOptions.IgnoreCase);
+    private static readonly Regex ResponseTimeLine = new(@"^response-time\s+(?:(GET|HEAD|POST|PUT|PATCH|DELETE)\s+)?(/\S*)\s+(\d+)\s*(ms|s)$", RegexOptions.IgnoreCase);
+    private static readonly Regex RequestLimitLine = new(@"^request-limit\s+(\d+)\s*(b|kb|mb)$", RegexOptions.IgnoreCase);
     private static readonly Regex BrowsersLine = new(@"^browsers\s+(/\S*)\s+tolerance\s+(\d+)\s*px(?:\s+reference\s+(\w+))?$", RegexOptions.IgnoreCase);
     private static readonly Regex FollowLine = new(@"^follow\s+(.+?)\s+shows\s+on\s+(.+)$", RegexOptions.IgnoreCase);
     private static readonly Regex KeepLine = new(@"^keep\s+(.+?)\s+(/\S*\s.+?)(?:\s+edit\s+""([^""]+)""\s+save\s+""([^""]+)"")?$", RegexOptions.IgnoreCase);
@@ -338,6 +347,8 @@ public static class OwnerExpectations
         var changes = new List<ChangeRequest>();
         var browserLayouts = new List<BrowserLayout>();
         var healths = new List<HealthAddress>();
+        var responseTimes = new List<ResponseTime>();
+        var requestLimits = new List<RequestLimit>();
         if (string.IsNullOrWhiteSpace(text)) return new(landings, accesses, searches, criticals, problems, concurrents, gestures, sessionLimits, socketRules);
 
         var number = 0;
@@ -385,6 +396,22 @@ public static class OwnerExpectations
                 else if (m.Groups[6].Success && !m.Groups[6].Value.StartsWith('/')) problems.Add(new(number, line, "Name the screen the change shows on as an address, as in /quotes."));
                 else if (changes.Any(c => c.Ref.Equals(m.Groups[1].Value.Trim(), StringComparison.OrdinalIgnoreCase))) problems.Add(new(number, line, $"{m.Groups[1].Value.Trim()} is already stated; give each expectation of one change request its own reference, as in CR-42a."));
                 else changes.Add(new(m.Groups[1].Value.Trim(), m.Groups[2].Value, with, m.Groups[4].Value.Trim(), Regex.Matches(shows, @"""([^""]+)""").Select(x => x.Groups[1].Value).ToList(), m.Groups[6].Success ? m.Groups[6].Value : null, number));
+            }
+            else if ((m = ResponseTimeLine.Match(line)).Success)
+            {
+                var method = m.Groups[1].Success ? m.Groups[1].Value.ToUpperInvariant() : "GET";
+                var ms = int.Parse(m.Groups[3].Value, System.Globalization.CultureInfo.InvariantCulture) * (m.Groups[4].Value.Equals("s", StringComparison.OrdinalIgnoreCase) ? 1000 : 1);
+                // Timing a call means repeating it twenty times, and a write repeated twenty times is twenty writes.
+                if (method is not ("GET" or "HEAD")) problems.Add(new(number, line, $"Only a read is timed, because timing repeats the call twenty times; {method} would change something each time. State a GET or HEAD address."));
+                else if (ms <= 0) problems.Add(new(number, line, "A response-time limit has to be more than zero."));
+                else responseTimes.Add(new(method, m.Groups[2].Value, ms, number));
+            }
+            else if ((m = RequestLimitLine.Match(line)).Success)
+            {
+                var bytes = long.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) * (m.Groups[2].Value.ToLowerInvariant() switch { "mb" => 1024L * 1024, "kb" => 1024L, _ => 1L });
+                if (requestLimits.Count > 0) problems.Add(new(number, line, $"The request limit is already stated, on line {requestLimits[0].Line}."));
+                else if (bytes <= 0 || bytes > 64L * 1024 * 1024) problems.Add(new(number, line, "State a request limit above zero and at most 64MB; a larger body is not sent."));
+                else requestLimits.Add(new(bytes, number));
             }
             else if ((m = HealthLine.Match(line)).Success)
             {
@@ -574,6 +601,8 @@ public static class OwnerExpectations
                 "change" => "Write it as: change \"CR-42\" /quote with \"Amount\" = \"120\" press \"Get quote\" shows \"Monthly £10.00\" [on /quotes]",
                 "browsers" => "Write it as: browsers /orders tolerance 8px [reference chromium]",
                 "health" => "Write it as: health /healthz",
+                "response-time" => "Write it as: response-time GET /api/orders 500ms",
+                "request-limit" => "Write it as: request-limit 1MB",
                 "cleanup" => "Write it as: cleanup /orders?q={value} press \"Delete\"",
                 "private" => "Write it as: private /signup \"Email\", \"Full name\" press \"Sign up\" then /welcome",
                 "explore" => "Write it as: explore /dashboard steps 40 seed 3",
@@ -599,7 +628,7 @@ public static class OwnerExpectations
             }));
         }
         return new(landings, accesses, searches, criticals, problems, concurrents, gestures, sessionLimits, socketRules)
-            { Workflows = ParseWorkflows(text), Snapshots = snapshots, DeletedWhileOpen = deletedWhileOpen, Bulks = bulks, DeleteParents = deleteParents, Affects = affects, CloseAccounts = closeAccounts, RoleChanges = roleChanges, Notifies = notifies, Alternatives = alternatives, Follows = follows, Keeps = keeps, Imports = imports, Effects = effects, Dates = dates, Totals = totals, Lifecycles = lifecycles, PastDefects = pastDefects, Explores = explores, Privates = privates, Cleanups = cleanups, DataRequests = dataRequests, Changes = changes, BrowserLayouts = browserLayouts, Healths = healths };
+            { Workflows = ParseWorkflows(text), Snapshots = snapshots, DeletedWhileOpen = deletedWhileOpen, Bulks = bulks, DeleteParents = deleteParents, Affects = affects, CloseAccounts = closeAccounts, RoleChanges = roleChanges, Notifies = notifies, Alternatives = alternatives, Follows = follows, Keeps = keeps, Imports = imports, Effects = effects, Dates = dates, Totals = totals, Lifecycles = lifecycles, PastDefects = pastDefects, Explores = explores, Privates = privates, Cleanups = cleanups, DataRequests = dataRequests, Changes = changes, BrowserLayouts = browserLayouts, Healths = healths, ResponseTimes = responseTimes, RequestLimits = requestLimits };
     }
 
     private static bool IsJsonObject(string text)

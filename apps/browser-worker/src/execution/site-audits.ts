@@ -513,3 +513,41 @@ export async function assertWorksOffline(page: Page, value: string | undefined, 
     await cdp?.detach().catch(() => undefined);
   }
 }
+
+/** The nearest-rank percentile of a list of times: the smallest value at or above that share of them. */
+export function percentile(times: number[], share: number): number {
+  const sorted = [...times].sort((a, b) => a - b);
+  return sorted[Math.max(0, Math.ceil(share * sorted.length) - 1)] ?? 0;
+}
+
+/**
+ * API-028: does a read answer within the time the owner stated, at the 95th percentile?
+ * One warm-up call is not counted. Every counted call must answer 2xx: the time an error takes
+ * says nothing about how fast the read is, so a refusal or failure stops it without a verdict.
+ * The calls go one after another as the page's own session, so this measures a single user's
+ * wait and not the server under load.
+ */
+export async function assertResponseTimeWithin(page: Page, value: string | undefined, clock: () => number = () => performance.now()): Promise<string> {
+  const { base, method = 'GET', path, limitMs, samples = 20 } = JSON.parse(value ?? '{}') as { base?: string; method?: string; path?: string; limitMs?: number; samples?: number };
+  if (!path || !limitMs) throw new InconclusiveError('Not evaluated: no address and limit were stated.');
+  const url = new URL(path, new URL(base ?? page.url()).origin + '/').toString();
+  const call = async () => {
+    const started = clock();
+    const answer = await page.request.fetch(url, { method, failOnStatusCode: false, timeout: Math.max(10000, limitMs * 10), maxRedirects: 0 });
+    if (method !== 'HEAD') await answer.body().catch(() => undefined);
+    return { status: answer.status(), ms: clock() - started };
+  };
+  const warm = await call();
+  if (warm.status < 200 || warm.status >= 300) throw new InconclusiveError(`Not evaluated: ${method} ${path} answered ${warm.status}, and the time an error takes says nothing about how fast the read is.`);
+  const times: number[] = [];
+  for (let i = 0; i < samples; i++) {
+    const r = await call();
+    if (r.status < 200 || r.status >= 300) throw new InconclusiveError(`Not evaluated: call ${i + 1} of ${samples} to ${method} ${path} answered ${r.status}, so the timings are not of the read.`);
+    times.push(r.ms);
+  }
+  const p95 = percentile(times, 0.95); const p50 = percentile(times, 0.5); const slowest = Math.max(...times);
+  const over = times.filter(t => t > limitMs).length;
+  const summary = `${samples} calls to ${method} ${path}: median ${Math.round(p50)} ms, 95th percentile ${Math.round(p95)} ms, slowest ${Math.round(slowest)} ms`;
+  if (p95 > limitMs) throw new OracleError(`${summary}. The stated limit is ${limitMs} ms, and ${over} of ${samples} calls took longer.`);
+  return `${summary}, within the stated ${limitMs} ms${over > 0 ? `; ${over} of ${samples} calls took longer, which the 95th percentile allows` : ''}.`;
+}

@@ -470,7 +470,7 @@ public sealed class FormTestingService : IFormTestingService
             var environment = environments.FirstOrDefault(e => host is not null && Uri.TryCreate(e.BaseUrl, UriKind.Absolute, out var u) && string.Equals(u.Authority, host, StringComparison.OrdinalIgnoreCase));
             ownerTests.AddRange(SiteChecks.Tests(application.BaseUrl,
                 environment is null ? null : environment.IsProduction ? EnvironmentKind.Production : environment.Kind,
-                statements.Healths.FirstOrDefault()?.Path, profile));
+                statements.Healths.FirstOrDefault()?.Path, profile, statements.ResponseTimes));
             foreach (var designed in ownerTests)
             {
                 if (Invalid(designed, policy) is { } invalid)

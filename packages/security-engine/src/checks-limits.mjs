@@ -99,11 +99,12 @@ export const OVERSIZE_BYTES = 12 * 1024 * 1024;
  * where destructive testing is authorised: it writes, and 12 MB is a real cost even to a server
  * that refuses it.
  */
-export async function checkPayloadLimit(scanner, { baseUrl, path, method = 'POST', actor = null, sample = null, testId = 'SECA-PAYLOAD' }) {
+export async function checkPayloadLimit(scanner, { baseUrl, path, method = 'POST', actor = null, sample = null, statedLimitBytes = null, testId = 'SECA-PAYLOAD' }) {
   const id = who(actor);
   const body = sample && typeof sample === 'object' ? sample : {};
   const send = (payload, suffix, note) => scanner.request({ url: at(baseUrl, path), method, risk: SECURITY_RISK.DESTRUCTIVE,
     headers: { ...id.headers, 'content-type': 'application/json' }, body: payload, as: id.as, testId: `${testId}:${suffix}`, note });
+  if (statedLimitBytes) return statedPayloadLimit({ send, body, path, method, id, limit: statedLimitBytes });
   const control = await send({ ...body, qanxtNote: 'ordinary' }, 'control', 'the write with an ordinary body');
   if (!control.allowed) return { skipped: true, decision: control.decision, findings: [] };
   if (!ok2xx(control)) {
@@ -128,6 +129,50 @@ export async function checkPayloadLimit(scanner, { baseUrl, path, method = 'POST
     }] };
   }
   return { skipped: false, findings: [], ok: true, detail: `an ordinary body was accepted and a ${OVERSIZE_BYTES / 1024 / 1024} MB one was refused (${large.status})` };
+}
+
+/** A JSON body of exactly `size` bytes: the sample's fields and one filler field padding it out. */
+export function bodyOfSize(sample, size) {
+  const bare = JSON.stringify({ ...sample, qanxtNote: '' }).length;
+  return size > bare ? { ...sample, qanxtNote: 'x'.repeat(size - bare) } : null;
+}
+
+const MARGIN_BYTES = 1024;
+const human = n => (n % (1024 * 1024) === 0 ? `${n / 1024 / 1024} MB` : n % 1024 === 0 ? `${n / 1024} KB` : `${n} bytes`);
+
+/**
+ * API-009: against the limit the owner stated (`request-limit 1MB`), a body 1 KB under it must be
+ * accepted and one 1 KB over it refused. The pair is the point: a body refused at both sizes says
+ * nothing about the limit (a field-length rule refuses the filler too), so that is not a verdict.
+ */
+async function statedPayloadLimit({ send, body, path, method, id, limit }) {
+  const under = bodyOfSize(body, limit - MARGIN_BYTES);
+  const over = bodyOfSize(body, limit + MARGIN_BYTES);
+  if (!under || !over) return { skipped: false, findings: [], inconclusive: true, reason: `The stated limit of ${human(limit)} is smaller than the ordinary body plus a 1 KB margin, so a body either side of it could not be built.` };
+  const below = await send(under, 'under-limit', `a ${human(limit - MARGIN_BYTES)} body, 1 KB under the stated ${human(limit)}`);
+  if (!below.allowed) return { skipped: true, decision: below.decision, findings: [] };
+  if (!ok2xx(below)) {
+    return { skipped: false, findings: [], inconclusive: true, reason: `${method} ${path} refused a body 1 KB under the stated ${human(limit)} (${below.status}), so a refusal above it would not show the limit: a length rule on the field could refuse both.` };
+  }
+  const above = await send(over, 'over-limit', `a ${human(limit + MARGIN_BYTES)} body, 1 KB over the stated ${human(limit)}`);
+  if (!above.allowed) return { skipped: true, decision: above.decision, findings: [] };
+  const kept = r => ({ ...r, requestBody: `[${human(r === below ? limit - MARGIN_BYTES : limit + MARGIN_BYTES)} of filler, not kept]` });
+  if (ok2xx(above)) {
+    return { skipped: false, findings: [{
+      category: 'PayloadAboveStatedLimit', subject: `payload-stated:${method}:${path}`,
+      title: `${method} ${path} accepts a body larger than the stated ${human(limit)} limit`,
+      endpoint: path, httpMethod: method, observedAsRole: id.as,
+      description: `The business rules state a request limit of ${human(limit)}. A body 1 KB under it was accepted (${below.status}), and so was one 1 KB over it (${above.status}).`,
+      impact: 'The limit the application is meant to enforce is not enforced, so larger bodies are processed in full.',
+      remediation: `Set the server's request body limit to the stated ${human(limit)} and answer 413 above it.`,
+      cwe: 'CWE-770', cweConfidence: 'confirmed', owaspApiCategory: 'API4:2023', owaspWebCategory: 'A04:2021',
+      severityFactors: new SeverityFactors('straightforward', 'limited', id.headers.cookie || id.headers.authorization ? 'authenticatedUser' : 'none', 'none', 'public', true),
+      confidence: confidenceFrom({ reproduced: false, corroborated: true, unambiguous: true }),
+      exchanges: [kept(below), kept(above)]
+    }] };
+  }
+  return { skipped: false, findings: [], ok: true,
+    detail: `a body 1 KB under the stated ${human(limit)} was accepted (${below.status}) and one 1 KB over it was refused (${above.status}${above.status === 413 ? '' : ', not the 413 that names the reason'})` };
 }
 
 const FILE_EXTENSION = /\.(pdf|csv|xlsx?|docx?|zip|png|jpe?g|txt|json|xml)$/i;

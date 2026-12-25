@@ -11,7 +11,8 @@ namespace QaNxt.Application.Forms;
 /// so the run shows it was asked.</summary>
 public static class SiteChecks
 {
-    public static IReadOnlyList<DesignedTest> Tests(string baseUrl, EnvironmentKind? environment, string? healthPath, TestingProfile profile)
+    public static IReadOnlyList<DesignedTest> Tests(string baseUrl, EnvironmentKind? environment, string? healthPath, TestingProfile profile,
+        IReadOnlyList<OwnerExpectations.ResponseTime>? responseTimes = null)
     {
         var root = baseUrl.TrimEnd('/');
         var tests = new List<DesignedTest>();
@@ -32,6 +33,17 @@ public static class SiteChecks
                 "The health address answers 2xx and, where it lists its parts, none is down.",
                 TestPriority.High, new[] { Open(), new DesignedStep(BrowserActionType.AssertHealthAddressHealthy, $"Request {healthPath ?? "the usual health addresses"} and an address that cannot exist",
                     Value: Value(new { @base = root, path = healthPath })) }));
+
+        // API-028: each read the owner gave a time limit, called twenty times after one warm-up and
+        // judged on the 95th percentile, so one slow answer neither fails it nor hides a slow tail.
+        if (profile.Includes(TestCategory.Performance) || profile.Includes(TestCategory.Api))
+            foreach (var limit in responseTimes ?? Array.Empty<OwnerExpectations.ResponseTime>())
+                tests.Add(Test($"site:response-time:{limit.Method} {limit.Path}", TestCategory.Performance, "response-time",
+                    $"{limit.Method} {limit.Path} answers within {limit.Milliseconds} ms at the 95th percentile",
+                    $"The owner stated, on line {limit.Line} of the business rules, that {limit.Method} {limit.Path} answers within {limit.Milliseconds} ms. It is called once to warm up and then twenty times, one after another, as the signed-in account.",
+                    $"Every call answers 2xx and the 95th-percentile time is at most {limit.Milliseconds} ms.",
+                    TestPriority.Medium, new[] { Open(), new DesignedStep(BrowserActionType.AssertResponseTimeWithin, $"Call {limit.Method} {limit.Path} twenty times and compare the 95th percentile with {limit.Milliseconds} ms",
+                        Value: Value(new { @base = root, method = limit.Method, path = limit.Path, limitMs = limit.Milliseconds, samples = 20 })) }));
 
         if (profile.Includes(TestCategory.Security))
             tests.Add(Test("site:not-indexable", TestCategory.Security, "not-indexable", "A test environment cannot be indexed by search engines",
