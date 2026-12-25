@@ -1507,7 +1507,7 @@ export async function checkSsrfForm(scanner, { baseUrl, page, actor = null, test
     description: `Submitted through the form on ${page} with its own token, ${target.name} was given `
       + fetched.map(f => `${f.probe.value} (${f.status}, the answer says "${f.said}")`).join(' and ')
       + `. A word that is not an address was answered differently and without those words, so the application tried to connect to the address it was given. `
-      + 'Each address routes nowhere from here; nothing was reached and nothing was read back. Cloud metadata endpoints were not probed.',
+      + 'Both are addresses an application should refuse to fetch for a caller. Only what the application said about each was read, and no content from either was kept. Cloud metadata endpoints were not probed.',
     impact: 'The application will make requests to addresses the caller chooses, from inside the network where it runs.',
     remediation: 'Resolve the destination and match the resolved address against an allowlist, refusing loopback, link-local and private ranges, and re-check after every redirect.',
     cwe: 'CWE-918', cweConfidence: 'confirmed', owaspApiCategory: 'API7:2023', owaspWebCategory: 'A10:2021',
