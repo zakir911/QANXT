@@ -647,6 +647,14 @@ export async function assertPagerReachesEnd(page: Page, maxPages = 25): Promise<
   const total = statedTotal(await page.locator('body').innerText().catch(() => ''));
   const pages: string[][] = [await readRows(page)];
   if (pages[0]!.length === 0) throw new InconclusiveError('The list shows no rows, so its pages cannot be walked.');
+  // A list with no pager at all has no end to walk to: only a total it states can be checked.
+  const pager = await pagerControl(page, 'next');
+  if (!pager) {
+    if (total === null) throw new InconclusiveError('The list has no Next control and states no total, so there is no end of the list to reach.');
+    if (total !== pages[0]!.length)
+      throw new OracleError(`The pager does not reach the end of the list correctly: the list says it holds ${total} but shows ${pages[0]!.length} and offers no Next control${total > pages[0]!.length ? `, so ${total - pages[0]!.length} row(s) can never be reached` : ''}.`);
+    return `The list has no pager and shows all ${total} rows it says it holds.`;
+  }
   let ended = false;
   while (pages.length < maxPages) {
     const next = await pagerControl(page, 'next');

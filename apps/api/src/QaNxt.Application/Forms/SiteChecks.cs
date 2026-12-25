@@ -198,7 +198,7 @@ public static class SiteChecks
                 + (site?.TimeLimitMinutes is null ? " (no time-limit was stated, so 30)" : " (the stated time-limit)") + ", watching for a warning and a sign-out.",
                 "Before the session ends the page warns, offers a control that extends the time, and pressing it keeps the user signed in. Where nothing happens, there is no verdict.",
                 TestPriority.Medium,
-                new[] { open(), Step(BrowserActionType.AssertTimeLimitExtendable, $"Watch {sample.FirstOrDefault() ?? "the start page"} for {watch} minutes", new { page = sample.FirstOrDefault(), limitMinutes = watch }) });
+                new[] { open(), Step(BrowserActionType.AssertTimeLimitExtendable, $"Watch {sample.FirstOrDefault() ?? "the start page"} for {watch} minutes", new { page = sample.FirstOrDefault(), pages = sample, limitMinutes = watch }) });
         }
         if (profile.Includes(TestCategory.Responsive))
             yield return Test("site:wide-content", TestCategory.Responsive, "wide-content", "Wide tables and charts scroll in their own box on a phone",

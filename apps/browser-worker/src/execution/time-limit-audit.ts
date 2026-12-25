@@ -53,8 +53,11 @@ async function readOnce(page: Page): Promise<State> {
 }
 
 export async function assertTimeLimitExtendable(page: Page, value: string | undefined): Promise<string> {
-  const { page: address, limitMinutes } = JSON.parse(value ?? '{}') as { page?: string; limitMinutes?: number };
-  if (!address) throw new InconclusiveError('No page was given to watch for a time limit.');
+  const { page: first, pages = [], limitMinutes } = JSON.parse(value ?? '{}') as { page?: string; pages?: string[]; limitMinutes?: number };
+  // The given page first, then the other mapped pages: a page this account is refused says nothing
+  // about the session, and another one may open.
+  const candidates = [...new Set([first, ...pages].filter((p): p is string => Boolean(p)))].slice(0, 8);
+  if (candidates.length === 0) throw new InconclusiveError('No page was given to watch for a time limit.');
   const limit = Math.min(Math.max(Math.round(limitMinutes ?? 30), 1), 120);
 
   let confirmText: string | null = null;
@@ -65,8 +68,13 @@ export async function assertTimeLimitExtendable(page: Page, value: string | unde
   page.on('dialog', onDialog);
   try {
     await page.clock.install();
-    const answer = await page.goto(address, { waitUntil: 'load', timeout: 20000 }).catch(() => null);
-    if (!answer || answer.status() >= 400) throw new InconclusiveError(`${address} did not open (${answer?.status() ?? 'no answer'}), so no time limit could be watched.`);
+    let address: string | null = null; const refused: string[] = [];
+    for (const candidate of candidates) {
+      const answer = await page.goto(candidate, { waitUntil: 'load', timeout: 20000 }).catch(() => null);
+      if (answer && answer.status() < 400) { address = candidate; break; }
+      refused.push(`${candidate} (${answer?.status() ?? 'no answer'})`);
+    }
+    if (!address) throw new InconclusiveError(`No page opened (${refused.join(', ')}), so no time limit could be watched.`);
     const start = await read(page);
     if (start.signedOut) throw new InconclusiveError(`${address} opens on a sign-in screen, so there is no session whose time limit could be watched.`);
 

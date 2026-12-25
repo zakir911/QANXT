@@ -195,6 +195,7 @@ public class SiteStatementTests
         stated.Steps.Last().Action.Should().Be(BrowserActionType.AssertTimeLimitExtendable);
         Json(stated.Steps.Last()).GetProperty("limitMinutes").GetInt32().Should().Be(20);
         Json(stated.Steps.Last()).GetProperty("page").GetString().Should().Be("https://app.test/home");
+        Json(stated.Steps.Last()).GetProperty("pages").GetArrayLength().Should().Be(2, "a first page this account is refused is passed over for the next");
         stated.Category.Should().Be(TestCategory.Accessibility);
 
         var unstated = SiteChecks.Tests("https://app.test", null, null, new TestingProfile(), null, null, pages).Single(t => t.Key == "site:time-limit");

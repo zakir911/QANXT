@@ -23,13 +23,14 @@ const PAGES: Record<string, string> = {
   '/broken-extend': page(warn('<button>Stay signed in</button>', '')),
   '/confirm': page(`setTimeout(() => { if (confirm('Your session will expire. Continue?')) clearTimeout(out); }, 2 * ${MIN});`),
   '/confirm-ignored': page(`setTimeout(() => { confirm('Your session will expire. Continue?'); }, 2 * ${MIN});`),
+  '/refused': '',
   '/none': '<!doctype html><html lang="en"><head><title>A</title></head><body><h1>Nothing times out</h1><a href="#">Sign out</a></body></html>',
   '/login': '<!doctype html><html lang="en"><head><title>Sign in</title></head><body><form><input type="password" aria-label="Password"></form></body></html>',
 };
 
 let server: Server; let base = ''; let pool: BrowserPool;
 beforeAll(async () => {
-  server = createServer((req, res) => { const body = PAGES[new URL(req.url ?? '/', 'http://x').pathname]; res.writeHead(body ? 200 : 404, { 'content-type': 'text/html' }); res.end(body ?? ''); });
+  server = createServer((req, res) => { const path = new URL(req.url ?? '/', 'http://x').pathname; const body = PAGES[path]; res.writeHead(path === '/refused' ? 403 : body ? 200 : 404, { 'content-type': 'text/html' }); res.end(body ?? ''); });
   await new Promise<void>(r => server.listen(0, '127.0.0.1', r));
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   pool = new BrowserPool(true, new Logger('error', {}, () => {}));
@@ -44,6 +45,19 @@ async function check(path: string, limitMinutes = 6): Promise<string> {
 }
 
 describe('ACC-018: a time limit warns and can be extended', () => {
+  test('a first page this account is refused is passed over for the next mapped page', async () => {
+    const context = await pool.createContext('chromium', { defaultTimeoutMs: 5000, navigationTimeoutMs: 15000 } as never);
+    try {
+      expect(await assertTimeLimitExtendable(await context.newPage(), JSON.stringify({ page: base + '/refused', pages: [base + '/refused', base + '/good'], limitMinutes: 6 })))
+        .toMatch(/^After 2 minute\(s\) the page warned/);
+    } finally { await context.close(); }
+    const again = await pool.createContext('chromium', { defaultTimeoutMs: 5000, navigationTimeoutMs: 15000 } as never);
+    try {
+      await expect(assertTimeLimitExtendable(await again.newPage(), JSON.stringify({ page: base + '/refused', limitMinutes: 6 })))
+        .rejects.toThrow(/^No page opened \(http:\/\/127\.0\.0\.1:\d+\/refused \(403\)\), so no time limit could be watched\.$/);
+    } finally { await again.close(); }
+  }, 60000);
+
   test('a warning with a working extension passes, naming both', async () => {
     expect(await check('/good')).toBe('After 2 minute(s) the page warned "Your session is about to expire." and offered "Stay signed in"; pressing it kept the user signed in for the next 2 minutes.');
   }, 60000);

@@ -3,11 +3,11 @@
   "name": "Northwind Orders API",
   "technology": "bearer-token sign-in answering JSON rather than a cookie; X-CSRF-Token header convention; one HTML page over a JSON API",
   "domain": "order management",
-  "ranAt": "2026-12-23T06:36:48.954Z",
+  "ranAt": "2026-12-25T16:35:07.005Z",
   "planted": 4,
   "stages": {
     "application": {
-      "id": "7b5da7d8-b8de-4ec6-a8d9-4bb966b19fac",
+      "id": "34130ac0-9c79-4275-9d23-c7a839632154",
       "authStrategy": "tokenLogin",
       "budget": 180,
       "maxPages": 20
@@ -18,8 +18,8 @@
       "elements": 4,
       "endpoints": 2,
       "byKind": {
-        "heading": 2,
-        "link": 2
+        "link": 2,
+        "heading": 2
       },
       "paths": [
         "/",
@@ -35,15 +35,15 @@
       "list": []
     },
     "design": {
-      "testSuiteId": "d3ea1e5c-f7da-402b-a62b-2883eb171a70",
+      "testSuiteId": "5a2e24e5-9e21-43c5-93fa-baa360ab64ac",
       "testSuiteName": "Northwind Orders API — form level",
       "forms": 0,
-      "testsCreated": 39,
+      "testsCreated": 107,
       "testsUpdated": 0,
       "testsUnchanged": 0,
       "testsDeprecated": 0,
       "testsLeftAsEdited": 0,
-      "gaps": 8,
+      "gaps": 26,
       "humanTasks": 0,
       "findings": 0,
       "usedAi": false,
@@ -51,60 +51,68 @@
       "perForm": [],
       "warnings": [],
       "pages": 2,
-      "pageTests": 39,
+      "pageTests": 86,
       "perPage": [
         {
-          "pageId": "549f8446-931e-4efb-b27a-23e14e48dacc",
+          "pageId": "167349ce-287b-43b5-a83d-42952d39c3ac",
           "name": "Token API (/)",
           "route": "/",
-          "tests": 19,
+          "tests": 52,
           "reachedByClicking": false,
           "testsByCategory": {
-            "smoke": 2,
-            "accessibility": 3,
-            "performance": 2,
-            "reliability": 1,
+            "smoke": 3,
+            "accessibility": 11,
+            "usability": 2,
+            "visual": 7,
+            "functional": 2,
+            "reliability": 2,
+            "compatibility": 6,
+            "responsive": 9,
+            "performance": 5,
+            "errorHandling": 1,
             "dataIntegrity": 2,
-            "responsive": 5,
-            "visual": 2,
-            "compatibility": 1,
-            "security": 1
+            "security": 2
           }
         },
         {
-          "pageId": "7df2e8dc-7b94-4112-8a03-b00b277fc399",
+          "pageId": "1e02ead4-4626-4c90-804f-55b83127a74a",
           "name": "Search (/search)",
           "route": "/search",
-          "tests": 20,
+          "tests": 34,
           "reachedByClicking": true,
           "testsByCategory": {
             "smoke": 2,
             "workflow": 1,
             "security": 1,
-            "accessibility": 3,
+            "accessibility": 5,
+            "visual": 6,
+            "usability": 1,
+            "functional": 1,
+            "compatibility": 4,
+            "responsive": 8,
             "performance": 2,
             "reliability": 1,
-            "dataIntegrity": 2,
-            "responsive": 5,
-            "visual": 2,
-            "compatibility": 1
+            "dataIntegrity": 2
           }
         }
       ]
     },
     "scan": {
       "ok": true,
-      "id": "7d1dd3ea-17b3-4243-a2cb-9e8af947aa0f",
+      "id": "9f62a051-1716-489b-a83b-9e439bb65515",
       "status": "completed",
-      "requestsIssued": 295,
+      "requestsIssued": 307,
       "requestsBlocked": 1,
       "checksExecuted": [
         "api.graphql-introspection",
         "api.graphql-limits",
+        "api.method-handling",
         "auth.undeclared-signin",
         "injection.sql-headers",
+        "passive.document-metadata",
         "passive.headers",
         "passive.misconfiguration",
+        "passive.script-review",
         "passive.sensitive-data",
         "passive.serialised-objects",
         "passive.source-maps",
@@ -119,6 +127,7 @@
         "passive.cache-control",
         "passive.pii-in-url",
         "passive.session-in-url",
+        "request.parameter-pollution",
         "xss.reflected",
         "api.excessive-data",
         "authz.token",
@@ -133,11 +142,13 @@
       ],
       "checksConfigured": [
         "api.error-disclosure",
+        "api.error-shape",
         "api.excessive-data",
         "api.graphql-introspection",
         "api.graphql-limits",
         "api.input-validation",
         "api.mass-assignment",
+        "api.method-handling",
         "api.page-size",
         "api.payload-limit",
         "auth.default-credentials",
@@ -156,6 +167,8 @@
         "auth.session-limits",
         "auth.session-logout",
         "auth.session-predictable",
+        "auth.session-revoke",
+        "auth.signup-verify",
         "auth.undeclared-signin",
         "authz.bola",
         "authz.missing",
@@ -171,6 +184,8 @@
         "passive.cleartext",
         "passive.cookies",
         "passive.cors",
+        "passive.dangling-dns",
+        "passive.document-metadata",
         "passive.guessed-files",
         "passive.headers",
         "passive.host-variants",
@@ -179,6 +194,7 @@
         "passive.old-api-versions",
         "passive.pii-in-url",
         "passive.script-inventory",
+        "passive.script-review",
         "passive.sensitive-data",
         "passive.serialised-objects",
         "passive.session-in-url",
@@ -191,13 +207,17 @@
         "request.csrf",
         "request.csv-injection",
         "request.host-header",
+        "request.mail-header",
         "request.origin",
+        "request.parameter-pollution",
+        "request.websocket-messages",
         "request.websocket-origin",
         "xss.dom",
         "xss.reflected",
         "xss.stored"
       ],
       "checksNotExecuted": [
+        "api.error-shape",
         "api.input-validation",
         "api.page-size",
         "api.payload-limit",
@@ -214,12 +234,15 @@
         "auth.session-limits",
         "auth.session-logout",
         "auth.session-predictable",
+        "auth.session-revoke",
+        "auth.signup-verify",
         "authz.readonly",
         "authz.vertical",
         "injection.sql",
         "injection.xml",
         "passive.cleartext",
         "passive.cookies",
+        "passive.dangling-dns",
         "passive.guessed-files",
         "passive.host-variants",
         "passive.https-redirect",
@@ -228,18 +251,24 @@
         "passive.tls",
         "request.csrf",
         "request.csv-injection",
+        "request.mail-header",
         "request.origin",
+        "request.websocket-messages",
         "request.websocket-origin",
         "xss.stored"
       ],
       "untested": [
+        "api.error-shape on /: Inconclusive: Not evaluated: 0 API addresses were mapped, and comparing error structures needs at least three.",
         "auth.oauth on /: Inconclusive: No page read offers an OAuth or OpenID Connect authorize link, so this application was not asked.",
         "auth.refresh-rotation on /: Inconclusive: Signing in handed back no refresh token, so there is nothing to rotate.",
         "auth.reset-host on /: Inconclusive: No test mailbox is configured (QANXT_INBOX_URL), so the reset email cannot be read; what host its link names was not asked.",
         "auth.second-factor on /: Inconclusive: The password step led to /, which asks for no code, so this account has no second factor to test.",
         "auth.session-limits on /: Inconclusive: No session limit is stated in the business rules (`session idle 15m`, `session absolute 8h`), so how long a session should last is not known and was not asked.",
+        "auth.session-revoke on /: Inconclusive: No page listing active sessions was mapped, so ending one from it could not be tried.",
+        "auth.signup-verify on /: Inconclusive: No test mailbox is configured (QANXT_INBOX_URL), so a verification email cannot be read; signing up was not tried.",
         "passive.cleartext on /: Inconclusive: Not evaluated: http://127.0.0.1:4500/ answered 200 with no password field to read.",
         "passive.cookies on /: Inconclusive: Not evaluated: signing in was examined and no response set a cookie that looks like a session. The application may carry its session in a header or a token, which this check cannot judge.",
+        "passive.dangling-dns on /: Inconclusive: 127.0.0.1 is an IP or loopback address, which has no public DNS record to abandon.",
         "passive.guessed-files on /: Inconclusive: The crawl saw no file address carrying a number, so there was nothing to count from.",
         "passive.host-variants on /: Inconclusive: 127.0.0.1 has no www form, so there is no second address to compare.",
         "passive.https-redirect on /: Inconclusive: http://127.0.0.1:4500 is served over plain HTTP, so there is no HTTPS address to redirect to; passive.cleartext asks whether a password crosses it.",
@@ -247,6 +276,8 @@
         "passive.pii-in-url on /: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
         "passive.script-inventory on /: Inconclusive: No script inventory was supplied, so whether these 0 scripts on the page are the authorised ones was not asked. Record one from a build you trust, review it, and give it to the scan.",
         "passive.tls on /: Inconclusive: http://127.0.0.1:4500 is served over plain HTTP, so there is no handshake to read. Whether a password crosses it in clear is asked by the cleartext check.",
+        "request.mail-header on /: Inconclusive: No test mailbox is configured (QANXT_INBOX_URL), so whether an injected header added a recipient cannot be seen; nothing was sent.",
+        "request.websocket-messages on /: Inconclusive: No socket message is stated as restricted to a role (`socket /path sends {...} only <role>` in the business rules), so which messages a role may send is not known and was not asked.",
         "request.websocket-origin on /: Inconclusive: No WebSocket answered a handshake at /ws, /websocket, /socket, /socket.io/?EIO=4&transport=websocket, /cable. Discovery saw the browser open no socket, so one the application opens only on a screen the crawl did not reach is not found; nothing is reported as clean.",
         "injection.sql on http://127.0.0.1:4500/search?q=example: Inconclusive: Not evaluated: the unbalanced quote answered 200 with no database error signature, and the number of rows in these answers could not be counted, so whether a tautology widens the result set could not be asked. Rows are counted from a JSON array, a table or a list; an application that renders its results some other way is not measured here. This is reported as not tested rather than as a pass.",
         "passive.cleartext on http://127.0.0.1:4500/search?q=example: Inconclusive: Not evaluated: http://127.0.0.1:4500/search?q=example answered 403 with no password field to read.",
@@ -279,19 +310,29 @@
     },
     "run": {
       "ok": true,
-      "runId": "9b1be515-d667-4ef0-a149-8c883654d1b4",
+      "runId": "8d418038-22ba-4614-ba99-3e043979490b",
       "status": "failed",
-      "executions": 39,
+      "executions": 107,
       "byStatus": {
-        "passed": 33,
-        "failed": 4,
-        "skipped": 2
+        "passed": 58,
+        "failed": 7,
+        "skipped": 42
       },
       "failures": [
         {
           "name": "Token API (/): has no serious automated accessibility violations",
           "route": null,
           "message": "1 violation(s) against wcag2a, wcag2aa, wcag21aa: 1 serious. 1 at serious or worse: html-has-lang (serious) <html> element must have a lang attribute at html — https://dequeuniversity.com/rules/axe/4.13/html-has-lang?application=axeAPI."
+        },
+        {
+          "name": "Token API (/): has controls large enough to press (WCAG 2.5.8)",
+          "route": null,
+          "message": "2 control(s) are smaller than 24 by 24 pixels and too close to another control to be pressed reliably (WCAG 2.5.8): a \"Search\" is 44x17px; a \"Orders\" is 44x17px."
+        },
+        {
+          "name": "Token API (/): has a title of its own and a site icon",
+          "route": null,
+          "message": "the site icon /favicon.ico answers 404."
         },
         {
           "name": "Search (/search): opens and shows its content",
@@ -307,11 +348,21 @@
           "name": "Search (/search): has no serious automated accessibility violations",
           "route": null,
           "message": "2 violation(s) against wcag2a, wcag2aa, wcag21aa: 2 serious. 2 at serious or worse: document-title (serious) Documents must have <title> element to aid in navigation at html — https://dequeuniversity.com/rules/axe/4.13/document-title?application=axeAPI; html-has-lang (serious) <html> element must have a lang attribute at html — https://dequeuniversity.com/rules/axe/4.13/html-has-lang?application=a"
+        },
+        {
+          "name": "An address that does not exist says so and leads back",
+          "route": null,
+          "message": "An address that does not exist (/qanxt-no-such-page-my37otmo) is not handled: the page does not tell the person the address does not exist (it shows \"{\"error\":\"not_found\"}\"); it offers no link back into the application."
         }
       ]
     },
     "conclusions": {
       "defects": [
+        {
+          "severity": "major",
+          "route": "/",
+          "message": "Page /: handles an address that does not exist badly"
+        },
         {
           "severity": "minor",
           "route": "/",
@@ -321,6 +372,16 @@
           "severity": "minor",
           "route": "/search",
           "message": "Page /search: the page has no title (1 element), and the page does not declare its language (1 element)"
+        },
+        {
+          "severity": "minor",
+          "route": "/",
+          "message": "Page /: has controls too small and too close together to press"
+        },
+        {
+          "severity": "minor",
+          "route": "/",
+          "message": "Page /: has no title of its own, or no site icon"
         }
       ],
       "structural": [],
@@ -334,10 +395,10 @@
         },
         {
           "severity": "high",
-          "checkId": "ReflectedXSS",
-          "route": "/search",
-          "parameter": "q",
-          "message": "'q' is reflected into HTML without encoding — parameter \"q\" — CWE-79"
+          "checkId": "VerboseErrorDisclosure",
+          "route": "/api/orders/%7Bid%7D",
+          "parameter": "id",
+          "message": "An unparseable identifier returns a stack trace — parameter \"id\" — CWE-209"
         },
         {
           "severity": "high",
@@ -348,38 +409,17 @@
         },
         {
           "severity": "high",
-          "checkId": "VerboseErrorDisclosure",
-          "route": "/api/orders/%7Bid%7D",
-          "parameter": "id",
-          "message": "An unparseable identifier returns a stack trace — parameter \"id\" — CWE-209"
-        },
-        {
-          "severity": "medium",
-          "checkId": "VerboseErrorDisclosure",
-          "route": "/api/orders/{id}",
-          "parameter": null,
-          "message": "A stack trace is returned to the caller — CWE-209"
-        },
-        {
-          "severity": "medium",
-          "checkId": "NoAccountLockout",
-          "route": "/api/auth/token",
-          "parameter": null,
-          "message": "6 consecutive failed sign-ins were never throttled — CWE-307"
-        },
-        {
-          "severity": "medium",
-          "checkId": "UnhandledInput",
-          "route": "/api/orders/%7Bid%7D",
-          "parameter": "id",
-          "message": "An unparseable identifier makes the endpoint fail rather than refuse — parameter \"id\" — CWE-20"
+          "checkId": "ReflectedXSS",
+          "route": "/search",
+          "parameter": "q",
+          "message": "'q' is reflected into HTML without encoding — parameter \"q\" — CWE-79"
         },
         {
           "severity": "medium",
           "checkId": "MissingSecurityHeader",
           "route": "/",
-          "parameter": "referrer-policy",
-          "message": "referrer-policy is not set — parameter \"referrer-policy\" — CWE-200"
+          "parameter": "x-frame-options",
+          "message": "x-frame-options is not set — parameter \"x-frame-options\" — CWE-1021"
         },
         {
           "severity": "medium",
@@ -387,6 +427,13 @@
           "route": "/",
           "parameter": "x-content-type-options",
           "message": "x-content-type-options is not set — parameter \"x-content-type-options\" — CWE-693"
+        },
+        {
+          "severity": "medium",
+          "checkId": "NoAccountLockout",
+          "route": "/api/auth/token",
+          "parameter": null,
+          "message": "6 consecutive failed sign-ins were never throttled — CWE-307"
         },
         {
           "severity": "medium",
@@ -399,15 +446,36 @@
           "severity": "medium",
           "checkId": "MissingSecurityHeader",
           "route": "/",
-          "parameter": "content-security-policy",
-          "message": "content-security-policy is not set — parameter \"content-security-policy\" — CWE-693"
+          "parameter": "referrer-policy",
+          "message": "referrer-policy is not set — parameter \"referrer-policy\" — CWE-200"
+        },
+        {
+          "severity": "medium",
+          "checkId": "VerboseErrorDisclosure",
+          "route": "/api/orders/{id}",
+          "parameter": null,
+          "message": "A stack trace is returned to the caller — CWE-209"
+        },
+        {
+          "severity": "medium",
+          "checkId": "UnhandledInput",
+          "route": "/api/orders/%7Bid%7D",
+          "parameter": "id",
+          "message": "An unparseable identifier makes the endpoint fail rather than refuse — parameter \"id\" — CWE-20"
         },
         {
           "severity": "medium",
           "checkId": "MissingSecurityHeader",
           "route": "/",
-          "parameter": "x-frame-options",
-          "message": "x-frame-options is not set — parameter \"x-frame-options\" — CWE-1021"
+          "parameter": "content-security-policy",
+          "message": "content-security-policy is not set — parameter \"content-security-policy\" — CWE-693"
+        },
+        {
+          "severity": "low",
+          "checkId": "MethodNotChecked",
+          "route": "/",
+          "parameter": null,
+          "message": "A method this address does not handle is answered as if it were GET — CWE-650"
         }
       ],
       "gaps": [
@@ -424,10 +492,52 @@
           "message": "Token API (/): navigation to the page — Discovery reached this page by its address (a listed route, the sitemap or the start page), not by clicking, so no click path is known."
         },
         {
+          "category": "functional",
+          "status": "not-covered",
+          "route": null,
+          "message": "the expected behaviour of a new or changed feature — Needs review: no line states what a change request expects, so a new feature given valid data is only checked as accepted, not as doing what was asked."
+        },
+        {
+          "category": "functional",
+          "status": "not-covered",
+          "route": null,
+          "message": "the emails and notifications actions send — Needs review: no notification is stated, so whether actions send the right email, once, to the right person is not checked. SMS, push and in-app messages are not read by the product."
+        },
+        {
+          "category": "validation",
+          "status": "not-covered",
+          "route": null,
+          "message": "a library of defects found before, by kind of field — Needs review: no past defect is recorded, so the checks by kind of field are the built-in domain ones only, not what broke in this application before."
+        },
+        {
+          "category": "workflow",
+          "status": "not-covered",
+          "route": null,
+          "message": "the whole life of a record: create, change, use, close, archive — Needs review: no line states the life of a record, so later states (an approved order, an archived one) are not reached by creating the data and making each move first."
+        },
+        {
           "category": "workflow",
           "status": "not-covered",
           "route": null,
           "message": "the single most important business flow — Needs review: no flow is named as the critical one, so nothing makes sure it runs in every smoke and regression selection."
+        },
+        {
+          "category": "workflow",
+          "status": "not-covered",
+          "route": null,
+          "message": "the states a record moves through, and the moves allowed between them — Needs review: no workflow is stated, so no test sends a move a state should refuse (a skipped approval, a reversed step, a payment from a frozen account) or checks where an allowed move lands."
+        },
+        {
+          "category": "regression",
+          "status": "not-covered",
+          "route": null,
+          "message": "records made on an earlier build, after an upgrade — Needs review: no record is kept from one run to the next, so whether records made before an upgrade still open and take an edit is not checked."
+        },
+        {
+          "category": "security",
+          "status": "not-covered",
+          "route": null,
+          "message": "personal data in server logs — Needs review: no line names a form that carries personal data, so nothing checks what the browser sends to analytics or error reporters; and server logs are never visible from the browser."
         },
         {
           "category": "security",
@@ -436,10 +546,76 @@
           "message": "which account may open which screen, and use which control — Needs review: no access is stated. What each role may do is read only from what each is shown, which finds a control shown to the wrong role but never a screen the owner meant to restrict and did not."
         },
         {
+          "category": "compatibility",
+          "status": "not-covered",
+          "route": null,
+          "message": "the layout differences allowed between browsers — Needs review: no line states a cross-browser tolerance, so layouts are not compared between browsers."
+        },
+        {
+          "category": "dataIntegrity",
+          "status": "not-covered",
+          "route": null,
+          "message": "where a created record must appear: lists, search, reports and other modules — Needs review: no line says where a newly created record must show, so a record is read back on its own page only, not looked for in the list, the search, reports or the next module."
+        },
+        {
+          "category": "dataIntegrity",
+          "status": "not-covered",
+          "route": null,
+          "message": "report date filters at a period's boundary and across time zones — Needs review: no line names a dated record and a report filtered by date, so a record on a boundary is not checked to be counted once, in its own period."
+        },
+        {
+          "category": "dataIntegrity",
+          "status": "not-covered",
+          "route": null,
+          "message": "requests to erase personal data — Needs review: no line says where a request to erase data must take effect, so whether erased data leaves searches, reports and exports is not checked."
+        },
+        {
+          "category": "dataIntegrity",
+          "status": "not-covered",
+          "route": null,
+          "message": "deleting a record others depend on — Needs review: no rule is stated for deleting a record that others depend on, so whether it is refused, carried through, or leaves orphans is not checked."
+        },
+        {
+          "category": "dataIntegrity",
+          "status": "not-covered",
+          "route": null,
+          "message": "report totals recalculated from the raw records — Needs review: no line names where the records behind a total are, so a total is checked against the rows the page draws, not against the records."
+        },
+        {
           "category": "dataIntegrity",
           "status": "not-covered",
           "route": null,
           "message": "the same record saved from two tabs — Needs review: no policy is stated for a save made from a screen opened before someone else's save, so whether one person's change is silently lost is not checked."
+        },
+        {
+          "category": "dataIntegrity",
+          "status": "not-covered",
+          "route": null,
+          "message": "what a journey does to figures on other screens — Needs review: no line states how a submission moves a figure elsewhere, so a journey is checked by its own screens and messages, not by its result against the rule."
+        },
+        {
+          "category": "dataIntegrity",
+          "status": "not-covered",
+          "route": null,
+          "message": "the screens that depend on a record, after it changes — Needs review: no screen is stated as depending on a record, so whether a cancellation or update in one module reaches the others is not checked."
+        },
+        {
+          "category": "dataIntegrity",
+          "status": "not-covered",
+          "route": null,
+          "message": "importing files: valid, with bad rows, duplicate, empty, malformed and late — Needs review: no line names an import screen, so no file is imported."
+        },
+        {
+          "category": "dataIntegrity",
+          "status": "not-covered",
+          "route": null,
+          "message": "what a submission refused part-way leaves behind — Needs review: no line names a value a later step refuses, so whether a failure part-way leaves the earlier steps consistent is not forced."
+        },
+        {
+          "category": "dataIntegrity",
+          "status": "not-covered",
+          "route": null,
+          "message": "requests to correct personal data — Needs review: no line says where a request to correct data must take effect, so whether a corrected value reaches searches, reports and exports is not checked."
         },
         {
           "category": "smoke",

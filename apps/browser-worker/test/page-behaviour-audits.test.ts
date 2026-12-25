@@ -46,6 +46,11 @@ let server: Server; let base = ''; let pool: BrowserPool; let page: Page; let cl
 beforeAll(async () => {
   server = createServer((req, res) => {
     const path = new URL(req.url ?? '/', 'http://x').pathname;
+    if (path === '/basic') {
+      // HTTP Basic, as permits-legacy signs in: no cookie, a header the browser context sends.
+      if (req.headers.authorization !== 'Basic ' + Buffer.from('clerk:pw').toString('base64')) { res.writeHead(401, { 'www-authenticate': 'Basic realm="lab"' }); res.end(); return; }
+      res.writeHead(200, { 'content-type': 'text/html' }); res.end(doc('<h1>Permits</h1>')); return;
+    }
     if (path.startsWith('/api/')) { res.writeHead(200, { 'content-type': 'application/json' }); res.end('{}'); return; }
     const body = PAGES[path]; res.writeHead(body ? 200 : 404, { 'content-type': 'text/html' }); res.end(body ? body() : '');
   });
@@ -118,6 +123,11 @@ describe('CBR-008: a page carries on without a feature it may use', () => {
   test('a page that throws anyway is left out, and is the only page gives no verdict', async () => {
     expect(await assertFeatureFallbacks(page, pages('/guarded', '/broken-anyway'), 200)).toMatch(/Not checked: \/broken-anyway, which throw an error anyway\.$/);
     await expect(assertFeatureFallbacks(page, pages('/broken-anyway'), 200)).rejects.toThrow('Not evaluated: /broken-anyway already throw a script error with every feature present');
+  });
+  test('HTTP Basic credentials are carried too, so a page behind them is opened rather than skipped', async () => {
+    const context = await page.context().browser()!.newContext({ httpCredentials: { username: 'clerk', password: 'pw' } });
+    try { expect(await assertFeatureFallbacks(await context.newPage(), pages('/basic'), 200)).toMatch(/^On 1 page\(s\), no script error/); }
+    finally { await context.close(); }
   });
   test('the session is carried into the stripped browser, so a signed-in page is read signed in', async () => {
     await page.context().addCookies([{ name: 'session', value: 'yes', url: base }]);

@@ -209,18 +209,19 @@ export const FEATURES: Record<string, string> = {
 
 /** The script errors a page throws while loading, in a fresh context with these features taken away. */
 async function errorsWithout(page: Page, address: string, removed: string[], settleMs: number): Promise<string[] | null> {
-  // A context of its own, so the init script never touches the test's page, carrying the session so a
+  // A page of its own in the same context: the init script never touches the test's page, and every
+  // kind of session the test holds (cookies, storage, HTTP Basic credentials) comes with it, so a
   // signed-in page is not read as its sign-in screen.
-  const context = await page.context().browser()!.newContext({ storageState: await page.context().storageState() });
+  const fresh = await page.context().newPage();
   try {
-    if (removed.length) await context.addInitScript(removed.map(f => `try { ${FEATURES[f]} } catch (e) {}`).join('\n'));
-    const fresh = await context.newPage(); const errors: string[] = [];
+    if (removed.length) await fresh.addInitScript(removed.map(f => `try { ${FEATURES[f]} } catch (e) {}`).join('\n'));
+    const errors: string[] = [];
     fresh.on('pageerror', e => errors.push(e.message.split('\n')[0]!.slice(0, 160)));
     const answer = await fresh.goto(address, { waitUntil: 'load', timeout: 20000 }).catch(() => null);
     if (!answer || answer.status() >= 400) return null;
     await pause(settleMs);
     return errors;
-  } finally { await context.close(); }
+  } finally { await fresh.close(); }
 }
 
 /** CBR-008: a page still loads without a script error when a feature it may use is missing. */
