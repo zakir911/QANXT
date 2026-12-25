@@ -62,6 +62,7 @@ import { assertDependentsFollow } from './dependents-oracle.js';
 import { assertAccountCloses } from './account-close-oracle.js';
 import { assertRoleChangeApplies } from './role-change-oracle.js';
 import { assertNotification } from './notify-oracle.js';
+import { assertBackAfterSignOut } from './sign-out-audits.js';
 import { assertDeleteRestores, assertDuplicateMakesCopy } from './record-actions.js';
 import { assertHistoryRecorded, assertNameShownElsewhere, assertPhotoShownUpright, assertSavedFieldState, assertToastBehaves, assertUploadReadBack, assertUploadRetryWorks } from './record-audits.js';
 import { assertDraftRestored, assertHugePasteResponsive, assertOtherScriptsKept, assertPastedMarkupClean, assertWizardTabsSeparate } from './input-audits.js';
@@ -739,6 +740,8 @@ async function runFormOracle(
         return await assertTimeSurvivesTimeZones(page, action.value, timeout);
       case 'assertTestRecordsOnce':
         return await assertTestRecordsOnce(page);
+      case 'assertBackAfterSignOut':
+        return await (async () => { await assertBackAfterSignOut(page, timeout); })();
       case 'assertDeleteRestores':
         return await (async () => { await assertDeleteRestores(page, context.allowDestructive === true, timeout); })();
       case 'assertDuplicateMakesCopy':

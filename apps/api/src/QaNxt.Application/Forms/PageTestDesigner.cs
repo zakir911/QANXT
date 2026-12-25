@@ -376,6 +376,16 @@ public static class PageTestDesigner
                 $"{signedIn}The page is meant for signed-in users only."));
         }
 
+        // ---- Back after signing out (SEC-062): the page must not come back from the browser's copy --
+        if (profile.Includes(TestCategory.Security) && ctx.HasSignIn && page.RequiresAuthentication && !looksPublic
+            && page.Elements.Any(e => e.Kind is ElementKind.Button or ElementKind.Link
+                && System.Text.RegularExpressions.Regex.IsMatch(e.Name ?? "", @"^(sign|log)\s?-?\s?out\b|^(sign|log) me out\b",
+                    System.Text.RegularExpressions.RegexOptions.IgnoreCase)))
+            tests.Add(Drive(TestCategory.Security, "back-after-sign-out", "is not shown again by the Back button after signing out",
+                $"After signing out from {name}, pressing the browser's Back button does not show {name} again: not from the server, and not from the browser's own copy.",
+                "Back after signing out shows the sign-in or another public page, not the private content. A page with no sign-out control on it, or a sign-out that does not visibly happen, reaches no verdict.",
+                BrowserActionType.AssertBackAfterSignOut, "Read the page, sign out, press Back, and reload", "The private lines still on screen after Back, and after a reload."));
+
         // ---- Page-wide checks ----------------------------------------------------------------
         if (profile.Includes(TestCategory.Accessibility))
         {

@@ -431,7 +431,8 @@ public enum BrowserActionType
     AssertPhotoShownUpright = 202,
     AssertUploadRetryWorks = 203,
     AssertDuplicateMakesCopy = 204,
-    AssertDeleteRestores = 205
+    AssertDeleteRestores = 205,
+    AssertBackAfterSignOut = 206
 }
 
 public enum AssertionType

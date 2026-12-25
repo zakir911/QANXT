@@ -192,7 +192,8 @@ public static class BrowserActionVerbs
         BrowserActionType.AssertPhotoShownUpright,
         BrowserActionType.AssertUploadRetryWorks,
         BrowserActionType.AssertDuplicateMakesCopy,
-        BrowserActionType.AssertDeleteRestores
+        BrowserActionType.AssertDeleteRestores,
+        BrowserActionType.AssertBackAfterSignOut
     };
 
     public static bool IsAssertion(BrowserActionType action) => Assertions.Contains(action);
