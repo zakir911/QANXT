@@ -338,3 +338,33 @@ authorisation and a network scanner. WSTG-CONF-01 is marked manual for the same 
 ## Still open and buildable
 
 **All 332 of the audit's P1 gaps are accounted for:** 272 closed or narrowed above, and 60 listed as impossible from inside the product, each with its reason.
+
+# P2 and P3 gaps
+
+The audit also listed 209 P2 and P3 gaps (186 P2, 23 P3). They are worked here the same way as
+the P1 gaps: a row is written only once the check exists, has run against a page that keeps
+the rule and one that breaks it, and has had its decisions mutated.
+
+## P2 and P3: closed or narrowed in code
+
+| Item | What was built, and the evidence |
+| --- | --- |
+| ACC-005, USA-008 (autocomplete on personal fields; the right field types) | New check `AssertPersonalAutocomplete`, designed for every page with fields. Each visible field is read by its label. A field about the user (email, phone, given and family name, full name, postcode, street, town, country, date of birth) with no autocomplete, or with `on` or `off`, fails, naming the field and the token it should carry. Search fields are skipped. A page with no such field gets no verdict. The other half of USA-008, email and phone fields declared as plain text, is the existing `AssertInputKeyboards` (`phone-keyboards`). Evidence: `apps/browser-worker/test/page-audits.test.ts`; 3 mutations caught. |
+| ACC-010 (WCAG 1.4.12 text spacing) | New check `AssertTextSpacingHolds`, on every page. It reads which text is clipped by an `overflow: hidden` box, applies the 1.4.12 spacing (line height 1.5, letter 0.12em, word 0.16em, paragraph 2em), and fails on text clipped now that was whole before. Text already clipped and text shortened with an ellipsis on purpose are not reported. The stylesheet is removed afterwards. Evidence: `page-audits.test.ts`; 4 mutations caught. |
+| ACC-011 (tooltips on hover and focus) | `AssertDisclosuresWork` now also moves the pointer from each tooltip's trigger onto the tooltip and fails if it disappears (WCAG 1.4.13 hoverable), and focuses the trigger and fails if the tooltip does not show for a keyboard user. Escape dismissal was already checked. Evidence: `apps/browser-worker/test/disclosures.test.ts` (`tooltip-not-hoverable`, `tooltip-no-focus`); 3 mutations caught. The passing tooltip fixture was changed to one that meets 1.4.13, since the old one disappeared when hovered. |
+| ACC-014 (skip link works) | New check `AssertSkipLinkWorks`. It presses Tab from the top. If the first control is a skip link, it must point at an id that exists. Pressing it and then Tab must land inside the target, outside any navigation or header. A page whose first control is not a skip link gets no verdict, since axe's `bypass` rule asks whether one is needed. Evidence: `page-audits.test.ts` (missing target, `#`, a link that does not move focus); 4 mutations caught. |
+| ACC-020 (target size) | New check `AssertTargetSize`, measured rather than through axe. A control smaller than 24 by 24 pixels fails only when another control is within 12 pixels of its centre (the 2.5.8 spacing exception). Links inside a sentence, and checkboxes whose label is large enough, are exempt. Evidence: `page-audits.test.ts`; 3 mutations caught (one only after the fixture was changed so two inline links really are close together). |
+| UIV-007 (menus and tooltips drawn on top) | `AssertDisclosuresWork` now, after opening each menu, accordion or tooltip, takes `elementFromPoint` at its centre and at its first control. It fails when something outside it is on top, naming that element. Evidence: `disclosures.test.ts` (`menu-under`, `tooltip-under`); 3 mutations caught. |
+| UIV-011 (dark mode) | New check `AssertDarkModeReadable`. A page declaring no dark scheme (no `prefers-color-scheme` rule and no `color-scheme`) gets no verdict. Otherwise it is reloaded with the browser asking for dark mode, and axe's colour-contrast rule must pass. The scheme is set back to light afterwards. Evidence: `page-audits.test.ts`; 4 mutations caught. |
+| UIV-016 (one format per kind) | New check `AssertOneFormatPerKind`. The page's text is read for five date formats and five money formats. More than one of either fails, quoting an example of each. Evidence: `page-audits.test.ts`; 2 mutations caught. |
+| UIV-017 (own title, favicon) | New check `AssertOwnTitle`. The designer passes it every other screen's route and title, taken from discovery. An empty title fails, and so does a title another screen uses, naming that screen. The site icon (the declared one, else `/favicon.ico`) must answer below 400 with something other than a web page. Evidence: `page-audits.test.ts`, `apps/api/tests/QaNxt.UnitTests/Forms/PageAuditsDesignTests.cs`; 3 worker and 2 designer mutations caught. |
+| UIV-018 (broken or stretched images) | New check `AssertImagesSound`, designed where discovery saw an image. Lazy images are made eager and awaited. An image that loaded nothing fails, and so does one drawn more than 5% away from its natural proportions. `object-fit: cover/contain` and SVGs are exempt. Evidence: `page-audits.test.ts`; 3 mutations caught. |
+| USA-009 (dead-end page) | New check `AssertLeadsSomewhere`, on every page. A page with no link to another address and no enabled control fails. Evidence: `page-audits.test.ts`; 1 mutation caught. |
+| USA-018 (generic link text) | New check `AssertSpecificControlNames`. A control named only Click here, Here, Submit, OK, Go, More, Read more, Learn more and the like fails, with a count for each and a suggestion. An `aria-label` that says more is accepted. Evidence: `page-audits.test.ts`; 2 mutations caught. |
+
+The designer side of all of the above is `PageAuditsDesignTests.cs`: which pages get each
+check, the other titles passed to the title check, and no check when its category is off. 8
+mutations, 8 caught.
+
+## P2 and P3: cannot be closed from inside this product
+

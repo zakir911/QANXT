@@ -52,7 +52,10 @@ public sealed record PageDesignContext(
     NoPathBecause NoPath = NoPathBecause.ReachedByAddress,
     /// <summary>Whether the account that alone reached this page is configured, so its tests
     /// can sign in as it rather than becoming a gap.</summary>
-    bool RunAsReachedAccount = false);
+    bool RunAsReachedAccount = false,
+    /// <summary>UIV-017: the other screens' routes and titles, so a title shared with another
+    /// screen can be named. Null when the caller has none, and the title is then only asked to exist.</summary>
+    IReadOnlyList<(string Route, string Title)>? OtherPages = null);
 
 /// <summary>What discovery knows about how it reached a page it has no click path for.</summary>
 public enum NoPathBecause
@@ -383,6 +386,77 @@ public static class PageTestDesigner
                 new List<DesignedStep> { open, new(BrowserActionType.CheckAccessibility, "Run the accessibility rules on the page", Value: descriptor) },
                 TestPriority.Medium, $"{signedIn}{name} exists at {page.Route}.", "axe-core results (violations, incomplete, passes), screenshot."));
         }
+
+        // ---- Audit P2/P3 page checks ---------------------------------------------------------
+        var hasControls = page.Elements.Any(e => e.Kind is ElementKind.Link or ElementKind.Button or ElementKind.TextInput or ElementKind.NumberInput
+            or ElementKind.Select or ElementKind.Checkbox or ElementKind.Radio or ElementKind.Tab or ElementKind.Menu or ElementKind.PasswordInput);
+        var hasFields = page.Elements.Any(e => e.Kind is ElementKind.TextInput or ElementKind.DateInput or ElementKind.Select or ElementKind.TextArea);
+        if (profile.Includes(TestCategory.Accessibility))
+        {
+            if (hasFields)
+                tests.Add(Test(TestCategory.Accessibility, "personal-autocomplete", "says what each field about the user holds (WCAG 1.3.5)",
+                    $"Every field on {name} asking for the user's name, email, phone, address or date of birth carries the autocomplete purpose for it.",
+                    "Each such field has a specific autocomplete value, not none, \"on\" or \"off\".",
+                    new List<DesignedStep> { open, new(BrowserActionType.AssertPersonalAutocomplete, "Read each personal field's autocomplete purpose") },
+                    TestPriority.Low, $"{signedIn}{name} exists at {page.Route} and has fields.", "Each personal field, its label and the purpose it lacks."));
+            tests.Add(Test(TestCategory.Accessibility, "text-spacing", "keeps its text whole with wider text spacing (WCAG 1.4.12)",
+                $"With the line, letter, word and paragraph spacing WCAG 1.4.12 lets a reader set, no text on {name} that was whole is cut off.",
+                "No piece of text clipped by its box that was not clipped before.",
+                new List<DesignedStep> { open, new(BrowserActionType.AssertTextSpacingHolds, "Apply the WCAG 1.4.12 spacing and look for text cut off") },
+                TestPriority.Low, $"{signedIn}{name} exists at {page.Route}.", "Each piece of text cut off."));
+            if (hasControls)
+            {
+                tests.Add(Test(TestCategory.Accessibility, "skip-link", "has a skip link that moves focus past the navigation (WCAG 2.4.1)",
+                    $"Where the first control on {name} is a skip link, it points at something on the page and pressing it moves the keyboard past the navigation.",
+                    "The skip link's target exists, and the next Tab after pressing it lands inside the main content.",
+                    new List<DesignedStep> { open, new(BrowserActionType.AssertSkipLinkWorks, "Press the skip link and Tab once") },
+                    TestPriority.Low, $"{signedIn}{name} exists at {page.Route}.", "The first control, its target, and where focus landed."));
+                tests.Add(Test(TestCategory.Accessibility, "target-size", "has controls large enough to press (WCAG 2.5.8)",
+                    $"Every control on {name} is at least 24 by 24 pixels, or far enough from the next one, apart from links inside a sentence.",
+                    "No control smaller than 24 by 24 pixels within 12 pixels of another control.",
+                    new List<DesignedStep> { open, new(BrowserActionType.AssertTargetSize, "Measure each control and its neighbours") },
+                    TestPriority.Low, $"{signedIn}{name} exists at {page.Route}.", "Each control too small, with its size."));
+                tests.Add(Test(TestCategory.Usability, "specific-control-names", "names its links and buttons by what they do",
+                    $"No link or button on {name} is named only \"Click here\", \"Read more\", \"Submit\" or \"OK\" with nothing that says more.",
+                    "Every control's visible or accessible name says what it does or where it goes.",
+                    new List<DesignedStep> { open, new(BrowserActionType.AssertSpecificControlNames, "Read each control's name") },
+                    TestPriority.Low, $"{signedIn}{name} exists at {page.Route}.", "Each vaguely named control and how often it appears."));
+            }
+        }
+        if (profile.Includes(TestCategory.Visual))
+        {
+            tests.Add(Test(TestCategory.Visual, "dark-mode", "stays readable in dark mode",
+                $"Where {name} offers a dark colour scheme, every text in it meets WCAG contrast.",
+                "With the browser asking for dark mode, axe-core reports no colour-contrast violation.",
+                new List<DesignedStep> { open, new(BrowserActionType.AssertDarkModeReadable, "Reload in dark mode and check contrast") },
+                TestPriority.Low, $"{signedIn}{name} exists at {page.Route}.", "The elements failing contrast in dark mode."));
+            tests.Add(Test(TestCategory.Visual, "one-format-per-kind", "writes each kind of value one way",
+                $"Dates on {name} share one format, and so do amounts of money.",
+                "One date format and one money format on the page.",
+                new List<DesignedStep> { open, new(BrowserActionType.AssertOneFormatPerKind, "Read the dates and amounts and their formats") },
+                TestPriority.Low, $"{signedIn}{name} exists at {page.Route}.", "An example of each format found."));
+            if (page.Elements.Any(e => e.Kind == ElementKind.Image))
+                tests.Add(Test(TestCategory.Visual, "images-sound", "shows every image whole and in proportion",
+                    $"Every image on {name} loads and is drawn at its own shape, unless the page crops or fits it on purpose.",
+                    "No image fails to load, and none is drawn more than 5% out of its own proportions.",
+                    new List<DesignedStep> { open, new(BrowserActionType.AssertImagesSound, "Load each image and compare its drawn and natural shape") },
+                    TestPriority.Low, $"{signedIn}{name} exists at {page.Route} and shows an image.", "Each image broken or stretched."));
+            var others = (ctx.OtherPages ?? Array.Empty<(string Route, string Title)>())
+                .Where(o => o.Route != page.Route && !string.IsNullOrWhiteSpace(o.Title))
+                .Select(o => new { route = o.Route, title = o.Title }).ToList();
+            tests.Add(Test(TestCategory.Visual, "own-title", "has a title of its own and a site icon",
+                $"{name} has a title, not the same one as another screen, and the site's icon answers.",
+                "A non-empty title no other screen uses, and an icon that is not missing or a web page.",
+                new List<DesignedStep> { open, new(BrowserActionType.AssertOwnTitle, "Read the title and request the site icon",
+                    Value: JsonSerializer.Serialize(new { others }, JsonDefaults.Options)) },
+                TestPriority.Low, $"{signedIn}{name} exists at {page.Route}.", "The title, the screens sharing it, and the icon's answer."));
+        }
+        if (profile.Includes(TestCategory.Usability))
+            tests.Add(Test(TestCategory.Usability, "leads-somewhere", "gives the user a way onward",
+                $"{name} has at least one link or control, so a person who arrives is not left with only the browser's Back button.",
+                "At least one link to another address, or one enabled control.",
+                new List<DesignedStep> { open, new(BrowserActionType.AssertLeadsSomewhere, "Count the links and controls") },
+                TestPriority.Low, $"{signedIn}{name} exists at {page.Route}.", "The links and controls found."));
 
         if (profile.Includes(TestCategory.Performance))
         {

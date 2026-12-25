@@ -372,7 +372,17 @@ public enum BrowserActionType
     AssertNoPersonalDataLeaks = 143,
     AssertDataRequestHonoured = 144,
     AssertChangeBehaves = 145,
-    AssertLayoutAcrossBrowsers = 146
+    AssertLayoutAcrossBrowsers = 146,
+    AssertPersonalAutocomplete = 147,
+    AssertTextSpacingHolds = 148,
+    AssertSkipLinkWorks = 149,
+    AssertTargetSize = 150,
+    AssertDarkModeReadable = 151,
+    AssertOneFormatPerKind = 152,
+    AssertImagesSound = 153,
+    AssertOwnTitle = 154,
+    AssertSpecificControlNames = 155,
+    AssertLeadsSomewhere = 156
 }
 
 public enum AssertionType

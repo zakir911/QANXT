@@ -62,6 +62,7 @@ import { assertDependentsFollow } from './dependents-oracle.js';
 import { assertAccountCloses } from './account-close-oracle.js';
 import { assertRoleChangeApplies } from './role-change-oracle.js';
 import { assertNotification } from './notify-oracle.js';
+import { assertDarkModeReadable, assertImagesSound, assertLeadsSomewhere, assertOneFormatPerKind, assertOwnTitle, assertPersonalAutocomplete, assertSkipLinkWorks, assertSpecificControlNames, assertTargetSize, assertTextSpacingHolds } from './page-audits.js';
 import { assertLayoutAcrossBrowsers } from './cross-browser-layout-oracle.js';
 import { assertChangeBehaves } from './change-request-oracle.js';
 import { assertDataRequestHonoured } from './data-request-oracle.js';
@@ -728,6 +729,26 @@ async function runFormOracle(
         return await assertTimeSurvivesTimeZones(page, action.value, timeout);
       case 'assertTestRecordsOnce':
         return await assertTestRecordsOnce(page);
+      case 'assertLeadsSomewhere':
+        return await assertLeadsSomewhere(page);
+      case 'assertSpecificControlNames':
+        return await assertSpecificControlNames(page);
+      case 'assertOwnTitle':
+        return await assertOwnTitle(page, action.value);
+      case 'assertImagesSound':
+        return await assertImagesSound(page);
+      case 'assertOneFormatPerKind':
+        return await assertOneFormatPerKind(page);
+      case 'assertDarkModeReadable':
+        return await assertDarkModeReadable(page, timeout);
+      case 'assertTargetSize':
+        return await assertTargetSize(page);
+      case 'assertSkipLinkWorks':
+        return await assertSkipLinkWorks(page);
+      case 'assertTextSpacingHolds':
+        return await assertTextSpacingHolds(page);
+      case 'assertPersonalAutocomplete':
+        return await assertPersonalAutocomplete(page);
       case 'assertLayoutAcrossBrowsers':
         return await assertLayoutAcrossBrowsers(page, action.value, timeout, context.browserName, context.figureStore);
       case 'assertChangeBehaves':

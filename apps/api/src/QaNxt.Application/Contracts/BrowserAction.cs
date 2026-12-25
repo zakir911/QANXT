@@ -133,7 +133,17 @@ public static class BrowserActionVerbs
         BrowserActionType.AssertNoPersonalDataLeaks,
         BrowserActionType.AssertDataRequestHonoured,
         BrowserActionType.AssertChangeBehaves,
-        BrowserActionType.AssertLayoutAcrossBrowsers
+        BrowserActionType.AssertLayoutAcrossBrowsers,
+        BrowserActionType.AssertPersonalAutocomplete,
+        BrowserActionType.AssertTextSpacingHolds,
+        BrowserActionType.AssertSkipLinkWorks,
+        BrowserActionType.AssertTargetSize,
+        BrowserActionType.AssertDarkModeReadable,
+        BrowserActionType.AssertOneFormatPerKind,
+        BrowserActionType.AssertImagesSound,
+        BrowserActionType.AssertOwnTitle,
+        BrowserActionType.AssertSpecificControlNames,
+        BrowserActionType.AssertLeadsSomewhere
     };
 
     public static bool IsAssertion(BrowserActionType action) => Assertions.Contains(action);

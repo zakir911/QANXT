@@ -392,7 +392,8 @@ public sealed class FormTestingService : IFormTestingService
                             : reachedBySubmitting.Contains(page.Id) ? NoPathBecause.ReachedBySubmittingAForm
                             : clickedUnnamed.Contains(page.Id) ? NoPathBecause.ControlNotIdentified
                             : NoPathBecause.ReachedByAddress,
-                        CanRunAs(page.ReachedAsAccount)));
+                        CanRunAs(page.ReachedAsAccount),
+                        designPages.Where(p => p.Kind != PageKind.Login).Select(p => (p.Route, p.Title)).ToList()));
                 if (profile.PageChecksAsEachAccount)
                     design = design with { Tests = design.Tests.Concat(PageTestDesigner.AsEachAccount(design, page, CanRunAs)).ToList() };
                 var made = 0;

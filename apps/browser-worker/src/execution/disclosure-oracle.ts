@@ -50,6 +50,29 @@ async function controlled(page: Page, trigger: Locator): Promise<Locator | null>
   return (await next.count()) > 0 ? next : null;
 }
 
+/**
+ * UIV-007: what a control just opened is drawn on top. The middle of the revealed element, and
+ * of its first control, must be the element itself (or something inside it): otherwise another
+ * part of the page covers it, and a click there lands on the wrong thing.
+ */
+async function coveredBy(target: Locator): Promise<string | null> {
+  return target.first().evaluate((el) => {
+    const points: Array<[number, number]> = [];
+    const r = el.getBoundingClientRect();
+    points.push([r.left + r.width / 2, r.top + Math.min(r.height / 2, 20)]);
+    const first = el.querySelector('a, button, [role=menuitem], input');
+    if (first) { const f = first.getBoundingClientRect(); points.push([f.left + f.width / 2, f.top + f.height / 2]); }
+    for (const [x, y] of points) {
+      if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) continue;
+      const hit = document.elementFromPoint(x, y);
+      if (hit && hit !== el && !el.contains(hit) && !hit.contains(el)) {
+        return `${hit.tagName.toLowerCase()}${hit.id ? `#${hit.id}` : ''}${(hit as HTMLElement).innerText ? ` "${(hit as HTMLElement).innerText.replace(/\s+/g, ' ').trim().slice(0, 30)}"` : ''}`;
+      }
+    }
+    return null;
+  }).catch(() => null);
+}
+
 async function expanders(page: Page, problems: string[]): Promise<number> {
   const triggers = page.locator('[aria-expanded]:visible');
   const count = Math.min(await triggers.count(), EACH);
@@ -79,6 +102,8 @@ async function expanders(page: Page, problems: string[]): Promise<number> {
       continue;
     }
     if (!saysOpen) problems.push(`"${label}" shows its content but still says aria-expanded="false", so a screen reader is told it is closed`);
+    const over = await coveredBy(target);
+    if (over) problems.push(`what "${label}" opens is drawn under ${over}, so it cannot be clicked where it is shown`);
     // Close: Escape for a menu, otherwise the same control again.
     const isMenu = (await trigger.getAttribute('aria-haspopup')) !== null;
     const settled2 = await watchSettling(page);
@@ -150,11 +175,32 @@ async function tooltips(page: Page, problems: string[]): Promise<number> {
     await settled4.wait({ atLeastMs: 400 });
     const open = await shown(tip);
     if (!open.visible || open.text.length === 0) { problems.push(`hovering "${label}" did not show its tooltip`); continue; }
+    const overTip = await coveredBy(tip);
+    if (overTip) problems.push(`the tooltip of "${label}" is drawn under ${overTip}`);
+    // ACC-011, WCAG 1.4.13 "hoverable": moving the pointer from the trigger onto the tooltip keeps it.
+    const box = await tip.first().boundingBox();
+    const from = await trigger.boundingBox();
+    if (box && from) {
+      // The point of the tooltip nearest the trigger, reached in a straight line, as a person moves.
+      const fx = from.x + from.width / 2, fy = from.y + from.height / 2;
+      const tx = Math.min(Math.max(fx, box.x + 2), box.x + box.width - 2), ty = Math.min(Math.max(fy, box.y + 2), box.y + box.height - 2);
+      await page.mouse.move(fx, fy);
+      await page.mouse.move(tx, ty, { steps: 6 });
+      await page.waitForTimeout(400);
+      if (!(await shown(tip)).visible) problems.push(`the tooltip of "${label}" disappears when the pointer moves onto it, so it cannot be read with magnification`);
+      await trigger.hover({ timeout: 3000 }).catch(() => undefined);
+    }
     const settled5 = await watchSettling(page);
     await page.keyboard.press('Escape');
     await settled5.wait({ atLeastMs: 250 });
     if ((await shown(tip)).visible) problems.push(`the tooltip of "${label}" cannot be dismissed with Escape without moving the pointer away`);
     await page.mouse.move(0, 0);
+    await page.waitForTimeout(250);
+    // ACC-011: a keyboard user reaches the same help by focusing the trigger.
+    await trigger.focus({ timeout: 3000 }).catch(() => undefined);
+    await page.waitForTimeout(400);
+    if (!(await shown(tip)).visible) problems.push(`focusing "${label}" does not show its tooltip, so keyboard users never see it`);
+    await trigger.evaluate(el => (el as HTMLElement).blur()).catch(() => undefined);
   }
   return asked;
 }

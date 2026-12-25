@@ -30,8 +30,20 @@ const PAGES: Record<string, string> = {
     <script>document.querySelectorAll('[role=tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[role=tabpanel]').forEach(p=>p.hidden=p.id!==b.getAttribute('aria-controls'));});</script>`,
   details: `<details><summary>More</summary>Hidden detail</details>`,
   'details-stuck': `<details><summary onclick="event.preventDefault()">More</summary>Hidden detail</details>`,
-  tooltip: `<button aria-describedby="tip" onmouseenter="tip.hidden=false" onmouseleave="tip.hidden=true">?</button><div id="tip" role="tooltip" hidden>Your card's 3 digits</div>
+  // A tooltip meeting WCAG 1.4.13: the trigger and the tip share one hover area, so the pointer
+  // can move onto the tip; focus shows it too; Escape hides it.
+  tooltip: `<span onmouseenter="tip.hidden=false" onmouseleave="tip.hidden=true"><button aria-describedby="tip" onfocus="tip.hidden=false" onblur="tip.hidden=true">?</button><div id="tip" role="tooltip" hidden>Your card's 3 digits</div></span>
     <script>document.addEventListener('keydown',e=>{if(e.key==='Escape')tip.hidden=true;});</script>`,
+  'tooltip-not-hoverable': `<button aria-describedby="tip" onmouseenter="tip.hidden=false" onmouseleave="tip.hidden=true" onfocus="tip.hidden=false" onblur="tip.hidden=true">?</button><div id="tip" role="tooltip" hidden style="margin-top:10px">Your card's 3 digits</div>
+    <script>document.addEventListener('keydown',e=>{if(e.key==='Escape')tip.hidden=true;});</script>`,
+  'tooltip-no-focus': `<span onmouseenter="tip.hidden=false" onmouseleave="tip.hidden=true"><button aria-describedby="tip">?</button><div id="tip" role="tooltip" hidden>Your card's 3 digits</div></span>
+    <script>document.addEventListener('keydown',e=>{if(e.key==='Escape')tip.hidden=true;});</script>`,
+  'tooltip-under': `<span onmouseenter="tip.hidden=false" onmouseleave="tip.hidden=true"><button aria-describedby="tip" onfocus="tip.hidden=false" onblur="tip.hidden=true">?</button><div id="tip" role="tooltip" hidden>Your card's 3 digits</div></span>
+    <div style="position:fixed;top:30px;left:0;width:100%;height:200px;z-index:10;background:rgba(255,255,255,0.01)">veil</div>
+    <script>document.addEventListener('keydown',e=>{if(e.key==='Escape')tip.hidden=true;});</script>`,
+  'menu-under': `<button aria-expanded="false" aria-haspopup="menu" aria-controls="m1" onclick="t(this)">Account</button><ul id="m1" role="menu" hidden style="position:relative"><li><a href="#p">Profile</a></li></ul>
+    <div style="position:fixed;top:30px;left:0;width:100%;height:200px;z-index:10;background:rgba(255,255,255,0.01)">banner</div>
+    <script>${toggle}document.addEventListener('keydown',e=>{if(e.key==='Escape'){m1.hidden=true;document.querySelector('[aria-controls=m1]').setAttribute('aria-expanded','false');}});</script>`,
   'tooltip-no-escape': `<button aria-describedby="tip" onmouseenter="tip.hidden=false" onmouseleave="tip.hidden=true">?</button><div id="tip" role="tooltip" hidden>Your card's 3 digits</div>`,
   'tooltip-never': `<button aria-describedby="tip">?</button><div id="tip" role="tooltip" hidden>Your card's 3 digits</div>`,
   carousel: `<section aria-roledescription="carousel" aria-label="Offers"><p id="s">Slide 1: 0% APR</p><button onclick="s.textContent='Slide 2: cashback'">Next</button></section>`,
@@ -74,6 +86,10 @@ describe('controls that reveal content', () => {
     ['details-stuck', /"More" did not open when its summary was pressed/],
     ['tooltip-no-escape', /cannot be dismissed with Escape/],
     ['tooltip-never', /hovering "\?" did not show its tooltip/],
+    ['tooltip-not-hoverable', /the tooltip of "\?" disappears when the pointer moves onto it/],
+    ['tooltip-no-focus', /focusing "\?" does not show its tooltip/],
+    ['tooltip-under', /the tooltip of "\?" is drawn under div "veil"/],
+    ['menu-under', /what "Account" opens is drawn under div "banner"/],
     ['carousel-stuck', /pressing Next in the Offers carousel did not change what it shows/],
     ['carousel-no-next', /the Offers carousel has no Next control/]
   ])('%s fails', async (name, message) => {
