@@ -62,6 +62,9 @@ import { assertDependentsFollow } from './dependents-oracle.js';
 import { assertAccountCloses } from './account-close-oracle.js';
 import { assertRoleChangeApplies } from './role-change-oracle.js';
 import { assertNotification } from './notify-oracle.js';
+import { assertLayoutAcrossBrowsers } from './cross-browser-layout-oracle.js';
+import { assertChangeBehaves } from './change-request-oracle.js';
+import { assertDataRequestHonoured } from './data-request-oracle.js';
 import { cleanedUp } from './cleanup.js';
 import { assertNoPersonalDataLeaks } from './personal-data-leak-oracle.js';
 import { assertExploratoryWalk } from './exploratory-walk.js';
@@ -725,6 +728,12 @@ async function runFormOracle(
         return await assertTimeSurvivesTimeZones(page, action.value, timeout);
       case 'assertTestRecordsOnce':
         return await assertTestRecordsOnce(page);
+      case 'assertLayoutAcrossBrowsers':
+        return await assertLayoutAcrossBrowsers(page, action.value, timeout, context.browserName, context.figureStore);
+      case 'assertChangeBehaves':
+        return await assertChangeBehaves(page, action.value, timeout, context.allowDestructive === true);
+      case 'assertDataRequestHonoured':
+        return await cleanedUp(page, action.value, timeout, () => assertDataRequestHonoured(page, action.value, timeout, context.allowDestructive === true));
       case 'assertNoPersonalDataLeaks':
         return await assertNoPersonalDataLeaks(page, action.value, timeout, context.allowDestructive === true);
       case 'assertExploratoryWalk':

@@ -544,6 +544,33 @@ test that passed but whose records could not be removed fails, saying which reco
 failing test is still cleaned up, and its own failure is what is reported. Without a `cleanup`
 line the plan counts the tests that leave records behind.
 
+**Correcting and erasing data.** Write
+`correct /customers/new "Name" press "Save" edit "Edit" save "Save" shows on /customers, /search?q={value}`.
+The test creates a record with a marker, changes the marked field to a second marker and saves.
+The record's page and every named screen must then show the new value and no longer the old one;
+`{value}` in an address is the value being looked for. A search index or report still holding the
+old value fails, naming it. Write
+`erase /customers/new "Name" press "Save" then "Delete" gone from /customers, /report`, and the test
+first requires each named screen to show the new record (otherwise its absence later would prove
+nothing), presses the control on the record's page, and requires the record gone from its page and
+from every named screen. `close-account` covers erasing an account. Without these lines the plan
+says correction and erasure are not checked.
+
+**What a change request expects.** Write
+`change "CR-42" /quote with "Amount" = "120", "Term" = "12" press "Get quote" shows "Monthly £10.00" on /quotes`.
+The test fills the valid data, presses the control and requires each quoted text on the named screen
+(or, without `on`, on the screen the application moves to). Each text must be absent beforehand:
+a text that was already there proves nothing about the change, and the test says so instead of
+passing. The test is tagged `change:CR-42`, so a change-impact rule of kind Tag selects it whenever
+the files of that change are touched.
+
+**Layout across browsers.** Write `browsers /orders tolerance 8px` (add `reference firefox` to
+compare against another browser than Chromium). Run the suite in the reference browser first: that
+run records where the screen's headings, controls, fields, images, tables and landmarks are, at a
+1280 by 800 window. Every run after it, in any browser, fails if one of those is missing, or moved
+or resized by more than the tolerance, and names it. Images are not compared pixel by pixel,
+because every browser draws fonts differently. A recorded layout is kept until a person clears it.
+
 **The whole life of a record.** Write
 `lifecycle /orders/new "Customer" press "Save" then "Approve" shows "Approved", "Ship" shows "Shipped", "Archive" shows "Archived"`.
 The test creates the record, then on the record's own page presses each control in order,

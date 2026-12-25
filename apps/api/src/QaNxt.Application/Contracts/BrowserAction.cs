@@ -130,7 +130,10 @@ public static class BrowserActionVerbs
         BrowserActionType.AssertRawTotal,
         BrowserActionType.AssertLifecycle,
         BrowserActionType.AssertExploratoryWalk,
-        BrowserActionType.AssertNoPersonalDataLeaks
+        BrowserActionType.AssertNoPersonalDataLeaks,
+        BrowserActionType.AssertDataRequestHonoured,
+        BrowserActionType.AssertChangeBehaves,
+        BrowserActionType.AssertLayoutAcrossBrowsers
     };
 
     public static bool IsAssertion(BrowserActionType action) => Assertions.Contains(action);

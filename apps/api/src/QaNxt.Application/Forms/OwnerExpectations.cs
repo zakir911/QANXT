@@ -49,6 +49,12 @@ public static class OwnerExpectations
     public sealed record Creation(string Path, string Field, IReadOnlyList<(string Field, string Value)> With, string Press);
     /// <summary>FUN-030 / INT-001: a created record, and every screen that must show it.</summary>
     public sealed record Follow(Creation Create, IReadOnlyList<string> Shows, int Line);
+    /// <summary>SAN-002: a change request's valid data and the behaviour it expects.</summary>
+    public sealed record ChangeRequest(string Ref, string Path, IReadOnlyList<(string Field, string Value)> With, string Press, IReadOnlyList<string> Shows, string? On, int Line);
+    /// <summary>CBR-005: a screen whose layout in every browser must match the reference browser's within a tolerance.</summary>
+    public sealed record BrowserLayout(string Path, int Tolerance, string Reference, int Line);
+    /// <summary>CMP-005: a correction (edit, save) or erasure (one control) of a created record, and the screens it must reach.</summary>
+    public sealed record DataRequest(string Kind, Creation Create, string? Edit, string Control, IReadOnlyList<string> Screens, int Line);
     /// <summary>SEC-104: how the records tests create are removed: a listing that shows one by its marker, and the control beside it.</summary>
     public sealed record Cleanup(string List, string Press, int Line);
     /// <summary>CMP-009: a form carrying personal data, whose values must not leave for analytics or error reports.</summary>
@@ -236,10 +242,13 @@ public static class OwnerExpectations
         public IReadOnlyList<Explore> Explores { get; init; } = Array.Empty<Explore>();
         public IReadOnlyList<Private> Privates { get; init; } = Array.Empty<Private>();
         public IReadOnlyList<Cleanup> Cleanups { get; init; } = Array.Empty<Cleanup>();
-        public bool Any => this.Cleanups.Count + this.Privates.Count + this.Explores.Count + this.PastDefects.Count + this.Lifecycles.Count + this.Dates.Count + this.Totals.Count + this.Effects.Count + this.Imports.Count + this.Follows.Count + this.Keeps.Count + this.Alternatives.Count + this.Notifies.Count + this.RoleChanges.Count + this.CloseAccounts.Count + this.Affects.Count + this.DeleteParents.Count + this.Bulks.Count + this.DeletedWhileOpen.Count + this.Snapshots.Count + this.Workflows.Count + Landings.Count + Accesses.Count + Searches.Count + Criticals.Count + this.Concurrents.Count + this.Gestures.Count > 0;
+        public IReadOnlyList<DataRequest> DataRequests { get; init; } = Array.Empty<DataRequest>();
+        public IReadOnlyList<ChangeRequest> Changes { get; init; } = Array.Empty<ChangeRequest>();
+        public IReadOnlyList<BrowserLayout> BrowserLayouts { get; init; } = Array.Empty<BrowserLayout>();
+        public bool Any => this.Changes.Count + this.BrowserLayouts.Count + this.DataRequests.Count + this.Cleanups.Count + this.Privates.Count + this.Explores.Count + this.PastDefects.Count + this.Lifecycles.Count + this.Dates.Count + this.Totals.Count + this.Effects.Count + this.Imports.Count + this.Follows.Count + this.Keeps.Count + this.Alternatives.Count + this.Notifies.Count + this.RoleChanges.Count + this.CloseAccounts.Count + this.Affects.Count + this.DeleteParents.Count + this.Bulks.Count + this.DeletedWhileOpen.Count + this.Snapshots.Count + this.Workflows.Count + Landings.Count + Accesses.Count + Searches.Count + Criticals.Count + this.Concurrents.Count + this.Gestures.Count > 0;
     }
 
-    private static readonly Regex Keyword = new(@"^(landing|access|search|critical|concurrent|swipe|pinch|session|socket|snapshot|deleted-while-open|bulk|delete-parent|affects|close-account|role-change|notify|alternative|follow|keep|import|effect|dates|total|lifecycle|past-defect|explore|private|cleanup)(?![\w-])", RegexOptions.IgnoreCase);
+    private static readonly Regex Keyword = new(@"^(landing|access|search|critical|concurrent|swipe|pinch|session|socket|snapshot|deleted-while-open|bulk|delete-parent|affects|close-account|role-change|notify|alternative|follow|keep|import|effect|dates|total|lifecycle|past-defect|explore|private|cleanup|correct|erase|change|browsers)(?![\w-])", RegexOptions.IgnoreCase);
     private static readonly Regex SocketLine = new(@"^socket\s+(/\S+)\s+sends\s+(\{.*\})\s+only\s+([\w-]+)$", RegexOptions.IgnoreCase);
     private static readonly Regex SessionLine = new(@"^session\s+(idle|absolute)\s+(\d+)\s*(s|m|h)$", RegexOptions.IgnoreCase);
     private static readonly Regex ConcurrentLine = new(@"^concurrent\s+(/\S*)\s+""([^""]+)""\s+(refused|last-wins)$", RegexOptions.IgnoreCase);
@@ -272,6 +281,10 @@ public static class OwnerExpectations
     private static readonly Regex ExploreLine = new(@"^explore\s+(/\S*)(?:\s+steps\s+(\d+))?(?:\s+seed\s+(\d+))?$", RegexOptions.IgnoreCase);
     private static readonly Regex PrivateLine = new(@"^private\s+(/\S*)\s+(.+?)\s+press\s+""([^""]+)""(?:\s+then\s+(\S+))?$", RegexOptions.IgnoreCase);
     private static readonly Regex CleanupLine = new(@"^cleanup\s+(/\S*)\s+press\s+""([^""]+)""$", RegexOptions.IgnoreCase);
+    private static readonly Regex CorrectLine = new(@"^correct\s+(.+?)(?:\s+edit\s+""([^""]+)"")?\s+save\s+""([^""]+)""\s+shows\s+on\s+(.+)$", RegexOptions.IgnoreCase);
+    private static readonly Regex EraseLine = new(@"^erase\s+(.+?)\s+then\s+""([^""]+)""\s+gone\s+from\s+(.+)$", RegexOptions.IgnoreCase);
+    private static readonly Regex ChangeLine = new(@"^change\s+""([^""]+)""\s+(/\S*)\s+(?:with\s+(.+?)\s+)?press\s+""([^""]+)""\s+shows\s+(.+?)(?:\s+on\s+(\S+))?$", RegexOptions.IgnoreCase);
+    private static readonly Regex BrowsersLine = new(@"^browsers\s+(/\S*)\s+tolerance\s+(\d+)\s*px(?:\s+reference\s+(\w+))?$", RegexOptions.IgnoreCase);
     private static readonly Regex FollowLine = new(@"^follow\s+(.+?)\s+shows\s+on\s+(.+)$", RegexOptions.IgnoreCase);
     private static readonly Regex KeepLine = new(@"^keep\s+(.+?)\s+(/\S*\s.+?)(?:\s+edit\s+""([^""]+)""\s+save\s+""([^""]+)"")?$", RegexOptions.IgnoreCase);
     private static readonly Regex WithPair = new(@"""([^""]+)""\s*=\s*""([^""]*)""");
@@ -317,6 +330,9 @@ public static class OwnerExpectations
         var explores = new List<Explore>();
         var privates = new List<Private>();
         var cleanups = new List<Cleanup>();
+        var dataRequests = new List<DataRequest>();
+        var changes = new List<ChangeRequest>();
+        var browserLayouts = new List<BrowserLayout>();
         if (string.IsNullOrWhiteSpace(text)) return new(landings, accesses, searches, criticals, problems, concurrents, gestures, sessionLimits, socketRules);
 
         var number = 0;
@@ -344,6 +360,35 @@ public static class OwnerExpectations
             }
             else if ((m = SearchLine.Match(line)).Success) searches.Add(new(m.Groups[1].Value, m.Groups[2].Value, m.Groups[3].Value, number, m.Groups[4].Success));
             else if ((m = CriticalLine.Match(line)).Success) criticals.Add(new(m.Groups[1].Value.Trim(), number));
+            else if ((m = CorrectLine.Match(line)) is { Success: true } || (m = EraseLine.Match(line)) is { Success: true })
+            {
+                var erase = line.StartsWith("erase", StringComparison.OrdinalIgnoreCase);
+                var creation = ReadCreation(m.Groups[1].Value);
+                var screens = m.Groups[erase ? 3 : 4].Value.Split(',').Select(x => x.Trim()).ToList();
+                if (creation is null) problems.Add(new(number, line, "Write the record's creation as /screen \"Field for the marker\" [with \"Field\" = \"value\", ...] press \"Save\"."));
+                else if (screens.Any(x => !x.StartsWith('/') || x.Contains(' '))) problems.Add(new(number, line, "List the screens as addresses separated by commas; write {value} where the value looked for goes, as in /search?q={value}."));
+                else dataRequests.Add(erase
+                    ? new("erase", creation, null, m.Groups[2].Value.Trim(), screens, number)
+                    : new("correct", creation, m.Groups[2].Success ? m.Groups[2].Value.Trim() : null, m.Groups[3].Value.Trim(), screens, number));
+            }
+            else if ((m = ChangeLine.Match(line)).Success)
+            {
+                var with = m.Groups[3].Success ? WithPair.Matches(m.Groups[3].Value).Select(p => (p.Groups[1].Value.Trim(), p.Groups[2].Value)).ToList() : new List<(string, string)>();
+                var shows = m.Groups[5].Value.Trim();
+                if (m.Groups[3].Success && (with.Count == 0 || Regex.Replace(m.Groups[3].Value, @"""[^""]+""\s*=\s*""[^""]*""\s*,?\s*", "").Trim().Length > 0)) problems.Add(new(number, line, "Write the valid data as with \"Field\" = \"value\", \"Field\" = \"value\"."));
+                else if (!QuotedList.IsMatch(shows)) problems.Add(new(number, line, "Write what the change must show in quotes, separated by commas."));
+                else if (m.Groups[6].Success && !m.Groups[6].Value.StartsWith('/')) problems.Add(new(number, line, "Name the screen the change shows on as an address, as in /quotes."));
+                else if (changes.Any(c => c.Ref.Equals(m.Groups[1].Value.Trim(), StringComparison.OrdinalIgnoreCase))) problems.Add(new(number, line, $"{m.Groups[1].Value.Trim()} is already stated; give each expectation of one change request its own reference, as in CR-42a."));
+                else changes.Add(new(m.Groups[1].Value.Trim(), m.Groups[2].Value, with, m.Groups[4].Value.Trim(), Regex.Matches(shows, @"""([^""]+)""").Select(x => x.Groups[1].Value).ToList(), m.Groups[6].Success ? m.Groups[6].Value : null, number));
+            }
+            else if ((m = BrowsersLine.Match(line)).Success)
+            {
+                var tolerance = int.Parse(m.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture);
+                var reference = m.Groups[3].Success ? m.Groups[3].Value.ToLowerInvariant() : "chromium";
+                if (tolerance > 200) problems.Add(new(number, line, "A tolerance above 200px allows any layout; state the most a position may differ."));
+                else if (reference is not ("chromium" or "firefox" or "webkit")) problems.Add(new(number, line, "The reference browser is one of chromium, firefox or webkit."));
+                else browserLayouts.Add(new(m.Groups[1].Value, tolerance, reference, number));
+            }
             else if ((m = CleanupLine.Match(line)).Success)
             {
                 if (!m.Groups[1].Value.Contains("{value}", StringComparison.Ordinal)) problems.Add(new(number, line, "Put {value} where the record's marker goes, as in /orders?q={value}, so the listing shows the one record."));
@@ -514,6 +559,10 @@ public static class OwnerExpectations
                 "swipe" => "Write it as: swipe left|right|up|down on /path \"what to touch\" shows \"what should come into view\"",
                 "pinch" => "Write it as: pinch out|in on /path \"what to pinch\"",
                 "session" => "Write it as: session idle 15m, or session absolute 8h (s, m or h, more than zero)",
+                "correct" => "Write it as: correct /customers/new \"Name\" press \"Save\" edit \"Edit\" save \"Save\" shows on /customers, /search?q={value}",
+                "erase" => "Write it as: erase /customers/new \"Name\" press \"Save\" then \"Delete\" gone from /customers, /report",
+                "change" => "Write it as: change \"CR-42\" /quote with \"Amount\" = \"120\" press \"Get quote\" shows \"Monthly £10.00\" [on /quotes]",
+                "browsers" => "Write it as: browsers /orders tolerance 8px [reference chromium]",
                 "cleanup" => "Write it as: cleanup /orders?q={value} press \"Delete\"",
                 "private" => "Write it as: private /signup \"Email\", \"Full name\" press \"Sign up\" then /welcome",
                 "explore" => "Write it as: explore /dashboard steps 40 seed 3",
@@ -539,7 +588,7 @@ public static class OwnerExpectations
             }));
         }
         return new(landings, accesses, searches, criticals, problems, concurrents, gestures, sessionLimits, socketRules)
-            { Workflows = ParseWorkflows(text), Snapshots = snapshots, DeletedWhileOpen = deletedWhileOpen, Bulks = bulks, DeleteParents = deleteParents, Affects = affects, CloseAccounts = closeAccounts, RoleChanges = roleChanges, Notifies = notifies, Alternatives = alternatives, Follows = follows, Keeps = keeps, Imports = imports, Effects = effects, Dates = dates, Totals = totals, Lifecycles = lifecycles, PastDefects = pastDefects, Explores = explores, Privates = privates, Cleanups = cleanups };
+            { Workflows = ParseWorkflows(text), Snapshots = snapshots, DeletedWhileOpen = deletedWhileOpen, Bulks = bulks, DeleteParents = deleteParents, Affects = affects, CloseAccounts = closeAccounts, RoleChanges = roleChanges, Notifies = notifies, Alternatives = alternatives, Follows = follows, Keeps = keeps, Imports = imports, Effects = effects, Dates = dates, Totals = totals, Lifecycles = lifecycles, PastDefects = pastDefects, Explores = explores, Privates = privates, Cleanups = cleanups, DataRequests = dataRequests, Changes = changes, BrowserLayouts = browserLayouts };
     }
 
     private static bool IsJsonObject(string text)
@@ -1168,8 +1217,73 @@ public static class OwnerExpectations
                 $"Add: critical \"{a.For}\", or correct the name on the alternative line.", CoverageGapStatus.NotCovered));
         }
 
+        // ---- A change request's expected behaviour (SAN-002) ----------------------------------
+        foreach (var ch in statements.Changes)
+        {
+            var label = $"what {ch.Ref} expects on {ch.Path}";
+            if (new[] { ch.Path, ch.On ?? "/" }.Select(Unaddressable).FirstOrDefault(w => w is not null) is { } why) { gaps.Add(Gap(TestCategory.Functional, label, $"line {ch.Line}: {why}.", "Write real addresses.", CoverageGapStatus.NotCovered)); continue; }
+            tests.Add(Test($"owner:change:{ch.Ref.ToLowerInvariant()}", TestCategory.Functional, "owner-change",
+                $"{ch.Ref}: valid data on {ch.Path} shows {string.Join(", ", ch.Shows.Select(s => $"\"{s}\""))}",
+                $"The owner stated, on line {ch.Line}, the behaviour change request {ch.Ref} expects.",
+                $"After valid data and \"{ch.Press}\", {ch.On ?? "the screen the application moves to"} shows {string.Join(", ", ch.Shows.Select(s => $"\"{s}\""))}, none of which it showed before.",
+                TestPriority.Critical, null,
+                new[] { new DesignedStep(BrowserActionType.AssertChangeBehaves, $"Try {ch.Ref} on {ch.Path} with valid data",
+                    Value: Json(new { @ref = ch.Ref, screen = root + ch.Path, with = ch.With.Select(w => new { field = w.Field, value = w.Value }), press = ch.Press, shows = ch.Shows, on = ch.On is null ? null : root + ch.On })) },
+                new[] { "owner-stated", "writes", "destructive", "sanity", $"change:{ch.Ref}" }));
+        }
+        if (statements.Changes.Count == 0)
+            gaps.Add(Gap(TestCategory.Functional, "the expected behaviour of a new or changed feature",
+                "Needs review: no line states what a change request expects, so a new feature given valid data is only checked as accepted, not as doing what was asked.",
+                "Add, for each change request: change \"CR-42\" /quote with \"Amount\" = \"120\" press \"Get quote\" shows \"Monthly £10.00\". Each is tagged change:CR-42, so a change-impact rule of kind Tag selects it.",
+                CoverageGapStatus.NotCovered));
+
+        // ---- Layout across browsers (CBR-005) --------------------------------------------------
+        foreach (var bl in statements.BrowserLayouts)
+        {
+            if (Unaddressable(bl.Path) is { } why) { gaps.Add(Gap(TestCategory.Compatibility, $"the layout of {bl.Path} across browsers", $"line {bl.Line}: {why}.", "Write a real address.", CoverageGapStatus.NotCovered)); continue; }
+            tests.Add(Test($"owner:browsers:{bl.Path.ToLowerInvariant()}", TestCategory.Compatibility, "cross-browser-layout",
+                $"{bl.Path} is laid out as in {bl.Reference}, within {bl.Tolerance}px, in every browser",
+                $"The owner stated, on line {bl.Line}, how far a layout may differ between browsers.",
+                $"Run in each browser: no heading, control, field, image, table or landmark is missing, moved or resized by more than {bl.Tolerance}px against {bl.Reference}'s recorded layout.",
+                TestPriority.Medium, null,
+                new[] { new DesignedStep(BrowserActionType.AssertLayoutAcrossBrowsers, $"Compare the layout of {bl.Path} with {bl.Reference}'s",
+                    Value: Json(new { screen = root + bl.Path, tolerance = bl.Tolerance, reference = bl.Reference })) },
+                new[] { "owner-stated", "compatibility", "cross-browser" }));
+        }
+        if (statements.BrowserLayouts.Count == 0)
+            gaps.Add(Gap(TestCategory.Compatibility, "the layout differences allowed between browsers",
+                "Needs review: no line states a cross-browser tolerance, so layouts are not compared between browsers.",
+                "Add: browsers /orders tolerance 8px; then run the suite in chromium first and in each other browser after.",
+                CoverageGapStatus.NotCovered));
+
+        // ---- Requests to correct or erase data (CMP-005) --------------------------------------
+        foreach (var dr in statements.DataRequests)
+        {
+            var label = dr.Kind == "correct" ? $"a correction of {dr.Create.Field}, on every screen that shows it" : $"an erasure of a record made on {dr.Create.Path}, from every screen that showed it";
+            if (new[] { dr.Create.Path }.Concat(dr.Screens.Select(x => x.Replace("{value}", "v", StringComparison.Ordinal))).Select(Unaddressable).FirstOrDefault(w => w is not null) is { } why) { gaps.Add(Gap(TestCategory.DataIntegrity, label, $"line {dr.Line}: {why}.", "Write real addresses; use {value} for the value looked for.", CoverageGapStatus.NotCovered)); continue; }
+            var create = new { create = root + dr.Create.Path, field = dr.Create.Field, with = dr.Create.With.Select(w => new { field = w.Field, value = w.Value }), press = dr.Create.Press };
+            tests.Add(Test($"owner:{dr.Kind}:{dr.Create.Path.ToLowerInvariant()}:{Key(dr.Create.Field)}", TestCategory.DataIntegrity, $"owner-{dr.Kind}",
+                dr.Kind == "correct"
+                    ? $"A correction of {dr.Create.Field} reaches {string.Join(", ", dr.Screens)}"
+                    : $"An erased record made on {dr.Create.Path} is gone from {string.Join(", ", dr.Screens)}",
+                $"The owner stated, on line {dr.Line}, where a request to {dr.Kind} data must take effect.",
+                dr.Kind == "correct"
+                    ? $"After {dr.Create.Field} is changed and saved, the record's page and {string.Join(", ", dr.Screens)} show the new value and no longer the old one."
+                    : $"After \"{dr.Control}\", neither the record's page nor {string.Join(", ", dr.Screens)} shows it, though each did before.",
+                TestPriority.High, null,
+                new[] { new DesignedStep(BrowserActionType.AssertDataRequestHonoured, $"Create a record on {dr.Create.Path}, {dr.Kind} it and read each screen",
+                    Value: Json(new { kind = dr.Kind, create.create, create.field, create.with, create.press, screens = dr.Screens.Select(x => root + x),
+                        edit = dr.Edit, save = dr.Kind == "correct" ? dr.Control : null, erase = dr.Kind == "erase" ? dr.Control : null })) },
+                new[] { "owner-stated", "writes", "destructive", "privacy" }));
+        }
+        foreach (var kind in new[] { "correct", "erase" }.Where(k => statements.DataRequests.All(d => d.Kind != k) && (k == "correct" || statements.CloseAccounts.Count == 0)))
+            gaps.Add(Gap(TestCategory.DataIntegrity, kind == "correct" ? "requests to correct personal data" : "requests to erase personal data",
+                $"Needs review: no line says where a request to {kind} data must take effect, so whether {(kind == "correct" ? "a corrected value reaches searches, reports and exports" : "erased data leaves searches, reports and exports")} is not checked.",
+                kind == "correct" ? "Add: correct /customers/new \"Name\" press \"Save\" edit \"Edit\" save \"Save\" shows on /customers, /search?q={value}" : "Add: erase /customers/new \"Name\" press \"Save\" then \"Delete\" gone from /customers, /report (close-account covers erasing an account).",
+                CoverageGapStatus.NotCovered));
+
         // ---- Removing what tests create (SEC-104) --------------------------------------------
-        var creating = new HashSet<BrowserActionType> { BrowserActionType.AssertCreatedRecordFollows, BrowserActionType.AssertLifecycle,
+        var creating = new HashSet<BrowserActionType> { BrowserActionType.AssertCreatedRecordFollows, BrowserActionType.AssertLifecycle, BrowserActionType.AssertDataRequestHonoured,
             BrowserActionType.AssertDateBoundaryCounted, BrowserActionType.AssertImportHandlesFiles, BrowserActionType.AssertJourneyEffect };
         var creators = tests.Where(t => t.Steps.Any(s => creating.Contains(s.Action))).ToList();
         if (statements.Cleanups.FirstOrDefault() is { } clean)

@@ -369,7 +369,10 @@ public enum BrowserActionType
     AssertRawTotal = 140,
     AssertLifecycle = 141,
     AssertExploratoryWalk = 142,
-    AssertNoPersonalDataLeaks = 143
+    AssertNoPersonalDataLeaks = 143,
+    AssertDataRequestHonoured = 144,
+    AssertChangeBehaves = 145,
+    AssertLayoutAcrossBrowsers = 146
 }
 
 public enum AssertionType
