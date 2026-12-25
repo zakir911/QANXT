@@ -455,6 +455,23 @@ run with no mailbox configured. With no `notify` line, the coverage plan lists n
 needing review. SMS, push and in-app messages are not read. It runs only when the run allows
 destructive actions.
 
+**Where a created record must appear.** Write
+`follow /orders/new "Customer" with "Amount" = "12.50" press "Save order" shows on /orders, /orders?q={value}, /invoices`.
+The test types a unique marker into the named field, fills the other values, and saves. The screen
+it lands on must show the marker. Then each listed screen must open and show it: the list, a
+search (`{value}` is replaced by the marker), a report, or a screen in another module. It fails
+naming each screen that does not open or does not show the record, and says how many did. A crash
+fails; a refused save is not evaluated. With no `follow` line, the coverage plan lists this as
+needing review. It runs only when the run allows destructive actions.
+
+**Records made on an earlier build.** Write
+`keep a kept order /orders/new "Customer" press "Save order" edit "Edit" save "Save order"`.
+The first run creates the record and remembers its address and marker. Every later run, on
+whatever build is deployed then, opens it and fails if it no longer opens or no longer shows its
+marker. With `edit ... save ...` it also changes the marked field, checks the change is shown, and
+puts the value back. So an upgrade that breaks old records is caught on the first run after it.
+With no `keep` line, the coverage plan lists this as needing review.
+
 **A role changed while the account is signed in.** Write
 `role-change tester two on /admin/users/u-2 press "Remove ordering" then /orders/new refused` to
 name a right the primary account (the administrator) can take from another account, and a screen

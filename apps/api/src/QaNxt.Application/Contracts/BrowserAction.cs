@@ -121,7 +121,9 @@ public static class BrowserActionVerbs
         BrowserActionType.AssertDependentsFollow,
         BrowserActionType.AssertAccountCloses,
         BrowserActionType.AssertRoleChangeApplies,
-        BrowserActionType.AssertNotification
+        BrowserActionType.AssertNotification,
+        BrowserActionType.AssertCreatedRecordFollows,
+        BrowserActionType.AssertRecordKept
     };
 
     public static bool IsAssertion(BrowserActionType action) => Assertions.Contains(action);

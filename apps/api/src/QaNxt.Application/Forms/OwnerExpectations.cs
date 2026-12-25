@@ -45,6 +45,12 @@ public static class OwnerExpectations
     public sealed record Critical(string Name, int Line);
     /// <summary>E2E-003: a recorded alternative or failure path of a critical flow.</summary>
     public sealed record Alternative(string Name, string For, int Line);
+    /// <summary>A record the owner says how to create: the screen, the field that carries a marker, other values, the save control.</summary>
+    public sealed record Creation(string Path, string Field, IReadOnlyList<(string Field, string Value)> With, string Press);
+    /// <summary>FUN-030 / INT-001: a created record, and every screen that must show it.</summary>
+    public sealed record Follow(Creation Create, IReadOnlyList<string> Shows, int Line);
+    /// <summary>REG-014 / DEP-002: a record kept across runs and builds, optionally edited each time.</summary>
+    public sealed record Keep(string Name, Creation Create, string? Edit, string? Save, int Line);
     /// <summary>DAT-011: a listing whose figures are recorded once and held to by every later run.</summary>
     public sealed record Snapshot(string Name, string Path, int Line);
     /// <summary>FUN-059: an account that closes itself, and must stop working.</summary>
@@ -195,10 +201,12 @@ public static class OwnerExpectations
         public IReadOnlyList<Notify> Notifies { get; init; } = Array.Empty<Notify>();
         /// <summary>E2E-003: recorded alternative and failure paths of critical flows.</summary>
         public IReadOnlyList<Alternative> Alternatives { get; init; } = Array.Empty<Alternative>();
-        public bool Any => this.Alternatives.Count + this.Notifies.Count + this.RoleChanges.Count + this.CloseAccounts.Count + this.Affects.Count + this.DeleteParents.Count + this.Bulks.Count + this.DeletedWhileOpen.Count + this.Snapshots.Count + this.Workflows.Count + Landings.Count + Accesses.Count + Searches.Count + Criticals.Count + this.Concurrents.Count + this.Gestures.Count > 0;
+        public IReadOnlyList<Follow> Follows { get; init; } = Array.Empty<Follow>();
+        public IReadOnlyList<Keep> Keeps { get; init; } = Array.Empty<Keep>();
+        public bool Any => this.Follows.Count + this.Keeps.Count + this.Alternatives.Count + this.Notifies.Count + this.RoleChanges.Count + this.CloseAccounts.Count + this.Affects.Count + this.DeleteParents.Count + this.Bulks.Count + this.DeletedWhileOpen.Count + this.Snapshots.Count + this.Workflows.Count + Landings.Count + Accesses.Count + Searches.Count + Criticals.Count + this.Concurrents.Count + this.Gestures.Count > 0;
     }
 
-    private static readonly Regex Keyword = new(@"^(landing|access|search|critical|concurrent|swipe|pinch|session|socket|snapshot|deleted-while-open|bulk|delete-parent|affects|close-account|role-change|notify|alternative)(?![\w-])", RegexOptions.IgnoreCase);
+    private static readonly Regex Keyword = new(@"^(landing|access|search|critical|concurrent|swipe|pinch|session|socket|snapshot|deleted-while-open|bulk|delete-parent|affects|close-account|role-change|notify|alternative|follow|keep)(?![\w-])", RegexOptions.IgnoreCase);
     private static readonly Regex SocketLine = new(@"^socket\s+(/\S+)\s+sends\s+(\{.*\})\s+only\s+([\w-]+)$", RegexOptions.IgnoreCase);
     private static readonly Regex SessionLine = new(@"^session\s+(idle|absolute)\s+(\d+)\s*(s|m|h)$", RegexOptions.IgnoreCase);
     private static readonly Regex ConcurrentLine = new(@"^concurrent\s+(/\S*)\s+""([^""]+)""\s+(refused|last-wins)$", RegexOptions.IgnoreCase);
@@ -220,6 +228,17 @@ public static class OwnerExpectations
     private static readonly Regex QuotedList = new(@"^""[^""]+""(\s*,\s*""[^""]+"")*$");
     private static readonly Regex EmailAddress = new(@"^[^@\s]+@[^@\s]+\.[^@\s]+$");
     private static readonly Regex AlternativeLine = new(@"^alternative\s+""([^""]+)""\s+for\s+""([^""]+)""$", RegexOptions.IgnoreCase);
+    private static readonly Regex CreationPart = new(@"(/\S*)\s+""([^""]+)""(?:\s+with\s+((?:""[^""]+""\s*=\s*""[^""]*""\s*,?\s*)+))?\s+press\s+""([^""]+)""", RegexOptions.IgnoreCase);
+    private static readonly Regex FollowLine = new(@"^follow\s+(.+?)\s+shows\s+on\s+(.+)$", RegexOptions.IgnoreCase);
+    private static readonly Regex KeepLine = new(@"^keep\s+(.+?)\s+(/\S*\s.+?)(?:\s+edit\s+""([^""]+)""\s+save\s+""([^""]+)"")?$", RegexOptions.IgnoreCase);
+    private static readonly Regex WithPair = new(@"""([^""]+)""\s*=\s*""([^""]*)""");
+    private static Creation? ReadCreation(string text)
+    {
+        var m = CreationPart.Match(text.Trim());
+        if (!m.Success || m.Index != 0 || m.Length != text.Trim().Length) return null;
+        var with = WithPair.Matches(m.Groups[3].Value).Select(p => (p.Groups[1].Value.Trim(), p.Groups[2].Value)).ToList();
+        return new Creation(m.Groups[1].Value, m.Groups[2].Value.Trim(), with, m.Groups[4].Value.Trim());
+    }
     private static readonly Regex CriticalLine = new(@"^critical\s+""([^""]+)""$", RegexOptions.IgnoreCase);
 
     /// <summary>The statements in a business-rules file. Lines inside a `rule` block that start
@@ -244,6 +263,8 @@ public static class OwnerExpectations
         var roleChanges = new List<RoleChange>();
         var notifies = new List<Notify>();
         var alternatives = new List<Alternative>();
+        var follows = new List<Follow>();
+        var keeps = new List<Keep>();
         if (string.IsNullOrWhiteSpace(text)) return new(landings, accesses, searches, criticals, problems, concurrents, gestures, sessionLimits, socketRules);
 
         var number = 0;
@@ -271,6 +292,20 @@ public static class OwnerExpectations
             }
             else if ((m = SearchLine.Match(line)).Success) searches.Add(new(m.Groups[1].Value, m.Groups[2].Value, m.Groups[3].Value, number, m.Groups[4].Success));
             else if ((m = CriticalLine.Match(line)).Success) criticals.Add(new(m.Groups[1].Value.Trim(), number));
+            else if ((m = FollowLine.Match(line)).Success)
+            {
+                var creation = ReadCreation(m.Groups[1].Value);
+                var screens = m.Groups[2].Value.Split(',').Select(x => x.Trim()).ToList();
+                if (creation is null) problems.Add(new(number, line, "Write the record's creation as /screen \"Field for the marker\" [with \"Field\" = \"value\", ...] press \"Save\"."));
+                else if (screens.Any(x => !x.StartsWith('/') || x.Contains(' '))) problems.Add(new(number, line, "List the screens that must show the record as addresses separated by commas; write {value} where the marker goes, as in /orders?q={value}."));
+                else follows.Add(new(creation, screens, number));
+            }
+            else if ((m = KeepLine.Match(line)).Success)
+            {
+                var creation = ReadCreation(m.Groups[2].Value);
+                if (creation is null) problems.Add(new(number, line, "Write the record's creation as /screen \"Field for the marker\" [with \"Field\" = \"value\", ...] press \"Save\"."));
+                else keeps.Add(new(m.Groups[1].Value.Trim(), creation, m.Groups[3].Success ? m.Groups[3].Value.Trim() : null, m.Groups[4].Success ? m.Groups[4].Value.Trim() : null, number));
+            }
             else if ((m = AlternativeLine.Match(line)).Success)
             {
                 if (string.Equals(m.Groups[1].Value.Trim(), m.Groups[2].Value.Trim(), StringComparison.OrdinalIgnoreCase))
@@ -352,6 +387,8 @@ public static class OwnerExpectations
                 "swipe" => "Write it as: swipe left|right|up|down on /path \"what to touch\" shows \"what should come into view\"",
                 "pinch" => "Write it as: pinch out|in on /path \"what to pinch\"",
                 "session" => "Write it as: session idle 15m, or session absolute 8h (s, m or h, more than zero)",
+                "follow" => "Write it as: follow /orders/new \"Customer\" with \"Amount\" = \"10\" press \"Save\" shows on /orders, /orders?q={value}, /invoices",
+                "keep" => "Write it as: keep a kept order /orders/new \"Customer\" press \"Save\" edit \"Edit\" save \"Save\"",
                 "alternative" => "Write it as: alternative \"name of the recorded alternative\" for \"name of the critical flow\"",
                 "notify" => "Write it as: notify /screen press \"Approve\" sends to \"buyer@shop.test\" containing \"o-1\", \"approved\"",
                 "role-change" => "Write it as: role-change <account> on /admin-screen press \"Remove ordering\" then /a-screen-they-lose refused",
@@ -366,7 +403,7 @@ public static class OwnerExpectations
             }));
         }
         return new(landings, accesses, searches, criticals, problems, concurrents, gestures, sessionLimits, socketRules)
-            { Workflows = ParseWorkflows(text), Snapshots = snapshots, DeletedWhileOpen = deletedWhileOpen, Bulks = bulks, DeleteParents = deleteParents, Affects = affects, CloseAccounts = closeAccounts, RoleChanges = roleChanges, Notifies = notifies, Alternatives = alternatives };
+            { Workflows = ParseWorkflows(text), Snapshots = snapshots, DeletedWhileOpen = deletedWhileOpen, Bulks = bulks, DeleteParents = deleteParents, Affects = affects, CloseAccounts = closeAccounts, RoleChanges = roleChanges, Notifies = notifies, Alternatives = alternatives, Follows = follows, Keeps = keeps };
     }
 
     private static bool IsJsonObject(string text)
@@ -519,6 +556,46 @@ public static class OwnerExpectations
                 },
                 new[] { "owner-stated", "writes", "destructive", "negative" }));
         }
+
+        // ---- A created record found everywhere it should be (FUN-030, INT-001) -------------
+        object CreationJson(Creation c) => new { create = root + c.Path, field = c.Field, with = c.With.Select(w => new { field = w.Field, value = w.Value }), press = c.Press };
+        foreach (var fl in statements.Follows)
+        {
+            var label = $"a record created on {fl.Create.Path}, on every screen that should show it";
+            if (new[] { fl.Create.Path }.Concat(fl.Shows.Select(x => x.Replace("{value}", "v"))).Select(Unaddressable).FirstOrDefault(w => w is not null) is { } why) { gaps.Add(Gap(TestCategory.DataIntegrity, label, $"line {fl.Line}: {why}.", "Write real addresses; use {value} for the marker.", CoverageGapStatus.NotCovered)); continue; }
+            tests.Add(Test($"owner:follow:{fl.Create.Path.ToLowerInvariant()}:{Key(fl.Create.Field)}", TestCategory.DataIntegrity, "owner-follow",
+                $"A record created on {fl.Create.Path} shows on {string.Join(", ", fl.Shows)}",
+                $"The owner stated, on line {fl.Line}, where a record created on {fl.Create.Path} must appear.",
+                $"The record's own page and {string.Join(", ", fl.Shows)} show the marker typed into {fl.Create.Field}.",
+                TestPriority.High, null,
+                new[] { new DesignedStep(BrowserActionType.AssertCreatedRecordFollows, $"Create a record on {fl.Create.Path} and look for it on each screen",
+                    Value: Json(new { create = root + fl.Create.Path, field = fl.Create.Field, with = fl.Create.With.Select(w => new { field = w.Field, value = w.Value }), press = fl.Create.Press, shows = fl.Shows.Select(x => root + x) })) },
+                new[] { "owner-stated", "writes", "destructive", "integration" }));
+        }
+        if (statements.Follows.Count == 0)
+            gaps.Add(Gap(TestCategory.DataIntegrity, "where a created record must appear: lists, search, reports and other modules",
+                "Needs review: no line says where a newly created record must show, so a record is read back on its own page only, not looked for in the list, the search, reports or the next module.",
+                "Add: follow /orders/new \"Customer\" press \"Save\" shows on /orders, /orders?q={value}, /invoices", CoverageGapStatus.NotCovered));
+
+        // ---- A record kept across runs and builds (REG-014, DEP-002) -----------------------
+        foreach (var k in statements.Keeps)
+        {
+            var label = $"the kept record \"{k.Name}\" after an upgrade";
+            if (Unaddressable(k.Create.Path) is { } why) { gaps.Add(Gap(TestCategory.Regression, label, $"line {k.Line}: {why}.", "Write the address of the screen records are created on.", CoverageGapStatus.NotCovered)); continue; }
+            tests.Add(Test($"owner:keep:{Key(k.Name)}", TestCategory.Regression, "owner-keep",
+                $"The record \"{k.Name}\" made on an earlier build still opens{(k.Edit is null ? "" : " and takes an edit")}",
+                $"The owner stated, on line {k.Line}, a record to create once and reopen on every later run.",
+                $"The record created on {k.Create.Path} in an earlier run still shows its {k.Create.Field}{(k.Edit is null ? "" : ", and an edit is saved and shown")}.",
+                TestPriority.High, null,
+                new[] { new DesignedStep(BrowserActionType.AssertRecordKept, $"Open the kept record \"{k.Name}\"",
+                    Value: Json(new { name = k.Name, create = root + k.Create.Path, field = k.Create.Field, with = k.Create.With.Select(w => new { field = w.Field, value = w.Value }), press = k.Create.Press,
+                        edit = k.Edit is null ? null : new { press = k.Edit, save = k.Save } })) },
+                new[] { "owner-stated", "writes", "destructive", "upgrade" }));
+        }
+        if (statements.Keeps.Count == 0)
+            gaps.Add(Gap(TestCategory.Regression, "records made on an earlier build, after an upgrade",
+                "Needs review: no record is kept from one run to the next, so whether records made before an upgrade still open and take an edit is not checked.",
+                "Add: keep a kept order /orders/new \"Customer\" press \"Save\" edit \"Edit\" save \"Save\"", CoverageGapStatus.NotCovered));
 
         // ---- An email an action sends (FUN-071) -----------------------------------------
         foreach (var n in statements.Notifies)
