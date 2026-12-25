@@ -248,6 +248,10 @@ public static class SecurityChecks
     /// page, which must then stop working while the first still works (SEC-037). Only the scan's
     /// own two sessions are touched, and an ambiguous row is never ended.</summary>
     public const string SessionRevoke = "auth.session-revoke";
+    /// <summary>A contact or password-reset form sent with an address followed by a line break
+    /// and a Bcc header; a message reaching that address in the test mailbox means the value
+    /// became a header (SEC-007). Needs QANXT_INBOX_URL.</summary>
+    public const string MailHeaderInjection = "request.mail-header";
     /// <summary>The password-reset email read from the test mailbox (QANXT_INBOX_URL), once as a
     /// person requests it and once with a forged X-Forwarded-Host: a link to that host is
     /// CWE-640. Not asked without a mailbox. With the account's password and destructive testing
@@ -308,7 +312,7 @@ public static class SecurityChecks
         HostVariants, OldApiVersions, PathVariants, UndeclaredSignIn, SqlInjectionInHeaders, ActiveContentUpload,
         PageSizeLimit, PayloadLimit, GuessedFiles, ClientDecidedPrice, DecimalsKept, HiddenFieldTrusted,
         SensitiveChangeWithoutPassword, SessionsAfterPasswordChange, CommonPasswordAccepted, OAuthAuthorize, RefreshRotation, FormSubmissionRate, ScriptInventory, SecondFactor, SessionLimits, ResetHost, SignUpVerification, SocketMessageRights,
-        ScriptReview, DocumentMetadata, ParameterPollution, ContentTypeConfusion, MethodHandling, ErrorShape, StaleWrite, SessionRevoke
+        ScriptReview, DocumentMetadata, ParameterPollution, ContentTypeConfusion, MethodHandling, ErrorShape, StaleWrite, SessionRevoke, MailHeaderInjection
     };
 
     /// <summary>Checks that only a browser-driven scan can perform. Named so a response-only

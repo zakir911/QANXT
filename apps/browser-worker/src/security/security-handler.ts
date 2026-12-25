@@ -1594,6 +1594,11 @@ export const RUNNERS: Record<string, CheckRunner> = {
       inbox: operatorInbox(), testId: 'auth.signup-verify'
     }),
   // A page listing where the account is signed in, by the words of its address.
+  'request.mail-header': async (scanner, _target, context) =>
+    logic.checkMailHeaderInjection(scanner, {
+      baseUrl: context.baseUrl, pages: (context.mappedPaths ?? []).filter(p => !p.includes('{')),
+      inbox: operatorInbox(), testId: 'request.mail-header'
+    }),
   'auth.session-revoke': async (scanner, _target, context) => {
     const a = owner(context);
     if (!a?.password) return inconclusive('An account with a known password is needed to sign in twice.');

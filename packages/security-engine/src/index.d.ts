@@ -484,6 +484,7 @@ export namespace logic {
   const checkSecondFactor: Check;
   const checkSessionLimits: Check;
   const checkSessionRevocation: Check;
+  const checkMailHeaderInjection: Check;
   const revokeForms: (html: string) => Array<{ action: string; method: string; fields: Record<string, string>; current: boolean; words: string }>;
   const checkResetHostPoisoning: Check;
   const checkSignUpVerification: Check;

@@ -48,7 +48,9 @@ export function mailCatcher(baseUrl) {
         const list = await json(`${base}/api/v1/messages?limit=50`);
         const out = [];
         for (const m of list.messages ?? []) {
-          const head = { id: m.ID, to: (m.To ?? []).map(a => a.Address), subject: m.Subject ?? '', at: new Date(m.Created) };
+          const head = { id: m.ID, to: (m.To ?? []).map(a => a.Address), subject: m.Subject ?? '', at: new Date(m.Created),
+            // Everyone the message went to, copies included: an address added by an injected Bcc is in none of the To fields.
+            recipients: [...(m.To ?? []), ...(m.Cc ?? []), ...(m.Bcc ?? [])].map(a => a.Address).filter(Boolean) };
           if (!want(head)) continue;
           const full = await json(`${base}/api/v1/message/${encodeURIComponent(m.ID)}`);
           out.push({ ...head, body: `${full.HTML ?? ''}\n${full.Text ?? ''}` });
@@ -58,6 +60,7 @@ export function mailCatcher(baseUrl) {
       const list = await json(`${base}/api/v2/messages?limit=50`);
       return (list.items ?? []).map(m => ({
         id: m.ID, to: (m.To ?? []).map(a => `${a.Mailbox}@${a.Domain}`),
+        recipients: [...new Set([...(m.To ?? []).map(a => `${a.Mailbox}@${a.Domain}`), ...(m.Raw?.To ?? [])])],
         subject: m.Content?.Headers?.Subject?.[0] ?? '', at: new Date(m.Created), body: m.Content?.Body ?? ''
       })).filter(want);
     },

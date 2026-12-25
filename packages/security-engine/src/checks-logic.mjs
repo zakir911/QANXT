@@ -1355,3 +1355,82 @@ export async function checkSessionRevocation(scanner, { baseUrl, username, passw
   return { skipped: false, findings: [], ok: true, exchanges,
     detail: `Session B, found as ${how}, was ended from ${sessionsPage} and then refused ${witness} (${afterB.status}); session A ${served(afterA) ? `was still served it (${afterA.status})` : `was refused it too (${afterA.status}), so ending one session ended both, which is not a security fault`}.` };
 }
+
+// ---- email header injection (SEC-007) ---------------------------------------------------------
+
+const MAIL_PATH = /contact|feedback|support|enquir|inquir|message|help|reset|forgot|recover/i;
+
+/**
+ * SEC-007: does a form that sends email let a line break in a field add a header to it?
+ *
+ * Only password-reset and contact forms, which send mail by design; never a sign-up, which would
+ * create an account. Needs the test mailbox (QANXT_INBOX_URL), since the evidence is a message.
+ *   1. control: the form sent with a plain marked address, and a message mentioning the marker
+ *      must reach the mailbox — otherwise this form's mail is not visible and nothing is asked;
+ *   2. probe: the same address followed by CR LF and a Bcc header naming a second marked address.
+ * A message reaching that second address is the finding: the field's value became a header.
+ */
+export async function checkMailHeaderInjection(scanner, { baseUrl, pages = [], inbox, emailDomain = 'example.test', timeoutMs = 10000, testId = 'SECA-MAIL-HEADER' }) {
+  if (!inbox) return { skipped: false, findings: [], inconclusive: true, reason: 'No test mailbox is configured (QANXT_INBOX_URL), so whether an injected header added a recipient cannot be seen; nothing was sent.' };
+  const isMailForm = (f, pageUrl) => {
+    const visible = Object.keys(f.types).filter(n => f.types[n] !== 'hidden');
+    if (visible.some(n => f.types[n] === 'password')) return false;
+    const email = visible.find(n => f.types[n] === 'email' || /e-?mail/i.test(n));
+    if (!email) return false;
+    return submissionPurposeOf(f, pageUrl) === 'password reset' || MAIL_PATH.test(`${new URL(pageUrl).pathname} ${new URL(f.action).pathname}`)
+      || visible.some(n => f.types[n] === 'textarea');
+  };
+  let page = null;
+  for (const candidate of [...pages].filter(p => !p.includes('{')).sort((x, y) => Number(MAIL_PATH.test(y)) - Number(MAIL_PATH.test(x))).slice(0, 12)) {
+    const r = await scanner.request({ url: at(baseUrl, candidate), risk: SECURITY_RISK.PASSIVE, as: 'unauthenticated', testId: `${testId}:find`, note: 'looking for a form that sends email' });
+    if (!r.allowed) continue;
+    if (readPostForms(r.responseText ?? '', at(baseUrl, candidate)).some(f => isMailForm(f, at(baseUrl, candidate)))) { page = candidate; break; }
+  }
+  if (!page) return { skipped: false, findings: [], inconclusive: true, reason: 'No mapped page carries a contact or password-reset form to send email through.' };
+  const pageUrl = at(baseUrl, page);
+  const run = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  const send = (address, suffix, note) => submitAndRead(scanner, { baseUrl, page, risk: SECURITY_RISK.STATE_CHANGING, testId: `${testId}:${suffix}`, note,
+    pick: forms => forms.find(f => isMailForm(f, pageUrl)),
+    override: f => ({ ...(f.mustTick ?? {}), ...Object.fromEntries(Object.entries(f.types).flatMap(([name, type]) =>
+      type !== 'hidden' && (type === 'email' || /e-?mail/i.test(name)) ? [[name, address]] : [])) }) });
+  const mentioning = async (marker, since, timeout) => {
+    const end = Date.now() + timeout;
+    for (;;) {
+      const found = (await inbox.messages({ since })).filter(m => (m.recipients ?? m.to).some(a => String(a).toLowerCase().includes(marker))
+        || `${m.subject}\n${m.body}`.toLowerCase().includes(marker));
+      if (found.length > 0 || Date.now() >= end) return found;
+      await new Promise(r => setTimeout(r, 500));
+    }
+  };
+
+  const plain = `qanxt-mail-${run}@${emailDomain}`;
+  const since = Date.now() - 1000;
+  const control = await send(plain, 'control', `the form with a plain address, ${plain}, the control`);
+  if (control.refusedByScope) return { skipped: true, decision: control.refusedByScope.decision, findings: [] };
+  if (control.noForm) return { skipped: false, findings: [], inconclusive: true, reason: `${page} no longer carries the form.` };
+  let seen;
+  try { seen = await mentioning(`qanxt-mail-${run}`, since, timeoutMs); } catch (e) {
+    return { skipped: false, findings: [], inconclusive: true, reason: `The test mailbox could not be read: ${e.message}.` };
+  }
+  if (seen.length === 0) return { skipped: false, findings: [], inconclusive: true, reason: `The form on ${page} sent with ${plain} (${control.verdict.how}) put no message mentioning it in the test mailbox within ${timeoutMs / 1000}s, so a header added to its mail could not be seen.` };
+
+  const injected = `qanxt-bcc-${run}@${emailDomain}`;
+  const probe = await send(`${plain}\r\nBcc: ${injected}`, 'probe', `the same address followed by a line break and a Bcc header naming ${injected}`);
+  if (probe.refusedByScope) return { skipped: true, decision: probe.refusedByScope.decision, findings: [] };
+  const reached = (await mentioning(`qanxt-bcc-${run}`, since, timeoutMs)).filter(m => (m.recipients ?? m.to).some(a => String(a).toLowerCase() === injected));
+  if (reached.length > 0) {
+    return { skipped: false, findings: [{
+      category: 'MailHeaderInjection', subject: `MailHeaderInjection:${new URL(probe.form?.action ?? pageUrl).pathname}`,
+      title: 'A line break in an email field adds a header to the message the application sends',
+      endpoint: new URL(probe.form?.action ?? pageUrl).pathname, httpMethod: 'POST', parameter: 'email',
+      description: `The form on ${page} was sent with its address followed by a line break and "Bcc: ${injected}". A message reached ${injected} ("${reached[0].subject}"), so the field's value was written into the message's headers. The same form with a plain address was the control (${control.verdict.how}).`,
+      impact: 'Anyone can make the application send its email to addresses of their choosing, with its name on it: a relay for spam and phishing.',
+      remediation: 'Refuse a carriage return or line feed in any value that goes into an email header, and build headers with the mail library rather than by joining strings.',
+      cwe: 'CWE-93', cweConfidence: 'confirmed', owaspWebCategory: 'A03:2021',
+      severityFactors: new SeverityFactors('straightforward', 'serious', 'none', 'nonSensitive', 'public'),
+      confidence: confidenceFrom({ reproduced: false, corroborated: true, unambiguous: true })
+    }] };
+  }
+  return { skipped: false, findings: [], ok: true,
+    detail: `A plain address on ${page} produced a message in the test mailbox; the same address followed by a line break and a Bcc header ${probe.verdict?.accepted === false ? `was refused (${probe.verdict.how})` : `was sent (${probe.verdict?.how ?? 'answered'})`} and no message reached the injected address within ${timeoutMs / 1000}s.` };
+}

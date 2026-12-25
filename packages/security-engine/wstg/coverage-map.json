@@ -511,8 +511,11 @@
     {
       "id": "WSTG-INPV-10",
       "title": "Testing for IMAP SMTP injection",
-      "status": "manual",
-      "reason": "Needs a mail server behind the application to observe; injecting into one sends mail."
+      "status": "covered",
+      "checks": [
+        "request.mail-header"
+      ],
+      "note": "SMTP header injection through contact and password-reset forms, observed in the test mailbox (QANXT_INBOX_URL); without one the check says it was not asked. IMAP command injection into a webmail back end is not asked."
     },
     {
       "id": "WSTG-INPV-11",
