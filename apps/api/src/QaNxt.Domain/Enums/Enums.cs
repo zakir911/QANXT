@@ -412,7 +412,17 @@ public enum BrowserActionType
     AssertReopensSafely = 183,
     AssertJourneyResumesElsewhere = 184,
     AssertLanguageSwitchKeepsValues = 185,
-    AssertBreadcrumbsLead = 186
+    AssertBreadcrumbsLead = 186,
+    AssertFilterClears = 187,
+    AssertSearchIgnoresAccents = 188,
+    AssertPageSizeHolds = 189,
+    AssertListStateKept = 190,
+    AssertCellsHoldText = 191,
+    AssertOtherScriptsKept = 192,
+    AssertHugePasteResponsive = 193,
+    AssertPastedMarkupClean = 194,
+    AssertDraftRestored = 195,
+    AssertWizardTabsSeparate = 196
 }
 
 public enum AssertionType

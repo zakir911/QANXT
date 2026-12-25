@@ -173,7 +173,17 @@ public static class BrowserActionVerbs
         BrowserActionType.AssertReopensSafely,
         BrowserActionType.AssertJourneyResumesElsewhere,
         BrowserActionType.AssertLanguageSwitchKeepsValues,
-        BrowserActionType.AssertBreadcrumbsLead
+        BrowserActionType.AssertBreadcrumbsLead,
+        BrowserActionType.AssertFilterClears,
+        BrowserActionType.AssertSearchIgnoresAccents,
+        BrowserActionType.AssertPageSizeHolds,
+        BrowserActionType.AssertListStateKept,
+        BrowserActionType.AssertCellsHoldText,
+        BrowserActionType.AssertOtherScriptsKept,
+        BrowserActionType.AssertHugePasteResponsive,
+        BrowserActionType.AssertPastedMarkupClean,
+        BrowserActionType.AssertDraftRestored,
+        BrowserActionType.AssertWizardTabsSeparate
     };
 
     public static bool IsAssertion(BrowserActionType action) => Assertions.Contains(action);

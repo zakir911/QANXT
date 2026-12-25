@@ -505,6 +505,36 @@ public static class PageTestDesigner
                     $"Each link in the breadcrumb on {name} opens.", "Every breadcrumb link answers below 400.", BrowserActionType.AssertBreadcrumbsLead,
                     "Request each breadcrumb link", "Each level and its answer."));
         }
+        // ---- A list's state (P2/P3): filter, accents, page size, Back, cells ------------------
+        if (page.Kind is PageKind.List or PageKind.Report && Has(ElementKind.Table))
+        {
+            if (profile.Includes(TestCategory.Functional) && Has(ElementKind.TextInput))
+            {
+                tests.Add(Drive(TestCategory.Functional, "filter-clears", "brings every row back when its filter is cleared",
+                    $"Filtering {name} by a word some rows hold and then clearing the filter shows every row again.",
+                    "The row count after clearing equals the count before filtering.", BrowserActionType.AssertFilterClears,
+                    "Filter by a word from one row, then clear the filter", "The row counts before, filtered and cleared."));
+                tests.Add(Drive(TestCategory.Functional, "search-accents", "finds a word typed without its accents",
+                    $"A word with an accent that a row of {name} holds is also found when typed without the accent.",
+                    "The search without accents finds the row.", BrowserActionType.AssertSearchIgnoresAccents,
+                    "Search for an accented word as written, then without its accents", "The rows each search found."));
+            }
+            if (profile.Includes(TestCategory.Functional) && Has(ElementKind.Select))
+                tests.Add(Drive(TestCategory.Functional, "page-size", "holds a larger page size through sorting",
+                    $"Choosing more rows a page on {name} shows more rows, sorting keeps the size, and the list never names a page past its last.",
+                    "More rows after the change, the same size after sorting, no page N of M with N past M.", BrowserActionType.AssertPageSizeHolds,
+                    "Choose a larger page size, then sort by a column", "The rows shown at each stage."));
+            if (profile.Includes(TestCategory.Functional) && Has(ElementKind.Link))
+                tests.Add(Drive(TestCategory.Functional, "list-state-kept", "keeps its filter and sort after a record is opened",
+                    $"After filtering and sorting {name}, opening a record and pressing Back returns to the same filtered, sorted list.",
+                    "The filter, the sort and the rows are as they were.", BrowserActionType.AssertListStateKept,
+                    "Filter and sort, open the first record, press Back", "The filter, sort and rows before and after."));
+            if (profile.Includes(TestCategory.Visual))
+                tests.Add(Drive(TestCategory.Visual, "cells-hold-text", "keeps each cell's text inside the cell",
+                    $"No table cell on {name} draws its text over the next cell.", "Every cell's text fits, wraps, or is cut with an ellipsis.",
+                    BrowserActionType.AssertCellsHoldText, "Measure each cell's text against the cell", "Each cell whose text spills."));
+        }
+
         if (profile.Includes(TestCategory.Usability) && (Has(ElementKind.Form) || page.Kind is PageKind.Form))
             tests.Add(Drive(TestCategory.Usability, "main-action-visible", "shows its main action on the first screen at every size",
                 $"At every configured screen size, the main action of {name} is inside the first screen.",

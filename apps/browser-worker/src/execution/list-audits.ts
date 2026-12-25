@@ -28,7 +28,7 @@ async function apply(page: Page, box: Locator, text: string): Promise<string[]> 
 }
 
 /** A word from a row that is not in every row, so filtering by it narrows the list. */
-function narrowingWord(rows: string[]): string | null {
+export function narrowingWord(rows: string[]): string | null {
   const words = (r: string) => new Set(r.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(w => w.length >= 4 && !/^\d+$/.test(w)));
   for (const row of rows) for (const w of words(row)) if (rows.some(r => !words(r).has(w))) return w;
   return null;
@@ -144,7 +144,8 @@ export async function assertListStateKept(page: Page, timeoutMs: number): Promis
   const set = await listState(page);
   if (!set.filter && !set.sort) throw new InconclusiveError('Not evaluated: the list could not be filtered or sorted (no search box with a narrowing word, and no header with aria-sort).');
   const rowsSet = await readRows(page);
-  const link = page.locator('table tbody tr a[href], [role=list] a[href], ul.results a[href]').first();
+  // The first row a person can see: a filtered list may keep its hidden rows in the document.
+  const link = page.locator('table tbody tr a[href]:visible, [role=list] a[href]:visible, ul.results a[href]:visible').first();
   if ((await link.count()) === 0) throw new InconclusiveError('Not evaluated: no row links to a record.');
   const listAddress = page.url();
   await Promise.all([page.waitForLoadState('load', { timeout: timeoutMs }).catch(() => undefined), link.click({ timeout: 3000 })]);

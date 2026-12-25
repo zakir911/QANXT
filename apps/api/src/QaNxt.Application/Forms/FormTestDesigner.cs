@@ -3621,7 +3621,47 @@ public static class FormTestDesigner
                     Reach().Append(On(BrowserActionType.AssertCancelDiscards, "Type a marker, press Cancel, and open the form again")).ToList(),
                     null, TestPriority.Medium, new[] { "state:cancel" }, null));
 
+            // NEG-028: once per wizard, from its second step: the first step is opened in two tabs.
+            if (Wanted(TestCategory.MultiStep) && _ctx.StepsToReachThisForm is { Count: 1 } chain)
+            {
+                var first = chain[0];
+                var next = first.Form.Buttons.FirstOrDefault(b => b.Role is "submit" or "next" && b.Visible)?.Label;
+                Add(Test(TestCategory.MultiStep, "wizard-two-tabs", "keeps each tab's answers when the wizard is open twice",
+                    $"With {first.FormName} open in two tabs of one session and answered differently in each, the step after it in the first tab carries the first tab's answers.",
+                    "The first tab's next step shows its own answers, not the second tab's.",
+                    new List<DesignedStep>
+                    {
+                        new(BrowserActionType.Navigate, $"Open {first.FormName}", Value: first.PageUrl),
+                        new(BrowserActionType.AssertWizardTabsSeparate, "Answer the first step differently in two tabs, continue in each, and read the first tab", first.Form.Locator,
+                            Value: JsonSerializer.Serialize(new { next }, JsonDefaults.Options))
+                    }, null, TestPriority.Medium, new[] { "state:wizard-two-tabs" }, null));
+            }
+
             if (text.Count == 0) return;
+            if (Wanted(TestCategory.Compatibility))
+                Add(Test(TestCategory.Compatibility, "other-scripts-kept", "keeps text in other scripts as typed",
+                    "Japanese, Arabic, accented Latin, Devanagari and emoji typed into each free-text field are still there, unchanged, after the field is left.",
+                    "Each field's value equals what was typed.",
+                    Reach().Append(On(BrowserActionType.AssertOtherScriptsKept, "Type text in other scripts into each field and read it back")).ToList(),
+                    null, TestPriority.Low, new[] { "state:other-scripts" }, null));
+            if (Wanted(TestCategory.Performance))
+                Add(Test(TestCategory.Performance, "huge-paste", "stays responsive when 100,000 characters are pasted",
+                    "Pasting 100,000 characters into a free-text field does not stop the page answering for more than two seconds, and does not exceed the field's limit.",
+                    "The page draws again within 2 s and the field holds no more than it allows.",
+                    Reach().Append(On(BrowserActionType.AssertHugePasteResponsive, "Paste 100,000 characters into a free-text field")).ToList(),
+                    null, TestPriority.Low, new[] { "state:huge-paste" }, null));
+            if (Wanted(TestCategory.Security))
+                Add(Test(TestCategory.Security, "pasted-markup", "does not keep pasted markup as markup",
+                    "Formatted text pasted into the form, carrying a script and an event handler, arrives as plain text in plain fields and without active content in an editor, and no script runs.",
+                    "No markup in plain fields, no script or handler in an editor, nothing executed.",
+                    Reach().Append(On(BrowserActionType.AssertPastedMarkupClean, "Paste formatted text with markup into each field")).ToList(),
+                    null, TestPriority.Medium, new[] { "state:pasted-markup" }, null));
+            if (Wanted(TestCategory.Recovery))
+                Add(Test(TestCategory.Recovery, "draft-restored", "restores a draft it saves while typing",
+                    "Where the form saves a draft as it is typed into, by a request or in local storage, a reload brings every value back.",
+                    "After a reload each field holds what was typed; a form that saves nothing gets no verdict.",
+                    Reach().Append(On(BrowserActionType.AssertDraftRestored, "Type into the fields, wait for a draft to be saved, and reload")).ToList(),
+                    null, TestPriority.Low, new[] { "state:draft" }, null));
             // At a phone's size, set before the form is reached, like every responsive test.
             var phone = _profile.Viewports.Where(v => v.Width < v.Height).OrderBy(v => v.Width).FirstOrDefault() ?? new NamedViewport("phone", 390, 844);
             if (Wanted(TestCategory.Responsive))

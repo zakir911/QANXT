@@ -62,6 +62,8 @@ import { assertDependentsFollow } from './dependents-oracle.js';
 import { assertAccountCloses } from './account-close-oracle.js';
 import { assertRoleChangeApplies } from './role-change-oracle.js';
 import { assertNotification } from './notify-oracle.js';
+import { assertDraftRestored, assertHugePasteResponsive, assertOtherScriptsKept, assertPastedMarkupClean, assertWizardTabsSeparate } from './input-audits.js';
+import { assertCellsHoldText, assertFilterClears, assertListStateKept, assertPageSizeHolds, assertSearchIgnoresAccents } from './list-audits.js';
 import { assertBreadcrumbsLead, assertCancelDiscards, assertCorrectionKeepsValues, assertDatePickerAgrees, assertDialogsCloseAndBlock, assertJourneyResumesElsewhere, assertLanguageSwitchKeepsValues, assertMultiValueControls, assertOptionListsClean, assertPrimaryActionVisible, assertRadioGroupsExclusive, assertReopensSafely, assertReorderWorks, assertRequiredErrorsTogether, assertSelectAllFollows, assertSurvivesBeingHidden } from './widget-audits.js';
 import { assertBreakpointsHold, assertHealthAddressHealthy, assertHoldsAtPixelRatios, assertMissingAddressHandled, assertNoMemoryGrowth, assertNotIndexable, assertSafeAreaRespected, assertScrollsSmoothly, assertStaticFilesCached, assertTextCompressed, assertUnsupportedLanguageHandled, assertWorksOffline, assertWorksWithContentBlocker, assertWorksWithoutScript } from './site-audits.js';
 import { assertDarkModeReadable, assertImagesSound, assertLeadsSomewhere, assertOneFormatPerKind, assertOwnTitle, assertPersonalAutocomplete, assertSkipLinkWorks, assertSpecificControlNames, assertTargetSize, assertTextSpacingHolds } from './page-audits.js';
@@ -731,6 +733,26 @@ async function runFormOracle(
         return await assertTimeSurvivesTimeZones(page, action.value, timeout);
       case 'assertTestRecordsOnce':
         return await assertTestRecordsOnce(page);
+      case 'assertWizardTabsSeparate':
+        return await (async () => { if (!target) throw new ActionError('assertWizardTabsSeparate requires the form as its target.', false); await assertWizardTabsSeparate(page, buildLocator(page, target), action.value, timeout); })();
+      case 'assertDraftRestored':
+        return await (async () => { if (!target) throw new ActionError('assertDraftRestored requires the form as its target.', false); await assertDraftRestored(page, buildLocator(page, target), timeout); })();
+      case 'assertPastedMarkupClean':
+        return await (async () => { if (!target) throw new ActionError('assertPastedMarkupClean requires the form as its target.', false); await assertPastedMarkupClean(page, buildLocator(page, target)); })();
+      case 'assertHugePasteResponsive':
+        return await (async () => { if (!target) throw new ActionError('assertHugePasteResponsive requires the form as its target.', false); await assertHugePasteResponsive(page, buildLocator(page, target)); })();
+      case 'assertOtherScriptsKept':
+        return await (async () => { if (!target) throw new ActionError('assertOtherScriptsKept requires the form as its target.', false); await assertOtherScriptsKept(page, buildLocator(page, target)); })();
+      case 'assertCellsHoldText':
+        return await (async () => { await assertCellsHoldText(page); })();
+      case 'assertListStateKept':
+        return await (async () => { await assertListStateKept(page, timeout); })();
+      case 'assertPageSizeHolds':
+        return await (async () => { await assertPageSizeHolds(page); })();
+      case 'assertSearchIgnoresAccents':
+        return await (async () => { await assertSearchIgnoresAccents(page); })();
+      case 'assertFilterClears':
+        return await (async () => { await assertFilterClears(page); })();
       case 'assertBreadcrumbsLead':
         return await (async () => { await assertBreadcrumbsLead(page, timeout); })();
       case 'assertLanguageSwitchKeepsValues':
