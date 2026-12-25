@@ -444,6 +444,8 @@ public sealed class DefectService : IDefectService
                 BrowserActionType.AssertFieldsHaveVisibleLabels => "has a field with no visible label beside or above it",
                 BrowserActionType.AssertLayoutWithDataExtremes => "breaks its layout when its data is empty or very long",
                 BrowserActionType.AssertTestRecordsOnce => "lists one submission as more than one record, or a record whose page is gone",
+                BrowserActionType.AssertNoPersonalDataLeaks => "sends personal data a person typed to analytics, a tag manager or an error reporter",
+                BrowserActionType.AssertExploratoryWalk => "breaks a rule every screen must keep during an exploratory walk: a server error, a script error, a broken layout or a lost session",
                 BrowserActionType.AssertLifecycle => "does not let a record move through the states its owner states, or does not show the state it reached",
                 BrowserActionType.AssertRawTotal => "shows a total that the records behind it do not add up to",
                 BrowserActionType.AssertDateBoundaryCounted => "counts a record on a period's boundary in the wrong period, twice, or not at all",

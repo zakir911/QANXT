@@ -62,6 +62,9 @@ import { assertDependentsFollow } from './dependents-oracle.js';
 import { assertAccountCloses } from './account-close-oracle.js';
 import { assertRoleChangeApplies } from './role-change-oracle.js';
 import { assertNotification } from './notify-oracle.js';
+import { cleanedUp } from './cleanup.js';
+import { assertNoPersonalDataLeaks } from './personal-data-leak-oracle.js';
+import { assertExploratoryWalk } from './exploratory-walk.js';
 import { assertLifecycle } from './lifecycle-oracle.js';
 import { assertRawTotal } from './raw-total-oracle.js';
 import { assertDateBoundaryCounted } from './date-boundary-oracle.js';
@@ -722,20 +725,24 @@ async function runFormOracle(
         return await assertTimeSurvivesTimeZones(page, action.value, timeout);
       case 'assertTestRecordsOnce':
         return await assertTestRecordsOnce(page);
+      case 'assertNoPersonalDataLeaks':
+        return await assertNoPersonalDataLeaks(page, action.value, timeout, context.allowDestructive === true);
+      case 'assertExploratoryWalk':
+        return await assertExploratoryWalk(page, action.value, timeout, context.allowDestructive === true);
       case 'assertLifecycle':
-        return await assertLifecycle(page, action.value, timeout, context.allowDestructive === true);
+        return await cleanedUp(page, action.value, timeout, () => assertLifecycle(page, action.value, timeout, context.allowDestructive === true));
       case 'assertRawTotal':
         return await assertRawTotal(page, action.value, timeout);
       case 'assertDateBoundaryCounted':
-        return await assertDateBoundaryCounted(page, action.value, timeout, context.allowDestructive === true);
+        return await cleanedUp(page, action.value, timeout, () => assertDateBoundaryCounted(page, action.value, timeout, context.allowDestructive === true));
       case 'assertJourneyEffect':
-        return await assertJourneyEffect(page, action.value, timeout, context.allowDestructive === true);
+        return await cleanedUp(page, action.value, timeout, () => assertJourneyEffect(page, action.value, timeout, context.allowDestructive === true));
       case 'assertImportHandlesFiles':
-        return await assertImportHandlesFiles(page, action.value, timeout, context.allowDestructive === true);
+        return await cleanedUp(page, action.value, timeout, () => assertImportHandlesFiles(page, action.value, timeout, context.allowDestructive === true));
       case 'assertRecordKept':
         return await assertRecordKept(page, action.value, timeout, context.allowDestructive === true, context.figureStore as unknown as KeptStore | undefined);
       case 'assertCreatedRecordFollows':
-        return await assertCreatedRecordFollows(page, action.value, timeout, context.allowDestructive === true);
+        return await cleanedUp(page, action.value, timeout, () => assertCreatedRecordFollows(page, action.value, timeout, context.allowDestructive === true));
       case 'assertNotification':
         return await assertNotification(page, action.value, timeout, context.allowDestructive === true, context.inbox);
       case 'assertRoleChangeApplies':

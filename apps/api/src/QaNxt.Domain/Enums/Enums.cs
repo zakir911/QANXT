@@ -367,7 +367,9 @@ public enum BrowserActionType
     AssertJourneyEffect = 138,
     AssertDateBoundaryCounted = 139,
     AssertRawTotal = 140,
-    AssertLifecycle = 141
+    AssertLifecycle = 141,
+    AssertExploratoryWalk = 142,
+    AssertNoPersonalDataLeaks = 143
 }
 
 public enum AssertionType

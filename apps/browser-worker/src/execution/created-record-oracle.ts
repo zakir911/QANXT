@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import type { Page, Response } from 'playwright';
 import { InconclusiveError, OracleError, settlePage } from './form-oracles.js';
 
@@ -18,7 +19,10 @@ export interface KeptStore {
   save(name: string, values: object): Promise<void>;
 }
 
-export const marker = () => `QANXT-${Math.random().toString(36).slice(2, 10).toUpperCase()}`;
+/** SEC-104: the markers a test hands out, per test, so the records they name can be removed after it.
+ *  Kept per asynchronous context, because one worker runs several executions at once. */
+export const createdMarks = new AsyncLocalStorage<string[]>();
+export const marker = () => { const m = `QANXT-${Math.random().toString(36).slice(2, 10).toUpperCase()}`; createdMarks.getStore()?.push(m); return m; };
 export const path = (address: string) => { const u = new URL(address); return u.pathname + u.search; };
 
 export async function fill(page: Page, field: string, value: string, timeoutMs: number): Promise<void> {

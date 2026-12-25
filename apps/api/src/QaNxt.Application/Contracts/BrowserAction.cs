@@ -128,7 +128,9 @@ public static class BrowserActionVerbs
         BrowserActionType.AssertJourneyEffect,
         BrowserActionType.AssertDateBoundaryCounted,
         BrowserActionType.AssertRawTotal,
-        BrowserActionType.AssertLifecycle
+        BrowserActionType.AssertLifecycle,
+        BrowserActionType.AssertExploratoryWalk,
+        BrowserActionType.AssertNoPersonalDataLeaks
     };
 
     public static bool IsAssertion(BrowserActionType action) => Assertions.Contains(action);

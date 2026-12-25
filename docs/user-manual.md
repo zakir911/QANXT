@@ -515,6 +515,35 @@ lists each policy every application in that domain has (for a bank: limits, appr
 rounding, refunds, eligibility, data retention) that no stated rule mentions. Each one is for a
 person: state the rule, or confirm with the owner that it does not apply.
 
+**Exploring.** Every generation adds one exploratory walk of 25 steps from the home screen. Write
+`explore /dashboard steps 40 seed 3` to choose where it starts, how long it is and which walk it
+takes; with an `explore` line the default walk is left out. Each step is one of: follow a link,
+type unusual data into a field (`null`, a very long value, an emoji, an impossible date, markup),
+submit that form (only when the run allows changes), go Back, reload, open the screen in three
+more tabs, or jump straight to a screen seen earlier, skipping the steps between. After every step,
+and in every extra tab, the walk checks four rules: no 5xx answer from the application, no uncaught
+script error and no console error from the application's own scripts, no sideways scrolling at a
+desktop width, and no sign-in form where the walk started signed in. A failure names the step,
+the rule, the last steps taken and the seed; the same seed repeats the same walk. Sign out,
+delete, remove, reset and close-account controls are never pressed.
+
+**Personal data in what the browser sends elsewhere.** Write
+`private /signup "Email", "Full name" press "Sign up" then /welcome`. The test types recognisable
+synthetic values into those fields (an `@example.test` address, a made-up name), submits, opens the
+`then` screen, and reads every request the page made: to other hosts, and to the application's own
+collection addresses (`/collect`, `/track`, `/log`, `/errors` and the like). If a typed value
+appears in an address or a body, plain or URL-encoded, the test fails naming the field and the
+host. The form's own submission is where the data should go, so it is not checked. Server logs
+cannot be seen from the browser, so they are always listed for a person to check.
+
+**Removing what tests create.** Tests that create records (`follow`, `lifecycle`, `dates`,
+`import`, `effect`) mark each one with a `QANXT-…` value. Write
+`cleanup /orders?q={value} press "Delete"` and every such test, pass or fail, opens that listing for
+each marker it used and presses the control beside the record, accepting a confirmation. A
+test that passed but whose records could not be removed fails, saying which record and why. A
+failing test is still cleaned up, and its own failure is what is reported. Without a `cleanup`
+line the plan counts the tests that leave records behind.
+
 **The whole life of a record.** Write
 `lifecycle /orders/new "Customer" press "Save" then "Approve" shows "Approved", "Ship" shows "Shipped", "Archive" shows "Archived"`.
 The test creates the record, then on the record's own page presses each control in order,

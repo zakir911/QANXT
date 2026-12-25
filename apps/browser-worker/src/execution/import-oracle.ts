@@ -1,5 +1,6 @@
 import type { Page, Response } from 'playwright';
 import { InconclusiveError, OracleError, settlePage } from './form-oracles.js';
+import { marker } from './created-record-oracle.js';
 
 /**
  * FUN-068 / INT-020: an import screen, given files built from its own column headings.
@@ -16,7 +17,6 @@ import { InconclusiveError, OracleError, settlePage } from './form-oracles.js';
  */
 export interface ImportDescriptor { screen: string; field: string; press: string; columns: string[]; shows: string; bad?: { column: string; value: string } }
 
-const marker = () => `QANXT-${Math.random().toString(36).slice(2, 10).toUpperCase()}`;
 const path = (address: string) => { const u = new URL(address); return u.pathname + u.search; };
 const csvCell = (v: string) => /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
 const csv = (rows: string[][]) => rows.map(r => r.map(csvCell).join(',')).join('\n') + '\n';

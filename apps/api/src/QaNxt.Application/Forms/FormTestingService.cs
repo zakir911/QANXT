@@ -460,7 +460,9 @@ public sealed class FormTestingService : IFormTestingService
             var owner = OwnerExpectations.Plan(statements, application.BaseUrl,
                 application.AuthStrategy != AuthenticationStrategy.None, runnableAccounts, credentials.Username);
             var designedOwnerKeys = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var designed in owner.Tests)
+            var ownerTests = owner.Tests.ToList();
+            if (statements.Explores.Count == 0) ownerTests.Add(OwnerExpectations.Walk(application.BaseUrl, "/", 25, 1, null));
+            foreach (var designed in ownerTests)
             {
                 if (Invalid(designed, policy) is { } invalid)
                 {

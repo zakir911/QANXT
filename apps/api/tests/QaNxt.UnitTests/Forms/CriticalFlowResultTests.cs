@@ -107,6 +107,16 @@ public sealed class CriticalFlowResultTests
         policy.Should().NotContain(g => g.Missing == "the banking policy on transaction limits", "the rules mention a limit");
     }
 
+    /// <summary>EXP-002: with no explore line a walk from the home screen is generated; a stated walk replaces it.</summary>
+    [Fact]
+    public async Task A_default_exploratory_walk_is_generated_unless_one_is_stated()
+    {
+        var (_, db) = await Generate("critical \"Place an order\"", Checked, null);
+        db.TestCases.Where(tc => tc.Name.StartsWith("An exploratory walk of 25 steps from / ")).Should().ContainSingle();
+        var (_, stated) = await Generate("critical \"Place an order\"\nexplore /refund steps 10 seed 4", Checked, null);
+        stated.TestCases.Where(tc => tc.Name.StartsWith("An exploratory walk")).Select(tc => tc.Name).Should().Equal("An exploratory walk of 10 steps from /refund keeps every screen's rules (seed 4)");
+    }
+
     private static (FormTestingService, QaNxtDbContext, Guid) Seed(string? rules, (BrowserActionType Action, string Description)[] recorded, (BrowserActionType Action, string Description)[]? alternative = null)
     {
         var tenant = new TenantContext();

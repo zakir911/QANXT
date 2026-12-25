@@ -49,6 +49,12 @@ public static class OwnerExpectations
     public sealed record Creation(string Path, string Field, IReadOnlyList<(string Field, string Value)> With, string Press);
     /// <summary>FUN-030 / INT-001: a created record, and every screen that must show it.</summary>
     public sealed record Follow(Creation Create, IReadOnlyList<string> Shows, int Line);
+    /// <summary>SEC-104: how the records tests create are removed: a listing that shows one by its marker, and the control beside it.</summary>
+    public sealed record Cleanup(string List, string Press, int Line);
+    /// <summary>CMP-009: a form carrying personal data, whose values must not leave for analytics or error reports.</summary>
+    public sealed record Private(string Path, IReadOnlyList<string> Fields, string Press, string? Then, int Line);
+    /// <summary>EXP-002 / EXP-003 / EXP-006: an exploratory walk from a screen, of so many steps, from a seed.</summary>
+    public sealed record Explore(string Start, int Steps, int Seed, int Line);
     /// <summary>EXP-011: a defect found before, kept by component: every field of that kind on every
     /// form is given the value that broke it, and must refuse it.</summary>
     public sealed record PastDefect(string Component, string Value, string Why, int Line)
@@ -227,10 +233,13 @@ public static class OwnerExpectations
         public IReadOnlyList<RawTotal> Totals { get; init; } = Array.Empty<RawTotal>();
         public IReadOnlyList<Lifecycle> Lifecycles { get; init; } = Array.Empty<Lifecycle>();
         public IReadOnlyList<PastDefect> PastDefects { get; init; } = Array.Empty<PastDefect>();
-        public bool Any => this.PastDefects.Count + this.Lifecycles.Count + this.Dates.Count + this.Totals.Count + this.Effects.Count + this.Imports.Count + this.Follows.Count + this.Keeps.Count + this.Alternatives.Count + this.Notifies.Count + this.RoleChanges.Count + this.CloseAccounts.Count + this.Affects.Count + this.DeleteParents.Count + this.Bulks.Count + this.DeletedWhileOpen.Count + this.Snapshots.Count + this.Workflows.Count + Landings.Count + Accesses.Count + Searches.Count + Criticals.Count + this.Concurrents.Count + this.Gestures.Count > 0;
+        public IReadOnlyList<Explore> Explores { get; init; } = Array.Empty<Explore>();
+        public IReadOnlyList<Private> Privates { get; init; } = Array.Empty<Private>();
+        public IReadOnlyList<Cleanup> Cleanups { get; init; } = Array.Empty<Cleanup>();
+        public bool Any => this.Cleanups.Count + this.Privates.Count + this.Explores.Count + this.PastDefects.Count + this.Lifecycles.Count + this.Dates.Count + this.Totals.Count + this.Effects.Count + this.Imports.Count + this.Follows.Count + this.Keeps.Count + this.Alternatives.Count + this.Notifies.Count + this.RoleChanges.Count + this.CloseAccounts.Count + this.Affects.Count + this.DeleteParents.Count + this.Bulks.Count + this.DeletedWhileOpen.Count + this.Snapshots.Count + this.Workflows.Count + Landings.Count + Accesses.Count + Searches.Count + Criticals.Count + this.Concurrents.Count + this.Gestures.Count > 0;
     }
 
-    private static readonly Regex Keyword = new(@"^(landing|access|search|critical|concurrent|swipe|pinch|session|socket|snapshot|deleted-while-open|bulk|delete-parent|affects|close-account|role-change|notify|alternative|follow|keep|import|effect|dates|total|lifecycle|past-defect)(?![\w-])", RegexOptions.IgnoreCase);
+    private static readonly Regex Keyword = new(@"^(landing|access|search|critical|concurrent|swipe|pinch|session|socket|snapshot|deleted-while-open|bulk|delete-parent|affects|close-account|role-change|notify|alternative|follow|keep|import|effect|dates|total|lifecycle|past-defect|explore|private|cleanup)(?![\w-])", RegexOptions.IgnoreCase);
     private static readonly Regex SocketLine = new(@"^socket\s+(/\S+)\s+sends\s+(\{.*\})\s+only\s+([\w-]+)$", RegexOptions.IgnoreCase);
     private static readonly Regex SessionLine = new(@"^session\s+(idle|absolute)\s+(\d+)\s*(s|m|h)$", RegexOptions.IgnoreCase);
     private static readonly Regex ConcurrentLine = new(@"^concurrent\s+(/\S*)\s+""([^""]+)""\s+(refused|last-wins)$", RegexOptions.IgnoreCase);
@@ -260,6 +269,9 @@ public static class OwnerExpectations
     private static readonly Regex LifecycleLine = new(@"^lifecycle\s+(.+?)\s+then\s+(.+)$", RegexOptions.IgnoreCase);
     private static readonly Regex LifecycleSteps = new(@"^""[^""]+""\s+shows\s+""[^""]+""(\s*,\s*""[^""]+""\s+shows\s+""[^""]+"")*$", RegexOptions.IgnoreCase);
     private static readonly Regex PastDefectLine = new(@"^past-defect\s+""([^""]+)""\s+""([^""]*)""\s+because\s+""([^""]+)""$", RegexOptions.IgnoreCase);
+    private static readonly Regex ExploreLine = new(@"^explore\s+(/\S*)(?:\s+steps\s+(\d+))?(?:\s+seed\s+(\d+))?$", RegexOptions.IgnoreCase);
+    private static readonly Regex PrivateLine = new(@"^private\s+(/\S*)\s+(.+?)\s+press\s+""([^""]+)""(?:\s+then\s+(\S+))?$", RegexOptions.IgnoreCase);
+    private static readonly Regex CleanupLine = new(@"^cleanup\s+(/\S*)\s+press\s+""([^""]+)""$", RegexOptions.IgnoreCase);
     private static readonly Regex FollowLine = new(@"^follow\s+(.+?)\s+shows\s+on\s+(.+)$", RegexOptions.IgnoreCase);
     private static readonly Regex KeepLine = new(@"^keep\s+(.+?)\s+(/\S*\s.+?)(?:\s+edit\s+""([^""]+)""\s+save\s+""([^""]+)"")?$", RegexOptions.IgnoreCase);
     private static readonly Regex WithPair = new(@"""([^""]+)""\s*=\s*""([^""]*)""");
@@ -302,6 +314,9 @@ public static class OwnerExpectations
         var totals = new List<RawTotal>();
         var lifecycles = new List<Lifecycle>();
         var pastDefects = new List<PastDefect>();
+        var explores = new List<Explore>();
+        var privates = new List<Private>();
+        var cleanups = new List<Cleanup>();
         if (string.IsNullOrWhiteSpace(text)) return new(landings, accesses, searches, criticals, problems, concurrents, gestures, sessionLimits, socketRules);
 
         var number = 0;
@@ -329,6 +344,25 @@ public static class OwnerExpectations
             }
             else if ((m = SearchLine.Match(line)).Success) searches.Add(new(m.Groups[1].Value, m.Groups[2].Value, m.Groups[3].Value, number, m.Groups[4].Success));
             else if ((m = CriticalLine.Match(line)).Success) criticals.Add(new(m.Groups[1].Value.Trim(), number));
+            else if ((m = CleanupLine.Match(line)).Success)
+            {
+                if (!m.Groups[1].Value.Contains("{value}", StringComparison.Ordinal)) problems.Add(new(number, line, "Put {value} where the record's marker goes, as in /orders?q={value}, so the listing shows the one record."));
+                else if (cleanups.Count > 0) problems.Add(new(number, line, $"Cleanup is already stated on line {cleanups[0].Line}; state it once."));
+                else cleanups.Add(new(m.Groups[1].Value, m.Groups[2].Value.Trim(), number));
+            }
+            else if ((m = PrivateLine.Match(line)).Success)
+            {
+                var fields = m.Groups[2].Value.Trim();
+                if (!QuotedList.IsMatch(fields)) problems.Add(new(number, line, "Write the fields that carry personal data in quotes, separated by commas."));
+                else if (m.Groups[4].Success && !m.Groups[4].Value.StartsWith('/')) problems.Add(new(number, line, "Name the screen opened afterwards as an address, as in /welcome."));
+                else privates.Add(new(m.Groups[1].Value, Regex.Matches(fields, @"""([^""]+)""").Select(w => w.Groups[1].Value.Trim()).ToList(), m.Groups[3].Value.Trim(), m.Groups[4].Success ? m.Groups[4].Value : null, number));
+            }
+            else if ((m = ExploreLine.Match(line)).Success)
+            {
+                var steps = m.Groups[2].Success ? int.Parse(m.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture) : 25;
+                if (steps < 1 || steps > 200) problems.Add(new(number, line, "Take between 1 and 200 steps; a longer walk is better split across seeds."));
+                else explores.Add(new(m.Groups[1].Value, steps, m.Groups[3].Success ? int.Parse(m.Groups[3].Value, System.Globalization.CultureInfo.InvariantCulture) : number, number));
+            }
             else if ((m = PastDefectLine.Match(line)).Success)
             {
                 var defect = new PastDefect(m.Groups[1].Value.Trim(), m.Groups[2].Value, m.Groups[3].Value.Trim(), number);
@@ -480,6 +514,9 @@ public static class OwnerExpectations
                 "swipe" => "Write it as: swipe left|right|up|down on /path \"what to touch\" shows \"what should come into view\"",
                 "pinch" => "Write it as: pinch out|in on /path \"what to pinch\"",
                 "session" => "Write it as: session idle 15m, or session absolute 8h (s, m or h, more than zero)",
+                "cleanup" => "Write it as: cleanup /orders?q={value} press \"Delete\"",
+                "private" => "Write it as: private /signup \"Email\", \"Full name\" press \"Sign up\" then /welcome",
+                "explore" => "Write it as: explore /dashboard steps 40 seed 3",
                 "past-defect" => "Write it as: past-defect \"amount\" \"-0.01\" because \"a negative amount was accepted in release 3.2\"",
                 "lifecycle" => "Write it as: lifecycle /orders/new \"Customer\" press \"Save\" then \"Approve\" shows \"Approved\", \"Ship\" shows \"Shipped\", \"Archive\" shows \"Archived\"",
                 "dates" => "Write it as: dates /orders/new \"Customer\" date \"Order date\" press \"Save\" report /reports/orders?from={from}&to={to}",
@@ -502,7 +539,7 @@ public static class OwnerExpectations
             }));
         }
         return new(landings, accesses, searches, criticals, problems, concurrents, gestures, sessionLimits, socketRules)
-            { Workflows = ParseWorkflows(text), Snapshots = snapshots, DeletedWhileOpen = deletedWhileOpen, Bulks = bulks, DeleteParents = deleteParents, Affects = affects, CloseAccounts = closeAccounts, RoleChanges = roleChanges, Notifies = notifies, Alternatives = alternatives, Follows = follows, Keeps = keeps, Imports = imports, Effects = effects, Dates = dates, Totals = totals, Lifecycles = lifecycles, PastDefects = pastDefects };
+            { Workflows = ParseWorkflows(text), Snapshots = snapshots, DeletedWhileOpen = deletedWhileOpen, Bulks = bulks, DeleteParents = deleteParents, Affects = affects, CloseAccounts = closeAccounts, RoleChanges = roleChanges, Notifies = notifies, Alternatives = alternatives, Follows = follows, Keeps = keeps, Imports = imports, Effects = effects, Dates = dates, Totals = totals, Lifecycles = lifecycles, PastDefects = pastDefects, Explores = explores, Privates = privates, Cleanups = cleanups };
     }
 
     private static bool IsJsonObject(string text)
@@ -675,6 +712,34 @@ public static class OwnerExpectations
             gaps.Add(Gap(TestCategory.DataIntegrity, "where a created record must appear: lists, search, reports and other modules",
                 "Needs review: no line says where a newly created record must show, so a record is read back on its own page only, not looked for in the list, the search, reports or the next module.",
                 "Add: follow /orders/new \"Customer\" press \"Save\" shows on /orders, /orders?q={value}, /invoices", CoverageGapStatus.NotCovered));
+
+        // ---- Personal data must not leave for collection (CMP-009) ---------------------------
+        foreach (var pv in statements.Privates)
+        {
+            var label = $"personal data typed on {pv.Path}, in what the browser sends elsewhere";
+            if (new[] { pv.Path, pv.Then ?? "/" }.Select(Unaddressable).FirstOrDefault(w => w is not null) is { } why) { gaps.Add(Gap(TestCategory.Security, label, $"line {pv.Line}: {why}.", "Write real addresses.", CoverageGapStatus.NotCovered)); continue; }
+            tests.Add(Test($"owner:private:{pv.Path.ToLowerInvariant()}", TestCategory.Security, "owner-private",
+                $"Personal data typed on {pv.Path} ({string.Join(", ", pv.Fields)}) is not sent to analytics or error reports",
+                $"The owner stated, on line {pv.Line}, which fields on {pv.Path} carry personal data.",
+                "No request to another host, and none to this application's collection addresses, carries what was typed, in its address or its body.",
+                TestPriority.High, null,
+                new[] { new DesignedStep(BrowserActionType.AssertNoPersonalDataLeaks, $"Type synthetic personal data on {pv.Path} and read every request that leaves",
+                    Value: Json(new { screen = root + pv.Path, fields = pv.Fields, press = pv.Press, then = pv.Then is null ? null : root + pv.Then })) },
+                new[] { "owner-stated", "writes", "destructive", "privacy" }));
+        }
+        gaps.Add(Gap(TestCategory.Security, "personal data in server logs",
+            statements.Privates.Count == 0
+                ? "Needs review: no line names a form that carries personal data, so nothing checks what the browser sends to analytics or error reporters; and server logs are never visible from the browser."
+                : "Needs review: what the browser sends elsewhere is checked, but server logs are not visible from the browser, so whether they hold personal data is for a person to check.",
+            statements.Privates.Count == 0 ? "Add: private /signup \"Email\", \"Full name\" press \"Sign up\"; and check the server logs by hand." : "Check the server logs by hand after a run.",
+            statements.Privates.Count == 0 ? CoverageGapStatus.NotCovered : CoverageGapStatus.HumanRequired));
+
+        // ---- Exploratory walks (EXP-002, EXP-003, EXP-006) ------------------------------------
+        foreach (var ex in statements.Explores)
+        {
+            if (Unaddressable(ex.Start) is { } why) { gaps.Add(Gap(TestCategory.Exploratory, $"an exploratory walk from {ex.Start}", $"line {ex.Line}: {why}.", "Write the address the walk starts from.", CoverageGapStatus.NotCovered)); continue; }
+            tests.Add(Walk(root, ex.Start, ex.Steps, ex.Seed, ex.Line));
+        }
 
         // ---- Defects found before, by component (EXP-011) -----------------------------------
         // The form designer turns each into a test on every matching field; the plan only says when
@@ -1103,7 +1168,51 @@ public static class OwnerExpectations
                 $"Add: critical \"{a.For}\", or correct the name on the alternative line.", CoverageGapStatus.NotCovered));
         }
 
+        // ---- Removing what tests create (SEC-104) --------------------------------------------
+        var creating = new HashSet<BrowserActionType> { BrowserActionType.AssertCreatedRecordFollows, BrowserActionType.AssertLifecycle,
+            BrowserActionType.AssertDateBoundaryCounted, BrowserActionType.AssertImportHandlesFiles, BrowserActionType.AssertJourneyEffect };
+        var creators = tests.Where(t => t.Steps.Any(s => creating.Contains(s.Action))).ToList();
+        if (statements.Cleanups.FirstOrDefault() is { } clean)
+        {
+            if (Unaddressable(clean.List.Replace("{value}", "x", StringComparison.Ordinal)) is { } why)
+                gaps.Add(Gap(TestCategory.Functional, "removing the records tests create", $"line {clean.Line}: {why}.", "Write the listing's real address with {value} for the marker.", CoverageGapStatus.NotCovered));
+            else
+            {
+                var cleanup = new { list = root + clean.List, press = clean.Press };
+                for (var i = 0; i < tests.Count; i++)
+                {
+                    if (!creators.Contains(tests[i])) continue;
+                    tests[i] = tests[i] with
+                    {
+                        Steps = tests[i].Steps.Select(s => creating.Contains(s.Action) && s.Value is not null ? s with { Value = WithCleanup(s.Value, cleanup) } : s).ToList(),
+                        Tags = tests[i].Tags.Append("cleans-up").ToList()
+                    };
+                }
+            }
+        }
+        else if (creators.Count > 0)
+            gaps.Add(Gap(TestCategory.Functional, "removing the records tests create",
+                $"Needs review: {creators.Count} test(s) create records marked QANXT-… and nothing says how to remove them, so they stay in the application after the run.",
+                "Add: cleanup /orders?q={value} press \"Delete\"; or remove records containing QANXT- by hand after a run.", CoverageGapStatus.NotCovered));
+
         return new(tests, gaps, statements.Criticals.Select(c => c.Name).ToList()) { AlternativeTests = alternativesOfCriticals };
+    }
+
+    /// <summary>An exploratory walk: the one a line states, or with no line the default one from the
+    /// application's home screen, which every generation adds so exploration is never missing.</summary>
+    public static DesignedTest Walk(string baseUrl, string start, int steps, int seed, int? line)
+    {
+        var root = baseUrl.TrimEnd('/');
+        return Test($"owner:explore:{start.ToLowerInvariant()}:{seed}", TestCategory.Exploratory, "exploratory-walk",
+            $"An exploratory walk of {steps} steps from {start} keeps every screen's rules (seed {seed})",
+            line is null
+                ? "No line asks for an exploratory walk, so one runs from the home screen by default."
+                : $"The owner asked, on line {line}, for an exploratory walk from {start}.",
+            "After every step (a link, odd data typed into a field, a submission when writes are allowed, Back, a reload, more tabs, a jump past steps): no 5xx, no script or console error from the application, no sideways scrolling at a desktop width, and no lost session.",
+            TestPriority.Medium, null,
+            new[] { new DesignedStep(BrowserActionType.AssertExploratoryWalk, $"Walk {steps} steps from {start} with seed {seed}",
+                Value: Json(new { start = root + start, steps, seed })) },
+            new[] { "exploratory", line is null ? "default" : "owner-stated" });
     }
 
     private static DesignedTest Test(string key, TestCategory category, string technique, string name, string objective, string expected,
@@ -1122,5 +1231,12 @@ public static class OwnerExpectations
         => new(category, null, missing, reason, action, status);
 
     private static string Key(string value) => Regex.Replace(value.Trim().ToLowerInvariant(), @"\s+", "-");
+    private static string WithCleanup(string value, object cleanup)
+    {
+        var node = System.Text.Json.Nodes.JsonNode.Parse(value)!.AsObject();
+        node["cleanup"] = System.Text.Json.Nodes.JsonNode.Parse(JsonSerializer.Serialize(cleanup));
+        return node.ToJsonString();
+    }
+
     private static string Json(object value) => JsonSerializer.Serialize(value, new JsonSerializerOptions { DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull });
 }
