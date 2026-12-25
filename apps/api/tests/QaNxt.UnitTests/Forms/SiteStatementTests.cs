@@ -129,4 +129,35 @@ public class SiteStatementTests
     [InlineData("production https://app.example.com/login", "Write it as: production https://app.example.com (the address only, no path)")]
     public void Each_new_statement_says_how_to_write_it(string line, string reason)
         => Parse(line).Problems.Single().Reason.Should().Be(reason);
+
+    [Fact]
+    public void Mapped_pages_get_the_general_checks_by_profile_and_the_walk_seed_is_stable()
+    {
+        var pages = Enumerable.Range(1, 10).Select(i => $"https://app.test/p{i}").ToList();
+        var all = SiteChecks.Tests("https://app.test", null, null, new TestingProfile { Categories = TestingProfile.AllCategories.ToList() }, null, null, pages)
+            .Where(t => t.Key.StartsWith("site:", StringComparison.Ordinal)).ToDictionary(t => t.Key);
+        all.Keys.Should().Contain(new[] { "site:focus-not-hidden", "site:media", "site:wide-content", "site:tables", "site:disabled-look", "site:consistency", "site:browser-features", "site:seeded-walk" });
+        all["site:wide-content"].Steps.Last().Action.Should().Be(BrowserActionType.AssertWideContentScrolls);
+        Json(all["site:tables"].Steps.Last()).GetProperty("pages").GetArrayLength().Should().Be(8);
+        var walk = Json(all["site:seeded-walk"].Steps.Last());
+        walk.GetProperty("seed").GetInt32().Should().Be(SiteChecks.Seed("https://app.test")).And.BeInRange(1, 100000);
+        walk.GetProperty("steps").GetInt32().Should().Be(15);
+        SiteChecks.Seed("https://app.test").Should().Be(SiteChecks.Seed("HTTPS://APP.TEST")).And.NotBe(SiteChecks.Seed("https://other.test"));
+
+        var onlyVisual = SiteChecks.Tests("https://app.test", null, null, new TestingProfile { Mode = TestingMode.Custom, Categories = new List<TestCategory> { TestCategory.Visual } }, null, null, pages)
+            .Select(t => t.Key).Where(k => k.StartsWith("site:", StringComparison.Ordinal)).ToList();
+        onlyVisual.Should().Contain("site:tables").And.Contain("site:disabled-look").And.NotContain("site:media").And.NotContain("site:seeded-walk").And.NotContain("site:wide-content");
+        SiteChecks.Tests("https://app.test", null, null, new TestingProfile { Categories = TestingProfile.AllCategories.ToList() }).Should().NotContain(t => t.Key == "site:tables");
+    }
+
+    [Fact]
+    public void A_slow_phone_limit_designs_its_test()
+    {
+        var site = Parse("low-end 4.5s").Site;
+        site.LowEndLimit.Should().Be(TimeSpan.FromSeconds(4.5));
+        var test = SiteChecks.Tests("https://app.test", null, null, new TestingProfile(), null, null, null, site).Single(t => t.Key == "site:low-end");
+        Json(test.Steps.Last()).GetProperty("limitMs").GetInt32().Should().Be(4500);
+        Parse("low-end 0s").Problems.Single().Reason.Should().Be("A slow-phone time limit has to be more than zero.");
+        Parse("low-end soon").Problems.Single().Reason.Should().Be("Write it as: low-end 5s (the start page on a slow phone)");
+    }
 }

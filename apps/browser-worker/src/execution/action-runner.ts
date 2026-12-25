@@ -62,6 +62,7 @@ import { assertDependentsFollow } from './dependents-oracle.js';
 import { assertAccountCloses } from './account-close-oracle.js';
 import { assertRoleChangeApplies } from './role-change-oracle.js';
 import { assertNotification } from './notify-oracle.js';
+import { assertBrowserFeatures, assertConsistentAcrossPages, assertDisabledLooksDisabled, assertFocusNotHidden, assertLowEndLoad, assertMediaControls, assertSeededWalk, assertTablesReadable, assertWideContentScrolls } from './page-consistency-audits.js';
 import { assertMatchesProduction, assertReadingLevel, assertScriptsMinified, assertUnits } from './owner-content-audits.js';
 import { assertCookiesListed, assertFieldDefault, assertGlossary, assertLogoUndistorted, assertPageBudget, assertReachableWithin, assertServicesAnswer, assertStyleGuide, assertVersionShown } from './owner-site-audits.js';
 import { assertSocketReconnects } from './site-audits.js';
@@ -744,6 +745,24 @@ async function runFormOracle(
         return await assertTimeSurvivesTimeZones(page, action.value, timeout);
       case 'assertTestRecordsOnce':
         return await assertTestRecordsOnce(page);
+      case 'assertLowEndLoad':
+        return await (async () => { await assertLowEndLoad(page, action.value); })();
+      case 'assertSeededWalk':
+        return await (async () => { await assertSeededWalk(page, action.value); })();
+      case 'assertBrowserFeatures':
+        return await (async () => { await assertBrowserFeatures(page, action.value); })();
+      case 'assertDisabledLooksDisabled':
+        return await (async () => { await assertDisabledLooksDisabled(page, action.value); })();
+      case 'assertConsistentAcrossPages':
+        return await (async () => { await assertConsistentAcrossPages(page, action.value); })();
+      case 'assertTablesReadable':
+        return await (async () => { await assertTablesReadable(page, action.value); })();
+      case 'assertWideContentScrolls':
+        return await (async () => { await assertWideContentScrolls(page, action.value); })();
+      case 'assertMediaControls':
+        return await (async () => { await assertMediaControls(page, action.value); })();
+      case 'assertFocusNotHidden':
+        return await (async () => { await assertFocusNotHidden(page, action.value); })();
       case 'assertMatchesProduction':
         return await (async () => { await assertMatchesProduction(page, action.value); })();
       case 'assertScriptsMinified':

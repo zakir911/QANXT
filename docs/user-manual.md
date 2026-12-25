@@ -639,6 +639,27 @@ and field values, and only counts a number followed by a unit: `5 lbs` fails a m
 read-only and without following redirects, and lists each difference in status, security headers,
 cache headers, server headers and cookie flags.
 
+**Checks every application gets on its mapped pages.** These need no statement. Each one is
+designed when its category is in the testing profile, and each says *not evaluated* when a page has
+nothing for it to look at (no table, no video):
+
+- A control that has keyboard focus is never hidden under a fixed or sticky bar (WCAG 2.4.11).
+- Video and audio have controls and play, and videos have captions.
+- In a 390px window, wide tables, charts and code blocks scroll in a box of their own.
+- Every table column has a header, each column of numbers is aligned one way, and no cell spills.
+- Help is in the same place on every page (WCAG 3.2.6). A form's confirm and cancel buttons are
+  the same way round on every page. Each control in the header, navigation and footer is drawn the
+  same way on every page.
+- A disabled control looks different from an enabled one of the same kind.
+- A download link delivers a file with content, a same-site link that opens a new window loads,
+  and a *Copy* button puts text on the clipboard.
+- A seeded walk of fifteen visible links meets no script error and no server error. It never follows
+  sign-out, delete or file links, and never presses a button. The seed comes from the application's
+  address, so every run takes the same walk and a failure names the path to reproduce it.
+
+`low-end 5s` adds the start page loaded as a slow phone: CPU four times slower, 1.6 Mbps, 150 ms
+latency.
+
 **Alerts.** The **Alerts reach the right person in time** checklist takes one line per alert:
 `Repeated failed sign-ins | security on-call | 15m`. The person who should be told writes
 `alerted after 6m` or `not alerted` in the comment. The summary counts how many arrived within

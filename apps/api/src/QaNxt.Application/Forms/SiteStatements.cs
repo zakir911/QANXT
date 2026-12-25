@@ -39,12 +39,14 @@ public sealed record SiteExpectations
     public bool MinifiedScripts { get; private set; }
     /// <summary>E2E-010: production's address, whose response settings this environment must match.</summary>
     public string? Production { get; private set; }
+    /// <summary>MOB-012: how long the start page may take on a slow phone.</summary>
+    public TimeSpan? LowEndLimit { get; private set; }
     private int _smokeLine;
 
-    public bool Any => (ReadingGrade is null ? 0 : 1) + (Units is null ? 0 : 1) + (MinifiedScripts ? 1 : 0) + (Production is null ? 0 : 1) + Versions.Count + Budgets.Count + ClickLimits.Count + Glossary.Count + Fonts.Count + Colours.Count + Logos.Count
+    public bool Any => (LowEndLimit is null ? 0 : 1) + (ReadingGrade is null ? 0 : 1) + (Units is null ? 0 : 1) + (MinifiedScripts ? 1 : 0) + (Production is null ? 0 : 1) + Versions.Count + Budgets.Count + ClickLimits.Count + Glossary.Count + Fonts.Count + Colours.Count + Logos.Count
                        + Defaults.Count + Cookies.Count + Services.Count > 0;
 
-    public const string Keywords = "reading-level|units|minified-scripts|production|smoke-time|version|page-budget|clicks|glossary|style|logo|default|cookies|service";
+    public const string Keywords = "low-end|reading-level|units|minified-scripts|production|smoke-time|version|page-budget|clicks|glossary|style|logo|default|cookies|service";
 
     private static readonly Regex VersionLine = new(@"^version\s+(\S+)\s+at\s+(/\S*)$", RegexOptions.IgnoreCase);
     private static readonly Regex BudgetLine = new(@"^page-budget((?:\s+(?:\d+\s*(?:kb|mb)|\d+\s+requests|\d+\s*%\s+unused))+)$", RegexOptions.IgnoreCase);
@@ -57,6 +59,7 @@ public sealed record SiteExpectations
     private static readonly Regex DefaultLine = new(@"^default\s+(/\S*)\s+""([^""]+)""\s+""([^""]*)""$", RegexOptions.IgnoreCase);
     private static readonly Regex CookiesLine = new(@"^cookies\s+([\w*.\-]+(?:\s*,\s*[\w*.\-]+)*)$", RegexOptions.IgnoreCase);
     private static readonly Regex SmokeLine = new(@"^smoke-time\s+(\d+)\s*(s|m)$", RegexOptions.IgnoreCase);
+    private static readonly Regex LowEndLine = new(@"^low-end\s+(\d+(?:\.\d+)?)\s*s$", RegexOptions.IgnoreCase);
     private static readonly Regex ReadingLine = new(@"^reading-level\s+(\d+)$", RegexOptions.IgnoreCase);
     private static readonly Regex UnitsLine = new(@"^units\s+(metric|imperial)$", RegexOptions.IgnoreCase);
     private static readonly Regex MinifiedLine = new(@"^minified-scripts$", RegexOptions.IgnoreCase);
@@ -77,6 +80,12 @@ public sealed record SiteExpectations
             if (amount == 0) return "A smoke time limit has to be more than zero.";
             SmokeLimit = m.Groups[2].Value.Equals("m", StringComparison.OrdinalIgnoreCase) ? TimeSpan.FromMinutes(amount) : TimeSpan.FromSeconds(amount);
             _smokeLine = number; return "";
+        }
+        if ((m = LowEndLine.Match(line)).Success)
+        {
+            var seconds = double.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture);
+            if (seconds <= 0) return "A slow-phone time limit has to be more than zero.";
+            LowEndLimit = TimeSpan.FromSeconds(seconds); return "";
         }
         if ((m = ReadingLine.Match(line)).Success)
         {
@@ -129,6 +138,7 @@ public sealed record SiteExpectations
 
     public static string Hint(string keyword) => keyword switch
     {
+        "low-end" => "Write it as: low-end 5s (the start page on a slow phone)",
         "reading-level" => "Write it as: reading-level 8",
         "units" => "Write it as: units metric (or units imperial)",
         "minified-scripts" => "Write it as: minified-scripts",

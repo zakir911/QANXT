@@ -208,7 +208,16 @@ public static class BrowserActionVerbs
         BrowserActionType.AssertReadingLevel,
         BrowserActionType.AssertUnits,
         BrowserActionType.AssertScriptsMinified,
-        BrowserActionType.AssertMatchesProduction
+        BrowserActionType.AssertMatchesProduction,
+        BrowserActionType.AssertFocusNotHidden,
+        BrowserActionType.AssertMediaControls,
+        BrowserActionType.AssertWideContentScrolls,
+        BrowserActionType.AssertTablesReadable,
+        BrowserActionType.AssertConsistentAcrossPages,
+        BrowserActionType.AssertDisabledLooksDisabled,
+        BrowserActionType.AssertBrowserFeatures,
+        BrowserActionType.AssertSeededWalk,
+        BrowserActionType.AssertLowEndLoad
     };
 
     public static bool IsAssertion(BrowserActionType action) => Assertions.Contains(action);

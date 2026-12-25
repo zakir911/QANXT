@@ -447,7 +447,16 @@ public enum BrowserActionType
     AssertReadingLevel = 218,
     AssertUnits = 219,
     AssertScriptsMinified = 220,
-    AssertMatchesProduction = 221
+    AssertMatchesProduction = 221,
+    AssertFocusNotHidden = 222,
+    AssertMediaControls = 223,
+    AssertWideContentScrolls = 224,
+    AssertTablesReadable = 225,
+    AssertConsistentAcrossPages = 226,
+    AssertDisabledLooksDisabled = 227,
+    AssertBrowserFeatures = 228,
+    AssertSeededWalk = 229,
+    AssertLowEndLoad = 230
 }
 
 public enum AssertionType

@@ -56,6 +56,7 @@ public static class SiteChecks
                     Value: Value(new { pages = socketPages.Take(8).ToList(), paths = socketPaths })) }));
 
         if (site is { Any: true }) tests.AddRange(Stated(root, site, socketPages ?? Array.Empty<string>(), Open, Value));
+        if (socketPages is { Count: > 0 }) tests.AddRange(General(root, socketPages, profile, Open, Value));
 
         if (profile.Includes(TestCategory.Security))
             tests.Add(Test("site:not-indexable", TestCategory.Security, "not-indexable", "A test environment cannot be indexed by search engines",
@@ -100,6 +101,11 @@ public static class SiteChecks
                 $"The business rules name production as {production}. The same addresses are requested from both, read-only, and their security headers, cache and server headers, cookie flags and statuses are compared.",
                 "Every compared setting is the same; each difference is listed.", TestPriority.Medium,
                 new[] { open(), Step(BrowserActionType.AssertMatchesProduction, $"Compare response settings with {production}", new { @base = root, production, paths = new[] { "/" }.Concat(sample.Select(PathOf)).Distinct().Take(8).ToList() }) });
+        if (site.LowEndLimit is { } lowEnd)
+            yield return Test("site:low-end", TestCategory.Performance, "low-end-device", $"The start page loads within {lowEnd.TotalSeconds:0.#}s on a slow phone",
+                "The browser's CPU is slowed four times and the connection set to 1.6 Mbps with 150 ms latency, as a low-end phone on a mobile network.",
+                $"The start page reaches its load event within {lowEnd.TotalSeconds:0.#}s.", TestPriority.Medium,
+                new[] { open(), Step(BrowserActionType.AssertLowEndLoad, "Load the start page as a slow phone", new { @base = root + "/", path = "/", limitMs = (int)lowEnd.TotalMilliseconds }) });
         foreach (var v in site.Versions)
             yield return Test("site:version", TestCategory.Smoke, "build-version", $"The application shows build {v.Value}",
                 $"The business rules say build {v.Value} is the one meant to be deployed, and that {v.Path} shows it.",
@@ -143,6 +149,69 @@ public static class SiteChecks
                 $"The business rules list {site.Services.Count} third-party service{(site.Services.Count == 1 ? "" : "s")} the application depends on.",
                 "Each answers with the stated status.", TestPriority.High,
                 new[] { open(), Step(BrowserActionType.AssertServicesAnswer, "Call each third-party service", new { services = site.Services.Select(x => new { url = x.Url, status = x.Status }) }) });
+    }
+
+    /// <summary>Checks every application gets on its mapped pages, because each reads a fact rather
+    /// than a policy. Each one that finds nothing to look at (no table, no video) says so instead
+    /// of passing.</summary>
+    private static IEnumerable<DesignedTest> General(string root, IReadOnlyList<string> pages, TestingProfile profile,
+        Func<DesignedStep> open, Func<object, string> value)
+    {
+        var sample = pages.Take(8).ToList();
+        DesignedStep Step(BrowserActionType action, string description, object v) => new(action, description, Value: value(v));
+        object Pages() => new { pages = sample };
+        if (profile.Includes(TestCategory.Accessibility))
+        {
+            yield return Test("site:focus-not-hidden", TestCategory.Accessibility, "focus-not-obscured", "A focused control is never hidden under a fixed or sticky bar",
+                "WCAG 2.4.11. The keyboard is tabbed through up to forty controls on each page that has a fixed or sticky element, and each focused control is checked to be on top.",
+                "No focused control is covered by a fixed or sticky bar.", TestPriority.Medium,
+                new[] { open(), Step(BrowserActionType.AssertFocusNotHidden, $"Tab through {sample.Count} pages", Pages()) });
+            yield return Test("site:media", TestCategory.Accessibility, "media-controls", "Video and audio can be controlled and videos have captions",
+                "Each video and audio element on the mapped pages is played muted and paused.", "Each has controls, advances when played, and each video has a captions track.", TestPriority.Low,
+                new[] { open(), Step(BrowserActionType.AssertMediaControls, $"Play the media on {sample.Count} pages", Pages()) });
+        }
+        if (profile.Includes(TestCategory.Responsive))
+            yield return Test("site:wide-content", TestCategory.Responsive, "wide-content", "Wide tables and charts scroll in their own box on a phone",
+                "Each table, chart, canvas and code block is measured in a 390px-wide window.", "Anything wider than the screen sits in a box that scrolls sideways on its own.", TestPriority.Medium,
+                new[] { open(), Step(BrowserActionType.AssertWideContentScrolls, $"Measure {sample.Count} pages at 390px", Pages()) });
+        if (profile.Includes(TestCategory.Visual))
+        {
+            yield return Test("site:tables", TestCategory.Visual, "tables", "Tables name every column, align numbers one way and keep cells inside",
+                "Each data table on the mapped pages is read cell by cell.", "Every column has a header, each column of numbers is aligned one way, and no cell spills into the next.", TestPriority.Low,
+                new[] { open(), Step(BrowserActionType.AssertTablesReadable, $"Read the tables on {sample.Count} pages", Pages()) });
+            yield return Test("site:disabled-look", TestCategory.Visual, "state-disabled", "A disabled control looks disabled",
+                "Each disabled control is compared with an enabled control of the same kind and class on its page.", "Colour, background, opacity, border or cursor differ.", TestPriority.Low,
+                new[] { open(), Step(BrowserActionType.AssertDisabledLooksDisabled, $"Compare disabled and enabled controls on {sample.Count} pages", Pages()) });
+        }
+        if (profile.Includes(TestCategory.Usability))
+            yield return Test("site:consistency", TestCategory.Usability, "consistency", "Help, a form's buttons and the shared header stay the same from page to page",
+                "WCAG 3.2.6 for help. The mapped pages are compared: where help is, which way round a form's confirm and cancel buttons are, and how each control in the header, navigation and footer is drawn.",
+                "Every compared page agrees.", TestPriority.Low,
+                new[] { open(), Step(BrowserActionType.AssertConsistentAcrossPages, $"Compare {sample.Count} pages", Pages()) });
+        if (profile.Includes(TestCategory.Compatibility))
+            yield return Test("site:browser-features", TestCategory.Compatibility, "browser-features", "Downloads, new windows and copy buttons work",
+                "Up to three download links, three same-site links opening a new window and two copy buttons per page are used.", "A download delivers a file with content, a new window loads, and a copy button puts text on the clipboard.", TestPriority.Low,
+                new[] { open(), Step(BrowserActionType.AssertBrowserFeatures, $"Use the browser features on {sample.Count} pages", Pages()) });
+        if (profile.Includes(TestCategory.Exploratory))
+        {
+            var seed = Seed(root);
+            yield return Test("site:seeded-walk", TestCategory.Exploratory, "random-walk", $"A seeded walk over visible links (seed {seed}) meets no error",
+                $"Fifteen steps, each following one of the visible same-site links chosen by seed {seed}. Sign-out, delete and file links are never followed, and nothing but links is pressed. The same seed repeats the same walk, so a failure can be reproduced.",
+                "No script error and no server error on any page the walk reaches.", TestPriority.Low,
+                new[] { open(), Step(BrowserActionType.AssertSeededWalk, $"Walk fifteen links with seed {seed}", new { @base = root + "/", seed, steps = 15 }) });
+        }
+    }
+
+    /// <summary>A seed from the application's address that is the same in every process:
+    /// string.GetHashCode is randomised per process, which would make every run a new walk.</summary>
+    public static int Seed(string root)
+    {
+        unchecked
+        {
+            var hash = 2166136261u;
+            foreach (var c in root.ToLowerInvariant()) hash = (hash ^ c) * 16777619u;
+            return (int)(hash % 100000) + 1;
+        }
     }
 
     private static string PathOf(string address) => Uri.TryCreate(address, UriKind.Absolute, out var u) ? u.PathAndQuery : address;
