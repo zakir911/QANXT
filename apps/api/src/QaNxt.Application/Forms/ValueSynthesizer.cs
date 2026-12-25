@@ -123,6 +123,11 @@ public static class ValueSynthesizer
             var generated = PatternGenerator.Generate(pattern, length, length, 0);
             if (generated is not null && generated.Length == length && MatchesPattern(pattern, generated)) return generated;
         }
+        // A password of one repeated letter fails most strength rules, so an exactly-minimum
+        // value refused for having no digit would read as the length not being honoured. Mixed
+        // case, a digit and a symbol first, then letters to the length.
+        if (field.ControlType == "password" && pattern is null)
+            return ("Qa9!" + new string('x', Math.Max(0, length - 4)))[..length];
         foreach (var fill in new[] { 'a', 'A', '0', 'x' })
         {
             var candidate = field.ControlType == "email"
@@ -146,8 +151,42 @@ public static class ValueSynthesizer
     public static (int? Min, int? Max) LengthLimits(FormFieldModel field)
     {
         int? Parse(string name) => int.TryParse(field.Constraint(name), NumberStyles.Integer, Invariant, out var v) && v >= 0 ? v : null;
-        return (Parse("minlength"), Parse("maxlength"));
+        return (Parse("minlength") ?? StatedMinimumLength(field), Parse("maxlength"));
     }
+
+    /// <summary>
+    /// A minimum length the screen states in words, beside or inside the field: "at least 8
+    /// characters", "minimum 12 characters", "8 or more characters". Read only from the field's
+    /// own hint, placeholder and label, never from text elsewhere on the form, which could be
+    /// about another field. Null when the field states none.
+    /// </summary>
+    /// <remarks>
+    /// A password minimum is usually stated and not declared: registration and change-password
+    /// forms say "at least 8 characters" and leave the check to the server, so a minimum read
+    /// only from <c>minlength</c> left the one boundary a security tester always tries untried
+    /// (SEC-022). A stated minimum is a claim the page makes, so a value one below it is expected
+    /// to be refused by the server as well as the page.
+    /// </remarks>
+    public static int? StatedMinimumLength(FormFieldModel field)
+    {
+        foreach (var text in new[] { field.DescribedByText, field.Placeholder, field.Label })
+        {
+            if (string.IsNullOrWhiteSpace(text)) continue;
+            var m = StatedMinimum.Match(text);
+            if (m.Success && int.TryParse(m.Groups["n"].Success ? m.Groups["n"].Value : m.Groups["m"].Value, NumberStyles.Integer, Invariant, out var n) && n > 0)
+                return n;
+        }
+        return null;
+    }
+
+    /// <summary>Whether the minimum length used for this field is one the screen states rather than declares.</summary>
+    public static bool MinimumIsStated(FormFieldModel field)
+        => field.Constraint("minlength") is null && StatedMinimumLength(field) is not null;
+
+    private static readonly System.Text.RegularExpressions.Regex StatedMinimum = new(
+        @"\b(?:at\s+least|minimum(?:\s+of)?|min\.?|no\s+fewer\s+than)\s+(?<n>\d{1,3})\s*(?:characters?|chars?|letters?)\b"
+        + @"|\b(?<m>\d{1,3})\s*(?:or\s+more|\+)\s*(?:characters?|chars?|letters?)\b",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
     /// <summary>Whether a value meets everything the field declares that a value can meet.</summary>
     public static bool Satisfies(FormFieldModel field, string value)

@@ -955,6 +955,15 @@ public static class FormTestDesigner
                 var reveal = _form.Dependencies.FirstOrDefault(d => d.Shows.Contains(key));
                 if (reveal is not null && !withTriggers.ContainsKey(reveal.Trigger)) withTriggers[reveal.Trigger] = reveal.TriggerValue;
             }
+            // A value forced into a new password goes into its confirmation too. Otherwise a
+            // boundary test of the password is refused because the two differ, and an exactly-
+            // minimum password the application accepts reads as the minimum not being honoured.
+            foreach (var (key, value) in overrides)
+            {
+                if (value == Omit || _fields.FirstOrDefault(f => f.Identity == key) is not { ControlType: "password" }) continue;
+                foreach (var twin in _fields.Where(f => f.ControlType == "password" && f.Identity != key && IsConfirmation(f) && !overrides.ContainsKey(f.Identity)))
+                    withTriggers[twin.Identity] = value;
+            }
             overrides = withTriggers;
             var steps = new List<DesignedStep>();
             var data = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -1001,6 +1010,11 @@ public static class FormTestDesigner
 
         private static string TriggerValueOf(FormFieldModel field, string value)
             => field.ControlType is "checkbox" or "switch" ? (value == "off" ? "off" : "on") : value;
+
+        /// <summary>A field asking for a password a second time: its name or label says so.</summary>
+        private static bool IsConfirmation(FormFieldModel field)
+            => System.Text.RegularExpressions.Regex.IsMatch($"{field.Name} {field.ElementId} {field.Label} {field.AccessibleName}",
+                @"confirm|repeat|again|re-?type|re-?enter|verify|verification|password_?2|password2", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
         private ValueSynthesizer.Synthesis SynthesiseFor(FormFieldModel field, HashSet<string> revealed, Dictionary<string, string> chosen)
         {
@@ -2050,8 +2064,11 @@ public static class FormTestDesigner
 
             if (min is { } lo && lo > 0)
             {
-                if (lo - 1 >= 1 && ValueSynthesizer.OfLength(field, lo - 1) is { } below) BoundaryCase(field, "minlength-1", below, false, $"{lo - 1} characters (one below the minimum of {lo})");
-                if (ValueSynthesizer.OfLength(field, lo) is { } at) BoundaryCase(field, "minlength", at, true, $"exactly {lo} characters (the minimum)");
+                // A minimum the screen states in words is named as that, so a refusal that fails
+                // reads as the page's own claim not being kept.
+                var stated = ValueSynthesizer.MinimumIsStated(field) ? " the screen states" : "";
+                if (lo - 1 >= 1 && ValueSynthesizer.OfLength(field, lo - 1) is { } below) BoundaryCase(field, "minlength-1", below, false, $"{lo - 1} characters (one below the minimum of {lo}{stated})");
+                if (ValueSynthesizer.OfLength(field, lo) is { } at) BoundaryCase(field, "minlength", at, true, $"exactly {lo} characters (the minimum{stated})");
                 if ((max is null || lo + 1 <= max) && ValueSynthesizer.OfLength(field, lo + 1) is { } above) BoundaryCase(field, "minlength+1", above, true, $"{lo + 1} characters (one above the minimum)");
             }
 
