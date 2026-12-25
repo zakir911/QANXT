@@ -24,6 +24,7 @@ interface TestRunSummary {
   /** Said when tests in this run were designed before QA NXT was last updated. */
   designAgeNote?: string | null;
   smokeTimeNote?: string | null;
+  toolVersionsNote?: string | null;
 }
 
 // A failed test is exactly one of bug, review, test, environment or dismissed, decided by the
@@ -282,6 +283,7 @@ export default function TestRunDetailPage() {
         </p>
       )}
       <SmokeTime note={run.smokeTimeNote} />
+      {run.toolVersionsNote && <p data-testid="run-tool-versions" className="mb-4 text-xs text-ink-muted">{run.toolVersionsNote}</p>}
 
       {isActive && (
         <div className="mb-4">

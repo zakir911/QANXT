@@ -1,4 +1,5 @@
 import { mkdir, rm } from 'node:fs/promises';
+import { withDriver } from './driver-version.js';
 import { configuredInbox } from './notify-oracle.js';
 import type { FigureStore } from './recorded-figures-oracle.js';
 import { randomBytes } from 'node:crypto';
@@ -97,7 +98,7 @@ export class TestExecutor {
     let tracePath: string | undefined;
 
     try {
-      browserVersion = await this.pool.version(job.browser);
+      browserVersion = withDriver(await this.pool.version(job.browser));
 
       // Credentials may arrive as ${secret:...} references, exactly like step values.
       // They are resolved once, here, and never written to the job record or to evidence.

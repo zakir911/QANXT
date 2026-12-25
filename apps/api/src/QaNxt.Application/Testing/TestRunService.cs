@@ -59,7 +59,9 @@ public sealed record TestRunSummary(
     /// <summary>Failed tests filed under a bug a person marked "not a bug".</summary>
     int DismissedCount = 0,
     /// <summary>SMK-018: the smoke tests' time against the stated <c>smoke-time</c> limit. Null with no limit or no smoke test.</summary>
-    string? SmokeTimeNote = null);
+    string? SmokeTimeNote = null,
+    /// <summary>TSC-038: the browser, driver and QA NXT build the run was produced by.</summary>
+    string? ToolVersionsNote = null);
 
 public interface ITestRunService
 {
@@ -379,7 +381,7 @@ public sealed class TestRunService : ITestRunService
                 _db.Environments.Where(e => e.Id == r.EnvironmentId).Select(e => e.Key).FirstOrDefault(),
                 _db.Environments.Where(e => e.Id == r.EnvironmentId).Select(e => e.Name).FirstOrDefault(),
                 r.ContractCheckedAt, r.ContractBreakingChangeCount,
-                r.ContractPotentiallyBreakingChangeCount, r.SecurityScanId, 0, 0, 0, 0, 0, null, 0, 0, 0, null))
+                r.ContractPotentiallyBreakingChangeCount, r.SecurityScanId, 0, 0, 0, 0, 0, null, 0, 0, 0, null, null))
             .ToListAsync(ct);
         var counts = await FailureCountsAsync(runs.Select(r => r.Id).ToList(), ct);
         return runs.Select(r => WithCounts(r, counts)).ToList();
@@ -435,9 +437,10 @@ public sealed class TestRunService : ITestRunService
         var counts = await FailureCountsAsync(new[] { run.Id }, ct);
         var age = await DesignAge.ForRunAsync(_db, run.Id, ct);
         var smoke = await SmokeTiming.ForRunAsync(_db, run.Id, ct);
+        var versions = await RunVersions.ForRunAsync(_db, run.Id, ct);
         return Result<TestRunSummary>.Success(WithCounts(Map(run, environment), counts) with
         {
-            DesignedBeforeUpdateCount = age.DesignedBeforeUpdate, DesignAgeNote = age.Note, SmokeTimeNote = smoke
+            DesignedBeforeUpdateCount = age.DesignedBeforeUpdate, DesignAgeNote = age.Note, SmokeTimeNote = smoke, ToolVersionsNote = versions
         });
     }
 
