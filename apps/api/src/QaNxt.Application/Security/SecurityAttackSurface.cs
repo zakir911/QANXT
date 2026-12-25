@@ -688,6 +688,11 @@ public static class SecurityAttackSurfaceBuilder
             // And every page's scripts against the approved inventory, when the operator keeps one;
             // a strongly obfuscated script is reported either way. Each script fetched once per scan.
             SecurityChecks.ScriptInventory,
+            // And the same scripts read the way a tester reads them: what was left in, what they
+            // name, what they listen to. Privileged routes they name are asked once each.
+            SecurityChecks.ScriptReview,
+            // And the documents and photos the page links to on its own site, for their metadata.
+            SecurityChecks.DocumentMetadata,
             // And any page may carry a password form — sign-in, change-password, re-enter to
             // confirm — that submits it unencrypted. Read off the markup.
             SecurityChecks.CleartextCredentials,

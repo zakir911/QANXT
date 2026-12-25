@@ -497,6 +497,10 @@ export interface Inbox {
   messages(options?: { to?: string | null; since?: number }): Promise<InboxMessage[]>;
   waitFor(options: { to: string; since: number; timeoutMs?: number; pollMs?: number }): Promise<InboxMessage | null>;
 }
+export namespace review {
+  const checkScriptReview: (scanner: SecurityScanner, url: string, options?: { testId?: string; headers?: Record<string, string>; label?: string | null }) => Promise<CheckResult>;
+  const checkDocumentMetadata: (scanner: SecurityScanner, url: string, options?: { testId?: string; headers?: Record<string, string> }) => Promise<CheckResult>;
+}
 export namespace inbox {
   const mailCatcher: (baseUrl: string) => Inbox;
   const linksIn: (body: string) => string[];

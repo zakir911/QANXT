@@ -227,7 +227,7 @@ export class SecurityScanner {
    * `authorize`, which is what makes the scope guard mandatory rather than advisory.
    */
   async request({ url, method = 'GET', risk = SECURITY_RISK.PASSIVE, headers = {}, body, testId, as, note,
-                  isAuthentication = false }) {
+                  isAuthentication = false, binary = false }) {
     const { allowed, decision } = await this.authorize({ url, method, risk, testId, isAuthentication });
     if (!allowed) return { allowed: false, decision };
 
@@ -263,9 +263,12 @@ export class SecurityScanner {
         this.exchanges.push(failure);
         return { allowed: true, decision, ...failure, headers: new Headers() };
       }
-      const text = await response.text();
+      // A document or image is read as its bytes: decoding it as text would destroy it. The
+      // exchange records its size, not its content, so evidence stays readable.
+      const bytes = binary ? Buffer.from(await response.arrayBuffer()) : null;
+      const text = bytes ? `[${bytes.length} bytes]` : await response.text();
       let parsed = null;
-      try { parsed = text ? JSON.parse(text) : null; } catch { /* not json */ }
+      if (!bytes) { try { parsed = text ? JSON.parse(text) : null; } catch { /* not json */ } }
 
       const exchange = {
         method, url, as, note, testId,
@@ -278,7 +281,7 @@ export class SecurityScanner {
         durationMs: Date.now() - started
       };
       this.exchanges.push(exchange);
-      return { allowed: true, decision, ...exchange, headers: response.headers };
+      return { allowed: true, decision, ...exchange, headers: response.headers, ...(bytes ? { responseBytes: bytes } : {}) };
     } finally {
       this._inFlight--;
     }

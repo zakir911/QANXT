@@ -71,11 +71,12 @@ const looksLikePayment = (url, html) => /checkout|payment|pay\b|billing|card/i.t
  */
 const digested = new WeakMap();
 
-export async function readScripts(scanner, url, { testId = 'SECP-SCRIPTS' } = {}) {
+export async function readScripts(scanner, url, { testId = 'SECP-SCRIPTS', headers = {} } = {}) {
   // One fetch per script per scan, however many pages load it.
   if (!digested.has(scanner)) digested.set(scanner, new Map());
   const cache = digested.get(scanner);
-  const page = await scanner.request({ url, risk: SECURITY_RISK.PASSIVE, testId: `${testId}:page`, note: 'the page, for the scripts it runs' });
+  // The page is read as the account the scan holds, so a page behind a sign-in shows its own scripts.
+  const page = await scanner.request({ url, headers, risk: SECURITY_RISK.PASSIVE, testId: `${testId}:page`, note: 'the page, for the scripts it runs' });
   if (!page.allowed) return { page };
   const scripts = [];
   for (const [i, s] of scriptsIn(page.responseText, url).entries()) {

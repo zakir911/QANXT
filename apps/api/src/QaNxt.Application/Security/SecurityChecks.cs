@@ -258,6 +258,16 @@ public static class SecurityChecks
     /// <summary>A socket message the business rules restrict to one role, sent as that role (the
     /// control) and as another account (CWE-285). Not asked without a statement.</summary>
     public const string SocketMessageRights = "request.websocket-messages";
+    /// <summary>The page's own scripts reviewed the way a security tester reads them: unminified
+    /// source, debugging code and mock data shipped, a message listener that never checks the
+    /// sender's origin, privileged routes named in the bundle (asked once each beside a control),
+    /// secrets in a WebAssembly module, obfuscation as advice, WebAuthn as a manual note, and
+    /// third-party scripts from domains that were taken over (SEC-030, 059, 061, 108, 115, 116,
+    /// 120, 123).</summary>
+    public const string ScriptReview = "passive.script-review";
+    /// <summary>Documents and photos the page links to on its own site, read for the author,
+    /// software, device and GPS position held in their metadata (SEC-099, CWE-212).</summary>
+    public const string DocumentMetadata = "passive.document-metadata";
 
     public static IReadOnlyList<string> All { get; } = new[]
     {
@@ -275,7 +285,8 @@ public static class SecurityChecks
         VulnerableLibraries, SerialisedObjects, StorageListing,
         HostVariants, OldApiVersions, PathVariants, UndeclaredSignIn, SqlInjectionInHeaders, ActiveContentUpload,
         PageSizeLimit, PayloadLimit, GuessedFiles, ClientDecidedPrice, DecimalsKept, HiddenFieldTrusted,
-        SensitiveChangeWithoutPassword, SessionsAfterPasswordChange, CommonPasswordAccepted, OAuthAuthorize, RefreshRotation, FormSubmissionRate, ScriptInventory, SecondFactor, SessionLimits, ResetHost, SignUpVerification, SocketMessageRights
+        SensitiveChangeWithoutPassword, SessionsAfterPasswordChange, CommonPasswordAccepted, OAuthAuthorize, RefreshRotation, FormSubmissionRate, ScriptInventory, SecondFactor, SessionLimits, ResetHost, SignUpVerification, SocketMessageRights,
+        ScriptReview, DocumentMetadata
     };
 
     /// <summary>Checks that only a browser-driven scan can perform. Named so a response-only

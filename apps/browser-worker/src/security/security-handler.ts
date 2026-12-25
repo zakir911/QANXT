@@ -4,7 +4,7 @@ import { controlsTheSurfaceDoesNotHold, declaredControlsIn, unseenControlGap }
   from './controls-other-identities-see.js';
 import {
   SEVERITY_ORDER, CONFIDENCE_ORDER, SECURITY_RISK, SecurityScanner, at, authHeaders, isSignedIn,
-  api, auth, authz, inbox, injection, limits, logic, oauth, passive, scripts, request, transport, variants, websocket, xss
+  api, auth, authz, inbox, injection, limits, logic, oauth, passive, review, scripts, request, transport, variants, websocket, xss
 } from '@qa-nxt/security-engine';
 import type { CheckResult, SecurityFinding, SecurityScanner as Scanner } from '@qa-nxt/security-engine';
 import { checkBrowserStorage } from './browser-storage.js';
@@ -1630,6 +1630,16 @@ export const RUNNERS: Record<string, CheckRunner> = {
       { inventory: operatorScriptInventory(), testId: 'passive.script-inventory' }),
   'passive.backup-files': async (scanner, target, context) =>
     passive.checkBackupFiles(scanner, url(context.baseUrl, target.identifier), 'passive.backup-files'),
+  // Read as the account the scan holds, so a page behind a sign-in is reviewed for its own
+  // scripts and the routes they name are asked as that account.
+  'passive.script-review': async (scanner, target, context) => {
+    const identity = owner(context);
+    return review.checkScriptReview(scanner, url(context.baseUrl, target.identifier),
+      { testId: 'passive.script-review', headers: authHeaders(identity), label: identity ? identity.label ?? identity.username ?? null : null });
+  },
+  'passive.document-metadata': async (scanner, target, context) =>
+    review.checkDocumentMetadata(scanner, url(context.baseUrl, target.identifier),
+      { testId: 'passive.document-metadata', headers: authHeaders(owner(context)) }),
   'passive.sri': async (scanner, target, context) =>
     passive.checkSubresourceIntegrity(scanner, url(context.baseUrl, target.identifier), 'passive.sri'),
   'passive.cleartext': async (scanner, target, context) =>
