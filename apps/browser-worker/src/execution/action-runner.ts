@@ -62,6 +62,7 @@ import { assertDependentsFollow } from './dependents-oracle.js';
 import { assertAccountCloses } from './account-close-oracle.js';
 import { assertRoleChangeApplies } from './role-change-oracle.js';
 import { assertNotification } from './notify-oracle.js';
+import { assertLifecycle } from './lifecycle-oracle.js';
 import { assertRawTotal } from './raw-total-oracle.js';
 import { assertDateBoundaryCounted } from './date-boundary-oracle.js';
 import { assertJourneyEffect } from './journey-effect-oracle.js';
@@ -721,6 +722,8 @@ async function runFormOracle(
         return await assertTimeSurvivesTimeZones(page, action.value, timeout);
       case 'assertTestRecordsOnce':
         return await assertTestRecordsOnce(page);
+      case 'assertLifecycle':
+        return await assertLifecycle(page, action.value, timeout, context.allowDestructive === true);
       case 'assertRawTotal':
         return await assertRawTotal(page, action.value, timeout);
       case 'assertDateBoundaryCounted':

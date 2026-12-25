@@ -366,7 +366,8 @@ public enum BrowserActionType
     AssertImportHandlesFiles = 137,
     AssertJourneyEffect = 138,
     AssertDateBoundaryCounted = 139,
-    AssertRawTotal = 140
+    AssertRawTotal = 140,
+    AssertLifecycle = 141
 }
 
 public enum AssertionType

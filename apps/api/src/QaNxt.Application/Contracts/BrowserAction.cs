@@ -127,7 +127,8 @@ public static class BrowserActionVerbs
         BrowserActionType.AssertImportHandlesFiles,
         BrowserActionType.AssertJourneyEffect,
         BrowserActionType.AssertDateBoundaryCounted,
-        BrowserActionType.AssertRawTotal
+        BrowserActionType.AssertRawTotal,
+        BrowserActionType.AssertLifecycle
     };
 
     public static bool IsAssertion(BrowserActionType action) => Assertions.Contains(action);

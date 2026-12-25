@@ -444,6 +444,7 @@ public sealed class DefectService : IDefectService
                 BrowserActionType.AssertFieldsHaveVisibleLabels => "has a field with no visible label beside or above it",
                 BrowserActionType.AssertLayoutWithDataExtremes => "breaks its layout when its data is empty or very long",
                 BrowserActionType.AssertTestRecordsOnce => "lists one submission as more than one record, or a record whose page is gone",
+                BrowserActionType.AssertLifecycle => "does not let a record move through the states its owner states, or does not show the state it reached",
                 BrowserActionType.AssertRawTotal => "shows a total that the records behind it do not add up to",
                 BrowserActionType.AssertDateBoundaryCounted => "counts a record on a period's boundary in the wrong period, twice, or not at all",
                 BrowserActionType.AssertJourneyEffect => "does not apply a journey's stated effect to another screen, or leaves part of a refused submission behind",

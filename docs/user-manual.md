@@ -503,6 +503,15 @@ wrong reading is taken again from a fresh start and only counts if it happens tw
 a submission that was accepted is not evaluated, because no failure was forced. Without each kind
 of line, the coverage plan lists it as needing review.
 
+**The whole life of a record.** Write
+`lifecycle /orders/new "Customer" press "Save" then "Approve" shows "Approved", "Ship" shows "Shipped", "Archive" shows "Archived"`.
+The test creates the record, then on the record's own page presses each control in order,
+accepting any confirmation, and requires the record to show that state's word afterwards. It fails
+naming the step and the states already reached: when a control is missing, refused, ignored, or the
+record stops opening. A word already shown before its move is not evaluated, because the move could
+not be told apart. A later state is always reached by creating the data and making each earlier
+move first. With no `lifecycle` line, the coverage plan lists it as needing review.
+
 **Reports: dates on a boundary.** Write
 `dates /orders/new "Customer" date "Order date" press "Save" report /reports/orders?from={from}&to={to}`.
 The test creates a record dated 31 March, and where the field takes a time as well, one at 23:59
