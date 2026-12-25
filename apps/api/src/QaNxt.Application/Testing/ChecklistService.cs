@@ -268,6 +268,23 @@ public sealed class ChecklistService : IChecklistService
             kind => TroubleSpotsFor(kind).Select(t => new Item($"{kind}: {t.Move}", TestCategory.Exploratory,
                 "Trouble spots are prompts for a person exploring, not checks with one right answer.",
                 $"On a {kind}: {t.Try}", "Nothing breaks, nothing is lost, and nothing is done twice.")).ToArray()),
+        // SEC-095, REC-013: an alert fires and reaches the right person in the agreed time. Whether
+        // anyone was told is only visible to the person on the receiving end.
+        new("alerting", "Alerts reach the right person in time",
+            "One alert per line: what should raise it, a vertical bar, who should be told, a vertical bar, the agreed time, e.g. \"Repeated failed sign-ins | security on-call | 15m\".",
+            "Repeated failed sign-ins | security on-call | 15m",
+            line =>
+            {
+                var parts = line.Split('|').Select(x => x.Trim()).ToArray();
+                var cause = parts[0]; var who = parts.Length > 1 && parts[1].Length > 0 ? parts[1] : "the person on call"; var within = parts.Length > 2 && Duration(parts[2]) is not null ? parts[2] : "15m";
+                return new[]
+                {
+                    new Item($"Alert: {cause} reaches {who} (within {within})", TestCategory.Reliability,
+                        "Whether an alert reached a person is seen by that person, not by the application.",
+                        $"1. Note the time, then cause it: {cause}. A security scan's attack probes cause most security alerts; a stopped service or a failing run causes most others.\n2. Ask {who} when the alert arrived and what it said.\n3. Write \"alerted after 6m\" in the comment (or \"not alerted\"), and mark it passed only if it arrived within {within} and said what happened.",
+                        $"{who} is told within {within}, and the alert says what happened.")
+                };
+            }),
         // EXP-008 (and the charters EXP-007 suggests).
         new("exploratory-session", "Person-led exploratory sessions",
             "One charter per line: area, a vertical bar, the risk to look for, a vertical bar, the time limit, e.g. \"Checkout | totals wrong after changing delivery | 45m\".",
@@ -375,6 +392,25 @@ public sealed class ChecklistService : IChecklistService
         return answers.Select((a, i) => i % 2 == 0 ? a - 1 : 5 - a).Sum() * 2.5;
     }
 
+    /// <summary>"15m", "90s", "2h" as a time; null for anything else.</summary>
+    public static TimeSpan? Duration(string? text)
+    {
+        var m = System.Text.RegularExpressions.Regex.Match(text ?? "", @"^\s*(\d+)\s*(s|m|h)\s*$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        if (!m.Success) return null;
+        var n = int.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
+        return char.ToLowerInvariant(m.Groups[2].Value[0]) switch { 's' => TimeSpan.FromSeconds(n), 'm' => TimeSpan.FromMinutes(n), _ => TimeSpan.FromHours(n) };
+    }
+
+    /// <summary>SEC-095, REC-013: "alerted after 6m" read from a comment; TimeSpan.MaxValue for
+    /// "not alerted"; null when the comment says neither.</summary>
+    public static TimeSpan? AlertDelay(string? comment)
+    {
+        if (comment is null) return null;
+        if (System.Text.RegularExpressions.Regex.IsMatch(comment, @"\bnot alerted\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase)) return TimeSpan.MaxValue;
+        var m = System.Text.RegularExpressions.Regex.Match(comment, @"\balerted after\s*(\d+\s*(?:s|m|h))\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        return m.Success ? Duration(m.Groups[1].Value) : null;
+    }
+
     /// <summary>USA-017: "severity N", 0 to 4, read from a comment.</summary>
     public static int? Severity(string? comment)
     {
@@ -397,6 +433,10 @@ public sealed class ChecklistService : IChecklistService
         _db = db;
         _clock = clock;
     }
+
+    /// <summary>The titles a template makes from one entry, for tests and previews.</summary>
+    public static IReadOnlyList<string> ItemTitles(string template, string entry)
+        => All.Single(t => t.Id == template).Expand(entry).Select(i => i.Title).ToList();
 
     public IReadOnlyList<ChecklistTemplateView> Templates()
         => All.Select(t => new ChecklistTemplateView(t.Id, t.Label, t.EntryPrompt, t.EntryExample, t.Expand(t.EntryExample).Count)).ToList();
@@ -502,6 +542,14 @@ public sealed class ChecklistService : IChecklistService
             var rated = items.Select(i => Severity(i.Comments)).OfType<int>().Where(x => x > 0).GroupBy(x => x).OrderByDescending(g => g.Key).ToList();
             if (rated.Count > 0)
                 summary += " Problems by severity: " + string.Join(", ", rated.Select(g => $"{g.Count()} at {g.Key}")) + ".";
+        }
+        if (template == "alerting")
+        {
+            var timed = items.Select(i => (Delay: AlertDelay(i.Comments), Within: Duration(System.Text.RegularExpressions.Regex.Match(i.Title, @"\(within ([^)]+)\)$").Groups[1].Value)))
+                .Where(x => x.Delay is not null && x.Within is not null).ToList();
+            if (timed.Count > 0)
+                summary += $" {timed.Count(x => x.Delay <= x.Within)} of {timed.Count} timed alert{(timed.Count == 1 ? "" : "s")} arrived within the agreed time"
+                           + (timed.Count(x => x.Delay == TimeSpan.MaxValue) is var never and > 0 ? $"; {never} never arrived" : "") + ".";
         }
         return new ChecklistView(batch, template, label, name, createdAt, items.Count, passed, failed, blocked, notApplicable, pending, share, items, summary);
     }

@@ -76,14 +76,14 @@ public class PersonChecklistTemplateTests
     {
         T.Keys.Should().BeEquivalentTo("first-time-user", "outgoing-document", "business-scenario", "accessibility-judgement", "personal-data",
             "legal-content", "language-review", "own-device", "usability-measure", "findability", "content-review", "heuristic-review",
-            "print", "feedback", "trouble-spots", "exploratory-session");
+            "print", "feedback", "trouble-spots", "alerting", "exploratory-session");
         T["accessibility-judgement"].ItemsPerEntry.Should().Be(4);
         T["legal-content"].ItemsPerEntry.Should().Be(3);
         T["language-review"].ItemsPerEntry.Should().Be(4);
         T["content-review"].ItemsPerEntry.Should().Be(2);
         T["heuristic-review"].ItemsPerEntry.Should().Be(10);
         T["trouble-spots"].ItemsPerEntry.Should().Be(4);
-        foreach (var id in new[] { "personal-data", "own-device", "usability-measure", "findability", "print", "feedback", "exploratory-session" })
+        foreach (var id in new[] { "personal-data", "own-device", "usability-measure", "findability", "print", "feedback", "alerting", "exploratory-session" })
             T[id].ItemsPerEntry.Should().Be(1, id);
     }
 
@@ -114,6 +114,37 @@ public class PersonChecklistTemplateTests
         ChecklistService.View("b", "usability-measure", "Ana", DateTimeOffset.UnixEpoch, items).Summary
             .Should().Be("2 of 3 decided items passed (67%). Mean SUS 75 from 2 answer sets; 1 at or above 68, the published average.");
         ChecklistService.View("b", "first-time-user", "x", DateTimeOffset.UnixEpoch, items).Summary.Should().NotContain("SUS");
+    }
+
+    [Fact]
+    public void The_alerting_summary_counts_alerts_within_their_own_agreed_time_and_those_that_never_came()
+    {
+        var items = new[]
+        {
+            new ChecklistItemView(Guid.NewGuid(), "Alert: Repeated failed sign-ins reaches security on-call (within 15m)", HumanTaskStatus.Passed, "alerted after 6m, said 'brute force'"),
+            new ChecklistItemView(Guid.NewGuid(), "Alert: Payment service down reaches ops (within 5m)", HumanTaskStatus.Failed, "Alerted after 12m"),
+            new ChecklistItemView(Guid.NewGuid(), "Alert: Run failing reaches QA lead (within 1h)", HumanTaskStatus.Failed, "not alerted at all"),
+            new ChecklistItemView(Guid.NewGuid(), "Alert: Disk full reaches ops (within 15m)", HumanTaskStatus.Pending, null),
+            new ChecklistItemView(Guid.NewGuid(), "Alert: Exactly on time reaches ops (within 90s)", HumanTaskStatus.Passed, "alerted after 90s"),
+            new ChecklistItemView(Guid.NewGuid(), "An item renamed by hand, with no agreed time", HumanTaskStatus.NotApplicable, "alerted after 1m")
+        };
+        ChecklistService.View("b", "alerting", "x", DateTimeOffset.UnixEpoch, items).Summary
+            .Should().Be("2 of 4 decided items passed (50%); 1 still waiting; 1 not applicable. 2 of 4 timed alerts arrived within the agreed time; 1 never arrived.");
+        ChecklistService.View("b", "print", "x", DateTimeOffset.UnixEpoch, items).Summary.Should().NotContain("alert");
+        ChecklistService.Duration("2h").Should().Be(TimeSpan.FromHours(2));
+        ChecklistService.Duration("soon").Should().BeNull();
+        ChecklistService.AlertDelay("fine").Should().BeNull();
+    }
+
+    [Fact]
+    public void An_alert_line_without_a_time_gets_fifteen_minutes_and_one_without_a_person_names_the_on_call()
+    {
+        var created = new ChecklistService(null!, null!).Templates().Single(t => t.Id == "alerting");
+        created.EntryExample.Should().Be("Repeated failed sign-ins | security on-call | 15m");
+        ChecklistService.ItemTitles("alerting", "Card declined spike").Should().Equal("Alert: Card declined spike reaches the person on call (within 15m)");
+        ChecklistService.ItemTitles("alerting", "Card declined spike | fraud desk | later").Should().Equal("Alert: Card declined spike reaches fraud desk (within 15m)");
+        ChecklistService.ItemTitles("alerting", "Card declined spike |  | 2m").Should().Equal("Alert: Card declined spike reaches the person on call (within 2m)");
+        ChecklistService.ItemTitles("alerting", "Card declined spike | fraud desk | 2m").Should().Equal("Alert: Card declined spike reaches fraud desk (within 2m)");
     }
 
     [Fact]

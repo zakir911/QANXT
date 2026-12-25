@@ -623,6 +623,27 @@ the time from the first smoke test starting to the last one finishing, and marks
 the limit. When a run covers several applications, the strictest limit applies. A smoke test is
 one in the Smoke category or tagged `smoke`.
 
+More lines of the same kind:
+
+```
+reading-level 8                     # Flesch-Kincaid grade of the paragraphs, lists and hints
+units metric                        # or imperial; a quantity in the other system fails
+minified-scripts                    # own scripts over 2 KB minified, and no source map served
+production https://app.example.com  # this environment's response settings must match production
+```
+
+`reading-level` measures paragraphs, list items and hints on up to twelve pages. It leaves out
+navigation, headers and footers, and skips pages with fewer than 30 words. `units` reads page text
+and field values, and only counts a number followed by a unit: `5 lbs` fails a metric application,
+`2.5 kg` fails an imperial one. `production` requests the same addresses from both environments,
+read-only and without following redirects, and lists each difference in status, security headers,
+cache headers, server headers and cookie flags.
+
+**Alerts.** The **Alerts reach the right person in time** checklist takes one line per alert:
+`Repeated failed sign-ins | security on-call | 15m`. The person who should be told writes
+`alerted after 6m` or `not alerted` in the comment. The summary counts how many arrived within
+their agreed time. Run a security scan to set off the security alerts.
+
 **API versions.** State each supported version as allowed and each retired one as refused:
 `access customer GET /api/v2/orders allowed` and `access customer GET /api/v1/orders refused`.
 A retired version that answers 410 Gone counts as refused, the same as 401, 403 and 404.

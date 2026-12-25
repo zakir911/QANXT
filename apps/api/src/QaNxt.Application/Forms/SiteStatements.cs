@@ -31,12 +31,20 @@ public sealed record SiteExpectations
     public List<Service> Services { get; } = new();
     /// <summary>SMK-018: how long the smoke tests may take, said on each run against it.</summary>
     public TimeSpan? SmokeLimit { get; private set; }
+    /// <summary>USA-007: the school grade the instructions may read at.</summary>
+    public int? ReadingGrade { get; private set; }
+    /// <summary>LOC-012: "metric" or "imperial".</summary>
+    public string? Units { get; private set; }
+    /// <summary>SEC-109: the application's own scripts must ship minified with no public source map.</summary>
+    public bool MinifiedScripts { get; private set; }
+    /// <summary>E2E-010: production's address, whose response settings this environment must match.</summary>
+    public string? Production { get; private set; }
     private int _smokeLine;
 
-    public bool Any => Versions.Count + Budgets.Count + ClickLimits.Count + Glossary.Count + Fonts.Count + Colours.Count + Logos.Count
+    public bool Any => (ReadingGrade is null ? 0 : 1) + (Units is null ? 0 : 1) + (MinifiedScripts ? 1 : 0) + (Production is null ? 0 : 1) + Versions.Count + Budgets.Count + ClickLimits.Count + Glossary.Count + Fonts.Count + Colours.Count + Logos.Count
                        + Defaults.Count + Cookies.Count + Services.Count > 0;
 
-    public const string Keywords = "smoke-time|version|page-budget|clicks|glossary|style|logo|default|cookies|service";
+    public const string Keywords = "reading-level|units|minified-scripts|production|smoke-time|version|page-budget|clicks|glossary|style|logo|default|cookies|service";
 
     private static readonly Regex VersionLine = new(@"^version\s+(\S+)\s+at\s+(/\S*)$", RegexOptions.IgnoreCase);
     private static readonly Regex BudgetLine = new(@"^page-budget((?:\s+(?:\d+\s*(?:kb|mb)|\d+\s+requests|\d+\s*%\s+unused))+)$", RegexOptions.IgnoreCase);
@@ -49,6 +57,10 @@ public sealed record SiteExpectations
     private static readonly Regex DefaultLine = new(@"^default\s+(/\S*)\s+""([^""]+)""\s+""([^""]*)""$", RegexOptions.IgnoreCase);
     private static readonly Regex CookiesLine = new(@"^cookies\s+([\w*.\-]+(?:\s*,\s*[\w*.\-]+)*)$", RegexOptions.IgnoreCase);
     private static readonly Regex SmokeLine = new(@"^smoke-time\s+(\d+)\s*(s|m)$", RegexOptions.IgnoreCase);
+    private static readonly Regex ReadingLine = new(@"^reading-level\s+(\d+)$", RegexOptions.IgnoreCase);
+    private static readonly Regex UnitsLine = new(@"^units\s+(metric|imperial)$", RegexOptions.IgnoreCase);
+    private static readonly Regex MinifiedLine = new(@"^minified-scripts$", RegexOptions.IgnoreCase);
+    private static readonly Regex ProductionLine = new(@"^production\s+(https?://[^\s/]+)/?$", RegexOptions.IgnoreCase);
     private static readonly Regex ServiceLine = new(@"^service\s+(https?://\S+)\s+(\d{3})$", RegexOptions.IgnoreCase);
 
     private static IReadOnlyList<string> Quoted(string text) => Regex.Matches(text, @"""([^""]+)""").Select(x => x.Groups[1].Value.Trim()).ToList();
@@ -66,6 +78,15 @@ public sealed record SiteExpectations
             SmokeLimit = m.Groups[2].Value.Equals("m", StringComparison.OrdinalIgnoreCase) ? TimeSpan.FromMinutes(amount) : TimeSpan.FromSeconds(amount);
             _smokeLine = number; return "";
         }
+        if ((m = ReadingLine.Match(line)).Success)
+        {
+            var grade = int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture);
+            if (grade is < 1 or > 18) return "State a reading grade from 1 to 18: the school year a reader needs (8 is plain English).";
+            ReadingGrade = grade; return "";
+        }
+        if ((m = UnitsLine.Match(line)).Success) { Units = m.Groups[1].Value.ToLowerInvariant(); return ""; }
+        if (MinifiedLine.IsMatch(line)) { MinifiedScripts = true; return ""; }
+        if ((m = ProductionLine.Match(line)).Success) { Production = m.Groups[1].Value; return ""; }
         if ((m = VersionLine.Match(line)).Success)
         {
             if (Versions.Count > 0) return $"The build meant to be deployed is already stated, on line {Versions[0].Line}.";
@@ -108,6 +129,10 @@ public sealed record SiteExpectations
 
     public static string Hint(string keyword) => keyword switch
     {
+        "reading-level" => "Write it as: reading-level 8",
+        "units" => "Write it as: units metric (or units imperial)",
+        "minified-scripts" => "Write it as: minified-scripts",
+        "production" => "Write it as: production https://app.example.com (the address only, no path)",
         "smoke-time" => "Write it as: smoke-time 5m (or 90s)",
         "version" => "Write it as: version 2.4.1 at /api/version",
         "page-budget" => "Write it as: page-budget 1500KB 60 requests 40% unused (any of the three)",

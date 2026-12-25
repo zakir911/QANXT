@@ -102,4 +102,31 @@ public class SiteStatementTests
     }
 
     private static JsonElement Json(DesignedStep step) => JsonDocument.Parse(step.Value!).RootElement;
+
+    [Fact]
+    public void Reading_level_units_minified_scripts_and_production_are_read_and_each_designs_its_test()
+    {
+        var parsed = Parse("reading-level 8\nunits metric\nminified-scripts\nproduction https://app.example.com/");
+        parsed.Problems.Should().BeEmpty();
+        var site = parsed.Site;
+        (site.ReadingGrade, site.Units, site.MinifiedScripts, site.Production).Should().Be((8, "metric", true, "https://app.example.com"));
+        var pages = new List<string> { "https://test.app/orders?page=2", "https://test.app/" };
+        var tests = SiteChecks.Tests("https://test.app", null, null, new TestingProfile(), null, null, pages, site).ToDictionary(t => t.Key, t => t.Steps.Last());
+        Json(tests["site:reading-level"]).GetProperty("maxGrade").GetInt32().Should().Be(8);
+        tests["site:reading-level"].Action.Should().Be(BrowserActionType.AssertReadingLevel);
+        Json(tests["site:units"]).GetProperty("system").GetString().Should().Be("metric");
+        tests["site:minified-scripts"].Action.Should().Be(BrowserActionType.AssertScriptsMinified);
+        var production = Json(tests["site:matches-production"]);
+        production.GetProperty("production").GetString().Should().Be("https://app.example.com");
+        production.GetProperty("paths").EnumerateArray().Select(x => x.GetString()).Should().Equal("/", "/orders?page=2");
+        Parse("units").Site.Any.Should().BeFalse();
+        Parse("units metric").Site.Any.Should().BeTrue("one statement alone is enough to design its test");
+    }
+
+    [Theory]
+    [InlineData("reading-level 30", "State a reading grade from 1 to 18: the school year a reader needs (8 is plain English).")]
+    [InlineData("units furlongs", "Write it as: units metric (or units imperial)")]
+    [InlineData("production https://app.example.com/login", "Write it as: production https://app.example.com (the address only, no path)")]
+    public void Each_new_statement_says_how_to_write_it(string line, string reason)
+        => Parse(line).Problems.Single().Reason.Should().Be(reason);
 }

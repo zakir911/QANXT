@@ -62,6 +62,7 @@ import { assertDependentsFollow } from './dependents-oracle.js';
 import { assertAccountCloses } from './account-close-oracle.js';
 import { assertRoleChangeApplies } from './role-change-oracle.js';
 import { assertNotification } from './notify-oracle.js';
+import { assertMatchesProduction, assertReadingLevel, assertScriptsMinified, assertUnits } from './owner-content-audits.js';
 import { assertCookiesListed, assertFieldDefault, assertGlossary, assertLogoUndistorted, assertPageBudget, assertReachableWithin, assertServicesAnswer, assertStyleGuide, assertVersionShown } from './owner-site-audits.js';
 import { assertSocketReconnects } from './site-audits.js';
 import { assertResponseTimeWithin } from './site-audits.js';
@@ -743,6 +744,14 @@ async function runFormOracle(
         return await assertTimeSurvivesTimeZones(page, action.value, timeout);
       case 'assertTestRecordsOnce':
         return await assertTestRecordsOnce(page);
+      case 'assertMatchesProduction':
+        return await (async () => { await assertMatchesProduction(page, action.value); })();
+      case 'assertScriptsMinified':
+        return await (async () => { await assertScriptsMinified(page, action.value); })();
+      case 'assertUnits':
+        return await (async () => { await assertUnits(page, action.value); })();
+      case 'assertReadingLevel':
+        return await (async () => { await assertReadingLevel(page, action.value); })();
       case 'assertServicesAnswer':
         return await (async () => { await assertServicesAnswer(page, action.value); })();
       case 'assertCookiesListed':

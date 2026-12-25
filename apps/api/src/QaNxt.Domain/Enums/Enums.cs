@@ -443,7 +443,11 @@ public enum BrowserActionType
     AssertLogoUndistorted = 214,
     AssertFieldDefault = 215,
     AssertCookiesListed = 216,
-    AssertServicesAnswer = 217
+    AssertServicesAnswer = 217,
+    AssertReadingLevel = 218,
+    AssertUnits = 219,
+    AssertScriptsMinified = 220,
+    AssertMatchesProduction = 221
 }
 
 public enum AssertionType

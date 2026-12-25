@@ -82,6 +82,24 @@ public static class SiteChecks
     {
         var sample = pages.Count > 0 ? pages.Take(8).ToList() : new List<string> { root + "/" };
         DesignedStep Step(BrowserActionType action, string description, object v) => new(action, description, Value: value(v));
+        if (site.ReadingGrade is { } grade)
+            yield return Test("site:reading-level", TestCategory.Usability, "reading-level", $"Instructions read at grade {grade} or below",
+                $"The business rules agree a reading grade of {grade}. The paragraphs, list items and hints on up to twelve mapped pages are measured with the Flesch-Kincaid grade; navigation, headers and footers are left out.",
+                $"Every page with 30 words of instructions reads at grade {grade} or below.", TestPriority.Low,
+                new[] { open(), Step(BrowserActionType.AssertReadingLevel, $"Measure the instructions on {sample.Count} pages", new { pages = sample, maxGrade = grade }) });
+        if (site.Units is { } units)
+            yield return Test("site:units", TestCategory.Validation, "units", $"Quantities are shown in {units} units",
+                $"The business rules say the application uses {units} units.", $"No page shows a quantity in {(units == "metric" ? "imperial" : "metric")} units, in its text or its fields.", TestPriority.Medium,
+                new[] { open(), Step(BrowserActionType.AssertUnits, $"Read {sample.Count} pages for quantities in the other system", new { pages = sample, system = units }) });
+        if (site.MinifiedScripts)
+            yield return Test("site:minified-scripts", TestCategory.Security, "minified-scripts", "The application's own scripts are minified and their source maps are not served",
+                "The business rules say the browser code must not be shipped readable.", "Each own script over 2 KB is minified, and no source map it names is served.", TestPriority.Medium,
+                new[] { open(), Step(BrowserActionType.AssertScriptsMinified, $"Read the scripts {sample.Count} pages load", new { pages = sample }) });
+        if (site.Production is { } production)
+            yield return Test("site:matches-production", TestCategory.Smoke, "matches-production", "This environment's settings match production",
+                $"The business rules name production as {production}. The same addresses are requested from both, read-only, and their security headers, cache and server headers, cookie flags and statuses are compared.",
+                "Every compared setting is the same; each difference is listed.", TestPriority.Medium,
+                new[] { open(), Step(BrowserActionType.AssertMatchesProduction, $"Compare response settings with {production}", new { @base = root, production, paths = new[] { "/" }.Concat(sample.Select(PathOf)).Distinct().Take(8).ToList() }) });
         foreach (var v in site.Versions)
             yield return Test("site:version", TestCategory.Smoke, "build-version", $"The application shows build {v.Value}",
                 $"The business rules say build {v.Value} is the one meant to be deployed, and that {v.Path} shows it.",
@@ -126,6 +144,8 @@ public static class SiteChecks
                 "Each answers with the stated status.", TestPriority.High,
                 new[] { open(), Step(BrowserActionType.AssertServicesAnswer, "Call each third-party service", new { services = site.Services.Select(x => new { url = x.Url, status = x.Status }) }) });
     }
+
+    private static string PathOf(string address) => Uri.TryCreate(address, UriKind.Absolute, out var u) ? u.PathAndQuery : address;
 
     private static DesignedTest Test(string key, TestCategory category, string technique, string name, string objective, string expected,
         TestPriority priority, IReadOnlyList<DesignedStep> steps) => new()

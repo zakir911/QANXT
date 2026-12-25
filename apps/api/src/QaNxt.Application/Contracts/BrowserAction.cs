@@ -204,7 +204,11 @@ public static class BrowserActionVerbs
         BrowserActionType.AssertLogoUndistorted,
         BrowserActionType.AssertFieldDefault,
         BrowserActionType.AssertCookiesListed,
-        BrowserActionType.AssertServicesAnswer
+        BrowserActionType.AssertServicesAnswer,
+        BrowserActionType.AssertReadingLevel,
+        BrowserActionType.AssertUnits,
+        BrowserActionType.AssertScriptsMinified,
+        BrowserActionType.AssertMatchesProduction
     };
 
     public static bool IsAssertion(BrowserActionType action) => Assertions.Contains(action);
