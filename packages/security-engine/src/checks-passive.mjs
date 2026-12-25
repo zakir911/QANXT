@@ -2620,6 +2620,22 @@ export const LIBRARY_ADVISORIES = [
   { library: 'dompurify', from: '0.0.0', fixed: '2.0.17', id: 'CVE-2020-26870', what: 'crafted markup survives sanitising and runs script' }
 ];
 
+/**
+ * SEC-085: releases their maintainers no longer support. Separate from advisories: an unsupported
+ * release gets no fix for the next flaw found in it, whether or not one is published today. Only
+ * lines whose end is announced by the project itself are listed; Moment, in maintenance mode but
+ * still patched, is not.
+ */
+export const END_OF_LIFE = [
+  { library: 'angularjs', below: '2.0.0', ended: '31 December 2021', source: 'the AngularJS project' },
+  { library: 'bootstrap', below: '5.0.0', ended: '1 January 2023 for version 4, 24 July 2019 for version 3', source: 'the Bootstrap team' },
+  { library: 'jquery', below: '3.0.0', ended: 'with the 3.0 release; only the current major line is supported', source: 'the jQuery team' }
+];
+
+export function endOfLifeFor({ library, version }) {
+  return END_OF_LIFE.find(e => e.library === library && compareVersions(version, e.below) < 0) ?? null;
+}
+
 const LIBRARY_ALIASES = { 'jquery': 'jquery', 'angular': 'angularjs', 'angularjs': 'angularjs', 'bootstrap': 'bootstrap',
   'lodash': 'lodash', 'handlebars': 'handlebars', 'underscore': 'underscore', 'underscore.js': 'underscore',
   'moment': 'moment', 'moment.js': 'moment', 'dompurify': 'dompurify', 'purify': 'dompurify' };
@@ -2707,6 +2723,25 @@ export async function checkVulnerableLibraries(scanner, url, testId = 'SECP-LIBR
       impact: 'A known flaw in a library the page runs can be used against every visitor without finding anything new in the application.',
       remediation: `Upgrade ${lib.library} to ${fixedIn} or later, and keep client libraries in the dependency audit.`,
       cwe: 'CWE-1395', cweConfidence: 'confirmed',
+      owaspWebCategory: 'A06:2021',
+      severityFactors: new SeverityFactors('difficult', 'limited', 'none', 'nonSensitive', 'public'),
+      confidence: confidenceFrom({ reproduced: false, corroborated: false, unambiguous: true }),
+      exchanges: lib.exchanges
+    });
+  }
+  for (const lib of found) {
+    const ended = endOfLifeFor(lib);
+    if (!ended) continue;
+    findings.push({
+      category: 'UnsupportedComponent',
+      subject: `unsupported:${lib.library}@${lib.version}`,
+      title: `${lib.library} ${lib.version} is no longer supported`,
+      endpoint: new URL(url).pathname, httpMethod: 'GET', parameter: lib.address,
+      description: `The page loads ${lib.library} ${lib.version} (${lib.address}). Support for releases below ${ended.below} ended ${ended.ended}, `
+        + `as announced by ${ended.source}, so a flaw found in it from now on will not be fixed there.`,
+      impact: 'An unmaintained library cannot be patched when its next flaw is published; the only remedy then is an upgrade made in a hurry.',
+      remediation: `Move to a supported ${lib.library} release (${ended.below} or later), or to a maintained replacement.`,
+      cwe: 'CWE-1104', cweConfidence: 'confirmed',
       owaspWebCategory: 'A06:2021',
       severityFactors: new SeverityFactors('difficult', 'limited', 'none', 'nonSensitive', 'public'),
       confidence: confidenceFrom({ reproduced: false, corroborated: false, unambiguous: true }),

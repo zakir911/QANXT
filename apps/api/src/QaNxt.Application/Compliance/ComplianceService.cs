@@ -99,7 +99,7 @@ public sealed class ComplianceService : IComplianceService
             new("Req. 3.4.1", "Card numbers masked when displayed", ["SensitiveDataExposure", "PersonalDataExposure"], NoChecks),
             new("Req. 4.2.1", "Strong cryptography in transit", InTransit, NoChecks),
             new("Req. 6.2.4", "Common attacks addressed in the software", Injection, NoChecks),
-            new("Req. 6.3.3", "Known vulnerabilities patched", ["KnownVulnerableComponent", "VulnerableComponent"], NoChecks),
+            new("Req. 6.3.3", "Known vulnerabilities patched", ["KnownVulnerableComponent", "VulnerableComponent", "UnsupportedComponent"], NoChecks),
             new("Req. 6.4.3, 11.6.1", "Payment page scripts authorised and unchanged", ["UnauthorisedScript", "ChangedScript", "ObfuscatedScript", "MissingSubresourceIntegrity"], NoChecks),
             new("Req. 8.3.4", "Lockout after repeated failed sign-ins", ["NoAccountLockout"], NoChecks),
             new("Req. 8.3.6", "Passwords of at least twelve characters", ["WeakPasswordAccepted"], NoChecks),
