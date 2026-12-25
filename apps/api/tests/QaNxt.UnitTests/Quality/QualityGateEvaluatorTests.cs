@@ -531,4 +531,39 @@ public class QualityGateEvaluatorTests
 
         result.Rules.Single().Passed.Should().Be(expected);
     }
+
+    [Fact]
+    public async Task USA019_failed_usability_tests_are_advice_and_do_not_fail_the_run_by_themselves()
+    {
+        var h = new Harness().WithRunCounts(passed: 8, failed: 2);
+        foreach (var (category, status) in new[] { (TestCategory.Usability, ExecutionStatus.Failed), (TestCategory.Usability, ExecutionStatus.Failed), (TestCategory.Functional, ExecutionStatus.Passed) })
+        {
+            var test = new TestCase { OrganizationId = OrgId, ProjectId = h.Project.Id, Reference = $"TC-{Guid.NewGuid():N}"[..10], Name = "t", Category = category };
+            h.Db.TestCases.Add(test);
+            h.Db.TestExecutions.Add(new TestExecution { OrganizationId = OrgId, TestRunId = h.Run.Id, TestCaseId = test.Id, Status = status, Attempt = 1 });
+        }
+        h.Db.SaveChanges();
+        var result = await h.WithRule(QualityGateMetric.FailedCount, QualityGateOperator.LessThanOrEqual, 0, name: "no failures")
+            .WithRule(QualityGateMetric.PassRatePercent, QualityGateOperator.GreaterThanOrEqual, 100, name: "all pass")
+            .WithRule(QualityGateMetric.UsabilityAdviceCount, QualityGateOperator.LessThanOrEqual, 0, action: QualityGateAction.Warn, name: "advice")
+            .Evaluate();
+        result.Outcome.Should().Be(QualityGateOutcome.Pass);
+        result.Summary.Should().Contain("1 rule reported a warning");
+        result.Rules.Single(r => r.Name == "advice").ActualValue.Should().Be(2);
+
+        // A functional failure beside a usability one is still a failure.
+        var mixed = new Harness().WithRunCounts(passed: 8, failed: 2);
+        foreach (var category in new[] { TestCategory.Usability, TestCategory.Functional })
+        {
+            var test = new TestCase { OrganizationId = OrgId, ProjectId = mixed.Project.Id, Reference = $"TC-{Guid.NewGuid():N}"[..10], Name = "t", Category = category };
+            mixed.Db.TestCases.Add(test);
+            mixed.Db.TestExecutions.Add(new TestExecution { OrganizationId = OrgId, TestRunId = mixed.Run.Id, TestCaseId = test.Id, Status = ExecutionStatus.Failed, Attempt = 1 });
+        }
+        mixed.Db.SaveChanges();
+        var both = await mixed.WithRule(QualityGateMetric.FailedCount, QualityGateOperator.LessThanOrEqual, 0, name: "no failures")
+            .WithRule(QualityGateMetric.UsabilityAdviceCount, QualityGateOperator.LessThanOrEqual, 0, action: QualityGateAction.Warn, name: "advice").Evaluate();
+        both.Outcome.Should().Be(QualityGateOutcome.Fail);
+        both.Rules.Single(r => r.Name == "no failures").ActualValue.Should().Be(1);
+        both.Rules.Single(r => r.Name == "advice").ActualValue.Should().Be(1);
+    }
 }

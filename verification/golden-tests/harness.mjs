@@ -213,3 +213,13 @@ export function notVerified(test, reason) {
 
 export const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 export const uniqueId = () => randomUUID().slice(0, 8);
+
+/**
+ * Named pass conditions. A check that ANDs several conditions and fails says only that it failed;
+ * TSC-034's four unexplained failures in one full run carried the same detail as a pass. This
+ * names each condition that did not hold, so the next failure explains itself.
+ */
+export function conditions(named) {
+  const failed = Object.entries(named).filter(([, held]) => !held).map(([name]) => name);
+  return { pass: failed.length === 0, failed: failed.length === 0 ? '' : `; did not hold: ${failed.join(', ')}` };
+}

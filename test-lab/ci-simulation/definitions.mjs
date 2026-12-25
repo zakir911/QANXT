@@ -121,21 +121,25 @@ export const scenarios = [
       });
       await lab.reset(BANK);
 
-      const pass = result.code === 1
-        && result.verdict?.code === 1
-        && result.stageOutcome('publish') === 'ok'
-        && result.files.length === 4
-        && result.summary.startsWith('### ❌ 1 test failed')
-        && result.summary.includes(context.accounts.reference)
+      const named = {
+        'exit 1': result.code === 1,
+        'verdict 1': result.verdict?.code === 1,
+        published: result.stageOutcome('publish') === 'ok',
+        'four artifacts': result.files.length === 4,
+        headline: result.summary.startsWith('### ❌ 1 test failed'),
+        [`names ${context.accounts.reference}`]: result.summary.includes(context.accounts.reference),
         // The healthy test is still reported as healthy. A failure does not swallow the run.
-        && result.report?.totals?.passed === 1
-        && result.report?.totals?.failed === 1;
+        'one passed': result.report?.totals?.passed === 1,
+        'one failed': result.report?.totals?.failed === 1
+      };
+      const failed = Object.entries(named).filter(([, held]) => !held).map(([name]) => name);
+      const pass = failed.length === 0;
 
       return {
         pass, log: result.log, qanxtExit: 1, pipelineExit: result.code,
         detail: `exit ${result.code}; ${result.report?.totals?.passed ?? '?'} passed, `
           + `${result.report?.totals?.failed ?? '?'} failed; artifacts published: `
-          + `${result.stageOutcome('publish')}`,
+          + `${result.stageOutcome('publish')}${failed.length ? `; did not hold: ${failed.join(', ')}` : ''}`,
         evidence: { 'pipeline.log': result.log, 'summary.md': result.summary }
       };
     }

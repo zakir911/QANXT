@@ -1,0 +1,37 @@
+{
+  "testId": "CIS-011",
+  "suite": "CI simulation",
+  "runId": "2026-12-25T14-23-25Z",
+  "objective": "A team may choose to continue on REVIEW, and the log still says a person must look",
+  "preconditions": [
+    "the platform is running",
+    "the lab bank is running",
+    "the CLI is built"
+  ],
+  "input": "test-lab/ci-simulation/pipeline.sh — scenario \"review-does-not-block\"",
+  "expected": "QA NXT exits 7, the pipeline exits 0, and the build log still carries HUMAN_REVIEW_REQUIRED — the decision is visible rather than silently swallowed",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "QA NXT exited 7, the pipeline exited 0; review required, and this pipeline does not block on review",
+  "metrics": {
+    "qanxtExit": 7,
+    "pipelineExit": 0
+  },
+  "startedAt": "2026-12-25T14:24:27.074Z",
+  "durationMs": 3416,
+  "build": {
+    "commit": "38d88b000",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": true
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "pipeline.log",
+      "path": "evidence/CIS-011/2026-12-25T14-23-25Z/pipeline.log",
+      "bytes": 1493,
+      "sha256": "3f4cd1e8e9d6424193dc9f984983fa050bbd01108142c4b3c3bf5de9a70d3a75"
+    }
+  ]
+}

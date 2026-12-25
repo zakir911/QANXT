@@ -648,7 +648,10 @@ public enum QualityGateMetric
     /// Measured only from steps that actually compared something. A run with no visual
     /// step reports the metric as unmeasured rather than zero.
     /// </remarks>
-    VisualDifferenceCount = 18
+    VisualDifferenceCount = 18,
+    /// <summary>USA-019: failed usability tests. They are advice: left out of FailedCount and the pass
+    /// rate, so they do not fail a run unless a rule over this metric says they should.</summary>
+    UsabilityAdviceCount = 19
 }
 
 /// <summary>What a failing rule should do to the pipeline.

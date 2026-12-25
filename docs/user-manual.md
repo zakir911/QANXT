@@ -2857,6 +2857,10 @@ Rules that decide whether a run should block a pipeline — a minimum pass rate,
 failures, and so on. **With no rules configured, a run never blocks.** Changing a gate needs
 an explicit permission, because weakening one is a release decision rather than a setting.
 
+A failed **usability** test is advice. It is reported, but left out of the failure count and the
+pass rate, so it cannot block a run by itself. To let usability block, add a rule over **The
+number of failed usability tests, reported as advice**. Warn or Review is the usual action.
+
 ---
 
 ## 15. Running from a pipeline

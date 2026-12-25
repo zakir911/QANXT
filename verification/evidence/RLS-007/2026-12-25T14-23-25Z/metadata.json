@@ -1,0 +1,42 @@
+{
+  "testId": "RLS-007",
+  "suite": "Release quality",
+  "runId": "2026-12-25T14-23-25Z",
+  "objective": "qanxt release compare --fail-on-new-failures exits 1 on a regression and 0 on a known failure",
+  "preconditions": [
+    "the CLI is built",
+    "a regression pair and a both-broken pair"
+  ],
+  "input": "The CLI against each pair",
+  "expected": "Exit 1 for the regression, exit 0 for the pair that was already failing — the one reason to put this in a pipeline is to stop on a regression and not on a defect somebody already knows about",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "regression exit 1 (expected 1); already-failing exit 0 (expected 0); markdown headline \"#### ❌ 1 test that used to pass now fails\"",
+  "metrics": {
+    "regressionExit": 1,
+    "knownExit": 0
+  },
+  "startedAt": "2026-12-25T14:24:02.092Z",
+  "durationMs": 4213,
+  "build": {
+    "commit": "38d88b000",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": true
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "cli.txt",
+      "path": "evidence/RLS-007/2026-12-25T14-23-25Z/cli.txt",
+      "bytes": 542,
+      "sha256": "5380601b811033e078ba80bfde929e8ce6e010d30471469748761679216d5b1f"
+    },
+    {
+      "file": "comparison.md",
+      "path": "evidence/RLS-007/2026-12-25T14-23-25Z/comparison.md",
+      "bytes": 307,
+      "sha256": "66ea23ff2b529b023cccf08fd1111dac4a42d4b53ca901921547989adc0490eb"
+    }
+  ]
+}

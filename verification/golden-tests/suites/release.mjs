@@ -16,7 +16,7 @@ import { mkdtempSync, readFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
-import { golden, suite, ROOT } from '../harness.mjs';
+import { conditions, golden, suite, ROOT } from '../harness.mjs';
 import {
   API, LAB, createEnvironment, createProject, lab, newTenant, registerApplication,
   request, requireApiTest, startRun, waitForRun
@@ -343,16 +343,19 @@ export default async function run() {
 
       const rendered = existsSync(markdown) ? readFileSync(markdown, 'utf8') : '';
 
+      const held = conditions({
+        'regression exit 1': regression.code === 1,
+        'known failure exit 0': known.code === 0,
+        headline: rendered.startsWith('#### ❌ 1 test that used to pass now fails'),
+        [`names ${accounts.reference}`]: rendered.includes(accounts.reference),
+        // Still-failing tests are context, not news, and belong behind a fold.
+        'still failing folded': /Still failing/.test(known.output)
+      });
       return {
-        pass: regression.code === 1
-          && known.code === 0
-          && rendered.startsWith('#### ❌ 1 test that used to pass now fails')
-          && rendered.includes(accounts.reference)
-          // Still-failing tests are context, not news, and belong behind a fold.
-          && /Still failing/.test(known.output),
+        pass: held.pass,
         detail: `regression exit ${regression.code} (expected 1); `
           + `already-failing exit ${known.code} (expected 0); `
-          + `markdown headline "${rendered.split('\n')[0]}"`,
+          + `markdown headline "${rendered.split('\n')[0]}"${held.failed}`,
         metrics: { regressionExit: regression.code, knownExit: known.code },
         evidence: {
           'cli.txt': `$ qanxt release compare (regression)\n[exit ${regression.code}]\n${regression.output}\n\n`

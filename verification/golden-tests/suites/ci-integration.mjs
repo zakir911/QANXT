@@ -16,7 +16,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readdirSync, readFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { golden, suite, ROOT } from '../harness.mjs';
+import { conditions, golden, suite, ROOT } from '../harness.mjs';
 import {
   API, LAB, createEnvironment, createGateRule, createProject, lab, newTenant,
   registerApplication, requireApiTest, request
@@ -146,18 +146,21 @@ export default async function run() {
       const result = runInto([failing.testCaseId]);
       const summary = result.files.includes('summary.md') ? read(result.directory, 'summary.md') : '';
 
+      // Written to be read on a phone by someone who did not start the build: the
+      // verdict first, the failure next, everything else collapsed.
+      const held = conditions({
+        'exit 1': result.code === 1,
+        headline: summary.startsWith('### ❌ 1 test failed'),
+        'what failed section': summary.includes('#### What failed'),
+        [`names ${failing.reference}`]: summary.includes(failing.reference),
+        'quotes 401': summary.includes('401'),
+        diagnosis: /Authentication issue \(\d+%\)/.test(summary),
+        'quality gate section': summary.includes('#### Quality gate')
+      });
       return {
-        // Written to be read on a phone by someone who did not start the build: the
-        // verdict first, the failure next, everything else collapsed.
-        pass: result.code === 1
-          && summary.startsWith('### ❌ 1 test failed')
-          && summary.includes('#### What failed')
-          && summary.includes(failing.reference)
-          && summary.includes('401')
-          && /Authentication issue \(\d+%\)/.test(summary)
-          && summary.includes('#### Quality gate'),
+        pass: held.pass,
         detail: `exit ${result.code}; summary ${summary.length}B; `
-          + `headline "${summary.split('\n')[0]}"`,
+          + `headline "${summary.split('\n')[0]}"${held.failed}`,
         evidence: { 'summary.md': summary }
       };
     }
@@ -177,12 +180,15 @@ export default async function run() {
       const result = runInto([health.testCaseId]);
       const summary = read(result.directory, 'summary.md');
 
+      const held = conditions({
+        'exit 0': result.code === 0,
+        headline: summary.startsWith('### ✅ All tests passed'),
+        'no failure section': !summary.includes('#### What failed'),
+        'one passing test folded': summary.includes('<details><summary>1 passing test</summary>')
+      });
       return {
-        pass: result.code === 0
-          && summary.startsWith('### ✅ All tests passed')
-          && !summary.includes('#### What failed')
-          && summary.includes('<details><summary>1 passing test</summary>'),
-        detail: `exit ${result.code}; headline "${summary.split('\n')[0]}"`,
+        pass: held.pass,
+        detail: `exit ${result.code}; headline "${summary.split('\n')[0]}"${held.failed}`,
         evidence: { 'summary.md': summary }
       };
     }

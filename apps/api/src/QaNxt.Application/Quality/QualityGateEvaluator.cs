@@ -184,11 +184,6 @@ public sealed class QualityGateEvaluator : IQualityGateEvaluator
 
     private async Task<Dictionary<QualityGateMetric, decimal>> GatherMetricsAsync(Domain.Testing.TestRun run, CancellationToken ct)
     {
-        // PassedCount already includes flaky executions, which did pass; healed ones are
-        // counted too, since the journey completed.
-        var finished = run.PassedCount + run.FailedCount + run.HealedCount;
-        var passRate = finished == 0 ? 0m : (run.PassedCount + run.HealedCount) * 100m / finished;
-
         // Each test's latest attempt: a timeout that passed on retry is not a failure of the run.
         // Except a repeat made only to judge flakiness (REG-006) that passed: it says the test is
         // flaky, not that it passed, so the failed attempt before it stays the verdict, as in the
@@ -196,6 +191,19 @@ public sealed class QualityGateEvaluator : IQualityGateEvaluator
         var latest = _db.TestExecutions.Where(e => e.TestRunId == run.Id
             && !_db.TestExecutions.Any(x => x.TestRunId == run.Id && x.TestCaseId == e.TestCaseId && x.Attempt > e.Attempt
                                             && !(x.IsFlakinessCheck && x.Status == ExecutionStatus.Flaky)));
+
+        // USA-019: a failed usability test is advice, reported on its own and kept out of the
+        // failure count and the pass rate, so it cannot fail a run by itself.
+        var advice = await latest
+            .Where(e => (e.Status == ExecutionStatus.Failed || e.Status == ExecutionStatus.Error || e.Status == ExecutionStatus.TimedOut)
+                        && e.TestCase!.Category == TestCategory.Usability)
+            .CountAsync(ct);
+        var failedCount = Math.Max(0, run.FailedCount - advice);
+
+        // PassedCount already includes flaky executions, which did pass; healed ones are
+        // counted too, since the journey completed.
+        var finished = run.PassedCount + failedCount + run.HealedCount;
+        var passRate = finished == 0 ? 0m : (run.PassedCount + run.HealedCount) * 100m / finished;
 
         var criticalFailed = await latest
             .Where(e => e.TestRunId == run.Id &&
@@ -286,7 +294,8 @@ public sealed class QualityGateEvaluator : IQualityGateEvaluator
             [QualityGateMetric.ApiFailedCount] = apiFailed,
             [QualityGateMetric.FlakyRatePercent] = Math.Round(flakyRate, 2),
             [QualityGateMetric.PassRatePercent] = Math.Round(passRate, 2),
-            [QualityGateMetric.FailedCount] = run.FailedCount,
+            [QualityGateMetric.FailedCount] = failedCount,
+            [QualityGateMetric.UsabilityAdviceCount] = advice,
             [QualityGateMetric.CriticalFailedCount] = criticalFailed,
             [QualityGateMetric.FlakyCount] = run.FlakyCount,
             [QualityGateMetric.NewFailureCount] = newFailures,
@@ -376,6 +385,7 @@ public sealed class QualityGateEvaluator : IQualityGateEvaluator
         QualityGateMetric.SecurityFailedCount => "The number of failed security checks",
         QualityGateMetric.AccessibilitySeriousCount => "The number of critical or serious accessibility violations",
         QualityGateMetric.VisualDifferenceCount => "The number of visual checks that no longer match their baseline",
+        QualityGateMetric.UsabilityAdviceCount => "The number of failed usability tests, reported as advice",
         QualityGateMetric.RegressionFailedCount => "The number of regressions",
         QualityGateMetric.BlockedCount => "The number of blocked tests",
         _ => metric.ToString()

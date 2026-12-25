@@ -1,0 +1,34 @@
+{
+  "testId": "RLS-001",
+  "suite": "Release quality",
+  "runId": "2026-12-25T14-23-25Z",
+  "objective": "A test that passed before and fails now is reported as newly failing",
+  "preconditions": [
+    "two runs of the same tests, with a defect deployed between them"
+  ],
+  "input": "GET /api/v1/release/compare for the second run",
+  "expected": "The broken test is newlyFailing and the healthy one is stillPassing — the distinction a release decision is made from",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "TC-0002: newlyFailing; TC-0001: stillPassing; \"1 test that used to pass now fail.\"",
+  "metrics": {
+    "newlyFailing": 1
+  },
+  "startedAt": "2026-12-25T14:23:51.841Z",
+  "durationMs": 7,
+  "build": {
+    "commit": "38d88b000",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": true
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "comparison.json",
+      "path": "evidence/RLS-001/2026-12-25T14-23-25Z/comparison.json",
+      "bytes": 1729,
+      "sha256": "ded6beeea5a1b8cde0994165c781e4946c346c8a7e377a4ca901ba2efaf344a4"
+    }
+  ]
+}
