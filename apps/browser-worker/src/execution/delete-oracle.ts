@@ -106,12 +106,35 @@ export async function assertCreatedRecordDeletes(page: Page, value: string | und
         throw new OracleError('Pressing Delete removed the record at once: the application neither asked for confirmation nor offered to undo it.');
       throw new InconclusiveError('Not evaluated: pressing Delete neither asked for confirmation nor removed the record.');
     }
+    // Wait for what pressing Undo does (a request finishing or the page moving) before leaving:
+    // navigating while the application's restore request is still in flight cancels it, and the
+    // record staying deleted would then be this check's doing, read as the application's.
+    const before = page.url();
+    const reacted = Promise.race([
+      page.waitForURL(url => url.toString() !== before, { timeout: 8_000 }),
+      page.waitForEvent('requestfinished', { timeout: 8_000 })
+    ]).catch(() => undefined);
     await undo.click();
+    await reacted;
     await settlePage(page);
+    // A restore can land a moment after its answer, so the record is looked for more than once.
+    let restored = false;
+    for (const deadline = Date.now() + 5_000; !restored && Date.now() < deadline;) {
+      await page.goto(recordUrl, { waitUntil: 'domcontentloaded' }).catch(() => undefined);
+      await settlePage(page);
+      restored = (await text(page)).includes(marker);
+      if (!restored) await page.waitForTimeout(500);
+    }
+    if (!restored)
+      throw new OracleError('Pressing Delete removed the record without asking and offered Undo, but Undo did not bring the record back.');
+    // Undone means it stays: an application that deletes a moment after the press shows the
+    // record at once whether or not Undo did anything, so it is looked for again once that
+    // moment has passed.
+    await page.waitForTimeout(UNDO_WINDOW_MS);
     await page.goto(recordUrl, { waitUntil: 'domcontentloaded' }).catch(() => undefined);
     await settlePage(page);
     if (!(await text(page)).includes(marker))
-      throw new OracleError('Pressing Delete removed the record without asking and offered Undo, but Undo did not bring the record back.');
+      throw new OracleError(`Pressing Delete removed the record without asking and offered Undo, but Undo did not bring the record back: it was still there straight afterwards and gone ${Math.round(UNDO_WINDOW_MS / 1000)}s later.`);
   } else {
     await first.cancel();
     await page.goto(recordUrl, { waitUntil: 'domcontentloaded' });

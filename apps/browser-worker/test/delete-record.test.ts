@@ -41,7 +41,7 @@ function recordPage(id: string, r: { marker: string }): string {
       return html(`${head}<button onclick="document.getElementById('d').hidden = false">Delete</button>
         <div id="d" role="dialog" aria-modal="true" hidden><p>Delete this record?</p>
         <button onclick="${remove(id)}">Cancel</button><button onclick="${remove(id)}">Delete</button></div>`);
-    case 'undo': case 'undo-broken': case 'undo-later':
+    case 'undo': case 'undo-broken': case 'undo-later': case 'undo-slow': case 'undo-noop-later':
       return html(`${head}<button onclick="${remove(id)}">Delete</button>`);
     case 'no-control':
       return html(head);
@@ -55,7 +55,7 @@ beforeAll(async () => {
     const m = u.pathname.match(/^\/records\/([^/]+)(\/delete|\/confirm|\/restore)?$/);
     if (m && m[2] === '/delete' && req.method === 'POST') {
       const r = records.get(m[1]!);
-      if (r && mode === 'undo-later') { pendingDelete = setTimeout(() => { r.deleted = true; }, 2500); }
+      if (r && (mode === 'undo-later' || mode === 'undo-noop-later')) { pendingDelete = setTimeout(() => { r.deleted = true; }, 2500); }
       else if (r) r.deleted = true;
       res.writeHead(303, { location: mode.startsWith('undo') ? `/records?undo=${m[1]}` : '/records' }).end(); return;
     }
@@ -84,7 +84,7 @@ beforeAll(async () => {
       const echo = q !== null && (mode === 'echo-search' || mode === 'search-finds') ? `<p>Results for "${q}"</p>` : '';
       const undoId = u.searchParams.get('undo');
       if (undoId) {
-        res.writeHead(200, { 'content-type': 'text/html' }).end(html(`<p>Record deleted.</p><button onclick="${mode === 'undo-later' ? 'clearPending()' : ''}fetch('/records/${undoId}/restore', { method: 'POST' }).then(() => location.href = '/records/${undoId}')">Undo</button>
+        res.writeHead(200, { 'content-type': 'text/html' }).end(html(`<p>Record deleted.</p><button onclick="${mode === 'undo-later' ? 'clearPending(); ' : ''}${mode === 'undo-slow' ? 'setTimeout(() => ' : ''}${mode === 'undo-noop-later' ? 'void ' : ''}fetch('/records/${mode === 'undo-noop-later' ? 'nothing' : undoId}/restore', { method: 'POST' }).then(() => location.href = '/records/${undoId}')${mode === 'undo-slow' ? ', 3000)' : ''}">Undo</button>
           <script>function clearPending() { fetch('/cancel-pending', { method: 'POST' }); }</script><ul>${shown.map(r => `<li>${r.marker}</li>`).join('')}</ul>`));
         return;
       }
@@ -129,6 +129,26 @@ describe('deleting the record the test created', () => {
     const r = await del(m);
     expect(r.error).toBeNull();
     expect(r.deleted).toBe(true);
+  }, 60_000);
+
+  // The Undo of a "Deleted. Undo" notice that fades out sends its restore a moment after the
+  // press. Leaving the page at once unloads it before the request is ever sent, and the record
+  // staying deleted would be the check's doing. Failed under load in verify-product.
+  test('an Undo that sends its restore a moment after the press passes', async () => {
+    setUndoWindow(3500);
+    const r = await del('undo-slow');
+    expect(r.error).toBeNull();
+    expect(r.deleted).toBe(true);
+  }, 60_000);
+
+  // An Undo that does nothing, from an application that deletes a moment after the press: the
+  // record is still there if it is looked for at once, and gone for good a moment later. The
+  // check used to look at once and passed it.
+  test('an Undo that does nothing, before a delete that lands later, fails', async () => {
+    setUndoWindow(3500);
+    const r = await del('undo-noop-later');
+    expect(r.error).toBeInstanceOf(OracleError);
+    expect(r.error!.message).toMatch(/Undo did not bring the record back/);
   }, 60_000);
 
   test('an Undo that does not bring the record back fails', async () => {

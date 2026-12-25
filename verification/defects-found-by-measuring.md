@@ -9438,3 +9438,30 @@ expected `match`, which would now be the product claiming an approval that never
 They now expect the stricter verdict, so a regression back to plain `match` fails them, and a
 new check, `VIS-008`, proves the other half: before approval `matchUnapproved`, approval 200,
 a second approval 409, after approval `match`. The same shape as defect 99.
+
+## Defect 265
+
+**The delete check passed an Undo that did nothing, and could fail an Undo that worked.** Found
+by the next `verify-product` on 2026-12-25, which stopped before the golden suite because one
+worker unit test failed under load and passed alone 19 of 19. That pattern was not written off
+as a flake, and the cause turned out to be two faults in the check plus a typo of mine in its
+fixture.
+
+- **It left the page the moment Undo was pressed.** An application whose Undo sends its restore
+  a moment later (a fading "Deleted. Undo" notice does) was unloaded before the request was ever
+  sent, and the record staying deleted was reported as the application's fault. The check now
+  waits for what the press does, a request finishing or the page moving, and looks for the
+  record more than once. Reproduced by a twin whose Undo sends its restore three seconds after
+  the press: the old check fails it, the new one passes it.
+- **It looked for the record only straight away.** An application that deletes a moment after
+  the press shows the record at once whether Undo did anything or not, so the old check passed
+  an Undo that did nothing. Undone now has to mean the record is still there once the undo
+  window has passed. A new twin, an Undo that does nothing before a delete that lands later,
+  fails on the new check and passed on the old.
+- **My fixture's Undo had never run.** `clearPending()fetch(...)` is a syntax error, so in the
+  `undo-later` case pressing Undo sent no request at all, and the test passed only because of
+  the second fault above. Instrumenting the press showed zero requests; the semicolon is now
+  there.
+
+21 tests, two mutations caught (not waiting for the press, and not looking again after the
+window).
