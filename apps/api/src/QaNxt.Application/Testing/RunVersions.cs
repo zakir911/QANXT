@@ -29,4 +29,13 @@ public static class RunVersions
         var versions = await db.TestExecutions.Where(e => e.TestRunId == runId).Select(e => e.BrowserVersion).Distinct().ToListAsync(ct);
         return Note(versions, DesignAge.ProductBuiltAt);
     }
+
+    /// <summary>The same note for many runs in one query, so the run list says what each run's page says.</summary>
+    public static async Task<IReadOnlyDictionary<Guid, string?>> ForRunsAsync(IQaNxtDbContext db, IReadOnlyCollection<Guid> runIds, CancellationToken ct)
+    {
+        var rows = await db.TestExecutions.Where(e => runIds.Contains(e.TestRunId))
+            .Select(e => new { e.TestRunId, e.BrowserVersion }).Distinct().ToListAsync(ct);
+        return runIds.ToDictionary(id => id,
+            id => Note(rows.Where(r => r.TestRunId == id).Select(r => r.BrowserVersion).ToList(), DesignAge.ProductBuiltAt));
+    }
 }

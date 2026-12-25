@@ -388,7 +388,8 @@ public sealed class TestRunService : ITestRunService
                 r.ContractPotentiallyBreakingChangeCount, r.SecurityScanId, 0, 0, 0, 0, 0, null, 0, 0, 0, null, null))
             .ToListAsync(ct);
         var counts = await FailureCountsAsync(runs.Select(r => r.Id).ToList(), ct);
-        return runs.Select(r => WithCounts(r, counts)).ToList();
+        var versions = await RunVersions.ForRunsAsync(_db, runs.Select(r => r.Id).ToList(), ct);
+        return runs.Select(r => WithCounts(r, counts) with { ToolVersionsNote = versions.GetValueOrDefault(r.Id) }).ToList();
     }
 
     private sealed record RunFailureCounts(int Application, int Test, int Environment, int Bugs, int BugTests, int Review, int Dismissed);
