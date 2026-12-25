@@ -9365,3 +9365,24 @@ said. The SMK-017 tests passed because they started runs through `/api/v1/testru
 path that carried it. Found while adding REG-006's second run option through the same route.
 `SelectionBody` now carries both options and passes them on. An integration test starts a run
 the way the console does and reads the stored run; it fails against the old controller.
+
+## Defect 262
+
+**A run queued behind another project's run was ended as "no worker picked this test up".**
+Found by the lab re-read on 2026-12-25. registry-records and northwind-bank were queued a
+minute apart. Between 17:20 and 17:43 the worker finished about 1,200 of registry's tests,
+and at 17:42 the reaper ended all 2,404 of the bank's as Blocked: *"No worker picked this test
+up, and nothing in its run had moved for 20 minutes. Check that a browser worker is
+running."* A worker was running. Tests from every run share one first-in, first-out queue,
+so the bank's run was waiting its turn, and the reaper judged that only from the bank's own
+run. The bank's run that day therefore said nothing: 14 of 34 by the scorer, with every
+functional detection missing because no test ran. That figure is not a measurement and is
+not recorded as one.
+
+`UnclaimedRuns.Abandoned` now also asks whether any test anywhere started or finished within
+the quiet period. If one did, a worker is draining the queue and the waiting run is kept.
+With nothing moving anywhere, the run is ended as before: the paired test keeps the case the
+reaper exists for. Five tests and four mutations, all caught. What it gives up: with several
+queues, one lost while another drains, the lost one's runs are ended only once everything is
+quiet, never left running for ever. The earlier three-project soak never met this because
+small runs finish inside the quiet period.

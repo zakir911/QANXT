@@ -130,7 +130,15 @@ public sealed class StrandedExecutionReaper : BackgroundService
                     .Max(e => (DateTimeOffset?)(e.CompletedAt ?? e.StartedAt)) ?? r.StartedAt ?? r.CreatedAt
             })
             .ToListAsync(ct);
-        var idle = candidates.Where(c => c.LastActivity < cutoff).Select(c => c.Id).ToList();
+        if (candidates.Count == 0) return;
+        // Activity anywhere: a worker taking or finishing any test is draining the shared queue,
+        // so a run waiting behind another run's tests has not been abandoned.
+        var lastAnywhere = await db.TestExecutions
+            .Where(e => e.StartedAt != null || e.CompletedAt != null)
+            .MaxAsync(e => (DateTimeOffset?)(e.CompletedAt ?? e.StartedAt), ct);
+        var idle = QaNxt.Application.Testing.UnclaimedRuns.Abandoned(
+            candidates.Select(c => new QaNxt.Application.Testing.UnclaimedRuns.Candidate(c.Id, c.LastActivity)),
+            lastAnywhere, cutoff).ToList();
         if (idle.Count == 0) return;
 
         var unclaimed = await db.TestExecutions
