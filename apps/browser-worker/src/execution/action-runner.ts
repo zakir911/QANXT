@@ -62,6 +62,9 @@ import { assertDependentsFollow } from './dependents-oracle.js';
 import { assertAccountCloses } from './account-close-oracle.js';
 import { assertRoleChangeApplies } from './role-change-oracle.js';
 import { assertNotification } from './notify-oracle.js';
+import { assertRawTotal } from './raw-total-oracle.js';
+import { assertDateBoundaryCounted } from './date-boundary-oracle.js';
+import { assertJourneyEffect } from './journey-effect-oracle.js';
 import { assertImportHandlesFiles } from './import-oracle.js';
 import { assertCreatedRecordFollows, assertRecordKept, type KeptStore } from './created-record-oracle.js';
 import type { Inbox } from '@qa-nxt/security-engine';
@@ -718,6 +721,12 @@ async function runFormOracle(
         return await assertTimeSurvivesTimeZones(page, action.value, timeout);
       case 'assertTestRecordsOnce':
         return await assertTestRecordsOnce(page);
+      case 'assertRawTotal':
+        return await assertRawTotal(page, action.value, timeout);
+      case 'assertDateBoundaryCounted':
+        return await assertDateBoundaryCounted(page, action.value, timeout, context.allowDestructive === true);
+      case 'assertJourneyEffect':
+        return await assertJourneyEffect(page, action.value, timeout, context.allowDestructive === true);
       case 'assertImportHandlesFiles':
         return await assertImportHandlesFiles(page, action.value, timeout, context.allowDestructive === true);
       case 'assertRecordKept':

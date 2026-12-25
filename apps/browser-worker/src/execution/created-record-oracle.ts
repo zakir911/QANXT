@@ -18,10 +18,10 @@ export interface KeptStore {
   save(name: string, values: object): Promise<void>;
 }
 
-const marker = () => `QANXT-${Math.random().toString(36).slice(2, 10).toUpperCase()}`;
-const path = (address: string) => { const u = new URL(address); return u.pathname + u.search; };
+export const marker = () => `QANXT-${Math.random().toString(36).slice(2, 10).toUpperCase()}`;
+export const path = (address: string) => { const u = new URL(address); return u.pathname + u.search; };
 
-async function fill(page: Page, field: string, value: string, timeoutMs: number): Promise<void> {
+export async function fill(page: Page, field: string, value: string, timeoutMs: number): Promise<void> {
   const box = page.getByLabel(field, { exact: true }).first();
   if (await box.count() === 0) throw new InconclusiveError(`Not evaluated: no field on ${path(page.url())} is labelled "${field}".`);
   const tag = await box.evaluate(e => e.tagName.toLowerCase());
@@ -30,7 +30,7 @@ async function fill(page: Page, field: string, value: string, timeoutMs: number)
 }
 
 /** Presses a control and returns the worst status a non-GET request answered with (0 when none). */
-async function press(page: Page, name: string, timeoutMs: number): Promise<number> {
+export async function press(page: Page, name: string, timeoutMs: number): Promise<number> {
   const control = page.getByRole('button', { name, exact: true }).or(page.getByRole('link', { name, exact: true })).first();
   if (await control.count() === 0) throw new InconclusiveError(`Not evaluated: nothing on ${path(page.url())} is called "${name}".`);
   let worst = 0;
@@ -50,7 +50,7 @@ async function shows(page: Page, address: string, text: string, timeoutMs: numbe
 }
 
 /** Creates the record with `value` in the marked field; returns the address the application moved to. */
-async function create(page: Page, d: CreateDescriptor, value: string, timeoutMs: number): Promise<string> {
+export async function create(page: Page, d: CreateDescriptor, value: string, timeoutMs: number): Promise<string> {
   await page.goto(d.create, { waitUntil: 'domcontentloaded', timeout: timeoutMs });
   await settlePage(page);
   await fill(page, d.field, value, timeoutMs);

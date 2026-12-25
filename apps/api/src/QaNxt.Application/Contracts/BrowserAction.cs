@@ -124,7 +124,10 @@ public static class BrowserActionVerbs
         BrowserActionType.AssertNotification,
         BrowserActionType.AssertCreatedRecordFollows,
         BrowserActionType.AssertRecordKept,
-        BrowserActionType.AssertImportHandlesFiles
+        BrowserActionType.AssertImportHandlesFiles,
+        BrowserActionType.AssertJourneyEffect,
+        BrowserActionType.AssertDateBoundaryCounted,
+        BrowserActionType.AssertRawTotal
     };
 
     public static bool IsAssertion(BrowserActionType action) => Assertions.Contains(action);

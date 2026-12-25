@@ -491,6 +491,31 @@ that arrives late depends on a schedule, so it is always listed for a person to 
 `import` line, the coverage plan lists imports as needing review. It runs only when the run allows
 destructive actions.
 
+**What a journey does to another screen, and what a refusal leaves behind.** Write
+`effect /payments/new "Reference" with "Amount" = "10" press "Pay" changes "Balance" on /accounts/acc-1 by -10`.
+The test reads the figure, makes the submission, and reads the figure again: it must have moved by
+exactly the stated amount, whatever the confirmation message said. To force a failure part-way,
+give a value a later step refuses:
+`effect /payments/new "Reference" with "Payee" = "nobody" press "Pay" refused leaves "Balance" on /accounts/acc-1 unchanged and nothing on /transactions`.
+The submission must be refused, the figure must be as it was, and the marker typed into the first
+field must show on none of the named screens. Another test or a job may move the same figure, so a
+wrong reading is taken again from a fresh start and only counts if it happens twice. A crash fails;
+a submission that was accepted is not evaluated, because no failure was forced. Without each kind
+of line, the coverage plan lists it as needing review.
+
+**Reports: dates on a boundary.** Write
+`dates /orders/new "Customer" date "Order date" press "Save" report /reports/orders?from={from}&to={to}`.
+The test creates a record dated 31 March, and where the field takes a time as well, one at 23:59
+and one at 00:00. Each must appear once in the report for that day and for 30 March to 1 April,
+and not at all for the day before or the day after. That catches an end date that leaves out its
+own day, a record counted twice across a month, and a time converted into the next or previous day.
+
+**Reports: totals from the records.** Write
+`total "Total" on /reports/sales equals sum of "orders[].amount" in /api/orders`. The test adds up
+`amount` over the list at `orders` in the JSON answer (`[].amount` for a bare list), and compares the
+figure the screen shows. A difference is read again before it counts. Records at another system
+are read only once the operator names its origin in `QANXT_RULE_SOURCE_ORIGINS`.
+
 **A role changed while the account is signed in.** Write
 `role-change tester two on /admin/users/u-2 press "Remove ordering" then /orders/new refused` to
 name a right the primary account (the administrator) can take from another account, and a screen

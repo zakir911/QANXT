@@ -363,7 +363,10 @@ public enum BrowserActionType
     AssertNotification = 134,
     AssertCreatedRecordFollows = 135,
     AssertRecordKept = 136,
-    AssertImportHandlesFiles = 137
+    AssertImportHandlesFiles = 137,
+    AssertJourneyEffect = 138,
+    AssertDateBoundaryCounted = 139,
+    AssertRawTotal = 140
 }
 
 public enum AssertionType

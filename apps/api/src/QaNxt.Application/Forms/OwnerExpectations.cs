@@ -49,6 +49,13 @@ public static class OwnerExpectations
     public sealed record Creation(string Path, string Field, IReadOnlyList<(string Field, string Value)> With, string Press);
     /// <summary>FUN-030 / INT-001: a created record, and every screen that must show it.</summary>
     public sealed record Follow(Creation Create, IReadOnlyList<string> Shows, int Line);
+    /// <summary>DAT-014: a record dated on a period boundary, and a report filtered by {from} and {to}.</summary>
+    public sealed record Dates(Creation Create, string DateField, string Report, int Line);
+    /// <summary>DAT-013: a figure on a screen recalculated from a JSON source of the raw records.</summary>
+    public sealed record RawTotal(string Figure, string Screen, string Field, string Source, int Line);
+    /// <summary>E2E-009: a journey moves a figure on another screen by a stated amount. E2E-008 / DAT-009:
+    /// a submission refused part-way leaves the figure and every named screen as they were.</summary>
+    public sealed record Effect(Creation Create, string Figure, string On, decimal? By, IReadOnlyList<string> NothingOn, int Line);
     /// <summary>FUN-068 / INT-020: an import screen, its file field, its columns and where imported rows show.</summary>
     public sealed record Import(string Path, string Field, string Press, IReadOnlyList<string> Columns, string Shows, (string Column, string Value)? Bad, int Line);
     /// <summary>REG-014 / DEP-002: a record kept across runs and builds, optionally edited each time.</summary>
@@ -206,10 +213,13 @@ public static class OwnerExpectations
         public IReadOnlyList<Follow> Follows { get; init; } = Array.Empty<Follow>();
         public IReadOnlyList<Keep> Keeps { get; init; } = Array.Empty<Keep>();
         public IReadOnlyList<Import> Imports { get; init; } = Array.Empty<Import>();
-        public bool Any => this.Imports.Count + this.Follows.Count + this.Keeps.Count + this.Alternatives.Count + this.Notifies.Count + this.RoleChanges.Count + this.CloseAccounts.Count + this.Affects.Count + this.DeleteParents.Count + this.Bulks.Count + this.DeletedWhileOpen.Count + this.Snapshots.Count + this.Workflows.Count + Landings.Count + Accesses.Count + Searches.Count + Criticals.Count + this.Concurrents.Count + this.Gestures.Count > 0;
+        public IReadOnlyList<Effect> Effects { get; init; } = Array.Empty<Effect>();
+        public IReadOnlyList<Dates> Dates { get; init; } = Array.Empty<Dates>();
+        public IReadOnlyList<RawTotal> Totals { get; init; } = Array.Empty<RawTotal>();
+        public bool Any => this.Dates.Count + this.Totals.Count + this.Effects.Count + this.Imports.Count + this.Follows.Count + this.Keeps.Count + this.Alternatives.Count + this.Notifies.Count + this.RoleChanges.Count + this.CloseAccounts.Count + this.Affects.Count + this.DeleteParents.Count + this.Bulks.Count + this.DeletedWhileOpen.Count + this.Snapshots.Count + this.Workflows.Count + Landings.Count + Accesses.Count + Searches.Count + Criticals.Count + this.Concurrents.Count + this.Gestures.Count > 0;
     }
 
-    private static readonly Regex Keyword = new(@"^(landing|access|search|critical|concurrent|swipe|pinch|session|socket|snapshot|deleted-while-open|bulk|delete-parent|affects|close-account|role-change|notify|alternative|follow|keep|import)(?![\w-])", RegexOptions.IgnoreCase);
+    private static readonly Regex Keyword = new(@"^(landing|access|search|critical|concurrent|swipe|pinch|session|socket|snapshot|deleted-while-open|bulk|delete-parent|affects|close-account|role-change|notify|alternative|follow|keep|import|effect|dates|total)(?![\w-])", RegexOptions.IgnoreCase);
     private static readonly Regex SocketLine = new(@"^socket\s+(/\S+)\s+sends\s+(\{.*\})\s+only\s+([\w-]+)$", RegexOptions.IgnoreCase);
     private static readonly Regex SessionLine = new(@"^session\s+(idle|absolute)\s+(\d+)\s*(s|m|h)$", RegexOptions.IgnoreCase);
     private static readonly Regex ConcurrentLine = new(@"^concurrent\s+(/\S*)\s+""([^""]+)""\s+(refused|last-wins)$", RegexOptions.IgnoreCase);
@@ -233,6 +243,9 @@ public static class OwnerExpectations
     private static readonly Regex AlternativeLine = new(@"^alternative\s+""([^""]+)""\s+for\s+""([^""]+)""$", RegexOptions.IgnoreCase);
     private static readonly Regex CreationPart = new(@"(/\S*)\s+""([^""]+)""(?:\s+with\s+((?:""[^""]+""\s*=\s*""[^""]*""\s*,?\s*)+))?\s+press\s+""([^""]+)""", RegexOptions.IgnoreCase);
     private static readonly Regex ImportLine = new(@"^import\s+(/\S*)\s+""([^""]+)""\s+press\s+""([^""]+)""\s+columns\s+(.+?)\s+shows\s+on\s+(\S+)(?:\s+bad\s+""([^""]+)""\s*=\s*""([^""]*)"")?$", RegexOptions.IgnoreCase);
+    private static readonly Regex EffectLine = new(@"^effect\s+(.+?)\s+(?:changes\s+""([^""]+)""\s+on\s+(\S+)\s+by\s+(\S+)|refused\s+leaves\s+""([^""]+)""\s+on\s+(\S+)\s+unchanged(?:\s+and\s+nothing\s+on\s+(.+))?)$", RegexOptions.IgnoreCase);
+    private static readonly Regex DatesLine = new(@"^dates\s+(/\S*)\s+""([^""]+)""\s+date\s+""([^""]+)""(.*?)\s+report\s+(\S+)$", RegexOptions.IgnoreCase);
+    private static readonly Regex TotalLine = new(@"^total\s+""([^""]+)""\s+on\s+(\S+)\s+equals\s+sum\s+of\s+""([^""]+)""\s+in\s+(\S+)$", RegexOptions.IgnoreCase);
     private static readonly Regex FollowLine = new(@"^follow\s+(.+?)\s+shows\s+on\s+(.+)$", RegexOptions.IgnoreCase);
     private static readonly Regex KeepLine = new(@"^keep\s+(.+?)\s+(/\S*\s.+?)(?:\s+edit\s+""([^""]+)""\s+save\s+""([^""]+)"")?$", RegexOptions.IgnoreCase);
     private static readonly Regex WithPair = new(@"""([^""]+)""\s*=\s*""([^""]*)""");
@@ -270,6 +283,9 @@ public static class OwnerExpectations
         var follows = new List<Follow>();
         var keeps = new List<Keep>();
         var imports = new List<Import>();
+        var effects = new List<Effect>();
+        var dates = new List<Dates>();
+        var totals = new List<RawTotal>();
         if (string.IsNullOrWhiteSpace(text)) return new(landings, accesses, searches, criticals, problems, concurrents, gestures, sessionLimits, socketRules);
 
         var number = 0;
@@ -297,6 +313,34 @@ public static class OwnerExpectations
             }
             else if ((m = SearchLine.Match(line)).Success) searches.Add(new(m.Groups[1].Value, m.Groups[2].Value, m.Groups[3].Value, number, m.Groups[4].Success));
             else if ((m = CriticalLine.Match(line)).Success) criticals.Add(new(m.Groups[1].Value.Trim(), number));
+            else if ((m = DatesLine.Match(line)).Success)
+            {
+                var creation = ReadCreation($"{m.Groups[1].Value} \"{m.Groups[2].Value}\"{m.Groups[4].Value}");
+                var report = m.Groups[5].Value;
+                if (creation is null) problems.Add(new(number, line, "Write the record's creation as /screen \"Field for the marker\" date \"Date field\" [with \"Field\" = \"value\", ...] press \"Save\"."));
+                else if (!report.StartsWith('/') || !report.Contains("{from}") || !report.Contains("{to}")) problems.Add(new(number, line, "Write the report as an address with {from} and {to} where the dates go, as in /reports/orders?from={from}&to={to}."));
+                else dates.Add(new(creation, m.Groups[3].Value.Trim(), report, number));
+            }
+            else if ((m = TotalLine.Match(line)).Success)
+            {
+                if (!m.Groups[2].Value.StartsWith('/')) problems.Add(new(number, line, "Name the screen showing the total as an address, as in /reports/sales."));
+                else if (!Regex.IsMatch(m.Groups[3].Value, @"^[\w.]*\[\]\.[\w.]+$")) problems.Add(new(number, line, "Write the field to add up as items[].amount, or [].amount for a bare list."));
+                else if (!m.Groups[4].Value.StartsWith('/') && !Uri.TryCreate(m.Groups[4].Value, UriKind.Absolute, out _)) problems.Add(new(number, line, "Name where the records are read from as an address, as in /api/orders."));
+                else totals.Add(new(m.Groups[1].Value.Trim(), m.Groups[2].Value, m.Groups[3].Value, m.Groups[4].Value, number));
+            }
+            else if ((m = EffectLine.Match(line)).Success)
+            {
+                var creation = ReadCreation(m.Groups[1].Value);
+                var refused = m.Groups[5].Success;
+                var on = refused ? m.Groups[6].Value : m.Groups[3].Value;
+                var nothing = m.Groups[7].Success ? m.Groups[7].Value.Split(',').Select(x => x.Trim()).ToList() : new List<string>();
+                if (creation is null) problems.Add(new(number, line, "Write the submission as /screen \"Field for the marker\" [with \"Field\" = \"value\", ...] press \"Submit\"."));
+                else if (!on.StartsWith('/') || nothing.Any(x => !x.StartsWith('/') || x.Contains(' '))) problems.Add(new(number, line, "Name each screen as an address, as in /accounts/acc-1."));
+                else if (!refused && !decimal.TryParse(m.Groups[4].Value, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out _))
+                    problems.Add(new(number, line, "Write the change as a number, as in by -10 or by 2.50."));
+                else effects.Add(new(creation, refused ? m.Groups[5].Value.Trim() : m.Groups[2].Value.Trim(), on,
+                    refused ? null : decimal.Parse(m.Groups[4].Value, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture), nothing, number));
+            }
             else if ((m = ImportLine.Match(line)).Success)
             {
                 var columns = QuotedList.IsMatch(m.Groups[4].Value.Trim()) ? Regex.Matches(m.Groups[4].Value, @"""([^""]+)""").Select(w => w.Groups[1].Value.Trim()).ToList() : null;
@@ -401,6 +445,9 @@ public static class OwnerExpectations
                 "swipe" => "Write it as: swipe left|right|up|down on /path \"what to touch\" shows \"what should come into view\"",
                 "pinch" => "Write it as: pinch out|in on /path \"what to pinch\"",
                 "session" => "Write it as: session idle 15m, or session absolute 8h (s, m or h, more than zero)",
+                "dates" => "Write it as: dates /orders/new \"Customer\" date \"Order date\" press \"Save\" report /reports/orders?from={from}&to={to}",
+                "total" => "Write it as: total \"Total\" on /reports/sales equals sum of \"orders[].amount\" in /api/orders",
+                "effect" => "Write it as: effect /payments/new \"Reference\" with \"Amount\" = \"10\" press \"Pay\" changes \"Balance\" on /accounts/acc-1 by -10, or ... refused leaves \"Balance\" on /accounts/acc-1 unchanged and nothing on /transactions",
                 "import" => "Write it as: import /customers/import \"File\" press \"Import\" columns \"Name\", \"Email\" shows on /customers",
                 "follow" => "Write it as: follow /orders/new \"Customer\" with \"Amount\" = \"10\" press \"Save\" shows on /orders, /orders?q={value}, /invoices",
                 "keep" => "Write it as: keep a kept order /orders/new \"Customer\" press \"Save\" edit \"Edit\" save \"Save\"",
@@ -418,7 +465,7 @@ public static class OwnerExpectations
             }));
         }
         return new(landings, accesses, searches, criticals, problems, concurrents, gestures, sessionLimits, socketRules)
-            { Workflows = ParseWorkflows(text), Snapshots = snapshots, DeletedWhileOpen = deletedWhileOpen, Bulks = bulks, DeleteParents = deleteParents, Affects = affects, CloseAccounts = closeAccounts, RoleChanges = roleChanges, Notifies = notifies, Alternatives = alternatives, Follows = follows, Keeps = keeps, Imports = imports };
+            { Workflows = ParseWorkflows(text), Snapshots = snapshots, DeletedWhileOpen = deletedWhileOpen, Bulks = bulks, DeleteParents = deleteParents, Affects = affects, CloseAccounts = closeAccounts, RoleChanges = roleChanges, Notifies = notifies, Alternatives = alternatives, Follows = follows, Keeps = keeps, Imports = imports, Effects = effects, Dates = dates, Totals = totals };
     }
 
     private static bool IsJsonObject(string text)
@@ -591,6 +638,68 @@ public static class OwnerExpectations
             gaps.Add(Gap(TestCategory.DataIntegrity, "where a created record must appear: lists, search, reports and other modules",
                 "Needs review: no line says where a newly created record must show, so a record is read back on its own page only, not looked for in the list, the search, reports or the next module.",
                 "Add: follow /orders/new \"Customer\" press \"Save\" shows on /orders, /orders?q={value}, /invoices", CoverageGapStatus.NotCovered));
+
+        // ---- Reports: boundary dates and totals from raw records (DAT-014, DAT-013) ---------
+        foreach (var dt in statements.Dates)
+        {
+            var label = $"a record dated on a boundary in {dt.Report}";
+            if (new[] { dt.Create.Path, dt.Report.Replace("{from}", "f").Replace("{to}", "t") }.Select(Unaddressable).FirstOrDefault(w => w is not null) is { } why) { gaps.Add(Gap(TestCategory.DataIntegrity, label, $"line {dt.Line}: {why}.", "Write real addresses; use {from} and {to} for the dates.", CoverageGapStatus.NotCovered)); continue; }
+            tests.Add(Test($"owner:dates:{dt.Create.Path.ToLowerInvariant()}:{Key(dt.DateField)}", TestCategory.DataIntegrity, "owner-dates",
+                $"A record dated on a month's last day is counted once, in its own day, by {dt.Report.Split('?')[0]}",
+                $"The owner stated, on line {dt.Line}, how records are dated and the report that filters them.",
+                "The record appears once for its day and for a span, and not for the day before or after, at 00:00 and 23:59 where the field takes a time.",
+                TestPriority.High, null,
+                new[] { new DesignedStep(BrowserActionType.AssertDateBoundaryCounted, $"Create records dated on a boundary and ask {dt.Report.Split('?')[0]} for each period",
+                    Value: Json(new { create = root + dt.Create.Path, field = dt.Create.Field, date = dt.DateField, with = dt.Create.With.Select(w => new { field = w.Field, value = w.Value }), press = dt.Create.Press, report = root + dt.Report })) },
+                new[] { "owner-stated", "writes", "destructive", "report" }));
+        }
+        if (statements.Dates.Count == 0)
+            gaps.Add(Gap(TestCategory.DataIntegrity, "report date filters at a period's boundary and across time zones",
+                "Needs review: no line names a dated record and a report filtered by date, so a record on a boundary is not checked to be counted once, in its own period.",
+                "Add: dates /orders/new \"Customer\" date \"Order date\" press \"Save\" report /reports/orders?from={from}&to={to}", CoverageGapStatus.NotCovered));
+        foreach (var t in statements.Totals)
+        {
+            var source = t.Source.StartsWith('/') ? root + t.Source : t.Source;
+            var label = $"{t.Figure} on {t.Screen} from the records at {t.Source}";
+            if (new[] { t.Screen, t.Source }.Select(Unaddressable).FirstOrDefault(w => w is not null) is { } why) { gaps.Add(Gap(TestCategory.DataIntegrity, label, $"line {t.Line}: {why}.", "Write real addresses.", CoverageGapStatus.NotCovered)); continue; }
+            tests.Add(Test($"owner:total:{t.Screen.ToLowerInvariant()}:{Key(t.Figure)}", TestCategory.DataIntegrity, "owner-total",
+                $"{t.Figure} on {t.Screen} equals the records at {t.Source} added up",
+                $"The owner stated, on line {t.Line}, where the records behind {t.Figure} are.",
+                $"{t.Figure} equals the sum of {t.Field} over the records, read again before a difference counts.",
+                TestPriority.High, null,
+                new[] { new DesignedStep(BrowserActionType.AssertRawTotal, $"Add up {t.Field} at {t.Source} and compare {t.Figure}",
+                    Value: Json(new { screen = root + t.Screen, figure = t.Figure, source, field = t.Field })) },
+                new[] { "owner-stated", "report" }));
+        }
+        if (statements.Totals.Count == 0)
+            gaps.Add(Gap(TestCategory.DataIntegrity, "report totals recalculated from the raw records",
+                "Needs review: no line names where the records behind a total are, so a total is checked against the rows the page draws, not against the records.",
+                "Add: total \"Total\" on /reports/sales equals sum of \"orders[].amount\" in /api/orders", CoverageGapStatus.NotCovered));
+
+        // ---- A journey's effect, and a refusal part-way (E2E-009, E2E-008, DAT-009) ----------
+        foreach (var ef in statements.Effects)
+        {
+            var refused = ef.By is null;
+            var label = refused ? $"a refused submission on {ef.Create.Path} leaving {ef.Figure} unchanged" : $"a submission on {ef.Create.Path} changing {ef.Figure} by {ef.By}";
+            if (new[] { ef.Create.Path, ef.On }.Concat(ef.NothingOn).Select(Unaddressable).FirstOrDefault(w => w is not null) is { } why) { gaps.Add(Gap(TestCategory.DataIntegrity, label, $"line {ef.Line}: {why}.", "Write real addresses.", CoverageGapStatus.NotCovered)); continue; }
+            tests.Add(Test($"owner:effect:{ef.Create.Path.ToLowerInvariant()}:{Key(ef.Figure)}:{(refused ? "refused" : "by")}", TestCategory.DataIntegrity, refused ? "owner-rollback" : "owner-effect",
+                refused ? $"A submission on {ef.Create.Path} refused part-way leaves {ef.Figure} on {ef.On} as it was" : $"A submission on {ef.Create.Path} changes {ef.Figure} on {ef.On} by {ef.By}",
+                $"The owner stated, on line {ef.Line}, what a submission on {ef.Create.Path} does to {ef.Figure} on {ef.On}.",
+                refused ? $"The submission is refused, {ef.Figure} is unchanged, and no part of it shows on {string.Join(", ", new[] { ef.On }.Concat(ef.NothingOn))}." : $"{ef.Figure} moves by exactly {ef.By}, read again from a fresh start before a wrong reading counts.",
+                TestPriority.High, null,
+                new[] { new DesignedStep(BrowserActionType.AssertJourneyEffect, label,
+                    Value: Json(new { create = root + ef.Create.Path, field = ef.Create.Field, with = ef.Create.With.Select(w => new { field = w.Field, value = w.Value }), press = ef.Create.Press,
+                        figure = ef.Figure, on = root + ef.On, by = ef.By, refused, nothingOn = ef.NothingOn.Select(x => root + x) })) },
+                new[] { "owner-stated", "writes", "destructive", "journey" }));
+        }
+        if (!statements.Effects.Any(e => e.By is not null))
+            gaps.Add(Gap(TestCategory.DataIntegrity, "what a journey does to figures on other screens",
+                "Needs review: no line states how a submission moves a figure elsewhere, so a journey is checked by its own screens and messages, not by its result against the rule.",
+                "Add: effect /payments/new \"Reference\" with \"Amount\" = \"10\" press \"Pay\" changes \"Balance\" on /accounts/acc-1 by -10", CoverageGapStatus.NotCovered));
+        if (!statements.Effects.Any(e => e.By is null))
+            gaps.Add(Gap(TestCategory.DataIntegrity, "what a submission refused part-way leaves behind",
+                "Needs review: no line names a value a later step refuses, so whether a failure part-way leaves the earlier steps consistent is not forced.",
+                "Add: effect /payments/new \"Reference\" with \"Payee\" = \"nobody\" press \"Pay\" refused leaves \"Balance\" on /accounts/acc-1 unchanged and nothing on /transactions", CoverageGapStatus.NotCovered));
 
         // ---- Import files (FUN-068, INT-020) -------------------------------------------------
         foreach (var im in statements.Imports)
