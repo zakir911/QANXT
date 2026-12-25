@@ -9411,3 +9411,30 @@ this arm and everything else to the query arm: 2 dispatch tests, 3 mutations cau
 One fixture of mine was wrong and the check was right: in this container 10.255.255.1 is
 answered (403), so the "generic" twin really fetched it and printed the status. The twin now
 hides the outcome either way.
+
+## Defect 264
+
+**A page selected only because it links to a guessed page did not say the selection was a guess.**
+Found by `verify-product` on 2026-12-25: `REG-008` failed with its own detail reading correctly,
+*"2 inferred mapping(s): route /payments, route /dashboard"*.
+
+Selecting the pages either side of a changed page (SAN-006, added during the checklist work)
+put `/dashboard` in the impact set because discovery recorded a link from it to `/payments`. But
+`/payments` was itself affected only because `PaymentsScreen.tsx` shares its name, and
+`/dashboard`'s reason read *"/dashboard links to /payments, so the hop to the changed page is
+tested from there"*. That is a true sentence about the link and silent about the guess beneath
+it. A team narrowing a regression run on that list would read `/dashboard` as resting on a
+recorded fact when it rests on a file name.
+
+The neighbour's reason now carries *"Inferred, not declared: the change reaches /payments only
+by a file name"* whenever the page it hangs off was not declared by a rule, and says nothing
+extra when it was. The golden check was not changed. Two unit tests, the inferred case and
+its declared twin; two mutations, both caught.
+
+**The same run failed five visual checks, and those were the measurement.** Since baselines
+became approvable (G6), a comparison inside the threshold against a baseline nobody approved
+reads `matchUnapproved`. `VIS-001`, `-002`, `-004`, `-006` and `-007` predate that and
+expected `match`, which would now be the product claiming an approval that never happened.
+They now expect the stricter verdict, so a regression back to plain `match` fails them, and a
+new check, `VIS-008`, proves the other half: before approval `matchUnapproved`, approval 200,
+a second approval 409, after approval `match`. The same shape as defect 99.

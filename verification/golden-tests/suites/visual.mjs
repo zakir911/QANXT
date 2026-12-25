@@ -27,6 +27,14 @@ import {
 
 const FORMS = LAB.forms;
 
+// Nobody approves a baseline in VIS-001 to VIS-007, so a comparison inside the threshold reads
+// matchUnapproved: since visual baselines became approvable, "match" means "matches an appearance
+// somebody agreed to". These checks were written before that and expected "match", which would
+// now be the product claiming an approval that never happened. They expect the stricter verdict,
+// so a regression back to plain "match" fails them; VIS-008 proves the approved half.
+const UNAPPROVED_MATCH = 'matchUnapproved';
+const asCompared = outcome => (outcome === 'match' ? UNAPPROVED_MATCH : outcome);
+
 const GROUND_TRUTH = JSON.parse(
   readFileSync(resolve(ROOT, 'test-lab/forms-app/ground-truth.json'), 'utf8'));
 
@@ -104,7 +112,7 @@ export default async function run() {
       return {
         pass: first.visual?.verdict === 'newBaseline'
           && first.visual?.baselineKey !== undefined
-          && second.visual?.verdict === 'match'
+          && second.visual?.verdict === UNAPPROVED_MATCH
           // The page carries a live timestamp, so the floor is real but small. Requiring
           // exactly zero here would be requiring a page that does not exist.
           && floor >= 0 && floor < 0.1,
@@ -145,11 +153,11 @@ export default async function run() {
 
         measured.push({
           fault: fault.id,
-          expected: fault.visual.outcome,
+          expected: asCompared(fault.visual.outcome),
           verdict: visual?.verdict,
           differencePercent: visual?.differencePercent,
           size: visual === undefined ? null : `${visual.width}x${visual.height}`,
-          correct: visual?.verdict === fault.visual.outcome
+          correct: visual?.verdict === asCompared(fault.visual.outcome)
         });
       }
 
@@ -241,7 +249,7 @@ export default async function run() {
           }));
 
       return {
-        pass: matched.visual?.verdict === 'match'
+        pass: matched.visual?.verdict === UNAPPROVED_MATCH
           && matched.visual?.diffKey === undefined
           && matched.visual?.actualKey === undefined
           && differed.visual?.baselineKey !== undefined
@@ -338,7 +346,7 @@ export default async function run() {
       return {
         // Exactly zero, twice. The unmasked floor is 0.0026%–0.0039%, so anything above
         // zero here would mean the mask was not applied.
-        pass: first.visual?.verdict === 'match'
+        pass: first.visual?.verdict === UNAPPROVED_MATCH
           && first.visual?.differingPixels === 0
           && second.visual?.differingPixels === 0
           && first.visual?.masked?.includes('[data-testid="generated-at"]'),
@@ -378,13 +386,56 @@ export default async function run() {
 
       return {
         pass: wideFirst.visual?.verdict === 'newBaseline'
-          && wideAgain.visual?.verdict === 'match'
+          && wideAgain.visual?.verdict === UNAPPROVED_MATCH
           // Same baseline name, different viewport: a separate baseline, not a difference.
           && narrowFirst.visual?.verdict === 'newBaseline'
           && narrowFirst.visual?.viewport?.width === 800,
         detail: `1280: ${wideFirst.visual?.verdict} then ${wideAgain.visual?.verdict}; `
           + `800 with the same baseline name: ${narrowFirst.visual?.verdict}`,
         evidence: { 'wide.json': wideAgain.visual, 'narrow.json': narrowFirst.visual }
+      };
+    }
+  }, context);
+
+  // ---- VIS-008: approving a baseline is what turns a match into "match" -----
+  await golden({
+    id: 'VIS-008',
+    objective: 'A match against an approved baseline reads "match", and against an unapproved one says so',
+    preconditions: ['a baseline nobody has approved'],
+    input: 'Compare, approve the baseline through the API, compare again',
+    expected: 'matchUnapproved before the approval and match after it; the baseline lists as '
+      + 'approved with who approved it, and a second approval is refused',
+    evidence: ['before.json', 'baseline.json', 'after.json'],
+    severity: 'high',
+    run: async () => {
+      await lab.reset(FORMS);
+      const testCaseId = await visualTest(
+        tenant, project, application, { name: 'approval' }, 'VIS-008 approval');
+
+      await runAndRead(tenant, project, qa, testCaseId, 'VIS-008 baseline');
+      const before = await runAndRead(tenant, project, qa, testCaseId, 'VIS-008 before');
+
+      const { json: listed } = await request(
+        `/api/v1/visualbaselines?projectId=${project.id}`, { token: tenant.token });
+      const baseline = (listed ?? []).find(b => b.testCaseId === testCaseId && b.name === 'approval');
+      const approved = baseline === undefined ? undefined : await request(
+        `/api/v1/visualbaselines/${baseline.id}/approve`, { token: tenant.token, method: 'POST' });
+      const again = baseline === undefined ? undefined : await request(
+        `/api/v1/visualbaselines/${baseline.id}/approve`, { token: tenant.token, method: 'POST' });
+
+      const after = await runAndRead(tenant, project, qa, testCaseId, 'VIS-008 after');
+
+      return {
+        pass: before.visual?.verdict === UNAPPROVED_MATCH
+          && baseline?.approved === false
+          && approved?.ok === true && approved.json?.approved === true
+          && typeof approved.json?.approvedByUserId === 'string'
+          && again?.ok === false
+          && after.visual?.verdict === 'match',
+        detail: `before approval: ${before.visual?.verdict}; approve: ${approved?.status} `
+          + `(approved ${approved?.json?.approved}); second approval: ${again?.status}; `
+          + `after approval: ${after.visual?.verdict}`,
+        evidence: { 'before.json': before.visual, 'baseline.json': approved?.json, 'after.json': after.visual }
       };
     }
   }, context);

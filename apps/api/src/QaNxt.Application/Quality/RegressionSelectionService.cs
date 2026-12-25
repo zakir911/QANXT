@@ -208,10 +208,13 @@ public sealed class RegressionSelectionService : IRegressionSelectionService
                     var changed = fromChanged ? hop.FromPageId : hop.ToPageId;
                     if (!routeOf.TryGetValue(other, out var route) || !routeOf.TryGetValue(changed, out var via)) continue;
                     if (affected.Contains(route) || neighbours.Any(n => string.Equals(n.Value, route, StringComparison.OrdinalIgnoreCase))) continue;
-                    var source = impacts.First(i => i.Kind == ImpactKind.Route && string.Equals(i.Value, via, StringComparison.OrdinalIgnoreCase)).Path;
-                    neighbours.Add(new PathImpact(source, ImpactKind.Route, route, IsDeclared: false,
-                        fromChanged ? $"{via} links to {route}, so the hop from the changed page is tested there"
-                                    : $"{route} links to {via}, so the hop to the changed page is tested from there"));
+                    var anchor = impacts.First(i => i.Kind == ImpactKind.Route && string.Equals(i.Value, via, StringComparison.OrdinalIgnoreCase));
+                    // The hop is recorded, but when the change reaches the page either side of it only
+                    // by a file name, selecting the neighbour rests on that guess too, and says so.
+                    var basis = anchor.IsDeclared ? "" : $". Inferred, not declared: the change reaches {via} only by a file name";
+                    neighbours.Add(new PathImpact(anchor.Path, ImpactKind.Route, route, IsDeclared: false,
+                        (fromChanged ? $"{via} links to {route}, so the hop from the changed page is tested there"
+                                     : $"{route} links to {via}, so the hop to the changed page is tested from there") + basis));
                 }
                 if (neighbours.Count > 0)
                 {

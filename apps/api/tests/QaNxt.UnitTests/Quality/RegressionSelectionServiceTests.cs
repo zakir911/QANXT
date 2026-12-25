@@ -510,6 +510,35 @@ public class RegressionSelectionServiceTests
         impact.Notes.Should().NotContain(n => n.Contains("inferred from file and directory names"), "a recorded hop is not a guess from a file name");
     }
 
+    [Fact]
+    public async Task A_neighbour_of_a_page_reached_only_by_a_file_name_says_the_change_reaching_it_is_inferred()
+    {
+        // No rule: /orders is affected only because the file shares its name. The hop to
+        // /dashboard is recorded, but selecting /dashboard still rests on that guess, and a team
+        // deciding what to skip has to see it on the neighbour as well (REG-008).
+        var harness = new Harness().WithHop("/dashboard", "/orders");
+
+        var impact = (await harness.Service.AnalyseImpactAsync(new ChangeImpactRequest(
+            harness.Project.Id, null, new[] { "app/screens/orders/OrdersScreen.tsx" }))).Value!;
+
+        impact.Impacts.Single(i => i.Value == "/orders").Reason.Should().Contain("Inferred, not declared");
+        var neighbour = impact.Impacts.Single(i => i.Value == "/dashboard");
+        neighbour.Reason.Should().Contain("/dashboard links to /orders");
+        neighbour.Reason.Should().Contain("Inferred, not declared");
+    }
+
+    [Fact]
+    public async Task A_neighbour_of_a_page_a_rule_declares_does_not_call_itself_inferred()
+    {
+        var harness = new Harness().WithRule("src/pages/orders/**", ImpactKind.Route, "/orders")
+            .WithHop("/dashboard", "/orders");
+
+        var impact = (await harness.Service.AnalyseImpactAsync(new ChangeImpactRequest(
+            harness.Project.Id, null, new[] { "src/pages/orders/list.tsx" }))).Value!;
+
+        impact.Impacts.Single(i => i.Value == "/dashboard").Reason.Should().NotContain("Inferred");
+    }
+
     private const string SharedData = "affects /orders/o-1 press \"Cancel order\" then /invoices/inv-1 shows \"Void\" and /shipments/s-1 shows \"Cancelled\"";
 
     [Fact]
