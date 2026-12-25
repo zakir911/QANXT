@@ -263,4 +263,56 @@ public class IssueTrackerTests
         a.Db.Defects.Single().ExternalKey.Should().BeNull();
         a.Audit.Lines.Should().ContainSingle(l => l.Action == AuditAction.DefectExported && !l.Succeeded);
     }
+
+    [Fact]
+    public async Task TSC033_a_defect_seen_again_updates_its_issue_instead_of_filing_another()
+    {
+        var a = Arrange(DefectStatus.Open);
+        (await a.Service.ExportAsync(a.Defect.Id, new(a.Jira.Id))).IsSuccess.Should().BeTrue();
+        var defect = a.Db.Defects.Single();
+        defect.Status = DefectStatus.Open; defect.OccurrenceCount = 3; defect.LastSeenAt = new DateTimeOffset(2026, 12, 21, 14, 5, 0, TimeSpan.Zero);
+        defect.Description = "The total is wrong.\nReopened: the failure returned in run \"nightly\" on build 2.4.1, in TC-0007.";
+        a.Db.SaveChanges();
+
+        var update = await a.Service.ExportAsync(a.Defect.Id, new(a.Jira.Id, Update: true));
+        update.IsSuccess.Should().BeTrue(update.Error?.Message);
+        update.Value!.Should().BeEquivalentTo(new DefectExportResult(a.Defect.Id, "ACME-12", "https://acme.atlassian.net/browse/ACME-12", true, Updated: true));
+        a.Stub.Seen.Should().HaveCount(2, "one issue filed, then one comment on it");
+        var comment = a.Stub.Seen[1];
+        comment.Url.Should().Be("https://acme.atlassian.net/rest/api/2/issue/ACME-12/comment");
+        JsonDocument.Parse(comment.Body).RootElement.GetProperty("body").GetString().Should().Be(
+            "QA NXT update, 22 Dec 2026: this defect is open, seen 3 times, last on 21 Dec 2026 14:05 UTC. Reopened: the failure returned in run \"nightly\" on build 2.4.1, in TC-0007.");
+        a.Audit.Lines.Should().Contain(l => l.Summary == "ACME-12 in 'Jira' updated with the defect's current state.");
+        a.Db.Defects.Single().ExternalKey.Should().Be("ACME-12");
+    }
+
+    [Fact]
+    public async Task TSC033_without_update_nothing_is_sent_again_and_an_unfiled_defect_is_filed_not_commented()
+    {
+        var a = Arrange(DefectStatus.Open);
+        var first = await a.Service.ExportAsync(a.Defect.Id, new(a.Jira.Id, Update: true));
+        first.Value!.Updated.Should().BeFalse("there was nothing to update yet");
+        a.Stub.Seen.Single().Url.Should().Be("https://acme.atlassian.net/rest/api/2/issue");
+        (await a.Service.ExportAsync(a.Defect.Id, new(a.Jira.Id))).Value!.Updated.Should().BeFalse();
+        a.Stub.Seen.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task TSC033_an_azure_devops_comment_is_escaped_html_on_the_work_item()
+    {
+        var stub = new Stub(HttpStatusCode.OK, """{"id":5}""");
+        var result = await new AzureDevOpsIssueTracker(new Factory(stub), new Policy(true)).CommentAsync("42", "Seen <b>again</b>",
+            D(("organizationUrl", "https://dev.azure.com/acme"), ("project", "Shop")), D(("pat", "p")));
+        result.Succeeded.Should().BeTrue();
+        stub.Seen.Single().Url.Should().Be("https://dev.azure.com/acme/Shop/_apis/wit/workItems/42/comments?api-version=7.0-preview.3");
+        JsonDocument.Parse(stub.Seen.Single().Body).RootElement.GetProperty("text").GetString().Should().Be("Seen &lt;b&gt;again&lt;/b&gt;");
+        var refused = await new JiraIssueTracker(new Factory(new Stub(HttpStatusCode.NotFound, """{"errorMessages":["Issue does not exist"]}""")), new Policy(true))
+            .CommentAsync("ACME-99", "x", D(("baseUrl", "https://acme.atlassian.net")), D(("token", "t")));
+        refused.Error.Should().Contain("Issue does not exist");
+    }
+
+    [Fact]
+    public void TSC033_the_update_note_reads_the_same_for_one_occurrence_and_no_reopening()
+        => IssueTrackerPayloads.UpdateNote(DefectStatus.Resolved, 1, null, "Plain.", new DateTimeOffset(2026, 12, 22, 0, 0, 0, TimeSpan.Zero))
+            .Should().Be("QA NXT update, 22 Dec 2026: this defect is resolved, seen 1 time.");
 }

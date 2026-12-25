@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
@@ -24,6 +25,8 @@ public abstract class IssueTrackerClient : IIssueTracker
 
     public abstract IntegrationKind Kind { get; }
     public abstract Task<TrackerResult> CreateAsync(TrackerIssue issue, IReadOnlyDictionary<string, string> settings,
+        IReadOnlyDictionary<string, string> credentials, CancellationToken ct = default);
+    public abstract Task<TrackerResult> CommentAsync(string key, string text, IReadOnlyDictionary<string, string> settings,
         IReadOnlyDictionary<string, string> credentials, CancellationToken ct = default);
 
     protected async Task<(TrackerResult? Failure, JsonDocument? Body)> SendAsync(
@@ -94,18 +97,33 @@ public sealed class JiraIssueTracker : IssueTrackerClient
     public JiraIssueTracker(IHttpClientFactory clients, ITargetPolicy targets) : base(clients, targets) { }
     public override IntegrationKind Kind => IntegrationKind.Jira;
 
+    private static AuthenticationHeaderValue? JiraAuth(IReadOnlyDictionary<string, string> credentials)
+    {
+        if (IssueTrackerPayloads.Value(credentials, "email") is { } email && IssueTrackerPayloads.Value(credentials, "apiToken") is { } apiToken)
+            return Basic(email, apiToken);
+        return IssueTrackerPayloads.Value(credentials, "token") is { } token ? new AuthenticationHeaderValue("Bearer", token) : null;
+    }
+
+    public override async Task<TrackerResult> CommentAsync(string key, string text, IReadOnlyDictionary<string, string> settings,
+        IReadOnlyDictionary<string, string> credentials, CancellationToken ct = default)
+    {
+        var baseUrl = IssueTrackerPayloads.Value(settings, "baseUrl")?.TrimEnd('/');
+        if (baseUrl is null) return TrackerResult.Failed("the integration has no baseUrl");
+        if (JiraAuth(credentials) is not { } auth) return TrackerResult.Failed("the integration has no credentials: email and apiToken, or token");
+        var body = JsonSerializer.Serialize(new { body = text }, JsonDefaults.Options);
+        var (failure, json) = await SendAsync($"{baseUrl}/rest/api/2/issue/{Uri.EscapeDataString(key)}/comment", body, "application/json", auth, ct);
+        if (failure is not null) return failure;
+        json!.Dispose();
+        return TrackerResult.Created(key, $"{baseUrl}/browse/{Uri.EscapeDataString(key)}");
+    }
+
     public override async Task<TrackerResult> CreateAsync(TrackerIssue issue, IReadOnlyDictionary<string, string> settings,
         IReadOnlyDictionary<string, string> credentials, CancellationToken ct = default)
     {
         var baseUrl = IssueTrackerPayloads.Value(settings, "baseUrl")?.TrimEnd('/');
         if (baseUrl is null || IssueTrackerPayloads.Value(settings, "projectKey") is null)
             return TrackerResult.Failed("the integration has no baseUrl or projectKey");
-        AuthenticationHeaderValue auth;
-        if (IssueTrackerPayloads.Value(credentials, "email") is { } email && IssueTrackerPayloads.Value(credentials, "apiToken") is { } apiToken)
-            auth = Basic(email, apiToken);
-        else if (IssueTrackerPayloads.Value(credentials, "token") is { } token)
-            auth = new AuthenticationHeaderValue("Bearer", token);
-        else return TrackerResult.Failed("the integration has no credentials: email and apiToken, or token");
+        if (JiraAuth(credentials) is not { } auth) return TrackerResult.Failed("the integration has no credentials: email and apiToken, or token");
 
         var body = JsonSerializer.Serialize(IssueTrackerPayloads.Jira(issue, settings), JsonDefaults.Options);
         var (failure, json) = await SendAsync($"{baseUrl}/rest/api/2/issue", body, "application/json", auth, ct);
@@ -126,6 +144,22 @@ public sealed class AzureDevOpsIssueTracker : IssueTrackerClient
 {
     public AzureDevOpsIssueTracker(IHttpClientFactory clients, ITargetPolicy targets) : base(clients, targets) { }
     public override IntegrationKind Kind => IntegrationKind.AzureDevOps;
+
+    public override async Task<TrackerResult> CommentAsync(string key, string text, IReadOnlyDictionary<string, string> settings,
+        IReadOnlyDictionary<string, string> credentials, CancellationToken ct = default)
+    {
+        var organization = IssueTrackerPayloads.Value(settings, "organizationUrl")?.TrimEnd('/');
+        var project = IssueTrackerPayloads.Value(settings, "project");
+        if (organization is null || project is null) return TrackerResult.Failed("the integration has no organizationUrl or project");
+        if (IssueTrackerPayloads.Value(credentials, "pat") is not { } pat) return TrackerResult.Failed("the integration has no pat credential");
+        // A work item comment is HTML: the note is escaped so a value it quotes cannot become markup.
+        var body = JsonSerializer.Serialize(new { text = WebUtility.HtmlEncode(text) }, JsonDefaults.Options);
+        var url = $"{organization}/{Uri.EscapeDataString(project)}/_apis/wit/workItems/{Uri.EscapeDataString(key)}/comments?api-version=7.0-preview.3";
+        var (failure, json) = await SendAsync(url, body, "application/json", Basic(string.Empty, pat), ct);
+        if (failure is not null) return failure;
+        json!.Dispose();
+        return TrackerResult.Created(key, $"{organization}/{Uri.EscapeDataString(project)}/_workitems/edit/{Uri.EscapeDataString(key)}");
+    }
 
     public override async Task<TrackerResult> CreateAsync(TrackerIssue issue, IReadOnlyDictionary<string, string> settings,
         IReadOnlyDictionary<string, string> credentials, CancellationToken ct = default)

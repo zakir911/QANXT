@@ -2252,6 +2252,12 @@ rejected or duplicate one is never sent, and a defect already sent answers with 
 of making a second issue. When the tracker refuses, its own reason is shown, and the defect stays
 unsent. Tracker addresses go through the same outbound address policy as webhooks.
 
+A defect already in the tracker shows *Update in* beside its link
+(`{ "integrationId": ..., "update": true }`). It adds a comment to that issue with the defect's
+current state, how many times it has been seen and when, and the latest *Reopened:* line when the
+failure came back after being resolved. A second issue is never filed. Azure DevOps gets the comment
+as escaped HTML. This is also only done when a person presses the button.
+
 ---
 
 ## 9. When the application changes: self-healing

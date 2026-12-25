@@ -165,7 +165,8 @@ public sealed class QualityEngineeringController : ApiControllerBase
     public sealed record DefectStatusBody(DefectStatus Status, string? Note);
 
     /// <summary>Sends a confirmed defect to the project's Jira or Azure DevOps integration and
-    /// records the key it was given. A defect already sent answers with its key.</summary>
+    /// records the key it was given. A defect already sent answers with its key, or, with
+    /// <c>update: true</c>, adds a comment with its current state to that issue (TSC-033).</summary>
     [HttpPost("~/api/v1/defects/{id:guid}/export")]
     [RequirePermission(Permissions.DefectWrite)]
     public async Task<IActionResult> ExportDefect(Guid id, [FromBody] Application.Integrations.ExportDefectRequest request,

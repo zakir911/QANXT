@@ -25,6 +25,11 @@ public interface IIssueTracker
     IntegrationKind Kind { get; }
     Task<TrackerResult> CreateAsync(TrackerIssue issue, IReadOnlyDictionary<string, string> settings,
         IReadOnlyDictionary<string, string> credentials, CancellationToken ct = default);
+
+    /// <summary>TSC-033: adds a comment to the issue already filed, so a defect seen again updates
+    /// its issue instead of filing a second one.</summary>
+    Task<TrackerResult> CommentAsync(string key, string text, IReadOnlyDictionary<string, string> settings,
+        IReadOnlyDictionary<string, string> credentials, CancellationToken ct = default);
 }
 
 /// <summary>
@@ -39,6 +44,16 @@ public interface IIssueTracker
 /// </remarks>
 public static class IssueTrackerPayloads
 {
+    /// <summary>TSC-033: what an update says. The state, how often it has been seen and when, and the
+    /// latest reopening line when the defect came back (REG-013), so the issue reads as one history.</summary>
+    public static string UpdateNote(DefectStatus status, int occurrences, DateTimeOffset? lastSeen, string? description, DateTimeOffset now)
+    {
+        var seen = lastSeen is { } at ? $", last on {at.UtcDateTime.ToString("d MMM yyyy HH:mm", System.Globalization.CultureInfo.InvariantCulture)} UTC" : "";
+        var reopened = (description ?? "").Split('\n').Select(l => l.Trim()).LastOrDefault(l => l.StartsWith("Reopened:", StringComparison.Ordinal));
+        return $"QA NXT update, {now.UtcDateTime.ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture)}: this defect is {status.ToString().ToLowerInvariant()}, "
+            + $"seen {occurrences} time{(occurrences == 1 ? "" : "s")}{seen}." + (reopened is null ? "" : $" {reopened}");
+    }
+
     public static string PlainText(TrackerIssue issue)
     {
         var text = new StringBuilder();
@@ -105,8 +120,10 @@ public static class IssueTrackerPayloads
     }
 }
 
-public sealed record ExportDefectRequest(Guid IntegrationId);
-public sealed record DefectExportResult(Guid DefectId, string Key, string? Url, bool AlreadyExported);
+/// <param name="Update">When the defect is already in the tracker: add a comment with its current state
+/// to that issue (TSC-033). Without it, sending again only returns the issue already filed.</param>
+public sealed record ExportDefectRequest(Guid IntegrationId, bool Update = false);
+public sealed record DefectExportResult(Guid DefectId, string Key, string? Url, bool AlreadyExported, bool Updated = false);
 
 public interface IDefectExportService
 {
@@ -141,13 +158,14 @@ public sealed class DefectExportService : IDefectExportService
     {
         var defect = await _db.Defects.FirstOrDefaultAsync(d => d.Id == defectId, ct);
         if (defect is null) return Result<DefectExportResult>.Failure(Error.NotFound("The defect"));
-        if (!string.IsNullOrEmpty(defect.ExternalKey))
-            return Result<DefectExportResult>.Success(new(defect.Id, defect.ExternalKey, defect.ExternalUrl, true));
+        var filed = !string.IsNullOrEmpty(defect.ExternalKey);
+        if (filed && !request.Update)
+            return Result<DefectExportResult>.Success(new(defect.Id, defect.ExternalKey!, defect.ExternalUrl, true));
 
-        if (defect.Status == DefectStatus.Proposed)
+        if (!filed && defect.Status == DefectStatus.Proposed)
             return Result<DefectExportResult>.Failure(Error.Validation(
                 "This defect is still proposed. Confirm it first: nothing goes to the tracker that a person has not looked at."));
-        if (defect.Status is DefectStatus.Rejected or DefectStatus.Duplicate)
+        if (!filed && defect.Status is DefectStatus.Rejected or DefectStatus.Duplicate)
             return Result<DefectExportResult>.Failure(Error.Validation(
                 $"This defect was marked {defect.Status.ToString().ToLowerInvariant()}, so it is not sent to the tracker."));
 
@@ -167,6 +185,24 @@ public sealed class DefectExportService : IDefectExportService
         else if (_protector.TryUnprotect(integration.EncryptedCredentials, out var json)) credentials = ReadJson(json);
         else return Result<DefectExportResult>.Failure(Error.Conflict("integration.credentials",
             $"The credentials of '{integration.Name}' cannot be decrypted with the current key. Enter them again."));
+
+        if (filed)
+        {
+            var note = IssueTrackerPayloads.UpdateNote(defect.Status, defect.OccurrenceCount, defect.LastSeenAt, defect.Description, _clock.UtcNow);
+            var updated = await tracker.CommentAsync(defect.ExternalKey!, note, settings, credentials, ct);
+            if (!updated.Succeeded)
+            {
+                await _audit.LogAsync(AuditAction.DefectExported, "Defect", defect.Id,
+                    $"Updating {defect.ExternalKey} in '{integration.Name}' failed: {updated.Error}", succeeded: false, projectId: defect.ProjectId, ct: ct);
+                return Result<DefectExportResult>.Failure(Error.Conflict("integration.refused",
+                    $"{integration.Kind} did not take the update to {defect.ExternalKey}: {updated.Error}"));
+            }
+            integration.LastUsedAt = _clock.UtcNow;
+            await _db.SaveChangesAsync(ct);
+            await _audit.LogAsync(AuditAction.DefectExported, "Defect", defect.Id,
+                $"{defect.ExternalKey} in '{integration.Name}' updated with the defect's current state.", projectId: defect.ProjectId, ct: ct);
+            return Result<DefectExportResult>.Success(new(defect.Id, defect.ExternalKey!, defect.ExternalUrl, true, Updated: true));
+        }
 
         var issue = new TrackerIssue(defect.Title, defect.Description, defect.StepsToReproduce, defect.ExpectedBehaviour,
             defect.ActualBehaviour, defect.Severity, defect.Confidence, defect.Id);

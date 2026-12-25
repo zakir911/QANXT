@@ -113,8 +113,8 @@ export default function DefectsPage() {
     select: rows => rows.filter(r => r.isEnabled && ['jira', 'azureDevOps'].includes(r.kind))
   });
   const exportDefect = useMutation({
-    mutationFn: ({ id, integrationId }: { id: string; integrationId: string }) =>
-      apiRequest(`/api/v1/defects/${id}/export`, { method: 'POST', body: { integrationId } }),
+    mutationFn: ({ id, integrationId, update = false }: { id: string; integrationId: string; update?: boolean }) =>
+      apiRequest(`/api/v1/defects/${id}/export`, { method: 'POST', body: { integrationId, update } }),
     onSuccess: refresh, onError: setError
   });
   const regression = useMutation({
@@ -187,11 +187,16 @@ export default function DefectsPage() {
                           ? <Link className="btn-secondary btn-sm" to={`/tests/${d.regressionTestCaseId}`}>Regression test</Link>
                           : <button type="button" className="btn-secondary btn-sm" onClick={() => regression.mutate(d.id)}>Make regression test</button>
                       ) : null}
-                      {d.externalKey ? (
-                        d.externalUrl
+                      {d.externalKey ? (<>
+                        {d.externalUrl
                           ? <a className="btn-secondary btn-sm" href={d.externalUrl} target="_blank" rel="noreferrer" title="Open it in the tracker">In tracker: {d.externalKey}</a>
-                          : <span className="text-xs">{d.externalKey}</span>
-                      ) : can(Permissions.defectWrite) && !['proposed', 'rejected', 'duplicate'].includes(d.status) ? trackers.map(t => (
+                          : <span className="text-xs">{d.externalKey}</span>}
+                        {can(Permissions.defectWrite) && trackers.map(t => (
+                          <button key={t.id} type="button" className="btn-secondary btn-sm" disabled={exportDefect.isPending}
+                                  title={`Add a comment to ${d.externalKey} with this defect's current state`}
+                                  onClick={() => exportDefect.mutate({ id: d.id, integrationId: t.id, update: true })}>Update in {t.name}</button>
+                        ))}
+                      </>) : can(Permissions.defectWrite) && !['proposed', 'rejected', 'duplicate'].includes(d.status) ? trackers.map(t => (
                         <button key={t.id} type="button" className="btn-secondary btn-sm" disabled={exportDefect.isPending}
                                 onClick={() => exportDefect.mutate({ id: d.id, integrationId: t.id })}>Send to {t.name}</button>
                       )) : null}
