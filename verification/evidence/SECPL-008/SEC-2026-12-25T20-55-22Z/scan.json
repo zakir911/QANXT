@@ -1,0 +1,127 @@
+{
+  "id": "9f852c03-9023-4f62-a368-df3dc2f5f924",
+  "reference": "SCAN-20261225-0FB044",
+  "applicationId": "cd5b90ad-874a-47a8-82de-7f47c4b18a13",
+  "projectId": "f86d0226-2b06-49bb-87a3-f2ef2a1087a6",
+  "profile": "standard",
+  "status": "completed",
+  "authorizationNote": "Authorized for automated security testing by the QA NXT verification suite, against a synthetic lab application containing no real data, for the duration of this run.",
+  "requestsIssued": 120,
+  "requestsBlocked": 0,
+  "testsExecuted": 5,
+  "testsSkipped": 0,
+  "startedAt": "2026-12-25T20:57:25.2939646+00:00",
+  "completedAt": "2026-12-25T20:57:29.4939646+00:00",
+  "durationMs": 4200,
+  "findings": [
+    {
+      "id": "47bc74c8-f325-4a16-b88c-c08630115451",
+      "reference": "SF-20261225-DD2D6B",
+      "fingerprint": "7b4ffbaa9676fc6b933e9f1c33416137",
+      "category": "BOLA",
+      "title": "Completely different wording",
+      "severity": "critical",
+      "confidence": "high",
+      "status": "confirmed",
+      "cwe": "CWE-639",
+      "owaspWebCategory": "A01:2021",
+      "owaspApiCategory": "API1:2023",
+      "endpoint": "/api/accounts/{id}",
+      "parameter": "id",
+      "observedAsRole": "alice",
+      "firstSeenAt": "2026-12-25T20:57:29.200423+00:00",
+      "lastSeenAt": "2026-12-25T20:57:29.493964+00:00",
+      "isNew": false,
+      "isRegression": false,
+      "evidencePath": "evidence/SECD-001/latest",
+      "httpMethod": "GET",
+      "testId": "authz.bola",
+      "description": "bob reads acc-1002 and receives 200. alice, who does not own it, requests the same identifier and receives 200 with acc-1002 in the body.",
+      "impact": "Any authenticated user can read another user's data by changing an identifier.",
+      "remediation": "Check ownership on every object lookup.",
+      "reproductionSteps": "1. Sign in as bob, GET /api/accounts/acc-1002 → 200.\n2. Sign in as alice, GET /api/accounts/acc-1002 → 200 with bob's data.",
+      "plainTitle": "One customer can see or change another customer's records",
+      "plainExplanation": "By changing the record number in an address, a signed-in user reached a record that belongs to someone else.",
+      "fixSteps": [
+        "In the server code for this address, load the record and check that it belongs to the signed-in user before returning or changing it.",
+        "Return 404 (not found) when it does not, so the address does not confirm that the record exists.",
+        "Add a test with two accounts that asserts each one is refused the other's records."
+      ]
+    }
+  ],
+  "gate": {
+    "outcome": "fail",
+    "summary": "BLOCKED. 1 open finding (1 Critical) from 5 of 5 configured checks, 120 requests issued. Findings describe what these tests reached; areas they did not reach are untested, not clean. Untested: DOM-based XSS (needs a browser-driven scan).",
+    "rules": [
+      {
+        "name": "A security scan ran",
+        "passed": true,
+        "measured": true,
+        "explanation": "120 requests issued under the Standard profile."
+      },
+      {
+        "name": "Enough of the configured checks executed",
+        "passed": true,
+        "measured": true,
+        "explanation": "5 of 5 configured checks executed (100%; the policy requires 80%)."
+      },
+      {
+        "name": "The scan reached what it was aiming at",
+        "passed": true,
+        "measured": true,
+        "explanation": "0 of 120 requests were refused by the scope (0%)."
+      },
+      {
+        "name": "Every suppressed finding carries a written justification and a name",
+        "passed": true,
+        "measured": true,
+        "explanation": "No finding is suppressed without a reason."
+      },
+      {
+        "name": "Every finding carries evidence",
+        "passed": true,
+        "measured": true,
+        "explanation": "Every finding carries at least one request/response exchange."
+      },
+      {
+        "name": "No previously resolved finding has reappeared",
+        "passed": true,
+        "measured": true,
+        "explanation": "No regression."
+      },
+      {
+        "name": "No new finding at or above High",
+        "passed": true,
+        "measured": true,
+        "explanation": "No new finding at or above High with better than low confidence."
+      },
+      {
+        "name": "No open finding at or above Critical",
+        "passed": false,
+        "measured": true,
+        "explanation": "BOLA (Critical)"
+      }
+    ],
+    "reasons": [
+      "1 open finding at or above Critical were already present. A finding does not become acceptable by being old."
+    ],
+    "blocked": true
+  },
+  "untestedAreas": [
+    "DOM-based XSS (needs a browser-driven scan)"
+  ],
+  "checksExecuted": [
+    "authz.bola",
+    "authz.vertical",
+    "authz.readonly",
+    "authz.missing",
+    "authz.token"
+  ],
+  "checksConfigured": [
+    "authz.bola",
+    "authz.vertical",
+    "authz.readonly",
+    "authz.missing",
+    "authz.token"
+  ]
+}

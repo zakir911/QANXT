@@ -1,0 +1,32 @@
+{
+  "testId": "SEC-G10",
+  "suite": "Security and multi-tenancy",
+  "runId": "SEC-2026-12-25T20-55-22Z",
+  "objective": "The API sets the browser security headers it claims to",
+  "preconditions": [
+    "the API is running"
+  ],
+  "input": "The response headers of an authenticated request",
+  "expected": "Content-Type options, frame options, referrer policy and HSTS-equivalent controls are present",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "all present: x-content-type-options, x-frame-options, referrer-policy",
+  "metrics": null,
+  "startedAt": "2026-12-25T21:04:14.843Z",
+  "durationMs": 5,
+  "build": {
+    "commit": "2a405fcf4",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "headers.json",
+      "path": "evidence/SEC-G10/SEC-2026-12-25T20-55-22Z/headers.json",
+      "bytes": 460,
+      "sha256": "6555d888e75b36288bf2148b5a79aa0a1c70a88e29477caa56dea2fc6d66e3e7"
+    }
+  ]
+}

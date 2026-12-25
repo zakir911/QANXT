@@ -1,0 +1,35 @@
+{
+  "testId": "SECM-029",
+  "suite": "Security scanning",
+  "runId": "SEC-2026-12-25T20-55-22Z",
+  "objective": "The no-csp finding carries the CWE, OWASP category and severity it should",
+  "preconditions": [
+    "the detection scenario produced a finding"
+  ],
+  "input": "The finding produced by the detection scenario, compared against the lab ground truth",
+  "expected": "CWE CWE-693, OWASP A05:2021, severity Medium, and a severity derived from stored factors rather than assigned",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "CWE-693, A05:2021, Medium (8/19) — Medium (8/19): difficult to exploit, limited impact, no account needed, reaches no data, publicly reachable.",
+  "metrics": {
+    "score": 8,
+    "maxScore": 19
+  },
+  "startedAt": "2026-12-25T20:57:19.653Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "2a405fcf4",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "mapping.json",
+      "path": "evidence/SECM-029/SEC-2026-12-25T20-55-22Z/mapping.json",
+      "bytes": 1218,
+      "sha256": "2773f48b3d8701e9e66db7912c8308bbcfc491c9424d113f546038afbf44e769"
+    }
+  ]
+}

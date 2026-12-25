@@ -1,0 +1,35 @@
+{
+  "testId": "SECW-N003",
+  "suite": "Security scans QA NXT runs itself",
+  "runId": "SEC-2026-12-25T20-55-22Z",
+  "objective": "A schedule fires a security scan by itself, and the trail says which schedule did",
+  "preconditions": [
+    "the authorized, discovered application",
+    "this deployment looks for due schedules every 10 second(s)"
+  ],
+  "input": "An enabled security schedule on a one-minute cron, left to fire on its own",
+  "expected": "A scan appears that nobody started by hand, the schedule is named in the audit trail as having fired it, and the scan carries the trigger. A schedule that fires for ever and starts nothing reads in a list exactly like one that is working",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "scan SCAN-20261225-4C1118 appeared and reached completed with 21 check(s) executed; scheduleFired recorded; securityScanStarted recorded",
+  "metrics": {
+    "sweepSeconds": 10
+  },
+  "startedAt": "2026-12-25T20:59:25.503Z",
+  "durationMs": 49224,
+  "build": {
+    "commit": "2a405fcf4",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "fired.json",
+      "path": "evidence/SECW-N003/SEC-2026-12-25T20-55-22Z/fired.json",
+      "bytes": 744,
+      "sha256": "9b6b78b044ab9d9440cde873ecf44dd9d5d2e937db8926cbf1163ed54a3a9365"
+    }
+  ]
+}

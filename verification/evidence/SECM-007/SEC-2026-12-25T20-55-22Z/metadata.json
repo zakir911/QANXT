@@ -1,0 +1,35 @@
+{
+  "testId": "SECM-007",
+  "suite": "Security scanning",
+  "runId": "SEC-2026-12-25T20-55-22Z",
+  "objective": "The lockout finding carries the CWE, OWASP category and severity it should",
+  "preconditions": [
+    "the detection scenario produced a finding"
+  ],
+  "input": "The finding produced by the detection scenario, compared against the lab ground truth",
+  "expected": "CWE CWE-307, OWASP A07:2021, severity Medium, and a severity derived from stored factors rather than assigned",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "CWE-307, A07:2021, Medium (11/19) — Medium (11/19): straightforward to exploit, minimal impact, no account needed, reaches credentials, publicly reachable.",
+  "metrics": {
+    "score": 11,
+    "maxScore": 19
+  },
+  "startedAt": "2026-12-25T20:57:17.105Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "2a405fcf4",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "mapping.json",
+      "path": "evidence/SECM-007/SEC-2026-12-25T20-55-22Z/mapping.json",
+      "bytes": 956,
+      "sha256": "c81fbf3e436b2d336815b02a7a6b349be62ab375224bb54b99fa716ef1335982"
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "testId": "SECD-023",
+  "suite": "Security scanning",
+  "runId": "SEC-2026-12-25T20-55-22Z",
+  "objective": "A cross-origin state-changing request being accepted is reported",
+  "preconditions": [
+    "VULN_NO_ORIGIN_CHECK switched on and every other fault in the lab switched off",
+    "the lab audit agrees with the ground truth"
+  ],
+  "input": "Request handling: the origin-validation check against the lab",
+  "expected": "Exactly one MissingOriginValidation finding, carrying the exchanges that establish it",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "MissingOriginValidation: A state-changing request is accepted from any origin (3 exchange(s))",
+  "metrics": {
+    "detected": 1,
+    "exchanges": 3
+  },
+  "startedAt": "2026-12-25T20:57:19.530Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "2a405fcf4",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "vulnerable.json",
+      "path": "evidence/SECD-023/SEC-2026-12-25T20-55-22Z/vulnerable.json",
+      "bytes": 433,
+      "sha256": "d5befd87577e112e1a80753fe5858cb59a33d6f88fafe83b42a296eb6c3c754c"
+    }
+  ]
+}

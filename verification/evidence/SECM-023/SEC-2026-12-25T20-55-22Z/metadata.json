@@ -1,0 +1,35 @@
+{
+  "testId": "SECM-023",
+  "suite": "Security scanning",
+  "runId": "SEC-2026-12-25T20-55-22Z",
+  "objective": "The origin-validation finding carries the CWE, OWASP category and severity it should",
+  "preconditions": [
+    "the detection scenario produced a finding"
+  ],
+  "input": "The finding produced by the detection scenario, compared against the lab ground truth",
+  "expected": "CWE CWE-352, OWASP A01:2021, severity Medium, and a severity derived from stored factors rather than assigned",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "CWE-352, A01:2021, Medium (11/19) — Medium (11/19): straightforward to exploit, limited impact, no account needed, reaches non-sensitive data, publicly reachable.",
+  "metrics": {
+    "score": 11,
+    "maxScore": 19
+  },
+  "startedAt": "2026-12-25T20:57:19.531Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "2a405fcf4",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "mapping.json",
+      "path": "evidence/SECM-023/SEC-2026-12-25T20-55-22Z/mapping.json",
+      "bytes": 975,
+      "sha256": "14c0a413abb3fb2e9d8c1aa1ffc8241eb04d152095223b08178b0df9437965f1"
+    }
+  ]
+}

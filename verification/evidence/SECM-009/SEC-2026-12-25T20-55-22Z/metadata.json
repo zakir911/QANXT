@@ -1,0 +1,35 @@
+{
+  "testId": "SECM-009",
+  "suite": "Security scanning",
+  "runId": "SEC-2026-12-25T20-55-22Z",
+  "objective": "The session-lifetime finding carries the CWE, OWASP category and severity it should",
+  "preconditions": [
+    "the detection scenario produced a finding"
+  ],
+  "input": "The finding produced by the detection scenario, compared against the lab ground truth",
+  "expected": "CWE CWE-613, OWASP A07:2021, severity Low, and a severity derived from stored factors rather than assigned",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "CWE-613, A07:2021, Low (6/19) — Low (6/19): theoretical to exploit, limited impact, no account needed, reaches credentials, publicly reachable, but needs conditions the attacker does not control.",
+  "metrics": {
+    "score": 6,
+    "maxScore": 19
+  },
+  "startedAt": "2026-12-25T20:57:17.163Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "2a405fcf4",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "mapping.json",
+      "path": "evidence/SECM-009/SEC-2026-12-25T20-55-22Z/mapping.json",
+      "bytes": 977,
+      "sha256": "a1b79d16805b72329153567101eb3b5bf87ab646fc8c1efb050f32be2b582438"
+    }
+  ]
+}
