@@ -3,11 +3,11 @@
   "name": "Northwind Orders API",
   "technology": "bearer-token sign-in answering JSON rather than a cookie; X-CSRF-Token header convention; one HTML page over a JSON API",
   "domain": "order management",
-  "ranAt": "2026-12-25T16:35:07.005Z",
+  "ranAt": "2026-12-25T16:51:07.072Z",
   "planted": 4,
   "stages": {
     "application": {
-      "id": "34130ac0-9c79-4275-9d23-c7a839632154",
+      "id": "eec920a5-b413-4600-815c-455041c7583e",
       "authStrategy": "tokenLogin",
       "budget": 180,
       "maxPages": 20
@@ -35,7 +35,7 @@
       "list": []
     },
     "design": {
-      "testSuiteId": "5a2e24e5-9e21-43c5-93fa-baa360ab64ac",
+      "testSuiteId": "195a4146-7849-45c0-a2ee-779248727f39",
       "testSuiteName": "Northwind Orders API — form level",
       "forms": 0,
       "testsCreated": 107,
@@ -54,7 +54,7 @@
       "pageTests": 86,
       "perPage": [
         {
-          "pageId": "167349ce-287b-43b5-a83d-42952d39c3ac",
+          "pageId": "46c2198e-7e5a-428e-b708-84313931bd0c",
           "name": "Token API (/)",
           "route": "/",
           "tests": 52,
@@ -75,7 +75,7 @@
           }
         },
         {
-          "pageId": "1e02ead4-4626-4c90-804f-55b83127a74a",
+          "pageId": "af41128b-5c5c-47c8-85c1-5c3cfbc15380",
           "name": "Search (/search)",
           "route": "/search",
           "tests": 34,
@@ -99,7 +99,7 @@
     },
     "scan": {
       "ok": true,
-      "id": "9f62a051-1716-489b-a83b-9e439bb65515",
+      "id": "5f783fe2-72a5-4d11-8f6a-0db7eca2b2a8",
       "status": "completed",
       "requestsIssued": 307,
       "requestsBlocked": 1,
@@ -310,7 +310,7 @@
     },
     "run": {
       "ok": true,
-      "runId": "8d418038-22ba-4614-ba99-3e043979490b",
+      "runId": "dd309615-e27e-4485-aba5-595774a94dec",
       "status": "failed",
       "executions": 107,
       "byStatus": {
@@ -352,7 +352,7 @@
         {
           "name": "An address that does not exist says so and leads back",
           "route": null,
-          "message": "An address that does not exist (/qanxt-no-such-page-my37otmo) is not handled: the page does not tell the person the address does not exist (it shows \"{\"error\":\"not_found\"}\"); it offers no link back into the application."
+          "message": "An address that does not exist (/qanxt-no-such-page-my389fs9) is not handled: the page does not tell the person the address does not exist (it shows \"{\"error\":\"not_found\"}\"); it offers no link back into the application."
         }
       ]
     },
@@ -395,10 +395,10 @@
         },
         {
           "severity": "high",
-          "checkId": "VerboseErrorDisclosure",
-          "route": "/api/orders/%7Bid%7D",
-          "parameter": "id",
-          "message": "An unparseable identifier returns a stack trace — parameter \"id\" — CWE-209"
+          "checkId": "ReflectedXSS",
+          "route": "/search",
+          "parameter": "q",
+          "message": "'q' is reflected into HTML without encoding — parameter \"q\" — CWE-79"
         },
         {
           "severity": "high",
@@ -409,17 +409,17 @@
         },
         {
           "severity": "high",
-          "checkId": "ReflectedXSS",
-          "route": "/search",
-          "parameter": "q",
-          "message": "'q' is reflected into HTML without encoding — parameter \"q\" — CWE-79"
+          "checkId": "VerboseErrorDisclosure",
+          "route": "/api/orders/%7Bid%7D",
+          "parameter": "id",
+          "message": "An unparseable identifier returns a stack trace — parameter \"id\" — CWE-209"
         },
         {
           "severity": "medium",
           "checkId": "MissingSecurityHeader",
           "route": "/",
-          "parameter": "x-frame-options",
-          "message": "x-frame-options is not set — parameter \"x-frame-options\" — CWE-1021"
+          "parameter": "referrer-policy",
+          "message": "referrer-policy is not set — parameter \"referrer-policy\" — CWE-200"
         },
         {
           "severity": "medium",
@@ -430,10 +430,10 @@
         },
         {
           "severity": "medium",
-          "checkId": "NoAccountLockout",
-          "route": "/api/auth/token",
-          "parameter": null,
-          "message": "6 consecutive failed sign-ins were never throttled — CWE-307"
+          "checkId": "MissingSecurityHeader",
+          "route": "/",
+          "parameter": "x-frame-options",
+          "message": "x-frame-options is not set — parameter \"x-frame-options\" — CWE-1021"
         },
         {
           "severity": "medium",
@@ -444,10 +444,10 @@
         },
         {
           "severity": "medium",
-          "checkId": "MissingSecurityHeader",
-          "route": "/",
-          "parameter": "referrer-policy",
-          "message": "referrer-policy is not set — parameter \"referrer-policy\" — CWE-200"
+          "checkId": "NoAccountLockout",
+          "route": "/api/auth/token",
+          "parameter": null,
+          "message": "6 consecutive failed sign-ins were never throttled — CWE-307"
         },
         {
           "severity": "medium",
@@ -482,14 +482,14 @@
         {
           "category": "workflow",
           "status": "partially-covered",
-          "route": null,
-          "message": "journeys across several forms — End-to-end workflows are taken from recorded journeys. They are not inferred from discovery, because the order of real business steps is not visible in the page."
+          "route": "/",
+          "message": "Token API (/): navigation to the page — Discovery reached this page by its address (a listed route, the sitemap or the start page), not by clicking, so no click path is known."
         },
         {
           "category": "workflow",
           "status": "partially-covered",
-          "route": "/",
-          "message": "Token API (/): navigation to the page — Discovery reached this page by its address (a listed route, the sitemap or the start page), not by clicking, so no click path is known."
+          "route": null,
+          "message": "journeys across several forms — End-to-end workflows are taken from recorded journeys. They are not inferred from discovery, because the order of real business steps is not visible in the page."
         },
         {
           "category": "functional",
@@ -537,13 +537,13 @@
           "category": "security",
           "status": "not-covered",
           "route": null,
-          "message": "personal data in server logs — Needs review: no line names a form that carries personal data, so nothing checks what the browser sends to analytics or error reporters; and server logs are never visible from the browser."
+          "message": "which account may open which screen, and use which control — Needs review: no access is stated. What each role may do is read only from what each is shown, which finds a control shown to the wrong role but never a screen the owner meant to restrict and did not."
         },
         {
           "category": "security",
           "status": "not-covered",
           "route": null,
-          "message": "which account may open which screen, and use which control — Needs review: no access is stated. What each role may do is read only from what each is shown, which finds a control shown to the wrong role but never a screen the owner meant to restrict and did not."
+          "message": "personal data in server logs — Needs review: no line names a form that carries personal data, so nothing checks what the browser sends to analytics or error reporters; and server logs are never visible from the browser."
         },
         {
           "category": "compatibility",
@@ -555,13 +555,13 @@
           "category": "dataIntegrity",
           "status": "not-covered",
           "route": null,
-          "message": "where a created record must appear: lists, search, reports and other modules — Needs review: no line says where a newly created record must show, so a record is read back on its own page only, not looked for in the list, the search, reports or the next module."
+          "message": "report date filters at a period's boundary and across time zones — Needs review: no line names a dated record and a report filtered by date, so a record on a boundary is not checked to be counted once, in its own period."
         },
         {
           "category": "dataIntegrity",
           "status": "not-covered",
           "route": null,
-          "message": "report date filters at a period's boundary and across time zones — Needs review: no line names a dated record and a report filtered by date, so a record on a boundary is not checked to be counted once, in its own period."
+          "message": "the screens that depend on a record, after it changes — Needs review: no screen is stated as depending on a record, so whether a cancellation or update in one module reaches the others is not checked."
         },
         {
           "category": "dataIntegrity",
@@ -579,12 +579,6 @@
           "category": "dataIntegrity",
           "status": "not-covered",
           "route": null,
-          "message": "report totals recalculated from the raw records — Needs review: no line names where the records behind a total are, so a total is checked against the rows the page draws, not against the records."
-        },
-        {
-          "category": "dataIntegrity",
-          "status": "not-covered",
-          "route": null,
           "message": "the same record saved from two tabs — Needs review: no policy is stated for a save made from a screen opened before someone else's save, so whether one person's change is silently lost is not checked."
         },
         {
@@ -597,13 +591,19 @@
           "category": "dataIntegrity",
           "status": "not-covered",
           "route": null,
-          "message": "the screens that depend on a record, after it changes — Needs review: no screen is stated as depending on a record, so whether a cancellation or update in one module reaches the others is not checked."
+          "message": "requests to correct personal data — Needs review: no line says where a request to correct data must take effect, so whether a corrected value reaches searches, reports and exports is not checked."
         },
         {
           "category": "dataIntegrity",
           "status": "not-covered",
           "route": null,
-          "message": "importing files: valid, with bad rows, duplicate, empty, malformed and late — Needs review: no line names an import screen, so no file is imported."
+          "message": "report totals recalculated from the raw records — Needs review: no line names where the records behind a total are, so a total is checked against the rows the page draws, not against the records."
+        },
+        {
+          "category": "dataIntegrity",
+          "status": "not-covered",
+          "route": null,
+          "message": "where a created record must appear: lists, search, reports and other modules — Needs review: no line says where a newly created record must show, so a record is read back on its own page only, not looked for in the list, the search, reports or the next module."
         },
         {
           "category": "dataIntegrity",
@@ -615,7 +615,7 @@
           "category": "dataIntegrity",
           "status": "not-covered",
           "route": null,
-          "message": "requests to correct personal data — Needs review: no line says where a request to correct data must take effect, so whether a corrected value reaches searches, reports and exports is not checked."
+          "message": "importing files: valid, with bad rows, duplicate, empty, malformed and late — Needs review: no line names an import screen, so no file is imported."
         },
         {
           "category": "smoke",
