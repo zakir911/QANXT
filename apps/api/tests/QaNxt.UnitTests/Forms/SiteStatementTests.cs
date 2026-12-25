@@ -1,0 +1,105 @@
+using System.Text.Json;
+using FluentAssertions;
+using QaNxt.Application.Forms;
+using QaNxt.Domain.Enums;
+using Xunit;
+
+namespace QaNxt.UnitTests.Forms;
+
+/// <summary>SMK-006, PER-004, USA-001, UIV-015, UIV-008, UIV-010, FUN-023, DAT-003, CMP-003,
+/// SMK-016: what the owner states about the whole application, and the test each designs.</summary>
+public class SiteStatementTests
+{
+    private const string Rules = """
+        version 2.4.1 at /api/version
+        page-budget 1500KB 60 requests 40% unused
+        clicks /payments/new 3
+        glossary "Sign in" not "Log in", "Login"
+        style fonts "Inter", "Arial"
+        style colours 0A2540, fff
+        logo img.site-logo
+        default /customers/new "Country" "United Kingdom"
+        default /customers/new "Middle name" ""
+        cookies session, _ga*
+        service https://maps.example.com/health 200
+        """;
+
+    private static OwnerExpectations.Statements Parse(string text) => OwnerExpectations.Parse(text);
+
+    [Fact]
+    public void Every_statement_is_read_with_its_values()
+    {
+        var parsed = Parse(Rules);
+        parsed.Problems.Select(p => $"{p.Line}: {p.Reason}").Should().BeEmpty();
+        var site = parsed.Site;
+        site.Versions.Single().Should().Be(new SiteExpectations.Version("2.4.1", "/api/version", 1));
+        site.Budgets.Single().Should().Be(new SiteExpectations.Budget(1500 * 1024, 60, 0.4, 2));
+        site.ClickLimits.Single().Should().Be(new SiteExpectations.ClickLimit("/payments/new", 3, 3));
+        site.Glossary.Single().Right.Should().Be("Sign in");
+        site.Glossary.Single().Wrong.Should().Equal("Log in", "Login");
+        site.Fonts.Should().Equal("Inter", "Arial");
+        site.Colours.Should().Equal("#0a2540", "#fff");
+        site.Logos.Should().Equal("img.site-logo");
+        site.Defaults.Select(d => (d.Field, d.Expected)).Should().Equal(("Country", "United Kingdom"), ("Middle name", ""));
+        site.Cookies.Should().Equal("session", "_ga*");
+        site.Services.Single().Should().Be(new SiteExpectations.Service("https://maps.example.com/health", 200, 11));
+        parsed.Any.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("version 2.4.1", "Write it as: version 2.4.1 at /api/version")]
+    [InlineData("page-budget lots", "Write it as: page-budget 1500KB 60 requests 40% unused (any of the three)")]
+    [InlineData("page-budget 0KB", "A page budget has to be more than zero.")]
+    [InlineData("page-budget 150% unused", "An unused share is a percentage from 0 to 100.")]
+    [InlineData("clicks /pay 9", "State a click limit from 1 to 6; the search follows every link a person sees, and beyond six that is most of the application.")]
+    [InlineData("glossary \"Sign in\" not \"sign in\"", "\"Sign in\" cannot be both the right name and a wrong one.")]
+    [InlineData("style colours red", "Write it as: style fonts \"Inter\", \"Arial\" or style colours 0a2540, ffffff (hex, without #)")]
+    [InlineData("default /x \"Country\"", "Write it as: default /customers/new \"Country\" \"United Kingdom\" (\"\" for empty)")]
+    [InlineData("service maps.example.com 200", "Write it as: service https://maps.example.com/health 200")]
+    public void A_statement_that_cannot_be_read_says_how_to_write_it(string line, string reason)
+    {
+        Parse(line).Problems.Single().Reason.Should().Be(reason);
+    }
+
+    [Fact]
+    public void A_second_build_or_budget_is_refused_naming_the_first()
+    {
+        Parse("version 1.0 at /a\nversion 2.0 at /b").Problems.Single().Reason.Should().Be("The build meant to be deployed is already stated, on line 1.");
+        Parse("page-budget 10 requests\npage-budget 20 requests").Problems.Single().Reason.Should().Be("The page budget is already stated, on line 1.");
+        Parse("page-budget 2MB").Site.Budgets.Single().Should().Be(new SiteExpectations.Budget(2L * 1024 * 1024, null, null, 1));
+    }
+
+    [Fact]
+    public void Each_statement_designs_one_site_test_with_its_value_whatever_the_profile()
+    {
+        var site = Parse(Rules).Site;
+        var pages = Enumerable.Range(1, 10).Select(i => $"https://app.test/p{i}").ToList();
+        var tests = SiteChecks.Tests("https://app.test/", null, null, new TestingProfile { Categories = new List<TestCategory> { TestCategory.Accessibility } }, null, null, pages, site);
+        var byAction = tests.Where(t => t.Key.StartsWith("site:", StringComparison.Ordinal)).ToDictionary(t => t.Key, t => t.Steps.Last());
+        byAction.Keys.Should().Contain(new[] { "site:version", "site:page-budget", "site:clicks:/payments/new", "site:glossary", "site:style-guide",
+            "site:logo:img.site-logo", "site:default:/customers/new:Country", "site:default:/customers/new:Middle name", "site:cookie-policy", "site:third-party" });
+        byAction["site:version"].Action.Should().Be(BrowserActionType.AssertVersionShown);
+        Json(byAction["site:version"]).GetProperty("version").GetString().Should().Be("2.4.1");
+        var budget = Json(byAction["site:page-budget"]);
+        (budget.GetProperty("maxBytes").GetInt64(), budget.GetProperty("maxRequests").GetInt32(), budget.GetProperty("maxUnusedShare").GetDouble()).Should().Be((1536000L, 60, 0.4));
+        budget.GetProperty("pages").GetArrayLength().Should().Be(8);
+        Json(byAction["site:clicks:/payments/new"]).GetProperty("clicks").GetInt32().Should().Be(3);
+        Json(byAction["site:glossary"]).GetProperty("terms")[0].GetProperty("wrong")[1].GetString().Should().Be("Login");
+        Json(byAction["site:style-guide"]).GetProperty("colours")[0].GetString().Should().Be("#0a2540");
+        Json(byAction["site:default:/customers/new:Middle name"]).GetProperty("expected").GetString().Should().Be("");
+        Json(byAction["site:cookie-policy"]).GetProperty("allowed")[1].GetString().Should().Be("_ga*");
+        Json(byAction["site:third-party"]).GetProperty("services")[0].GetProperty("status").GetInt32().Should().Be(200);
+        byAction["site:logo:img.site-logo"].Action.Should().Be(BrowserActionType.AssertLogoUndistorted);
+    }
+
+    [Fact]
+    public void With_nothing_stated_no_such_test_is_designed_and_with_no_page_the_start_page_is_used()
+    {
+        SiteChecks.Tests("https://app.test", null, null, new TestingProfile(), null, null, null, new SiteExpectations())
+            .Should().NotContain(t => t.Technique == "glossary" || t.Technique == "build-version");
+        var tests = SiteChecks.Tests("https://app.test", null, null, new TestingProfile(), null, null, null, Parse("cookies session").Site);
+        Json(tests.Single(t => t.Technique == "cookie-policy").Steps.Last()).GetProperty("pages")[0].GetString().Should().Be("https://app.test/");
+    }
+
+    private static JsonElement Json(DesignedStep step) => JsonDocument.Parse(step.Value!).RootElement;
+}

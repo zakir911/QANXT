@@ -434,7 +434,16 @@ public enum BrowserActionType
     AssertDeleteRestores = 205,
     AssertBackAfterSignOut = 206,
     AssertResponseTimeWithin = 207,
-    AssertSocketReconnects = 208
+    AssertSocketReconnects = 208,
+    AssertVersionShown = 209,
+    AssertPageBudget = 210,
+    AssertReachableWithin = 211,
+    AssertGlossary = 212,
+    AssertStyleGuide = 213,
+    AssertLogoUndistorted = 214,
+    AssertFieldDefault = 215,
+    AssertCookiesListed = 216,
+    AssertServicesAnswer = 217
 }
 
 public enum AssertionType

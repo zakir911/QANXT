@@ -62,6 +62,7 @@ import { assertDependentsFollow } from './dependents-oracle.js';
 import { assertAccountCloses } from './account-close-oracle.js';
 import { assertRoleChangeApplies } from './role-change-oracle.js';
 import { assertNotification } from './notify-oracle.js';
+import { assertCookiesListed, assertFieldDefault, assertGlossary, assertLogoUndistorted, assertPageBudget, assertReachableWithin, assertServicesAnswer, assertStyleGuide, assertVersionShown } from './owner-site-audits.js';
 import { assertSocketReconnects } from './site-audits.js';
 import { assertResponseTimeWithin } from './site-audits.js';
 import { assertBackAfterSignOut } from './sign-out-audits.js';
@@ -742,6 +743,24 @@ async function runFormOracle(
         return await assertTimeSurvivesTimeZones(page, action.value, timeout);
       case 'assertTestRecordsOnce':
         return await assertTestRecordsOnce(page);
+      case 'assertServicesAnswer':
+        return await (async () => { await assertServicesAnswer(page, action.value); })();
+      case 'assertCookiesListed':
+        return await (async () => { await assertCookiesListed(page, action.value); })();
+      case 'assertFieldDefault':
+        return await (async () => { await assertFieldDefault(page, action.value); })();
+      case 'assertLogoUndistorted':
+        return await (async () => { await assertLogoUndistorted(page, action.value); })();
+      case 'assertStyleGuide':
+        return await (async () => { await assertStyleGuide(page, action.value); })();
+      case 'assertGlossary':
+        return await (async () => { await assertGlossary(page, action.value); })();
+      case 'assertReachableWithin':
+        return await (async () => { await assertReachableWithin(page, action.value); })();
+      case 'assertPageBudget':
+        return await (async () => { await assertPageBudget(page, action.value); })();
+      case 'assertVersionShown':
+        return await (async () => { await assertVersionShown(page, action.value); })();
       case 'assertSocketReconnects':
         return await (async () => { await assertSocketReconnects(page, action.value); })();
       case 'assertResponseTimeWithin':

@@ -593,6 +593,31 @@ sends each write a body 1 KB under the limit, which has to be accepted, and one 
 has to be refused. A body refused at both sizes reaches no verdict, since a field-length rule can
 refuse both. With no line, the check only asks whether a 12 MB body is refused.
 
+**What the application should look like and say, stated once.** Each of these lines designs one
+test for the whole application. None is guessed: without the line, nothing is checked.
+
+```
+version 2.4.1 at /api/version                  # the build meant to be deployed; a page works too
+page-budget 1500KB 60 requests 40% unused      # any of the three; up to eight mapped pages are weighed
+clicks /payments/new 3                         # reachable from the start page in 3 clicks on visible links
+glossary "Sign in" not "Log in", "Login"       # a name the glossary rules out, on any page read
+style fonts "Inter", "Arial"                   # the first font of every element with text
+style colours 0a2540, ffffff, 111              # hex without # (a space then # starts a comment)
+logo img.site-logo                             # not stretched, and not drawn larger than its pixels
+default /customers/new "Country" "United Kingdom"
+default /customers/new "Middle name" ""        # "" means the field opens empty
+cookies session, csrftoken, _ga*               # the cookie policy; * covers a family of names
+service https://maps.example.com/health 200    # each third-party service and the status it should give
+```
+
+The build check reads the address's text with scripts left out, so a library version inside a
+script is not mistaken for the build. When the build is not found, it names any version numbers it
+did find. The unused-script share uses the browser's own coverage of which functions ran.
+`clicks` follows only links a person can see and never a sign-out link. It stops after 120 pages
+without a verdict. A field is found by its label; a label used by two fields reaches no verdict.
+A feature that should be shown to one account and not another is stated with
+`access <account> /path "Control" offered|withheld`, described below.
+
 **The whole life of a record.** Write
 `lifecycle /orders/new "Customer" press "Save" then "Approve" shows "Approved", "Ship" shows "Shipped", "Archive" shows "Archived"`.
 The test creates the record, then on the record's own page presses each control in order,

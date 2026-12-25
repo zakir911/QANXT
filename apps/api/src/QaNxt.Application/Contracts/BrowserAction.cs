@@ -195,7 +195,16 @@ public static class BrowserActionVerbs
         BrowserActionType.AssertDeleteRestores,
         BrowserActionType.AssertBackAfterSignOut,
         BrowserActionType.AssertResponseTimeWithin,
-        BrowserActionType.AssertSocketReconnects
+        BrowserActionType.AssertSocketReconnects,
+        BrowserActionType.AssertVersionShown,
+        BrowserActionType.AssertPageBudget,
+        BrowserActionType.AssertReachableWithin,
+        BrowserActionType.AssertGlossary,
+        BrowserActionType.AssertStyleGuide,
+        BrowserActionType.AssertLogoUndistorted,
+        BrowserActionType.AssertFieldDefault,
+        BrowserActionType.AssertCookiesListed,
+        BrowserActionType.AssertServicesAnswer
     };
 
     public static bool IsAssertion(BrowserActionType action) => Assertions.Contains(action);

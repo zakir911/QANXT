@@ -13,7 +13,7 @@ public static class SiteChecks
 {
     public static IReadOnlyList<DesignedTest> Tests(string baseUrl, EnvironmentKind? environment, string? healthPath, TestingProfile profile,
         IReadOnlyList<OwnerExpectations.ResponseTime>? responseTimes = null,
-        IReadOnlyList<string>? socketPaths = null, IReadOnlyList<string>? socketPages = null)
+        IReadOnlyList<string>? socketPaths = null, IReadOnlyList<string>? socketPages = null, SiteExpectations? site = null)
     {
         var root = baseUrl.TrimEnd('/');
         var tests = new List<DesignedTest>();
@@ -55,6 +55,8 @@ public static class SiteChecks
                 TestPriority.Medium, new[] { Open(), new DesignedStep(BrowserActionType.AssertSocketReconnects, "Close the live connection from the server side and watch the page",
                     Value: Value(new { pages = socketPages.Take(8).ToList(), paths = socketPaths })) }));
 
+        if (site is { Any: true }) tests.AddRange(Stated(root, site, socketPages ?? Array.Empty<string>(), Open, Value));
+
         if (profile.Includes(TestCategory.Security))
             tests.Add(Test("site:not-indexable", TestCategory.Security, "not-indexable", "A test environment cannot be indexed by search engines",
                 environment is null
@@ -71,6 +73,58 @@ public static class SiteChecks
                 TestPriority.Low, new[] { Open(), new DesignedStep(BrowserActionType.AssertWorksOffline, "Read the manifest, then open the start address offline", Value: Value(new { @base = root })) }));
 
         return tests;
+    }
+
+    /// <summary>One test per thing the owner stated about the application as a whole. Designed
+    /// whatever the testing profile, because the owner asked for it by stating it.</summary>
+    private static IEnumerable<DesignedTest> Stated(string root, SiteExpectations site, IReadOnlyList<string> pages,
+        Func<DesignedStep> open, Func<object, string> value)
+    {
+        var sample = pages.Count > 0 ? pages.Take(8).ToList() : new List<string> { root + "/" };
+        DesignedStep Step(BrowserActionType action, string description, object v) => new(action, description, Value: value(v));
+        foreach (var v in site.Versions)
+            yield return Test("site:version", TestCategory.Smoke, "build-version", $"The application shows build {v.Value}",
+                $"The business rules say build {v.Value} is the one meant to be deployed, and that {v.Path} shows it.",
+                $"{v.Path} shows {v.Value}.", TestPriority.High, new[] { open(), Step(BrowserActionType.AssertVersionShown, $"Read {v.Path} for {v.Value}", new { @base = root, path = v.Path, version = v.Value }) });
+        foreach (var b in site.Budgets)
+            yield return Test("site:page-budget", TestCategory.Performance, "page-budget", "Pages stay within the stated budget",
+                "The business rules state a page budget: " + string.Join(", ", new[] { b.Bytes is { } x ? $"{x / 1024} KB" : null, b.Requests is { } q ? $"{q} requests" : null, b.UnusedShare is { } u ? $"at most {Math.Round(u * 100)}% of script unused" : null }.OfType<string>()) + ".",
+                "Every page measured is within each stated figure.", TestPriority.Medium,
+                new[] { open(), Step(BrowserActionType.AssertPageBudget, $"Weigh {sample.Count} pages", new { pages = sample, maxBytes = b.Bytes, maxRequests = b.Requests, maxUnusedShare = b.UnusedShare }) });
+        foreach (var c in site.ClickLimits)
+            yield return Test($"site:clicks:{c.Path}", TestCategory.Usability, "click-limit", $"{c.Path} is reached within {c.Clicks} clicks",
+                $"The business rules say a person reaches {c.Path} from the start page in at most {c.Clicks} clicks.",
+                $"Following the links a person sees, {c.Path} is reached within {c.Clicks} clicks.", TestPriority.Medium,
+                new[] { open(), Step(BrowserActionType.AssertReachableWithin, $"Follow visible links from the start page towards {c.Path}", new { @base = root, target = c.Path, clicks = c.Clicks }) });
+        if (site.Glossary.Count > 0)
+            yield return Test("site:glossary", TestCategory.Usability, "glossary", "Names match the glossary",
+                "The business rules give a glossary: " + string.Join("; ", site.Glossary.Select(t => $"\"{t.Right}\", not {string.Join(" or ", t.Wrong.Select(w => $"\"{w}\""))}")) + ".",
+                "No page shows a name the glossary rules out.", TestPriority.Low,
+                new[] { open(), Step(BrowserActionType.AssertGlossary, $"Read {sample.Count} pages for names the glossary rules out", new { pages = sample, terms = site.Glossary.Select(t => new { right = t.Right, wrong = t.Wrong }) }) });
+        if (site.Fonts.Count + site.Colours.Count > 0)
+            yield return Test("site:style-guide", TestCategory.Visual, "style-guide", "Only the style guide's fonts and colours are used",
+                "The business rules give the approved " + string.Join(" and ", new[] { site.Fonts.Count > 0 ? "fonts " + string.Join(", ", site.Fonts) : null, site.Colours.Count > 0 ? "colours " + string.Join(", ", site.Colours) : null }.OfType<string>()) + ".",
+                "Every font and colour in use is approved.", TestPriority.Low,
+                new[] { open(), Step(BrowserActionType.AssertStyleGuide, $"Read the computed styles of {sample.Count} pages", new { pages = sample, fonts = site.Fonts, colours = site.Colours }) });
+        foreach (var logo in site.Logos)
+            yield return Test($"site:logo:{logo}", TestCategory.Visual, "logo", "The logo is neither stretched nor blurred",
+                $"The business rules name the logo as {logo}.", "It keeps its own shape and has enough pixels for the size it is drawn at.", TestPriority.Low,
+                new[] { open(), Step(BrowserActionType.AssertLogoUndistorted, $"Compare {logo} with its own image", new { @base = root, selector = logo }) });
+        foreach (var d in site.Defaults)
+            yield return Test($"site:default:{d.Path}:{d.Field}", TestCategory.Functional, "stated-default", $"\"{d.Field}\" on {d.Path} opens as stated",
+                $"The business rules say \"{d.Field}\" on {d.Path} opens {(d.Expected.Length == 0 ? "empty" : $"as \"{d.Expected}\"")}.",
+                $"The field's value when the screen opens is {(d.Expected.Length == 0 ? "empty" : $"\"{d.Expected}\"")}.", TestPriority.Medium,
+                new[] { open(), Step(BrowserActionType.AssertFieldDefault, $"Read \"{d.Field}\" when {d.Path} opens", new { @base = root, path = d.Path, field = d.Field, expected = d.Expected }) });
+        if (site.Cookies.Count > 0)
+            yield return Test("site:cookie-policy", TestCategory.Security, "cookie-policy", "Only cookies the cookie policy lists are set",
+                $"The business rules list the cookies the policy allows: {string.Join(", ", site.Cookies)}.",
+                "No cookie outside the list is set while visiting the mapped pages.", TestPriority.Medium,
+                new[] { open(), Step(BrowserActionType.AssertCookiesListed, $"Visit {sample.Count} pages and list the cookies set", new { pages = sample, allowed = site.Cookies }) });
+        if (site.Services.Count > 0)
+            yield return Test("site:third-party", TestCategory.Smoke, "third-party", "The third-party services answer",
+                $"The business rules list {site.Services.Count} third-party service{(site.Services.Count == 1 ? "" : "s")} the application depends on.",
+                "Each answers with the stated status.", TestPriority.High,
+                new[] { open(), Step(BrowserActionType.AssertServicesAnswer, "Call each third-party service", new { services = site.Services.Select(x => new { url = x.Url, status = x.Status }) }) });
     }
 
     private static DesignedTest Test(string key, TestCategory category, string technique, string name, string objective, string expected,

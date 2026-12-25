@@ -474,7 +474,8 @@ public sealed class FormTestingService : IFormTestingService
                 (application.ObservedSocketPaths ?? string.Empty).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
                 // Screens a person works in, signed-in ones first: where a live connection is most likely opened.
                 designPages.Where(p => p.Kind != PageKind.Login && p.HttpStatus is null or (>= 200 and < 300))
-                    .OrderByDescending(p => p.RequiresAuthentication).Select(p => p.Url).Take(8).ToList()));
+                    .OrderByDescending(p => p.RequiresAuthentication).Select(p => p.Url).Take(8).ToList(),
+                statements.Site));
             foreach (var designed in ownerTests)
             {
                 if (Invalid(designed, policy) is { } invalid)

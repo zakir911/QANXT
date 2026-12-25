@@ -255,10 +255,12 @@ public static class OwnerExpectations
         public IReadOnlyList<ResponseTime> ResponseTimes { get; init; } = Array.Empty<ResponseTime>();
         public IReadOnlyList<RequestLimit> RequestLimits { get; init; } = Array.Empty<RequestLimit>();
         public long? RequestLimitBytes => this.RequestLimits.FirstOrDefault()?.Bytes;
-        public bool Any => this.ResponseTimes.Count + this.Healths.Count + this.Changes.Count + this.BrowserLayouts.Count + this.DataRequests.Count + this.Cleanups.Count + this.Privates.Count + this.Explores.Count + this.PastDefects.Count + this.Lifecycles.Count + this.Dates.Count + this.Totals.Count + this.Effects.Count + this.Imports.Count + this.Follows.Count + this.Keeps.Count + this.Alternatives.Count + this.Notifies.Count + this.RoleChanges.Count + this.CloseAccounts.Count + this.Affects.Count + this.DeleteParents.Count + this.Bulks.Count + this.DeletedWhileOpen.Count + this.Snapshots.Count + this.Workflows.Count + Landings.Count + Accesses.Count + Searches.Count + Criticals.Count + this.Concurrents.Count + this.Gestures.Count > 0;
+        /// <summary>Statements about the application as a whole that design site-level tests.</summary>
+        public SiteExpectations Site { get; init; } = new();
+        public bool Any => (this.Site.Any ? 1 : 0) + this.ResponseTimes.Count + this.Healths.Count + this.Changes.Count + this.BrowserLayouts.Count + this.DataRequests.Count + this.Cleanups.Count + this.Privates.Count + this.Explores.Count + this.PastDefects.Count + this.Lifecycles.Count + this.Dates.Count + this.Totals.Count + this.Effects.Count + this.Imports.Count + this.Follows.Count + this.Keeps.Count + this.Alternatives.Count + this.Notifies.Count + this.RoleChanges.Count + this.CloseAccounts.Count + this.Affects.Count + this.DeleteParents.Count + this.Bulks.Count + this.DeletedWhileOpen.Count + this.Snapshots.Count + this.Workflows.Count + Landings.Count + Accesses.Count + Searches.Count + Criticals.Count + this.Concurrents.Count + this.Gestures.Count > 0;
     }
 
-    private static readonly Regex Keyword = new(@"^(landing|access|search|critical|concurrent|swipe|pinch|session|socket|snapshot|deleted-while-open|bulk|delete-parent|affects|close-account|role-change|notify|alternative|follow|keep|import|effect|dates|total|lifecycle|past-defect|explore|private|cleanup|correct|erase|change|browsers|health|response-time|request-limit)(?![\w-])", RegexOptions.IgnoreCase);
+    private static readonly Regex Keyword = new(@"^(landing|access|search|critical|concurrent|swipe|pinch|session|socket|snapshot|deleted-while-open|bulk|delete-parent|affects|close-account|role-change|notify|alternative|follow|keep|import|effect|dates|total|lifecycle|past-defect|explore|private|cleanup|correct|erase|change|browsers|health|response-time|request-limit|" + SiteExpectations.Keywords + @")(?![\w-])", RegexOptions.IgnoreCase);
     private static readonly Regex SocketLine = new(@"^socket\s+(/\S+)\s+sends\s+(\{.*\})\s+only\s+([\w-]+)$", RegexOptions.IgnoreCase);
     private static readonly Regex SessionLine = new(@"^session\s+(idle|absolute)\s+(\d+)\s*(s|m|h)$", RegexOptions.IgnoreCase);
     private static readonly Regex ConcurrentLine = new(@"^concurrent\s+(/\S*)\s+""([^""]+)""\s+(refused|last-wins)$", RegexOptions.IgnoreCase);
@@ -349,6 +351,7 @@ public static class OwnerExpectations
         var healths = new List<HealthAddress>();
         var responseTimes = new List<ResponseTime>();
         var requestLimits = new List<RequestLimit>();
+        var site = new SiteExpectations();
         if (string.IsNullOrWhiteSpace(text)) return new(landings, accesses, searches, criticals, problems, concurrents, gestures, sessionLimits, socketRules);
 
         var number = 0;
@@ -357,6 +360,7 @@ public static class OwnerExpectations
             number++;
             var line = Regex.Replace(raw, @"\s+#.*$|^#.*$", string.Empty).Trim();
             if (!Keyword.IsMatch(line)) continue;
+            if (site.Read(line, number) is { } siteResult) { if (siteResult.Length > 0) problems.Add(new(number, line, siteResult)); continue; }
             Match m;
             if ((m = LandingLine.Match(line)).Success) landings.Add(new(m.Groups[1].Value.Trim(), m.Groups[2].Value, number));
             else if (AccessWrite.IsMatch(line))
@@ -603,6 +607,7 @@ public static class OwnerExpectations
                 "health" => "Write it as: health /healthz",
                 "response-time" => "Write it as: response-time GET /api/orders 500ms",
                 "request-limit" => "Write it as: request-limit 1MB",
+                var k when SiteExpectations.Hint(k).Length > 0 => SiteExpectations.Hint(k),
                 "cleanup" => "Write it as: cleanup /orders?q={value} press \"Delete\"",
                 "private" => "Write it as: private /signup \"Email\", \"Full name\" press \"Sign up\" then /welcome",
                 "explore" => "Write it as: explore /dashboard steps 40 seed 3",
@@ -628,7 +633,7 @@ public static class OwnerExpectations
             }));
         }
         return new(landings, accesses, searches, criticals, problems, concurrents, gestures, sessionLimits, socketRules)
-            { Workflows = ParseWorkflows(text), Snapshots = snapshots, DeletedWhileOpen = deletedWhileOpen, Bulks = bulks, DeleteParents = deleteParents, Affects = affects, CloseAccounts = closeAccounts, RoleChanges = roleChanges, Notifies = notifies, Alternatives = alternatives, Follows = follows, Keeps = keeps, Imports = imports, Effects = effects, Dates = dates, Totals = totals, Lifecycles = lifecycles, PastDefects = pastDefects, Explores = explores, Privates = privates, Cleanups = cleanups, DataRequests = dataRequests, Changes = changes, BrowserLayouts = browserLayouts, Healths = healths, ResponseTimes = responseTimes, RequestLimits = requestLimits };
+            { Workflows = ParseWorkflows(text), Snapshots = snapshots, DeletedWhileOpen = deletedWhileOpen, Bulks = bulks, DeleteParents = deleteParents, Affects = affects, CloseAccounts = closeAccounts, RoleChanges = roleChanges, Notifies = notifies, Alternatives = alternatives, Follows = follows, Keeps = keeps, Imports = imports, Effects = effects, Dates = dates, Totals = totals, Lifecycles = lifecycles, PastDefects = pastDefects, Explores = explores, Privates = privates, Cleanups = cleanups, DataRequests = dataRequests, Changes = changes, BrowserLayouts = browserLayouts, Healths = healths, ResponseTimes = responseTimes, RequestLimits = requestLimits, Site = site };
     }
 
     private static bool IsJsonObject(string text)
