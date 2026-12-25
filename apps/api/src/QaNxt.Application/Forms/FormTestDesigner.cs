@@ -415,6 +415,7 @@ public static class FormTestDesigner
             Equivalence();
             InputValidation();
             EncodingReadBack();
+            WhatTheRecordShows();
             TimeZoneReadBack();
             DeleteOwnRecord();
             NumberAndAddressInputs();
@@ -1698,6 +1699,122 @@ public static class FormTestDesigner
         /// different after is reported as an encoding fault; a page showing none of the
         /// submission reaches no verdict, as for every read-back.
         /// </summary>
+        /// <summary>
+        /// FUN-079, NEG-003, UIV-023, FUN-077, DAT-017, FUN-058, FUN-065, MOB-014: what a saved record
+        /// looks like afterwards. A box saved the other way from how it started; a sign-in name or
+        /// address sent with spaces round it; the message shown after saving; the record's history;
+        /// a changed name on the home page; an uploaded file's name and bytes; a photo taken on its
+        /// side. Each submits, so each needs a form that changes something and can be completed.
+        /// </summary>
+        private void WhatTheRecordShows()
+        {
+            if (_submit is null || !_transactional || !CanSucceed || _credentialForm) return;
+            var usable = _fields.Where(f => !IsConditional(f) && !IsStepHidden(f) && !f.ReadOnly).ToList();
+            List<DesignedStep>? Saved(Dictionary<string, string> values, FormFieldModel? field, out Dictionary<string, string> data)
+            {
+                var fill = FillValid(values);
+                data = fill.Data;
+                if (fill.Failure is not null) { if (field is not null) FillGap(TestCategory.DataIntegrity, field, fill.Failure); return null; }
+                return Reach().Concat(fill.Steps).Append(SubmitStep()).Append(Accepted("Confirm the submission was accepted")).ToList();
+            }
+            string Json(object o) => JsonSerializer.Serialize(o, JsonDefaults.Options);
+
+            if (Wanted(TestCategory.DataIntegrity)
+                && usable.FirstOrDefault(f => f.ControlType is "checkbox" or "switch" && !f.Required && !string.IsNullOrEmpty(f.Name)) is { } box)
+            {
+                var tick = !box.Checked;
+                if (Saved(new() { [box.Identity] = tick ? "on" : "off" }, box, out var data) is { } steps)
+                    Add(Test(TestCategory.DataIntegrity, "checkbox-read-back", $"keeps {box.DisplayName} {(tick ? "ticked" : "unticked")} when saved that way",
+                        $"{box.DisplayName} starts {(box.Checked ? "ticked" : "unticked")}, is saved the other way, and the record shows the choice as saved.",
+                        "The record the application moves to shows the box as it was saved. A record shown as text, or a form that stays where it is, reaches no verdict.",
+                        steps.Append(new DesignedStep(BrowserActionType.AssertSavedFieldState, $"Reopen the record and read {box.DisplayName}",
+                            Value: Json(new { field = box.Name, label = box.DisplayName, @checked = tick }))).ToList(),
+                        box.Identity, TestPriority.Medium, new[] { $"data:{_ctx.FormId:N}/{box.Identity}/checkbox-read-back" }, data));
+            }
+
+            if (Wanted(TestCategory.DataIntegrity)
+                && usable.FirstOrDefault(f => f.ControlType is "text" or "" && !string.IsNullOrEmpty(f.Name) && Mentions(f, "email", "e-mail", "username", "user name", "login")) is { } id
+                && ValueSynthesizer.Valid(id) is { Value: { } valid })
+            {
+                var spaced = $"  {valid} ";
+                if (ValueSynthesizer.Satisfies(id, spaced) && Saved(new() { [id.Identity] = spaced }, id, out var data) is { } steps)
+                    Add(Test(TestCategory.DataIntegrity, "spaces-trimmed", $"does not store {id.DisplayName} with the spaces typed round it",
+                        $"{id.DisplayName} is something a person is looked up or signs in by. Sent as \"{spaced}\", it must be stored without the spaces.",
+                        "The record shows the value without its spaces. A field that holds some other value afterwards reaches no verdict.",
+                        steps.Append(new DesignedStep(BrowserActionType.AssertSavedFieldState, $"Reopen the record and read {id.DisplayName}",
+                            Value: Json(new { field = id.Name, label = id.DisplayName, sent = spaced, email = true }))).ToList(),
+                        id.Identity, TestPriority.Medium, new[] { $"data:{_ctx.FormId:N}/{id.Identity}/spaces-trimmed" }, data));
+            }
+
+            if (Wanted(TestCategory.Usability))
+            {
+                var fill = FillValid(new Dictionary<string, string>());
+                if (fill.Failure is null)
+                    Add(Test(TestCategory.Usability, "save-message", "shows a message after saving that can be read and covers nothing",
+                        "A message shown after saving (a toast, status or alert) stays at least 2 seconds and is not drawn over the page's controls.",
+                        "The message stays 2 seconds or more and no control sits under it. No message, or a move to another page, reaches no verdict.",
+                        Reach().Concat(fill.Steps).Append(new DesignedStep(BrowserActionType.AssertToastBehaves, "Save and watch the message that follows", _submit.Locator)).ToList(),
+                        null, TestPriority.Low, new[] { $"usability:{_ctx.FormId:N}/save-message" }, fill.Data));
+            }
+
+            // A form that opens with values in it is an edit of a record that exists.
+            var current = usable.FirstOrDefault(f => ValueSynthesizer.IsFreeText(f) && !string.IsNullOrWhiteSpace(f.DefaultValue));
+            if (current is not null && Wanted(TestCategory.DataIntegrity))
+            {
+                var marker = $"QANXT-{ShortHash($"{_ctx.FormId:N}/{current.Identity}/history")}";
+                if (ValueSynthesizer.Satisfies(current, marker) && Saved(new() { [current.Identity] = marker }, current, out var data) is { } steps)
+                    Add(Test(TestCategory.DataIntegrity, "history-recorded", $"records the change to {current.DisplayName} in the record's history",
+                        $"{current.DisplayName} is changed from \"{current.DefaultValue}\" to a marker. The record's history, audit or activity view must show the old value, the new one and when.",
+                        "The history shows both values and a time. A record with no history view reaches no verdict.",
+                        steps.Append(new DesignedStep(BrowserActionType.AssertHistoryRecorded, "Open the record's history and find the change",
+                            Value: Json(new { marker, previous = current.DefaultValue }))).ToList(),
+                        current.Identity, TestPriority.Medium, new[] { $"data:{_ctx.FormId:N}/{current.Identity}/history" }, data));
+            }
+
+            if (Wanted(TestCategory.Functional) && Regex.IsMatch(_ctx.PageUrl ?? "", "profile|account|settings|my-details|me\\b", RegexOptions.IgnoreCase)
+                && usable.FirstOrDefault(f => ValueSynthesizer.IsFreeText(f) && Mentions(f, "name") && !Mentions(f, "user", "company", "business", "file") && !string.IsNullOrWhiteSpace(f.DefaultValue)) is { } shown)
+            {
+                var marker = $"QANXT-{ShortHash($"{_ctx.FormId:N}/{shown.Identity}/shown")}";
+                var fill = FillValid(new Dictionary<string, string> { [shown.Identity] = marker });
+                if (ValueSynthesizer.Satisfies(shown, marker) && fill.Failure is null)
+                    Add(Test(TestCategory.Functional, "name-shown-elsewhere", $"shows the changed {shown.DisplayName} on the home page",
+                        $"The home page shows the current {shown.DisplayName}, \"{shown.DefaultValue}\". After it is changed, it must show the new one.",
+                        "The home page shows the new name. A home page that never showed the old one reaches no verdict.",
+                        Reach().Concat(fill.Steps).Append(new DesignedStep(BrowserActionType.AssertNameShownElsewhere, "Save and read the home page",
+                            _submit.Locator, Json(new { old = shown.DefaultValue, marker, path = "/" }))).ToList(),
+                        shown.Identity, TestPriority.Medium, new[] { $"data:{_ctx.FormId:N}/{shown.Identity}/shown-elsewhere" }, fill.Data));
+            }
+
+            foreach (var file in usable.Where(f => f.ControlType == "file").Take(1))
+            {
+                var accepted = ValueSynthesizer.AcceptedExtensions(file);
+                var ext = accepted.Count == 0 ? "txt" : accepted[0];
+                foreach (var (key, name, what) in new[]
+                {
+                    ("upload-read-back", $"Ünïcode report 2026 (1).{ext}", "with accents, spaces and brackets"),
+                    ("upload-long-name", $"{new string('r', 199 - ext.Length)}.{ext}", "200 characters long")
+                })
+                {
+                    var fixture = $"fixture:{ext}:300:name={Uri.EscapeDataString(name)}";
+                    if (Wanted(TestCategory.DataIntegrity) && Saved(new() { [file.Identity] = fixture }, file, out var data) is { } steps)
+                        Add(Test(TestCategory.DataIntegrity, key, $"keeps the name and content of a file {what} attached to {file.DisplayName}",
+                            $"A file named \"{(name.Length > 40 ? name[..20] + "…" + name[^8..] : name)}\", {what}, is uploaded. The record lists it under that name and downloads the same bytes.",
+                            "The name is unchanged and the download matches byte for byte. A record that shows no file name reaches no verdict.",
+                            steps.Append(new DesignedStep(BrowserActionType.AssertUploadReadBack, "Reopen the record, find the file and download it",
+                                Value: Json(new { name, fixture }))).ToList(),
+                            file.Identity, TestPriority.Medium, new[] { $"data:{_ctx.FormId:N}/{file.Identity}/{key}" }, data));
+                }
+                var photo = accepted.FirstOrDefault(e => e is "jpg" or "jpeg") ?? (accepted.Count == 0 && Mentions(file, "photo", "image", "picture", "avatar") ? "jpg" : null);
+                if (photo is not null && file.Constraint("accept") is var acc && (acc is null || acc.Contains("image", StringComparison.OrdinalIgnoreCase) || acc.Contains("jp", StringComparison.OrdinalIgnoreCase))
+                    && Wanted(TestCategory.Compatibility) && Saved(new() { [file.Identity] = $"fixture:{photo}:0:sideways" }, file, out var pdata) is { } psteps)
+                    Add(Test(TestCategory.Compatibility, "photo-upright", $"shows a photo taken on its side upright after it is attached to {file.DisplayName}",
+                        "A phone stores a photo taken on its side as a wide picture with an instruction to turn it. The application must show it upright, by keeping the instruction or by turning the picture.",
+                        "The photo is shown taller than wide. A record that shows no image reaches no verdict.",
+                        psteps.Append(new DesignedStep(BrowserActionType.AssertPhotoShownUpright, "Reopen the record and measure the photo")).ToList(),
+                        file.Identity, TestPriority.Low, new[] { $"compat:{_ctx.FormId:N}/{file.Identity}/photo-upright" }, pdata));
+            }
+        }
+
         private void EncodingReadBack()
         {
             if (!_transactional || !CanSucceed || _credentialForm || !Wanted(TestCategory.DataIntegrity)) return;

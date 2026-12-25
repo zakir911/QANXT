@@ -422,7 +422,13 @@ public enum BrowserActionType
     AssertHugePasteResponsive = 193,
     AssertPastedMarkupClean = 194,
     AssertDraftRestored = 195,
-    AssertWizardTabsSeparate = 196
+    AssertWizardTabsSeparate = 196,
+    AssertSavedFieldState = 197,
+    AssertToastBehaves = 198,
+    AssertHistoryRecorded = 199,
+    AssertNameShownElsewhere = 200,
+    AssertUploadReadBack = 201,
+    AssertPhotoShownUpright = 202
 }
 
 public enum AssertionType

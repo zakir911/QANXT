@@ -11,7 +11,7 @@ import {
   OracleError, assertErrorAssociated, assertFieldInvalid, assertFieldValid, assertFocused, assertFocusReaches,
   assertFormAccepted, assertFormRejected, assertLoadTimeUnder, assertNoHorizontalScroll,
   assertNoMarkupInjection, assertNoServerError, assertNotColourOnly, assertRequests,
-  assertSavedValuesReadBack, assertServerEnforces, assertStepCarriesAnswers,
+  assertSavedValuesReadBack, assertServerEnforces, inputFileFor, assertStepCarriesAnswers,
   assertValueLength, backendFailureHandled, materialiseFixture, InconclusiveError, type Observations
 } from './form-oracles.js';
 import {
@@ -62,6 +62,7 @@ import { assertDependentsFollow } from './dependents-oracle.js';
 import { assertAccountCloses } from './account-close-oracle.js';
 import { assertRoleChangeApplies } from './role-change-oracle.js';
 import { assertNotification } from './notify-oracle.js';
+import { assertHistoryRecorded, assertNameShownElsewhere, assertPhotoShownUpright, assertSavedFieldState, assertToastBehaves, assertUploadReadBack } from './record-audits.js';
 import { assertDraftRestored, assertHugePasteResponsive, assertOtherScriptsKept, assertPastedMarkupClean, assertWizardTabsSeparate } from './input-audits.js';
 import { assertCellsHoldText, assertFilterClears, assertListStateKept, assertPageSizeHolds, assertSearchIgnoresAccents } from './list-audits.js';
 import { assertBreadcrumbsLead, assertCancelDiscards, assertCorrectionKeepsValues, assertDatePickerAgrees, assertDialogsCloseAndBlock, assertJourneyResumesElsewhere, assertLanguageSwitchKeepsValues, assertMultiValueControls, assertOptionListsClean, assertPrimaryActionVisible, assertRadioGroupsExclusive, assertReopensSafely, assertReorderWorks, assertRequiredErrorsTogether, assertSelectAllFollows, assertSurvivesBeingHidden } from './widget-audits.js';
@@ -319,7 +320,11 @@ export async function runAction(
       const path = action.filePath
         ?? (action.value?.startsWith('fixture:') ? await materialiseFixture(action.value, observationsOf(context).workDir) : undefined);
       if (!path) throw new ActionError('upload requires a file path or a fixture:<extension>:<bytes> value.', false);
-      await locate(page, target, timeout).then(l => l.setInputFiles(path, { timeout }));
+      const input = await locate(page, target, timeout);
+      await input.setInputFiles(await inputFileFor(path), { timeout });
+      // An upload that attached nothing would let the form submit empty and be judged on that.
+      const attached = await input.evaluate(el => (el as HTMLInputElement).files?.length ?? -1).catch(() => -1);
+      if (attached === 0) throw new ActionError(`The file ${path.split(/[\\/]/).pop()} was not attached to the field.`, false);
       return;
     }
 
@@ -733,6 +738,18 @@ async function runFormOracle(
         return await assertTimeSurvivesTimeZones(page, action.value, timeout);
       case 'assertTestRecordsOnce':
         return await assertTestRecordsOnce(page);
+      case 'assertPhotoShownUpright':
+        return await (async () => { await assertPhotoShownUpright(page, observationsOf(context)); })();
+      case 'assertUploadReadBack':
+        return await (async () => { const spec = parseJsonValue<{ fixture?: string }>(action.value); const sent = spec.fixture ? await materialiseFixture(spec.fixture, observationsOf(context).workDir) : undefined; await assertUploadReadBack(page, action.value, observationsOf(context), sent); })();
+      case 'assertNameShownElsewhere':
+        return await (async () => { if (!target) throw new ActionError('assertNameShownElsewhere requires the save control as its target.', false); await assertNameShownElsewhere(page, buildLocator(page, target), action.value, timeout); })();
+      case 'assertHistoryRecorded':
+        return await (async () => { await assertHistoryRecorded(page, action.value, observationsOf(context), timeout); })();
+      case 'assertToastBehaves':
+        return await (async () => { if (!target) throw new ActionError('assertToastBehaves requires the save control as its target.', false); await assertToastBehaves(page, buildLocator(page, target), timeout); })();
+      case 'assertSavedFieldState':
+        return await (async () => { await assertSavedFieldState(page, action.value, observationsOf(context)); })();
       case 'assertWizardTabsSeparate':
         return await (async () => { if (!target) throw new ActionError('assertWizardTabsSeparate requires the form as its target.', false); await assertWizardTabsSeparate(page, buildLocator(page, target), action.value, timeout); })();
       case 'assertDraftRestored':

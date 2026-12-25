@@ -1,5 +1,6 @@
-import { writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { readFile, writeFile } from 'node:fs/promises';
+import { SIDEWAYS_PHOTO } from './photo-fixture.js';
+import { basename, join } from 'node:path';
 import type { Locator, Page } from 'playwright';
 import type { ResourceLoad } from './resources-oracle.js';
 import type { ConsoleEventReport, LocatorDescriptor, NetworkEventReport } from '@qa-nxt/shared-types';
@@ -493,7 +494,7 @@ export async function textDigest(page: Page): Promise<string | undefined> {
  * IS compared, because `?q=cardiology` is a different screen from `?q=` to every user who
  * has ever used a search form.
  */
-function sameScreen(a: string, b: string): boolean {
+export function sameScreen(a: string, b: string): boolean {
   try {
     const left = new URL(a);
     const right = new URL(b);
@@ -504,7 +505,7 @@ function sameScreen(a: string, b: string): boolean {
   }
 }
 
-function routeOf(url: string): string {
+export function routeOf(url: string): string {
   try { const parsed = new URL(url); return `${parsed.pathname}${parsed.search}`; } catch { return url; }
 }
 
@@ -1015,18 +1016,34 @@ const PNG_HEADER = Buffer.from('89504e470d0a1a0a0000000d494844520000000100000001
 
 /** Writes the file a `fixture:<ext>:<bytes>` upload asks for, and returns its path. */
 export async function materialiseFixture(spec: string, workDir: string): Promise<string> {
-  const match = /^fixture:([a-z0-9]{1,8}):(\d{1,9})(:disguised)?$/.exec(spec);
+  // An optional name=<url-encoded file name> asks for the file to carry that name (FUN-065).
+  const match = /^fixture:([a-z0-9]{1,8}):(\d{1,9})(:disguised|:sideways)?(?::name=([^:/\\]{1,600}))?$/.exec(spec);
   if (!match) throw new OracleError(`"${spec}" is not an upload fixture; expected fixture:<extension>:<bytes>.`);
   const extension = match[1]!;
   const size = Math.min(Number(match[2]), 20 * 1024 * 1024);
-  const disguised = match[3] !== undefined;
+  const disguised = match[3] === ':disguised';
+  const sideways = match[3] === ':sideways';
   // A disguised file starts as a Windows program does, whatever its name says.
   const header = disguised ? Buffer.from('MZ\x90\x00\x03\x00\x00\x00', 'latin1')
     : extension === 'png' ? PNG_HEADER : extension === 'pdf' ? Buffer.from('%PDF-1.4\n') : Buffer.alloc(0);
   const body = Buffer.alloc(Math.max(0, size - header.length), extension === 'txt' || extension === 'csv' ? 0x61 : 0x20);
-  const path = join(workDir, `qanxt-fixture-${size}${disguised ? '-disguised' : ''}.${extension}`);
-  await writeFile(path, size === 0 ? Buffer.alloc(0) : Buffer.concat([header, body]).subarray(0, Math.max(size, header.length)));
+  // The name stays inside the work directory: no separators, and never "." or "..".
+  const decoded = match[4] !== undefined ? decodeURIComponent(match[4]).replace(/[/\\\0]/g, '_') : undefined;
+  const named = decoded === undefined ? undefined : /^\.*$/.test(decoded) ? `qanxt-${decoded}` : decoded;
+  const path = join(workDir, named ?? (sideways ? `qanxt-photo-sideways.${extension}` : `qanxt-fixture-${size}${disguised ? '-disguised' : ''}.${extension}`));
+  await writeFile(path, sideways ? SIDEWAYS_PHOTO : size === 0 ? Buffer.alloc(0) : Buffer.concat([header, body]).subarray(0, Math.max(size, header.length)));
   return path;
+}
+
+/**
+ * What to hand setInputFiles for a file on disk. A path whose file name is not plain ASCII is
+ * accepted by Playwright and attaches nothing: the input stays empty, the form submits with no
+ * file, and nothing says so. Such a file is sent as its bytes under its name instead.
+ */
+export async function inputFileFor(path: string): Promise<string | { name: string; mimeType: string; buffer: Buffer }> {
+  const name = basename(path);
+  if (/^[\x20-\x7e]*$/.test(name)) return path;
+  return { name, mimeType: 'application/octet-stream', buffer: await readFile(path) };
 }
 
 /** What `assertServerEnforces` is asked to send, and what counts as the server refusing. */

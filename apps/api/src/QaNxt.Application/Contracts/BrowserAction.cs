@@ -183,7 +183,13 @@ public static class BrowserActionVerbs
         BrowserActionType.AssertHugePasteResponsive,
         BrowserActionType.AssertPastedMarkupClean,
         BrowserActionType.AssertDraftRestored,
-        BrowserActionType.AssertWizardTabsSeparate
+        BrowserActionType.AssertWizardTabsSeparate,
+        BrowserActionType.AssertSavedFieldState,
+        BrowserActionType.AssertToastBehaves,
+        BrowserActionType.AssertHistoryRecorded,
+        BrowserActionType.AssertNameShownElsewhere,
+        BrowserActionType.AssertUploadReadBack,
+        BrowserActionType.AssertPhotoShownUpright
     };
 
     public static bool IsAssertion(BrowserActionType action) => Assertions.Contains(action);
