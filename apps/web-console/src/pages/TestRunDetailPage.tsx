@@ -184,6 +184,13 @@ export default function TestRunDetailPage() {
     enabled: Boolean(runId) && !isActive
   });
 
+  // SAN-012: console errors and warnings new since the previous run of the same tests.
+  const { data: consoleChanges } = useQuery({
+    queryKey: ['run-console-changes', runId],
+    queryFn: () => apiRequest<{ summary: string; new: { level: string; message: string; count: number; page?: string | null }[] }>(`/api/v1/testruns/${runId}/console-changes`),
+    enabled: Boolean(runId) && !isActive
+  });
+
   const { connected } = useExecutionStream({
     runId,
     enabled: Boolean(isActive),
@@ -284,6 +291,16 @@ export default function TestRunDetailPage() {
       )}
       <SmokeTime note={run.smokeTimeNote} />
       {run.toolVersionsNote && <p data-testid="run-tool-versions" className="mb-4 text-xs text-ink-muted">{run.toolVersionsNote}</p>}
+      {consoleChanges && (
+        <div data-testid="run-console-changes" className="mb-4 text-xs">
+          <p className="text-ink-muted">{consoleChanges.summary}</p>
+          {consoleChanges.new.length > 0 && (
+            <ul className="list-disc pl-5">
+              {consoleChanges.new.map(m => <li key={`${m.level}|${m.message}`}><span className="font-medium">{m.level}</span> {m.message}{m.count > 1 ? ` (×${m.count})` : ''}{m.page ? ` on ${m.page}` : ''}</li>)}
+            </ul>
+          )}
+        </div>
+      )}
 
       {isActive && (
         <div className="mb-4">

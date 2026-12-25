@@ -140,6 +140,11 @@ public sealed class TestRunsController : ApiControllerBase
             }));
 
     /// <summary>The evaluated quality gate for a run, rule by rule.</summary>
+    /// <summary>SAN-012: console errors and warnings new since the previous run of the same tests, and those gone.</summary>
+    [HttpGet("{id:guid}/console-changes")]
+    public async Task<IActionResult> ConsoleChangesSincePrevious(Guid id, CancellationToken ct)
+        => FromResult(await ConsoleChanges.ForRunAsync(_db, id, ct));
+
     [HttpGet("{id:guid}/quality-gate")]
     public async Task<IActionResult> GetQualityGate(Guid id, CancellationToken ct)
     {

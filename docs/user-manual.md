@@ -2138,6 +2138,13 @@ windows; set it to `1` to follow one test at a time. `WORKER_HEADLESS=false` sho
 watched or not. To review a run afterwards without a screen, open its Playwright trace from
 **Evidence**.
 
+Under the run's name, the page says which console errors and warnings are **new since the
+previous run of the same tests** (`GET /api/v1/testruns/{id}/console-changes`, which also lists
+the ones that went away). Only tests both runs ran are compared, so a test added since cannot
+make its messages look new. Numbers, ids and query strings are taken out before comparing, so
+the same error about another record counts as the same error. The application's server log is
+not read.
+
 Note the **Healed** count beside **Passed**: a run that needed a repair is counted apart
 from one that did not. Note too that the quality gate reports *passed* here while the run
 failed — because no gates are configured, and the page says exactly that rather than
