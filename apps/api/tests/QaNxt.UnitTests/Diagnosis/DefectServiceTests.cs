@@ -1081,6 +1081,29 @@ public class DefectServiceTests
         second!.Id.Should().Be(first!.Id);
     }
 
+    /// <summary>TSC-030: the application's own severity rule rates the defect, and the defect says which rule.</summary>
+    [Fact]
+    public async Task A_defect_is_rated_by_the_applications_own_severity_rule_and_names_it()
+    {
+        var harness = new Harness();
+        var builtIn = await harness.Service.CorrelateAsync(harness.NewFailure(harness.NewTest("TC-1", priority: TestPriority.High),
+            FailureCategory.ApplicationDefect, "The total is 100 where 90 was expected."));
+        builtIn!.Severity.Should().Be(DefectSeverity.Major);
+        builtIn.Description.Should().Contain("Severity rule: a failing high-priority test files a major defect (built-in rule).");
+
+        harness.Application.TestingConfigJson = new QaNxt.Application.Forms.TestingProfile
+        {
+            SeverityRules = new() { new("functional", "high", "blocker") }
+        }.ToJson();
+        harness.Db.SaveChanges();
+        var own = await harness.Service.CorrelateAsync(harness.NewFailure(harness.NewTest("TC-2", priority: TestPriority.High),
+            FailureCategory.ApplicationDefect, "The discount is not applied at all."));
+
+        own!.Id.Should().NotBe(builtIn.Id);
+        own.Severity.Should().Be(DefectSeverity.Blocker);
+        own.Description.Should().Contain("Severity rule: a failing high-priority functional test files a blocker defect (this application's own rule).");
+    }
+
     [Fact]
     public async Task An_accessibility_bug_is_titled_in_words_and_rated_by_its_impact()
     {

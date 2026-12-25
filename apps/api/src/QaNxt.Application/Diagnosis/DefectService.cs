@@ -170,6 +170,9 @@ public sealed class DefectService : IDefectService
         {
             var form = testCase.ApplicationFormId is null ? null : await _db.ApplicationForms.FirstOrDefaultAsync(f => f.Id == testCase.ApplicationFormId, ct);
             var steps = await _db.TestSteps.Where(s => s.TestCaseId == testCase.Id).OrderBy(s => s.Order).Select(s => s.Description).ToListAsync(ct);
+            var profileJson = testCase.ApplicationId is null ? null
+                : await _db.Applications.Where(a => a.Id == testCase.ApplicationId).Select(a => a.TestingConfigJson).FirstOrDefaultAsync(ct);
+            var rated = SeverityRules.Rate(Forms.TestingProfile.FromJson(profileJson).SeverityRules, testCase.Category, testCase.Priority);
             defect = new Defect
             {
                 OrganizationId = failure.OrganizationId,
@@ -187,6 +190,7 @@ public sealed class DefectService : IDefectService
                     + $"{(testCase.Objective.Length > 0 ? "It checks: " + testCase.Objective + " " : string.Empty)}"
                     + "Every test that fails with the same symptom in the same place is attached to this defect."
                     + FixAdvice(failure.RawMessage)
+                    + $"\n\nSeverity rule: {SeverityRules.Describe(rated.Rule)} ({(rated.Custom ? "this application's own rule" : "built-in rule")})."
                     + $"\n\nTechnical detail (the engine's own message):\n{failure.RawMessage}", 8000),
                 StepsToReproduce = Truncate(string.Join("\n", steps.Select((s, i) => $"{i + 1}. {s}")), 8000),
                 ExpectedBehaviour = Truncate(testCase.ExpectedResults, 4000),
@@ -197,10 +201,10 @@ public sealed class DefectService : IDefectService
                 // An accessibility finding is as serious as the scanner says it is, not as the test
                 // that found it was prioritised: text a little short of the contrast ratio is not
                 // "Major" because the check that measured it was high priority.
-                Severity = serverError is not null ? (DefectSeverity)Math.Min((int)SeverityOf(testCase), (int)DefectSeverity.Major)
+                Severity = serverError is not null ? (DefectSeverity)Math.Min((int)rated.Severity, (int)DefectSeverity.Major)
                     : action?.Action == BrowserActionType.CheckAccessibility && Reporting.PlainLanguage.AccessibilityFindings(failure.RawMessage) is { Count: > 0 } a11y
                         ? Reporting.PlainLanguage.AccessibilitySeverity(a11y)
-                    : SeverityOf(testCase),
+                    : rated.Severity,
                 Status = DefectStatus.Proposed,
                 Confidence = failure.CategoryConfidence,
                 ProposedByAi = false,
@@ -731,14 +735,6 @@ public sealed class DefectService : IDefectService
             && string.Equals(a.AbsolutePath.TrimEnd('/'), e.AbsolutePath.TrimEnd('/'), StringComparison.OrdinalIgnoreCase);
     }
 
-    private static DefectSeverity SeverityOf(TestCase testCase) => (testCase.Category, testCase.Priority) switch
-    {
-        (TestCategory.Security, _) => DefectSeverity.Critical,
-        (_, TestPriority.Critical) => DefectSeverity.Critical,
-        (_, TestPriority.High) => DefectSeverity.Major,
-        (_, TestPriority.Medium) => DefectSeverity.Major,
-        _ => DefectSeverity.Minor
-    };
 
     public async Task<IReadOnlyList<DefectSummary>> ListAsync(Guid projectId, Guid? applicationId, DefectStatus? status, CancellationToken ct = default)
     {
@@ -963,7 +959,7 @@ public sealed class DefectService : IDefectService
             failure.Id, testCase.Id, testCase.Reference, testCase.Name,
             testCase.Category is null ? null : Forms.TestingProfile.CategoryKey(testCase.Category.Value), testCase.Technique,
             application?.Name ?? "(unknown)", form?.PageUrl ?? action?.Url, form?.Name, testCase.FieldKey,
-            SeverityOf(testCase).ToString(), testCase.Priority.ToString(), testCase.ExpectedResults, failure.RawMessage,
+            SeverityRules.Rate(Forms.TestingProfile.FromJson(application?.TestingConfigJson).SeverityRules, testCase.Category, testCase.Priority).Severity.ToString(), testCase.Priority.ToString(), testCase.ExpectedResults, failure.RawMessage,
             action?.ErrorMessage ?? execution.ErrorMessage ?? failure.RawMessage, failure.RawStack, action?.Url,
             execution.Browser.ToString(), execution.BrowserVersion, viewport ?? "1440x900 (default)",
             failure.CreatedAt, execution.Id, execution.TestRunId, environment,

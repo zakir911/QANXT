@@ -124,6 +124,20 @@ describe('TestingPage', () => {
     expect(saved.pageChecksAsEachAccount).toBe(true);
   });
 
+  test('a severity rule is added, set and saved, and a removed one is not (TSC-030)', async () => {
+    renderPage();
+    await screen.findByText(/Test categories \(6 of 6\)/);
+    fireEvent.click(screen.getByRole('button', { name: 'Add severity rule' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add severity rule' }));
+    fireEvent.change(screen.getByLabelText('Rule 1 priority'), { target: { value: 'low' } });
+    fireEvent.change(screen.getByLabelText('Rule 1 severity'), { target: { value: 'trivial' } });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Remove' })[1]);
+    fireEvent.click(screen.getByRole('button', { name: 'Save configuration' }));
+    await waitFor(() => expect(apiRequest).toHaveBeenCalledWith('/api/v1/applications/app-1/testing-profile', expect.objectContaining({ method: 'PUT' })));
+    const saved = apiRequest.mock.calls.find(([, options]) => options?.method === 'PUT')![1].body;
+    expect(saved.severityRules).toEqual([{ category: null, priority: 'low', severity: 'trivial' }]);
+  });
+
   test('the discovered forms are listed with their fields', async () => {
     renderPage();
     expect(await screen.findByText('Create an account')).toBeInTheDocument();

@@ -58,6 +58,9 @@ public sealed record TestingProfile
 
     [JsonPropertyName("weights")] public Dictionary<string, int> Weights { get; init; } = DefaultWeights();
 
+    /// <summary>TSC-030: this application's own severity rules, tried before the built-in ones.</summary>
+    [JsonPropertyName("severityRules")] public List<Diagnosis.SeverityRule> SeverityRules { get; init; } = new();
+
     public static readonly IReadOnlyList<TestCategory> AllCategories = Enum.GetValues<TestCategory>();
 
     private static readonly TestCategory[] QuickCategories =
@@ -146,6 +149,7 @@ public sealed record TestingProfile
         if (Weights.Values.Any(w => w is < 0 or > 10)) problems.Add("Category weights must be between 0 and 10.");
         if (Knowledge is { Length: > 20_000 }) problems.Add("What QA NXT should know is limited to 20,000 characters.");
         problems.AddRange(Known().Problems);
+        problems.AddRange(Diagnosis.SeverityRules.Validate(SeverityRules));
         return problems;
     }
 }

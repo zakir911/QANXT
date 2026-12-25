@@ -65,6 +65,17 @@ public sealed class QualityEngineeringController : ApiControllerBase
     public async Task<IActionResult> Profile(Guid applicationId, CancellationToken ct)
         => FromResult(await _forms.GetProfileAsync(applicationId, ct));
 
+    /// <summary>TSC-030: the severity rules in the order they are tried, this application's own first,
+    /// each in words. Edit the application's own through the testing profile's severityRules.</summary>
+    [HttpGet("~/api/v1/applications/{applicationId:guid}/severity-rules")]
+    public async Task<IActionResult> SeverityRuleTable(Guid applicationId, CancellationToken ct)
+    {
+        var profile = await _forms.GetProfileAsync(applicationId, ct);
+        if (!profile.IsSuccess) return FromResult(profile);
+        return Ok(profile.Value!.SeverityRules.Select(r => new { r.Category, r.Priority, r.Severity, source = "application", rule = SeverityRules.Describe(r) })
+            .Concat(SeverityRules.BuiltIn.Select(r => new { r.Category, r.Priority, r.Severity, source = "built-in", rule = SeverityRules.Describe(r) })));
+    }
+
     /// <summary>Sets which categories, viewports, browsers and budgets apply, and how coverage is weighted.</summary>
     [HttpPut("~/api/v1/applications/{applicationId:guid}/testing-profile")]
     [RequirePermission(Permissions.ApplicationWrite)]

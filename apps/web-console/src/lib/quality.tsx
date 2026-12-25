@@ -33,6 +33,8 @@ export interface TestingProfile {
   allowSafeSecurityProbes: boolean;
   visualThresholdPercent: number;
   weights: Record<string, number>;
+  /** TSC-030: this application's own severity rules, tried before the built-in ones. */
+  severityRules?: { category: string | null; priority: string | null; severity: string }[];
   /** What the owner told QA NXT about the application, one fact per line. */
   knowledge?: string | null;
   /** E2E-014: file journeys inferred from click paths as drafts a person confirms. */

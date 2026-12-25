@@ -2239,6 +2239,24 @@ log in the report.
 
 The same downloads are available from the API: `GET /api/v1/testruns/{id}/bug-report?format=html|zip|json`.
 
+#### How a defect's severity is decided
+
+Severity comes from rules you can read and change, under *Advanced* in the testing
+configuration. `GET /api/v1/applications/{id}/severity-rules` lists them in the order they are
+tried, each as a sentence. The application's own rules (`severityRules` in the testing profile: a
+category, a priority, or both, and a severity) come first, then the built-in ones:
+
+- a security test files critical;
+- a critical-priority test files critical;
+- a high or medium priority test files major;
+- anything else files minor.
+
+The first rule that matches decides. A rule naming a category, priority or severity that does not
+exist is refused when the configuration is saved. Each defect's description names the rule that
+rated it, and whether it was yours or built in. Two adjustments rate the failure rather than the
+test, so they stay outside the table: a server error is always at least major, and an accessibility
+finding takes the scanner's own impact.
+
 #### Send a defect to Jira or Azure DevOps
 
 Add a tracker under the project's integrations (`POST /api/v1/integrations`):

@@ -374,6 +374,38 @@ export default function TestingPage() {
                 </label>
               ))}
             </div>
+            <fieldset className="mt-3" data-testid="severity-rules">
+              <legend className="text-xs font-medium">Severity rules</legend>
+              <p className="text-xs text-ink-muted mb-1">
+                The first rule that matches a failing test decides its defect's severity. Your rules are tried first, then the built-in ones:
+                a security test files critical, a critical-priority test critical, high or medium priority major, anything else minor.
+                A server error is always at least major, and an accessibility finding takes the scanner's own impact.
+              </p>
+              {(draft.severityRules ?? []).map((rule, i) => {
+                const set = (patch: Partial<typeof rule>) => setDraft({ ...draft, severityRules: (draft.severityRules ?? []).map((r, j) => j === i ? { ...r, ...patch } : r) });
+                return (
+                  <div key={i} className="flex flex-wrap items-center gap-1 text-xs mb-1">
+                    <span>A failing</span>
+                    <select aria-label={`Rule ${i + 1} priority`} className="input w-28" value={rule.priority ?? ''} onChange={e => set({ priority: e.target.value || null })}>
+                      <option value="">any priority</option>
+                      {['critical', 'high', 'medium', 'low'].map(p => <option key={p} value={p}>{p} priority</option>)}
+                    </select>
+                    <select aria-label={`Rule ${i + 1} category`} className="input w-40" value={rule.category ?? ''} onChange={e => set({ category: e.target.value || null })}>
+                      <option value="">any category</option>
+                      {taxonomy.categories.map(c => <option key={c.key} value={c.key}>{c.name}</option>)}
+                    </select>
+                    <span>test files a</span>
+                    <select aria-label={`Rule ${i + 1} severity`} className="input w-28" value={rule.severity} onChange={e => set({ severity: e.target.value })}>
+                      {['blocker', 'critical', 'major', 'minor', 'trivial'].map(s => <option key={s} value={s}>{s}</option>)}
+                    </select>
+                    <span>defect</span>
+                    <button type="button" className="btn-ghost btn-sm" onClick={() => setDraft({ ...draft, severityRules: (draft.severityRules ?? []).filter((_, j) => j !== i) })}>Remove</button>
+                  </div>
+                );
+              })}
+              <button type="button" className="btn-secondary btn-sm"
+                onClick={() => setDraft({ ...draft, severityRules: [...(draft.severityRules ?? []), { category: null, priority: null, severity: 'major' }] })}>Add severity rule</button>
+            </fieldset>
           </details>
         </Step>
       ) : applicationId && loadingProfile ? <Spinner label="Loading configuration" /> : null}
