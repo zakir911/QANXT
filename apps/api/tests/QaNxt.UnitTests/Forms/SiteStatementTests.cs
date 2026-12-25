@@ -163,6 +163,27 @@ public class SiteStatementTests
         Parse("low-end soon").Problems.Single().Reason.Should().Be("Write it as: low-end 5s (the start page on a slow phone)");
     }
 
+    /// <summary>ACC-018: the time-limit check watches the stated length, or 30 minutes, on the first mapped page.</summary>
+    [Fact]
+    public void A_stated_time_limit_sets_how_long_the_check_watches_and_without_one_it_watches_thirty_minutes()
+    {
+        var pages = new[] { "https://app.test/home", "https://app.test/b" };
+        var stated = SiteChecks.Tests("https://app.test", null, null, new TestingProfile(), null, null, pages, Parse("time-limit 20m").Site).Single(t => t.Key == "site:time-limit");
+        stated.Steps.Last().Action.Should().Be(BrowserActionType.AssertTimeLimitExtendable);
+        Json(stated.Steps.Last()).GetProperty("limitMinutes").GetInt32().Should().Be(20);
+        Json(stated.Steps.Last()).GetProperty("page").GetString().Should().Be("https://app.test/home");
+        stated.Category.Should().Be(TestCategory.Accessibility);
+
+        var unstated = SiteChecks.Tests("https://app.test", null, null, new TestingProfile(), null, null, pages).Single(t => t.Key == "site:time-limit");
+        Json(unstated.Steps.Last()).GetProperty("limitMinutes").GetInt32().Should().Be(30);
+        unstated.Objective.Should().Contain("no time-limit was stated, so 30");
+
+        Parse("time-limit 0m").Problems.Single().Reason.Should().Be("A session time limit is between 1 and 120 minutes.");
+        Parse("time-limit soon").Problems.Single().Reason.Should().Be("Write it as: time-limit 20m (how long a session lasts without activity)");
+        SiteChecks.Tests("https://app.test", null, null, new TestingProfile { Mode = TestingMode.Custom, Categories = new List<TestCategory> { TestCategory.Visual } }, null, null, pages)
+            .Should().NotContain(t => t.Key == "site:time-limit");
+    }
+
     [Fact]
     public void Words_the_owner_approves_reach_the_spelling_check()
     {

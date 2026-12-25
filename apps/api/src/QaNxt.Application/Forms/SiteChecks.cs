@@ -169,6 +169,13 @@ public static class SiteChecks
             yield return Test("site:media", TestCategory.Accessibility, "media-controls", "Video and audio can be controlled and videos have captions",
                 "Each video and audio element on the mapped pages is played muted and paused.", "Each has controls, advances when played, and each video has a captions track.", TestPriority.Low,
                 new[] { open(), Step(BrowserActionType.AssertMediaControls, $"Play the media on {sample.Count} pages", Pages()) });
+            var watch = site?.TimeLimitMinutes ?? 30;
+            yield return Test("site:time-limit", TestCategory.Accessibility, "time-limit-adjustable", "A session time limit warns before it ends and can be extended",
+                $"WCAG 2.2.1. The page's own clock is moved forward a minute at a time for up to {watch} minutes"
+                + (site?.TimeLimitMinutes is null ? " (no time-limit was stated, so 30)" : " (the stated time-limit)") + ", watching for a warning and a sign-out.",
+                "Before the session ends the page warns, offers a control that extends the time, and pressing it keeps the user signed in. Where nothing happens, there is no verdict.",
+                TestPriority.Medium,
+                new[] { open(), Step(BrowserActionType.AssertTimeLimitExtendable, $"Watch {sample.FirstOrDefault() ?? "the start page"} for {watch} minutes", new { page = sample.FirstOrDefault(), limitMinutes = watch }) });
         }
         if (profile.Includes(TestCategory.Responsive))
             yield return Test("site:wide-content", TestCategory.Responsive, "wide-content", "Wide tables and charts scroll in their own box on a phone",

@@ -463,6 +463,7 @@ public sealed class DefectService : IDefectService
                 BrowserActionType.AssertFieldsHaveVisibleLabels => "has a field with no visible label beside or above it",
                 BrowserActionType.AssertLayoutWithDataExtremes => "breaks its layout when its data is empty or very long",
                 BrowserActionType.AssertTestRecordsOnce => "lists one submission as more than one record, or a record whose page is gone",
+                BrowserActionType.AssertTimeLimitExtendable => "A time limit ended the session without a warning, or the warning offered no working way to extend it.",
                 BrowserActionType.AssertChartsReadable => "a chart has no name, no legend for several series, or draws nothing silently",
                 BrowserActionType.AssertSpellingConsistent => "a word is spelled differently from elsewhere in the application",
                 BrowserActionType.AssertRepeatedItemsAligned => "repeated items do not line up",

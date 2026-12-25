@@ -220,7 +220,8 @@ public static class BrowserActionVerbs
         BrowserActionType.AssertLowEndLoad,
         BrowserActionType.AssertRepeatedItemsAligned,
         BrowserActionType.AssertSpellingConsistent,
-        BrowserActionType.AssertChartsReadable
+        BrowserActionType.AssertChartsReadable,
+        BrowserActionType.AssertTimeLimitExtendable
     };
 
     public static bool IsAssertion(BrowserActionType action) => Assertions.Contains(action);

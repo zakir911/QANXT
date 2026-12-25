@@ -459,7 +459,8 @@ public enum BrowserActionType
     AssertLowEndLoad = 230,
     AssertRepeatedItemsAligned = 231,
     AssertSpellingConsistent = 232,
-    AssertChartsReadable = 233
+    AssertChartsReadable = 233,
+    AssertTimeLimitExtendable = 234
 }
 
 public enum AssertionType

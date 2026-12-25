@@ -62,6 +62,7 @@ import { assertDependentsFollow } from './dependents-oracle.js';
 import { assertAccountCloses } from './account-close-oracle.js';
 import { assertRoleChangeApplies } from './role-change-oracle.js';
 import { assertNotification } from './notify-oracle.js';
+import { assertTimeLimitExtendable } from './time-limit-audit.js';
 import { assertChartsReadable, assertRepeatedItemsAligned, assertSpellingConsistent } from './page-detail-audits.js';
 import { assertBrowserFeatures, assertConsistentAcrossPages, assertDisabledLooksDisabled, assertFocusNotHidden, assertLowEndLoad, assertMediaControls, assertSeededWalk, assertTablesReadable, assertWideContentScrolls } from './page-consistency-audits.js';
 import { assertMatchesProduction, assertReadingLevel, assertScriptsMinified, assertUnits } from './owner-content-audits.js';
@@ -746,6 +747,8 @@ async function runFormOracle(
         return await assertTimeSurvivesTimeZones(page, action.value, timeout);
       case 'assertTestRecordsOnce':
         return await assertTestRecordsOnce(page);
+      case 'assertTimeLimitExtendable':
+        return await (async () => { await assertTimeLimitExtendable(page, action.value); })();
       case 'assertChartsReadable':
         return await (async () => { await assertChartsReadable(page, action.value); })();
       case 'assertSpellingConsistent':

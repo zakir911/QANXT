@@ -688,6 +688,19 @@ nothing for it to look at (no table, no video):
 `low-end 5s` adds the start page loaded as a slow phone: CPU four times slower, 1.6 Mbps, 150 ms
 latency.
 
+**Session time limit (WCAG 2.2.1).** Every application gets a check that watches the first mapped
+page. The page's own clock is moved forward a minute at a time for 30 minutes, or for the length
+stated with `time-limit 20m`. The verdict:
+
+- **Passes** if the page warns before the session ends, offers a control to extend it (or a confirm
+  to accept), and pressing it keeps the user signed in.
+- **Fails** if the user is signed out with no warning, or if the warning has nothing to press, or if
+  pressing it does not extend the session.
+- **No verdict** if nothing happens. A limit enforced only by the server does not move with the
+  page's clock.
+
+Words already on the page when it opened, such as a menu's *Sign out*, are not read as a warning.
+
 **Alerts.** The **Alerts reach the right person in time** checklist takes one line per alert:
 `Repeated failed sign-ins | security on-call | 15m`. The person who should be told writes
 `alerted after 6m` or `not alerted` in the comment. The summary counts how many arrived within
