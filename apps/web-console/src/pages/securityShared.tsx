@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Card, ErrorNotice, type TestingType } from '../components/ui';
+import { Card, ErrorNotice, TestingTypeTag, type TestingType } from '../components/ui';
 import { formatRelative, humanize } from '../lib/format';
 import { downloadCsv, toCsv } from '../lib/csv';
 import { type SecurityScopeRecord } from './SecurityScopeEditor';
@@ -171,6 +171,12 @@ export function FindingDetails({ finding }: { finding: Finding }) {
   const nothing = !finding.description && !finding.impact && !finding.remediation && !finding.reproductionSteps;
   return (
     <dl className="grid gap-4 py-2 md:grid-cols-2" data-testid="security-finding-details">
+      {finding.testingType && (
+        <div className="md:col-span-2">
+          <dt className="text-xs font-medium text-ink-subtle">Type of testing</dt>
+          <dd className="mt-0.5"><TestingTypeTag type={finding.testingType} /></dd>
+        </div>
+      )}
       {section('In plain words', finding.plainExplanation)}
       {fixSteps.length > 0 && (
         <div>

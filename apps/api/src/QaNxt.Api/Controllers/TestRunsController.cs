@@ -250,6 +250,7 @@ public sealed class ExecutionsController : ApiControllerBase
             execution.Id, execution.TestRunId, execution.TestCaseId,
             reference = execution.TestCase!.Reference, name = execution.TestCase.Name,
             objective = execution.TestCase.Objective, expectedResults = execution.TestCase.ExpectedResults,
+            testingType = QaNxt.Application.Testing.TestingTypes.ForTestCase(execution.TestCase.Category, execution.TestCase.Kind, execution.TestCase.Source, execution.TestCase.Tags),
             status = execution.Status, execution.StartedAt, execution.CompletedAt, execution.DurationMs,
             execution.Attempt, execution.TestCaseVersion, browser = execution.Browser,
             execution.BrowserVersion, execution.WorkerId, execution.CorrelationId,

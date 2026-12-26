@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Permissions, useAuth } from '../lib/auth';
 import { apiRequest } from '../api/client';
 import { ArtifactImage, ArtifactLink } from '../components/AuthenticatedMedia';
-import { Card, ConfidenceBar, ErrorNotice, PageHeader, Spinner, StatusBadge } from '../components/ui';
+import { Card, ConfidenceBar, ErrorNotice, PageHeader, Spinner, StatusBadge, TestingTypeTag, type TestingType } from '../components/ui';
 import { formatBytes, formatDateTime, formatDuration, humanize } from '../lib/format';
 import { useSetBreadcrumbName } from '../lib/breadcrumb';
 
@@ -46,6 +46,7 @@ export function AcceptBehaviour({ actionId, errorMessage }: { actionId: string; 
 export interface ExecutionDetail {
   id: string; testRunId: string; testCaseId: string; reference: string; name: string;
   objective: string; expectedResults: string; status: string;
+  testingType?: TestingType | null;
   startedAt?: string; completedAt?: string; durationMs: number; attempt: number;
   testCaseVersion: number; browser: string; browserVersion?: string; workerId?: string;
   correlationId: string; stepsTotal: number; stepsPassed: number; stepsFailed: number;
@@ -122,6 +123,7 @@ export default function ExecutionDetailPage() {
           </div>
         }
       />
+      {data.testingType && <div className="-mt-2 mb-4"><TestingTypeTag type={data.testingType} /></div>}
 
       {/* What the test expected beside what happened, first, in words. A failed execution used
           to show neither: the expectation appeared only once a test had passed, and the actual
