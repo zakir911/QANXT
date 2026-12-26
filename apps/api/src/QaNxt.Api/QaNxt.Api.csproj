@@ -15,4 +15,42 @@
   <ItemGroup>
     <ProjectReference Include="..\QaNxt.Infrastructure\QaNxt.Infrastructure.csproj" />
   </ItemGroup>
+
+  <!--
+    The version the console shows beside the signed-in user: VERSION at the repository root
+    (major.minor) plus the number of commits, so every commit moves it, and the short commit id
+    beside it, so two builds can be told apart. Stamped into the assembly at build time, so a
+    running API reports the code it was built from rather than whatever is checked out now.
+
+    Read from git when it is there. A container build has no .git, so the image passes
+    SourceCommitCount and SourceCommit as build arguments; with neither, it says "unknown"
+    rather than inventing a number.
+  -->
+  <PropertyGroup>
+    <SourceVersionFile>$(MSBuildThisFileDirectory)../../../../VERSION</SourceVersionFile>
+  </PropertyGroup>
+  <Target Name="StampSourceVersion" BeforeTargets="GetAssemblyAttributes">
+    <PropertyGroup>
+      <SourceVersionBase Condition="'$(SourceVersionBase)' == '' And Exists('$(SourceVersionFile)')">$([System.IO.File]::ReadAllText('$(SourceVersionFile)').Trim())</SourceVersionBase>
+      <SourceVersionBase Condition="'$(SourceVersionBase)' == ''">0.0</SourceVersionBase>
+    </PropertyGroup>
+    <Exec Condition="'$(SourceCommitCount)' == ''" Command="git rev-list --count HEAD" WorkingDirectory="$(MSBuildThisFileDirectory)"
+          ConsoleToMSBuild="true" IgnoreExitCode="true" StandardOutputImportance="low" StandardErrorImportance="low" ContinueOnError="true">
+      <Output TaskParameter="ConsoleOutput" PropertyName="SourceCommitCount" />
+    </Exec>
+    <Exec Condition="'$(SourceCommit)' == ''" Command="git rev-parse --short=7 HEAD" WorkingDirectory="$(MSBuildThisFileDirectory)"
+          ConsoleToMSBuild="true" IgnoreExitCode="true" StandardOutputImportance="low" StandardErrorImportance="low" ContinueOnError="true">
+      <Output TaskParameter="ConsoleOutput" PropertyName="SourceCommit" />
+    </Exec>
+    <PropertyGroup>
+      <SourceCommitCount Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('$(SourceCommitCount)', '^\d+$'))"></SourceCommitCount>
+      <SourceCommit Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('$(SourceCommit)', '^[0-9a-f]{7,40}$'))">unknown</SourceCommit>
+      <SourceVersion Condition="'$(SourceCommitCount)' != ''">$(SourceVersionBase).$(SourceCommitCount)</SourceVersion>
+      <SourceVersion Condition="'$(SourceCommitCount)' == ''">$(SourceVersionBase).0-unknown</SourceVersion>
+    </PropertyGroup>
+    <ItemGroup>
+      <AssemblyMetadata Include="SourceVersion" Value="$(SourceVersion)" />
+      <AssemblyMetadata Include="SourceCommit" Value="$(SourceCommit)" />
+    </ItemGroup>
+  </Target>
 </Project>

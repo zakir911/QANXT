@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '../api/client';
 import { Permissions, useAuth } from '../lib/auth';
 import { useProject } from '../lib/project';
-import { Card, EmptyState, ErrorNotice, FilterNote, Metric, PageHeader, Pagination, ProviderNote, Spinner, StatusBadge, TableSearch, useDisclosedPanel, useMetricFilter, useTableView } from '../components/ui';
+import { Card, EmptyState, ErrorNotice, FilterNote, Metric, PageHeader, Pagination, ProviderNote, Spinner, StatusBadge, TableSearch, TestingTypeTag, useDisclosedPanel, type TestingType, useMetricFilter, useTableView } from '../components/ui';
 import { formatDuration, formatRelative, plural } from '../lib/format';
 
 interface TestCaseRow {
@@ -15,6 +15,7 @@ interface TestCaseRow {
   flakinessScore: number; lastExecutedAt?: string; lastStatus?: string;
   averageDurationMs: number; stepCount: number; isAiGenerated: boolean;
   expectationSource?: { key: string; name: string; explanation: string };
+  testingType?: TestingType | null;
 }
 
 interface ApplicationOption { id: string; name: string }
@@ -258,7 +259,8 @@ export default function TestCasesPage() {
                     <Link to={`/tests/${testCase.id}`} className="font-medium text-brand hover:underline">
                       {testCase.name}
                     </Link>
-                    <div className="flex items-center gap-1.5 mt-0.5">
+                    <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
+                      <TestingTypeTag type={testCase.testingType} />
                       {testCase.isAiGenerated && (
                         <span className="badge bg-info-light text-info">generated</span>
                       )}

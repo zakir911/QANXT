@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { EmptyState, ErrorNotice, FilterNote, Metric, StatusBadge, useMetricFilter } from './ui';
+import { EmptyState, ErrorNotice, FilterNote, Metric, StatusBadge, TestingTypeTag, useMetricFilter } from './ui';
 import { ApiError } from '../api/client';
 
 function Tiles() {
@@ -159,5 +159,29 @@ describe('an error the API explains', () => {
 
     expect(screen.getByRole('alert')).toHaveTextContent('The server could not be reached.');
     expect(screen.queryAllByRole('listitem')).toHaveLength(0);
+  });
+});
+
+describe('TestingTypeTag', () => {
+  test('names the kind of testing, with the family in its title', () => {
+    render(<TestingTypeTag type={{ name: 'Boundary values', group: 'Functional' }} />);
+    const tag = screen.getByTestId('testing-type');
+    expect(tag).toHaveTextContent('Boundary values');
+    expect(tag).toHaveAttribute('title', 'Type of testing: Functional — Boundary values');
+  });
+
+  test('a security finding keeps the word Security in front of its area', () => {
+    render(<TestingTypeTag type={{ name: 'Authentication', group: 'Security' }} />);
+    expect(screen.getByTestId('testing-type')).toHaveTextContent('Security · Authentication');
+  });
+
+  test('plain Security is not doubled', () => {
+    render(<TestingTypeTag type={{ name: 'Security', group: 'Security' }} />);
+    expect(screen.getByTestId('testing-type')).toHaveTextContent(/^Security$/);
+  });
+
+  test('a record nothing describes gets no tag', () => {
+    const { container } = render(<TestingTypeTag type={null} />);
+    expect(container).toBeEmptyDOMElement();
   });
 });

@@ -9,3 +9,6 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv;
 }
+
+/** The version and commit this console was built from, set by vite.config.ts. */
+declare const __APP_BUILD__: { version: string; commit: string };

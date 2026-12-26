@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { apiRequest } from '../api/client';
 import { Permissions, useAuth } from '../lib/auth';
-import { Card, ErrorNotice, PageHeader, StatusBadge} from '../components/ui';
+import { Card, ErrorNotice, PageHeader, StatusBadge, TestingTypeTag, type TestingType } from '../components/ui';
 import { formatDuration, formatRelative, humanize, plural } from '../lib/format';
 import { Icon } from '../components/Icon';
 import { useSetBreadcrumbName } from '../lib/breadcrumb';
@@ -15,6 +15,7 @@ interface TestCaseDetail {
   isEnabled: boolean; version: number; requirementReference?: string;
   generatedByAiRequestId?: string; testSuiteId: string; applicationId?: string;
   expectationSource?: { key: string; name: string; explanation: string };
+  testingType?: TestingType | null;
   statistics: {
     executionCount: number; passCount: number; failCount: number; healCount: number;
     flakinessScore: number; averageDurationMs: number; lastExecutedAt?: string; lastStatus?: string;
@@ -96,6 +97,7 @@ export default function TestCaseDetailPage() {
         }
       />
 
+      {data.testingType && <div className="-mt-2 mb-4"><TestingTypeTag type={data.testingType} /></div>}
       {runError !== null && <div className="mb-4"><ErrorNotice error={runError} /></div>}
       {run.isSuccess && (
         <div className="mb-4 rounded-lg border border-good/25 bg-good-light px-4 py-3 text-sm text-good">
@@ -229,6 +231,9 @@ export default function TestCaseDetailPage() {
 
           <Card title="Properties">
             <dl className="space-y-2.5">
+              {data.testingType && (
+                <div className="kv"><dt>Type of testing</dt><dd><TestingTypeTag type={data.testingType} /></dd></div>
+              )}
               <div className="kv"><dt>Priority</dt><dd><StatusBadge status={data.priority} /></dd></div>
               <div className="kv"><dt>Risk</dt><dd><StatusBadge status={data.risk} /></dd></div>
               <div className="kv"><dt>Source</dt><dd>{humanize(data.source)}</dd></div>

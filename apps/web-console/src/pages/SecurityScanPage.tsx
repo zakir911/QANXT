@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiDownload, apiRequest } from '../api/client';
 import { Permissions, useAuth } from '../lib/auth';
 import { useProject } from '../lib/project';
-import { Card, EmptyState, ErrorNotice, FilterNote, Metric, PageHeader, Pagination, Spinner, StatusBadge, TableSearch, useMetricFilter, useTableView } from '../components/ui';
+import { Card, EmptyState, ErrorNotice, FilterNote, Metric, PageHeader, Pagination, Spinner, StatusBadge, TableSearch, TestingTypeTag, useMetricFilter, useTableView } from '../components/ui';
 import { formatDuration, formatRelative, humanize, plural } from '../lib/format';
 import { Icon } from '../components/Icon';
 import { useSetBreadcrumbName } from '../lib/breadcrumb';
@@ -296,6 +296,7 @@ export default function SecurityScanPage() {
                                   {finding.cwe && <> · <span className="font-mono">{finding.cwe}</span></>}
                                   {newHere.has(finding.id) && <> · new</>}
                                 </div>
+                                {finding.testingType && <div className="mt-1"><TestingTypeTag type={finding.testingType} /></div>}
                                 {finding.isRegression && <div className="mt-1"><StatusBadge status="regression" /></div>}
                               </td>
                               <td>

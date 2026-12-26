@@ -59,7 +59,7 @@ public sealed class TestCasesController : ApiControllerBase
                 tc.HealCount, tc.FlakinessScore, tc.LastExecutedAt, lastStatus = tc.LastStatus,
                 tc.AverageDurationMs, stepCount = _db.TestSteps.Count(s => s.TestCaseId == tc.Id),
                 isAiGenerated = tc.Source == TestCaseSource.AiGenerated,
-                tc.Technique, tc.RequirementReference
+                tc.Technique, tc.RequirementReference, tc.Category
             })
             .ToListAsync(ct);
         // TSC-007: where each expected result comes from.
@@ -68,7 +68,8 @@ public sealed class TestCasesController : ApiControllerBase
                 tc.id, tc.Reference, tc.Name, tc.Objective, tc.kind, tc.priority, tc.risk, tc.Tags, tc.source, tc.IsEnabled, tc.Version,
                 tc.TestSuiteId, tc.suiteName, tc.ExecutionCount, tc.PassCount, tc.FailCount, tc.HealCount, tc.FlakinessScore,
                 tc.LastExecutedAt, tc.lastStatus, tc.AverageDurationMs, tc.stepCount, tc.isAiGenerated,
-                expectationSource = QaNxt.Application.Testing.ExpectationSource.Of(tc.source, tc.Technique, tc.RequirementReference)
+                expectationSource = QaNxt.Application.Testing.ExpectationSource.Of(tc.source, tc.Technique, tc.RequirementReference),
+                testingType = QaNxt.Application.Testing.TestingTypes.ForTestCase(tc.Category, tc.kind, tc.source, tc.Tags)
             }));
     }
 
@@ -100,6 +101,7 @@ public sealed class TestCasesController : ApiControllerBase
             source = testCase.Source, testCase.IsEnabled, testCase.Version, testCase.RequirementReference,
             testCase.GeneratedByAiRequestId, testCase.TestSuiteId, testCase.ApplicationId,
             expectationSource = QaNxt.Application.Testing.ExpectationSource.Of(testCase.Source, testCase.Technique, testCase.RequirementReference),
+            testingType = QaNxt.Application.Testing.TestingTypes.ForTestCase(testCase.Category, testCase.Kind, testCase.Source, testCase.Tags),
             statistics = new
             {
                 testCase.ExecutionCount, testCase.PassCount, testCase.FailCount, testCase.HealCount,

@@ -12,8 +12,9 @@ import { Breadcrumbs } from './feedback';
 import { useAuth } from '../lib/auth';
 import { useProject } from '../lib/project';
 import { BreadcrumbProvider, useBreadcrumbName } from '../lib/breadcrumb';
+import { VersionBadge } from './VersionBadge';
 
-interface Meta { product: string; tagline: string; version: string }
+interface Meta { product: string; tagline: string; version: string; commit?: string }
 
 /**
  * The application shell: a collapsible sidebar, a top bar and the content.
@@ -174,7 +175,11 @@ function Shell() {
   const { data: meta } = useQuery({
     queryKey: ['meta'],
     queryFn: () => apiRequest<Meta>('/api/v1/meta', { authenticated: false }),
-    staleTime: Infinity
+    // Asked again every few minutes and on returning to the tab, so the version beside the
+    // user follows a deploy rather than showing the one the page was opened on.
+    staleTime: 60_000,
+    refetchInterval: 5 * 60_000,
+    refetchOnWindowFocus: true
   });
 
   // A route change closes the drawer. Without this, tapping a link on a phone leaves the
@@ -270,9 +275,12 @@ function Shell() {
 
       <div className={`border-t border-line p-2 ${collapsed ? 'lg:px-0' : ''}`}>
         {!collapsed && (
-          <p className="truncate px-2 pb-1 text-xs text-ink-subtle" title={user?.email}>
-            {user?.displayName}
-          </p>
+          <div className="flex items-center gap-2 px-2 pb-1">
+            <p className="min-w-0 truncate text-xs text-ink-subtle" title={user?.email}>
+              {user?.displayName}
+            </p>
+            <span className="ml-auto"><VersionBadge server={meta} /></span>
+          </div>
         )}
         <button type="button" onClick={handleSignOut}
                 title={collapsed ? 'Sign out' : undefined}

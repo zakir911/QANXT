@@ -109,6 +109,9 @@ public sealed record SecurityFindingSummary(
     // fix reaches every finding already recorded.
     private PlainFinding? Plain => SecurityPlainLanguage.For(Category);
 
+    /// <summary>The area of security testing this falls under, shown as its tag.</summary>
+    public Testing.TestingType TestingType => Testing.TestingTypes.ForSecurityFinding(Category);
+
     /// <summary>What is wrong in everyday words; the engine's title when the category has none.</summary>
     public string PlainTitle => Plain?.Name ?? Title;
 

@@ -28,7 +28,10 @@ public sealed class MetaController : ApiControllerBase
     {
         product = _product.Name,
         tagline = _product.Tagline,
-        version = _product.Version,
+        // The build's own version unless an operator set one. The console compares the commit
+        // with the one it was built from, so a stale console or API is shown rather than hidden.
+        version = string.IsNullOrWhiteSpace(_product.Version) ? BuildInfo.Version : _product.Version,
+        commit = BuildInfo.Commit,
         apiVersion = "v1",
         // Whether any hosted model may be called. The platform's testing works either way;
         // this says which way it is working.

@@ -31,6 +31,12 @@ RUN pnpm install --frozen-lockfile --filter @qa-nxt/web-console...
 COPY packages/shared-types/ ./packages/shared-types/
 COPY apps/web-console/ ./apps/web-console/
 
+# The version this console was built from; .git is not in the build context, so it comes in
+# as build arguments, the same two the API takes. Without them it reads "unknown".
+COPY VERSION ./VERSION
+ARG SOURCE_COMMIT_COUNT=
+ARG SOURCE_COMMIT=
+ENV SOURCE_COMMIT_COUNT=$SOURCE_COMMIT_COUNT SOURCE_COMMIT=$SOURCE_COMMIT
 ARG VITE_API_URL=http://localhost:5080
 ARG VITE_PRODUCT_NAME="QA NXT"
 ENV VITE_API_URL=$VITE_API_URL VITE_PRODUCT_NAME=$VITE_PRODUCT_NAME

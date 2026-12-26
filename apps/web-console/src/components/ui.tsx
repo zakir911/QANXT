@@ -70,6 +70,28 @@ export function StatusBadge({ status, title }: { status: string; title?: string 
   );
 }
 
+/** The kind of testing a test case, defect or security finding falls under, from the server. */
+export interface TestingType { name: string; group: string }
+
+/**
+ * The testing-type tag: which kind of testing a record falls under, nothing more.
+ *
+ * Outlined and neutral on purpose. DESIGN.md gives every colour a fixed meaning (red is a real
+ * failure, amber is not run), and a type is not a verdict, so it must not borrow one. A
+ * security finding reads "Security · Authentication" so the family is never lost when the
+ * area is shown. A record nothing describes gets no tag rather than a guessed one.
+ */
+export function TestingTypeTag({ type }: { type?: TestingType | null }) {
+  if (!type) return null;
+  const label = type.group === 'Security' && type.name !== 'Security' ? `Security · ${type.name}` : type.name;
+  return (
+    <span className="badge inline-flex items-center whitespace-nowrap border border-line-strong bg-surface text-ink"
+          title={`Type of testing: ${type.group} — ${type.name}`} data-testid="testing-type">
+      {label}
+    </span>
+  );
+}
+
 export function Card({ id, title, description, actions, children, className = '', labelledBy, sectionRef }: {
   id?: string;
   title?: ReactNode;

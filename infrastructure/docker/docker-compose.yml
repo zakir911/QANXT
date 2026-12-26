@@ -59,6 +59,11 @@ services:
     build:
       context: ../..
       dockerfile: infrastructure/docker/Dockerfile.api
+      args:
+        # The version shown beside the signed-in user. The build context has no .git, so
+        # `make docker-up` passes these from git; left unset, the version reads "unknown".
+        SOURCE_COMMIT_COUNT: ${SOURCE_COMMIT_COUNT:-}
+        SOURCE_COMMIT: ${SOURCE_COMMIT:-}
     environment:
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
       DATABASE_URL: "Host=postgres;Port=5432;Database=${POSTGRES_DB:-qanxt};Username=${POSTGRES_USER:-qanxt};Password=${POSTGRES_PASSWORD:-qanxt}"
@@ -133,6 +138,9 @@ services:
         # API means rebuilding this image.
         VITE_API_URL: ${VITE_API_URL:-http://localhost:5080}
         VITE_PRODUCT_NAME: "${PRODUCT_NAME:-QA NXT}"
+        # The same two the API takes, so the console can tell when the two are out of sync.
+        SOURCE_COMMIT_COUNT: ${SOURCE_COMMIT_COUNT:-}
+        SOURCE_COMMIT: ${SOURCE_COMMIT:-}
     ports:
       - "${CONSOLE_PORT:-5173}:8080"
     depends_on:

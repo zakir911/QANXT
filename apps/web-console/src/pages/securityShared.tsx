@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Card, ErrorNotice } from '../components/ui';
+import { Card, ErrorNotice, type TestingType } from '../components/ui';
 import { formatRelative, humanize } from '../lib/format';
 import { downloadCsv, toCsv } from '../lib/csv';
 import { type SecurityScopeRecord } from './SecurityScopeEditor';
@@ -32,6 +32,8 @@ export interface Finding {
   severityExplanation?: string | null;
   /** The same finding in everyday words, with the fix as steps; the engine's title stays as the technical name. */
   plainTitle?: string | null; plainExplanation?: string | null; fixSteps?: string[] | null;
+  /** The area of security testing it falls under, e.g. Authentication. */
+  testingType?: TestingType | null;
 }
 
 /** What a finding is called on screen: its plain name when it has one. */

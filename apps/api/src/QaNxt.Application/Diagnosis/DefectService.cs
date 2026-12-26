@@ -19,7 +19,9 @@ public sealed record DefectSummary(
     Guid Id, string Reference, string Title, DefectSeverity Severity, DefectStatus Status, string? Category,
     int AffectedTestCount, int OccurrenceCount, DateTimeOffset? FirstSeenAt, DateTimeOffset? LastSeenAt,
     Guid? ApplicationFormId, Guid? RegressionTestCaseId, bool ProposedByAi,
-    string? ExternalKey = null, string? ExternalUrl = null);
+    string? ExternalKey = null, string? ExternalUrl = null,
+    /// <summary>The kind of testing that found it: its own category, else the test that failed.</summary>
+    Testing.TestingType? TestingType = null);
 
 public sealed record DefectDetail(
     DefectSummary Summary, string Description, string StepsToReproduce, string ExpectedBehaviour, string ActualBehaviour,
@@ -749,13 +751,27 @@ public sealed class DefectService : IDefectService
         if (status is not null) query = query.Where(d => d.Status == status);
         var defects = await query.OrderBy(d => d.Severity).ThenByDescending(d => d.AffectedTestCount).ThenBy(d => d.CreatedAt).ToListAsync(ct);
         var ordered = await _db.Defects.Where(d => d.ProjectId == projectId).OrderBy(d => d.CreatedAt).Select(d => d.Id).ToListAsync(ct);
-        return defects.Select(d => Summary(d, ordered.IndexOf(d.Id) + 1)).ToList();
+        var fromTests = await TestTypesAsync(defects, ct);
+        return defects.Select(d => Summary(d, ordered.IndexOf(d.Id) + 1, fromTests)).ToList();
     }
 
-    private static DefectSummary Summary(Defect d, int number) => new(
+    /// <summary>The testing type of the test behind each defect that has no category of its own.</summary>
+    private async Task<IReadOnlyDictionary<Guid, Testing.TestingType>> TestTypesAsync(IReadOnlyCollection<Defect> defects, CancellationToken ct)
+    {
+        var ids = defects.Where(d => d.Category is null && d.TestCaseId is not null).Select(d => d.TestCaseId!.Value).Distinct().ToList();
+        if (ids.Count == 0) return new Dictionary<Guid, Testing.TestingType>();
+        var tests = await _db.TestCases.Where(tc => ids.Contains(tc.Id))
+            .Select(tc => new { tc.Id, tc.Category, tc.Kind, tc.Source, tc.Tags }).ToListAsync(ct);
+        return tests.Select(tc => (tc.Id, Type: Testing.TestingTypes.ForTestCase(tc.Category, tc.Kind, tc.Source, tc.Tags)))
+            .Where(t => t.Type is not null).ToDictionary(t => t.Id, t => t.Type!);
+    }
+
+    private static DefectSummary Summary(Defect d, int number, IReadOnlyDictionary<Guid, Testing.TestingType>? fromTests = null) => new(
         d.Id, $"DEF-{number:0000}", d.Title, d.Severity, d.Status, d.Category is null ? null : Forms.TestingProfile.CategoryKey(d.Category.Value),
         d.AffectedTestCount, d.OccurrenceCount, d.FirstSeenAt, d.LastSeenAt, d.ApplicationFormId, d.RegressionTestCaseId, d.ProposedByAi,
-        d.ExternalKey, d.ExternalUrl);
+        d.ExternalKey, d.ExternalUrl,
+        Testing.TestingTypes.For(d.Category)
+            ?? (d.TestCaseId is { } testId && fromTests is not null && fromTests.TryGetValue(testId, out var type) ? type : null));
 
     public async Task<Result<DefectDetail>> GetAsync(Guid id, CancellationToken ct = default)
     {
@@ -768,7 +784,7 @@ public sealed class DefectService : IDefectService
                               orderby f.CreatedAt
                               select new AffectedTest(tc.Id, tc.Reference, tc.Name, f.Id, f.TestExecutionId, f.CreatedAt)).ToListAsync(ct);
         var retest = await RetestAsync(defect, ct);
-        return Result<DefectDetail>.Success(new DefectDetail(Summary(defect, number), defect.Description, defect.StepsToReproduce,
+        return Result<DefectDetail>.Success(new DefectDetail(Summary(defect, number, await TestTypesAsync(new[] { defect }, ct)), defect.Description, defect.StepsToReproduce,
             defect.ExpectedBehaviour, defect.ActualBehaviour, defect.Signature, affected, retest.Explanation));
     }
 
@@ -886,7 +902,7 @@ public sealed class DefectService : IDefectService
             + (string.IsNullOrWhiteSpace(note) ? string.Empty : $" {note.Trim()}"),
             projectId: defect.ProjectId, ct: ct);
         var number = await _db.Defects.CountAsync(d => d.ProjectId == defect.ProjectId && d.CreatedAt <= defect.CreatedAt, ct);
-        return Result<DefectSummary>.Success(Summary(defect, number));
+        return Result<DefectSummary>.Success(Summary(defect, number, await TestTypesAsync(new[] { defect }, ct)));
     }
 
     public async Task<Result<Guid>> CreateRegressionTestAsync(Guid id, CancellationToken ct = default)

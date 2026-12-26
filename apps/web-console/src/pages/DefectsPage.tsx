@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '../api/client';
 import { Permissions, useAuth } from '../lib/auth';
 import { useProject } from '../lib/project';
-import { Card, EmptyState, ErrorNotice, FilterNote, Metric, PageHeader, Spinner, StatusBadge, useMetricFilter } from '../components/ui';
+import { Card, EmptyState, ErrorNotice, FilterNote, Metric, PageHeader, Spinner, StatusBadge, TestingTypeTag, useMetricFilter, type TestingType } from '../components/ui';
 import { categoryLabel } from '../lib/quality';
 import { FailureReport } from '../components/FailureReport';
 
@@ -13,6 +13,7 @@ interface DefectSummary {
   affectedTestCount: number; occurrenceCount: number; firstSeenAt?: string | null; lastSeenAt?: string | null;
   applicationFormId?: string | null; regressionTestCaseId?: string | null;
   externalKey?: string | null; externalUrl?: string | null;
+  testingType?: TestingType | null;
 }
 
 interface IntegrationRow { id: string; kind: string; name: string; isEnabled: boolean }
@@ -157,7 +158,7 @@ export default function DefectsPage() {
         <Card>
           <div className="table-wrap">
             <table className="table">
-              <thead><tr><th>Defect</th><th>Severity</th><th>Status</th><th>Category</th><th>Affected tests</th><th>Occurrences</th><th>Actions</th></tr></thead>
+              <thead><tr><th>Defect</th><th>Severity</th><th>Status</th><th>Type of testing</th><th>Affected tests</th><th>Occurrences</th><th>Actions</th></tr></thead>
               <tbody>
                 {defects.filter(d => (group.filter === null || GROUP_OF[d.status] === group.filter) && (!status || d.status === status)).map(d => (
                   <tr key={d.id}>
@@ -168,7 +169,7 @@ export default function DefectsPage() {
                     </td>
                     <td><StatusBadge status={d.severity === 'major' ? 'high' : d.severity === 'blocker' ? 'critical' : d.severity} title={d.severity} /></td>
                     <td><StatusBadge status={d.status === 'open' ? 'confirmed' : d.status} title={d.status} /></td>
-                    <td className="text-xs">{d.category ? categoryLabel(d.category) : '—'}</td>
+                    <td className="text-xs">{d.testingType ? <TestingTypeTag type={d.testingType} /> : d.category ? categoryLabel(d.category) : '—'}</td>
                     <td>{d.affectedTestCount}</td>
                     <td>{d.occurrenceCount}</td>
                     <td><div className="flex max-w-md flex-wrap gap-1">
@@ -211,6 +212,7 @@ export default function DefectsPage() {
 
       {open && detail ? (
         <Card title={`${detail.summary.reference}: ${detail.summary.title}`} description={detail.description}>
+          {detail.summary.testingType && <div className="mb-3"><TestingTypeTag type={detail.summary.testingType} /></div>}
           <div className="grid gap-4 md:grid-cols-2 text-sm">
             <div><h3 className="label">Expected</h3><p>{detail.expectedBehaviour}</p></div>
             <div><h3 className="label">Actual</h3><p className="whitespace-pre-wrap">{detail.actualBehaviour}</p></div>

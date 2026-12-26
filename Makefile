@@ -97,7 +97,8 @@ lint: ## Lint all Node packages
 COMPOSE := docker compose -f infrastructure/docker/docker-compose.yml --project-directory .
 
 docker-up: ## Start the full stack with Docker Compose
-	@$(COMPOSE) up --build -d
+	@SOURCE_COMMIT_COUNT=$$(git rev-list --count HEAD 2>/dev/null) SOURCE_COMMIT=$$(git rev-parse --short=7 HEAD 2>/dev/null) \
+	  $(COMPOSE) up --build -d
 
 docker-down: ## Stop the Docker Compose stack, keeping the database
 	@$(COMPOSE) down

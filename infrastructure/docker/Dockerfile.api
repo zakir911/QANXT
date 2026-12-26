@@ -28,8 +28,15 @@ COPY apps/api/src/QaNxt.Api/QaNxt.Api.csproj ./apps/api/src/QaNxt.Api/
 RUN dotnet restore apps/api/src/QaNxt.Api/QaNxt.Api.csproj
 
 COPY apps/api/src/ ./apps/api/src/
+# The version shown beside the signed-in user. .git is not in the build context, so the
+# commit count and id come in as build arguments, which `make docker-up` fills from git;
+# without them the API reports "unknown" rather than a guess.
+COPY VERSION ./VERSION
+ARG SOURCE_COMMIT_COUNT=
+ARG SOURCE_COMMIT=
 RUN dotnet publish apps/api/src/QaNxt.Api/QaNxt.Api.csproj \
-      -c Release -o /app --no-restore /p:UseAppHost=false
+      -c Release -o /app --no-restore /p:UseAppHost=false \
+      "/p:SourceCommitCount=${SOURCE_COMMIT_COUNT}" "/p:SourceCommit=${SOURCE_COMMIT}"
 
 FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS runtime
 WORKDIR /app

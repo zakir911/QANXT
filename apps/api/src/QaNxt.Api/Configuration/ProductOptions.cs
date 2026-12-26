@@ -6,7 +6,9 @@ public sealed class ProductOptions
 {
     public string Name { get; set; } = "QA NXT";
     public string Tagline { get; set; } = "Your AI Quality Engineer";
-    public string Version { get; set; } = "0.1.0";
+    /// <summary>Left empty, the version is the one stamped into this build from the repository
+    /// (<see cref="BuildInfo"/>), so it moves with every commit. Set it only to override that.</summary>
+    public string Version { get; set; } = string.Empty;
 }
 
 public sealed class SecurityOptions
