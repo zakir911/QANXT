@@ -283,7 +283,7 @@ fail. It stays manual. OAuth and OpenID Connect sign-in are checked (`auth.oauth
 
 **An identity provider the tool can sign in through and administer.** INT-018 (single sign-on sign-in,
 sign-out and first-time account creation), INT-019 (a user disabled at the provider mid-session),
-TSC-002 (the SSO and authenticator-app part; form sign-in and emailed one-time codes are handled).
+TSC-002 (the SSO part; form sign-in, fixed and emailed one-time codes and authenticator-app codes are handled — an earlier version of this line listed authenticator-app codes here, which was wrong: `totp.ts` makes the code from the secret set under "Second step after sign-in", and `otp-login.test.ts` signs into a fixture that accepts only the current code).
 Each needs a test tenant at the owner's provider, an account there, and for INT-019 administrator
 rights to disable it. None of the lab targets signs in through a provider, so a check written here
 could not be shown to fail.
