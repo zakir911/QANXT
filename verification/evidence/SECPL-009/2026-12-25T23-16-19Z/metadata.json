@@ -1,0 +1,32 @@
+{
+  "testId": "SECPL-009",
+  "suite": "Security scopes, scans and findings",
+  "runId": "2026-12-25T23-16-19Z",
+  "objective": "A false positive with no justification is refused",
+  "preconditions": [
+    "a stored finding"
+  ],
+  "input": "Triage to FalsePositive with an empty justification",
+  "expected": "400. A suppression with no stated reason is indistinguishable from turning the check off",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "400: ",
+  "metrics": null,
+  "startedAt": "2026-12-26T00:02:55.868Z",
+  "durationMs": 31,
+  "build": {
+    "commit": "fde0d3fbd",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "response.json",
+      "path": "evidence/SECPL-009/2026-12-25T23-16-19Z/response.json",
+      "bytes": 473,
+      "sha256": "ac04af28f5c5cf1693ce5f3e5a27e6770793d1a0b57d9170eb83504e13a1caf2"
+    }
+  ]
+}

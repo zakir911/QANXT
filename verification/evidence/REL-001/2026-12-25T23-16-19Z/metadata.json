@@ -1,0 +1,37 @@
+{
+  "testId": "REL-001",
+  "suite": "Reliability",
+  "runId": "2026-12-25T23-16-19Z",
+  "objective": "A deterministic test gives the same verdict ten times running",
+  "preconditions": [
+    "the lab bank is healthy and unchanged between runs"
+  ],
+  "input": "The same test case executed ten times",
+  "expected": "Ten passes, no other verdict",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "10/10 passed; verdicts: passed; duration 870–943ms (median 911ms)",
+  "metrics": {
+    "runs": 10,
+    "distinctVerdicts": 1,
+    "minMs": 870,
+    "maxMs": 943
+  },
+  "startedAt": "2026-12-26T00:08:06.956Z",
+  "durationMs": 20521,
+  "build": {
+    "commit": "fde0d3fbd",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "repeatability.json",
+      "path": "evidence/REL-001/2026-12-25T23-16-19Z/repeatability.json",
+      "bytes": 953,
+      "sha256": "3bde6e9be701709aedc16040225ef167c0a440509c0917e997333b2fd47e9077"
+    }
+  ]
+}

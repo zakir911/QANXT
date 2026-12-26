@@ -1,0 +1,38 @@
+{
+  "testId": "GEN-004",
+  "suite": "AI test generation",
+  "runId": "2026-12-25T23-16-19Z",
+  "objective": "A requirement in plain English produces runnable test cases: \"Customer receives validation when payment amount is invalid.\"",
+  "preconditions": [
+    "the bank has been discovered",
+    "no faults are enabled"
+  ],
+  "input": "Customer receives validation when payment amount is invalid.",
+  "expected": "At least one test case, with steps and at least one assertion, related to the requirement",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "5 case(s), 5 with an assertion, 19 step(s) total; provider local/qanxt-rules-v1; requirement keywords present: payment, amount, invalid, valid",
+  "metrics": {
+    "cases": 5,
+    "withAssertions": 5,
+    "steps": 19,
+    "keywordsMatched": 4
+  },
+  "startedAt": "2026-12-25T23:36:40.366Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "fde0d3fbd",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "GEN-004-generated.json",
+      "path": "evidence/GEN-004/2026-12-25T23-16-19Z/GEN-004-generated.json",
+      "bytes": 9309,
+      "sha256": "905de5402c024812d6f8592955a3594c3be4a230ff581002c9316458cc2e6619"
+    }
+  ]
+}

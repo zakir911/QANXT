@@ -1,0 +1,32 @@
+{
+  "testId": "AQP-041",
+  "suite": "Autonomous policy",
+  "runId": "2026-12-25T23-16-19Z",
+  "objective": "A decision the agent took has no person attributed to it",
+  "preconditions": [
+    "passes have run against the lab"
+  ],
+  "input": "every decision recorded by the passes in this suite",
+  "expected": "Autonomous decisions carry no actor",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "0 wrongly attributed",
+  "metrics": null,
+  "startedAt": "2026-12-26T00:14:02.132Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "fde0d3fbd",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "decisions.json",
+      "path": "evidence/AQP-041/2026-12-25T23-16-19Z/decisions.json",
+      "bytes": 7474,
+      "sha256": "22a466fefbb070eb0f1549900fb6596e01964acdfe2fd80cfd9760903a3f159b"
+    }
+  ]
+}

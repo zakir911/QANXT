@@ -1,0 +1,105 @@
+{
+  "id": "43b222fb-bf04-44b1-ab01-b88dbdef04c6",
+  "reference": "TC-0002",
+  "name": "GET http://localhost:4300/api/session answers as observed",
+  "objective": "The endpoint answers 200 with the fields it carried when discovery saw it 19 times.",
+  "preconditions": "",
+  "expectedResults": "",
+  "kind": "api",
+  "priority": "medium",
+  "risk": "medium",
+  "tags": "api,generated,smoke",
+  "source": "manual",
+  "isEnabled": true,
+  "version": 1,
+  "requirementReference": "",
+  "testSuiteId": "c174c745-9b8f-495d-a1dd-4a1e35286f33",
+  "applicationId": "10be88e7-6b53-4301-9654-2ecf16e96b6f",
+  "expectationSource": {
+    "key": "person",
+    "name": "Written by a person",
+    "explanation": "A person wrote this test or imported it from a manual test; its expected result is theirs."
+  },
+  "statistics": {
+    "executionCount": 0,
+    "passCount": 0,
+    "failCount": 0,
+    "healCount": 0,
+    "flakinessScore": 0,
+    "averageDurationMs": 0
+  },
+  "steps": [
+    {
+      "id": "29bc7509-7ef3-4edc-8144-f713c2983a51",
+      "order": 1,
+      "description": "GET http://localhost:4300/api/session",
+      "action": "apiRequest",
+      "isCritical": true,
+      "continueOnFailure": false,
+      "healCount": 0,
+      "apiRequest": {
+        "method": "GET",
+        "path": "/api/session",
+        "auth": {
+          "mode": "none"
+        }
+      },
+      "assertions": [
+        {
+          "id": "298b53e2-5203-4687-8d0a-081d7d0dbba0",
+          "type": "responseJsonPathExists",
+          "expectedValue": "",
+          "attributeName": "user.displayName",
+          "negate": false,
+          "isSoft": false,
+          "description": "\"user.displayName\" is still present in the response"
+        },
+        {
+          "id": "83a4b9ea-585c-4b61-8c66-f3a6559b7d04",
+          "type": "responseCarriesNoError",
+          "expectedValue": "",
+          "attributeName": "",
+          "negate": false,
+          "isSoft": false,
+          "description": "A successful response does not report a failure in its body (a GraphQL errors list, success: false, an error field)"
+        },
+        {
+          "id": "969c0663-d72c-40e1-9cfe-be6be11dbdcd",
+          "type": "httpStatusEquals",
+          "expectedValue": "200",
+          "attributeName": "",
+          "negate": false,
+          "isSoft": false,
+          "description": "The endpoint still answers 200, as it did when it was observed"
+        },
+        {
+          "id": "98985968-e986-4a88-92f6-9f375987894e",
+          "type": "responseJsonPathExists",
+          "expectedValue": "",
+          "attributeName": "user.id",
+          "negate": false,
+          "isSoft": false,
+          "description": "\"user.id\" is still present in the response"
+        },
+        {
+          "id": "991c6569-a712-48b1-9e97-d721d580a4b8",
+          "type": "responseTimeUnderMs",
+          "expectedValue": "2000",
+          "attributeName": "",
+          "negate": false,
+          "isSoft": false,
+          "description": "The response arrives within 2000ms (ten times the 0ms observed, floored at 2000ms)"
+        },
+        {
+          "id": "abb11adb-87e8-4419-b368-7403c462f4ef",
+          "type": "responseJsonPathExists",
+          "expectedValue": "",
+          "attributeName": "user.username",
+          "negate": false,
+          "isSoft": false,
+          "description": "\"user.username\" is still present in the response"
+        }
+      ]
+    }
+  ]
+}

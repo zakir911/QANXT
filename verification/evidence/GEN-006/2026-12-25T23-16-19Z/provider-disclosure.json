@@ -1,0 +1,85 @@
+[
+  {
+    "testSuiteId": "4e0436d4-4016-4674-af60-2884a3c3c598",
+    "testSuiteName": "Suite for GEN-001",
+    "casesCreated": 5,
+    "stepsCreated": 15,
+    "planSummary": "Generated 17 scenarios covering \"Customer can login and view account balance.\" using QA NXT's built-in rules (no model provider configured). Scoped to 5 of 11 discovered pages whose route or title carries a term from the requirement (account, login): /login, /accounts/acc-1001, /accounts/acc-1003, /accounts/acc-1002, /accounts. The other 6 pages were not tested for this requirement. Matching is on words, not meaning — this planner has no model — so a requirement phrased in language the application does not use will scope wrongly, and the terms above are there to be checked.",
+    "provider": "local",
+    "model": "qanxt-rules-v1",
+    "isLocalProvider": true,
+    "aiRequestId": "be173af9-a5f4-4c7c-ac15-e04b58f57e24",
+    "promptTokens": 0,
+    "completionTokens": 0,
+    "estimatedCostUsd": 0,
+    "warnings": [
+      "The plan proposed 17 scenarios; 12 were dropped to stay within the requested limit of 5. Raise or clear the limit to keep them."
+    ]
+  },
+  {
+    "testSuiteId": "6d43006d-5a15-44d1-be4e-48a03479520e",
+    "testSuiteName": "Suite for GEN-002",
+    "casesCreated": 5,
+    "stepsCreated": 10,
+    "planSummary": "Generated 19 scenarios covering \"Customer can download account statement.\" using QA NXT's built-in rules (no model provider configured). Scoped to 5 of 11 discovered pages whose route or title carries a term from the requirement (account, statement): /accounts/acc-1001, /accounts/acc-1003, /accounts/acc-1002, /accounts, /statements. The other 6 pages were not tested for this requirement. Matching is on words, not meaning — this planner has no model — so a requirement phrased in language the application does not use will scope wrongly, and the terms above are there to be checked.",
+    "provider": "local",
+    "model": "qanxt-rules-v1",
+    "isLocalProvider": true,
+    "aiRequestId": "9dc09706-ab58-471a-9493-03a64bfe48e5",
+    "promptTokens": 0,
+    "completionTokens": 0,
+    "estimatedCostUsd": 0,
+    "warnings": [
+      "The plan proposed 19 scenarios; 14 were dropped to stay within the requested limit of 5. Raise or clear the limit to keep them."
+    ]
+  },
+  {
+    "testSuiteId": "a1ec7f8c-088b-4530-ab4b-d5456ea0e42c",
+    "testSuiteName": "Suite for GEN-003",
+    "casesCreated": 5,
+    "stepsCreated": 19,
+    "planSummary": "Generated 12 scenarios covering \"Customer can make a payment.\" using QA NXT's built-in rules (no model provider configured). Scoped to 1 of 11 discovered pages whose route or title carries a term from the requirement (payment): /payments. The other 10 pages were not tested for this requirement. Matching is on words, not meaning — this planner has no model — so a requirement phrased in language the application does not use will scope wrongly, and the terms above are there to be checked.",
+    "provider": "local",
+    "model": "qanxt-rules-v1",
+    "isLocalProvider": true,
+    "aiRequestId": "ad0bf1e8-37b5-4b19-b95b-c043cf79f907",
+    "promptTokens": 0,
+    "completionTokens": 0,
+    "estimatedCostUsd": 0,
+    "warnings": [
+      "The plan proposed 12 scenarios; 7 were dropped to stay within the requested limit of 5. Raise or clear the limit to keep them."
+    ]
+  },
+  {
+    "testSuiteId": "1e7fe117-2f3c-4f1e-b897-875385d08a9e",
+    "testSuiteName": "Suite for GEN-004",
+    "casesCreated": 5,
+    "stepsCreated": 19,
+    "planSummary": "Generated 12 scenarios covering \"Customer receives validation when payment amount is invalid.\" using QA NXT's built-in rules (no model provider configured). Scoped to 1 of 11 discovered pages whose route or title carries a term from the requirement (payment): /payments. The other 10 pages were not tested for this requirement. Matching is on words, not meaning — this planner has no model — so a requirement phrased in language the application does not use will scope wrongly, and the terms above are there to be checked.",
+    "provider": "local",
+    "model": "qanxt-rules-v1",
+    "isLocalProvider": true,
+    "aiRequestId": "956b46d9-9719-4bc4-83b1-6af5bb0aa745",
+    "promptTokens": 0,
+    "completionTokens": 0,
+    "estimatedCostUsd": 0,
+    "warnings": [
+      "The plan proposed 12 scenarios; 7 were dropped to stay within the requested limit of 5. Raise or clear the limit to keep them."
+    ]
+  },
+  {
+    "testSuiteId": "8c64a159-d684-41cc-8d75-eb08a6180cd3",
+    "testSuiteName": "Suite for GEN-005",
+    "casesCreated": 5,
+    "stepsCreated": 15,
+    "planSummary": "Generated 5 scenarios covering \"Customer cannot login with invalid credentials.\" using QA NXT's built-in rules (no model provider configured). Scoped to 1 of 11 discovered pages whose route or title carries a term from the requirement (login): /login. The other 10 pages were not tested for this requirement. Matching is on words, not meaning — this planner has no model — so a requirement phrased in language the application does not use will scope wrongly, and the terms above are there to be checked.",
+    "provider": "local",
+    "model": "qanxt-rules-v1",
+    "isLocalProvider": true,
+    "aiRequestId": "493f0750-27df-41c9-addd-c0967862725c",
+    "promptTokens": 0,
+    "completionTokens": 0,
+    "estimatedCostUsd": 0,
+    "warnings": []
+  }
+]

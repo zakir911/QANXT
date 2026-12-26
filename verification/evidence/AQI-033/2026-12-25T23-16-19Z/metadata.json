@@ -1,0 +1,32 @@
+{
+  "testId": "AQI-033",
+  "suite": "Autonomous intelligence",
+  "runId": "2026-12-25T23-16-19Z",
+  "objective": "Neither pass attributed a decision to a model it did not use",
+  "preconditions": [
+    "two passes have run over the same application"
+  ],
+  "input": "the recorded passes",
+  "expected": "Model contribution and cost agree",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "0 inconsistent",
+  "metrics": null,
+  "startedAt": "2026-12-26T00:21:22.170Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "fde0d3fbd",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "passes.json",
+      "path": "evidence/AQI-033/2026-12-25T23-16-19Z/passes.json",
+      "bytes": 2249,
+      "sha256": "a4fb453d19f244e282100a7de73c8da9eb996787fcb2765602e5f7af7db37a13"
+    }
+  ]
+}

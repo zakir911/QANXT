@@ -1,0 +1,38 @@
+{
+  "testId": "AQI-046",
+  "suite": "Autonomous intelligence",
+  "runId": "2026-12-25T23-16-19Z",
+  "objective": "The exclusion is recorded on the coverage decision itself",
+  "preconditions": [
+    "a pass has analysed coverage for an application"
+  ],
+  "input": "agent run 709cafcd-0315-4304-bf61-381183afd810",
+  "expected": "A reader of this decision alone can see what was left out",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "/statements",
+  "metrics": null,
+  "startedAt": "2026-12-26T00:21:22.172Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "fde0d3fbd",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "coverage-decision.json",
+      "path": "evidence/AQI-046/2026-12-25T23-16-19Z/coverage-decision.json",
+      "bytes": 1377,
+      "sha256": "57a1fdc3e9593acb7f3001e84d4785e1fc4996d173b6c0350d8a26b33b93e992"
+    },
+    {
+      "file": "coverage-findings.json",
+      "path": "evidence/AQI-046/2026-12-25T23-16-19Z/coverage-findings.json",
+      "bytes": 12339,
+      "sha256": "06f62be3f901a5aab30edb9a05d4ba2ac477e2550a3765d9d0b111382fa7c2b6"
+    }
+  ]
+}

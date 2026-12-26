@@ -1,0 +1,76 @@
+{
+  "action": {
+    "id": "4e81cd73-6fb5-4d58-b137-07ad28167f95",
+    "order": 6,
+    "action": "assertVisible",
+    "description": "total-balance is visible",
+    "status": "passed",
+    "startedAt": "2026-12-25T23:38:20.522+00:00",
+    "durationMs": 72,
+    "url": "http://localhost:4300/login",
+    "wasHealed": false,
+    "locatorUsed": {
+      "strategy": "testId",
+      "value": "total-balance",
+      "exact": false,
+      "fallbacks": []
+    },
+    "locatorDescription": "testId=\"total-balance\""
+  },
+  "allOfThisType": [
+    {
+      "id": "4e81cd73-6fb5-4d58-b137-07ad28167f95",
+      "order": 6,
+      "action": "assertVisible",
+      "description": "total-balance is visible",
+      "status": "passed",
+      "startedAt": "2026-12-25T23:38:20.522+00:00",
+      "durationMs": 72,
+      "url": "http://localhost:4300/login",
+      "wasHealed": false,
+      "locatorUsed": {
+        "strategy": "testId",
+        "value": "total-balance",
+        "exact": false,
+        "fallbacks": []
+      },
+      "locatorDescription": "testId=\"total-balance\""
+    },
+    {
+      "id": "eee4a2c2-1250-4d04-884b-9518283f0bd8",
+      "order": 13,
+      "action": "assertVisible",
+      "description": "transactions-table is visible",
+      "status": "passed",
+      "startedAt": "2026-12-25T23:38:21.253+00:00",
+      "durationMs": 41,
+      "url": "http://localhost:4300/transactions",
+      "wasHealed": false,
+      "locatorUsed": {
+        "strategy": "testId",
+        "value": "transactions-table",
+        "exact": false,
+        "fallbacks": []
+      },
+      "locatorDescription": "testId=\"transactions-table\""
+    },
+    {
+      "id": "da3f9025-39e8-4534-8ad3-95c0307ce9c3",
+      "order": 19,
+      "action": "assertVisible",
+      "description": "statement-result is visible",
+      "status": "passed",
+      "startedAt": "2026-12-25T23:38:22.007+00:00",
+      "durationMs": 46,
+      "url": "http://localhost:4300/statements",
+      "wasHealed": false,
+      "locatorUsed": {
+        "strategy": "testId",
+        "value": "statement-result",
+        "exact": false,
+        "fallbacks": []
+      },
+      "locatorDescription": "testId=\"statement-result\""
+    }
+  ]
+}

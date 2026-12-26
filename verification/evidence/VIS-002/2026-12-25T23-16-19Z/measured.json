@@ -1,0 +1,26 @@
+[
+  {
+    "fault": "FAULT_VISUAL_TINY",
+    "expected": "matchUnapproved",
+    "verdict": "matchUnapproved",
+    "differencePercent": 0.016498161764705883,
+    "size": "1280x1700",
+    "correct": true
+  },
+  {
+    "fault": "FAULT_VISUAL_OBVIOUS",
+    "expected": "differs",
+    "verdict": "differs",
+    "differencePercent": 0.2561580882352941,
+    "size": "1280x1700",
+    "correct": true
+  },
+  {
+    "fault": "FAULT_VISUAL_TALLER",
+    "expected": "sizeChanged",
+    "verdict": "sizeChanged",
+    "differencePercent": 0,
+    "size": "1280x1887",
+    "correct": true
+  }
+]

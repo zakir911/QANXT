@@ -1,0 +1,68 @@
+{
+  "status": "failed",
+  "confirmationStep": {
+    "id": "8e4a98d0-7c46-4412-9b8a-e5c981829d49",
+    "order": 8,
+    "action": "assertVisible",
+    "description": "payment-confirmation is visible",
+    "status": "passed",
+    "startedAt": "2026-12-25T23:49:26.909+00:00",
+    "durationMs": 30,
+    "url": "http://localhost:4300/payments",
+    "wasHealed": false,
+    "locatorUsed": {
+      "strategy": "testId",
+      "value": "payment-confirmation",
+      "exact": false,
+      "fallbacks": []
+    },
+    "locatorDescription": "testId=\"payment-confirmation\""
+  },
+  "recordStep": {
+    "id": "1ee7994d-5ffc-4d3d-a1c2-685ccbb7ff0f",
+    "order": 9,
+    "action": "assertVisible",
+    "description": "payments-table is visible",
+    "status": "failed",
+    "startedAt": "2026-12-25T23:49:26.952+00:00",
+    "durationMs": 15024,
+    "url": "http://localhost:4300/payments",
+    "wasHealed": false,
+    "healingConfidence": 58,
+    "errorMessage": "testId=\"payments-table\" could not be used: No element matched testId=\"payments-table\".",
+    "locatorUsed": {
+      "strategy": "testId",
+      "value": "payments-table",
+      "exact": false,
+      "fallbacks": []
+    },
+    "locatorDescription": "testId=\"payments-table\"",
+    "locatorAlternativesJson": "[{\"rank\": 1, \"score\": 58, \"breakdown\": {\"testId\": 11, \"uniqueness\": 12}, \"stability\": 95, \"descriptor\": {\"exact\": false, \"value\": \"payments-empty\", \"strategy\": \"testId\", \"fallbacks\": [{\"exact\": false, \"value\": \"#root > div:nth-of-type(1) > main:nth-of-type(1) > section:nth-of-type(1) > p:nth-of-type(1)\", \"strategy\": \"css\", \"fallbacks\": []}, {\"exact\": false, \"value\": \"/html[1]/body[1]/div[1]/div[1]/main[1]/section[1]/p[1]\", \"strategy\": \"xpath\", \"fallbacks\": []}]}}]"
+  },
+  "failure": {
+    "id": "d1aa6cf5-fc08-41d9-8699-6f6fb816bafe",
+    "category": "locatorChange",
+    "categoryConfidence": 63,
+    "rawMessage": "testId=\"payments-table\" could not be used: No element matched testId=\"payments-table\".",
+    "signature": "3b82b7b091b420fdf8836a51c427d6fea7086ab01e666c8ba1202f231bfe00b2",
+    "isNewFailure": true,
+    "isRegression": false,
+    "occurrenceCount": 1,
+    "firstSeenAt": "2026-12-25T23:49:44.787766+00:00",
+    "lastSeenAt": "2026-12-25T23:49:44.787767+00:00",
+    "analysis": {
+      "summary": "The element payments-table is visible targets has changed.",
+      "likelyCause": "The stored locator () no longer matches anything, but an element closely resembling the original was found: testId=\"payments-empty\". The application's markup changed rather than its behaviour.",
+      "evidence": "A healing candidate scored 58% against the original element's recorded signals.",
+      "suggestedAction": "Review the healing proposal carefully: at 58% confidence it is a suggestion, not a certainty.",
+      "category": "locatorChange",
+      "confidence": 63,
+      "isLikelyApplicationDefect": false,
+      "isHealable": true,
+      "producedByAi": false,
+      "provider": "local",
+      "model": "qanxt-rules-v1",
+      "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"2168adfd-b3fa-4c98-8de9-2e64181a3773\", \"kind\": \"ConsoleLog\", \"name\": \"execution.console.json\"}, {\"id\": \"49187cd0-0067-4340-8640-8f9b23f09053\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"84655e31-3d89-4e14-b457-53a7d5d131be\", \"kind\": \"AccessibilityTree\", \"name\": \"step-9-failure.a11y.json\"}, {\"id\": \"8ec78ec5-b14f-4acb-b32a-1ab2554f782f\", \"kind\": \"Screenshot\", \"name\": \"step-9-failure.png\"}, {\"id\": \"a4410820-7f95-437a-b7d6-c30d050f3b56\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}, {\"id\": \"b2422e90-411b-4159-a4a4-c058bd5fcdb5\", \"kind\": \"DomSnapshot\", \"name\": \"step-9-failure.html\"}, {\"id\": \"babc078e-15a7-411b-be06-54aa30e9902d\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"ec5d2000-805f-4ecd-8b31-3d477840f4a3\", \"kind\": \"Video\", \"name\": \"execution.webm\"}], \"executionId\": \"fa073b61-042a-430c-985a-928f8b44eaba\"}"
+    }
+  }
+}

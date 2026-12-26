@@ -1,0 +1,44 @@
+{
+  "testId": "AQN-017",
+  "suite": "Autonomous planning",
+  "runId": "2026-12-25T23-16-19Z",
+  "objective": "An estimate says whether it rests on history or on a default",
+  "preconditions": [
+    "a real autonomous pass has run against the lab bank and produced a plan"
+  ],
+  "input": "agent run 431d7558-69cc-499e-aa1c-6a4558cba6b2",
+  "expected": "estimateFromHistory is present on every item, and false here because nothing has run",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "smoke:false criticalJourney:false api:false security:false accessibility:false visual:false",
+  "metrics": null,
+  "startedAt": "2026-12-26T00:12:40.321Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "fde0d3fbd",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "plan.json",
+      "path": "evidence/AQN-017/2026-12-25T23-16-19Z/plan.json",
+      "bytes": 4666,
+      "sha256": "77dd1be2d70106b5d08ce7a159f0556fcc4fff098d7723c1128a6700eadc5616"
+    },
+    {
+      "file": "run.json",
+      "path": "evidence/AQN-017/2026-12-25T23-16-19Z/run.json",
+      "bytes": 755,
+      "sha256": "6ae2701138be0537e83dd4677c14bcdc5958d1618584da4afa8d32d11f7b96a5"
+    },
+    {
+      "file": "decisions.json",
+      "path": "evidence/AQN-017/2026-12-25T23-16-19Z/decisions.json",
+      "bytes": 3545,
+      "sha256": "e69c4d192db40b6a637e1c82d6cba90a74b2f9fe363dc48c681bdd86bde104c8"
+    }
+  ]
+}

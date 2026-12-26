@@ -1,0 +1,38 @@
+{
+  "testId": "DAT-007",
+  "suite": "Test data",
+  "runId": "2026-12-25T23-16-19Z",
+  "objective": "A data set exports to a file, imports back, and the export carries no secret",
+  "preconditions": [
+    "the CLI is built"
+  ],
+  "input": "qanxt test-data import / export / preview",
+  "expected": "The round trip preserves every field, and the exported file contains the secret reference by name and no secret value",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "import 0, preview 0, re-import 0; exported 3 field(s), secret carried as \"${secret:app_password}\"",
+  "metrics": null,
+  "startedAt": "2026-12-26T00:00:23.760Z",
+  "durationMs": 443,
+  "build": {
+    "commit": "fde0d3fbd",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "exported.json",
+      "path": "evidence/DAT-007/2026-12-25T23-16-19Z/exported.json",
+      "bytes": 460,
+      "sha256": "ca32b2cb4e55b6aa63a2602edf5ddd827353843def156d935b5019d2633cbec0"
+    },
+    {
+      "file": "cli.txt",
+      "path": "evidence/DAT-007/2026-12-25T23-16-19Z/cli.txt",
+      "bytes": 2200,
+      "sha256": "3c97983e45f1d3fc705cc85b51b5c4ac64bba23b80380e9a7c2b3ee28596eb9c"
+    }
+  ]
+}

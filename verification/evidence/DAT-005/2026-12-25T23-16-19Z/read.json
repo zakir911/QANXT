@@ -1,0 +1,23 @@
+{
+  "id": "2cbab641-cee9-439b-82fc-f3cae319535e",
+  "projectId": "ddb3d581-9469-4833-b239-fa2484d55d54",
+  "name": "DAT-005 sensitive",
+  "description": "",
+  "fields": [
+    {
+      "id": "52400da3-2b41-4e54-b8c3-b0773bf6a12d",
+      "key": "customerNote",
+      "kind": "static",
+      "value": "***REDACTED***",
+      "isSensitive": true
+    },
+    {
+      "id": "6e50e63e-c704-4cb0-83a9-997630c681c2",
+      "key": "password",
+      "kind": "secretReference",
+      "value": "${secret:app_password}",
+      "isSensitive": true
+    }
+  ],
+  "createdAt": "2026-12-26T00:00:23.645653+00:00"
+}

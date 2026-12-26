@@ -1,0 +1,32 @@
+{
+  "testId": "REG-008",
+  "suite": "Regression selection",
+  "runId": "2026-12-25T23-16-19Z",
+  "objective": "A mapping QA NXT inferred from a file name is reported as inferred, not declared",
+  "preconditions": [
+    "no rule covers the changed path, but its name resembles a route"
+  ],
+  "input": "A change to app/screens/payments/PaymentsScreen.tsx",
+  "expected": "The payments route affected, marked as inferred, with a reason saying so",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "2 inferred mapping(s): route /payments, route /dashboard",
+  "metrics": null,
+  "startedAt": "2026-12-25T23:56:42.810Z",
+  "durationMs": 10,
+  "build": {
+    "commit": "fde0d3fbd",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "impact.json",
+      "path": "evidence/REG-008/2026-12-25T23-16-19Z/impact.json",
+      "bytes": 1250,
+      "sha256": "fab9dc9270205637f7c16c0573f0f0d5b37f04e747e1cd2e18abb857529473cd"
+    }
+  ]
+}

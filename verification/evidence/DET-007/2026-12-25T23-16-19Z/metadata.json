@@ -1,0 +1,36 @@
+{
+  "testId": "DET-007",
+  "suite": "Failure detection",
+  "runId": "2026-12-25T23-16-19Z",
+  "objective": "A timeout failure is detected and reported as a failure",
+  "preconditions": [
+    "the failure lab is running",
+    "the test targets /case/timeout"
+  ],
+  "input": "The same four-step test: open /case/timeout, press the button, expect \"OK 42\"",
+  "expected": "The run FAILS, with the failing step, an error message and a screenshot",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "failed, 3/4 steps; failed at step 4 (assertText): Expected the element to contain \"OK 42\" but it read \"calculating…\" (waited 15064ms).; 2 screenshot(s); classified applicationDefect",
+  "metrics": {
+    "screenshots": 2,
+    "consoleErrors": 0
+  },
+  "startedAt": "2026-12-25T23:43:30.683Z",
+  "durationMs": 18139,
+  "build": {
+    "commit": "fde0d3fbd",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "DET-007-execution.json",
+      "path": "evidence/DET-007/2026-12-25T23-16-19Z/DET-007-execution.json",
+      "bytes": 2556,
+      "sha256": "6b249da349a2cf2f4b9631cce542c33c33d01d0cb7be7804da0efbcc575aa803"
+    }
+  ]
+}

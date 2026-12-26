@@ -1,0 +1,32 @@
+{
+  "testId": "AQI-027",
+  "suite": "Autonomous intelligence",
+  "runId": "2026-12-25T23-16-19Z",
+  "objective": "A release assessment always carries a security section",
+  "preconditions": [
+    "a pass has run and its tests have executed"
+  ],
+  "input": "agent run 709cafcd-0315-4304-bf61-381183afd810",
+  "expected": "Security is present with a summary, whether or not anything was scanned",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "NEEDS REVIEW. partial coverage (24 of 83 configured checks ran). 15 findings open across 1 scan, 15 first seen in this build. Findings describe what these tests reached; areas they",
+  "metrics": null,
+  "startedAt": "2026-12-26T00:21:22.121Z",
+  "durationMs": 12,
+  "build": {
+    "commit": "fde0d3fbd",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "release.json",
+      "path": "evidence/AQI-027/2026-12-25T23-16-19Z/release.json",
+      "bytes": 117458,
+      "sha256": "cc0f6f079775209835c894e92cee6b28e0a6cff830d1e543421592bd27b549f4"
+    }
+  ]
+}

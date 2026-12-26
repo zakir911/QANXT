@@ -1,0 +1,38 @@
+{
+  "testId": "AQI-041",
+  "suite": "Autonomous intelligence",
+  "runId": "2026-12-25T23-16-19Z",
+  "objective": "Coverage is measured against something rather than asserted",
+  "preconditions": [
+    "a pass has analysed coverage for an application"
+  ],
+  "input": "agent run 709cafcd-0315-4304-bf61-381183afd810",
+  "expected": "At least one capability was assessed",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "25 capability(ies)",
+  "metrics": null,
+  "startedAt": "2026-12-26T00:21:22.171Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "fde0d3fbd",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "coverage-decision.json",
+      "path": "evidence/AQI-041/2026-12-25T23-16-19Z/coverage-decision.json",
+      "bytes": 1377,
+      "sha256": "57a1fdc3e9593acb7f3001e84d4785e1fc4996d173b6c0350d8a26b33b93e992"
+    },
+    {
+      "file": "coverage-findings.json",
+      "path": "evidence/AQI-041/2026-12-25T23-16-19Z/coverage-findings.json",
+      "bytes": 12339,
+      "sha256": "06f62be3f901a5aab30edb9a05d4ba2ac477e2550a3765d9d0b111382fa7c2b6"
+    }
+  ]
+}

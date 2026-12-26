@@ -1,0 +1,32 @@
+{
+  "testId": "SCH-005",
+  "suite": "Scheduling",
+  "runId": "2026-12-25T23-16-19Z",
+  "objective": "A schedule pointed at unauthorized production is refused when it is created",
+  "preconditions": [
+    "a production environment that nobody has authorized for testing"
+  ],
+  "input": "A schedule with that environment",
+  "expected": "Refused with the security reason, at the moment somebody is looking at it — rather than failing silently every night once they are not",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "403 security_policy: Environment 'prod' is production and testing it has not been authorized. Authorize it explicitly with POST /api/v1/environments/{id}/authorize-production, with a note saying why.",
+  "metrics": null,
+  "startedAt": "2026-12-26T00:00:04.277Z",
+  "durationMs": 4,
+  "build": {
+    "commit": "fde0d3fbd",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "refusal.json",
+      "path": "evidence/SCH-005/2026-12-25T23-16-19Z/refusal.json",
+      "bytes": 337,
+      "sha256": "3280b91b0bcdbf88ddcaf9fa99eb0faa7a1497affe04cb6c34a7806d3a2b4817"
+    }
+  ]
+}

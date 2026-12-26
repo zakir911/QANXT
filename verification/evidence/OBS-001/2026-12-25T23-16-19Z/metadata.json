@@ -1,0 +1,34 @@
+{
+  "testId": "OBS-001",
+  "suite": "Isolation, audit and observability",
+  "runId": "2026-12-25T23-16-19Z",
+  "objective": "Every response carries a correlation id, and one supplied by the caller is honoured rather than replaced",
+  "preconditions": [
+    "the API is running"
+  ],
+  "input": "A request with no correlation header, and one carrying a caller-supplied id",
+  "expected": "The first is given an id; the second comes back with the id that was sent",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "minted \"f362d94036ae42d7bac9e0b7e33e214d\"; supplied \"golden-hmxpy3sw3d\" came back as \"golden-hmxpy3sw3d\"",
+  "metrics": {
+    "mintedLength": 32
+  },
+  "startedAt": "2026-12-26T00:02:00.359Z",
+  "durationMs": 7,
+  "build": {
+    "commit": "fde0d3fbd",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "correlation.json",
+      "path": "evidence/OBS-001/2026-12-25T23-16-19Z/correlation.json",
+      "bytes": 128,
+      "sha256": "d3e8cb90a137670267df280a007ec1588c45fd969625e424997d1679f70b89dc"
+    }
+  ]
+}

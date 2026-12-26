@@ -1,0 +1,35 @@
+{
+  "testId": "HEAL-G03",
+  "suite": "Self-healing",
+  "runId": "2026-12-25T23-16-19Z",
+  "objective": "Under an opt-in Auto policy the same break is healed and the run continues",
+  "preconditions": [
+    "the submit control has been relabelled and re-identified",
+    "the project opted in to healingPolicy=auto with a threshold of 75"
+  ],
+  "input": "The same unedited test",
+  "expected": "The run completes, the click is marked healed, and the browser reaches /welcome",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "passed; 1 heal(s) applied at 79%; best candidate 79% against a threshold of 75; reached /welcome: true",
+  "metrics": {
+    "confidence": 79
+  },
+  "startedAt": "2026-12-25T23:50:25.394Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "fde0d3fbd",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "auto.json",
+      "path": "evidence/HEAL-G03/2026-12-25T23-16-19Z/auto.json",
+      "bytes": 4439,
+      "sha256": "0a73395ca9817c8b511936262dd89bf4c660dde50c7d660683ed44737525657d"
+    }
+  ]
+}

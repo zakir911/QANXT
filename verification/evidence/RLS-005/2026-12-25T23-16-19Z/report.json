@@ -1,0 +1,115 @@
+{
+  "projectId": "caa32dcb-89ba-444c-942b-c227ab248e26",
+  "projectName": "Golden release",
+  "buildRef": "v2.4.1",
+  "runCount": 1,
+  "firstRunAt": "2026-12-26T00:00:26.432645+00:00",
+  "lastRunAt": "2026-12-26T00:00:26.432645+00:00",
+  "testsCovered": 2,
+  "passed": 1,
+  "failed": 1,
+  "blocked": 0,
+  "healed": 0,
+  "flaky": 0,
+  "passRatePercent": 50,
+  "outstandingFailures": [
+    {
+      "testCaseId": "dfec97f8-278f-4fda-b247-1665102ae045",
+      "reference": "TC-0002",
+      "name": "An account carries its sort code",
+      "suite": "Release",
+      "movement": "stillFailing",
+      "currentStatus": "Failed",
+      "currentDurationMs": 32,
+      "previousDurationMs": 0,
+      "errorMessage": "accounts[0].sortCode is present: Expected a value at \"accounts[0].sortCode\" but it was absent."
+    }
+  ],
+  "unstable": [],
+  "breakingContractChanges": 0,
+  "potentiallyBreakingContractChanges": 0,
+  "comparedWith": "v2.4.0",
+  "comparison": {
+    "current": {
+      "id": "04fc612b-205d-4bcb-b341-bf4bfd14af52",
+      "name": "Release broken",
+      "status": "Failed",
+      "completedAt": "2026-12-26T00:00:26.432645+00:00",
+      "total": 2,
+      "passed": 1,
+      "failed": 1,
+      "blocked": 0,
+      "healed": 0,
+      "flaky": 0,
+      "durationMs": 69,
+      "qualityGatePassed": true
+    },
+    "previous": {
+      "id": "e868f411-4866-4f83-8fad-8dd270000e17",
+      "name": "Release green",
+      "status": "Passed",
+      "completedAt": "2026-12-26T00:00:24.365336+00:00",
+      "total": 2,
+      "passed": 2,
+      "failed": 0,
+      "blocked": 0,
+      "healed": 0,
+      "flaky": 0,
+      "durationMs": 47,
+      "qualityGatePassed": true
+    },
+    "tests": [
+      {
+        "testCaseId": "dfec97f8-278f-4fda-b247-1665102ae045",
+        "reference": "TC-0002",
+        "name": "An account carries its sort code",
+        "suite": "Release",
+        "movement": "newlyFailing",
+        "currentStatus": "Failed",
+        "previousStatus": "Passed",
+        "currentDurationMs": 32,
+        "previousDurationMs": 28,
+        "errorMessage": "accounts[0].sortCode is present: Expected a value at \"accounts[0].sortCode\" but it was absent.",
+        "failureCategory": "Unknown"
+      },
+      {
+        "testCaseId": "8a62cc50-ea35-40bc-90c1-1c5b6eb9a659",
+        "reference": "TC-0001",
+        "name": "The application answers",
+        "suite": "Release",
+        "movement": "stillPassing",
+        "currentStatus": "Passed",
+        "previousStatus": "Passed",
+        "currentDurationMs": 23,
+        "previousDurationMs": 23
+      }
+    ],
+    "counts": {
+      "newlyFailing": 1,
+      "fixed": 0,
+      "stillFailing": 0,
+      "stillPassing": 1,
+      "added": 0,
+      "removed": 0
+    },
+    "unchanged": false,
+    "summary": "1 test that used to pass now fail."
+  },
+  "security": {
+    "verdict": "notScanned",
+    "scanned": false,
+    "scansCoveringThisBuild": 0,
+    "openCritical": 0,
+    "openHigh": 0,
+    "openMedium": 0,
+    "openLow": 0,
+    "regressions": 0,
+    "newSincePreviousBuild": 0,
+    "unjustifiedSuppressions": 0,
+    "checksConfigured": 0,
+    "checksExecuted": 0,
+    "untestedAreas": [],
+    "summary": "NOT SECURITY TESTED. No security scan covers this build, so nothing is known about its security posture from QA NXT. This is not the same as having been tested and found clean, and a release decision should not read it as such."
+  },
+  "summary": "Build v2.4.1 was tested by 1 run. 1 test is failing in the most recent one. Against Release green: 1 test that used to pass now fail. Security: NOT SECURITY TESTED. No security scan covers this build, so nothing is known about its security posture from QA NXT. This is not the same as having been tested and found clean, and a release decision should not read it as such."
+}

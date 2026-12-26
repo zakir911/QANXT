@@ -1,0 +1,38 @@
+{
+  "testId": "AQN-043",
+  "suite": "Autonomous planning",
+  "runId": "2026-12-25T23-16-19Z",
+  "objective": "Approving a plan records who approved it and what they left out",
+  "preconditions": [
+    "a pass is awaiting a decision on its plan"
+  ],
+  "input": "an approval naming a subset of categories",
+  "expected": "The plan is approved, the excluded categories stay in it marked excluded, and the decision is recorded against a named person",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "status approved, decidedBy agentplan-5fnqo9pqb2@example.test, excluded criticalJourney,accessibility,visual, items 6 of 6",
+  "metrics": null,
+  "startedAt": "2026-12-26T00:12:40.358Z",
+  "durationMs": 33,
+  "build": {
+    "commit": "fde0d3fbd",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "approval.json",
+      "path": "evidence/AQN-043/2026-12-25T23-16-19Z/approval.json",
+      "bytes": 4838,
+      "sha256": "3ad378621262968ab0525f7eb13ba5df6ab784667fff2f5577d817db58c5a32b"
+    },
+    {
+      "file": "plan-after.json",
+      "path": "evidence/AQN-043/2026-12-25T23-16-19Z/plan-after.json",
+      "bytes": 3292,
+      "sha256": "1cccd8431a80fea22cfa0b98c6f4f8cda127b7424ab0eb1856d16fc28f3f947a"
+    }
+  ]
+}

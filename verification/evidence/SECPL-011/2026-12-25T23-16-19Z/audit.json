@@ -1,0 +1,14 @@
+{
+  "id": "26a970e3-0721-4cd2-bb0d-3855a75e2759",
+  "organizationId": "26c3d92e-4f05-4092-9f4a-2a9f02446255",
+  "userId": "827f030f-9190-4632-805d-5cef21df7869",
+  "userEmail": "secplatform-xllleksg7v@example.test",
+  "action": "securityFindingTriaged",
+  "entityType": "SecurityFinding",
+  "entityId": "016d2439-28e3-4149-a6d2-80a3b85235fc",
+  "summary": "SF-**********2079 (BOLA) moved from Confirmed to Resolved",
+  "changesJson": "{\"to\": \"resolved\", \"from\": \"confirmed\", \"justification\": \"The handler now filters by the caller's own id; verified against the source and re-tested manually against both accounts.\"}",
+  "correlationId": "fb0d190ad2a84cc6943f0dae62ee4188",
+  "succeeded": true,
+  "occurredAt": "2026-12-26T00:02:55.919318+00:00"
+}

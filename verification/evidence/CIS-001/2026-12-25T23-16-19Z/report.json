@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-25T23:57:12.615Z",
+  "project": {
+    "id": "27d3e18f-8031-430e-8397-6c42be98cbb0",
+    "name": "CI simulation",
+    "key": "GT4W7MA",
+    "description": "Golden verification",
+    "applicationCount": 1,
+    "testCaseCount": 2,
+    "openDefectCount": 0,
+    "createdAt": "2026-12-25T23:57:09.275953+00:00"
+  },
+  "run": {
+    "id": "d28a8a32-6514-4e6d-84d1-a63f35cc4a9e",
+    "name": "GT4W7MA run 2026-12-25 23:57",
+    "status": "passed",
+    "trigger": "cicd",
+    "browser": "chromium",
+    "startedAt": "2026-12-25T23:57:09.529507+00:00",
+    "completedAt": "2026-12-25T23:57:09.595457+00:00",
+    "durationMs": 65,
+    "ci": {
+      "provider": "simulation",
+      "buildId": "4471",
+      "branch": "feature/accounts",
+      "commitSha": "deadbeefcafe0000111122223333444455556666",
+      "applicationBuildRef": null
+    },
+    "environment": {
+      "id": "23ce6e81-126b-4a62-b6bd-b93ca2acf815",
+      "key": "qa",
+      "name": "Lab QA"
+    },
+    "contracts": null,
+    "url": null
+  },
+  "totals": {
+    "total": 2,
+    "passed": 2,
+    "failed": 0,
+    "skipped": 0,
+    "blocked": 0,
+    "healed": 0,
+    "flaky": 0,
+    "healsAwaitingApproval": 0
+  },
+  "healsAwaitingApproval": [],
+  "qualityGate": {
+    "passed": true,
+    "summary": "No quality gates are configured for this project, so the run does not block.",
+    "rules": []
+  },
+  "tests": [
+    {
+      "id": "0014b119-5c4e-4669-aa68-6cf65e6de5ed",
+      "reference": "TC-0001",
+      "name": "The application answers",
+      "suite": "Smoke",
+      "priority": "medium",
+      "category": null,
+      "technique": null,
+      "status": "passed",
+      "verdict": "passed",
+      "qualification": null,
+      "durationMs": 25,
+      "attempt": 1,
+      "steps": {
+        "total": 1,
+        "passed": 1,
+        "failed": 0,
+        "healed": 0
+      },
+      "consoleErrors": 0,
+      "networkErrors": 0,
+      "message": null,
+      "browser": "chromium",
+      "browserVersion": "158.0.8127.88 · Playwright 1.56.0",
+      "correlationId": "9fbbc316db7842fbbfc0873b7ff429aa",
+      "url": null
+    },
+    {
+      "id": "5c463126-8f51-4ee1-9641-4a8be4fe7810",
+      "reference": "TC-0002",
+      "name": "An account carries its sort code",
+      "suite": "Regression",
+      "priority": "medium",
+      "category": null,
+      "technique": null,
+      "status": "passed",
+      "verdict": "passed",
+      "qualification": null,
+      "durationMs": 37,
+      "attempt": 1,
+      "steps": {
+        "total": 2,
+        "passed": 2,
+        "failed": 0,
+        "healed": 0
+      },
+      "consoleErrors": 0,
+      "networkErrors": 0,
+      "message": null,
+      "browser": "chromium",
+      "browserVersion": "158.0.8127.88 · Playwright 1.56.0",
+      "correlationId": "9fbbc316db7842fbbfc0873b7ff429aa",
+      "url": null
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "case": "http-403",
+  "lab": "authorizationFailure",
+  "accept": [
+    "authenticationIssue"
+  ],
+  "actual": "authenticationIssue",
+  "failure": {
+    "id": "95648fd7-5db3-4830-be59-e99dd0115e53",
+    "category": "authenticationIssue",
+    "categoryConfidence": 90,
+    "rawMessage": "Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15100ms).",
+    "signature": "ffc7d7bb6bfbca6d0b76a3b7bfe5040371ced0343ba11f393b1a8fc69061f288",
+    "isNewFailure": true,
+    "isRegression": false,
+    "occurrenceCount": 1,
+    "firstSeenAt": "2026-12-25T23:46:22.009353+00:00",
+    "lastSeenAt": "2026-12-25T23:46:22.009353+00:00",
+    "analysis": {
+      "summary": "The step failed because the API call it made was refused with 403.",
+      "likelyCause": "GET /api/answer → 403 in 8ms — the session was not accepted, or the account lacks a permission this endpoint requires.",
+      "evidence": "GET /api/answer → 403 in 8ms. Engine message: Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15100ms).",
+      "suggestedAction": "Check the test account's permissions and this environment's session lifetime.",
+      "category": "authenticationIssue",
+      "confidence": 90,
+      "isLikelyApplicationDefect": false,
+      "isHealable": false,
+      "producedByAi": false,
+      "provider": "local",
+      "model": "qanxt-rules-v1",
+      "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"1aed6bd0-75ac-4d07-992c-abf90af6b87f\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}, {\"id\": \"25f3d253-be3c-4f1c-8c7f-476e60dfc9b2\", \"kind\": \"ConsoleLog\", \"name\": \"execution.console.json\"}, {\"id\": \"486223e1-617a-4d1f-8880-dec18f9c0b31\", \"kind\": \"AccessibilityTree\", \"name\": \"step-3-failure.a11y.json\"}, {\"id\": \"6608f2c1-c028-44ce-b85f-382458c446cf\", \"kind\": \"Screenshot\", \"name\": \"step-3-failure.png\"}, {\"id\": \"8934c6f3-487d-4da9-a212-83978da5c575\", \"kind\": \"DomSnapshot\", \"name\": \"step-3-failure.html\"}, {\"id\": \"c4c44d85-3602-4182-8bf0-8cdc4aa3bd23\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"e1a82507-28c2-44c7-86d9-c2ecf118c4b7\", \"kind\": \"Video\", \"name\": \"execution.webm\"}, {\"id\": \"fbea14cb-aa8f-44d4-8ee5-4bb1c7124a0c\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}], \"executionId\": \"3eb896ae-0022-4172-a37e-470b89f15891\"}"
+    }
+  }
+}

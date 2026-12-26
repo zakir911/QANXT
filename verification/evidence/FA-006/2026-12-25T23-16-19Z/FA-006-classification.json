@@ -1,0 +1,34 @@
+{
+  "case": "http-500",
+  "lab": "applicationError",
+  "accept": [
+    "applicationDefect"
+  ],
+  "actual": "applicationDefect",
+  "failure": {
+    "id": "f7269c58-ee7b-42b6-accc-265f98a00bab",
+    "category": "applicationDefect",
+    "categoryConfidence": 95,
+    "rawMessage": "Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15003ms).",
+    "signature": "cb57bd39d153d74ce129cbe5f9d805770352630e709aa62948610514692f8a05",
+    "isNewFailure": true,
+    "isRegression": false,
+    "occurrenceCount": 1,
+    "firstSeenAt": "2026-12-25T23:46:57.808556+00:00",
+    "lastSeenAt": "2026-12-25T23:46:57.808557+00:00",
+    "analysis": {
+      "summary": "The step failed because the API call it made returned 500.",
+      "likelyCause": "GET /api/answer → 500 in 7ms — the fault is in the application or a service it depends on, not in the test.",
+      "evidence": "The failing step made 1 API call; GET /api/answer → 500 in 7ms. Engine message: Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15003ms).",
+      "suggestedAction": "Take this request to the team that owns the endpoint. Re-running will not help until the service is fixed.",
+      "category": "applicationDefect",
+      "confidence": 95,
+      "isLikelyApplicationDefect": true,
+      "isHealable": false,
+      "producedByAi": false,
+      "provider": "local",
+      "model": "qanxt-rules-v1",
+      "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"22ea44b9-3cf8-4fa0-9692-3764d7568a3a\", \"kind\": \"DomSnapshot\", \"name\": \"step-3-failure.html\"}, {\"id\": \"29a02662-5ce2-4398-b069-6c66d3a4efa3\", \"kind\": \"Screenshot\", \"name\": \"step-3-failure.png\"}, {\"id\": \"753c6797-707f-4397-b100-476dc8d480e1\", \"kind\": \"Video\", \"name\": \"execution.webm\"}, {\"id\": \"921ec5f7-3e09-4614-97bf-071d608b18de\", \"kind\": \"AccessibilityTree\", \"name\": \"step-3-failure.a11y.json\"}, {\"id\": \"9b3d3b4f-a839-4980-830a-c07ce9c60710\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}, {\"id\": \"a5005009-4daf-4a5c-bab8-4f3dadbdd51b\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"e8f314a6-b838-455b-8ee6-5419f8d59033\", \"kind\": \"ConsoleLog\", \"name\": \"execution.console.json\"}, {\"id\": \"f1d3539e-2ed3-4d47-9f95-77658cec38aa\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}], \"executionId\": \"33cdff94-1639-4543-be3b-15e7a7316401\"}"
+    }
+  }
+}

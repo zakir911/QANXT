@@ -1,0 +1,32 @@
+{
+  "testId": "ACC-005",
+  "suite": "Accessibility",
+  "runId": "2026-12-25T23-16-19Z",
+  "objective": "A run with no accessibility step reports the metric as unmeasured, never as zero",
+  "preconditions": [
+    "a gate rule on accessibility, and a run that checks nothing"
+  ],
+  "input": "A run of a test with no checkAccessibility step, against a project with an accessibility gate rule",
+  "expected": "The rule is reported as not measured and sent for review — a rule that passed because nothing looked reads as a guarantee that the page is accessible",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "rule measured=false passed=false; outcome review; \"The number of critical or serious accessibility violations was not measured for this run, so this rule could not be eval\"",
+  "metrics": null,
+  "startedAt": "2026-12-26T00:01:03.748Z",
+  "durationMs": 2094,
+  "build": {
+    "commit": "fde0d3fbd",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "gate.json",
+      "path": "evidence/ACC-005/2026-12-25T23-16-19Z/gate.json",
+      "bytes": 1546,
+      "sha256": "c01e899414708d73c1e4907d634ea6372d2cf57cf59d42d3d7089cfe6a83d9e2"
+    }
+  ]
+}

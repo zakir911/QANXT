@@ -1,0 +1,21 @@
+{
+  "queued": {
+    "id": "af9dd531-c460-4b33-bb91-33aa27b245fe",
+    "reference": "SCAN-20261226-E5B8C5"
+  },
+  "abandoned": {
+    "status": "abandoned",
+    "errorMessage": "No worker reported on this scan for over 1 minute, so the platform stopped waiting for it. Nothing was established about this application: this is not a result, and it is not a clean one. Queue another scan once a worker is available. This is a platform or infrastructure problem, not a finding about the application under test.",
+    "completedAt": "2026-12-26T00:04:43.634136+00:00",
+    "testsExecuted": 0
+  },
+  "gate": {
+    "outcome": "review",
+    "summary": "NOT SCANNED. No security tests were executed for this build, so nothing is known about its security posture from QA NXT."
+  },
+  "audit": {
+    "action": "securityScanAbandoned",
+    "summary": "Security scan SCAN-20261226-E5B8C5 was abandoned: no worker reported it.",
+    "changes": "{\"reference\": \"SCAN-20261226-E5B8C5\", \"startedAt\": \"2026-12-26T00:03:39.222682+00:00\", \"graceMinutes\": 1}"
+  }
+}

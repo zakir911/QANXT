@@ -1,0 +1,35 @@
+{
+  "case": "timeout",
+  "lab": "timeout",
+  "accept": [
+    "timingIssue",
+    "applicationDefect"
+  ],
+  "actual": "applicationDefect",
+  "failure": {
+    "id": "75d4d327-7922-46f2-9734-d9d6611937c8",
+    "category": "applicationDefect",
+    "categoryConfidence": 70,
+    "rawMessage": "Expected the element to contain \"OK 42\" but it read \"calculating…\" (waited 15094ms).",
+    "signature": "4d66f98730da082a65c63d6820d4d5511c1d8b9c362f16ff2f42d810405f31f6",
+    "isNewFailure": true,
+    "isRegression": false,
+    "occurrenceCount": 1,
+    "firstSeenAt": "2026-12-25T23:47:16.858072+00:00",
+    "lastSeenAt": "2026-12-25T23:47:16.858073+00:00",
+    "analysis": {
+      "summary": "An assertion failed on outcome reads \"OK 42\".",
+      "likelyCause": "The application produced a different value from the one the test expects. Either the application's behaviour changed, or the expectation is out of date.",
+      "evidence": "Expected the element to contain \"OK 42\" but it read \"calculating…\" (waited 15094ms).",
+      "suggestedAction": "Compare the expected and actual values in the failure message. If the application's new value is correct, update the expectation deliberately — never silently.",
+      "category": "applicationDefect",
+      "confidence": 70,
+      "isLikelyApplicationDefect": true,
+      "isHealable": false,
+      "producedByAi": false,
+      "provider": "local",
+      "model": "qanxt-rules-v1",
+      "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"01a42814-faa9-4ee0-9099-4bcf1e1d2bdc\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"09370a87-91e2-49e4-ba28-45fc28493bdb\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"157d1497-bd7c-4f02-ad39-86d9a95e2fee\", \"kind\": \"AccessibilityTree\", \"name\": \"step-3-failure.a11y.json\"}, {\"id\": \"65449bbe-2a4f-4996-9372-8c36f9f77081\", \"kind\": \"Video\", \"name\": \"execution.webm\"}, {\"id\": \"9a7bef51-44b7-40b6-84fc-b69d1e997035\", \"kind\": \"DomSnapshot\", \"name\": \"step-3-failure.html\"}, {\"id\": \"d27b0d6a-1d44-42b6-b834-9f57c3eb1fea\", \"kind\": \"Screenshot\", \"name\": \"step-3-failure.png\"}, {\"id\": \"e04311e6-95fa-491e-a1ad-f477f2033e9a\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}], \"executionId\": \"d41f5e82-e90c-49e3-a090-4505cd64b12c\"}"
+    }
+  }
+}

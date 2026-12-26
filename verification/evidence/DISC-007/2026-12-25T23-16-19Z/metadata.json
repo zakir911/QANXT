@@ -1,0 +1,39 @@
+{
+  "testId": "DISC-007",
+  "suite": "Discovery",
+  "runId": "2026-12-25T23-16-19Z",
+  "objective": "Discovery finds the application's buttons",
+  "preconditions": [
+    "discovery has completed"
+  ],
+  "input": "Ground-truth buttons on the discovered pages",
+  "expected": "Every declared button appears in the model",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "5/5 found; classified as button; 24 element(s) of that kind",
+  "metrics": {
+    "expected": 5,
+    "found": 5,
+    "kinds": [
+      "button"
+    ],
+    "ofKind": 24
+  },
+  "startedAt": "2026-12-25T23:36:08.960Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "fde0d3fbd",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "DISC-007-elements.json",
+      "path": "evidence/DISC-007/2026-12-25T23-16-19Z/DISC-007-elements.json",
+      "bytes": 11907,
+      "sha256": "12fd5c08eba8544360f10330b44a5a2543dd0317e27040218f4bf6288cd077a6"
+    }
+  ]
+}

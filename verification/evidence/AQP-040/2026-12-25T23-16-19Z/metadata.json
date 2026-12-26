@@ -1,0 +1,32 @@
+{
+  "testId": "AQP-040",
+  "suite": "Autonomous policy",
+  "runId": "2026-12-25T23-16-19Z",
+  "objective": "A decision a person took is attributed to them",
+  "preconditions": [
+    "passes have run against the lab"
+  ],
+  "input": "every decision recorded by the passes in this suite",
+  "expected": "The plan approval carries an actor",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "3fa630d3-c7fb-4993-92b4-aba6ca4deb28",
+  "metrics": null,
+  "startedAt": "2026-12-26T00:14:02.131Z",
+  "durationMs": 1,
+  "build": {
+    "commit": "fde0d3fbd",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "decisions.json",
+      "path": "evidence/AQP-040/2026-12-25T23-16-19Z/decisions.json",
+      "bytes": 7474,
+      "sha256": "22a466fefbb070eb0f1549900fb6596e01964acdfe2fd80cfd9760903a3f159b"
+    }
+  ]
+}

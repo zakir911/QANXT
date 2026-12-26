@@ -1,0 +1,28 @@
+{
+  "id": "c29f75bc-43bd-4a10-b4cb-2b0a79f51e91",
+  "sequence": 13,
+  "phase": "executing",
+  "tool": "test.execute",
+  "summary": "Started a verification run against build golden-my3o9ytl.",
+  "reason": "The build reference travels with the run, so the release assessment for this build includes what this pass executed.",
+  "evidence": [
+    {
+      "name": "testRunId",
+      "value": "db438056-3173-4b59-9e31-bfe77188bb0c"
+    },
+    {
+      "name": "buildRef",
+      "value": "golden-my3o9ytl"
+    },
+    {
+      "name": "testsQueued",
+      "value": "10"
+    }
+  ],
+  "result": "started",
+  "allowed": true,
+  "risk": "Interaction",
+  "modelContributed": false,
+  "aiCostUsd": 0,
+  "occurredAt": "2026-12-26T00:19:59.346613+00:00"
+}

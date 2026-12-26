@@ -1,0 +1,35 @@
+{
+  "testId": "PERF-003",
+  "suite": "Performance baseline",
+  "runId": "2026-12-25T23-16-19Z",
+  "objective": "How long generating a suite from one requirement takes",
+  "preconditions": [
+    "the application has been discovered"
+  ],
+  "input": "Three generations from the same requirement, each into its own suite",
+  "expected": "Three generations that produce cases, with their durations recorded",
+  "severity": "low",
+  "result": "PASS",
+  "detail": "generation: median 49ms (min 48ms, p95 53ms, max 53ms, n=3); 5/5/5 case(s) per attempt; provider local/qanxt-rules-v1 — the built-in rules, not a hosted model",
+  "metrics": {
+    "generationMs": 49,
+    "generationP95Ms": 53
+  },
+  "startedAt": "2026-12-26T00:11:51.470Z",
+  "durationMs": 22727,
+  "build": {
+    "commit": "fde0d3fbd",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "generation-timings.json",
+      "path": "evidence/PERF-003/2026-12-25T23-16-19Z/generation-timings.json",
+      "bytes": 677,
+      "sha256": "2bce36cddbf4013fc7d27ddfa6f147cc26abe4a28a986d546395712ed692242d"
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "holds": {
+    "status": "passed",
+    "assertion": {
+      "id": "5d281e55-cd82-41ca-b4af-04d0a49ae772",
+      "order": 6,
+      "action": "assertHidden",
+      "description": "payments-table is not visible",
+      "status": "passed",
+      "startedAt": "2026-12-25T23:41:12.703+00:00",
+      "durationMs": 6,
+      "url": "http://localhost:4300/payments",
+      "wasHealed": false,
+      "locatorUsed": {
+        "strategy": "testId",
+        "value": "payments-table",
+        "exact": false,
+        "fallbacks": []
+      },
+      "locatorDescription": "testId=\"payments-table\""
+    }
+  },
+  "breaks": {
+    "status": "failed",
+    "assertion": {
+      "id": "5f5d30b4-135c-4639-b13f-984401cd339c",
+      "order": 6,
+      "action": "assertHidden",
+      "description": "payment-submit is not visible",
+      "status": "failed",
+      "startedAt": "2026-12-25T23:41:14.788+00:00",
+      "durationMs": 15011,
+      "url": "http://localhost:4300/payments",
+      "wasHealed": false,
+      "errorMessage": "The element was expected to be hidden but was visible.",
+      "locatorUsed": {
+        "strategy": "testId",
+        "value": "payment-submit",
+        "exact": false,
+        "fallbacks": []
+      },
+      "locatorDescription": "testId=\"payment-submit\""
+    },
+    "failure": {
+      "id": "9636fb40-5e3e-43f3-8ce6-0c7388d138b6",
+      "category": "applicationDefect",
+      "categoryConfidence": 80,
+      "rawMessage": "The element was expected to be hidden but was visible.",
+      "signature": "7cfefcf846484b683c194da60195aedb92ca4c6985f2469a24398890756c9a77",
+      "isNewFailure": true,
+      "isRegression": false,
+      "occurrenceCount": 1,
+      "firstSeenAt": "2026-12-25T23:41:32.064054+00:00",
+      "lastSeenAt": "2026-12-25T23:41:32.064054+00:00",
+      "analysis": {
+        "summary": "The API answered correctly and the page showed something else.",
+        "likelyCause": "Every API call the step before it made succeeded (GET /api/accounts → 200 in 5ms; GET /api/beneficiaries → 200 in 7ms; GET /api/payments → 200 in 7ms), so the data was right and what was rendered from it was not. The defect is in the front end rather than the service.",
+        "evidence": "3 API calls during the step before it, all successful. Engine message: The element was expected to be hidden but was visible.",
+        "suggestedAction": "Compare the response body in the network evidence with what the failure screenshot shows. Start with the rendering, not the endpoint.",
+        "category": "applicationDefect",
+        "confidence": 80,
+        "isLikelyApplicationDefect": true,
+        "isHealable": false,
+        "producedByAi": false,
+        "provider": "local",
+        "model": "qanxt-rules-v1",
+        "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"1a18929e-9887-4fe4-94d2-fc7dc8bfb952\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"5e2293e5-61f5-403d-8ec3-6b3394fb8876\", \"kind\": \"Screenshot\", \"name\": \"step-6-failure.png\"}, {\"id\": \"64e480ff-3f73-4c30-9be1-8bfdcd4ac2e2\", \"kind\": \"ConsoleLog\", \"name\": \"execution.console.json\"}, {\"id\": \"849f88a0-9379-48b2-90c5-e4ed8ce204a1\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"93685e3e-312c-41d0-89c3-8459c4a14a52\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}, {\"id\": \"ab88531a-d156-4ec0-be9b-3d896e28ef51\", \"kind\": \"DomSnapshot\", \"name\": \"step-6-failure.html\"}, {\"id\": \"b6d6b636-7281-4a7b-b1eb-2f3831e93d1e\", \"kind\": \"AccessibilityTree\", \"name\": \"step-6-failure.a11y.json\"}, {\"id\": \"cba56c7a-5618-43f3-aa89-583070bfd5d6\", \"kind\": \"Video\", \"name\": \"execution.webm\"}], \"executionId\": \"ee885e0f-4995-4d6d-b40c-702706e179dd\"}"
+      }
+    }
+  }
+}

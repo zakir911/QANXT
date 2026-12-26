@@ -1,0 +1,35 @@
+{
+  "testId": "SECM-026",
+  "suite": "Security scanning",
+  "runId": "2026-12-25T23-16-19Z",
+  "objective": "The upload-traversal finding carries the CWE, OWASP category and severity it should",
+  "preconditions": [
+    "the detection scenario produced a finding"
+  ],
+  "input": "The finding produced by the detection scenario, compared against the lab ground truth",
+  "expected": "CWE CWE-22, OWASP A01:2021, severity High, and a severity derived from stored factors rather than assigned",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "CWE-22, A01:2021, High (12/19) — High (12/19): straightforward to exploit, serious impact, any signed-in user, reaches personal data, reachable by signed-in users.",
+  "metrics": {
+    "score": 12,
+    "maxScore": 19
+  },
+  "startedAt": "2026-12-26T00:02:46.954Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "fde0d3fbd",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "mapping.json",
+      "path": "evidence/SECM-026/2026-12-25T23-16-19Z/mapping.json",
+      "bytes": 1009,
+      "sha256": "2fcfcae9475fba08b9a70ca697b895cca625ebf319c98174533e3c5cd4dc1be6"
+    }
+  ]
+}

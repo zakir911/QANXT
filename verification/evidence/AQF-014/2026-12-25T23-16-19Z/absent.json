@@ -1,0 +1,21 @@
+{
+  "id": "bd63c6f8-e043-415d-bf3d-331be1c375ba",
+  "projectId": "121ddd17-a208-4254-b31e-6e73d5f68fbd",
+  "applicationId": "5ece0372-e204-4650-a620-e77017c04b2c",
+  "applicationName": "AgentFaultAbsent application",
+  "name": "Golden autonomous pass",
+  "objective": "Release validation",
+  "status": "stopped",
+  "phase": "done",
+  "createdAt": "2026-12-26T00:18:52.402886+00:00",
+  "startedAt": "2026-12-26T00:18:53.848145+00:00",
+  "completedAt": "2026-12-26T00:18:53.862493+00:00",
+  "pagesConsidered": 0,
+  "areasAssessed": 0,
+  "testsGenerated": 0,
+  "testsExecuted": 0,
+  "failuresInvestigated": 0,
+  "proposalsMade": 0,
+  "aiCostUsd": 0,
+  "stopReason": "The pass stopped during the modelling phase: The application has no discovered pages to work from. Run discovery for this application first, or start the pass with exploration enabled. It did not complete a plan, and nothing it would have established is known."
+}

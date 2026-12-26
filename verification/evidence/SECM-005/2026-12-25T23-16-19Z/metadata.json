@@ -1,0 +1,35 @@
+{
+  "testId": "SECM-005",
+  "suite": "Security scanning",
+  "runId": "2026-12-25T23-16-19Z",
+  "objective": "The unverified-token finding carries the CWE, OWASP category and severity it should",
+  "preconditions": [
+    "the detection scenario produced a finding"
+  ],
+  "input": "The finding produced by the detection scenario, compared against the lab ground truth",
+  "expected": "CWE CWE-345, OWASP API2:2023, severity Critical, and a severity derived from stored factors rather than assigned",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "CWE-345, A07:2021, Critical (19/19) — Critical (19/19): trivial to exploit, severe impact, no account needed, reaches credentials, publicly reachable.",
+  "metrics": {
+    "score": 19,
+    "maxScore": 19
+  },
+  "startedAt": "2026-12-26T00:02:44.491Z",
+  "durationMs": 1,
+  "build": {
+    "commit": "fde0d3fbd",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "mapping.json",
+      "path": "evidence/SECM-005/2026-12-25T23-16-19Z/mapping.json",
+      "bytes": 964,
+      "sha256": "ceb277917b98308179c766c31ec54146afcb0c6791a1ca5cc81cfbf95d942618"
+    }
+  ]
+}

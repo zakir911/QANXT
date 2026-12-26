@@ -1,0 +1,32 @@
+{
+  "testId": "SCH-006",
+  "suite": "Scheduling",
+  "runId": "2026-12-25T23-16-19Z",
+  "objective": "Preview reports the real occurrences, in the schedule's own time zone",
+  "preconditions": [
+    "a schedule in a zone that observes daylight saving"
+  ],
+  "input": "A daily 02:30 Europe/London schedule, previewed",
+  "expected": "Five ascending occurrences, each at 02:30 local — so a cron expression can be checked against what whoever typed it meant, before waiting a night to find out",
+  "severity": "medium",
+  "result": "PASS",
+  "detail": "5 occurrence(s), local times 02:30:00, ascending: true",
+  "metrics": null,
+  "startedAt": "2026-12-26T00:00:04.281Z",
+  "durationMs": 31,
+  "build": {
+    "commit": "fde0d3fbd",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "preview.json",
+      "path": "evidence/SCH-006/2026-12-25T23-16-19Z/preview.json",
+      "bytes": 157,
+      "sha256": "f30ceaa3fd027b40eccd2f5fb502592048f9ae7e72895dc599739837ea8c948f"
+    }
+  ]
+}

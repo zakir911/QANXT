@@ -1,0 +1,32 @@
+{
+  "testId": "SECW-005",
+  "suite": "Security scans QA NXT runs itself",
+  "runId": "2026-12-25T23-16-19Z",
+  "objective": "Every finding the worker reported arrived with a severity and confidence the platform recognises",
+  "preconditions": [
+    "the completed scan"
+  ],
+  "input": "The stored findings",
+  "expected": "Each carries a severity band and a confidence level, both from the shared vocabulary. A finding whose confidence did not survive the trip reads as whatever the receiving side defaults to, and every default is a judgement nobody made",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "5 finding(s); 0 carry a severity or confidence outside the shared vocabulary",
+  "metrics": null,
+  "startedAt": "2026-12-26T00:03:12.901Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "fde0d3fbd",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "findings.json",
+      "path": "evidence/SECW-005/2026-12-25T23-16-19Z/findings.json",
+      "bytes": 791,
+      "sha256": "27f6c2e030c98978c98e699cd82d84d2ad82c4693f08a6125883548956cb6573"
+    }
+  ]
+}

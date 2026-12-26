@@ -1,0 +1,42 @@
+{
+  "id": "DET-002",
+  "case": "http-400",
+  "expectation": "fails",
+  "status": "failed",
+  "stepsPassed": 3,
+  "stepsTotal": 4,
+  "failure": {
+    "id": "8e180814-bd44-4514-8def-e31b3b276bd1",
+    "category": "applicationDefect",
+    "categoryConfidence": 85,
+    "rawMessage": "Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15053ms).",
+    "signature": "86f8cca4a58c54476f837465fcfa6f0512e8f722c742761f9cf1ecb38feb23a0",
+    "isNewFailure": true,
+    "isRegression": false,
+    "occurrenceCount": 1,
+    "firstSeenAt": "2026-12-25T23:42:17.381099+00:00",
+    "lastSeenAt": "2026-12-25T23:42:17.3811+00:00",
+    "analysis": {
+      "summary": "The step failed because the API call it made was rejected with 400.",
+      "likelyCause": "GET /api/answer → 400 in 12ms — either the request the application sent was wrong, or the data the test used is not acceptable to this endpoint.",
+      "evidence": "GET /api/answer → 400 in 12ms. Engine message: Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15053ms).",
+      "suggestedAction": "Read the request in the network evidence. A 4xx here is usually the application sending something the service will not accept.",
+      "category": "applicationDefect",
+      "confidence": 85,
+      "isLikelyApplicationDefect": true,
+      "isHealable": false,
+      "producedByAi": false,
+      "provider": "local",
+      "model": "qanxt-rules-v1",
+      "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"1ea99de1-5aa4-4926-9eb8-b29094173c7b\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"4e8354b5-790e-4354-8adc-06cfd3e0d4b7\", \"kind\": \"Screenshot\", \"name\": \"step-4-failure.png\"}, {\"id\": \"5ec16a0b-683b-4933-a625-cabd5522b9ad\", \"kind\": \"ConsoleLog\", \"name\": \"execution.console.json\"}, {\"id\": \"ad8c5192-3124-44b3-a30e-5f8306825627\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}, {\"id\": \"b9692585-8f60-46fe-bd48-03f83a98e546\", \"kind\": \"Video\", \"name\": \"execution.webm\"}, {\"id\": \"c9de5ed4-702e-4bd4-9a28-b110816c5162\", \"kind\": \"AccessibilityTree\", \"name\": \"step-4-failure.a11y.json\"}, {\"id\": \"d3811d7a-151d-426d-80f2-7f8a6a228f32\", \"kind\": \"DomSnapshot\", \"name\": \"step-4-failure.html\"}, {\"id\": \"d6781c89-abc6-4585-bbc4-b471b9237b5c\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}], \"executionId\": \"d7be61fe-5685-42b3-b1b9-d852c3c87ce3\"}"
+    }
+  },
+  "failingStep": {
+    "order": 4,
+    "action": "assertText",
+    "error": "Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15053ms)."
+  },
+  "consoleErrors": 0,
+  "networkErrors": 1,
+  "screenshots": 2
+}

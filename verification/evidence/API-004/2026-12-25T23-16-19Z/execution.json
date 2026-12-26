@@ -1,0 +1,71 @@
+{
+  "id": "cc6b4478-2e33-447b-b056-5d0e5c04e4dc",
+  "testRunId": "831c7915-dff0-4e34-b1fe-1ed8c8b3136b",
+  "testCaseId": "a3aca5c4-f0b2-4d08-b289-a41c65a87981",
+  "reference": "TC-0003",
+  "name": "The accounts endpoint refuses an unauthenticated caller",
+  "objective": "",
+  "expectedResults": "",
+  "status": "passed",
+  "startedAt": "2026-12-25T23:54:01.74339+00:00",
+  "completedAt": "2026-12-25T23:54:01.763+00:00",
+  "durationMs": 17,
+  "attempt": 1,
+  "testCaseVersion": 1,
+  "browser": "chromium",
+  "browserVersion": "158.0.8127.88 · Playwright 1.56.0",
+  "workerId": "worker-local-1",
+  "correlationId": "a964ae20e7684d4cb2b1359cc6d49d29",
+  "stepsTotal": 1,
+  "stepsPassed": 1,
+  "stepsFailed": 0,
+  "stepsHealed": 0,
+  "consoleErrorCount": 0,
+  "networkErrorCount": 1,
+  "actions": [
+    {
+      "id": "55a3cbb4-ff14-4755-9e55-7fc9cbb89b07",
+      "order": 1,
+      "action": "apiRequest",
+      "description": "Read the accounts with no credentials at all — 401 in 1ms",
+      "status": "passed",
+      "startedAt": "2026-12-25T23:54:01.75+00:00",
+      "durationMs": 4,
+      "url": "http://localhost:4300/api/accounts",
+      "wasHealed": false
+    }
+  ],
+  "artifacts": [
+    {
+      "id": "4902a755-4dde-4097-8864-a42ceaf852ca",
+      "kind": "other",
+      "name": "step-1-request.http.json",
+      "contentType": "application/json",
+      "sizeBytes": 573,
+      "isMasked": true,
+      "testActionId": "55a3cbb4-ff14-4755-9e55-7fc9cbb89b07"
+    },
+    {
+      "id": "ac15ee6e-e481-409c-abce-af7813a1830d",
+      "kind": "networkLog",
+      "name": "execution.network.json",
+      "contentType": "application/json",
+      "sizeBytes": 715,
+      "isMasked": true
+    }
+  ],
+  "apiCalls": [
+    {
+      "id": "fdd6ec06-2517-41c8-a2bc-59a6762ce5a4",
+      "method": "GET",
+      "url": "http://localhost:4300/api/accounts",
+      "statusCode": 401,
+      "durationMs": 1,
+      "isFailed": true,
+      "resourceType": "apiTest",
+      "testActionId": "55a3cbb4-ff14-4755-9e55-7fc9cbb89b07",
+      "actionOrder": 1
+    }
+  ],
+  "healingEvents": []
+}

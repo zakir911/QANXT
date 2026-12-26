@@ -1,0 +1,34 @@
+{
+  "testId": "OBS-003",
+  "suite": "Isolation, audit and observability",
+  "runId": "2026-12-25T23-16-19Z",
+  "objective": "A correlation id survives from the caller through the queue to the execution the worker ran",
+  "preconditions": [
+    "the banking application is running and a worker is available"
+  ],
+  "input": "Start a run with a caller-supplied correlation id and read the execution back",
+  "expected": "The execution records a correlation id, and it is the one the caller supplied",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "run passed; the execution carries correlation \"golden-run-couhy8u8ko\" (supplied \"golden-run-couhy8u8ko\")",
+  "metrics": {
+    "matched": 1
+  },
+  "startedAt": "2026-12-26T00:02:00.389Z",
+  "durationMs": 2057,
+  "build": {
+    "commit": "fde0d3fbd",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "execution-correlation.json",
+      "path": "evidence/OBS-003/2026-12-25T23-16-19Z/execution-correlation.json",
+      "bytes": 227,
+      "sha256": "9e2e6339ec672cbe86b83017b4721aceb2909388bb6ea787ebd45c1f43abceb7"
+    }
+  ]
+}

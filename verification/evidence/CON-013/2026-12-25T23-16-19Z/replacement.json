@@ -1,0 +1,128 @@
+{
+  "captured": 15,
+  "replaced": 15,
+  "skipped": 0,
+  "baselines": [
+    {
+      "contractId": "e8daf57a-1882-4108-8877-3d4dde0ec5f2",
+      "method": "GET",
+      "urlTemplate": "http://localhost:4300/api/accounts/{id}",
+      "version": 2,
+      "fieldCount": 11,
+      "statusCode": 200
+    },
+    {
+      "contractId": "757df39d-e7f6-4d25-ac19-12ece3d71356",
+      "method": "GET",
+      "urlTemplate": "http://localhost:4300/api/profile",
+      "version": 2,
+      "fieldCount": 7,
+      "statusCode": 200
+    },
+    {
+      "contractId": "d28c1ebe-9be8-4149-9a81-85a81d39e8b4",
+      "method": "GET",
+      "urlTemplate": "http://localhost:4300/api/dashboard",
+      "version": 2,
+      "fieldCount": 23,
+      "statusCode": 200
+    },
+    {
+      "contractId": "efe6e5eb-c174-411b-8ea4-5ea238c65991",
+      "method": "GET",
+      "urlTemplate": "http://localhost:4300/api/session",
+      "version": 2,
+      "fieldCount": 5,
+      "statusCode": 200
+    },
+    {
+      "contractId": "a1df44ea-e2d2-4962-a359-0674763af9ea",
+      "method": "GET",
+      "urlTemplate": "http://localhost:4300/api/accounts/acc-1001",
+      "version": 2,
+      "fieldCount": 11,
+      "statusCode": 200
+    },
+    {
+      "contractId": "bb08b185-46fb-44a4-9677-3a40dce44b58",
+      "method": "GET",
+      "urlTemplate": "http://localhost:4300/api/accounts/acc-1002",
+      "version": 2,
+      "fieldCount": 11,
+      "statusCode": 200
+    },
+    {
+      "contractId": "b9836690-7a7e-46fe-a7d4-40a95369eade",
+      "method": "GET",
+      "urlTemplate": "http://localhost:4300/api/payments",
+      "version": 2,
+      "fieldCount": 2,
+      "statusCode": 200
+    },
+    {
+      "contractId": "d0f9042f-73bb-49b2-927d-d8b073bc7962",
+      "method": "POST",
+      "urlTemplate": "http://localhost:4300/api/session",
+      "version": 2,
+      "fieldCount": 5,
+      "statusCode": 200
+    },
+    {
+      "contractId": "057b1f91-0309-4340-8e4a-37c9b7c4e08a",
+      "method": "GET",
+      "urlTemplate": "http://localhost:4300/api/transactions?page={v}&pageSize={v}",
+      "version": 2,
+      "fieldCount": 15,
+      "statusCode": 200
+    },
+    {
+      "contractId": "87ce9e39-19d9-4df2-8fc7-fa5d64d44283",
+      "method": "GET",
+      "urlTemplate": "http://localhost:4300/api/accounts/acc-1001/transactions?page={v}&pageSize={v}",
+      "version": 2,
+      "fieldCount": 15,
+      "statusCode": 200
+    },
+    {
+      "contractId": "9cce05fd-b2b7-4f0a-96eb-ff7077edb027",
+      "method": "GET",
+      "urlTemplate": "http://localhost:4300/api/accounts/acc-1003",
+      "version": 2,
+      "fieldCount": 11,
+      "statusCode": 200
+    },
+    {
+      "contractId": "517509a1-02b6-4290-9e72-69db28e18dc3",
+      "method": "GET",
+      "urlTemplate": "http://localhost:4300/api/accounts",
+      "version": 2,
+      "fieldCount": 12,
+      "statusCode": 200
+    },
+    {
+      "contractId": "db8cdec8-18b1-46e3-81ce-c63faab49006",
+      "method": "GET",
+      "urlTemplate": "http://localhost:4300/api/accounts/acc-1003/transactions?page={v}&pageSize={v}",
+      "version": 2,
+      "fieldCount": 15,
+      "statusCode": 200
+    },
+    {
+      "contractId": "7925a4dc-f131-4938-86b8-9e0d0fe2d799",
+      "method": "GET",
+      "urlTemplate": "http://localhost:4300/api/beneficiaries",
+      "version": 2,
+      "fieldCount": 9,
+      "statusCode": 200
+    },
+    {
+      "contractId": "c63c4df4-80bb-420e-89f5-37c2c453cff2",
+      "method": "GET",
+      "urlTemplate": "http://localhost:4300/api/accounts/acc-1002/transactions?page={v}&pageSize={v}",
+      "version": 2,
+      "fieldCount": 15,
+      "statusCode": 200
+    }
+  ],
+  "notes": []
+}

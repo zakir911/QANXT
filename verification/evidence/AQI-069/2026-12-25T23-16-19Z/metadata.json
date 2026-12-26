@@ -1,0 +1,38 @@
+{
+  "testId": "AQI-069",
+  "suite": "Autonomous intelligence",
+  "runId": "2026-12-25T23-16-19Z",
+  "objective": "What the run saw can argue for looking somewhere else",
+  "preconditions": [
+    "a pass has run end to end over an application"
+  ],
+  "input": "agent run 709cafcd-0315-4304-bf61-381183afd810",
+  "expected": "A reaction is recorded when the run produced error responses",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "Observed 2 distinct error responses; 2 argue for something else to be looked at.",
+  "metrics": null,
+  "startedAt": "2026-12-26T00:21:22.179Z",
+  "durationMs": 1,
+  "build": {
+    "commit": "fde0d3fbd",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "decisions.json",
+      "path": "evidence/AQI-069/2026-12-25T23-16-19Z/decisions.json",
+      "bytes": 18378,
+      "sha256": "91cbd40ce8c06da21f0b0aedb625f61762add05fbd445041eeb76c64316e7cd2"
+    },
+    {
+      "file": "findings.json",
+      "path": "evidence/AQI-069/2026-12-25T23-16-19Z/findings.json",
+      "bytes": 21679,
+      "sha256": "50f082bb57f700ace3e05ebabfdb57af8a1dec6ac2c21a70bbfea8e6ea6119d7"
+    }
+  ]
+}

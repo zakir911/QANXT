@@ -1,0 +1,29 @@
+{
+  "status": "failed",
+  "failure": {
+    "id": "75744727-8ff9-44f3-815f-20bae7918f15",
+    "category": "applicationDefect",
+    "categoryConfidence": 95,
+    "rawMessage": "Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15067ms).",
+    "signature": "6b9b7ea0fec777d3135d2b3803918af933f4123486aba0b7175b2f6e533b1884",
+    "isNewFailure": true,
+    "isRegression": false,
+    "occurrenceCount": 1,
+    "firstSeenAt": "2026-12-26T00:10:10.851789+00:00",
+    "lastSeenAt": "2026-12-26T00:10:10.851789+00:00",
+    "analysis": {
+      "summary": "The step failed because the API call it made returned 500.",
+      "likelyCause": "GET /api/answer → 500 in 8ms — the fault is in the application or a service it depends on, not in the test.",
+      "evidence": "The failing step made 1 API call; GET /api/answer → 500 in 8ms. Engine message: Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15067ms).",
+      "suggestedAction": "Take this request to the team that owns the endpoint. Re-running will not help until the service is fixed.",
+      "category": "applicationDefect",
+      "confidence": 95,
+      "isLikelyApplicationDefect": true,
+      "isHealable": false,
+      "producedByAi": false,
+      "provider": "local",
+      "model": "qanxt-rules-v1",
+      "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"112887ef-de23-4c02-9c92-c8d687307824\", \"kind\": \"ConsoleLog\", \"name\": \"execution.console.json\"}, {\"id\": \"515aa865-d80b-463f-8667-4b8dd11acaa1\", \"kind\": \"Screenshot\", \"name\": \"step-3-failure.png\"}, {\"id\": \"5ee15a15-fb9b-47ba-9d05-f374104ea5aa\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}, {\"id\": \"70749112-b76b-486e-b181-e8f81d88b2b6\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"72d29035-090e-4405-8c19-1a2a4c97bf7f\", \"kind\": \"Video\", \"name\": \"execution.webm\"}, {\"id\": \"98fe6998-e9b2-4887-8216-466872faa262\", \"kind\": \"AccessibilityTree\", \"name\": \"step-3-failure.a11y.json\"}, {\"id\": \"d3b3b5bc-2909-4ceb-84a7-f312c09266bd\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"f57de6b4-3a34-4477-ac1b-46541fdd3b15\", \"kind\": \"DomSnapshot\", \"name\": \"step-3-failure.html\"}], \"executionId\": \"eb54ef0d-b152-4573-a27c-038d00607980\"}"
+    }
+  }
+}

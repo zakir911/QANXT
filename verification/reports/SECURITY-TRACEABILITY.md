@@ -14,7 +14,7 @@ One more thing verified by unit test rather than a golden one, and worth naming 
 
 The check-name agreement has four sides, and only three were held. The attack surface, the selector and the scan record share one C# constant, and SECPL-027 holds that against the engine's roster. The worker's runner map is the fourth: its keys are string literals and they are what a scan dispatches on. A name that drifts there is reported honestly — as a check that did not execute — which makes it worse rather than better, because coverage drops by one for ever and nothing fails. Three vitest tests in the worker now hold its runner list against the C# that defines the names, in both directions and on size; a one-character typo fails two of them.
 
-Checked against golden run `2026-12-25T21-05-39Z`.
+Checked against golden run `2026-12-25T23-16-19Z`.
 
 **90 of 90 requirements verified.**
 
@@ -113,9 +113,9 @@ Checked against golden run `2026-12-25T21-05-39Z`.
 
 ## Tests claimed by no requirement
 
-596 test(s). A test nobody can connect to a requirement is either verifying something undocumented or verifying nothing. This is reported rather than failed, because a test can legitimately exist to cover a defect no requirement anticipated. 595 of them belong to suites this matrix does not cover — they are the product certification's, not this document's — and 1 are continuous-quality tests that no requirement above names.
+597 test(s). A test nobody can connect to a requirement is either verifying something undocumented or verifying nothing. This is reported rather than failed, because a test can legitimately exist to cover a defect no requirement anticipated. 596 of them belong to suites this matrix does not cover — they are the product certification's, not this document's — and 1 are continuous-quality tests that no requirement above names.
 
-774 test id(s) are known to exist: 319 written as literals in a suite, 455 built at run time and proven by having executed.
+775 test id(s) are known to exist: 320 written as literals in a suite, 455 built at run time and proven by having executed.
 
 ```
 ACC-001  ACC-002  ACC-003  ACC-004  ACC-005  ACC-006  AIF-001  AIF-002  AIF-003  AIF-004  AIF-005  AIF-006
@@ -167,6 +167,6 @@ SECM-008  SECM-009  SECM-010  SECM-011  SECM-012  SECM-013  SECM-014  SECM-015  
 SECM-021  SECM-022  SECM-023  SECM-024  SECM-025  SECM-026  SECM-027  SECM-028  SECM-029  SECM-030  SECM-031  SECM-032
 SECM-033  SECN-002  SECP-006  SECP-007  SECP-008  SECP-009  SECP-010  SECP-011  SECP-012  SECP-013  SECP-014  SECP-015
 SECP-017  SECP-018  SECP-019  SECP-020  SECP-021  SECP-024  SECP-025  SECP-026  SECP-030  SECP-031  SECP-032  SECP-033
-SECP-034  VIS-001  VIS-002  VIS-003  VIS-004  VIS-005  VIS-006  VIS-007
+SECP-034  VIS-001  VIS-002  VIS-003  VIS-004  VIS-005  VIS-006  VIS-007  VIS-008
 ```
 
