@@ -406,6 +406,23 @@ export function extractForms(maxFields: number): RawForm[] {
     const hasNext = buttons.some(b => b.role === 'next');
     const isMultiStep = groups.length > 1 && visibleGroups.length < groups.length && hasNext;
     const indicator = root.querySelector('[aria-current="step"], .step-indicator, [data-step-indicator], [class*="stepper"]');
+    // A step's progress is usually drawn above its form rather than inside it — "Page 3 of 12"
+    // beside the heading — so a page-level reading is taken when the form carries none. Short
+    // elements only, and never one inside navigation or a pager, because "Page 2 of 5" under a
+    // listing is pagination rather than a flow. The control plane reads the result as the
+    // application declaring a step, and "page" alone is enough only for a step that saved and
+    // redirected; a GET submission has to say "step", "stage" or "phase".
+    const progress = indicator ? null : (() => {
+      const PROGRESS = /\b(step|stage|phase|part|page)\s+\d{1,2}\s*(of|\/)\s*\d{1,2}\b/i;
+      const current = document.querySelector('[aria-current="step"]');
+      if (current && textOf(current)) return current;
+      const candidates = Array.from(document.querySelectorAll('main p, main span, main div, main li, main small, main strong, body > p, header p, h1, h2, h3, h4, [role="progressbar"]')).slice(0, 400);
+      return candidates.find(el => {
+        const text = textOf(el);
+        if (!text || text.length > 80 || !PROGRESS.test(text)) return false;
+        return !el.closest('nav, [role="navigation"], [class*="pagination" i], [aria-label*="pagination" i], table');
+      }) ?? null;
+    })();
 
     const heading = (() => {
       const label = root.getAttribute('aria-label') ?? (root.getAttribute('aria-labelledby') ? textOf(document.getElementById(root.getAttribute('aria-labelledby')!)) : '');
@@ -441,7 +458,7 @@ export function extractForms(maxFields: number): RawForm[] {
       groupCount: Math.max(groups.length, 1),
       visibleGroup: Math.max(0, groups.findIndex(g => isVisible(g))),
       isMultiStep,
-      stepIndicatorText: indicator ? textOf(indicator) : null
+      stepIndicatorText: indicator ? textOf(indicator) : progress ? textOf(progress) : null
     };
   };
 

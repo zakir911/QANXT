@@ -8,7 +8,14 @@ public sealed record WizardChainRefusal(Guid FormId, string Reason);
 
 public sealed record WizardChains(
     IReadOnlyDictionary<Guid, IReadOnlyList<WizardStep>> StepsLeadingTo,
-    IReadOnlyList<WizardChainRefusal> Refusals);
+    IReadOnlyList<WizardChainRefusal> Refusals,
+    /// <summary>The steps to complete before arriving at a page, keyed by
+    /// <see cref="WizardChain.VisitKey"/>: for a page whose form is a chained step, that form's
+    /// chain; for a page with no form that a step was observed leading to — a review screen with
+    /// only a submit, a "your application was received" page — the chain to that step and the
+    /// step itself. What lets a page-level test (opens, accessibility, layout) arrive at a page
+    /// that its own address would redirect away from.</summary>
+    IReadOnlyDictionary<string, IReadOnlyList<WizardStep>>? StepsLeadingToPage = null);
 
 /// <summary>
 /// Joins the steps of a wizard spread across addresses, from what discovery observed.
@@ -43,17 +50,24 @@ public sealed record WizardChains(
 /// <item>A form that leads to its own page: a filter box, not a step.</item>
 /// <item>A cycle: a chain is a path, and a Back control that happens to be a submit would
 /// otherwise make one.</item>
-/// <item>A chain longer than <see cref="MaxSteps"/>: a prologue that drives nine screens
-/// before the test begins is slow, brittle, and almost certainly a misread graph.</item>
+/// <item>A chain longer than <see cref="MaxSteps"/>: past that the graph has more likely been
+/// misread than the application has that many screens in one flow.</item>
 /// <item>A form with nothing to press: a step is only a step if it can be completed.</item>
 /// </list>
 /// </summary>
 public static class WizardChain
 {
-    /// <summary>How many steps a chain may hold before it is refused. Three is the common
-    /// case and six is already unusual; beyond that the graph has more likely been misread
-    /// than the application has that many screens in one flow.</summary>
-    public const int MaxSteps = 6;
+    /// <summary>How many steps a chain may hold before it is refused.
+    ///
+    /// It was six, on the reasoning that three is common and six already unusual. That is true
+    /// of a payment and false of an application form, an insurance quote or a business
+    /// onboarding, where ten to fifteen pages is ordinary — and on a twelve-step loan journey
+    /// every step past the sixth was refused here, so its tests opened the step's address and
+    /// were reported blocked. Twenty-five keeps the refusal for a graph that has been misread
+    /// (a loop the cycle check missed, a listing paged to the end) while driving every real
+    /// journey measured. The crawl's per-shape allowance (<c>STEPS_PER_FLOW</c>) is the same
+    /// number, so a step the crawl maps is a step this will chain.</summary>
+    public const int MaxSteps = 25;
 
     public static WizardChains Build(IReadOnlyList<WizardStep> forms)
     {
@@ -69,6 +83,7 @@ public static class WizardChain
             .ToDictionary(group => group.Key, group => group.ToList());
 
         var edges = new Dictionary<Guid, Guid>();
+        var formless = new Dictionary<string, List<WizardStep>>(StringComparer.Ordinal);
         var ambiguous = new HashSet<string>(StringComparer.Ordinal);
         var arrivals = new Dictionary<string, List<WizardStep>>(StringComparer.Ordinal);
 
@@ -82,7 +97,14 @@ public static class WizardChain
             // was recorded as leading to step one, which closed the flow into a cycle and cost
             // every prologue in it (defect 235). A POST answer is not the page that address
             // serves.
-            if (!string.Equals(step.Form.Method, "get", StringComparison.OrdinalIgnoreCase)) continue;
+            //
+            // A POST the server answered with a redirect is the other shape, and the commonest one
+            // for a journey that saves as it goes: the answer is not rendered at the address it
+            // posted to, it is the page the server sent the browser on to. The crawl records that
+            // only when it watched the redirect happen (`post-redirect`), never by inference.
+            var byGet = string.Equals(step.Form.Method, "get", StringComparison.OrdinalIgnoreCase);
+            var byRedirect = !byGet && string.Equals(step.Form.SubmittingLedToBy, "post-redirect", StringComparison.Ordinal);
+            if (!byGet && !byRedirect) continue;
             if (!CanBeCompleted(step.Form))
             {
                 refusals.Add(new WizardChainRefusal(step.FormId,
@@ -92,7 +114,21 @@ public static class WizardChain
 
             var target = VisitKey(landed);
             if (target == VisitKey(step.PageUrl)) continue; // a filter, not a step
-            if (!byPage.TryGetValue(target, out var onTarget)) continue; // nothing discovered there
+            if (!byPage.TryGetValue(target, out var onTarget))
+            {
+                // A page with no form that a step leads to: the end of a journey, or a review
+                // screen whose only control is a submit. Nothing is chained *from* it, but a
+                // page test of it has to arrive the same way, so the arrival is kept — when the
+                // flow declares itself, by the same reading as below.
+                var declared = DeclaresAStep(step.Form, step.PageUrl, byGet ? StepEvidence.Get : StepEvidence.PostRedirect)
+                    || NamesAStepInItsQuery(landed);
+                if (declared)
+                {
+                    if (!formless.TryGetValue(target, out var into)) formless[target] = into = new List<WizardStep>();
+                    into.Add(step);
+                }
+                continue;
+            }
 
             // Submitting a form and arriving somewhere is not by itself a wizard. A search
             // box on /transactions submits to /transactions?q=... — a different address, a
@@ -104,8 +140,9 @@ public static class WizardChain
             // uses: a step named in the address or in the form's own hidden fields. `page=2`
             // is excluded there on purpose — a listing showing its second page is not a flow
             // on its second step.
-            if (!DeclaresAStep(step.Form, step.PageUrl)
-                && !onTarget.Any(reached => DeclaresAStep(reached.Form, reached.PageUrl))
+            var how = byGet ? StepEvidence.Get : StepEvidence.PostRedirect;
+            if (!DeclaresAStep(step.Form, step.PageUrl, how)
+                && !onTarget.Any(reached => DeclaresAStep(reached.Form, reached.PageUrl, how))
                 && !NamesAStepInItsQuery(landed))
             {
                 continue;
@@ -202,14 +239,67 @@ public static class WizardChain
             leadingTo[step.FormId] = path;
         }
 
-        return new WizardChains(leadingTo, refusals);
+        // Per page: a chained form's page takes its chain; a page with no form takes the chain to
+        // the one step observed leading there and that step. Two different steps leading to one
+        // formless page leave it without a prologue, for the reason two forms leading to a step do.
+        var toPage = new Dictionary<string, IReadOnlyList<WizardStep>>(StringComparer.Ordinal);
+        foreach (var (page, onPage) in byPage)
+            if (onPage.Count == 1 && leadingTo.TryGetValue(onPage[0].FormId, out var chain)) toPage[page] = chain;
+        var refused = refusals.Select(r => r.FormId).ToHashSet();
+        foreach (var (page, sources) in formless)
+        {
+            var distinct = sources.GroupBy(source => $"{source.Form.Key}|{FormShape.Hash(source.Form)}", StringComparer.Ordinal).ToList();
+            if (distinct.Count != 1) continue;
+            var source = distinct[0].OrderBy(s => s.PageUrl.Length).ThenBy(s => s.PageUrl, StringComparer.Ordinal).First();
+            if (refused.Contains(source.FormId)) continue;
+            var before = leadingTo.TryGetValue(source.FormId, out var prior) ? prior : Array.Empty<WizardStep>();
+            if (before.Count + 1 > MaxSteps) continue;
+            toPage[page] = before.Append(source).ToList();
+        }
+
+        return new WizardChains(leadingTo, refusals, toPage);
     }
 
     /// <summary>Whether this form, or the address it sits at, says it is one step of a
     /// flow. The same reading the form designer uses, kept in one place so the chain and
     /// the designer cannot disagree about what a step is.</summary>
     public static bool DeclaresAStep(DiscoveredFormModel form, string pageUrl)
-        => NamesAStepInItsQuery(pageUrl) || form.HiddenFieldNames.Any(NamesAStep);
+        => DeclaresAStep(form, pageUrl, StepEvidence.Get);
+
+    /// <summary>How a transition between two pages was observed, which decides how much of the
+    /// application's wording is enough to call it a step.</summary>
+    public enum StepEvidence { Get, PostRedirect }
+
+    /// <summary>
+    /// Whether a form says it is one step of a flow: a numbered step in its address, a hidden
+    /// field carrying one, or a progress line the page draws ("Step 3 of 12").
+    ///
+    /// The progress line is the application's own declaration and is how most journeys that are
+    /// not driven by a query parameter announce themselves; without it a save-and-continue
+    /// onboarding of named pages had no declaration this could read. "Page 3 of 12" counts only
+    /// for a POST answered with a redirect, because under a listing those words are pagination
+    /// and a listing's search is a GET. The browser worker reads the same rule
+    /// (<c>declaresStep</c>) so the crawl and this agree on what a step is.
+    /// </summary>
+    public static bool DeclaresAStep(DiscoveredFormModel form, string pageUrl, StepEvidence how)
+        => NamesAStepInItsQuery(pageUrl)
+           || form.HiddenFieldNames.Any(NamesAStep)
+           || IndicatorDeclaresAStep(form.StepIndicatorText, how);
+
+    public static bool IndicatorDeclaresAStep(string? text, StepEvidence how)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return false;
+        var match = System.Text.RegularExpressions.Regex.Match(text,
+            @"\b(step|stage|phase|part|page)\s+(\d{1,2})\s*(?:of|/)\s*(\d{1,2})\b",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        if (!match.Success) return false;
+        var at = int.Parse(match.Groups[2].Value);
+        var of = int.Parse(match.Groups[3].Value);
+        if (at < 1 || at > of) return false;
+        var word = match.Groups[1].Value.ToLowerInvariant();
+        if (how == StepEvidence.Get && word is "page" or "part") return false;
+        return true;
+    }
 
     /// <summary>
     /// Whether an address says it is one step of a wizard.

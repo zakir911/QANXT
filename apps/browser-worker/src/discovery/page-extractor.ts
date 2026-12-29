@@ -640,9 +640,20 @@ export interface RawClickCandidate {
  * submits, and reached no step of the wizard. Seventeen of that target's thirty-four planted
  * defects live behind those steps.
  *
- * **Only a GET form, and that is the whole safety argument.** HTTP defines GET as safe, the
- * caller has already refused a submit whose label reads as mutating, and filling a search box
- * or a step selector changes nothing on the server. A POST form is never filled here.
+ * **A GET form, or a POST step the caller was authorised to submit.** HTTP defines GET as safe,
+ * the caller has already refused a submit whose label reads as mutating, and filling a search
+ * box or a step selector changes nothing on the server. A POST form is filled only when the
+ * caller passes `allowPost`, which it does only where the application's state-changing setting
+ * authorises the press *and* the form declares itself one step of a flow. Without that a
+ * journey that saves each page and redirects to the next stopped at its first page, because
+ * the browser refused to send an empty required field and nothing was ever submitted.
+ *
+ * **The value fits what the field declares.** It used to be `1` for every number and the
+ * pattern was not read at all, so a loan amount with a minimum of 1,000 and a company number
+ * declared as eight digits were both refused by the browser, the press did nothing, and every
+ * step after them was unmapped — measured on a twelve-step journey that mapped two steps of
+ * twelve. A number takes the field's minimum when it has one, kept under its maximum; a value
+ * the browser still calls invalid for its pattern is rebuilt from the pattern.
  *
  * Deliberately minimal, in three ways. Only controls that are **required and empty** are
  * touched, so a form the application has already prefilled is submitted as the application
@@ -655,9 +666,56 @@ export interface RawClickCandidate {
  * Returns the names it filled, for the run's own record. A crawl that typed into an
  * application has to say so.
  */
-export function fillRequiredControlsOfGetForm(control: Element): string[] {
+export function fillRequiredControlsOfGetForm(control: Element, options?: { allowPost?: boolean }): string[] {
   const form = control?.closest('form');
-  if (!form || (form as HTMLFormElement).method?.toLowerCase() !== 'get') return [];
+  if (!form) return [];
+  if ((form as HTMLFormElement).method?.toLowerCase() !== 'get' && !options?.allowPost) return [];
+
+  // A value for a `pattern`, built from the pattern rather than guessed. Self-contained,
+  // because this function runs inside the page. Covers the shapes forms actually declare —
+  // character classes, escapes and literals with `{n}`, `{n,m}`, `+`, `*` and `?` — and gives
+  // up (returns null) on anything else, alternation and groups included, so the caller keeps
+  // the value it had rather than typing a wrong one.
+  const fromPattern = (pattern: string): string | null => {
+    let out = '';
+    let i = 0;
+    const source = pattern.replace(/^\^/, '').replace(/\$$/, '');
+    while (i < source.length) {
+      let atom = '';
+      const c = source[i] ?? '';
+      if (c === '(' || c === '|' || c === ')') return null;
+      if (c === '[') {
+        const end = source.indexOf(']', i + 1);
+        if (end < 0) return null;
+        const body = source.slice(i + 1, end);
+        if (body.startsWith('^')) return null;
+        const range = /^(?:\\.|.)-(?:\\.|.)/.exec(body);
+        const first = body[0] ?? 'a';
+        atom = range ? (first === '0' ? '1' : first) : first === '\\' ? (body[1] === 'd' ? '1' : 'a') : first;
+        if (atom === ' ' && body.length > 1) atom = body.replace(/ /g, '')[0] ?? 'a';
+        i = end + 1;
+      } else if (c === '\\') {
+        const e = source[i + 1];
+        atom = e === 'd' ? '1' : e === 'w' ? 'a' : e === 's' ? ' ' : e ?? '';
+        i += 2;
+      } else if (c === '.') {
+        atom = 'a'; i++;
+      } else {
+        atom = c; i++;
+      }
+      let times = 1;
+      const q = /^(\{(\d+)(?:,(\d*))?\}|\+|\*|\?)/.exec(source.slice(i));
+      if (q) {
+        if (q[2] !== undefined) times = Number(q[2]) || (q[3] ? 1 : 0);
+        else if (q[1] === '+') times = 1;
+        else times = 0;
+        if (q[2] !== undefined && Number(q[2]) === 0 && q[3]) times = 1;
+        i += (q[1] ?? '').length;
+      }
+      out += atom.repeat(times);
+    }
+    return out;
+  };
 
   const filled: string[] = [];
   const SYNTHETIC = 'qanxt';
@@ -667,7 +725,16 @@ export function fillRequiredControlsOfGetForm(control: Element): string[] {
     if (!element.required || element.disabled) continue;
     const kind = (element.getAttribute('type') ?? element.tagName).toLowerCase();
     if (kind === 'password' || kind === 'file' || kind === 'hidden') continue;
-    if (element.value !== '') continue;
+    // A box or a choice is filled by ticking it, and its `value` is never empty — "on" by
+    // default — so reading the value said a required consent box was already answered and
+    // it was never ticked: the browser refused the step and nothing after it was reached.
+    const choice = kind === 'checkbox' || kind === 'radio';
+    if (choice) {
+      const input = element as HTMLInputElement;
+      if (input.checked) continue;
+      if (kind === 'radio' && input.name && Array.from(form.querySelectorAll('input[type="radio"]'))
+        .some(other => (other as HTMLInputElement).name === input.name && (other as HTMLInputElement).checked)) continue;
+    } else if (element.value !== '') continue;
 
     if (element.tagName === 'SELECT') {
       const select = element as HTMLSelectElement;
@@ -714,7 +781,13 @@ export function fillRequiredControlsOfGetForm(control: Element): string[] {
     const wantsAnEmail = kind === 'email' || calledLike(/\b(e-?mail)\b/);
 
     if (wantsANumber) {
-      element.value = '1';
+      // Inside the declared range. The minimum is the obvious "first thing a person would try"
+      // value for a range; under a maximum below one, the maximum.
+      const min = Number(element.getAttribute('min'));
+      const max = Number(element.getAttribute('max'));
+      let value = element.getAttribute('min') !== null && Number.isFinite(min) ? min : 1;
+      if (element.getAttribute('max') !== null && Number.isFinite(max) && value > max) value = max;
+      element.value = String(value);
     } else if (wantsADate) {
       element.value = '2026-01-01';
     } else if (wantsAnEmail) {
@@ -724,6 +797,15 @@ export function fillRequiredControlsOfGetForm(control: Element): string[] {
     } else {
       element.value = SYNTHETIC;
     }
+    }
+
+    // A value the browser still refuses for its pattern is rebuilt from the pattern. Checked on
+    // the element rather than assumed, because the browser is what decides whether the press
+    // submits anything.
+    const declared = element.getAttribute('pattern');
+    if (declared && 'validity' in element && element.validity.patternMismatch) {
+      const built = fromPattern(declared);
+      if (built !== null) element.value = built;
     }
 
     filled.push(element.getAttribute('name') ?? element.getAttribute('id') ?? kind);

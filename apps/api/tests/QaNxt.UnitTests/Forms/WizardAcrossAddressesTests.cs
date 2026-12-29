@@ -271,6 +271,239 @@ public class WizardAcrossAddressesTests
             .Should().Be(WizardChain.VisitKey("http://bank/t"), "so is host case and a trailing slash");
     }
 
+    // ---- Long journeys --------------------------------------------------------------------
+    //
+    // A twelve-step loan application at ?step=N and a twelve-page onboarding that saves each
+    // page and redirects to the next. Before this, the chain refused anything past six steps,
+    // and a POST was never a step at all, so the onboarding had no chain and every test of its
+    // later pages opened an address that redirects to the first page.
+
+    private static Guid Id(int i) => Guid.Parse($"{i:00000000}-0000-0000-0000-0000000000aa");
+
+    private static List<WizardStep> LoanJourney(int steps)
+        => Enumerable.Range(1, steps).Select(i => new WizardStep(Id(i), $"http://lend/loan?step={i}", $"Step {i}",
+            Flow($"loan{i}", i == steps ? null : $"http://lend/loan?step={i + 1}", Field($"f{i}", "text", true)))).ToList();
+
+    private static readonly string[] Pages =
+        { "business", "contact", "address", "ownership", "trading", "turnover", "banking", "premises", "references", "insurance", "consents", "review" };
+
+    private static List<WizardStep> Onboarding(Func<int, DiscoveredFormModel, DiscoveredFormModel>? alter = null)
+        => Pages.Select((slug, i) =>
+        {
+            var form = Step(slug, i == Pages.Length - 1 ? null : $"http://lend/onboard/{Pages[i + 1]}", Field($"f{i}", "text", true)) with
+            {
+                Method = "post",
+                Action = $"/onboard/{slug}",
+                SubmittingLedToBy = i == Pages.Length - 1 ? null : "post-redirect",
+                StepIndicatorText = $"Page {i + 1} of {Pages.Length}"
+            };
+            return new WizardStep(Id(100 + i), $"http://lend/onboard/{slug}", slug, alter is null ? form : alter(i, form));
+        }).ToList();
+
+    [Fact]
+    public void A_twelve_step_journey_is_joined_from_its_first_step_to_its_last()
+    {
+        var chains = WizardChain.Build(LoanJourney(12));
+
+        chains.StepsLeadingTo[Id(12)].Select(step => step.FormId).Should().Equal(Enumerable.Range(1, 11).Select(Id),
+            "step twelve is reached by completing steps one to eleven, in order");
+        for (var i = 2; i <= 12; i++)
+            chains.StepsLeadingTo[Id(i)].Should().HaveCount(i - 1, $"step {i} has {i - 1} steps before it");
+        chains.Refusals.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void A_journey_exactly_as_long_as_the_bound_is_still_driven()
+    {
+        // The boundary the refusal test above does not pin: MaxSteps steps before the last page.
+        var chains = WizardChain.Build(LoanJourney(WizardChain.MaxSteps + 1));
+
+        chains.StepsLeadingTo[Id(WizardChain.MaxSteps + 1)].Should().HaveCount(WizardChain.MaxSteps);
+        chains.Refusals.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void A_save_and_continue_journey_of_named_pages_is_joined_in_order()
+    {
+        var chains = WizardChain.Build(Onboarding());
+
+        chains.StepsLeadingTo[Id(111)].Select(step => step.FormId).Should().Equal(Enumerable.Range(100, 11).Select(Id),
+            "the review page is reached by saving the eleven pages before it");
+        chains.Refusals.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void A_post_answered_in_place_is_not_a_step_even_on_a_page_that_says_it_is_one()
+    {
+        // The paired half of the case above, and defect 235's rule kept: a POST whose answer is
+        // rendered where it posted is not the page that address serves. Only a redirect the
+        // crawl watched happen joins two pages.
+        var chains = WizardChain.Build(Onboarding((_, form) => form with { SubmittingLedToBy = null }));
+
+        chains.StepsLeadingTo.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void A_post_that_redirects_without_declaring_a_step_is_not_a_flow()
+    {
+        // A "create" form posts and redirects to the record it made. That is a transition the
+        // crawl watched, and not a wizard: without the application calling it a step, nothing
+        // is joined.
+        var chains = WizardChain.Build(Onboarding((_, form) => form with { StepIndicatorText = null }));
+
+        chains.StepsLeadingTo.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Page_n_of_m_is_a_step_only_after_a_redirect_and_step_n_of_m_either_way()
+    {
+        // Under a listing "Page 2 of 5" is pagination, and a listing's search is a GET.
+        WizardChain.IndicatorDeclaresAStep("Page 3 of 12", WizardChain.StepEvidence.PostRedirect).Should().BeTrue();
+        WizardChain.IndicatorDeclaresAStep("Page 3 of 12", WizardChain.StepEvidence.Get).Should().BeFalse();
+        WizardChain.IndicatorDeclaresAStep("Step 3 of 12", WizardChain.StepEvidence.Get).Should().BeTrue();
+        WizardChain.IndicatorDeclaresAStep("Stage 2/4", WizardChain.StepEvidence.Get).Should().BeTrue();
+        WizardChain.IndicatorDeclaresAStep("Step 13 of 12", WizardChain.StepEvidence.PostRedirect).Should().BeFalse(
+            "a step past the end is not a reading of progress");
+        WizardChain.IndicatorDeclaresAStep("12 steps to better sleep", WizardChain.StepEvidence.PostRedirect).Should().BeFalse();
+        WizardChain.IndicatorDeclaresAStep(null, WizardChain.StepEvidence.PostRedirect).Should().BeFalse();
+    }
+
+    [Fact]
+    public void Every_test_of_a_journeys_last_page_completes_all_eleven_pages_before_it()
+    {
+        var journey = Onboarding();
+        var chains = WizardChain.Build(journey);
+        var review = journey[^1].Form with { Fields = new() { Field("declaration", "checkbox", true) } };
+
+        var design = FormTestDesigner.Design(new FormDesignContext(journey[^1].FormId, review,
+            journey[^1].PageUrl, "/onboard/review", review.Name, false,
+            Array.Empty<CorrelatedEndpoint>(), new TestingProfile(), null, chains.StepsLeadingTo[journey[^1].FormId]));
+
+        design.Tests.Should().NotBeEmpty();
+        foreach (var test in design.Tests)
+        {
+            test.Steps.First(step => step.Action == BrowserActionType.Navigate).Url
+                .Should().Be("http://lend/onboard/business", $"{test.Key} starts at the first page");
+            var presses = test.Steps.TakeWhile(step => step.Action != BrowserActionType.AssertPreconditionMet)
+                .Count(step => step.Action == BrowserActionType.Click && step.Description.StartsWith("Press \"Continue\""));
+            presses.Should().Be(11, $"{test.Key} completes every page before the one under test, none skipped");
+        }
+    }
+
+    [Fact]
+    public void A_review_page_with_no_form_is_reached_through_every_page_before_it()
+    {
+        // The end of a journey is often a page with no form: a review with only a submit, or a
+        // "received" screen. Nothing is chained from it, but its own tests have to arrive.
+        var journey = Onboarding().Take(Pages.Length - 1).ToList();
+
+        var chains = WizardChain.Build(journey);
+
+        var toReview = chains.StepsLeadingToPage![WizardChain.VisitKey("http://lend/onboard/review")];
+        toReview.Select(step => step.FormId).Should().Equal(Enumerable.Range(100, 11).Select(Id));
+        chains.StepsLeadingToPage[WizardChain.VisitKey("http://lend/onboard/consents")]
+            .Should().HaveCount(10, "a page with a chained form takes that form's chain");
+        chains.StepsLeadingToPage.Should().NotContainKey(WizardChain.VisitKey("http://lend/onboard/business"),
+            "the first page is opened by its address");
+    }
+
+    [Fact]
+    public void A_formless_page_a_create_form_redirects_to_is_not_a_journey_page()
+    {
+        var create = Step("note", "http://lend/notes/7") with { Method = "post", SubmittingLedToBy = "post-redirect" };
+        var chains = WizardChain.Build(new List<WizardStep> { new(Id(1), "http://lend/notes/new", "New note", create) });
+
+        chains.StepsLeadingToPage.Should().BeEmpty("nothing calls that transition a step");
+    }
+
+    [Fact]
+    public void A_dropdown_on_an_earlier_page_is_answered_with_one_of_its_options()
+    {
+        // The prologue "chose" the text default, "QA NXT test", in a dropdown that has no such
+        // option. The browser refused the empty required choice and every page after it was
+        // unreachable: on the loan lab, steps seven to twelve, in every test.
+        var choice = new FormFieldModel
+        {
+            Key = "purpose", Name = "purpose", Label = "Purpose", ControlType = "select", Required = true, Visible = true,
+            Locator = TestId("purpose"),
+            Options = new() { new FormOptionModel { Value = "", Label = "Choose…" }, new FormOptionModel { Value = "Equipment", Label = "Equipment" } }
+        };
+        var journey = LoanJourney(3);
+        journey[0] = journey[0] with { Form = journey[0].Form with { Fields = new() { choice } } };
+        var chains = WizardChain.Build(journey);
+
+        var design = FormTestDesigner.Design(new FormDesignContext(Id(3), journey[2].Form, journey[2].PageUrl, "/loan", "Step 3",
+            false, Array.Empty<CorrelatedEndpoint>(), new TestingProfile(), null, chains.StepsLeadingTo[Id(3)]));
+
+        foreach (var test in design.Tests)
+        {
+            var chosen = test.Steps.First(step => step.Action == BrowserActionType.Select);
+            chosen.Value.Should().Be("Equipment", $"{test.Key} chooses a real option, not a typed word");
+        }
+        ValueSynthesizer.Valid(new FormFieldModel { ControlType = "checkbox", Required = true }).Value.Should().Be("on");
+    }
+
+    [Fact]
+    public void Arrival_at_a_later_step_is_confirmed_by_its_address_and_not_only_by_a_form()
+    {
+        // A form with no id is located by position, and every page of a journey has one: the
+        // check passed on whichever page the browser was left on.
+        var journey = LoanJourney(4);
+        var chains = WizardChain.Build(journey);
+        var design = FormTestDesigner.Design(new FormDesignContext(Id(4), journey[3].Form, journey[3].PageUrl, "/loan", "Step 4",
+            false, Array.Empty<CorrelatedEndpoint>(), new TestingProfile(), null, chains.StepsLeadingTo[Id(4)]));
+
+        foreach (var test in design.Tests)
+            test.Steps.Where(step => step.Action == BrowserActionType.AssertPreconditionMet)
+                .Should().OnlyContain(step => step.Url == "http://lend/loan?step=4", test.Key);
+    }
+
+    private static DesignPage JourneyPage(string url, string route)
+        => new(Guid.NewGuid(), url, route, "Review", PageKind.Unknown, true, 200,
+            new[] { new DesignElement(Guid.NewGuid(), ElementKind.Heading, "Onboarding: Review", true,
+                new LocatorDescriptor { Strategy = LocatorStrategy.Role, Value = "heading", Name = "Onboarding: Review" }) });
+
+    [Fact]
+    public void A_page_test_of_a_journey_page_completes_the_journey_before_its_check()
+    {
+        // Page tests opened the page's own address. On a journey that keeps its progress on the
+        // server that address redirects to the first page, and every "opens", accessibility and
+        // layout test of pages two to twelve ran against page one under the later page's name.
+        var journey = Onboarding().Take(Pages.Length - 1).ToList();
+        var chains = WizardChain.Build(journey);
+        var review = JourneyPage("http://lend/onboard/review", "/onboard/review");
+
+        var design = PageTestDesigner.Design(new PageDesignContext(review, Array.Empty<NavigationHop>(), true, new HashSet<string>(),
+            new TestingProfile(), StepsToReachThisPage: chains.StepsLeadingToPage![WizardChain.VisitKey(review.Url)]));
+
+        design.Tests.Should().NotBeEmpty();
+        foreach (var test in design.Tests)
+        {
+            var steps = test.Steps.ToList();
+            var arrival = steps.FindIndex(step => step.Action == BrowserActionType.AssertPreconditionMet && step.Url == review.Url);
+            arrival.Should().BeGreaterThan(0, $"{test.Key} confirms it arrived");
+            steps.First(step => step.Action == BrowserActionType.Navigate).Url.Should().Be("http://lend/onboard/business", test.Key);
+            steps.Take(arrival).Count(step => step.Action == BrowserActionType.Click).Should().Be(11, $"{test.Key} completes all eleven pages");
+            steps.Take(arrival).Should().NotContain(step => step.Action == BrowserActionType.Navigate && step.Url == review.Url,
+                $"{test.Key} never opens the review's own address before it has arrived there");
+        }
+    }
+
+    [Fact]
+    public void A_journey_page_whose_earlier_page_cannot_be_completed_gets_a_gap_and_no_tests()
+    {
+        var journey = Onboarding().Take(Pages.Length - 1).ToList();
+        journey[3] = journey[3] with { Form = journey[3].Form with { Fields = new() { Field("secret", "password", true) } } };
+        var chains = WizardChain.Build(journey);
+        var review = JourneyPage("http://lend/onboard/review", "/onboard/review");
+
+        var design = PageTestDesigner.Design(new PageDesignContext(review, Array.Empty<NavigationHop>(), true, new HashSet<string>(),
+            new TestingProfile(), StepsToReachThisPage: chains.StepsLeadingToPage![WizardChain.VisitKey(review.Url)]));
+
+        design.Tests.Should().BeEmpty("a test that cannot arrive would test the first page under this page's name");
+        design.Gaps.Should().Contain(gap => gap.Missing == "/onboard/review: page-level tests" && gap.Reason.Contains("11 earlier pages"));
+    }
+
     // ---- What the designer does with a chain -------------------------------------------
 
     private static FormDesign DesignWithChain(DiscoveredFormModel form, IReadOnlyList<WizardStep>? chain)

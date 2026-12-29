@@ -41,6 +41,21 @@ public static class ValueSynthesizer
         if (IsNumeric(field)) return ValidNumber(field, variant);
         switch (field.ControlType)
         {
+            // A choice is answered with one of its own options. These fell through to the text
+            // default, so a journey's earlier step holding a dropdown was "filled" with "QA NXT
+            // test", the browser refused the empty required choice, and every test of every page
+            // after it stopped there — on a twelve-step loan application, steps seven to twelve.
+            case "select":
+            case "multiselect":
+            case "radio":
+            {
+                var options = field.Options.Where(o => !o.Disabled && o.Value.Length > 0).ToList();
+                if (options.Count == 0) return Synthesis.Cannot("It has no option with a value to choose.");
+                return Synthesis.Of(options[Math.Min(variant, options.Count - 1)].Value);
+            }
+            case "checkbox":
+            case "switch":
+                return Synthesis.Of("on");
             case "date": return ValidDate(field, variant);
             case "month": return ValidMonth(field, variant);
             case "week": return Synthesis.Of(variant == 0 ? "2026-W20" : "2026-W30");

@@ -393,7 +393,8 @@ public sealed class FormTestingService : IFormTestingService
                             : clickedUnnamed.Contains(page.Id) ? NoPathBecause.ControlNotIdentified
                             : NoPathBecause.ReachedByAddress,
                         CanRunAs(page.ReachedAsAccount),
-                        designPages.Where(p => p.Kind != PageKind.Login).Select(p => (p.Route, p.Title)).ToList()));
+                        designPages.Where(p => p.Kind != PageKind.Login).Select(p => (p.Route, p.Title)).ToList(),
+                        chains.StepsLeadingToPage is { } toPage && toPage.TryGetValue(WizardChain.VisitKey(page.Url), out var journey) ? journey : null));
                 if (profile.PageChecksAsEachAccount)
                     design = design with { Tests = design.Tests.Concat(PageTestDesigner.AsEachAccount(design, page, CanRunAs)).ToList() };
                 var made = 0;

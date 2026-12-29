@@ -1,0 +1,92 @@
+{
+  "key": "long-journey",
+  "name": "Harbour Lending",
+  "technology": "Node HTTP server, server-rendered HTML, cookie session. Two twelve-page journeys: a loan application whose steps advance by GET (?step=N, one form per step) and an onboarding journey whose named pages advance by POST answered with a 303 redirect. Every page past the first redirects to the first page unless the pages before it were completed, so a later page cannot be tested by opening its address.",
+  "domain": "small-business lending",
+  "baseUrl": "http://127.0.0.1:4980/home",
+  "healthUrl": "http://127.0.0.1:4980/health",
+  "start": "node test-lab/long-journey/server.js",
+  "auth": {
+    "strategy": "formLogin",
+    "loginUrl": "http://127.0.0.1:4980/login",
+    "username": "broker",
+    "password": "Harbour!2026"
+  },
+  "identities": [
+    { "label": "broker", "username": "broker", "password": "Harbour!2026", "role": "owner" }
+  ],
+  "budgetSeconds": 600,
+  "maxPages": 80,
+  "journeysNote": "Written before the application. Every page listed here is a step a person reaches only by completing the ones before it. The measurement this target exists for is that each of the 24 pages has form tests that arrived at it (a prologue that completed), not only the first page of each journey.",
+  "journeys": [
+    {
+      "name": "Loan application (GET steps)",
+      "pages": [
+        "/loan?step=1", "/loan?step=2", "/loan?step=3", "/loan?step=4", "/loan?step=5", "/loan?step=6",
+        "/loan?step=7", "/loan?step=8", "/loan?step=9", "/loan?step=10", "/loan?step=11", "/loan?step=12"
+      ]
+    },
+    {
+      "name": "Onboarding (POST then 303 redirect, named pages)",
+      "pages": [
+        "/onboard/business", "/onboard/contact", "/onboard/address", "/onboard/ownership", "/onboard/trading",
+        "/onboard/turnover", "/onboard/banking", "/onboard/premises", "/onboard/references", "/onboard/insurance",
+        "/onboard/consents", "/onboard/review"
+      ]
+    }
+  ],
+  "requirements": [
+    ["loan", "A broker can complete a twelve-step loan application and submit it."],
+    ["onboard", "A broker can complete a twelve-page business onboarding and submit it."]
+  ],
+  "defects": [
+    {
+      "id": "LJ_D01",
+      "class": "validation",
+      "severity": "high",
+      "statement": "Loan step 8: the repayment term declares a maximum of 360 months, and the server accepts 361.",
+      "keywords": ["term", "360", "361", "maximum", "above", "boundary"],
+      "routes": ["/loan?step=8", "/loan"]
+    },
+    {
+      "id": "LJ_D02",
+      "class": "accessibility",
+      "severity": "medium",
+      "statement": "Loan step 10: the collateral description box has no label, only placeholder text.",
+      "keywords": ["label", "accessible name", "placeholder", "collateral"],
+      "routes": ["/loan?step=10", "/loan"]
+    },
+    {
+      "id": "LJ_D03",
+      "class": "state",
+      "severity": "high",
+      "statement": "Loan step 11: going back to step 10 and pressing on empties the guarantor name already entered on step 11.",
+      "keywords": ["guarantor", "back", "step", "lost", "empty", "still holds"],
+      "routes": ["/loan?step=11", "/loan"]
+    },
+    {
+      "id": "LJ_D04",
+      "class": "validation",
+      "severity": "high",
+      "statement": "Onboarding page 9 (references): the referee email is not checked by the server, so 'not-an-email' is accepted.",
+      "keywords": ["email", "format", "invalid", "referee"],
+      "routes": ["/onboard/references"]
+    },
+    {
+      "id": "LJ_D05",
+      "class": "validation",
+      "severity": "high",
+      "statement": "Onboarding page 11 (consents): the required credit-check consent box is not enforced by the server; the page is accepted with it unticked.",
+      "keywords": ["consent", "required", "unticked", "unchecked", "without"],
+      "routes": ["/onboard/consents"]
+    },
+    {
+      "id": "LJ_D06",
+      "class": "responsive",
+      "severity": "medium",
+      "statement": "Onboarding page 12 (review): the summary table makes the page scroll sideways in a phone-width window.",
+      "keywords": ["sideways", "scroll", "horizontal", "overflow", "wide"],
+      "routes": ["/onboard/review"]
+    }
+  ]
+}

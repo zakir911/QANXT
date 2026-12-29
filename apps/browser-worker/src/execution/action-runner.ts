@@ -530,8 +530,29 @@ async function runAssertionAction(
       // Not an assertion about the application: an assertion about whether this test is in
       // a position to ask its question. A wizard step reached by filling the steps before
       // it either arrived or it did not, and "did not" is not a defect.
-      if (!target) throw new ActionError('assertPreconditionMet requires a target locator.', false);
       const why = action.expected?.trim();
+      // Arrival at a journey's page is the browser being at that page's address: its path, and
+      // its step number where the address carries one (`?step=7`). Other query values are the
+      // answers the earlier steps were given and differ from test to test, so they are not
+      // compared. A journey that enforces its order answers a later page's address with a
+      // redirect to the first page, and that redirect is what this has to notice: a form
+      // located by position is present on every page of a journey and cannot tell them apart.
+      if (action.url) {
+        const wanted = new URL(absolute(action.url, context.baseUrl));
+        const deadline = Date.now() + Math.min(timeout, 10_000);
+        let here = new URL(page.url());
+        while (!sameJourneyPage(here, wanted) && Date.now() <= deadline) {
+          await page.waitForTimeout(150);
+          here = new URL(page.url());
+        }
+        if (!sameJourneyPage(here, wanted)) {
+          throw new PreconditionNotMetError(why && why.length > 0
+            ? `${why} The browser is at ${page.url()}, not ${wanted.href}.`
+            : `The journey did not arrive at ${wanted.href}; the browser is at ${page.url()}.`);
+        }
+        if (!target) return;
+      }
+      if (!target) throw new ActionError('assertPreconditionMet requires a target locator or an address.', false);
       const count = await countOf(page, target);
       if (count > 0) {
         try {
@@ -1211,6 +1232,19 @@ async function locate(page: Page, descriptor: LocatorDescriptor | undefined, tim
 
 async function countOf(page: Page, descriptor: LocatorDescriptor): Promise<number> {
   return buildLocator(page, descriptor).count();
+}
+
+/** The step-naming query parameters, as the control plane's `WizardChain.NamesAStep` reads them. */
+const STEP_PARAMETER = /^(step|stage|phase|wizardstep|currentstep)$/;
+
+/** Whether two addresses are the same page of a journey: origin, path, and step number. */
+export function sameJourneyPage(here: URL, wanted: URL): boolean {
+  const path = (u: URL) => u.pathname.replace(/\/$/, '') || '/';
+  if (here.origin !== wanted.origin || path(here) !== path(wanted)) return false;
+  const steps = (u: URL) => [...u.searchParams]
+    .filter(([name]) => STEP_PARAMETER.test(name.replace(/[^A-Za-z0-9]/g, '').toLowerCase()))
+    .map(([name, value]) => `${name.toLowerCase()}=${value}`).sort().join('&');
+  return steps(here) === steps(wanted);
 }
 
 function absolute(url: string, baseUrl: string): string {

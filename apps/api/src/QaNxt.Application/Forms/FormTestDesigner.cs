@@ -222,6 +222,55 @@ public static class FormTestDesigner
 
     private const string Omit = "\u0000omit";
 
+    /// <summary>
+    /// The steps that arrive at a page reached only by completing a journey: open the journey's
+    /// first page, complete each page before this one with values it should accept, and confirm
+    /// the browser is at this page's address. For page-level tests — opens, accessibility,
+    /// layout — whose own address, opened cold, redirects to the first page: run there, each of
+    /// them tests the first page under the later page's name.
+    ///
+    /// Null when a step cannot be completed (a required password, a field nothing valid can be
+    /// made for), which the caller reports instead of driving half a journey.
+    /// </summary>
+    public static IReadOnlyList<DesignedStep>? JourneyPrologue(IReadOnlyList<WizardStep> before, string pageUrl, string pageName)
+    {
+        if (before.Count == 0) return null;
+        var steps = new List<DesignedStep> { new(BrowserActionType.Navigate, $"Open {JourneyStepName(before[0])}", Url: before[0].PageUrl) };
+        foreach (var step in before)
+        {
+            var advance = step.Form.Buttons.FirstOrDefault(b => b.Role == "next")
+                ?? step.Form.Buttons.FirstOrDefault(b => b.Role == "submit")
+                ?? step.Form.Buttons.FirstOrDefault(b => b.Type == "submit");
+            if (advance is null) return null;
+            foreach (var field in step.Form.Fields)
+            {
+                if (field.ReadOnly || field.Disabled || !field.Visible || !field.Required) continue;
+                if (field.ControlType == "password") return null;
+                var value = ValueSynthesizer.Valid(field).Value;
+                if (value is null) return null;
+                steps.Add(field.ControlType switch
+                {
+                    "select" or "multiselect" => new(BrowserActionType.Select, $"Choose \"{value}\" in {field.DisplayName}", field.Locator, value),
+                    "radio" => new(BrowserActionType.Check, $"Choose \"{value}\" in {field.DisplayName}",
+                        new LocatorDescriptor { Strategy = LocatorStrategy.Css, Value = $"{field.Locator.Value}[value=\"{value.Replace("\"", "\\\"")}\"]" }),
+                    "checkbox" or "switch" => new(BrowserActionType.Check, $"Tick {field.DisplayName}", field.Locator),
+                    "file" => new(BrowserActionType.Upload, $"Attach a generated file to {field.DisplayName}", field.Locator, value),
+                    _ => new(BrowserActionType.Fill, $"Enter a value {field.DisplayName} accepts", field.Locator, value)
+                });
+            }
+            steps.Add(new DesignedStep(BrowserActionType.Click, $"Press \"{advance.Label}\" on {JourneyStepName(step)}", advance.Locator));
+        }
+        steps.Add(new DesignedStep(BrowserActionType.AssertPreconditionMet, $"Confirm the journey reached {pageName}",
+            Url: pageUrl,
+            Expected: $"{pageName} was not reached by completing {Say.Count(before.Count, "earlier page")}, so nothing this test checks was observed."));
+        return steps;
+    }
+
+    private static string JourneyStepName(WizardStep step)
+        => string.IsNullOrWhiteSpace(step.Form.StepIndicatorText)
+            ? (string.IsNullOrWhiteSpace(step.FormName) ? "the earlier page" : step.FormName)
+            : step.Form.StepIndicatorText!.Trim();
+
     public static FormDesign Design(FormDesignContext ctx)
     {
         var design = DesignAsAnyone(ctx);
@@ -658,8 +707,14 @@ public static class FormTestDesigner
                 steps.AddRange(fill);
             }
 
+            // Confirmed by the address as well as the form. A form located by position — the
+            // only locator a form with no id or test id has — is present on every page of a
+            // journey, so on its own this passed on whichever page the browser was left on, and
+            // the next step failed and was filed as the test's failure. The address is the
+            // step's own (its path, and its step number where the address carries one).
             steps.Add(new DesignedStep(BrowserActionType.AssertPreconditionMet,
                 $"Confirm the wizard reached {Title}", _form.Locator,
+                Url: _ctx.PageUrl,
                 Expected: $"{Title} was not reached by completing {Say.Count(chain.Count, "earlier step")}, "
                     + "so nothing this test checks was observed."));
             return steps;
@@ -2867,6 +2922,7 @@ public static class FormTestDesigner
             {
                 Open(),
                 new(BrowserActionType.AssertPreconditionMet, $"Confirm {Title} is offered when opened directly", _form.Locator,
+                    Url: _ctx.PageUrl,
                     Expected: $"{Title} was not offered when opened out of order, so there was nothing to submit; "
                         + "the application may already refuse the shortcut, and nothing was observed either way."),
             };

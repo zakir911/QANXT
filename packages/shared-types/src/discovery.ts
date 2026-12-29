@@ -317,11 +317,17 @@ export interface DiscoveredForm {
    * one after it, and it is the only honest way to join them: the form's action and its
    * hidden fields can be read, but what the application does with them cannot.
    *
-   * Absent for almost every form. A POST form is never submitted while mapping, so a step
-   * whose own submit changes data has no value here, which is correct — reaching that step
-   * is a test, not a crawl.
+   * Absent for almost every form. A POST form is submitted while mapping only where the
+   * application's state-changing setting authorises it *and* the form declares itself one step
+   * of a flow; it is recorded here only when the server answered with a redirect to another
+   * address, because a POST answered in place is rendered at the address it posted to, which
+   * is not the page a GET of that address serves (defect 235).
    */
   submittingLedTo?: string;
+  /** How {@link submittingLedTo} was observed: a GET submission, or a POST answered with a
+   * redirect (the save-and-continue shape). Absent on records made before it existed, which
+   * were all GET. */
+  submittingLedToBy?: 'get' | 'post-redirect';
 }
 
 /** One observed effect of answering a control: fields shown, hidden, made required, or repopulated. */

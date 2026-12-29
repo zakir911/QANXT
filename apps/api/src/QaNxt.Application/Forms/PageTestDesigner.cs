@@ -55,7 +55,11 @@ public sealed record PageDesignContext(
     bool RunAsReachedAccount = false,
     /// <summary>UIV-017: the other screens' routes and titles, so a title shared with another
     /// screen can be named. Null when the caller has none, and the title is then only asked to exist.</summary>
-    IReadOnlyList<(string Route, string Title)>? OtherPages = null);
+    IReadOnlyList<(string Route, string Title)>? OtherPages = null,
+    /// <summary>The journey steps to complete before arriving at this page, when it is reached
+    /// only through one (<see cref="WizardChains.StepsLeadingToPage"/>). Null for almost every
+    /// page, and then every test opens the page's address exactly as before.</summary>
+    IReadOnlyList<WizardStep>? StepsToReachThisPage = null);
 
 /// <summary>What discovery knows about how it reached a page it has no click path for.</summary>
 public enum NoPathBecause
@@ -98,9 +102,50 @@ public static class PageTestDesigner
     private static readonly Regex PublicPage = new(@"contact|locate|locator|branch|atm|about|privacy|cookie|terms|faq|help|support|register|sign ?up|forgot|reset|disclaimer|sitemap|career|news|press|legal|security tips|grievance",
         RegexOptions.IgnoreCase);
 
+    /// <summary>
+    /// A page reached only by completing a journey is opened by completing it.
+    ///
+    /// Every page test opened the page's own address. On a journey that keeps its progress on the
+    /// server, a later page's address opened by a test that has completed nothing redirects to
+    /// the first page — so on a twelve-page loan application the "opens", accessibility and
+    /// layout tests of pages two to twelve each ran against page one and were reported as the
+    /// later page. That is a pass that observed nothing, or a failure filed against the wrong
+    /// screen, and either is worse than no test.
+    ///
+    /// So the first time a test opens this page's address, that one step becomes the journey:
+    /// open page one, complete each page before this one, and confirm the browser arrived. A
+    /// journey that cannot be driven leaves the tests out and says why, rather than letting them
+    /// test the first page under this page's name. A later step that opens the address again —
+    /// signed out, say — is left as it is, because the question there is what that address does.
+    /// </summary>
+    private static PageDesign ThroughTheJourney(PageDesignContext ctx, PageDesign design)
+    {
+        if (ctx.StepsToReachThisPage is not { Count: > 0 } before) return design;
+        var name = PageName(ctx.Page);
+        var prologue = FormTestDesigner.JourneyPrologue(before, ctx.Page.Url, name);
+        if (prologue is null)
+        {
+            return new PageDesign(Array.Empty<DesignedTest>(), design.Gaps.Append(new DesignedGap(TestCategory.Functional, null,
+                $"{ctx.Page.Route}: page-level tests",
+                $"This page is reached only by completing {QaNxt.Application.Text.Say.Count(before.Count, "earlier page")}, and one of them could not be filled with values it accepts, "
+                + "so a test could not arrive here. Opened directly, its address shows whatever the application shows someone who has not completed the journey.",
+                "Check the earlier pages' required fields have a value the application accepts (a stated rule or a test data set), and generate again.",
+                CoverageGapStatus.NotCovered)).ToList());
+        }
+
+        var tests = design.Tests.Select(test =>
+        {
+            var at = test.Steps.ToList().FindIndex(step => step.Action == BrowserActionType.Navigate && step.Url == ctx.Page.Url);
+            if (at < 0) return test;
+            var steps = test.Steps.Take(at).Concat(prologue).Concat(test.Steps.Skip(at + 1)).ToList();
+            return test with { Steps = steps };
+        }).ToList();
+        return design with { Tests = tests };
+    }
+
     public static PageDesign Design(PageDesignContext ctx)
     {
-        var design = DesignAsAnyone(ctx);
+        var design = ThroughTheJourney(ctx, DesignAsAnyone(ctx));
         return ctx.Page.ReachedAsAccount is { Length: > 0 } account && ctx.RunAsReachedAccount
             ? design with { Tests = design.Tests.Select(t => t with { RunAsAccount = account }).ToList() }
             : design;

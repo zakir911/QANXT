@@ -21,6 +21,7 @@ import { ADDRESS_NO_APPLICATION_SERVES, classifyPage, inferRequiresAuthenticatio
   navigationShapesNotYetMapped } from './classify.js';
 import { decide, linkLooksMutating, looksMutating, submitsGetForm } from './clickable.js';
 import { fillRequiredControlsOfGetForm } from './page-extractor.js';
+import { declaresStep } from './wizard-step.js';
 import type { RawClickCandidate } from './page-extractor.js';
 
 /** Controls examined per page. Enough for a full sidebar, bounded so one dense page
@@ -119,10 +120,12 @@ interface ApiInstanceCandidate {
 
 /**
  * How many addresses of one route shape may be mapped when each was reached by submitting
- * the one before it. Six, the same bound the chain builder puts on a flow it is willing to
- * drive: a flow longer than that has more likely been misread than built.
+ * the one before it. The same bound the chain builder puts on a flow it is willing to drive
+ * (`WizardChain.MaxSteps`). It was six, and a twelve-step loan application at `?step=N` lost
+ * steps seven to twelve here before any other limit was met: an application form, an
+ * insurance quote or an onboarding of twelve pages is an ordinary product, not a misread.
  */
-const STEPS_PER_FLOW = 6;
+export const STEPS_PER_FLOW = 25;
 
 interface QueueEntry {
   url: string;
@@ -1727,11 +1730,21 @@ export class Crawler {
         // A GET form with required controls refuses to submit until they hold something, so
         // the click does nothing at all: no navigation, no error, nothing to record. The
         // wizard step this exists to reach is exactly that shape.
-        if (submitsGetForm(candidate)) {
+        // The form this press submits, and whether it says it is one step of a flow. A POST
+        // step is filled and pressed only where the application's state-changing setting
+        // authorises it: a journey that saves each page and redirects to the next is otherwise
+        // a single screen, because the browser will not send an empty required field.
+        const pressedForm = candidate.formDomIndex >= 0 && candidate.type === 'submit'
+          ? discovered.forms?.find(form => form.domIndex === candidate.formDomIndex)
+          : undefined;
+        const postStep = Boolean(pressedForm && candidate.formMethod === 'post'
+          && this.options.budget.allowStateChangingClicks
+          && declaresStep(pressedForm, discovered.url, 'post-redirect'));
+        if (submitsGetForm(candidate) || postStep) {
           // Evaluated against the located element rather than a selector string: the
           // candidate's selector is Playwright's own dialect when the control has no id or
           // test id, and the page cannot parse it.
-          const filled = await locator.evaluate(fillRequiredControlsOfGetForm)
+          const filled = await locator.evaluate(fillRequiredControlsOfGetForm, { allowPost: postStep })
             .catch((error: unknown) => {
               this.note(`Could not fill the GET form at ${discovered.route || '/'} before pressing `
                 + `"${candidate.accessibleName || candidate.tagName}": `
@@ -1740,11 +1753,15 @@ export class Crawler {
               return [] as string[];
             });
           if (filled.length > 0) {
-            this.note(`Filled ${plural(filled.length, 'required field')} on the GET form at `
+            this.note(`Filled ${plural(filled.length, 'required field')} on the ${postStep ? 'POST step' : 'GET form'} at `
               + `${discovered.route || '/'} (${filled.join(', ')}) so that "`
-              + `${candidate.accessibleName || candidate.tagName}" could submit. A GET submits `
-              + 'nothing the application stores, and this is recorded because a crawl that '
-              + 'typed into an application has to say so.');
+              + `${candidate.accessibleName || candidate.tagName}" could submit. `
+              + (postStep
+                ? 'The form declares itself one step of a flow and state-changing interaction is authorised for '
+                  + 'this application, so this submission may have stored what was typed. '
+                : 'A GET submits nothing the application stores, and this is recorded because ')
+              + (postStep ? 'It is recorded because ' : '')
+              + 'a crawl that typed into an application has to say so.');
           }
         }
 
@@ -1769,6 +1786,16 @@ export class Crawler {
         // and a new tab. A navigation is read from the address afterwards.
         let effects = 0;
         const sawEffect = () => { effects++; };
+        // Whether the press was a POST the server answered with a redirect: the
+        // save-and-continue shape, where the next step is the page redirected to. 307 and 308
+        // repeat the POST, so what they land on is a POST answer and is not counted.
+        let postRedirected = false;
+        const sawNavigation = (response: { status(): number; request(): { method(): string; isNavigationRequest(): boolean; frame(): unknown } }) => {
+          const request = response.request();
+          if (request.isNavigationRequest() && request.frame() === page.mainFrame()
+            && request.method() === 'POST' && [301, 302, 303].includes(response.status())) postRedirected = true;
+        };
+        page.on('response', sawNavigation);
         const sawDialog = (dialog: { dismiss(): Promise<void> }) => { effects++; void dialog.dismiss().catch(() => undefined); };
         page.on('request', sawEffect);
         page.on('dialog', sawDialog);
@@ -1783,6 +1810,7 @@ export class Crawler {
           await page.waitForLoadState('networkidle', { timeout: 3000 }).catch(() => undefined);
         } finally {
           page.off('request', sawEffect);
+          page.off('response', sawNavigation);
           page.off('dialog', sawDialog);
           page.context().off('page', sawEffect);
         }
@@ -1814,6 +1842,7 @@ export class Crawler {
         }
 
         const after = page.url();
+        let continuesAFlow = false;
         if (visitKey(after) !== visitKey(startUrl)) {
           // Where submitting this form goes, recorded against the form itself.
           //
@@ -1828,19 +1857,29 @@ export class Crawler {
           const submitted = candidate.formDomIndex >= 0
             ? discovered.forms?.find(form => form.domIndex === candidate.formDomIndex)
             : undefined;
-          // A GET submission only: a POST's answer is rendered at the address it posted to,
-          // which is not the page a GET of that address serves, and recording it as a step
-          // closed the bank's payment flow into a cycle (defect 235).
-          if (submitted && submitsGetForm(candidate) && !submitted.submittingLedTo) {
+          // A GET submission, or a POST step the server answered with a redirect. A POST
+          // answered in place is rendered at the address it posted to, which is not the page a
+          // GET of that address serves, and recording it as a step closed the bank's payment
+          // flow into a cycle (defect 235) — which is why the redirect is required, not assumed.
+          const by = submitsGetForm(candidate) ? 'get' as const
+            : postStep && postRedirected ? 'post-redirect' as const : undefined;
+          if (submitted && by && !submitted.submittingLedTo) {
             submitted.submittingLedTo = after;
+            submitted.submittingLedToBy = by;
             this.note(`Submitting the ${submitted.name || 'form'} at ${discovered.route || '/'} `
-              + `led to ${after}, so a test of that page can be reached by filling this one.`);
+              + `led to ${after}${by === 'post-redirect' ? ' (the server answered the POST with a redirect)' : ''}, `
+              + 'so a test of that page can be reached by filling this one.');
           }
+          if (submitted && by && declaresStep(submitted, discovered.url, by)) continuesAFlow = true;
         }
         if (visitKey(after) !== visitKey(startUrl) && !this.visited.has(visitKey(after))) {
           found.push({
             url: after,
-            depth: entry.depth + 1,
+            // The next step of a flow is not a level deeper into the application: it is the
+            // same task carried on. Counted as depth, the default of three stopped every journey
+            // at its third page, and the bound of ten at its tenth. The flow is bounded instead
+            // by the per-shape allowance and the page budget, and named pages by the budget.
+            depth: continuesAFlow ? entry.depth : entry.depth + 1,
             parentNormalizedUrl: discovered.normalizedUrl,
             viaAccessibleName: candidate.accessibleName || undefined,
             reachedBySubmitting: candidate.formDomIndex >= 0 && candidate.type === 'submit'

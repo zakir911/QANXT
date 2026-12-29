@@ -218,4 +218,104 @@ describe('filling a GET form so its wizard step can submit', () => {
 
     expect(await fill('[data-testid="go"]')).toEqual(['note']);
   });
+
+  // A twelve-step journey mapped two steps of twelve: every number was `1` and no pattern was
+  // read, so a loan amount with a minimum of 1,000 and a company number declared as eight
+  // digits were both refused by the browser, and the press on Continue did nothing. Each test
+  // asks the browser, because the browser is what decides whether anything is submitted.
+  const valid = () => page.evaluate(() => (document.querySelector('form') as HTMLFormElement).checkValidity());
+
+  test('a number takes its minimum, so a declared range is honoured', async () => {
+    await page.setContent(`
+      <form method="get">
+        <input type="number" name="amount" min="1000" max="500000" required>
+        <input type="number" name="term" min="12" max="360" required>
+        <button type="submit" data-testid="go">Continue</button>
+      </form>`);
+
+    await fill('[data-testid="go"]');
+
+    expect(await valid()).toBe(true);
+    expect(await page.evaluate(() => Array.from(document.querySelectorAll('input'), i => i.value))).toEqual(['1000', '12']);
+  });
+
+  test('a number with only a maximum below one stays under it', async () => {
+    await page.setContent(`
+      <form method="get">
+        <input type="number" name="ratio" max="0" required>
+        <button type="submit" data-testid="go">Continue</button>
+      </form>`);
+
+    await fill('[data-testid="go"]');
+
+    expect(await valid()).toBe(true);
+  });
+
+  test('a declared pattern is followed, whatever the field is called', async () => {
+    await page.setContent(`
+      <form method="get">
+        <label for="c">Company number (8 digits)</label><input id="c" name="companyNumber" pattern="[0-9]{8}" required>
+        <label for="s">Sort code</label><input id="s" name="sortCode" pattern="[0-9]{6}" required>
+        <label for="p">Postcode</label><input id="p" name="postcode" pattern="[A-Za-z0-9 ]{5,8}" required>
+        <label for="t">Phone</label><input id="t" type="tel" name="phone" pattern="[0-9 +]{7,15}" required>
+        <label for="r">Reference</label><input id="r" name="ref" pattern="REF-\\d{4}" required>
+        <button type="submit" data-testid="go">Continue</button>
+      </form>`);
+
+    await fill('[data-testid="go"]');
+
+    expect(await valid()).toBe(true);
+    expect(await page.evaluate(() => (document.querySelector('#c') as HTMLInputElement).value)).toBe('11111111');
+  });
+
+  test('a pattern it cannot build from is left with the value it had, never a guess', async () => {
+    await page.setContent(`
+      <form method="get">
+        <input name="choice" pattern="(yes|no)" required>
+        <button type="submit" data-testid="go">Continue</button>
+      </form>`);
+
+    await fill('[data-testid="go"]');
+
+    expect(await page.evaluate(() => (document.querySelector('input') as HTMLInputElement).value)).toBe('qanxt');
+    expect(await valid()).toBe(false);
+  });
+
+  test('a required checkbox is ticked: its value is "on" before anyone touches it', async () => {
+    await page.setContent(`
+      <form method="get">
+        <input type="checkbox" id="k" name="consent" required><label for="k">I consent</label>
+        <button type="submit" data-testid="go">Continue</button>
+      </form>`);
+
+    expect(await valid()).toBe(false);
+    expect(await fill('[data-testid="go"]')).toEqual(['consent']);
+    expect(await valid()).toBe(true);
+  });
+
+  test('a required radio group gets one choice, and a group already answered is left alone', async () => {
+    await page.setContent(`
+      <form method="get">
+        <input type="radio" name="premises" value="Owned" required>
+        <input type="radio" name="premises" value="Leased" required>
+        <input type="radio" name="size" value="Small" required>
+        <input type="radio" name="size" value="Large" required checked>
+        <button type="submit" data-testid="go">Continue</button>
+      </form>`);
+
+    await fill('[data-testid="go"]');
+
+    expect(await valid()).toBe(true);
+    const checked = await page.evaluate(() => Array.from(document.querySelectorAll('input:checked'), i => (i as HTMLInputElement).value));
+    expect(checked).toEqual(['Owned', 'Large']);
+  });
+
+  test('a POST step is filled only when the caller was authorised to submit it', async () => {
+    // The paired half of "a POST form is never filled": the same form, with the permission.
+    await page.setContent(STEP_ONE.replace('method="get"', 'method="post"'));
+
+    expect(await page.locator('[data-testid="payee-next"]').evaluate(
+      fillRequiredControlsOfGetForm, { allowPost: true })).toEqual(['payeeId']);
+    expect(await valid()).toBe(true);
+  });
 }, 120_000);
