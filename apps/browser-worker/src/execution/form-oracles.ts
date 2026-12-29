@@ -1138,7 +1138,10 @@ export async function submitDirectly(
   const fields = new Map(serialised.fields);
   for (const [name, forced] of Object.entries(check.overrides ?? {})) fields.set(name, forced);
   for (const name of check.omit ?? []) fields.delete(name);
-  if (fields.size === 0) {
+  // A form whose one field is the one being left out (a consent box alone on its page) sends
+  // an empty submission, and that empty submission is exactly the question. Refusing to send
+  // it reported the check as failing, on a consent page the server does not enforce.
+  if (serialised.fields.length === 0 && (check.omit ?? []).length === 0) {
     throw new OracleError('The form carries no named fields, so there is no submission to send.');
   }
 
