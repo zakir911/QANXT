@@ -1197,7 +1197,7 @@ export async function submitDirectly(
              detail: `${method} ${target} answered ${status} with the form and a complaint on it, `
                + 'which is a refusal.' };
   }
-  if (location && sameRoute(location, target)) {
+  if (location && sameRoute(location, method === 'GET' ? withQuery(target, payload) : target)) {
     return { verdict: 'refused', status, method, target,
              detail: `${method} ${target} answered ${status} and redirected back to the form it `
                + 'was posted to, which is a refusal.' };
@@ -1338,10 +1338,22 @@ export function firstComplaint(body: string): string | undefined {
 /** True when a redirect goes back where the submission came from, which is a refusal. */
 export function sameRoute(location: string, target: string): boolean {
   try {
-    return new URL(location, target).pathname === new URL(target).pathname;
+    const there = new URL(location, target);
+    const here = new URL(target);
+    // A journey's steps share one path and differ by the step they name: /loan?step=8
+    // answering with /loan?step=9 has moved on, and reading that as "redirected back to the
+    // form" called every accepted step a refusal.
+    return there.pathname === here.pathname && stepsNamed(there) === stepsNamed(here);
   } catch {
     return false;
   }
+}
+
+/** The step-naming query values of an address, as `WizardChain.NamesAStep` reads them. */
+function stepsNamed(url: URL): string {
+  return [...url.searchParams]
+    .filter(([name]) => /^(step|stage|phase|wizardstep|currentstep)$/.test(name.replace(/[^A-Za-z0-9]/g, '').toLowerCase()))
+    .map(([name, value]) => `${name.toLowerCase()}=${value}`).sort().join('&');
 }
 
 export function collapse(text: string): string {

@@ -504,6 +504,28 @@ public class WizardAcrossAddressesTests
         design.Gaps.Should().Contain(gap => gap.Missing == "/onboard/review: page-level tests" && gap.Reason.Contains("11 earlier pages"));
     }
 
+    [Fact]
+    public void A_journey_step_sent_by_GET_asks_the_server_as_well_as_the_browser()
+    {
+        // The loan lab's step eight refuses a term of 361 months in the browser and accepts it
+        // on the server. The server half was asked only of POST forms, because a GET filter box
+        // enforces nothing, so the defect went unreported while "refuses 361" passed.
+        var term = Field("term", "number", true) with { Constraints = new() { ["min"] = "12", ["max"] = "360" } };
+        var journey = LoanJourney(3);
+        journey[1] = journey[1] with { Form = journey[1].Form with { Fields = new() { term } } };
+        var chains = WizardChain.Build(journey);
+
+        var asStep = FormTestDesigner.Design(new FormDesignContext(Id(2), journey[1].Form, journey[1].PageUrl, "/loan", "Step 2",
+            false, Array.Empty<CorrelatedEndpoint>(), new TestingProfile(), null, chains.StepsLeadingTo[Id(2)]));
+        var alone = FormTestDesigner.Design(new FormDesignContext(Id(2), journey[1].Form with { SubmittingLedTo = null }, "http://lend/search", "/search", "Search",
+            false, Array.Empty<CorrelatedEndpoint>(), new TestingProfile(), null, null));
+
+        static bool AsksServer(FormDesign d, string key) => d.Tests.Where(t => t.Name.Contains(key))
+            .Any(t => t.Steps.Any(s => s.Action == BrowserActionType.AssertServerEnforces));
+        AsksServer(asStep, "361").Should().BeTrue("a journey step is decided by the server");
+        AsksServer(alone, "361").Should().BeFalse("a GET form that is not a step is a filter, and enforces nothing");
+    }
+
     // ---- What the designer does with a chain -------------------------------------------
 
     private static FormDesign DesignWithChain(DiscoveredFormModel form, IReadOnlyList<WizardStep>? chain)

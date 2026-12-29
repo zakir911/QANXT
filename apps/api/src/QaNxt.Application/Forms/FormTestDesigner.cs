@@ -919,6 +919,11 @@ public static class FormTestDesigner
         /// legible when the browser-side refusal is checked first: on its own, a server
         /// accepting a value nothing objects to is an unconstrained field, not a defect.
         /// </summary>
+        /// <summary>A step of a journey discovery joined: one with steps before it, or one whose
+        /// submission was observed leading to the next step's address.</summary>
+        private bool IsJourneyStep => _ctx.StepsToReachThisForm is { Count: > 0 }
+            || FormTestDesigner.NextStepAddress(_form.SubmittingLedTo, _ctx.PageUrl) is not null;
+
         private IEnumerable<DesignedStep> RefusedEverywhere(string why, string? rule = null)
         {
             yield return Rejected(why);
@@ -930,8 +935,11 @@ public static class FormTestDesigner
         private IEnumerable<DesignedStep> ServerAlso(string? rule)
         {
 
-            if (!_transactional || _form.Action is null) yield break;
-            if (string.Equals(_form.Method, "get", StringComparison.OrdinalIgnoreCase)) yield break;
+            if ((!_transactional && !IsJourneyStep) || _form.Action is null) yield break;
+            // A GET filter box enforces nothing. A GET step of a journey does: the server decides
+            // whether the answers move the customer on, and a term of 361 months refused by the
+            // browser and accepted by the server is the same defect whichever verb carries it.
+            if (string.Equals(_form.Method, "get", StringComparison.OrdinalIgnoreCase) && !IsJourneyStep) yield break;
 
             // The locator is serialised as itself, through the same options the rest of the
             // wire uses. Hand-building it produced "testid" where the worker's grammar says
