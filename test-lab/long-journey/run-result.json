@@ -1,0 +1,1143 @@
+{
+  "key": "long-journey",
+  "name": "Harbour Lending",
+  "technology": "Node HTTP server, server-rendered HTML, cookie session. Two twelve-page journeys: a loan application whose steps advance by GET (?step=N, one form per step) and an onboarding journey whose named pages advance by POST answered with a 303 redirect. Every page past the first redirects to the first page unless the pages before it were completed, so a later page cannot be tested by opening its address.",
+  "domain": "small-business lending",
+  "ranAt": "2026-12-29T19:09:37.112Z",
+  "planted": 6,
+  "stages": {
+    "application": {
+      "id": "40dd3668-2369-442c-ba95-b0443b99cf84",
+      "authStrategy": "formLogin",
+      "budget": 600,
+      "maxPages": 80
+    },
+    "discovery": {
+      "status": "completed",
+      "pages": 5,
+      "elements": 31,
+      "endpoints": 1,
+      "byKind": {
+        "heading": 5,
+        "link": 13,
+        "textInput": 4,
+        "form": 4,
+        "button": 4,
+        "passwordInput": 1
+      },
+      "paths": [
+        "/home",
+        "/loan",
+        "/login",
+        "/onboard/business"
+      ],
+      "groundTruthRoutesNothingReached": [
+        "/loan?step=10",
+        "/loan?step=11",
+        "/loan?step=8",
+        "/onboard/consents",
+        "/onboard/references",
+        "/onboard/review"
+      ],
+      "message": null
+    },
+    "forms": {
+      "count": 4,
+      "list": [
+        {
+          "id": "66d4339c-2d99-4666-abbb-ba78f60746a9",
+          "route": "/loan",
+          "name": "Loan application: Company number",
+          "fields": 1
+        },
+        {
+          "id": "c4b91786-374d-4dc4-9f8e-0e4091484047",
+          "route": "/loan",
+          "name": "Loan application: Business name",
+          "fields": 1
+        },
+        {
+          "id": "f6ea6c00-7b6f-4346-9fc6-5a56c4701cff",
+          "route": "/login",
+          "name": "Sign in",
+          "fields": 2
+        },
+        {
+          "id": "bf52e788-247f-4a7a-a737-8df102934fd8",
+          "route": "/onboard/business",
+          "name": "Onboarding: Business",
+          "fields": 1
+        }
+      ]
+    },
+    "design": {
+      "testSuiteId": "c0bc099f-1d6e-4108-a468-7bad5a808703",
+      "testSuiteName": "Harbour Lending — form level",
+      "forms": 4,
+      "testsCreated": 476,
+      "testsUpdated": 0,
+      "testsUnchanged": 0,
+      "testsDeprecated": 0,
+      "testsLeftAsEdited": 0,
+      "gaps": 53,
+      "humanTasks": 17,
+      "findings": 2,
+      "usedAi": false,
+      "engine": "QA NXT form and page test engine (deterministic)",
+      "perForm": [
+        {
+          "formId": "66d4339c-2d99-4666-abbb-ba78f60746a9",
+          "name": "Loan application: Company number",
+          "route": "/loan",
+          "fields": 1,
+          "tests": 62,
+          "gaps": 7,
+          "humanTasks": 3,
+          "findings": 0,
+          "testsByCategory": {
+            "smoke": 1,
+            "functional": 1,
+            "negative": 4,
+            "accessibility": 6,
+            "validation": 3,
+            "equivalence": 1,
+            "inputValidation": 16,
+            "multiStep": 2,
+            "errorHandling": 1,
+            "recovery": 3,
+            "stateTransition": 3,
+            "security": 2,
+            "api": 1,
+            "performance": 3,
+            "responsive": 5,
+            "compatibility": 5,
+            "visual": 3,
+            "exploratory": 3
+          },
+          "notApplicable": [
+            "crossField",
+            "dynamic",
+            "workflow",
+            "regression",
+            "reliability"
+          ]
+        },
+        {
+          "formId": "c4b91786-374d-4dc4-9f8e-0e4091484047",
+          "name": "Loan application: Business name",
+          "route": "/loan",
+          "fields": 1,
+          "tests": 61,
+          "gaps": 6,
+          "humanTasks": 3,
+          "findings": 1,
+          "testsByCategory": {
+            "smoke": 1,
+            "functional": 1,
+            "negative": 4,
+            "accessibility": 6,
+            "boundary": 3,
+            "equivalence": 1,
+            "inputValidation": 16,
+            "errorHandling": 1,
+            "recovery": 3,
+            "stateTransition": 3,
+            "security": 2,
+            "api": 1,
+            "performance": 3,
+            "responsive": 5,
+            "compatibility": 5,
+            "visual": 3,
+            "exploratory": 3
+          },
+          "notApplicable": [
+            "crossField",
+            "dynamic",
+            "workflow",
+            "regression",
+            "reliability"
+          ]
+        },
+        {
+          "formId": "f6ea6c00-7b6f-4346-9fc6-5a56c4701cff",
+          "name": "Sign in",
+          "route": "/login",
+          "fields": 2,
+          "tests": 55,
+          "gaps": 7,
+          "humanTasks": 7,
+          "findings": 0,
+          "testsByCategory": {
+            "smoke": 1,
+            "functional": 1,
+            "negative": 4,
+            "accessibility": 8,
+            "inputValidation": 16,
+            "reliability": 3,
+            "errorHandling": 2,
+            "stateTransition": 2,
+            "security": 3,
+            "api": 1,
+            "performance": 2,
+            "responsive": 4,
+            "compatibility": 3,
+            "visual": 3,
+            "exploratory": 2
+          },
+          "notApplicable": [
+            "crossField",
+            "dynamic",
+            "regression"
+          ]
+        },
+        {
+          "formId": "bf52e788-247f-4a7a-a737-8df102934fd8",
+          "name": "Onboarding: Business",
+          "route": "/onboard/business",
+          "fields": 1,
+          "tests": 74,
+          "gaps": 6,
+          "humanTasks": 4,
+          "findings": 1,
+          "testsByCategory": {
+            "smoke": 1,
+            "functional": 2,
+            "negative": 4,
+            "accessibility": 6,
+            "boundary": 3,
+            "dataIntegrity": 3,
+            "equivalence": 1,
+            "inputValidation": 20,
+            "usability": 1,
+            "reliability": 3,
+            "errorHandling": 1,
+            "recovery": 3,
+            "stateTransition": 3,
+            "security": 3,
+            "api": 1,
+            "performance": 3,
+            "responsive": 5,
+            "compatibility": 5,
+            "visual": 3,
+            "exploratory": 3
+          },
+          "notApplicable": [
+            "crossField",
+            "dynamic",
+            "workflow",
+            "regression"
+          ]
+        }
+      ],
+      "warnings": [
+        "Loan application: Company number: keeps each tab's answers when the wizard is open twice: not stored, a step is not executable (step \"Open Loan application: Business name\": navigate requires a url.)."
+      ],
+      "pages": 4,
+      "pageTests": 203,
+      "perPage": [
+        {
+          "pageId": "5a7508a9-6849-429b-adc0-8ff9f4ff4072",
+          "name": "Home · Harbour Lending (/home)",
+          "route": "/home",
+          "tests": 51,
+          "reachedByClicking": false,
+          "testsByCategory": {
+            "smoke": 3,
+            "security": 2,
+            "accessibility": 11,
+            "usability": 2,
+            "visual": 7,
+            "functional": 1,
+            "reliability": 2,
+            "compatibility": 6,
+            "responsive": 8,
+            "performance": 6,
+            "errorHandling": 1,
+            "dataIntegrity": 2
+          }
+        },
+        {
+          "pageId": "fa340420-1c60-423c-9b53-3718ae6bbbb9",
+          "name": "Loan application: Business name · Harbour Lending (/loan)",
+          "route": "/loan",
+          "tests": 51,
+          "reachedByClicking": true,
+          "testsByCategory": {
+            "smoke": 3,
+            "workflow": 1,
+            "security": 2,
+            "accessibility": 14,
+            "usability": 3,
+            "visual": 6,
+            "functional": 3,
+            "compatibility": 4,
+            "responsive": 9,
+            "performance": 3,
+            "reliability": 1,
+            "dataIntegrity": 2
+          }
+        },
+        {
+          "pageId": "6df1e58b-5ebb-4237-9670-8df83c139fe3",
+          "name": "Onboarding: Business · Harbour Lending (/onboard/business)",
+          "route": "/onboard/business",
+          "tests": 51,
+          "reachedByClicking": true,
+          "testsByCategory": {
+            "smoke": 3,
+            "workflow": 1,
+            "security": 2,
+            "accessibility": 14,
+            "usability": 3,
+            "visual": 6,
+            "functional": 3,
+            "compatibility": 4,
+            "responsive": 9,
+            "performance": 3,
+            "reliability": 1,
+            "dataIntegrity": 2
+          }
+        },
+        {
+          "pageId": "6396f711-8926-4032-a416-963598e6353f",
+          "name": "Loan application: Company number · Harbour Lending (/loan)",
+          "route": "/loan",
+          "tests": 50,
+          "reachedByClicking": false,
+          "testsByCategory": {
+            "smoke": 3,
+            "security": 2,
+            "accessibility": 14,
+            "usability": 3,
+            "visual": 6,
+            "functional": 3,
+            "compatibility": 4,
+            "responsive": 9,
+            "performance": 3,
+            "reliability": 1,
+            "dataIntegrity": 2
+          }
+        }
+      ]
+    },
+    "scan": {
+      "ok": true,
+      "id": "4a02e33a-6491-459b-beb9-f6b5547fbb55",
+      "status": "completed",
+      "requestsIssued": 526,
+      "requestsBlocked": 2,
+      "checksExecuted": [
+        "api.graphql-introspection",
+        "api.graphql-limits",
+        "api.method-handling",
+        "auth.default-credentials",
+        "auth.enumeration",
+        "auth.lockout",
+        "auth.password-echo",
+        "auth.session-fixation",
+        "auth.session-logout",
+        "auth.session-predictable",
+        "auth.undeclared-signin",
+        "injection.sql-headers",
+        "passive.browser-storage",
+        "passive.cleartext",
+        "passive.cookies",
+        "passive.document-metadata",
+        "passive.headers",
+        "passive.misconfiguration",
+        "passive.pii-in-url",
+        "passive.script-review",
+        "passive.sensitive-data",
+        "passive.serialised-objects",
+        "passive.source-maps",
+        "passive.sri",
+        "passive.storage-listing",
+        "passive.version",
+        "passive.vulnerable-libraries",
+        "request.host-header",
+        "xss.dom",
+        "xss.reflected",
+        "authz.token",
+        "passive.cors",
+        "api.input-validation",
+        "api.mass-assignment",
+        "injection.nosql",
+        "xss.stored"
+      ],
+      "checksConfigured": [
+        "api.error-shape",
+        "api.excessive-data",
+        "api.graphql-introspection",
+        "api.graphql-limits",
+        "api.input-validation",
+        "api.mass-assignment",
+        "api.method-handling",
+        "api.page-size",
+        "api.payload-limit",
+        "auth.default-credentials",
+        "auth.enumeration",
+        "auth.lockout",
+        "auth.oauth",
+        "auth.password-echo",
+        "auth.refresh-rotation",
+        "auth.reset-enumeration",
+        "auth.reset-host",
+        "auth.reset-predictable",
+        "auth.reset-reuse",
+        "auth.second-factor",
+        "auth.session-fixation",
+        "auth.session-lifetime",
+        "auth.session-limits",
+        "auth.session-logout",
+        "auth.session-predictable",
+        "auth.session-revoke",
+        "auth.signup-verify",
+        "auth.undeclared-signin",
+        "authz.missing",
+        "authz.path-variants",
+        "authz.readonly",
+        "authz.token",
+        "authz.vertical",
+        "injection.nosql",
+        "injection.sql",
+        "injection.sql-headers",
+        "injection.xml",
+        "passive.browser-storage",
+        "passive.cache-control",
+        "passive.cleartext",
+        "passive.cookies",
+        "passive.cors",
+        "passive.dangling-dns",
+        "passive.document-metadata",
+        "passive.guessed-files",
+        "passive.headers",
+        "passive.host-variants",
+        "passive.https-redirect",
+        "passive.misconfiguration",
+        "passive.old-api-versions",
+        "passive.pii-in-url",
+        "passive.script-inventory",
+        "passive.script-review",
+        "passive.sensitive-data",
+        "passive.serialised-objects",
+        "passive.session-in-url",
+        "passive.source-maps",
+        "passive.sri",
+        "passive.storage-listing",
+        "passive.tls",
+        "passive.version",
+        "passive.vulnerable-libraries",
+        "request.csrf",
+        "request.csv-injection",
+        "request.host-header",
+        "request.mail-header",
+        "request.origin",
+        "request.parameter-pollution",
+        "request.websocket-messages",
+        "request.websocket-origin",
+        "xss.dom",
+        "xss.reflected",
+        "xss.stored"
+      ],
+      "checksNotExecuted": [
+        "api.error-shape",
+        "api.excessive-data",
+        "api.page-size",
+        "api.payload-limit",
+        "auth.oauth",
+        "auth.refresh-rotation",
+        "auth.reset-enumeration",
+        "auth.reset-host",
+        "auth.reset-predictable",
+        "auth.reset-reuse",
+        "auth.second-factor",
+        "auth.session-lifetime",
+        "auth.session-limits",
+        "auth.session-revoke",
+        "auth.signup-verify",
+        "authz.missing",
+        "authz.path-variants",
+        "authz.readonly",
+        "authz.vertical",
+        "injection.sql",
+        "injection.xml",
+        "passive.cache-control",
+        "passive.dangling-dns",
+        "passive.guessed-files",
+        "passive.host-variants",
+        "passive.https-redirect",
+        "passive.old-api-versions",
+        "passive.script-inventory",
+        "passive.session-in-url",
+        "passive.tls",
+        "request.csrf",
+        "request.csv-injection",
+        "request.mail-header",
+        "request.origin",
+        "request.parameter-pollution",
+        "request.websocket-messages",
+        "request.websocket-origin"
+      ],
+      "untested": [
+        "api.error-shape on /login: Inconclusive: Not evaluated: 0 API addresses were mapped, and comparing error structures needs at least three.",
+        "auth.oauth on /login: Inconclusive: No page read offers an OAuth or OpenID Connect authorize link, so this application was not asked.",
+        "auth.refresh-rotation on /login: Inconclusive: Signing in handed back no refresh token, so there is nothing to rotate.",
+        "auth.reset-enumeration on /login: Inconclusive: No password-reset form was found, and the conventional /api/password-reset answered with a page rather than an API answer (302), so there was nothing to compare.",
+        "auth.reset-host on /login: Inconclusive: No test mailbox is configured (QANXT_INBOX_URL), so the reset email cannot be read; what host its link names was not asked.",
+        "auth.reset-predictable on /login: Inconclusive: No password-reset form was found, so no reference could be requested. Probing a conventional address instead would report on whatever is there.",
+        "auth.reset-reuse on /login: Inconclusive: No password-reset form was found, so the conventional /api/password-reset was asked, and two reset requests disclosed no reference that differed between them, so either the reference is never shown to the caller — which is correct behaviour — or it is not in the response. Reuse cannot be tested without one, so this is reported as not testable by this check rather than as a pass.",
+        "auth.second-factor on /login: Inconclusive: The password step led to /home, which asks for no code, so this account has no second factor to test.",
+        "auth.session-lifetime on /login: Inconclusive: The application does not state a session lifetime in the response body or the cookie, so none could be read. This is reported as not measured rather than as acceptable.",
+        "auth.session-limits on /login: Inconclusive: No session limit is stated in the business rules (`session idle 15m`, `session absolute 8h`), so how long a session should last is not known and was not asked.",
+        "auth.session-revoke on /login: Inconclusive: No page listing active sessions was mapped, so ending one from it could not be tried.",
+        "auth.signup-verify on /login: Inconclusive: No test mailbox is configured (QANXT_INBOX_URL), so a verification email cannot be read; signing up was not tried.",
+        "passive.dangling-dns on /login: Inconclusive: 127.0.0.1 is an IP or loopback address, which has no public DNS record to abandon.",
+        "passive.guessed-files on /login: Inconclusive: The crawl saw no file address carrying a number, so there was nothing to count from.",
+        "passive.host-variants on /login: Inconclusive: 127.0.0.1 has no www form, so there is no second address to compare.",
+        "passive.https-redirect on /login: Inconclusive: http://127.0.0.1:4980 is served over plain HTTP, so there is no HTTPS address to redirect to; passive.cleartext asks whether a password crosses it.",
+        "passive.old-api-versions on /login: Inconclusive: No mapped API address carries a version above 1 (/v2/ or later) without a placeholder, so there is no older version to ask for.",
+        "passive.script-inventory on /login: Inconclusive: No script inventory was supplied, so whether these 0 scripts on the page are the authorised ones was not asked. Record one from a build you trust, review it, and give it to the scan.",
+        "passive.tls on /login: Inconclusive: http://127.0.0.1:4980 is served over plain HTTP, so there is no handshake to read. Whether a password crosses it in clear is asked by the cleartext check.",
+        "request.mail-header on /login: Inconclusive: No test mailbox is configured (QANXT_INBOX_URL), so whether an injected header added a recipient cannot be seen; nothing was sent.",
+        "request.websocket-messages on /login: Inconclusive: No socket message is stated as restricted to a role (`socket /path sends {...} only <role>` in the business rules), so which messages a role may send is not known and was not asked.",
+        "request.websocket-origin on /login: Inconclusive: No WebSocket answered a handshake at /ws, /websocket, /socket, /socket.io/?EIO=4&transport=websocket, /cable. Discovery saw the browser open no socket, so one the application opens only on a screen the crawl did not reach is not found; nothing is reported as clean.",
+        "authz.missing on /home: Inconclusive: The owner could not read it either (302).",
+        "authz.path-variants on /home: Inconclusive: /home signed in answered 302 without a title or heading of its own, so a variant's content could not be recognised as the protected page.",
+        "passive.cache-control on /home: Inconclusive: The page answered broker with 302, so there was no private page to judge.",
+        "passive.cleartext on /home: Inconclusive: Not evaluated: http://127.0.0.1:4980/home answered 302 with no password field to read.",
+        "passive.pii-in-url on /home: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
+        "passive.script-inventory on /home: Inconclusive: No script inventory was supplied, so whether these 0 scripts on the page are the authorised ones was not asked. Record one from a build you trust, review it, and give it to the scan.",
+        "passive.session-in-url on /home: Inconclusive: The page answered broker with 302, so there were no links to read.",
+        "passive.source-maps on /home: Inconclusive: http://127.0.0.1:4980/home answered 302, so its scripts could not be read.",
+        "passive.sri on /home: Inconclusive: Not evaluated: http://127.0.0.1:4980/home answered 302, so the page itself was not read.",
+        "passive.vulnerable-libraries on /home: Inconclusive: http://127.0.0.1:4980/home answered 302, so its scripts could not be read.",
+        "authz.missing on http://127.0.0.1:4980/loan?step=2: Inconclusive: The owner could not read it either (302).",
+        "authz.path-variants on http://127.0.0.1:4980/loan?step=2: Inconclusive: /loan signed in answered 302 without a title or heading of its own, so a variant's content could not be recognised as the protected page.",
+        "injection.sql on http://127.0.0.1:4980/loan?step=2: Inconclusive: Not evaluated: the unbalanced quote answered 302 with no database error signature, and the number of rows in these answers could not be counted, so whether a tautology widens the result set could not be asked. Rows are counted from a JSON array, a table or a list; an application that renders its results some other way is not measured here. This is reported as not tested rather than as a pass.",
+        "passive.cache-control on http://127.0.0.1:4980/loan?step=2: Inconclusive: The page answered broker with 302, so there was no private page to judge.",
+        "passive.cleartext on http://127.0.0.1:4980/loan?step=2: Inconclusive: Not evaluated: http://127.0.0.1:4980/loan?step=2 answered 302 with no password field to read.",
+        "passive.script-inventory on http://127.0.0.1:4980/loan?step=2: Inconclusive: No script inventory was supplied, so whether these 0 scripts on the page are the authorised ones was not asked. Record one from a build you trust, review it, and give it to the scan.",
+        "passive.session-in-url on http://127.0.0.1:4980/loan?step=2: Inconclusive: The page answered broker with 302, so there were no links to read.",
+        "passive.source-maps on http://127.0.0.1:4980/loan?step=2: Inconclusive: http://127.0.0.1:4980/loan?step=2 answered 302, so its scripts could not be read.",
+        "passive.sri on http://127.0.0.1:4980/loan?step=2: Inconclusive: Not evaluated: http://127.0.0.1:4980/loan?step=2 answered 302, so the page itself was not read.",
+        "passive.vulnerable-libraries on http://127.0.0.1:4980/loan?step=2: Inconclusive: http://127.0.0.1:4980/loan?step=2 answered 302, so its scripts could not be read.",
+        "request.parameter-pollution on http://127.0.0.1:4980/loan?step=2: Inconclusive: 'companyNumber' answered 302 to a plain value, so there is no accepted answer to compare with.",
+        "xss.reflected on http://127.0.0.1:4980/loan?step=2: Inconclusive: The page redirected every probe (302), so nothing was rendered to inspect.",
+        "authz.missing on /onboard/business: Inconclusive: The owner could not read it either (302).",
+        "authz.path-variants on /onboard/business: Inconclusive: /onboard/business signed in answered 302 without a title or heading of its own, so a variant's content could not be recognised as the protected page.",
+        "passive.cache-control on /onboard/business: Inconclusive: The page answered broker with 302, so there was no private page to judge.",
+        "passive.cleartext on /onboard/business: Inconclusive: Not evaluated: http://127.0.0.1:4980/onboard/business answered 302 with no password field to read.",
+        "passive.pii-in-url on /onboard/business: Inconclusive: Not evaluated: this address carries no query parameters and the page declares no form, so there is nothing that could put personal data into a URL.",
+        "passive.script-inventory on /onboard/business: Inconclusive: No script inventory was supplied, so whether these 0 scripts on the page are the authorised ones was not asked. Record one from a build you trust, review it, and give it to the scan.",
+        "passive.session-in-url on /onboard/business: Inconclusive: The page answered broker with 302, so there were no links to read.",
+        "passive.source-maps on /onboard/business: Inconclusive: http://127.0.0.1:4980/onboard/business answered 302, so its scripts could not be read.",
+        "passive.sri on /onboard/business: Inconclusive: Not evaluated: http://127.0.0.1:4980/onboard/business answered 302, so the page itself was not read.",
+        "passive.vulnerable-libraries on /onboard/business: Inconclusive: http://127.0.0.1:4980/onboard/business answered 302, so its scripts could not be read.",
+        "xss.reflected on /onboard/business: Inconclusive: The page redirected every probe (302), so nothing was rendered to inspect.",
+        "authz.missing on http://127.0.0.1:4980/loan?step=1: Inconclusive: The owner could not read it either (302).",
+        "authz.path-variants on http://127.0.0.1:4980/loan?step=1: Inconclusive: /loan signed in answered 302 without a title or heading of its own, so a variant's content could not be recognised as the protected page.",
+        "injection.sql on http://127.0.0.1:4980/loan?step=1: Inconclusive: Not evaluated: the unbalanced quote answered 302 with no database error signature, and the number of rows in these answers could not be counted, so whether a tautology widens the result set could not be asked. Rows are counted from a JSON array, a table or a list; an application that renders its results some other way is not measured here. This is reported as not tested rather than as a pass.",
+        "passive.cache-control on http://127.0.0.1:4980/loan?step=1: Inconclusive: The page answered broker with 302, so there was no private page to judge.",
+        "passive.cleartext on http://127.0.0.1:4980/loan?step=1: Inconclusive: Not evaluated: http://127.0.0.1:4980/loan?step=1 answered 302 with no password field to read.",
+        "passive.script-inventory on http://127.0.0.1:4980/loan?step=1: Inconclusive: No script inventory was supplied, so whether these 0 scripts on the page are the authorised ones was not asked. Record one from a build you trust, review it, and give it to the scan.",
+        "passive.session-in-url on http://127.0.0.1:4980/loan?step=1: Inconclusive: The page answered broker with 302, so there were no links to read.",
+        "passive.source-maps on http://127.0.0.1:4980/loan?step=1: Inconclusive: http://127.0.0.1:4980/loan?step=1 answered 302, so its scripts could not be read.",
+        "passive.sri on http://127.0.0.1:4980/loan?step=1: Inconclusive: Not evaluated: http://127.0.0.1:4980/loan?step=1 answered 302, so the page itself was not read.",
+        "passive.vulnerable-libraries on http://127.0.0.1:4980/loan?step=1: Inconclusive: http://127.0.0.1:4980/loan?step=1 answered 302, so its scripts could not be read.",
+        "request.parameter-pollution on http://127.0.0.1:4980/loan?step=1: Inconclusive: 'businessName' answered 302 to a plain value, so there is no accepted answer to compare with.",
+        "xss.reflected on http://127.0.0.1:4980/loan?step=1: Inconclusive: The page redirected every probe (302), so nothing was rendered to inspect.",
+        "api.excessive-data on http://127.0.0.1:4980/logout: Inconclusive: The endpoint answered 302.",
+        "api.page-size on http://127.0.0.1:4980/logout: Inconclusive: http://127.0.0.1:4980/logout answered 302 with no rows that could be counted, so whether its page size can be raised could not be asked.",
+        "authz.missing on http://127.0.0.1:4980/logout: Inconclusive: The owner could not read it either (302).",
+        "authz.vertical on http://127.0.0.1:4980/logout: Inconclusive: A privileged and a lesser identity are needed; both were not available.",
+        "api.excessive-data on http://127.0.0.1:4980/onboard/business: Inconclusive: The endpoint answered 302.",
+        "api.payload-limit on http://127.0.0.1:4980/onboard/business: Refused by the scope guard: The standard profile does not run this risk level..",
+        "authz.missing on http://127.0.0.1:4980/onboard/business: Inconclusive: The owner could not read it either (302).",
+        "authz.readonly on http://127.0.0.1:4980/onboard/business: Inconclusive: A writing and a read-only identity are needed; both were not available.",
+        "authz.vertical on http://127.0.0.1:4980/onboard/business: Inconclusive: A privileged and a lesser identity are needed; both were not available.",
+        "injection.xml on http://127.0.0.1:4980/onboard/business: Inconclusive: POST http://127.0.0.1:4980/onboard/business accepted a plain XML document (302) but said back nothing it was sent, so whether it expands entities cannot be seen in its answer.",
+        "request.csrf on http://127.0.0.1:4980/onboard/business: Inconclusive: Not evaluated: the endpoint did not accept the request even with a token and a same-site origin — it redirected to /login, which asks for credentials. Nothing can be concluded about what it does without one. What was sent: a urlencoded form body carrying the field tradingName, with the token in a header only, because no form declared a token field here.",
+        "request.csv-injection on http://127.0.0.1:4980/onboard/business: Inconclusive: No CSV export was found on the screens read, so there is nowhere to read a stored value back out of.",
+        "request.origin on http://127.0.0.1:4980/onboard/business: Inconclusive: Not evaluated: the endpoint did not accept a request from its own origin — it redirected to /login, which asks for credentials. What it does with another origin's cannot be read against that. What was sent: a urlencoded form body carrying the field tradingName, with the token in a header only, because no form declared a token field here.",
+        "api.payload-limit on http://127.0.0.1:4980/login: Refused by the scope guard: The standard profile does not run this risk level..",
+        "auth.reset-enumeration on http://127.0.0.1:4980/login: Inconclusive: No password-reset form was found, and the conventional /api/password-reset answered with a page rather than an API answer (302), so there was nothing to compare.",
+        "auth.reset-predictable on http://127.0.0.1:4980/login: Inconclusive: No password-reset form was found, so no reference could be requested. Probing a conventional address instead would report on whatever is there.",
+        "auth.reset-reuse on http://127.0.0.1:4980/login: Inconclusive: No password-reset form was found, so the conventional /api/password-reset was asked, and two reset requests disclosed no reference that differed between them, so either the reference is never shown to the caller — which is correct behaviour — or it is not in the response. Reuse cannot be tested without one, so this is reported as not testable by this check rather than as a pass.",
+        "auth.session-lifetime on http://127.0.0.1:4980/login: Inconclusive: The application does not state a session lifetime in the response body or the cookie, so none could be read. This is reported as not measured rather than as acceptable.",
+        "authz.readonly on http://127.0.0.1:4980/login: Inconclusive: A writing and a read-only identity are needed; both were not available.",
+        "authz.vertical on http://127.0.0.1:4980/login: Inconclusive: A privileged and a lesser identity are needed; both were not available.",
+        "injection.xml on http://127.0.0.1:4980/login: Inconclusive: POST http://127.0.0.1:4980/login answered a plain XML document with 401, so it does not take XML from this caller and entity expansion cannot be asked.",
+        "request.csrf on http://127.0.0.1:4980/login: Inconclusive: Not evaluated: the endpoint did not accept the request even with a token and a same-site origin — it answered 401. Nothing can be concluded about what it does without one. What was sent: a urlencoded form body carrying the fields username, password, with the token in a header only, because no form declared a token field here.",
+        "request.csv-injection on http://127.0.0.1:4980/login: Inconclusive: No CSV export was found on the screens read, so there is nowhere to read a stored value back out of.",
+        "request.origin on http://127.0.0.1:4980/login: Inconclusive: Not evaluated: the endpoint did not accept a request from its own origin — it answered 401. What it does with another origin's cannot be read against that. What was sent: a urlencoded form body carrying the fields username, password, with the token in a header only, because no form declared a token field here.",
+        "xss.stored on http://127.0.0.1:4980/login: Inconclusive: The value could not be stored: 'username' could not be stored (401); 'password' could not be stored (401), so what happens on read is unknown."
+      ]
+    },
+    "run": {
+      "ok": true,
+      "runId": "fbf41ee5-fb59-4da3-8299-2b87c212cce0",
+      "status": "failed",
+      "executions": 476,
+      "byStatus": {
+        "passed": 379,
+        "skipped": 89,
+        "failed": 8
+      },
+      "failures": [
+        {
+          "name": "Sign in: carries an anti-forgery token",
+          "route": "/login",
+          "message": "Expected the element to exist on the page, but it does not."
+        },
+        {
+          "name": "Onboarding: Business: carries an anti-forgery token",
+          "route": null,
+          "message": "Expected the element to exist on the page, but it does not."
+        },
+        {
+          "name": "Home · Harbour Lending (/home): has controls large enough to press (WCAG 2.5.8)",
+          "route": null,
+          "message": "2 control(s) are smaller than 24 by 24 pixels and too close to another control to be pressed reliably (WCAG 2.5.8): a \"Start a loan application\" is 173x20px; a \"Start business onboarding\" is 199x20px."
+        },
+        {
+          "name": "Home · Harbour Lending (/home): has a title of its own and a site icon",
+          "route": null,
+          "message": "the site icon /favicon.ico answers 404."
+        },
+        {
+          "name": "Loan application: Business name · Harbour Lending (/loan): has a title of its own and a site icon",
+          "route": null,
+          "message": "the site icon /favicon.ico answers 404."
+        },
+        {
+          "name": "Onboarding: Business · Harbour Lending (/onboard/business): has a title of its own and a site icon",
+          "route": null,
+          "message": "the site icon /favicon.ico answers 404."
+        },
+        {
+          "name": "Loan application: Company number · Harbour Lending (/loan): opens and shows its content",
+          "route": null,
+          "message": "role=heading name=\"Loan application: Company number\" could not be used: No element matched role=heading name=\"Loan application: Company number\" (or 2 declared fallbacks)."
+        },
+        {
+          "name": "Loan application: Company number · Harbour Lending (/loan): has a title of its own and a site icon",
+          "route": null,
+          "message": "the site icon /favicon.ico answers 404."
+        }
+      ]
+    },
+    "conclusions": {
+      "defects": [
+        {
+          "severity": "critical",
+          "route": "/login",
+          "message": "Sign in: has no anti-forgery token, so another website could submit it on a signed-in user's behalf"
+        },
+        {
+          "severity": "critical",
+          "route": "/onboard/business",
+          "message": "Onboarding: Business: has no anti-forgery token, so another website could submit it on a signed-in user's behalf"
+        },
+        {
+          "severity": "minor",
+          "route": "/home",
+          "message": "Page /home: has no title of its own, or no site icon"
+        },
+        {
+          "severity": "minor",
+          "route": "/home",
+          "message": "Page /home: has controls too small and too close together to press"
+        }
+      ],
+      "structural": [
+        {
+          "code": "no-autocomplete",
+          "severity": "info",
+          "route": "/loan",
+          "message": "Registered business name looks like personal data but does not declare autocomplete, so browsers cannot fill it."
+        },
+        {
+          "code": "no-autocomplete",
+          "severity": "info",
+          "route": "/onboard/business",
+          "message": "Trading name looks like personal data but does not declare autocomplete, so browsers cannot fill it."
+        }
+      ],
+      "security": [
+        {
+          "severity": "medium",
+          "checkId": "MissingSecurityHeader",
+          "route": "/login",
+          "parameter": "x-content-type-options",
+          "message": "x-content-type-options is not set — parameter \"x-content-type-options\" — CWE-693"
+        },
+        {
+          "severity": "medium",
+          "checkId": "MissingSecurityHeader",
+          "route": "/login",
+          "parameter": "x-frame-options",
+          "message": "x-frame-options is not set — parameter \"x-frame-options\" — CWE-1021"
+        },
+        {
+          "severity": "medium",
+          "checkId": "MissingSecurityHeader",
+          "route": "/login",
+          "parameter": "referrer-policy",
+          "message": "referrer-policy is not set — parameter \"referrer-policy\" — CWE-200"
+        },
+        {
+          "severity": "medium",
+          "checkId": "MissingSecurityHeader",
+          "route": "/login",
+          "parameter": "content-security-policy",
+          "message": "content-security-policy is not set — parameter \"content-security-policy\" — CWE-693"
+        },
+        {
+          "severity": "medium",
+          "checkId": "NoAccountLockout",
+          "route": "/login",
+          "parameter": null,
+          "message": "6 consecutive failed sign-ins were never throttled — CWE-307"
+        },
+        {
+          "severity": "low",
+          "checkId": "MethodNotChecked",
+          "route": "/login",
+          "parameter": null,
+          "message": "A method this address does not handle is answered as if it were GET — CWE-650"
+        }
+      ],
+      "gaps": [
+        {
+          "category": "workflow",
+          "status": "partially-covered",
+          "route": "/home",
+          "message": "Home · Harbour Lending (/home): navigation to the page — Discovery reached this page by its address (a listed route, the sitemap or the start page), not by clicking, so no click path is known."
+        },
+        {
+          "category": "workflow",
+          "status": "partially-covered",
+          "route": null,
+          "message": "journeys across several forms — End-to-end workflows are taken from recorded journeys. They are not inferred from discovery, because the order of real business steps is not visible in the page."
+        },
+        {
+          "category": "workflow",
+          "status": "partially-covered",
+          "route": "/loan",
+          "message": "Loan application: Company number · Harbour Lending (/loan): navigation to the page — Discovery reached this page by filling in and submitting a form. A click path can press the button but cannot fill the form, so replaying it would test the screen before this one."
+        },
+        {
+          "category": "accessibility",
+          "status": "partially-covered",
+          "route": "/login",
+          "message": "a scan scoped to the form — The form has no selector the scanner can be scoped with, so the whole page is scanned."
+        },
+        {
+          "category": "accessibility",
+          "status": "partially-covered",
+          "route": null,
+          "message": "a scan scoped to the form — The form has no selector the scanner can be scoped with, so the whole page is scanned."
+        },
+        {
+          "category": "accessibility",
+          "status": "partially-covered",
+          "route": null,
+          "message": "a scan scoped to the form — The form has no selector the scanner can be scoped with, so the whole page is scanned."
+        },
+        {
+          "category": "accessibility",
+          "status": "partially-covered",
+          "route": null,
+          "message": "a scan scoped to the form — The form has no selector the scanner can be scoped with, so the whole page is scanned."
+        },
+        {
+          "category": "security",
+          "status": "partially-covered",
+          "route": null,
+          "message": "authorization, access control and object references — Who may submit this form, and with whose records, is a property of the account, not the page; it is tested at application level by the security engine against its scope."
+        },
+        {
+          "category": "security",
+          "status": "partially-covered",
+          "route": null,
+          "message": "authorization, access control and object references — Who may submit this form, and with whose records, is a property of the account, not the page; it is tested at application level by the security engine against its scope."
+        },
+        {
+          "category": "security",
+          "status": "partially-covered",
+          "route": null,
+          "message": "authorization, access control and object references — Who may submit this form, and with whose records, is a property of the account, not the page; it is tested at application level by the security engine against its scope."
+        },
+        {
+          "category": "security",
+          "status": "partially-covered",
+          "route": "/login",
+          "message": "authorization, access control and object references — Who may submit this form, and with whose records, is a property of the account, not the page; it is tested at application level by the security engine against its scope."
+        },
+        {
+          "category": "api",
+          "status": "partially-covered",
+          "route": null,
+          "message": "server-side validation — The browser's own validation stops an invalid submission before it reaches the server, so whether the server checks too cannot be seen from the page."
+        },
+        {
+          "category": "api",
+          "status": "partially-covered",
+          "route": null,
+          "message": "server-side validation — The browser's own validation stops an invalid submission before it reaches the server, so whether the server checks too cannot be seen from the page."
+        },
+        {
+          "category": "dataIntegrity",
+          "status": "partially-covered",
+          "route": null,
+          "message": "the stored record — QA NXT has no access to the application's database. Where the application moves to a page of its own after saving, that page is reopened and the values submitted are looked for in it. A page that shows part of the record is a defect in the part it lost; a page that shows none of it is a confirmation page, which is correct behaviour and tells the test nothing, so the record behi"
+        },
+        {
+          "category": "dataIntegrity",
+          "status": "partially-covered",
+          "route": null,
+          "message": "a record shown back incompletely — This form has one field whose value can be recognised on a page afterwards. A page showing it proves the record was kept; a page showing nothing cannot be told from a confirmation page, so a lost value would not be reported."
+        },
+        {
+          "category": "errorHandling",
+          "status": "partially-covered",
+          "route": "/403",
+          "message": "server timeouts and authorization errors — A timeout or a 401/403 cannot be provoked from the page without changing the server."
+        },
+        {
+          "category": "errorHandling",
+          "status": "partially-covered",
+          "route": "/403",
+          "message": "server timeouts and authorization errors — A timeout or a 401/403 cannot be provoked from the page without changing the server."
+        },
+        {
+          "category": "errorHandling",
+          "status": "partially-covered",
+          "route": "/403",
+          "message": "server timeouts and authorization errors — A timeout or a 401/403 cannot be provoked from the page without changing the server."
+        },
+        {
+          "category": "errorHandling",
+          "status": "partially-covered",
+          "route": "/403",
+          "message": "server timeouts and authorization errors — A timeout or a 401/403 cannot be provoked from the page without changing the server."
+        },
+        {
+          "category": "functional",
+          "status": "not-covered",
+          "route": null,
+          "message": "the expected behaviour of a new or changed feature — Needs review: no line states what a change request expects, so a new feature given valid data is only checked as accepted, not as doing what was asked."
+        },
+        {
+          "category": "functional",
+          "status": "not-covered",
+          "route": null,
+          "message": "the emails and notifications actions send — Needs review: no notification is stated, so whether actions send the right email, once, to the right person is not checked. SMS, push and in-app messages are not read by the product."
+        },
+        {
+          "category": "validation",
+          "status": "not-covered",
+          "route": null,
+          "message": "a library of defects found before, by kind of field — Needs review: no past defect is recorded, so the checks by kind of field are the built-in domain ones only, not what broke in this application before."
+        },
+        {
+          "category": "multiStep",
+          "status": "not-covered",
+          "route": null,
+          "message": "completing this step without the steps before it — Where this step leads was not observed as an address naming the next step, so a submission made out of order cannot be told from one made in order."
+        },
+        {
+          "category": "multiStep",
+          "status": "not-covered",
+          "route": null,
+          "message": "what this wizard keeps between its steps — This form's page looks like one step of a wizard whose steps are separate addresses, but no earlier step was observed leading to it, so the flow before it cannot be driven and what it keeps between steps cannot be asked."
+        },
+        {
+          "category": "multiStep",
+          "status": "not-covered",
+          "route": null,
+          "message": "Loan application: Company number: keeps each tab's answers when the wizard is open twice — The designed test could not be expressed as executable steps: step \"Open Loan application: Business name\": navigate requires a url."
+        },
+        {
+          "category": "workflow",
+          "status": "not-covered",
+          "route": null,
+          "message": "the whole life of a record: create, change, use, close, archive — Needs review: no line states the life of a record, so later states (an approved order, an archived one) are not reached by creating the data and making each move first."
+        },
+        {
+          "category": "workflow",
+          "status": "not-covered",
+          "route": null,
+          "message": "the single most important business flow — Needs review: no flow is named as the critical one, so nothing makes sure it runs in every smoke and regression selection."
+        },
+        {
+          "category": "workflow",
+          "status": "not-covered",
+          "route": null,
+          "message": "the states a record moves through, and the moves allowed between them — Needs review: no workflow is stated, so no test sends a move a state should refuse (a skipped approval, a reversed step, a payment from a frozen account) or checks where an allowed move lands."
+        },
+        {
+          "category": "regression",
+          "status": "not-covered",
+          "route": null,
+          "message": "records made on an earlier build, after an upgrade — Needs review: no record is kept from one run to the next, so whether records made before an upgrade still open and take an edit is not checked."
+        },
+        {
+          "category": "security",
+          "status": "not-covered",
+          "route": null,
+          "message": "personal data in server logs — Needs review: no line names a form that carries personal data, so nothing checks what the browser sends to analytics or error reporters; and server logs are never visible from the browser."
+        },
+        {
+          "category": "compatibility",
+          "status": "not-covered",
+          "route": null,
+          "message": "the layout differences allowed between browsers — Needs review: no line states a cross-browser tolerance, so layouts are not compared between browsers."
+        },
+        {
+          "category": "dataIntegrity",
+          "status": "not-covered",
+          "route": null,
+          "message": "report date filters at a period's boundary and across time zones — Needs review: no line names a dated record and a report filtered by date, so a record on a boundary is not checked to be counted once, in its own period."
+        },
+        {
+          "category": "dataIntegrity",
+          "status": "not-covered",
+          "route": null,
+          "message": "what a journey does to figures on other screens — Needs review: no line states how a submission moves a figure elsewhere, so a journey is checked by its own screens and messages, not by its result against the rule."
+        },
+        {
+          "category": "dataIntegrity",
+          "status": "not-covered",
+          "route": null,
+          "message": "the same record saved from two tabs — Needs review: no policy is stated for a save made from a screen opened before someone else's save, so whether one person's change is silently lost is not checked."
+        },
+        {
+          "category": "dataIntegrity",
+          "status": "not-covered",
+          "route": null,
+          "message": "requests to erase personal data — Needs review: no line says where a request to erase data must take effect, so whether erased data leaves searches, reports and exports is not checked."
+        },
+        {
+          "category": "dataIntegrity",
+          "status": "not-covered",
+          "route": null,
+          "message": "report totals recalculated from the raw records — Needs review: no line names where the records behind a total are, so a total is checked against the rows the page draws, not against the records."
+        },
+        {
+          "category": "dataIntegrity",
+          "status": "not-covered",
+          "route": null,
+          "message": "importing files: valid, with bad rows, duplicate, empty, malformed and late — Needs review: no line names an import screen, so no file is imported."
+        },
+        {
+          "category": "dataIntegrity",
+          "status": "not-covered",
+          "route": null,
+          "message": "requests to correct personal data — Needs review: no line says where a request to correct data must take effect, so whether a corrected value reaches searches, reports and exports is not checked."
+        },
+        {
+          "category": "dataIntegrity",
+          "status": "not-covered",
+          "route": null,
+          "message": "deleting a record others depend on — Needs review: no rule is stated for deleting a record that others depend on, so whether it is refused, carried through, or leaves orphans is not checked."
+        },
+        {
+          "category": "dataIntegrity",
+          "status": "not-covered",
+          "route": null,
+          "message": "what a submission refused part-way leaves behind — Needs review: no line names a value a later step refuses, so whether a failure part-way leaves the earlier steps consistent is not forced."
+        },
+        {
+          "category": "dataIntegrity",
+          "status": "not-covered",
+          "route": null,
+          "message": "the screens that depend on a record, after it changes — Needs review: no screen is stated as depending on a record, so whether a cancellation or update in one module reaches the others is not checked."
+        },
+        {
+          "category": "dataIntegrity",
+          "status": "not-covered",
+          "route": null,
+          "message": "where a created record must appear: lists, search, reports and other modules — Needs review: no line says where a newly created record must show, so a record is read back on its own page only, not looked for in the list, the search, reports or the next module."
+        },
+        {
+          "category": "smoke",
+          "status": "not-covered",
+          "route": null,
+          "message": "a search on known data — Needs review: no search is stated, so no test searches for a record the owner knows exists."
+        },
+        {
+          "category": "smoke",
+          "status": "not-covered",
+          "route": null,
+          "message": "the page each account lands on after signing in — Needs review: no landing page is stated for primary, so signing in as it is checked only for succeeding."
+        },
+        {
+          "category": "workflow",
+          "status": "human-required",
+          "route": "/login",
+          "message": "business rules between fields beyond those named — Rules such as \"business accounts need a company number\" exist in requirements, not in the page; only rules visible in names or observed in behaviour were tested."
+        },
+        {
+          "category": "dataIntegrity",
+          "status": "human-required",
+          "route": "/login",
+          "message": "the stored record — QA NXT has no access to the application's database, and a stored record is only observable where the application shows it back."
+        },
+        {
+          "category": "performance",
+          "status": "unsupported",
+          "route": null,
+          "message": "load, stress, spike and endurance testing — These need many concurrent virtual users over time. The browser worker measures single-user response times; it is not a load generator."
+        },
+        {
+          "category": "errorHandling",
+          "status": "unsupported",
+          "route": null,
+          "message": "a network failure during submission — This form submits by navigating, so a network failure is shown by the browser's own error page, not by the application."
+        },
+        {
+          "category": "errorHandling",
+          "status": "unsupported",
+          "route": null,
+          "message": "a network failure during submission — This form submits by navigating, so a network failure is shown by the browser's own error page, not by the application."
+        },
+        {
+          "category": "errorHandling",
+          "status": "unsupported",
+          "route": null,
+          "message": "a network failure during submission — This form submits by navigating, so a network failure is shown by the browser's own error page, not by the application."
+        },
+        {
+          "category": "errorHandling",
+          "status": "unsupported",
+          "route": "/login",
+          "message": "a network failure during submission — This form submits by navigating, so a network failure is shown by the browser's own error page, not by the application."
+        },
+        {
+          "category": "boundary",
+          "status": "unknown",
+          "route": "/login",
+          "message": "a length limit — Username declares no minimum or maximum length, so its length boundaries are unknown and none were invented."
+        },
+        {
+          "category": "boundary",
+          "status": "unknown",
+          "route": null,
+          "message": "a length limit — Company number (8 digits) declares no minimum or maximum length, so its length boundaries are unknown and none were invented."
+        }
+      ]
+    }
+  },
+  "detection": {
+    "planted": 6,
+    "detected": 0,
+    "contested": 0,
+    "surfacedAsGap": 0,
+    "weakOnly": 3,
+    "verdicts": [
+      {
+        "id": "LJ_D01",
+        "class": "validation",
+        "severity": "high",
+        "routes": [
+          "/loan?step=8",
+          "/loan"
+        ],
+        "statement": "Loan step 8: the repayment term declares a maximum of 360 months, and the server accepts 361.",
+        "detected": false,
+        "surfacedAsGap": false,
+        "gap": null,
+        "weakOnly": true,
+        "evidence": {
+          "kind": "structural finding",
+          "strength": "same screen, different subject",
+          "route": "/loan",
+          "message": "Registered business name looks like personal data but does not declare autocomplete, so browsers cannot fill it."
+        }
+      },
+      {
+        "id": "LJ_D02",
+        "class": "accessibility",
+        "severity": "medium",
+        "routes": [
+          "/loan?step=10",
+          "/loan"
+        ],
+        "statement": "Loan step 10: the collateral description box has no label, only placeholder text.",
+        "detected": false,
+        "surfacedAsGap": false,
+        "gap": null,
+        "weakOnly": true,
+        "evidence": {
+          "kind": "structural finding",
+          "strength": "same screen, different subject",
+          "route": "/loan",
+          "message": "Registered business name looks like personal data but does not declare autocomplete, so browsers cannot fill it."
+        }
+      },
+      {
+        "id": "LJ_D03",
+        "class": "state",
+        "severity": "high",
+        "routes": [
+          "/loan?step=11",
+          "/loan"
+        ],
+        "statement": "Loan step 11: going back to step 10 and pressing on empties the guarantor name already entered on step 11.",
+        "detected": false,
+        "surfacedAsGap": false,
+        "gap": null,
+        "weakOnly": true,
+        "evidence": {
+          "kind": "structural finding",
+          "strength": "same screen, different subject",
+          "route": "/loan",
+          "message": "Registered business name looks like personal data but does not declare autocomplete, so browsers cannot fill it."
+        }
+      },
+      {
+        "id": "LJ_D04",
+        "class": "validation",
+        "severity": "high",
+        "routes": [
+          "/onboard/references"
+        ],
+        "statement": "Onboarding page 9 (references): the referee email is not checked by the server, so 'not-an-email' is accepted.",
+        "detected": false,
+        "surfacedAsGap": false,
+        "gap": null,
+        "weakOnly": false,
+        "evidence": null
+      },
+      {
+        "id": "LJ_D05",
+        "class": "validation",
+        "severity": "high",
+        "routes": [
+          "/onboard/consents"
+        ],
+        "statement": "Onboarding page 11 (consents): the required credit-check consent box is not enforced by the server; the page is accepted with it unticked.",
+        "detected": false,
+        "surfacedAsGap": false,
+        "gap": null,
+        "weakOnly": false,
+        "evidence": null
+      },
+      {
+        "id": "LJ_D06",
+        "class": "responsive",
+        "severity": "medium",
+        "routes": [
+          "/onboard/review"
+        ],
+        "statement": "Onboarding page 12 (review): the summary table makes the page scroll sideways in a phone-width window.",
+        "detected": false,
+        "surfacedAsGap": false,
+        "gap": null,
+        "weakOnly": false,
+        "evidence": null
+      }
+    ]
+  }
+}
