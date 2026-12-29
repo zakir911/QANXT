@@ -92,6 +92,21 @@ describe('no keyboard trap', () => {
     expect(await failure(assertNoKeyboardTrap(page))).toBeUndefined();
   }, 60_000);
 
+  test('Tab moving through the parts of a date box is not a circle', async () => {
+    // Chromium's date box takes a Tab for its day, its month and its year while the focused
+    // element stays the box. Read as a return to a control already visited, the long-journey
+    // lab's start-date step was reported as trapping the keyboard before "Continue" and "Back".
+    await page.setContent('<a href="#x">Skip</a><label>Start <input type="date" id="d"></label><button>Continue</button><a href="#b">Back</a>');
+    expect(await failure(assertNoKeyboardTrap(page))).toBeUndefined();
+  }, 60_000);
+
+  test('one control that keeps every Tab is still a trap', async () => {
+    await page.setContent(`<button id="one">Stuck</button><button>Save</button><script>document.addEventListener('keydown', e => { if (e.key === 'Tab' && document.activeElement?.id === 'one') e.preventDefault(); });</script>`);
+    const e = await failure(assertNoKeyboardTrap(page));
+    expect(e).toBeInstanceOf(OracleError);
+    expect(e!.message).toContain('"Save"');
+  }, 60_000);
+
   test('a page that wraps focus round every control on purpose passes', async () => {
     // A disabled button and an element taken out of the Tab order are not controls Tab should reach.
     await page.setContent(`<button id="one">First</button><button disabled>Unavailable</button><div tabindex="-1">Panel</div><button id="two">Last</button>${trap('x')}`);

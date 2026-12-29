@@ -131,6 +131,7 @@ export async function assertNoKeyboardTrap(page: Page, maxStops = 60): Promise<v
   await page.evaluate(() => { (document.activeElement as HTMLElement | null)?.blur?.(); window.scrollTo(0, 0); });
   const order: string[] = [];
   let circled: string | null = null;
+  let sameControl = 0;
   for (let i = 0; i < maxStops; i++) {
     const settled2 = await watchSettling(page);
     await page.keyboard.press('Tab');
@@ -142,6 +143,15 @@ export async function assertNoKeyboardTrap(page: Page, maxStops = 60): Promise<v
       return el.dataset.qanxtTrap;
     });
     if (at === null) break;
+    // Tab landing on the control it was already on is a control with parts of its own: a date
+    // box takes a Tab for each of its day, month and year. Only a return to an earlier control
+    // is a circle. Six Tabs held by one control is more parts than any native control has, so
+    // that control is keeping the keyboard, which is a trap of its own.
+    if (order[order.length - 1] === at) {
+      if (++sameControl < 6) continue;
+      circled = at; break;
+    }
+    sameControl = 0;
     if (order.includes(at)) { circled = at; break; }
     order.push(at);
   }
