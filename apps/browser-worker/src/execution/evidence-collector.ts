@@ -9,6 +9,7 @@ import type {
 import type { SecretMasker } from '../security/masker.js';
 import { PAGE_RESOURCE_TYPES, type ResourceLoad } from './resources-oracle.js';
 import type { Logger } from '../util/logger.js';
+import { fullPageShot } from '../util/screenshot-bounds.js';
 
 /**
  * Collects everything needed to explain, later, what the browser actually did.
@@ -251,7 +252,11 @@ export class EvidenceCollector {
       await mkdir(this.directory, { recursive: true });
       const fileName = `${safeName(name)}.png`;
       const path = join(this.directory, fileName);
-      await page.screenshot({ path, fullPage, animations: 'disabled' });
+      const bounds = fullPage ? await fullPageShot(page) : null;
+      await page.screenshot({ path, animations: 'disabled', ...(bounds ? { fullPage: true, clip: bounds.clip } : {}) });
+      if (bounds?.clipped) {
+        this.logger.info('The page is larger than a screenshot may draw, so its top-left part was kept', { name, clip: bounds.clip });
+      }
       return this.register('screenshot', fileName, path, 'image/png', false);
     } catch (error) {
       this.logger.warn('Screenshot failed', { name, error: String(error) });

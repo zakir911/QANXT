@@ -1,6 +1,7 @@
 import { PNG } from 'pngjs';
 import pixelmatch from 'pixelmatch';
 import type { Page } from 'playwright';
+import { fullPageShot } from '../util/screenshot-bounds.js';
 
 import {
   DEFAULT_MAX_DIFFERENCE_PERCENT,
@@ -326,8 +327,12 @@ async function capture(
     ? page.locator(options.selector).first()
     : page;
 
+  // A full-page baseline is bounded like every other full-page capture (defect 276); the bound
+  // depends only on the page's size, so a baseline and the capture compared against it agree.
+  const bounds = !options.selector && options.fullPage ? await fullPageShot(page) : null;
   return target.screenshot({
     ...(options.selector ? {} : { fullPage: options.fullPage ?? false }),
+    ...(bounds?.clip ? { clip: bounds.clip } : {}),
     animations: 'disabled',
     caret: 'hide',
     // Painted over rather than cut out: removing an element reflows the page, so the

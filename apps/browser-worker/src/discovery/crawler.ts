@@ -38,6 +38,7 @@ import { findOpener, formIsVisible, probeForm, type FormOpener } from './form-pr
 import { performLogin, type LoginResult } from '../browser/authenticator.js';
 import { CONCURRENT_SESSION, checkSessionSurvivesLoad, navigateInApp, performLogout, sessionGate, sessionKey } from '../browser/session.js';
 import { plural, word } from '../util/plural.js';
+import { fullPageShot } from '../util/screenshot-bounds.js';
 
 /**
  * Bounded breadth-first exploration of an application.
@@ -2556,7 +2557,8 @@ export class Crawler {
       const name = `${fileSafe(normalized)}.png`;
       const path = join(this.options.artifactDir, name);
       await mkdir(this.options.artifactDir, { recursive: true });
-      await page.screenshot({ path, fullPage: true, animations: 'disabled' });
+      const bounds = await fullPageShot(page);
+      await page.screenshot({ path, fullPage: true, clip: bounds.clip, animations: 'disabled' });
       return name;
     } catch (error) {
       this.logger.warn('Screenshot capture failed', { url: normalized, error: String(error) });

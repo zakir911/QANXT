@@ -9716,3 +9716,40 @@ Re-scored from the saved runs, with no keyword list changed:
 
 The bank still reads 28 by hand. NB_D26 and NB_D27 share one finding, and NB_D34's evidence
 matches no keyword. Ten mutations in all, ten caught, one only after a test was added for it.
+
+**Measured live, 2026-12-30, 19:51 to 21:38.** northwind-bank (2,482 tests) and long-journey
+(2,612) were started together on one worker. Each run put 30 tests on the queue and held the rest
+(*"queued 30 test(s) and is holding 2430 until they are taken"*). Over five minutes in the middle,
+each run started **exactly 120 tests**, and the two runs finished within the same minute. Both
+scored what they score alone (bank 25 of 34, long-journey 6 of 6, every credit checked against
+its failure). No test died with the worker. The gate never had to hold jobs: available memory
+never fell below 3.5 GB. What it did not stop is defect 276.
+
+## Defect 276 — one failure screenshot of a page a test had made very wide cost 4.5 GB
+
+The root cause of 274's runaway browser, found in that run. The memory sampler, once it counted
+the process Chrome is really called here (`chrome-headless`), showed two spikes: 1.4 GB in one
+Chrome at 20:09, and **4.8 GB at 21:11**, with available memory at 3.5 GB. The tests running at
+21:11 were page tests on the bank's `/payees`, failing at 25 seconds each, and the worker's log
+had *"Screenshot failed … page.screenshot: Timeout 15000ms exceeded"* for exactly those tests.
+
+`/payees` was 32 KB with 98 rows, so payee clutter does not explain it. One cell held **5,000
+characters with no space**: a long-input test had typed them into a nickname, and the bank
+stores what it is given. The table is therefore 57,813 pixels wide. Every failure screenshot is
+taken full-page, and a full-page screenshot has Chrome paint the whole document at once.
+Reproduced with nothing else running: one full-page screenshot of a page that size took the
+browser to **4,542 MB** in five seconds; a screenshot of the viewport, 40 ms and nothing
+measurable. Six workers' slots taking that screenshot at once is the 12:07 crash.
+
+Every full-page capture is now bounded (`util/screenshot-bounds.ts`): the failure evidence, the
+crawler's page screenshots and full-page visual baselines. A page within 4096² pixels and 3,840
+wide is captured whole, as before; a larger one keeps its top-left, which is what a person
+opening it sees first, and the log says it was cut. Through the product's own `EvidenceCollector`
+in a real Chrome, the same page now costs about 150 MB over the browser's 795 MB at rest, and an
+ordinary 3,000-pixel page is still captured whole. Five tests; three mutations, three caught.
+
+Two things this does not do, named. The 5.3 GB the worker process itself reached at 12:07 did not
+recur in either long run here (peak 385 MB); it was most likely the screenshot buffers of several
+such captures coming back over the protocol at once, but that is inferred, not observed. And the
+bank keeping a 5,000-character nickname is the bank's own defect, which no `NB_D` plants;
+whether this run reported it was not checked.
