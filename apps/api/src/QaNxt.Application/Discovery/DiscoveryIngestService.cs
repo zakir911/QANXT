@@ -603,6 +603,19 @@ public sealed class DiscoveryIngestService : IDiscoveryIngestService
         var result = new Dictionary<string, Guid>(StringComparer.Ordinal);
         var now = _clock.UtcNow;
 
+        // A journey step the primary account reached is not a screen only another account
+        // reaches because a second account arrived at it under a shorter address. The bank's
+        // step two is ?step=2&payeeId=pay-1 to the customer, who chose a payee to get there, and
+        // ?step=2 to the teller, who followed a link; recorded as the teller's alone, the step's
+        // ~100 tests signed in as the teller, who has no payees, and failed choosing one
+        // (defect 271). Only an address that names a step is folded, so two record pages a
+        // second account reached by id stay that account's.
+        var stepsThePrimaryReached = completion.Pages
+            .Where(p => p.ReachedAs is not { Length: > 0 })
+            .Select(p => Diagnosis.DefectService.JourneyPageKey(p.NormalizedUrl))
+            .OfType<string>()
+            .ToHashSet(StringComparer.Ordinal);
+
         foreach (var payload in completion.Pages)
         {
             if (!existing.TryGetValue(payload.NormalizedUrl, out var page))
@@ -627,7 +640,10 @@ public sealed class DiscoveryIngestService : IDiscoveryIngestService
             page.RequiresAuthentication = payload.RequiresAuthentication;
             // Masked like every other account label the ingest stores: a label is whatever the
             // caller configured and can be a person's name.
-            page.ReachedAsAccount = payload.ReachedAs is { Length: > 0 }
+            var alsoThePrimarysStep = Forms.WizardChain.NamesAStepInItsQuery(payload.NormalizedUrl)
+                && Diagnosis.DefectService.JourneyPageKey(payload.NormalizedUrl) is { } stepKey
+                && stepsThePrimaryReached.Contains(stepKey);
+            page.ReachedAsAccount = payload.ReachedAs is { Length: > 0 } && !alsoThePrimarysStep
                 ? Truncate(_masker.MaskText(payload.ReachedAs), 120)
                 : null;
             page.FoundBy = payload.FoundBy is { Count: > 0 } sources

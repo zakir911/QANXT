@@ -9564,3 +9564,33 @@ other rows of the same run: the server accepting a payment with no payee, found 
 server check on GET journey steps, and four simultaneous payments all taken where the rule allows
 two. My first reading of the no-payee failure called it "a real gap but not a planted defect".
 It is NB_D12.
+
+## Defect 270 — a wizard step whose landing carried the answer in its address was not joined
+
+**The confirming run after defect 269 joined step two to step three and still began every
+chain at step two.** Filling the bank's step one lands on `?step=2&payeeId=pay-1`, because the
+choice travels in the address, and the step was stored at `?step=2`. The chain looked the
+landing up exactly, found nothing, and every confirmation test skipped choosing a payee. A
+stored page now counts as the landing on the same path when its parameters are a subset of the
+landing's and include every one naming a step; the longest such subset wins. My first tests let
+three of four mutations survive, and one clause was redundant and is gone.
+
+## Defect 271 — a journey step the customer reached was filed as the teller's alone
+
+**The run after 270 drove all 171 step-two and confirmation tests from step one, and about 100
+of them failed choosing a payee.** The customer reached step two at `?step=2&payeeId=pay-1`; the
+teller reached it at `?step=2` by a link. That page was recorded as reached only by the teller,
+the form was kept there because it is the shorter address, and its tests signed in as the
+teller, who has no payees: *"Cannot select pay-1: the select has no selectable options"*. All of
+them were the tool's failure, filed as test problems. A page naming a step that the primary
+account also reached, under any address naming the same step, is no longer another account's
+alone. Paired with a different step and a record page, which stay the teller's. One guard was
+duplicated and is gone; the paired fixture used ids the page key does not fold, so the mutation
+that matters survived until the fixture used numeric ids.
+
+**The third bank run, checked credit by credit, before 271:** the wizard tests reached the
+confirmation for the first time since defect 269 (`GET /payments/transfer` → `?step=2&payeeId=pay-1`
+→ `?step=3&amount=…` → `POST` 200). Scorer 21 of 34. NB_D13 (a resubmitted confirmation accepted)
+and NB_D25 (no token on the payment endpoint) are credited correctly for the first time in this
+series. NB_D14 is credited to NB_D31's back-step finding and NB_D15 to a skipped-step finding,
+both wrong; NB_D14's own evidence is in the run (four simultaneous payments all taken).

@@ -221,6 +221,42 @@ public class RepeatedControlsTests
     }
 
     [Fact]
+    public async Task A_step_the_primary_account_reached_is_not_another_accounts_alone()
+    {
+        // Defect 271: the customer reached the bank's step two at ?step=2&payeeId=pay-1 and the
+        // teller at ?step=2. Recorded as the teller's alone, the step's tests signed in as the
+        // teller, who has no payees.
+        var (service, db, runId) = Create();
+
+        await service.CompleteAsync(runId, Crawl(new[]
+        {
+            Page("http://127.0.0.1:4900/payments/transfer?step=2&payeeId=pay-1", "/payments/transfer"),
+            Page("http://127.0.0.1:4900/payments/transfer?step=2", "/payments/transfer") with { ReachedAs = "teller duarte" }
+        }));
+
+        db.ApplicationPages.Single(p => p.NormalizedUrl == "http://127.0.0.1:4900/payments/transfer?step=2")
+            .ReachedAsAccount.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task A_screen_only_another_account_reached_stays_theirs()
+    {
+        // Paired: a different step, and a page that names no step, stay the other account's.
+        var (service, db, runId) = Create();
+
+        await service.CompleteAsync(runId, Crawl(new[]
+        {
+            Page("http://127.0.0.1:4900/payments/transfer?step=2&payeeId=pay-1", "/payments/transfer"),
+            Page("http://127.0.0.1:4900/payments/transfer?step=3", "/payments/transfer") with { ReachedAs = "teller duarte" },
+            Page("http://127.0.0.1:4900/accounts/1001", "/accounts/{id}"),
+            Page("http://127.0.0.1:4900/accounts/2001", "/accounts/{id}") with { ReachedAs = "teller duarte" }
+        }));
+
+        db.ApplicationPages.Single(p => p.NormalizedUrl.EndsWith("step=3")).ReachedAsAccount.Should().Be("teller duarte");
+        db.ApplicationPages.Single(p => p.NormalizedUrl.EndsWith("/2001")).ReachedAsAccount.Should().Be("teller duarte");
+    }
+
+    [Fact]
     public async Task Different_forms_on_two_addresses_of_one_route_are_both_kept()
     {
         // Paired: the same route offering two differently shaped forms is two forms.
