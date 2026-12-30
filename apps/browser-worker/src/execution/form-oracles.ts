@@ -273,6 +273,25 @@ export function submittedValues(events: NetworkEventReport[]): string | null {
   return `it sent ${submission.method} with ${shown.join(', ')}`;
 }
 
+/**
+ * The state-changing request the server accepted, if it did: 201 or 204 always, a 200 or 202
+ * only when its body does not read as an objection, since some APIs refuse with 200 and an
+ * error envelope.
+ */
+export function acceptedBy(events: NetworkEventReport[]): NetworkEventReport | undefined {
+  // The first state-changing request after the press is the submission. Later ones are the page
+  // keeping itself alive — clinic-spa renews its session with a POST straight after — and a
+  // session, token or tracking call is never the form's own.
+  const submission = events.find(event => event.method !== 'GET'
+    && ['xhr', 'fetch', 'document'].includes(event.resourceType ?? 'document')
+    && !/\/(session|sessions|token|refresh|heartbeat|keepalive|ping|log|logs|analytics|track|telemetry|events)(\/|\?|$)/i.test(new URL(event.url, 'http://x').pathname + '/'));
+  return [submission].filter((event): event is NetworkEventReport => event !== undefined).find(event => {
+    const status = event.statusCode ?? 0;
+    if (status === 201 || status === 204) return true;
+    return (status === 200 || status === 202) && !firstComplaint(event.responseBodyExcerpt ?? '');
+  });
+}
+
 const serverErrorsSince = (events: NetworkEventReport[]) =>
   events.filter(e => (e.statusCode ?? 0) >= 500 && ['document', 'xhr', 'fetch'].includes(e.resourceType ?? 'document'));
 
@@ -329,6 +348,15 @@ export async function assertFormRejected(page: Page, form: Locator, obs: Observa
   if (!result.formPresent || result.successTexts.length > 0) {
     throw new OracleError(`Expected the submission to be refused, but it was accepted: `
       + `${describe(result)} (now at ${page.url()}).${carrying}`);
+  }
+  // The screen said nothing either way, but the server did. clinic-spa's booking with its end
+  // before its start was answered 201 Created, and this was reported as "refuses a wrong value
+  // without telling the user what is wrong" — telling a developer the server refused what it
+  // had in fact stored. A server's own acceptance is an acceptance.
+  const stored = acceptedBy(obs.network().slice(obs.networkMarkBeforeLastAction()));
+  if (stored) {
+    throw new OracleError(`Expected the submission to be refused, but it was accepted: ${stored.method} `
+      + `${stored.url} answered ${stored.statusCode}, and nothing on the page says so: ${describe(result)}.${carrying}`);
   }
   throw new OracleError(`Expected the submission to be refused with a reason, but nothing told `
     + `the user what was wrong: ${describe(result)}.${carrying}`);
