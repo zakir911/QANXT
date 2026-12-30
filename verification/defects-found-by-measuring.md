@@ -9611,3 +9611,19 @@ of no movement cannot tell a run with no worker from a run waiting behind anothe
 its message sends the user to the wrong place. The honest part holds: a reaped test is Blocked,
 "it never ran", and is not filed against the application. Fair scheduling between projects is
 the fix, and it is a design change, so it is recorded rather than guessed at.
+
+**Correction, the same afternoon: the first reading of 272 was incomplete.** Re-running the two
+small targets alone, discovery mapped nothing on either and timed out. No worker process
+existed. The kernel had killed it for memory at 12:07, together with a headless Chrome; an
+earlier kill had taken a Chrome at 5.7 GB of anonymous memory. The worker's own Node process was
+at 5.3 GB when it went. So part of what read as one project starving another was a worker that
+had died mid-run, and the queue waited twenty minutes for a process that would never come back.
+The reaper's message, *"check that a browser worker is running"*, was correct for those tests.
+
+What is now named, and not yet measured to a cause: **a twelve-page journey run beside three
+small ones on one worker exceeded the container's memory, worker included.** The four-hour soak
+held flat memory on the small targets alone, and long-journey runs alone completed earlier today.
+Each long-journey test fills up to eleven pages before its check, so a run holds far more
+browser state per test than anything the soak exercised. Which half holds it, the worker or the
+browser, is the next measurement. Until then the supported shape is one large journey run at a
+time.
