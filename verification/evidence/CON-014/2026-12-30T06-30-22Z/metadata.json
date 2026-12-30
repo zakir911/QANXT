@@ -1,0 +1,33 @@
+{
+  "testId": "CON-014",
+  "suite": "API contracts",
+  "runId": "2026-12-30T06-30-22Z",
+  "objective": "A contract check can read what a crawl observed, not only what an API test called",
+  "preconditions": [
+    "a completed discovery run",
+    "baselines captured"
+  ],
+  "input": "Contract check against discovery run 786773fd-c1a3-4af0-8556-3613bc3deb67",
+  "expected": "A result that names how many endpoints it compared, for teams whose API coverage comes from driving the UI",
+  "severity": "medium",
+  "result": "PASS",
+  "detail": "15 endpoint(s) compared from the crawl, 0 breaking",
+  "metrics": null,
+  "startedAt": "2026-12-30T07:09:35.911Z",
+  "durationMs": 17,
+  "build": {
+    "commit": "2c82288ce",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "check.json",
+      "path": "evidence/CON-014/2026-12-30T06-30-22Z/check.json",
+      "bytes": 265,
+      "sha256": "f46720a4d7c4ae88b2a297ceece230ccce6f77ecc8beac70fc8d40a8cbf3204b"
+    }
+  ]
+}

@@ -1,0 +1,83 @@
+$ qanxt test-data import
+[exit 0]
+{
+  "id": "c1c2f236-a184-40d8-ba76-0638841e50ca",
+  "projectId": "2edc669c-086a-4113-a48e-8ca49a9cd2e6",
+  "name": "Round trip (DAT-007)",
+  "description": "Written by a person, read by the CLI",
+  "fields": [
+    {
+      "id": "943f7c1e-d1c6-479c-ab9d-9795d050368d",
+      "key": "customerEmail",
+      "kind": "seededRandom",
+      "generatorJson": "{\"type\":\"email\"}",
+      "seed": 99,
+      "isSensitive": false
+    },
+    {
+      "id": "ace352a1-d4ef-4193-9091-9bbdd5bbbee1",
+      "key": "orderReference",
+      "kind": "static",
+      "value": "QANXT-TEST-007",
+      "isSensitive": false
+    },
+    {
+      "id": "3520ae27-1cfb-4510-af98-c8b4e5c8bf8c",
+      "key": "password",
+      "kind": "secretReference",
+      "value": "${secret:app_password}",
+      "isSensitive": true
+    }
+  ],
+  "createdAt": "2026-12-30T07:15:24.7877773+00:00"
+}
+
+
+$ qanxt test-data preview
+[exit 0]
+customerEmail            qanxt.samuel.8791@example.test
+orderReference           QANXT-TEST-007
+password                 ${secret:app_password}
+
+A seeded field shows the value every run will use. Sensitive fields are masked.
+
+
+$ qanxt test-data export
+[exit 0]
+Wrote /tmp/qanxt-data-lhgsz4/exported.json
+1 field reference a secret by name. No secret values are in this file.
+
+
+$ qanxt test-data import (round trip)
+[exit 0]
+{
+  "id": "6f48fc6c-8a65-4926-99d6-7d9420e23d70",
+  "projectId": "2edc669c-086a-4113-a48e-8ca49a9cd2e6",
+  "name": "Round trip again",
+  "description": "Written by a person, read by the CLI",
+  "fields": [
+    {
+      "id": "81439bf4-9ebb-4ecc-8dbd-e12a876ff54b",
+      "key": "customerEmail",
+      "kind": "seededRandom",
+      "generatorJson": "{\"type\": \"email\"}",
+      "seed": 99,
+      "isSensitive": false
+    },
+    {
+      "id": "5e802041-8700-4096-86d6-46c9ae94b568",
+      "key": "orderReference",
+      "kind": "static",
+      "value": "QANXT-TEST-007",
+      "isSensitive": false
+    },
+    {
+      "id": "8ba4057e-d638-4d62-8292-42933e1e06e1",
+      "key": "password",
+      "kind": "secretReference",
+      "value": "${secret:app_password}",
+      "isSensitive": true
+    }
+  ],
+  "createdAt": "2026-12-30T07:15:25.0390689+00:00"
+}

@@ -1,0 +1,40 @@
+{
+  "testId": "API-002",
+  "suite": "API testing",
+  "runId": "2026-12-30T06-30-22Z",
+  "objective": "An API test executes in the ordinary run pipeline and passes when the API works",
+  "preconditions": [
+    "the lab bank has no faults enabled"
+  ],
+  "input": "Run of TC-0002",
+  "expected": "A passed execution whose steps are the two HTTP requests",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "run passed, execution passed, 2 action(s), 29ms",
+  "metrics": {
+    "durationMs": 29
+  },
+  "startedAt": "2026-12-30T07:08:28.633Z",
+  "durationMs": 2182,
+  "build": {
+    "commit": "2c82288ce",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "run.json",
+      "path": "evidence/API-002/2026-12-30T06-30-22Z/run.json",
+      "bytes": 938,
+      "sha256": "77a9d322ca6c9f9fafab8c5eeb1873f0945de83cc9d3ffe955f807c0fd6092fa"
+    },
+    {
+      "file": "execution.json",
+      "path": "evidence/API-002/2026-12-30T06-30-22Z/execution.json",
+      "bytes": 3096,
+      "sha256": "b8398bae3219bc5f9a21c159727704875c84d49197f44aea1af4a5d4427d7b83"
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "id": "DET-011",
+  "case": "missing-element",
+  "expectation": "fails",
+  "status": "failed",
+  "stepsPassed": 3,
+  "stepsTotal": 4,
+  "failure": {
+    "id": "55e9ef36-060b-40b1-8469-2f25c11376f0",
+    "category": "locatorChange",
+    "categoryConfidence": 90,
+    "rawMessage": "testId=\"outcome\" could not be used: No element matched testId=\"outcome\".",
+    "signature": "2f65d552ef80aabfef9a83b4fddb876c4c26721cdf51ed32fb89a2d3e0c6da24",
+    "isNewFailure": true,
+    "isRegression": false,
+    "occurrenceCount": 1,
+    "firstSeenAt": "2026-12-30T06:59:56.435919+00:00",
+    "lastSeenAt": "2026-12-30T06:59:56.43592+00:00",
+    "analysis": {
+      "summary": "The element this step targets has changed.",
+      "likelyCause": "The stored locator no longer matches, but a closely resembling element was found (95% similarity). The markup changed, not the behaviour.",
+      "evidence": "A healing candidate scored 95% against the element's recorded signals.",
+      "suggestedAction": "Review and approve the healing proposal to update the locator.",
+      "category": "locatorChange",
+      "confidence": 90,
+      "isLikelyApplicationDefect": false,
+      "isHealable": true,
+      "producedByAi": false,
+      "provider": "local",
+      "model": "qanxt-rules-v1",
+      "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"2bc24f2c-07a2-41fe-aadb-b3af3dfd0c66\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"7dc14637-c4ee-4085-81b4-6f992951d037\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}, {\"id\": \"975e3bd7-5842-4357-b53c-ef4666d36551\", \"kind\": \"AccessibilityTree\", \"name\": \"step-4-failure.a11y.json\"}, {\"id\": \"992f1cb9-df68-43e0-a613-d877b979ef62\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"a2b7f7fd-a2ef-4002-bd38-f9d46d2e19dd\", \"kind\": \"Screenshot\", \"name\": \"step-4-failure.png\"}, {\"id\": \"d13807c7-a833-47c9-bb6f-f9c409b0fd1e\", \"kind\": \"Video\", \"name\": \"execution.webm\"}, {\"id\": \"ea7a3f86-726e-43f7-837a-f3397384c7b3\", \"kind\": \"DomSnapshot\", \"name\": \"step-4-failure.html\"}], \"executionId\": \"e71d97dc-99d7-46ca-a4ea-cd5b9c6f0124\"}"
+    }
+  },
+  "failingStep": {
+    "order": 4,
+    "action": "assertText",
+    "error": "testId=\"outcome\" could not be used: No element matched testId=\"outcome\"."
+  },
+  "consoleErrors": 0,
+  "networkErrors": 0,
+  "screenshots": 2
+}

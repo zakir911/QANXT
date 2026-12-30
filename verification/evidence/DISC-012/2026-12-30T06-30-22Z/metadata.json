@@ -1,0 +1,34 @@
+{
+  "testId": "DISC-012",
+  "suite": "Discovery",
+  "runId": "2026-12-30T06-30-22Z",
+  "objective": "Navigation between pages is recorded as transitions",
+  "preconditions": [
+    "discovery has completed"
+  ],
+  "input": "The knowledge graph's transition list",
+  "expected": "At least six transitions, each between two discovered pages",
+  "severity": "medium",
+  "result": "PASS",
+  "detail": "9 transition(s), 0 dangling",
+  "metrics": {
+    "transitions": 9
+  },
+  "startedAt": "2026-12-30T06:50:48.378Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "2c82288ce",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "transitions.json",
+      "path": "evidence/DISC-012/2026-12-30T06-30-22Z/transitions.json",
+      "bytes": 1415,
+      "sha256": "9364dbfd505cc0dfe93d58f9d05d8eab3dd6d131ed77a2a44cc7945a07dc798b"
+    }
+  ]
+}

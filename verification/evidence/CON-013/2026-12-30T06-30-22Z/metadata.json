@@ -1,0 +1,38 @@
+{
+  "testId": "CON-013",
+  "suite": "API contracts",
+  "runId": "2026-12-30T06-30-22Z",
+  "objective": "Accepting a new contract baseline requires a reason and is versioned",
+  "preconditions": [
+    "a baseline exists for the accounts endpoint"
+  ],
+  "input": "A replace without a note, then one with a note",
+  "expected": "Refused without a reason; accepted with one, and the new baseline is v2 rather than overwriting v1",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "without a note: 400; with one: 15 captured, 15 replaced; GET /api/accounts is now v2",
+  "metrics": null,
+  "startedAt": "2026-12-30T07:09:35.892Z",
+  "durationMs": 18,
+  "build": {
+    "commit": "2c82288ce",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "refusal.json",
+      "path": "evidence/CON-013/2026-12-30T06-30-22Z/refusal.json",
+      "bytes": 276,
+      "sha256": "262639db9b97217dbe62d82ffa1cb0f82bcf0ace850ba8f50e757e2fe96940eb"
+    },
+    {
+      "file": "replacement.json",
+      "path": "evidence/CON-013/2026-12-30T06-30-22Z/replacement.json",
+      "bytes": 3624,
+      "sha256": "383b8a9eebd9f316fed4cae3bf3e7de717b570f6865e90c0943aa73c39c0ddd0"
+    }
+  ]
+}

@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-30T07:11:54.860Z",
+  "project": {
+    "id": "1a74c26d-f6f6-445a-89ca-5dc2a869043f",
+    "name": "CI simulation",
+    "key": "GYJARD8",
+    "description": "Golden verification",
+    "applicationCount": 1,
+    "testCaseCount": 2,
+    "openDefectCount": 0,
+    "createdAt": "2026-12-30T07:11:37.725436+00:00"
+  },
+  "run": {
+    "id": "a397bb50-038d-4224-9a4f-6aaba1c0af0f",
+    "name": "GYJARD8 run 2026-12-30 07:11",
+    "status": "passed",
+    "trigger": "cicd",
+    "browser": "chromium",
+    "startedAt": "2026-12-30T07:11:51.804995+00:00",
+    "completedAt": "2026-12-30T07:11:51.833188+00:00",
+    "durationMs": 28,
+    "ci": {
+      "provider": "simulation",
+      "buildId": "4471",
+      "branch": "feature/accounts",
+      "commitSha": "deadbeefcafe0000111122223333444455556666",
+      "applicationBuildRef": null
+    },
+    "environment": {
+      "id": "c38c433f-b52b-459a-a61b-029d8dae6c81",
+      "key": "prod",
+      "name": "Lab Production"
+    },
+    "contracts": null,
+    "url": null
+  },
+  "totals": {
+    "total": 1,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "blocked": 0,
+    "healed": 0,
+    "flaky": 0,
+    "healsAwaitingApproval": 0
+  },
+  "healsAwaitingApproval": [],
+  "qualityGate": {
+    "passed": true,
+    "summary": "No quality gates are configured for this project, so the run does not block.",
+    "rules": []
+  },
+  "tests": [
+    {
+      "id": "115dbf7b-3940-41ea-b998-7a48fadc80be",
+      "reference": "TC-0001",
+      "name": "The application answers",
+      "suite": "Smoke",
+      "priority": "medium",
+      "category": null,
+      "technique": null,
+      "status": "passed",
+      "verdict": "passed",
+      "qualification": null,
+      "durationMs": 13,
+      "attempt": 1,
+      "steps": {
+        "total": 1,
+        "passed": 1,
+        "failed": 0,
+        "healed": 0
+      },
+      "consoleErrors": 0,
+      "networkErrors": 0,
+      "message": null,
+      "browser": "chromium",
+      "browserVersion": "158.0.8127.88 · Playwright 1.56.0",
+      "correlationId": "acdd182187534dd68cb14d01255520e5",
+      "url": null
+    }
+  ]
+}

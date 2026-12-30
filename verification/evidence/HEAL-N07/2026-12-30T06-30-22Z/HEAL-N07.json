@@ -1,0 +1,72 @@
+{
+  "fault": "FAULT_CONTROL_HIDDEN",
+  "policy": "auto",
+  "threshold": 85,
+  "bestConfidence": 69,
+  "status": "failed",
+  "stepsPassed": 3,
+  "stepsTotal": 5,
+  "healingEvents": [
+    {
+      "id": "4b9b2f8a-2c02-41a9-960c-086f245de895",
+      "testStepId": "75e04795-c7ef-40f3-9eec-840c943320af",
+      "confidence": 69,
+      "outcome": "proposed",
+      "outcomeVerified": false,
+      "reason": "testId=\"login-submit\" no longer matched any element. The closest candidate is testId=\"login-hidden\" (69% confidence). Unchanged: role, text, tagName, ancestry. No other element came close.",
+      "original": "{\"exact\": false, \"value\": \"login-submit\", \"strategy\": \"testId\", \"fallbacks\": []}",
+      "healed": "{\"exact\": false, \"value\": \"login-hidden\", \"strategy\": \"testId\", \"fallbacks\": [{\"exact\": true, \"value\": \"Log in\", \"strategy\": \"text\", \"fallbacks\": []}, {\"exact\": false, \"value\": \"button\", \"strategy\": \"role\", \"fallbacks\": []}, {\"exact\": false, \"value\": \"body > main:nth-of-type(1) > form:nth-of-type(1) > button:nth-of-type(1)\", \"strategy\": \"css\", \"fallbacks\": []}]}",
+      "scoreBreakdownJson": "{\"role\": 16, \"text\": 7, \"testId\": 10, \"tagName\": 4, \"ancestry\": 6, \"geometry\": 1, \"neighbours\": 3, \"uniqueness\": 12}"
+    }
+  ],
+  "healed": [],
+  "clickAction": {
+    "id": "66eef64c-3d89-4ba6-afad-a5c654438406",
+    "order": 4,
+    "action": "click",
+    "description": "Press login-submit",
+    "status": "failed",
+    "startedAt": "2026-12-30T07:07:06.394+00:00",
+    "durationMs": 15014,
+    "url": "http://localhost:4350/login",
+    "wasHealed": false,
+    "healingConfidence": 69,
+    "errorMessage": "testId=\"login-submit\" could not be used: No element matched testId=\"login-submit\".",
+    "locatorUsed": {
+      "strategy": "testId",
+      "value": "login-submit",
+      "exact": false,
+      "fallbacks": []
+    },
+    "locatorDescription": "testId=\"login-submit\"",
+    "locatorAlternativesJson": "[{\"rank\": 1, \"score\": 69, \"breakdown\": {\"role\": 16, \"text\": 7, \"testId\": 10, \"tagName\": 4, \"ancestry\": 6, \"geometry\": 1, \"neighbours\": 3, \"uniqueness\": 12}, \"stability\": 95, \"descriptor\": {\"exact\": false, \"value\": \"login-hidden\", \"strategy\": \"testId\", \"fallbacks\": [{\"exact\": true, \"value\": \"Log in\", \"strategy\": \"text\", \"fallbacks\": []}, {\"exact\": false, \"value\": \"button\", \"strategy\": \"role\", \"fallbacks\": []}, {\"exact\": false, \"value\": \"body > main:nth-of-type(1) > form:nth-of-type(1) > button:nth-of-type(1)\", \"strategy\": \"css\", \"fallbacks\": []}]}}]"
+  },
+  "reachedWelcome": false,
+  "executionId": "06fb7ab7-2367-4c6d-aa8a-5ca0c10cbaf5",
+  "failure": {
+    "id": "5b40c807-4dd8-4912-a577-50fc858313b3",
+    "category": "locatorChange",
+    "categoryConfidence": 74,
+    "rawMessage": "testId=\"login-submit\" could not be used: No element matched testId=\"login-submit\".",
+    "signature": "8b64be0e66520f993c58e9ebff66bc202b702ef52c65035474966972e9902bcd",
+    "isNewFailure": false,
+    "isRegression": false,
+    "occurrenceCount": 2,
+    "firstSeenAt": "2026-12-30T07:05:28.856434+00:00",
+    "lastSeenAt": "2026-12-30T07:07:21.644093+00:00",
+    "analysis": {
+      "summary": "The element Press login-submit targets has changed.",
+      "likelyCause": "The stored locator () no longer matches anything, but an element closely resembling the original was found: testId=\"login-hidden\". The application's markup changed rather than its behaviour.",
+      "evidence": "A healing candidate scored 69% against the original element's recorded signals.",
+      "suggestedAction": "Review the healing proposal carefully: at 69% confidence it is a suggestion, not a certainty.",
+      "category": "locatorChange",
+      "confidence": 74,
+      "isLikelyApplicationDefect": false,
+      "isHealable": true,
+      "producedByAi": false,
+      "provider": "local",
+      "model": "qanxt-rules-v1",
+      "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"024dc623-5df9-4956-91dd-df5d64101718\", \"kind\": \"Screenshot\", \"name\": \"step-4-failure.png\"}, {\"id\": \"565e23a4-df90-4b8d-b823-d7abd815f7ce\", \"kind\": \"AccessibilityTree\", \"name\": \"step-4-failure.a11y.json\"}, {\"id\": \"6c846909-4209-4318-9d22-ea6d34cfa437\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"6e2bd103-2f08-488c-805a-6c638a8b484d\", \"kind\": \"Video\", \"name\": \"execution.webm\"}, {\"id\": \"708a92ee-afbe-483a-b569-9640b8d1abee\", \"kind\": \"DomSnapshot\", \"name\": \"step-4-failure.html\"}, {\"id\": \"faac2a36-44d7-43ed-b8da-d4eb8a74332b\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}, {\"id\": \"ff47f942-f1eb-41df-8a6e-4b4c166e8770\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}], \"executionId\": \"06fb7ab7-2367-4c6d-aa8a-5ca0c10cbaf5\"}"
+    }
+  }
+}

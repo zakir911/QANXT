@@ -1,0 +1,37 @@
+{
+  "at": "2026-12-30T07:15:15.233Z",
+  "path": "/hook",
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+    "x-qanxt-event": "RunPassed",
+    "x-qanxt-signature": null
+  },
+  "signatureValid": null,
+  "bodyText": "{\"schemaVersion\":1,\"event\":\"RunPassed\",\"severity\":\"Information\",\"title\":\"All tests passed in Golden notifications\",\"body\":\"No quality gates are configured for this project, so the run does not block.\",\"project\":{\"id\":\"bfeab98a-d535-46bb-8458-0cca5475eb28\",\"name\":\"Golden notifications\"},\"run\":{\"id\":\"cd61800e-6fe1-4308-af63-7ca163fc4c5e\",\"name\":\"NOT-004 run\"},\"facts\":{\"passed\":1,\"failed\":0,\"blocked\":0,\"healed\":0,\"flaky\":0,\"qualityGate\":\"Pass\",\"branch\":null,\"commit\":null},\"sentAt\":\"2026-12-30T07:15:15.2321549+00:00\"}",
+  "body": {
+    "schemaVersion": 1,
+    "event": "RunPassed",
+    "severity": "Information",
+    "title": "All tests passed in Golden notifications",
+    "body": "No quality gates are configured for this project, so the run does not block.",
+    "project": {
+      "id": "bfeab98a-d535-46bb-8458-0cca5475eb28",
+      "name": "Golden notifications"
+    },
+    "run": {
+      "id": "cd61800e-6fe1-4308-af63-7ca163fc4c5e",
+      "name": "NOT-004 run"
+    },
+    "facts": {
+      "passed": 1,
+      "failed": 0,
+      "blocked": 0,
+      "healed": 0,
+      "flaky": 0,
+      "qualityGate": "Pass",
+      "branch": null,
+      "commit": null
+    },
+    "sentAt": "2026-12-30T07:15:15.2321549+00:00"
+  }
+}

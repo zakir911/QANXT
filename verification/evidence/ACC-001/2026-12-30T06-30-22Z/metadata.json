@@ -1,0 +1,35 @@
+{
+  "testId": "ACC-001",
+  "suite": "Accessibility",
+  "runId": "2026-12-30T06-30-22Z",
+  "objective": "A page with no violations passes, and the result says what was actually run",
+  "preconditions": [
+    "the forms lab with no faults injected"
+  ],
+  "input": "A checkAccessibility step against the application form",
+  "expected": "The step passes, no violations, and the result records the rules that passed and the standards used — so a clean result is readable as \"no violations found by these rules\" rather than as \"accessible\"",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "run passed; 0 violation(s), 21 rule(s) passed, 1 incomplete; axe-core 4.13.0",
+  "metrics": {
+    "violations": 0,
+    "rulesPassed": 21
+  },
+  "startedAt": "2026-12-30T07:15:46.035Z",
+  "durationMs": 2042,
+  "build": {
+    "commit": "2c82288ce",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "scan.json",
+      "path": "evidence/ACC-001/2026-12-30T06-30-22Z/scan.json",
+      "bytes": 388,
+      "sha256": "3113522c93414bbf1715a98fb702dc9ee4a62b809a4e88e23cd849f869d5e954"
+    }
+  ]
+}

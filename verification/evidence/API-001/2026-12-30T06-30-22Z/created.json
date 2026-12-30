@@ -1,0 +1,12 @@
+{
+  "testCaseId": "e9e16c0c-9bb1-496f-b300-c371cbe84ee2",
+  "reference": "TC-0001",
+  "name": "A signed-in customer can read their accounts over the API",
+  "testSuiteId": "106c85f3-625a-491b-a7a1-52473827a920",
+  "testSuiteName": "API — accounts",
+  "stepCount": 2,
+  "assertionCount": 6,
+  "notes": [
+    "Request 1 is a POST, so it changes data. It will be refused in any environment that does not permit destructive tests."
+  ]
+}

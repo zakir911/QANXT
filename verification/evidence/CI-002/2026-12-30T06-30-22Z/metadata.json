@@ -1,0 +1,32 @@
+{
+  "testId": "CI-002",
+  "suite": "CI integration",
+  "runId": "2026-12-30T06-30-22Z",
+  "objective": "The pull request summary names the failure, its message and its diagnosis",
+  "preconditions": [
+    "a test that fails against the lab bank"
+  ],
+  "input": "A run of a test whose assertion does not hold",
+  "expected": "A summary opening with the verdict, naming the failing test, quoting the engine's message, and carrying the diagnosis beside it",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "exit 1; summary 489B; headline \"### ❌ 1 test failed\"",
+  "metrics": null,
+  "startedAt": "2026-12-30T07:11:21.243Z",
+  "durationMs": 3138,
+  "build": {
+    "commit": "2c82288ce",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "summary.md",
+      "path": "evidence/CI-002/2026-12-30T06-30-22Z/summary.md",
+      "bytes": 498,
+      "sha256": "2c447e7a33230731758e885a97c04fa6ec613cc4fb240b812f590dbf11bc6a1a"
+    }
+  ]
+}

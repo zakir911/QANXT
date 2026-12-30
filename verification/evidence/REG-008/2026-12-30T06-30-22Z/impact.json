@@ -1,0 +1,33 @@
+{
+  "changedPathCount": 1,
+  "matchedPathCount": 1,
+  "unmatchedPaths": [],
+  "affectedRoutes": [
+    "/payments",
+    "/dashboard"
+  ],
+  "affectedApiPaths": [],
+  "affectedTags": [],
+  "affectedTestReferences": [],
+  "affectsEverything": false,
+  "impacts": [
+    {
+      "path": "app/screens/payments/PaymentsScreen.tsx",
+      "kind": "route",
+      "value": "/payments",
+      "isDeclared": false,
+      "reason": "app/screens/payments/PaymentsScreen.tsx shares its name with the route /payments. Inferred, not declared."
+    },
+    {
+      "path": "app/screens/payments/PaymentsScreen.tsx",
+      "kind": "route",
+      "value": "/dashboard",
+      "isDeclared": false,
+      "reason": "/dashboard links to /payments, so the hop to the changed page is tested from there. Inferred, not declared: the change reaches /payments only by a file name"
+    }
+  ],
+  "notes": [
+    "1 route added because discovery recorded a navigation to or from a changed page; a broken link or a lost parameter shows on the page either side of it.",
+    "1 mapping was inferred from file and directory names rather than declared by a rule. They are marked as such; a rule is the difference between what the team says these files touch and what looked similar."
+  ]
+}

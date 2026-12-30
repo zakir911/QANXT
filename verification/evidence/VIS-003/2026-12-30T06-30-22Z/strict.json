@@ -1,0 +1,20 @@
+{
+  "name": "form",
+  "verdict": "differs",
+  "differingPixels": 5646,
+  "totalPixels": 2176000,
+  "differencePercent": 0.2594669117647059,
+  "maxDifferencePercent": 0.1,
+  "width": 1280,
+  "height": 1700,
+  "baselineKey": "2ebddf5e82204859bd38248e8cf7bcd9/46/4622f16768839c52105be6dac46fabb0c68b45cd8f7b6cee77d34f3df6b32e44.png",
+  "actualKey": "2ebddf5e82204859bd38248e8cf7bcd9/9d/9d45969aa2a5290746975d32d7772fdc06497fff69938c080fd31b3cdaf67261.png",
+  "diffKey": "2ebddf5e82204859bd38248e8cf7bcd9/66/66ecc380e3b80948e450426aa136f1a607cfea680c4bd18dfe7da7f61db26101.png",
+  "masked": [],
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "browser": "chromium",
+  "capturedAt": "2026-12-30T07:16:31.702+00:00"
+}

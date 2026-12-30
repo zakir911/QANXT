@@ -1,0 +1,43 @@
+{
+  "testId": "CON-010",
+  "suite": "API contracts",
+  "runId": "2026-12-30T06-30-22Z",
+  "objective": "API tests are generated from the observed inventory, including negative ones",
+  "preconditions": [
+    "discovery has observed the API"
+  ],
+  "input": "Generate API tests for the application, read-only endpoints only",
+  "expected": "A positive test per endpoint, an unauthenticated-refusal test for each that required credentials, a not-found test for each templated one, and no test at all for a mutating endpoint",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "36 test(s) from 15 endpoint(s): 14 positive, 13 unauthenticated, 1 not-found; 1 endpoint(s) skipped as mutating; the first test carries 6 assertion(s)",
+  "metrics": {
+    "generated": 36,
+    "positive": 14,
+    "security": 13,
+    "notFound": 1
+  },
+  "startedAt": "2026-12-30T07:09:31.428Z",
+  "durationMs": 351,
+  "build": {
+    "commit": "2c82288ce",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "generated.json",
+      "path": "evidence/CON-010/2026-12-30T06-30-22Z/generated.json",
+      "bytes": 14040,
+      "sha256": "3e528d299d2ac43f4a29ab707fae75038ad69d1074be27d10157558f0f20d75f"
+    },
+    {
+      "file": "sample-test.json",
+      "path": "evidence/CON-010/2026-12-30T06-30-22Z/sample-test.json",
+      "bytes": 3501,
+      "sha256": "d33a119511787a4e1c0c292255048016fe500d093155790bc55b7290794bbb53"
+    }
+  ]
+}

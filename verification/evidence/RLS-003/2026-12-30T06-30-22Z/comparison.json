@@ -1,0 +1,66 @@
+{
+  "current": {
+    "id": "cf35b720-6bf3-4eab-b7b0-14a831198ad9",
+    "name": "Broken B",
+    "status": "Failed",
+    "completedAt": "2026-12-30T07:15:33.632045+00:00",
+    "total": 2,
+    "passed": 1,
+    "failed": 1,
+    "blocked": 0,
+    "healed": 0,
+    "flaky": 0,
+    "durationMs": 119,
+    "qualityGatePassed": true
+  },
+  "previous": {
+    "id": "7a4a6afb-87b7-4b32-94d1-3086006b17c7",
+    "name": "Broken A",
+    "status": "Failed",
+    "completedAt": "2026-12-30T07:15:31.539406+00:00",
+    "total": 2,
+    "passed": 1,
+    "failed": 1,
+    "blocked": 0,
+    "healed": 0,
+    "flaky": 0,
+    "durationMs": 57,
+    "qualityGatePassed": true
+  },
+  "tests": [
+    {
+      "testCaseId": "7f20bdcc-469e-4f8e-b336-efce06066f06",
+      "reference": "TC-0002",
+      "name": "An account carries its sort code",
+      "suite": "Release",
+      "movement": "stillFailing",
+      "currentStatus": "Failed",
+      "previousStatus": "Failed",
+      "currentDurationMs": 89,
+      "previousDurationMs": 24,
+      "errorMessage": "accounts[0].sortCode is present: Expected a value at \"accounts[0].sortCode\" but it was absent.",
+      "failureCategory": "Unknown"
+    },
+    {
+      "testCaseId": "8173d9d0-d427-4cd9-9331-acae09be6825",
+      "reference": "TC-0001",
+      "name": "The application answers",
+      "suite": "Release",
+      "movement": "stillPassing",
+      "currentStatus": "Passed",
+      "previousStatus": "Passed",
+      "currentDurationMs": 21,
+      "previousDurationMs": 16
+    }
+  ],
+  "counts": {
+    "newlyFailing": 0,
+    "fixed": 0,
+    "stillFailing": 1,
+    "stillPassing": 1,
+    "added": 0,
+    "removed": 0
+  },
+  "unchanged": true,
+  "summary": "Nothing changed. 1 test is still failing, as they were before."
+}

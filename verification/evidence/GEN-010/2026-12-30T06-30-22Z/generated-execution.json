@@ -1,0 +1,42 @@
+[
+  {
+    "reference": "TC-0001",
+    "name": "Password handles a single character, which a password policy should refuse on QA NXT Demo Bank /login",
+    "status": "passed",
+    "stepsPassed": 4,
+    "stepsTotal": 4,
+    "error": null
+  },
+  {
+    "reference": "TC-0002",
+    "name": "Username handles 256 characters, past the length most columns allow on QA NXT Demo Bank /login",
+    "status": "passed",
+    "stepsPassed": 4,
+    "stepsTotal": 4,
+    "error": null
+  },
+  {
+    "reference": "TC-0003",
+    "name": "Remember me on this device can be toggled on QA NXT Demo Bank /login",
+    "status": "passed",
+    "stepsPassed": 3,
+    "stepsTotal": 3,
+    "error": null
+  },
+  {
+    "reference": "TC-0004",
+    "name": "QA NXT Demo Bank /login has no critical accessibility violations",
+    "status": "passed",
+    "stepsPassed": 2,
+    "stepsTotal": 2,
+    "error": null
+  },
+  {
+    "reference": "TC-0005",
+    "name": "QA NXT Demo Bank /login is reachable and stays on its own route",
+    "status": "passed",
+    "stepsPassed": 2,
+    "stepsTotal": 2,
+    "error": null
+  }
+]

@@ -1,0 +1,35 @@
+{
+  "testId": "NOT-005",
+  "suite": "Notifications",
+  "runId": "2026-12-30T06-30-22Z",
+  "objective": "No notification body contains a credential, checked against the bytes sent",
+  "preconditions": [
+    "an integration with a signing secret, and an application with a password"
+  ],
+  "input": "Every delivery made during this suite",
+  "expected": "The signing secret, the application password and the session token appear nowhere in any body — the signature header is derived from the secret and is not the secret",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "1 delivery(ies) scanned for 3 secret(s): none present; 1 signed",
+  "metrics": {
+    "scanned": 1,
+    "leaks": 0
+  },
+  "startedAt": "2026-12-30T07:15:17.206Z",
+  "durationMs": 2043,
+  "build": {
+    "commit": "2c82288ce",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "scanned.json",
+      "path": "evidence/NOT-005/2026-12-30T06-30-22Z/scanned.json",
+      "bytes": 746,
+      "sha256": "5a9bb583721f15b9827f84145257a73d5be4a0f3981cd3308297b7b0deeeae3c"
+    }
+  ]
+}

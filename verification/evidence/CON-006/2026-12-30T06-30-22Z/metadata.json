@@ -1,0 +1,33 @@
+{
+  "testId": "CON-006",
+  "suite": "API contracts",
+  "runId": "2026-12-30T06-30-22Z",
+  "objective": "A field that can now be null is classified as potentially breaking, not breaking",
+  "preconditions": [
+    "baselines captured",
+    "FAULT_API_FIELD_NULLABLE enabled"
+  ],
+  "input": "A run of the accounts test while one account's sortCode is null",
+  "expected": "A potentially-breaking change: callers that null-check are fine, callers that do not are broken, and which of those a team has is not something QA NXT can know",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "the test passed; $.accounts[].sortCode classified \"potentiallyBreaking\" (string → null|string); 0 breaking",
+  "metrics": null,
+  "startedAt": "2026-12-30T07:09:21.151Z",
+  "durationMs": 2040,
+  "build": {
+    "commit": "2c82288ce",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "changes.json",
+      "path": "evidence/CON-006/2026-12-30T06-30-22Z/changes.json",
+      "bytes": 728,
+      "sha256": "8c64d4791ac1ec0e2bde37a845fb258d0c3a65bdbad6f01db77aee09bc4ac8db"
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "case": "http-500",
+  "lab": "applicationError",
+  "accept": [
+    "applicationDefect"
+  ],
+  "actual": "applicationDefect",
+  "failure": {
+    "id": "376c9548-cb25-4223-be98-9c314857b8e7",
+    "category": "applicationDefect",
+    "categoryConfidence": 90,
+    "rawMessage": "Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15026ms).",
+    "signature": "7cb15a01b72b07131867fde9a00d791be61ecb89185ddb3cbe94badc3568c5df",
+    "isNewFailure": true,
+    "isRegression": false,
+    "occurrenceCount": 1,
+    "firstSeenAt": "2026-12-30T07:01:33.53818+00:00",
+    "lastSeenAt": "2026-12-30T07:01:33.538181+00:00",
+    "analysis": {
+      "summary": "The step before this one made an API call that returned 500.",
+      "likelyCause": "GET /api/answer → 500 in 8ms — the page had nothing to render, so the step that followed found nothing. The fault is in the application or a service it depends on, not in the test.",
+      "evidence": "GET /api/answer → 500 in 8ms, made by step 2. Engine message: Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15026ms).",
+      "suggestedAction": "Take this request to the team that owns the endpoint. The failing assertion is the symptom; this call is the cause.",
+      "category": "applicationDefect",
+      "confidence": 90,
+      "isLikelyApplicationDefect": true,
+      "isHealable": false,
+      "producedByAi": false,
+      "provider": "local",
+      "model": "qanxt-rules-v1",
+      "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"091c85d6-e8c5-4134-be51-0d91a9dabb44\", \"kind\": \"AccessibilityTree\", \"name\": \"step-3-failure.a11y.json\"}, {\"id\": \"12fb680c-14ca-438a-8946-c5bd175b8cf8\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}, {\"id\": \"2377dd6e-bcc7-47ce-a9bf-768cbbd1d780\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}, {\"id\": \"29ab3a66-0022-40d9-ac73-8787f1debebf\", \"kind\": \"ConsoleLog\", \"name\": \"execution.console.json\"}, {\"id\": \"509fb8cf-cd44-450e-ae56-158f043f67d2\", \"kind\": \"Video\", \"name\": \"execution.webm\"}, {\"id\": \"b35e0b27-9f46-4672-820c-4e54f715ccdf\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"c2ce6ec1-3fd3-4256-be5d-a7fac0838e01\", \"kind\": \"Screenshot\", \"name\": \"step-3-failure.png\"}, {\"id\": \"eb87fc42-4484-4cac-8de9-2c5bd6630ef4\", \"kind\": \"DomSnapshot\", \"name\": \"step-3-failure.html\"}], \"executionId\": \"07c37553-8c68-424f-8c0d-7770a5919b70\"}"
+    }
+  }
+}

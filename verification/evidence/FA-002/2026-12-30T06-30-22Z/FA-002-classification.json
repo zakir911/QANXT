@@ -1,0 +1,34 @@
+{
+  "case": "http-400",
+  "lab": "applicationError",
+  "accept": [
+    "applicationDefect"
+  ],
+  "actual": "applicationDefect",
+  "failure": {
+    "id": "cec1f100-cb20-4a46-8a3e-b913bcb4042c",
+    "category": "applicationDefect",
+    "categoryConfidence": 80,
+    "rawMessage": "Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15068ms).",
+    "signature": "31959c90a8951b6cd34d92cdf5a9fb4d8c303e4cfa5fcece1f1055bc30442d08",
+    "isNewFailure": true,
+    "isRegression": false,
+    "occurrenceCount": 1,
+    "firstSeenAt": "2026-12-30T07:00:20.995417+00:00",
+    "lastSeenAt": "2026-12-30T07:00:20.995417+00:00",
+    "analysis": {
+      "summary": "The step before this one made an API call that was rejected with 400.",
+      "likelyCause": "GET /api/answer → 400 in 9ms — either the request the application sent was wrong, or the data the test used is not acceptable to this endpoint.",
+      "evidence": "GET /api/answer → 400 in 9ms, made by step 2. Engine message: Expected the element to contain \"OK 42\" but it read \"failed\" (waited 15068ms).",
+      "suggestedAction": "Read the request in the network evidence before looking at the failing step.",
+      "category": "applicationDefect",
+      "confidence": 80,
+      "isLikelyApplicationDefect": true,
+      "isHealable": false,
+      "producedByAi": false,
+      "provider": "local",
+      "model": "qanxt-rules-v1",
+      "evidenceRefsJson": "{\"artifacts\": [{\"id\": \"020ad95f-6333-405a-9bad-7900ccbe46cb\", \"kind\": \"Trace\", \"name\": \"trace.zip\"}, {\"id\": \"171afedb-10fd-4e10-981e-6278edd2450a\", \"kind\": \"Screenshot\", \"name\": \"step-3-failure.png\"}, {\"id\": \"2d616007-017e-4218-abba-e205c39632ea\", \"kind\": \"Screenshot\", \"name\": \"final.png\"}, {\"id\": \"43c77668-4d8d-463c-a751-3cd59136e9bb\", \"kind\": \"DomSnapshot\", \"name\": \"step-3-failure.html\"}, {\"id\": \"5906bed0-45f3-41e5-8a93-447958c61938\", \"kind\": \"AccessibilityTree\", \"name\": \"step-3-failure.a11y.json\"}, {\"id\": \"7dd707fd-9f8d-42eb-873f-8de7246a269d\", \"kind\": \"ConsoleLog\", \"name\": \"execution.console.json\"}, {\"id\": \"85860c7d-8742-4a31-af56-dec0f8cdc5eb\", \"kind\": \"Video\", \"name\": \"execution.webm\"}, {\"id\": \"ed570664-6129-4f97-adc8-4e1a5e27839c\", \"kind\": \"NetworkLog\", \"name\": \"execution.network.json\"}], \"executionId\": \"f96470a5-de97-422a-bb18-dba49edcde52\"}"
+    }
+  }
+}

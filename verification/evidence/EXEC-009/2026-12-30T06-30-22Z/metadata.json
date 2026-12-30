@@ -1,0 +1,32 @@
+{
+  "testId": "EXEC-009",
+  "suite": "Browser execution",
+  "runId": "2026-12-30T06-30-22Z",
+  "objective": "A value assertion compares what is in the field, not what was typed",
+  "preconditions": [
+    "EXEC-001 executed"
+  ],
+  "input": "assertValue on filter-min after filling it with 100",
+  "expected": "The assertion passed and recorded the value it compared",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "assertValue passed",
+  "metrics": null,
+  "startedAt": "2026-12-30T06:53:03.443Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "2c82288ce",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "EXEC-009-action.json",
+      "path": "evidence/EXEC-009/2026-12-30T06-30-22Z/EXEC-009-action.json",
+      "bytes": 462,
+      "sha256": "8f8cbec3b7756ee39f88a2df1b2b31b02faa03121977c5332eac174431a6424e"
+    }
+  ]
+}
