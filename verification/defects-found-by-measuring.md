@@ -9541,3 +9541,26 @@ and its report was wrong. When the screen shows neither a refusal nor a confirma
 now reads the submission's own answer: 201 or 204, or 200 or 202 without an error envelope, is
 an acceptance. The first state-changing request after the press is the submission; the session
 renewal clinic-spa sends straight after is not. Two mutations caught.
+
+## Defect 269 — a wizard step reached at two addresses lost where it leads
+
+**Found by the bank re-run on 2026-12-30, the first after the long-journey work: none of the
+payment wizard's tests past step one carried a journey lead-in.** Its confirmation tests opened
+`?step=3&amount=1` with no payee chosen and the bank refused them with 422, "Check the payee
+and try again"; the scorer then credited NB_D14 to that 422. Defect 235 had fixed exactly
+this outcome nine days earlier, for a different reason.
+
+Discovery fills step one and arrives at `?step=2&payeeId=pay-1`, which is where it fills and
+presses step two. A Back link reaches the same step again at `?step=2`. Ingest keeps one copy
+of a form at its shortest address (ISSUE-006, so a search form is not tested twice), and the
+copy it dropped held the only record of where step two leads. The chain ended after one step.
+The kept copy now takes that observation from any copy that has one, and keeps its own where it
+was pressed itself. Paired tests, both mutations caught. One clause of the first version could be
+deleted with every test still green; it was redundant and is gone.
+
+The run itself, checked credit by credit: the scorer read 21 of 34 and two of its 21 were on
+the wrong evidence (NB_D12 on a CSRF finding, NB_D14 on the 422). Both were true detections by
+other rows of the same run: the server accepting a payment with no payee, found by defect 266's
+server check on GET journey steps, and four simultaneous payments all taken where the rule allows
+two. My first reading of the no-payee failure called it "a real gap but not a planted defect".
+It is NB_D12.
