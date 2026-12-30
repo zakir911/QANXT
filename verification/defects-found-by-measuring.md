@@ -9594,3 +9594,20 @@ confirmation for the first time since defect 269 (`GET /payments/transfer` → `
 and NB_D25 (no token on the payment endpoint) are credited correctly for the first time in this
 series. NB_D14 is credited to NB_D31's back-step finding and NB_D15 to a skipped-step finding,
 both wrong; NB_D14's own evidence is in the run (four simultaneous payments all taken).
+
+## Defect 272 — a large run starves a small one, and the reaper blames the worker (named, not fixed)
+
+Measured on 2026-12-30 by running `long-journey` (2,612 tests) beside the three small targets
+on one worker. token-api's run ended with **all 107 tests blocked** and permits-legacy's with 225,
+each reading *"No worker picked this test up, and nothing in its run had moved for 20 minutes.
+Check that a browser worker is running"* — while a worker was running, busy with another
+project's queue. The driver then scored permits-legacy at 3 of 4 from a run that had not started
+(PL_D03's bug was filed ten minutes after scoring). Both scores were discarded and the targets
+re-run alone.
+
+Two things are wrong and neither is fixed here. The queue is first-come across projects, so one
+long run delays every other project's for as long as it lasts. And the reaper's twenty minutes
+of no movement cannot tell a run with no worker from a run waiting behind another project, so
+its message sends the user to the wrong place. The honest part holds: a reaped test is Blocked,
+"it never ran", and is not filed against the application. Fair scheduling between projects is
+the fix, and it is a design change, so it is recorded rather than guessed at.

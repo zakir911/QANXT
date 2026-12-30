@@ -833,8 +833,40 @@ is now the declaration. My first diagnosis of that was wrong, and the record say
 Two more errors were found in my own ground truth, both left unedited. FP_D07 was planted
 backwards. Shift-roster's ground truth omits a missing lockout that the product correctly reports.
 
-Counts: control plane **2499 unit and 137 integration** tests, worker **1208 passed and 26 skipped**,
-engine **886**.
+**Journeys longer than three pages are now tested to their last page** (2026-12-30, defects 266
+to 271). Asked whether a journey of more than ten pages is tested page by page or only on its
+first screen, the honest answer was the first screen: on `test-lab/long-journey`, two
+twelve-page journeys whose later pages redirect to page one unless the earlier ones are done,
+**3 of 24 pages were reached and 0 of 6 planted defects found**. Seven faults stopped it, each
+enough on its own, from each step counting as a level of crawl depth (the default is three) to
+page tests opening a later page's address and testing page one under its name. Now **24 of 24
+pages are reached by tests that start on page one and confirm arrival, and 6 of 6 are found by
+hand**. The scorer reads 6 of 6 and two of the six are on the wrong row (an autocomplete note,
+a missing token) while the right bugs are in the report.
+
+Re-measuring the bank found that the same work had **broken its payment wizard three ways in
+series**, each fix exposing the next, which is why this was measured rather than reasoned
+about: a merged form dropped where step two leads (269), step one's landing carried the payee in
+its address and matched no stored page (270), and the bare step-two address was filed as the
+teller's alone, so ~100 tests signed in as an account with no payees (271). After all three the
+wizard is driven end to end, and the bank reads **20 of 34 by the scorer and 28 by hand**, from
+25: NB_D15's credit is wrong, and D09, D10, D11, D12, D14, D26, D27, D31 and D34 are true
+detections the scorer cannot credit.
+
+Two reporting faults came out of it. A submission the server stored (201) and the screen said
+nothing about was reported as a refusal — clinic-spa's CS_D01 had been credited to a
+screen-reader finding since at least 2026-12-25, and is now filed as *"accepts an invalid end"*
+(268). And page-level failures were grouped by application, so the review page's overflow was
+filed inside `/loan`'s bug (267).
+
+**A large run starves a small one, and that is named rather than fixed.** Measuring the
+12-page app (2,612 tests) beside the small targets on one worker, token-api's 107 tests and 225
+of permits-legacy's were ended as blocked after 20 minutes in the queue, with a message telling
+the user to check a worker is running when one was, busy. Those scores were discarded and the
+targets re-run alone. The queue is first-come and shared across projects.
+
+Counts: control plane **3840 unit** tests, worker **2265 passed and 26 skipped** before the last
+form-oracle change, engine **886**.
 
 `verification/defects-found-by-measuring.md` is the product's own defects, each with the
 evidence that established it.
