@@ -9753,3 +9753,11 @@ recur in either long run here (peak 385 MB); it was most likely the screenshot b
 such captures coming back over the protocol at once, but that is inferred, not observed. And the
 bank keeping a 5,000-character nickname is the bank's own defect, which no `NB_D` plants;
 whether this run reported it was not checked.
+
+**Measured live after the fix, 2026-12-30, 22:04 to 23:51**, as the same pair on the bounded build
+with the bank's 57,813-pixel `/payees` still in place: the largest single Chrome reached **306 MB**
+(from 4,788), all of Chrome together 1,728 MB (from 7,991), and available memory never fell
+below 8,538 MB (from 3,476). Fourteen failure screenshots were cut to the bound, each logged; no
+screenshot timed out, where the run before had them timing out at 15 seconds on `/payees`. The
+bank scored 25 of 34 and long-journey 6 of 6, the same credits as before, each checked. No test
+died with the worker, and the bank's run had no blocked test, where the one before had five.

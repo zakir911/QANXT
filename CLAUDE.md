@@ -841,8 +841,8 @@ twelve-page journeys whose later pages redirect to page one unless the earlier o
 enough on its own, from each step counting as a level of crawl depth (the default is three) to
 page tests opening a later page's address and testing page one under its name. Now **24 of 24
 pages are reached by tests that start on page one and confirm arrival, and 6 of 6 are found by
-hand**. The scorer reads 6 of 6 and two of the six are on the wrong row (an autocomplete note,
-a missing token) while the right bugs are in the report.
+hand**. The scorer read 6 of 6 with two on the wrong row (an autocomplete note, a missing
+token); since defect 275 all six are credited to their own failures.
 
 Re-measuring the bank found that the same work had **broken its payment wizard three ways in
 series**, each fix exposing the next, which is why this was measured rather than reasoned
@@ -851,7 +851,8 @@ its address and matched no stored page (270), and the bare step-two address was 
 teller's alone, so ~100 tests signed in as an account with no payees (271). After all three the
 wizard is driven end to end, and the bank reads **20 of 34 by the scorer and 28 by hand**, from
 25: NB_D15's credit is wrong, and D09, D10, D11, D12, D14, D26, D27, D31 and D34 are true
-detections the scorer cannot credit.
+detections the scorer could not credit then. Defect 275 corrected the scorer: **25 by the scorer**,
+the same 28 by hand.
 
 Two reporting faults came out of it. A submission the server stored (201) and the screen said
 nothing about was reported as a refusal — clinic-spa's CS_D01 had been credited to a
@@ -859,18 +860,35 @@ screen-reader finding since at least 2026-12-25, and is now filed as *"accepts a
 (268). And page-level failures were grouped by application, so the review page's overflow was
 filed inside `/loan`'s bug (267).
 
-**A twelve-page journey run beside three small ones ran the worker out of memory, and that is
-named rather than fixed** (defect 272). Measuring the 12-page app (2,612 tests) beside the small
-targets on one worker, the kernel killed a headless Chrome at 5.7 GB, then a Chrome and the
-worker itself at 5.3 GB. token-api's 107 tests and 225 of permits-legacy's were ended as blocked
-after 20 minutes waiting for a worker that no longer existed. Those scores were discarded; the
-targets re-run alone read **4 of 4 each, every credit checked**. The four-hour soak held flat
-memory on small targets only, and each long-journey test fills up to eleven pages first, so which
-half holds the memory is the next measurement. Until then, one large journey run at a time. The
-queue is also first-come across projects, so one long run delays every other project's.
+**The worker running out of memory had one cause, and it was a screenshot** (defects 272 to
+276). A long-input test left a 5,000-character unbroken nickname on the bank's `/payees`, which
+made the page 57,813 pixels wide, and every failure screenshot is full-page: one of them took a
+browser to **4.5 GB**, reproduced alone, and a few at once killed the worker at 12:07. Full-page
+captures now keep the top-left 4096² pixels and say so — the same capture costs about 150 MB.
+The worker also takes no new job while the machine is short of memory, and still takes one when
+it holds none. Measured alone first: the 12-page app's 2,612 tests peaked the worker at 349 MB,
+and a forced collection showed garbage rather than a leak.
 
-Counts: control plane **3840 unit** tests, worker **2265 passed and 26 skipped** before the last
-form-oracle change, engine **886**.
+**Projects now share the queue fairly.** It used to be first-come, so a 2,612-test run made
+every other project wait for all of it. Each run now puts 30 tests on the queue and holds the
+rest, and a pump tops each back up every two seconds. The bank and the 12-page app run together
+started **exactly 120 tests each** over five minutes, finished in the same minute and scored what
+they score alone. One correction to 272: the reaper never starved a waiting run; the tests it
+ended at 12:37 belonged to the worker that had died.
+
+Re-run as the same pair on the bounded build: the largest single browser reached **306 MB**
+(from 4,788), all of Chrome 1,728 MB (from 7,991), the machine never had less than 8.5 GB free
+(from 3.5), 14 screenshots were cut to the bound and none timed out, and both targets scored
+exactly what they score alone. That is two runs of two large targets together, not a ceiling.
+
+**The scorer read the wrong words both ways, seven times** (defect 275), found by re-scoring
+saved runs with `test-lab/rescore.mjs` and checking every credit that moved. It took keywords
+from the screen's own name, matched "race" inside "stack trace", cut a test's name off at "the
+submission:", and could not route a page test named by its title. Re-scored with no keyword list
+touched: long-journey **6 of 6** on the right failures, the small targets **4 of 4**, and the bank
+**25 of 34 by the scorer and 28 by hand**, NB_D15's false credit gone and six true ones counted.
+
+Counts: control plane **3845 unit** tests, worker **2281 passed and 26 skipped**, engine **886**.
 
 `verification/defects-found-by-measuring.md` is the product's own defects, each with the
 evidence that established it.
