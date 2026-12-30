@@ -859,11 +859,15 @@ screen-reader finding since at least 2026-12-25, and is now filed as *"accepts a
 (268). And page-level failures were grouped by application, so the review page's overflow was
 filed inside `/loan`'s bug (267).
 
-**A large run starves a small one, and that is named rather than fixed.** Measuring the
-12-page app (2,612 tests) beside the small targets on one worker, token-api's 107 tests and 225
-of permits-legacy's were ended as blocked after 20 minutes in the queue, with a message telling
-the user to check a worker is running when one was, busy. Those scores were discarded and the
-targets re-run alone. The queue is first-come and shared across projects.
+**A twelve-page journey run beside three small ones ran the worker out of memory, and that is
+named rather than fixed** (defect 272). Measuring the 12-page app (2,612 tests) beside the small
+targets on one worker, the kernel killed a headless Chrome at 5.7 GB, then a Chrome and the
+worker itself at 5.3 GB. token-api's 107 tests and 225 of permits-legacy's were ended as blocked
+after 20 minutes waiting for a worker that no longer existed. Those scores were discarded; the
+targets re-run alone read **4 of 4 each, every credit checked**. The four-hour soak held flat
+memory on small targets only, and each long-journey test fills up to eleven pages first, so which
+half holds the memory is the next measurement. Until then, one large journey run at a time. The
+queue is also first-come across projects, so one long run delays every other project's.
 
 Counts: control plane **3840 unit** tests, worker **2265 passed and 26 skipped** before the last
 form-oracle change, engine **886**.
