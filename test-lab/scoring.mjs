@@ -46,6 +46,21 @@ export function matches(defect, evidence) {
   const route = decodeRoute(evidence.route ?? '').toLowerCase();
   const raw = [evidence.message, evidence.asserts, evidence.name, evidence.code, evidence.checkId]
     .filter(Boolean).join(' ').toLowerCase();
+  // The screen's own name, which the route already answers for. "Onboarding: Consents: carries
+  // an anti-forgery token" read "consent" out of the screen's name and credited a consent
+  // defect to an anti-forgery check that could not even run, for the reason addresses are
+  // stripped below: a word naming where the evidence is is not a word about what it says.
+  const screen = evidence.screen ? `${String(evidence.screen).toLowerCase()}:` : null;
+  const ownWords = (part) => {
+    // A category is words run together — "BrokenFunctionLevelAuthorization" — and NB_D19's
+    // credit rested on finding "authoriz" inside it. Split, it is found at the start of a word.
+    const lower = String(part).replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().trim();
+    if (screen && lower.startsWith(screen)) return lower.slice(screen.length);
+    // A page's own tests open with its title and address, "Payment confirmation · Northwind
+    // Retail Bank (/payments/confirm): …", which is the screen's name in another form: NB_D33,
+    // a rejected payment shown as a success, read "confirmation" out of it on a favicon test.
+    return lower.replace(/^[^:]*\(\/[^)\s]*\)\s*:/, ' ').replace(/^page\s+\/[^\s:]*\s*:/, ' ');
+  };
 
   // Addresses are removed before the words are read.
   //
@@ -72,7 +87,11 @@ export function matches(defect, evidence) {
   // whitespace-validation failure on the international payment form because that form submits
   // a field called `currency`. A false detection created by making the product's own message
   // better, which is the worst way to earn one.
-  const text = raw
+  // Each field is cleaned on its own and only then joined. The strips below run to the end of
+  // what they are given, and run over the joined text they ran past the message into the test's
+  // own name: "accepted the submission: it answered 302" took "Term: refuses 361 (one step above
+  // the maximum of 360)" with it, and the failure that is LJ_D01 scored no keyword at all.
+  const clean = (part) => ownWords(part)
     .replace(/https?:\/\/[^\s"']+/g, ' ')
     // The path and its query together. The path strip stopped at the '?', so
     // `/payments/transfer?step=2&payeeId=pay-8` left `?step=2&payeeId=pay-8` in the text and
@@ -83,7 +102,10 @@ export function matches(defect, evidence) {
     // To the end of the string, not to the next full stop: a submitted value contains them
     // — `amount="-250.00"` — and stopping at the first would leave `00", currency="eur"`
     // behind with the keyword still in it. The clause is always last.
-    .replace(/the submission:.*$/s, ' ')
+    // Only the clause that opens a sentence — ". The submission: it sent GET with amount=…" —
+    // which is the test's inputs. "accepted the submission: it answered 303" is the product's
+    // words about what happened and stays.
+    .replace(/(^|[.!?]\s+)the submission:.*$/s, ' ')
     // And the signal clauses that say a signal was *absent*.
     //
     // Every refused-submission failure ends with the same four, verbatim, because one function
@@ -104,7 +126,17 @@ export function matches(defect, evidence) {
     .replace(/the form is (still shown|present but hidden|gone)/g, ' ')
     .replace(/no field is marked invalid/g, ' ')
     .replace(/no error message is shown/g, ' ')
-    .replace(/no confirmation is shown/g, ' ');
+    .replace(/no confirmation is shown/g, ' ')
+    // Where a wizard's check was made, not what it saw: "after the confirmation step it led to
+    // was submitted the screen shows 37.41" is NB_D11's truncation, and NB_D33 — a rejected
+    // payment that still shows its success screen — claimed it on "confirmation".
+    .replace(/(after )?the confirmation step it led to/g, ' ')
+    // The skipped-step oracle's own sentence, the same on every wizard: "which is where the flow
+    // goes when this step is completed in order". NB_D15, a debit taken before the payee is
+    // validated, was credited to it on "order".
+    .replace(/when this step is completed in order/g, ' ');
+  const text = [evidence.message, evidence.asserts, evidence.name, evidence.code, evidence.checkId]
+    .filter(Boolean).map(clean).join(' ');
   // A defect names every route its evidence can legitimately appear on: the screen a user
   // meets it through as well as the endpoint behind it. Recording only the endpoint hid a
   // true detection — "Schedule: refuses End before Start" is about /schedule, and the
@@ -126,7 +158,11 @@ export function matches(defect, evidence) {
   // finding that is CS_D01, "Schedule: accepts an invalid end", which names one of them. This
   // can only take a credit away, never give one.
   if (defect.class !== 'accessibility' && /\bwcag\b|screen reader|assistive technolog/.test(raw)) return null;
-  const keywordHits = defect.keywords.filter(k => text.includes(k.toLowerCase()));
+  // From the start of a word. Keywords are stems — "chronolog" is meant to find chronological —
+  // but a substring found anywhere let NB_D14's "race" (two transfers racing past the balance
+  // check) match "stack trace", and the concurrency defect claimed the stack-trace finding that
+  // is NB_D30, voiding both.
+  const keywordHits = defect.keywords.filter(k => new RegExp(`(^|[^a-z0-9])${k.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`).test(text));
 
   // A defect may name the weakness its evidence has to carry, and when it does that is the
   // join rather than the prose.
@@ -191,6 +227,18 @@ export function routeFromName(name, forms) {
   const text = String(name ?? '').trim();
   const page = /^Page\s+([^\s:]+)/.exec(text);
   if (page) return page[1];
+  // A page's own tests are named by its title and its address: "Payment — confirm · Northwind
+  // Retail Bank (/payments/transfer): obeys PAYMENT_AMOUNT_MUST_BE_POSITIVE". The address was not
+  // read, so every page-level business rule failure was routeless and could never be credited,
+  // and NB_D10's negative amount went to a required-field failure on the word "amount" instead.
+  const titled = /^[^:]*\((\/[^)\s]*)\)\s*:/.exec(text);
+  if (titled) return titled[1];
+  return screenFromName(text, forms)?.route ?? null;
+}
+
+/** The screen a test or defect is named after, by the longest screen name it starts with. */
+export function screenFromName(name, forms) {
+  const text = String(name ?? '').trim();
   // The longest screen name the test's name starts with. A screen's own name can hold a colon
   // — a journey's pages are "Onboarding: References", "Onboarding: Consents" — and reading up
   // to the first colon looked for a screen called "Onboarding", found none, and left every
@@ -201,7 +249,7 @@ export function routeFromName(name, forms) {
   const form = forms
     .filter(f => f.name && (text === f.name || text.startsWith(`${f.name}:`)))
     .sort((a, b) => b.name.length - a.name.length)[0];
-  return form?.route ?? null;
+  return form ?? null;
 }
 
 /**
@@ -307,6 +355,7 @@ return {
     severity: d.severity,
     route: screens.find(f => f.id === d.applicationFormId)?.route
       ?? routeFromName(d.title, screens),
+    screen: screenFromName(d.title, screens)?.name ?? null,
     message: (d.title ?? d.summary ?? d.message ?? '').slice(0, 300)
   })),
   structural: findingList.map(f => ({ code: f.code, severity: f.severity, route: f.route ?? null,

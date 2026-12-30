@@ -18,7 +18,7 @@
 import { readFile } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import { request } from '../verification/golden-tests/platform.mjs';
-import { routeFromName, scoreDefects, conclusionsFrom, evidenceOf } from './scoring.mjs';
+import { routeFromName, screenFromName, scoreDefects, conclusionsFrom, evidenceOf } from './scoring.mjs';
 
 const LAB_PASSWORD = 'Str0ngPassphrase!2026';
 
@@ -55,6 +55,7 @@ async function rescore(key) {
   const failures = rows.filter(r => String(r.status).toLowerCase() === 'failed').map(f => ({
     name: f.testCaseName ?? f.name,
     route: routeFromName(f.testCaseName ?? f.name, screens),
+    screen: screenFromName(f.testCaseName ?? f.name, screens)?.name ?? null,
     message: (f.errorMessage ?? f.failureMessage ?? f.message ?? '').slice(0, 400)
   }));
   const coverage = await request(`/api/v1/applications/${applicationId}/coverage`, { token });

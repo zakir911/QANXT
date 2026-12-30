@@ -26,7 +26,7 @@ import {
 } from '../verification/golden-tests/platform.mjs';
 // The join between a planted defect and what the product reported. Its own module because
 // it has been wrong seven times and now has tests: see test-lab/scoring.mjs.
-import { routeFromName, scoreDefects, conclusionsFrom, evidenceOf } from './scoring.mjs';
+import { routeFromName, screenFromName, scoreDefects, conclusionsFrom, evidenceOf } from './scoring.mjs';
 
 const argv = process.argv.slice(2);
 const flag = (name, fallback) => {
@@ -391,6 +391,7 @@ async function runOne(key) {
     failures: failures.map(f => ({
       name: f.testCaseName ?? f.name,
       route: routeFromName(f.testCaseName ?? f.name, screens),
+      screen: screenFromName(f.testCaseName ?? f.name, screens)?.name ?? null,
       // The executions API calls this errorMessage. Reading failureMessage gave every
       // failure an empty message and left the join nothing to read.
       message: (f.errorMessage ?? f.failureMessage ?? f.message ?? '').slice(0, 400)

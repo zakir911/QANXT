@@ -349,3 +349,47 @@ test('an accessibility finding credits only an accessibility defect', () => {
   const announced = { id: 'NB_D32', class: 'accessibility', routes: ['/schedule'], keywords: ['screen reader', 'announce'] };
   assert.equal(matches(announced, screenReader)?.strength, 'route and wording');
 });
+
+test('a failure is read by its test name as well as its message, and the screen name is not a subject', () => {
+  const term = { id: 'LJ_D01', class: 'validation', routes: ['/loan'], keywords: ['term', '361', 'maximum'] };
+  const failure = { kind: 'test failure', route: '/loan', screen: 'Loan application: Term',
+    name: 'Loan application: Term: refuses 361 (one step above the maximum of 360) in Repayment term (months)',
+    message: 'GET http://127.0.0.1:4980/loan accepted the submission: it answered 302 and redirected with nothing that reads as a rejection.' };
+  assert.deepEqual(matches(term, failure).keywordHits, ['term', '361', 'maximum'], '"accepted the submission:" does not swallow the name');
+
+  const inputs = { kind: 'test failure', route: '/loan', message: 'Expected it to be refused. The submission: it sent GET with term="361", maximum="x".' };
+  assert.equal(matches(term, inputs).strength, 'same screen, different subject', 'the clause naming what was sent is still not evidence');
+
+  const consent = { id: 'LJ_D05', class: 'validation', routes: ['/onboard/consents'], keywords: ['consent', 'without'] };
+  const csrf = { kind: 'test failure', route: '/onboard/consents', screen: 'Onboarding: Consents',
+    name: 'Onboarding: Consents: carries an anti-forgery token', message: 'Expected the element to exist on the page, but it does not.' };
+  assert.deepEqual(matches(consent, csrf).keywordHits, [], 'the word came from the screen name');
+  const titled = { kind: 'test failure', route: '/payments/confirm', name: 'Payment confirmation · Bank (/payments/confirm): has a site icon', message: 'the site icon answers 404.' };
+  assert.deepEqual(matches({ id: 'X', class: 'false-success', routes: ['/payments/confirm'], keywords: ['confirmation'] }, titled).keywordHits, []);
+});
+
+test('a page test named by its title and address carries that address as its route', () => {
+  assert.equal(routeFromName('Payment — confirm · Northwind Retail Bank (/payments/transfer): obeys PAYMENT_AMOUNT_MUST_BE_POSITIVE', []), '/payments/transfer');
+});
+
+test('a keyword is found from the start of a word, and a category is read as words', () => {
+  const race = { id: 'NB_D14', class: 'state', routes: ['/t'], keywords: ['race', 'chronolog'] };
+  assert.deepEqual(matches(race, { route: '/t', message: 'A malformed value returns a stack trace' }).keywordHits, []);
+  assert.deepEqual(matches(race, { route: '/t', message: 'not chronological, a race' }).keywordHits, ['race', 'chronolog'], 'a stem still finds its word');
+  const authz = { id: 'NB_D19', class: 'authorization', routes: ['/admin/freeze'], keywords: ['authoriz'] };
+  assert.deepEqual(matches(authz, { route: '/admin/freeze', checkId: 'BrokenFunctionLevelAuthorization', message: 'okafor can POST it' }).keywordHits, ['authoriz']);
+});
+
+test('an oracle sentence that says where a check was made is not evidence of what it saw', () => {
+  const d = { id: 'NB_D15', class: 'integrity', routes: ['/t'], keywords: ['order', 'confirmation'] };
+  assert.deepEqual(matches(d, { route: '/t', message: 'which is where the flow goes when this step is completed in order, so the step' }).keywordHits, []);
+  assert.deepEqual(matches(d, { route: '/t', message: 'after the confirmation step it led to was submitted the screen shows 37.41' }).keywordHits, []);
+  assert.deepEqual(matches(d, { route: '/t', message: 'the order was taken twice' }).keywordHits, ['order'], 'the word itself still counts');
+});
+
+test('the product\'s own words after "accepted the submission:" are evidence', () => {
+  const d = { id: 'LJ_D04', class: 'validation', routes: ['/onboard/references'], keywords: ['referee', 'email'] };
+  const failure = { kind: 'test failure', route: '/onboard/references', name: 'refuses an address with no @',
+    message: 'POST /onboard/references accepted the submission: it answered 303 with nothing that reads as a rejection. The browser refused it because Referee email is not an email address.' };
+  assert.deepEqual(matches(d, failure).keywordHits, ['referee', 'email']);
+});
