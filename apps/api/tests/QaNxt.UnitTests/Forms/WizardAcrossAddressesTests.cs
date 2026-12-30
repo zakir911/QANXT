@@ -82,6 +82,45 @@ public class WizardAcrossAddressesTests
     }
 
     /// <summary>
+    /// Defect 270. Filling step one lands on ?step=2&amp;payeeId=pay-1, because the choice
+    /// travels in the address, and the step is stored at ?step=2. Looked up exactly, nothing
+    /// matched, the chain began at step two, and every test past it skipped choosing a payee.
+    /// </summary>
+    [Fact]
+    public void A_landing_that_carries_the_answer_in_its_address_reaches_the_stored_step()
+    {
+        var wizard = TransferWizard();
+        wizard[0] = wizard[0] with { Form = wizard[0].Form with { SubmittingLedTo = "http://bank/payments/transfer?step=2&payeeId=pay-1" } };
+        wizard[1] = wizard[1] with { Form = wizard[1].Form with { SubmittingLedTo = "http://bank/payments/transfer?step=3&amount=1&reference=" } };
+
+        var chains = WizardChain.Build(wizard);
+
+        chains.StepsLeadingTo[Three].Select(step => step.FormId).Should().Equal(One, Two);
+    }
+
+    [Fact]
+    public void A_stored_page_is_the_landing_only_when_it_names_the_same_step()
+    {
+        // Paired: the same path, but step 3 is not step 2, a page naming no step is not a step,
+        // and a landing that names no step is looked up exactly.
+        var stored = new[] { "http://bank/payments/transfer?step=3", "http://bank/payments/transfer", "http://bank/payments/transfer?step=2" };
+
+        WizardChain.StoredAddressOf("http://bank/payments/transfer?payeeId=pay-1&step=2", stored)
+            .Should().Be("http://bank/payments/transfer?step=2");
+        WizardChain.StoredAddressOf("http://bank/payments/transfer?payeeId=pay-1&step=4", stored)
+            .Should().Be("http://bank/payments/transfer?payeeId=pay-1&step=4");
+        WizardChain.StoredAddressOf("http://bank/payments/transfer?payeeId=pay-1&step=2", new[] { "http://bank/payments/transfer?payeeId=pay-1" })
+            .Should().Be("http://bank/payments/transfer?payeeId=pay-1&step=2", "a page that names no step is not the step");
+        WizardChain.StoredAddressOf("http://bank/payments/transfer?payeeId=pay-1&step=2", new[] { "http://bank/payments/transfer?mode=quick&step=2" })
+            .Should().Be("http://bank/payments/transfer?payeeId=pay-1&step=2", "a page asking for something the landing did not is another page");
+        WizardChain.StoredAddressOf("http://bank/transactions?q=x", new[] { "http://bank/transactions" })
+            .Should().Be("http://bank/transactions?q=x");
+        WizardChain.StoredAddressOf("http://bank/payments/transfer?payeeId=pay-1&step=2",
+                new[] { "http://bank/payments/transfer?step=2", "http://bank/payments/transfer?payeeId=pay-1&step=2" })
+            .Should().Be("http://bank/payments/transfer?payeeId=pay-1&step=2", "an exact match always wins");
+    }
+
+    /// <summary>
     /// Defect 235. With state-changing clicks authorised the crawl pressed "Confirm payment", a
     /// POST, whose answer is rendered at /payments/transfer, and recorded it as leading to step
     /// one. That closed the flow into a cycle and cost every prologue in it — zero of 98 wizard

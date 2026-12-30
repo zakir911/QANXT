@@ -112,7 +112,7 @@ public static class WizardChain
                 continue;
             }
 
-            var target = VisitKey(landed);
+            var target = StoredAddressOf(VisitKey(landed), byPage.Keys);
             if (target == VisitKey(step.PageUrl)) continue; // a filter, not a step
             if (!byPage.TryGetValue(target, out var onTarget))
             {
@@ -322,6 +322,39 @@ public static class WizardChain
             if (int.TryParse(parts[1], out var number) && number >= 1) return true;
         }
         return false;
+    }
+
+    /// <summary>
+    /// The mapped page a submission landed on, where it was stored at a shorter address.
+    ///
+    /// Submitting the bank's step one lands on <c>?step=2&amp;payeeId=pay-1</c>, because the
+    /// choice travels in the address; a Back link reaches the same step at <c>?step=2</c>, and
+    /// one form is kept once, at its shortest address. Looked up exactly, the landing matched
+    /// no page, so the chain began at step two and every test past it skipped choosing a payee
+    /// (defect 270). A stored page counts as the landing only on the same path, with a subset of
+    /// the landing's parameters that includes every one naming a step — so step 2 is never taken
+    /// for step 3, and a listing's filtered address is never taken for a step at all. The
+    /// longest such subset wins; there is no match without a step named.
+    /// </summary>
+    public static string StoredAddressOf(string landed, IEnumerable<string> stored)
+    {
+        var pages = stored as ICollection<string> ?? stored.ToList();
+        if (!NamesAStepInItsQuery(landed)) return landed;
+        if (!Uri.TryCreate(landed, UriKind.Absolute, out var url)) return landed;
+        var stem = landed.Split('?')[0];
+        var pairs = url.Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries).ToHashSet(StringComparer.Ordinal);
+        var steps = pairs.Where(pair => NamesAStep(pair.Split('=')[0])).ToList();
+
+        string? best = null;
+        var bestCount = -1;
+        foreach (var page in pages)
+        {
+            if (!page.StartsWith(stem + "?", StringComparison.Ordinal)) continue;
+            var own = page[(stem.Length + 1)..].Split('&', StringSplitOptions.RemoveEmptyEntries);
+            if (!own.All(pairs.Contains) || !steps.All(own.Contains)) continue;
+            if (own.Length > bestCount) { best = page; bestCount = own.Length; }
+        }
+        return best ?? landed;
     }
 
     /// <summary>The parameter and field names a step is spelled with.</summary>
