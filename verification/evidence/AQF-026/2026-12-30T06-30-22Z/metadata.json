@@ -1,0 +1,32 @@
+{
+  "testId": "AQF-026",
+  "suite": "Autonomous fault handling",
+  "runId": "2026-12-30T06-30-22Z",
+  "objective": "A cancelled pass is not reported as completed",
+  "preconditions": [
+    "a pass has been cancelled"
+  ],
+  "input": "the cancelled run",
+  "expected": "Its status distinguishes it from a pass that finished its plan",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "1 cancelled of 1",
+  "metrics": null,
+  "startedAt": "2026-12-30T07:34:20.621Z",
+  "durationMs": 15,
+  "build": {
+    "commit": "2c82288ce",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "cancelled-status.json",
+      "path": "evidence/AQF-026/2026-12-30T06-30-22Z/cancelled-status.json",
+      "bytes": 744,
+      "sha256": "10d472fe3811ea3b9240cf10deeb6323c5edfa10c408f164c1d397e7d64ac17f"
+    }
+  ]
+}

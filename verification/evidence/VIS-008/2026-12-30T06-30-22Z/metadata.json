@@ -1,0 +1,44 @@
+{
+  "testId": "VIS-008",
+  "suite": "Visual regression",
+  "runId": "2026-12-30T06-30-22Z",
+  "objective": "A match against an approved baseline reads \"match\", and against an unapproved one says so",
+  "preconditions": [
+    "a baseline nobody has approved"
+  ],
+  "input": "Compare, approve the baseline through the API, compare again",
+  "expected": "matchUnapproved before the approval and match after it; the baseline lists as approved with who approved it, and a second approval is refused",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "before approval: matchUnapproved; approve: 200 (approved true); second approval: 409; after approval: match",
+  "metrics": null,
+  "startedAt": "2026-12-30T07:16:53.660Z",
+  "durationMs": 6343,
+  "build": {
+    "commit": "2c82288ce",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "before.json",
+      "path": "evidence/VIS-008/2026-12-30T06-30-22Z/before.json",
+      "bytes": 368,
+      "sha256": "b7ffba4f403060aef5659e946c2d475abc88d80e95a58d835646cc8e6c27573f"
+    },
+    {
+      "file": "baseline.json",
+      "path": "evidence/VIS-008/2026-12-30T06-30-22Z/baseline.json",
+      "bytes": 579,
+      "sha256": "6a30f3311966c4463c0cd4c6b114855bf10c744f326950d99483d7ef35e20f0d"
+    },
+    {
+      "file": "after.json",
+      "path": "evidence/VIS-008/2026-12-30T06-30-22Z/after.json",
+      "bytes": 357,
+      "sha256": "dddc14265aff3e48c4b23a21b2a6fbc4782d41740a457dcd3bec7b39043c81e9"
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "testId": "AQF-005",
+  "suite": "Autonomous fault handling",
+  "runId": "2026-12-30T06-30-22Z",
+  "objective": "A failed phase is recorded as failed rather than omitted",
+  "preconditions": [
+    "a pass has run against a lab whose sign-in API answers 500"
+  ],
+  "input": "agent run 3c988927-35d8-490a-9e14-4ee83c72ddd5",
+  "expected": "Any unsuccessful step says so rather than disappearing",
+  "severity": "medium",
+  "result": "PASS",
+  "detail": "0 failed steps of 37",
+  "metrics": null,
+  "startedAt": "2026-12-30T07:32:55.535Z",
+  "durationMs": 1,
+  "build": {
+    "commit": "2c82288ce",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "run.json",
+      "path": "evidence/AQF-005/2026-12-30T06-30-22Z/run.json",
+      "bytes": 1375,
+      "sha256": "dfb871186049969cc580fab9fae3c9a6412c2c425a80f5f4154fe5339f1aff09"
+    },
+    {
+      "file": "decisions.json",
+      "path": "evidence/AQF-005/2026-12-30T06-30-22Z/decisions.json",
+      "bytes": 17440,
+      "sha256": "9858936b3c62219ecfc4a68baacc2ebdfa5085f82fd8f460d1c24bace021c4dd"
+    },
+    {
+      "file": "steps.json",
+      "path": "evidence/AQF-005/2026-12-30T06-30-22Z/steps.json",
+      "bytes": 14730,
+      "sha256": "6b329aae5911345e9d53d0c65c8cb747cbb97abbc1f4c9cdd4132ab7a5d6f6f1"
+    }
+  ]
+}

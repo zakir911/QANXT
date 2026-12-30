@@ -1,0 +1,37 @@
+{
+  "testId": "AIF-002",
+  "suite": "AI provider failure",
+  "runId": "2026-12-30T06-30-22Z",
+  "objective": "A provider error fails the request visibly instead of being swallowed",
+  "preconditions": [
+    "an application is registered",
+    "AI fault injection is enabled"
+  ],
+  "input": "A generation request while the provider is faulted with ProviderError",
+  "expected": "The request fails with an error naming the problem, and no test case is stored",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "status 503; 0 test case(s) created; model request recorded: true (status failed); message \"The model provider returned 503 Service Unavailable. (simulated)\"",
+  "metrics": {
+    "status": 503,
+    "fabricated": 0,
+    "reachedTheModel": 1
+  },
+  "startedAt": "2026-12-30T07:17:33.228Z",
+  "durationMs": 30,
+  "build": {
+    "commit": "2c82288ce",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "response.json",
+      "path": "evidence/AIF-002/2026-12-30T06-30-22Z/response.json",
+      "bytes": 458,
+      "sha256": "46d6c1b4853db7183aab83fa4ed1f6dca9e638db99afdc90c5f663d2b076dc63"
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "testId": "AQI-013",
+  "suite": "Autonomous intelligence",
+  "runId": "2026-12-30T06-30-22Z",
+  "objective": "A credential pasted into the notes is masked before storage",
+  "preconditions": [
+    "two autonomous passes have run over the same application"
+  ],
+  "input": "agent runs 15284763-147f-4f1a-bd8c-5e14c97b7938 and 8dbacce7-991e-4de4-b572-7b7dc3e538ea",
+  "expected": "The note comes back redacted",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "Shared QA account password=***REDACTED*** for the lab.",
+  "metrics": null,
+  "startedAt": "2026-12-30T07:35:42.143Z",
+  "durationMs": 9,
+  "build": {
+    "commit": "2c82288ce",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "first.json",
+      "path": "evidence/AQI-013/2026-12-30T06-30-22Z/first.json",
+      "bytes": 1380,
+      "sha256": "786107c5c8ff3ecc86bd4fe66b5967541d7768bde6f965d75ac97251bc2c3a56"
+    },
+    {
+      "file": "second.json",
+      "path": "evidence/AQI-013/2026-12-30T06-30-22Z/second.json",
+      "bytes": 752,
+      "sha256": "562775bed17950007998dc84f915c79a1953b3f515389befa6bd94a89f2bd578"
+    },
+    {
+      "file": "first-plan.json",
+      "path": "evidence/AQI-013/2026-12-30T06-30-22Z/first-plan.json",
+      "bytes": 4808,
+      "sha256": "4aff997e7b18ee6a3403417f40932f329846853249e2d27320695e7a93c29087"
+    },
+    {
+      "file": "second-plan.json",
+      "path": "evidence/AQI-013/2026-12-30T06-30-22Z/second-plan.json",
+      "bytes": 4655,
+      "sha256": "53198481507d74605992e11b272a6a3a406c9c392284d512923e14826b75e269"
+    }
+  ]
+}

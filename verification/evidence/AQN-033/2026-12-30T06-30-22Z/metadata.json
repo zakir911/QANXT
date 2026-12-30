@@ -1,0 +1,44 @@
+{
+  "testId": "AQN-033",
+  "suite": "Autonomous planning",
+  "runId": "2026-12-30T06-30-22Z",
+  "objective": "The pass records that it left excluded pages alone",
+  "preconditions": [
+    "a real autonomous pass has run against the lab bank and produced a plan"
+  ],
+  "input": "agent run 7fd91918-7e91-4b34-ba78-bb880bdc2be8",
+  "expected": "A decision explains the exclusion in the agent's own trail",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "Left 1 page alone because a person excluded them.",
+  "metrics": null,
+  "startedAt": "2026-12-30T07:27:31.244Z",
+  "durationMs": 1,
+  "build": {
+    "commit": "2c82288ce",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "plan.json",
+      "path": "evidence/AQN-033/2026-12-30T06-30-22Z/plan.json",
+      "bytes": 4666,
+      "sha256": "12d63294f614a904ad2b9f488e42def574941e27e732e7c91a5e869f22ffb19d"
+    },
+    {
+      "file": "run.json",
+      "path": "evidence/AQN-033/2026-12-30T06-30-22Z/run.json",
+      "bytes": 755,
+      "sha256": "f0e1cbeb572e02d285eb2dfff99ff5dd7752171807347a9b00b748e40b5d0390"
+    },
+    {
+      "file": "decisions.json",
+      "path": "evidence/AQN-033/2026-12-30T06-30-22Z/decisions.json",
+      "bytes": 3545,
+      "sha256": "8ad8dda864ed320e84660713e79ca739b38af898c61e4ea99c33687c83ee2359"
+    }
+  ]
+}

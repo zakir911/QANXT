@@ -1,0 +1,32 @@
+{
+  "testId": "AQI-028",
+  "suite": "Autonomous intelligence",
+  "runId": "2026-12-30T06-30-22Z",
+  "objective": "An unscanned build is not described as secure",
+  "preconditions": [
+    "a pass has run and its tests have executed"
+  ],
+  "input": "agent run 15284763-147f-4f1a-bd8c-5e14c97b7938",
+  "expected": "When nothing was scanned the section says so, and nothing claims a clean posture",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "scanned true, verdict needsReview: NEEDS REVIEW. partial coverage (24 of 83 configured checks ran). 15 findings open across 1 scan, 15 first seen in this build. Findings descr",
+  "metrics": null,
+  "startedAt": "2026-12-30T07:36:27.450Z",
+  "durationMs": 7,
+  "build": {
+    "commit": "2c82288ce",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "release.json",
+      "path": "evidence/AQI-028/2026-12-30T06-30-22Z/release.json",
+      "bytes": 117350,
+      "sha256": "2dd18fae66f937016f0e33cc75277d641f55ef22ca3a1aecd41aee6bfbdddce6"
+    }
+  ]
+}

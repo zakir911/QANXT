@@ -1,0 +1,32 @@
+{
+  "testId": "REL-007",
+  "suite": "Reliability",
+  "runId": "2026-12-30T06-30-22Z",
+  "objective": "An execution whose worker dies is reconciled rather than left running forever",
+  "preconditions": [
+    "the deployment reconciles stranded executions after 2 minute(s)"
+  ],
+  "input": "A run whose worker is stopped mid-execution",
+  "expected": "The execution reaches a terminal status without the worker returning",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "the run reached passed after its worker was stopped",
+  "metrics": null,
+  "startedAt": "2026-12-30T07:25:00.587Z",
+  "durationMs": 8185,
+  "build": {
+    "commit": "2c82288ce",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "stranded.json",
+      "path": "evidence/REL-007/2026-12-30T06-30-22Z/stranded.json",
+      "bytes": 945,
+      "sha256": "c02c9ef1696d503c8392abf75447daed06703ae0fa951df3e0a781138790942d"
+    }
+  ]
+}

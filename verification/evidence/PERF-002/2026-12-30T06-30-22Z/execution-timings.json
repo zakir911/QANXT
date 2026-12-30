@@ -1,0 +1,88 @@
+{
+  "runs": [
+    {
+      "attempt": 1,
+      "status": "passed",
+      "wallClockMs": 2039,
+      "engineMs": 1479,
+      "steps": 12
+    },
+    {
+      "attempt": 2,
+      "status": "passed",
+      "wallClockMs": 2037,
+      "engineMs": 1445,
+      "steps": 12
+    },
+    {
+      "attempt": 3,
+      "status": "passed",
+      "wallClockMs": 2039,
+      "engineMs": 1478,
+      "steps": 12
+    },
+    {
+      "attempt": 4,
+      "status": "passed",
+      "wallClockMs": 2036,
+      "engineMs": 1459,
+      "steps": 12
+    },
+    {
+      "attempt": 5,
+      "status": "passed",
+      "wallClockMs": 2035,
+      "engineMs": 1473,
+      "steps": 12
+    },
+    {
+      "attempt": 6,
+      "status": "passed",
+      "wallClockMs": 2035,
+      "engineMs": 1460,
+      "steps": 12
+    },
+    {
+      "attempt": 7,
+      "status": "passed",
+      "wallClockMs": 2036,
+      "engineMs": 1465,
+      "steps": 12
+    },
+    {
+      "attempt": 8,
+      "status": "passed",
+      "wallClockMs": 2034,
+      "engineMs": 1442,
+      "steps": 12
+    },
+    {
+      "attempt": 9,
+      "status": "passed",
+      "wallClockMs": 2036,
+      "engineMs": 1464,
+      "steps": 12
+    },
+    {
+      "attempt": 10,
+      "status": "passed",
+      "wallClockMs": 2038,
+      "engineMs": 1455,
+      "steps": 12
+    }
+  ],
+  "wall": {
+    "runs": 10,
+    "min": 2034,
+    "median": 2036,
+    "p95": 2039,
+    "max": 2039
+  },
+  "engine": {
+    "runs": 10,
+    "min": 1442,
+    "median": 1462,
+    "p95": 1479,
+    "max": 1479
+  }
+}

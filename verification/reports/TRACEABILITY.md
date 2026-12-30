@@ -2,7 +2,7 @@
 
 Each requirement names the golden tests that verify it. traceability.mjs checks this file against what actually ran: a requirement with no test, a test id that does not exist, and a named test that did not pass are all failures. A table nobody checks is a table that rots.
 
-Checked against golden run `2026-12-25T23-16-19Z`.
+Checked against golden run `2026-12-30T06-30-22Z`.
 
 **34 of 34 requirements verified.**
 

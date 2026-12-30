@@ -1,0 +1,32 @@
+{
+  "testId": "AQI-037",
+  "suite": "Autonomous intelligence",
+  "runId": "2026-12-30T06-30-22Z",
+  "objective": "A release assessment for a build nobody tested is refused",
+  "preconditions": [
+    "a pass has run and its tests have executed"
+  ],
+  "input": "agent run 15284763-147f-4f1a-bd8c-5e14c97b7938",
+  "expected": "An unknown build reference is a 404 rather than a report of zeros",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "404",
+  "metrics": null,
+  "startedAt": "2026-12-30T07:36:27.458Z",
+  "durationMs": 3,
+  "build": {
+    "commit": "2c82288ce",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "release.json",
+      "path": "evidence/AQI-037/2026-12-30T06-30-22Z/release.json",
+      "bytes": 197,
+      "sha256": "bf5fc83ec39cb865e5608c7a240d3192f7da8e6f6aa0f9c3674ac5c58dfc6524"
+    }
+  ]
+}

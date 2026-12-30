@@ -1,0 +1,21 @@
+{
+  "id": "7fd91918-7e91-4b34-ba78-bb880bdc2be8",
+  "projectId": "4a873f36-1232-4634-9889-b91aed73abff",
+  "applicationId": "e7f5b4d2-8b11-4733-8c6d-1dfa231cb9a7",
+  "applicationName": "AgentPlan application",
+  "name": "Golden autonomous pass",
+  "objective": "Release validation",
+  "status": "awaitingApproval",
+  "phase": "awaitingApproval",
+  "createdAt": "2026-12-30T07:27:25.028784+00:00",
+  "startedAt": "2026-12-30T07:27:28.704723+00:00",
+  "completedAt": "2026-12-30T07:27:29.077812+00:00",
+  "pagesConsidered": 11,
+  "areasAssessed": 10,
+  "testsGenerated": 0,
+  "testsExecuted": 0,
+  "failuresInvestigated": 0,
+  "proposalsMade": 0,
+  "aiCostUsd": 0,
+  "stopReason": "Waiting for somebody to approve the plan: 117 tests across 6 categories."
+}

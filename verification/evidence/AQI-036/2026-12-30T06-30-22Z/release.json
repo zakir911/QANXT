@@ -1,0 +1,28 @@
+{
+  "id": "27fadb1f-dc7b-4bab-8746-9bfd1f8d958b",
+  "sequence": 13,
+  "phase": "executing",
+  "tool": "test.execute",
+  "summary": "Started a verification run against build golden-my9tkrxx.",
+  "reason": "The build reference travels with the run, so the release assessment for this build includes what this pass executed.",
+  "evidence": [
+    {
+      "name": "testRunId",
+      "value": "0f36fceb-2082-4d3f-8c71-590f48186c81"
+    },
+    {
+      "name": "buildRef",
+      "value": "golden-my9tkrxx"
+    },
+    {
+      "name": "testsQueued",
+      "value": "10"
+    }
+  ],
+  "result": "started",
+  "allowed": true,
+  "risk": "Interaction",
+  "modelContributed": false,
+  "aiCostUsd": 0,
+  "occurredAt": "2026-12-30T07:35:03.12029+00:00"
+}

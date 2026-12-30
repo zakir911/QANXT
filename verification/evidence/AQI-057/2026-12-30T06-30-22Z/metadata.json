@@ -1,0 +1,38 @@
+{
+  "testId": "AQI-057",
+  "suite": "Autonomous intelligence",
+  "runId": "2026-12-30T06-30-22Z",
+  "objective": "A named priority that matches nothing is reported, not silently ignored",
+  "preconditions": [
+    "a pass has analysed coverage for an application"
+  ],
+  "input": "agent run 15284763-147f-4f1a-bd8c-5e14c97b7938",
+  "expected": "The coverage decision names the areas a person asked for that correspond to no capability",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "named areas matching nothing: authentication",
+  "metrics": null,
+  "startedAt": "2026-12-30T07:36:27.484Z",
+  "durationMs": 0,
+  "build": {
+    "commit": "2c82288ce",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "coverage-decision.json",
+      "path": "evidence/AQI-057/2026-12-30T06-30-22Z/coverage-decision.json",
+      "bytes": 1377,
+      "sha256": "40da208ceb094ef6a316127f2be1e0aa336dd30fd1b139df1ad18ad9595a7764"
+    },
+    {
+      "file": "coverage-findings.json",
+      "path": "evidence/AQI-057/2026-12-30T06-30-22Z/coverage-findings.json",
+      "bytes": 12339,
+      "sha256": "fd42ce180ece71a253dbe4aa71a8e586aeb889d617be4fbd18bead053a5ede5e"
+    }
+  ]
+}

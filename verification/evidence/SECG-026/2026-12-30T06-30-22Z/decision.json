@@ -1,0 +1,13 @@
+{
+  "allowed": false,
+  "reason": "productionNotAuthorized",
+  "explanation": "State-changing security tests are never run against production.",
+  "checksPassed": [
+    "authorization",
+    "target-policy",
+    "domain",
+    "path",
+    "method",
+    "risk"
+  ]
+}

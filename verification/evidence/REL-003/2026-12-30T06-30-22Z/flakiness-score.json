@@ -1,0 +1,40 @@
+{
+  "summary": {
+    "id": "a1c9d8c9-d388-4fff-b70a-fa71149e7516",
+    "reference": "TC-0001",
+    "name": "The intermittently slow case",
+    "objective": "Reproduce the recorded journey: The intermittently slow case.",
+    "kind": "ui",
+    "priority": "medium",
+    "risk": "medium",
+    "tags": "recorded",
+    "source": "recordedJourney",
+    "isEnabled": true,
+    "version": 1,
+    "testSuiteId": "612ee42a-8bf4-4821-80bd-02c71c3f6c46",
+    "suiteName": "QA NXT Failure Lab — recorded",
+    "executionCount": 20,
+    "passCount": 12,
+    "failCount": 8,
+    "healCount": 0,
+    "flakinessScore": 56,
+    "lastExecutedAt": "2026-12-30T07:24:20.974+00:00",
+    "lastStatus": "failed",
+    "averageDurationMs": 2235,
+    "stepCount": 3,
+    "isAiGenerated": false,
+    "expectationSource": {
+      "key": "person",
+      "name": "Written by a person",
+      "explanation": "A person wrote this test or imported it from a manual test; its expected result is theirs."
+    },
+    "testingType": {
+      "name": "Workflows",
+      "group": "Functional"
+    }
+  },
+  "observedPassed": 12,
+  "testCase": {
+    "name": "The intermittently slow case"
+  }
+}

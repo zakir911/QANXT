@@ -1,0 +1,38 @@
+{
+  "testId": "AQI-048",
+  "suite": "Autonomous intelligence",
+  "runId": "2026-12-30T06-30-22Z",
+  "objective": "A gap names which dimension is missing",
+  "preconditions": [
+    "a pass has analysed coverage for an application"
+  ],
+  "input": "agent run 15284763-147f-4f1a-bd8c-5e14c97b7938",
+  "expected": "Each finding says whether it is UI, API, security, accessibility or visual",
+  "severity": "high",
+  "result": "PASS",
+  "detail": "0 of 25 without a dimension",
+  "metrics": null,
+  "startedAt": "2026-12-30T07:36:27.482Z",
+  "durationMs": 1,
+  "build": {
+    "commit": "2c82288ce",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": null,
+  "evidence": [
+    {
+      "file": "coverage-decision.json",
+      "path": "evidence/AQI-048/2026-12-30T06-30-22Z/coverage-decision.json",
+      "bytes": 1377,
+      "sha256": "40da208ceb094ef6a316127f2be1e0aa336dd30fd1b139df1ad18ad9595a7764"
+    },
+    {
+      "file": "coverage-findings.json",
+      "path": "evidence/AQI-048/2026-12-30T06-30-22Z/coverage-findings.json",
+      "bytes": 12339,
+      "sha256": "fd42ce180ece71a253dbe4aa71a8e586aeb889d617be4fbd18bead053a5ede5e"
+    }
+  ]
+}
