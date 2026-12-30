@@ -1,0 +1,40 @@
+{
+  "testId": "SECPL-008",
+  "suite": "Security scopes, scans and findings",
+  "runId": "SEC-2026-12-30T07-38-14Z",
+  "objective": "The same flaw found again updates its row rather than arriving as a new finding",
+  "preconditions": [
+    "one scan already recorded"
+  ],
+  "input": "A second scan reporting the same flaw, reworded and re-scored",
+  "expected": "One finding, not two, now Confirmed and no longer new — the fingerprint survives rewording and a severity revision, or every run would report a wall of new findings",
+  "severity": "critical",
+  "result": "PASS",
+  "detail": "1 finding(s) total; status confirmed, severity critical (was high), same fingerprint: true",
+  "metrics": {
+    "findings": 1
+  },
+  "startedAt": "2026-12-30T07:39:56.108Z",
+  "durationMs": 46,
+  "build": {
+    "commit": "51cc4921f",
+    "branch": "claude/blissful-pasteur-qtbzbs",
+    "dirty": false
+  },
+  "browser": "chromium",
+  "applicationVersion": "1.0.0",
+  "evidence": [
+    {
+      "file": "scan.json",
+      "path": "evidence/SECPL-008/SEC-2026-12-30T07-38-14Z/scan.json",
+      "bytes": 5030,
+      "sha256": "33be3a2ade7c6845c5c96270f1fb6db2767d9a5005bac18b1d948929290f06c5"
+    },
+    {
+      "file": "findings.json",
+      "path": "evidence/SECPL-008/SEC-2026-12-30T07-38-14Z/findings.json",
+      "bytes": 1889,
+      "sha256": "23131ce53743c7a7158082c38bdb8583d83526e38404e610b77a768d8720506c"
+    }
+  ]
+}
