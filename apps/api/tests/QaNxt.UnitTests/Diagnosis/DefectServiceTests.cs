@@ -525,6 +525,38 @@ public class DefectServiceTests
         defect.Title.Should().NotContain("/admin/verifications", "no single page leads a bug that five pages share");
     }
 
+    private static string Overflow(int by, string element)
+        => $"The page can be scrolled sideways by {by}px in a 390px-wide window; the element reaching furthest is {element}, whose right edge is at {390 + by}px.";
+
+    [Fact]
+    public async Task Two_pages_overflowing_in_the_same_words_are_two_bugs()
+    {
+        // A twelve-page lab: the loan's last step overflows by 52px and the onboarding review by
+        // 526px, both on a table.summary. Keyed on the application, the review page was filed
+        // inside "Page /loan: overflows a small screen", whose text describes the 52px; fixing
+        // what that bug says leaves the review page broken.
+        var harness = new Harness();
+        foreach (var (url, by) in new[] { ("http://lend.test/loan?step=12&go=1", 52), ("http://lend.test/onboard/review", 526), ("http://lend.test/loan?step=12", 52) })
+            await harness.Service.CorrelateAsync(harness.NewFailure(harness.NewTest(url), FailureCategory.ApplicationDefect,
+                message: Overflow(by, "table.summary"), actionType: BrowserActionType.AssertNoHorizontalScroll, actionUrl: url));
+
+        var defects = harness.Db.Defects.AsNoTracking().ToList();
+        defects.Should().HaveCount(2, "two pages are two fixes, and one page seen twice is one");
+        defects.Should().ContainSingle(d => d.Title.Contains("/onboard/review"));
+    }
+
+    [Fact]
+    public async Task A_navigation_bar_overflowing_on_every_page_is_one_bug()
+    {
+        // The paired case: the demo bank's nav.nav scrolled sideways on every page, one fix.
+        var harness = new Harness();
+        foreach (var url in new[] { "https://bank.test/accounts", "https://bank.test/payees", "https://bank.test/statements" })
+            await harness.Service.CorrelateAsync(harness.NewFailure(harness.NewTest(url), FailureCategory.ApplicationDefect,
+                message: Overflow(313, "nav.nav"), actionType: BrowserActionType.AssertNoHorizontalScroll, actionUrl: url));
+
+        harness.Db.Defects.AsNoTracking().Should().ContainSingle().Which.AffectedTestCount.Should().Be(3);
+    }
+
     [Fact]
     public async Task Pages_whose_faint_text_starts_somewhere_else_stay_their_own_bugs()
     {

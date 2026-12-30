@@ -418,7 +418,18 @@ public sealed class DefectService : IDefectService
             // The normalised message stays in the key, so two different refusals on one form
             // are still two defects.
             var fieldMatters = action.Action != BrowserActionType.AssertFormAccepted;
-            key = $"{action.Action}|{place}|{(fieldMatters ? testCase.FieldKey : null)}|{normalised[..Math.Min(normalised.Length, 200)]}";
+            // A page-level test has no form, and keyed on the application two pages failing in the
+            // same words became one bug titled after the first: a twelve-page lab's review screen,
+            // scrolling sideways by 526px, was filed inside "Page /loan: overflows a small screen",
+            // whose text describes the loan page's 52px. Fixing what that bug says leaves the review
+            // page broken. Such a test is keyed by the page it failed on, the step included where a
+            // journey's steps share an address — unless the message names a part of the site every
+            // page draws (its navigation, header or footer), which is one fix however many pages
+            // show it.
+            var where = testCase.ApplicationFormId is not null ? place
+                : SiteWidePart(failure.RawMessage) is { } part ? $"{place}|part:{part}"
+                : $"{place}|{JourneyPageKey(action.Url) ?? "?"}";
+            key = $"{action.Action}|{where}|{(fieldMatters ? testCase.FieldKey : null)}|{normalised[..Math.Min(normalised.Length, 200)]}";
             symptom = action.Action switch
             {
                 BrowserActionType.AssertErrorAssociated => $"does not tie the error to {testCase.FieldKey}",
@@ -722,6 +733,28 @@ public sealed class DefectService : IDefectService
         if (parts.Count == 0 || withoutPosition.Contains('#')) return null;
         var tag = Regex.Match(withoutPosition, @"^[a-z][a-z0-9-]*").Value;
         return tag + string.Join(string.Empty, parts.OrderBy(p => p, StringComparer.Ordinal));
+    }
+
+    /// <summary>The page an address is, and which step of it where the address names one:
+    /// <c>/loan?step=12</c> and <c>/loan?step=1</c> are different screens.</summary>
+    internal static string? JourneyPageKey(string? url)
+    {
+        if (PageKey(url) is not { } page) return null;
+        var query = new Uri(url!).Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries)
+            .Select(pair => pair.Split('=', 2))
+            .Where(pair => Forms.WizardChain.NamesAStep(pair[0]))
+            .Select(pair => $"{pair[0].ToLowerInvariant()}={(pair.Length > 1 ? pair[1] : string.Empty)}")
+            .OrderBy(pair => pair, StringComparer.Ordinal);
+        var step = string.Join('&', query);
+        return step.Length == 0 ? page : $"{page}?{step}";
+    }
+
+    /// <summary>The site-wide part a failure names as where it happens — navigation, header or
+    /// footer — or null when it names a part of one page.</summary>
+    internal static string? SiteWidePart(string message)
+    {
+        var named = Regex.Match(message, @"\b(?:element reaching furthest is|at) ((?:nav|header|footer)\b[^\s,;]*)", RegexOptions.IgnoreCase);
+        return named.Success ? named.Groups[1].Value.ToLowerInvariant() : null;
     }
 
     /// <summary>The page an address is, with record ids folded so every instance of one screen
