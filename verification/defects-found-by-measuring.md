@@ -9465,3 +9465,79 @@ fixture.
 
 21 tests, two mutations caught (not waiting for the press, and not looking again after the
 window).
+
+## Defect 266 — a journey longer than three pages was tested on its first screens only
+
+**Asked by the user on 2026-12-29: will the product test a journey of more than ten pages by
+filling each form, or only the first screen?** The honest answer was the first screen. A new
+target, `test-lab/long-journey`, was written with its ground truth first: two twelve-page
+journeys, a loan application whose steps advance by GET (`/loan?step=N`) and a business
+onboarding whose named pages save by POST and answer 303. Every page past the first redirects
+to page one unless the pages before it were completed, so a later page cannot be tested by
+opening its address. Six planted defects, all on pages eight to twelve.
+
+**Before: 3 of 24 journey pages reached, 0 of 6 found.** Seven faults, each enough on its own:
+
+- **Each step counted as a level of crawl depth**, and the default depth is 3.
+- **The per-shape step allowance and the chain bound were both 6.** Both are 25 now.
+- **The step filler typed `1` into every number** and read no pattern, so a minimum of 1,000
+  and "8 digits" both stopped the walk at step two, and a required checkbox or radio was never
+  ticked because its value reads `on`.
+- **A POST step was never filled or recorded**, so a save-and-continue journey was its first
+  page. It is now filled only when interaction is authorised and the form declares a step, and
+  recorded only when the server answered with a redirect. A progress line ("Page 3 of 12")
+  counts as a declaration for a redirected POST and not for a GET. A create form that POSTs
+  and redirects is not a step, and a test says so.
+- **The prologue answered a dropdown with free text** ("QA NXT test"), so no test reached past
+  the step holding one: on the loan, steps seven to twelve, in every test.
+- **Arrival was checked by the form alone**, located by position and present on every page, so
+  a test that never arrived failed instead of being blocked. Arrival now needs the step's own
+  address, its step number included.
+- **Page-level tests opened a later page's address**, which this application redirects to page
+  one, so every "opens", accessibility and layout test of pages two to twelve ran against page
+  one under the later page's name. They now complete the journey first, and a journey page with
+  no form (a review screen) is reached the same way.
+
+**After: 24 of 24 journey pages reached by tests that start on page one and confirm arrival,
+and 6 of 6 found by hand** (runs c4107b43 and 36fc9cd3). The scorer reads 5 of 6 and two of its
+five are on the wrong row (D04 on an autocomplete finding, D05 on a missing token) although the
+right defects were filed. Ground truth unchanged. A long test costs more: one of page twelve
+fills eleven pages first.
+
+**Running it found five more faults**, every one a false or misleading verdict:
+
+- **A consent box alone on its page could not be sent unticked.** The server-enforcement check
+  refused to send an empty submission, so LJ_D05 read as the tool's own error. The first fix
+  covered only a field omitted from the submission; the test unticks the box instead. Both are
+  tested now, and the pages whose servers do enforce their box pass.
+- **The keyboard-trap check read a date box as a circle.** Chromium's date input takes a Tab for
+  each of its day, month and year while the focused element stays the input.
+- **The server half of a refusal was asked only of POST forms**, so LJ_D01 (a 361-month term
+  the server accepts) passed. A GET form that is a journey step is asked too, and a redirect to
+  the next step of the same address is no longer read as "sent back to the form".
+- **The lab driver scored a run whose results it could not read.** The token expired during an
+  hour-long run, every read answered 401, and 0 of 6 was written over the baseline. It renews
+  the token and refuses to score unread results.
+- **My page-by-page report counted forms only**, so the review page read as unmapped while 45
+  tests had reached it.
+
+## Defect 267 — two pages failing in the same words were filed as one bug about the first
+
+A page-level test has no form, so its failures were grouped by application. The long-journey
+review screen, scrolling sideways by 526px, was filed inside "Page /loan: overflows a small
+screen", whose text describes the loan page's 52px. Fixing what the bug says would leave the
+review page broken. A page-level failure is now keyed by its page, step included; one naming the
+site's navigation, header or footer stays one bug across pages, so the bank's `nav.nav` overflow
+is not filed once per page. Paired tests, both mutations caught.
+
+## Defect 268 — a submission the server stored was reported as refused
+
+clinic-spa's booking with its end before its start (CS_D01) was answered **201 Created** and
+reported as "refuses a wrong value without telling the user what is wrong", which tells a
+developer the opposite of what happened. The scorer then credited CS_D01 to an unrelated
+screen-reader finding, **and had since at least 2026-12-25**, so clinic-spa's 4 of 4 has carried
+one credit on the wrong evidence for that long. The detection was real, the right test failed,
+and its report was wrong. When the screen shows neither a refusal nor a confirmation, the check
+now reads the submission's own answer: 201 or 204, or 200 or 202 without an error envelope, is
+an acceptance. The first state-changing request after the press is the submission; the session
+renewal clinic-spa sends straight after is not. Two mutations caught.
