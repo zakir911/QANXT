@@ -39,6 +39,19 @@ describe('a required consent alone on its page', () => {
   test.each([
     ['/unenforced', 'accepted'],
     ['/enforced', 'refused'],
+  ])('%s: left unticked rather than left out, it is still sent (%s)', async (path, expected) => {
+    // What the designed test does: it unticks the box in the page, so the browser itself would
+    // send nothing for it. The first fix covered only a field omitted from the submission.
+    const page = await browser.newPage();
+    await page.goto(base + path);
+    const verdict = await submitDirectly(page, { rule: 'the box is required' });
+    expect(verdict.verdict).toBe(expected);
+    await page.close();
+  });
+
+  test.each([
+    ['/unenforced', 'accepted'],
+    ['/enforced', 'refused'],
   ])('%s: the empty submission is sent and read (%s)', async (path, expected) => {
     const page = await browser.newPage();
     await page.goto(base + path);

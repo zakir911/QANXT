@@ -1068,6 +1068,8 @@ export interface SerialisedForm {
   method: string;
   enctype: string;
   fields: Array<[string, string]>;
+  /** Named, enabled controls the form has, sent or not: an unticked box counts, a button does not. */
+  namedControls: number;
 }
 
 /**
@@ -1138,10 +1140,11 @@ export async function submitDirectly(
   const fields = new Map(serialised.fields);
   for (const [name, forced] of Object.entries(check.overrides ?? {})) fields.set(name, forced);
   for (const name of check.omit ?? []) fields.delete(name);
-  // A form whose one field is the one being left out (a consent box alone on its page) sends
-  // an empty submission, and that empty submission is exactly the question. Refusing to send
-  // it reported the check as failing, on a consent page the server does not enforce.
-  if (serialised.fields.length === 0 && (check.omit ?? []).length === 0) {
+  // A form whose one field is left out or unticked (a consent box alone on its page) sends an
+  // empty submission, and that empty submission is exactly the question. Refusing to send it
+  // reported the check as failing, on a consent page the server does not enforce. Only a form
+  // with no named control at all has nothing to ask.
+  if (serialised.namedControls === 0) {
     throw new OracleError('The form carries no named fields, so there is no submission to send.');
   }
 
@@ -1252,12 +1255,14 @@ export async function serialiseForm(
     if (!form || form.tagName.toLowerCase() !== 'form') return null;
 
     const fields: Array<[string, string]> = [];
+    let namedControls = 0;
     for (const control of Array.from(form.elements)) {
       const element = control as HTMLInputElement & { type: string; name: string; disabled: boolean };
       if (!element.name || element.disabled) continue;
 
       const type = (element.type ?? '').toLowerCase();
       if (type === 'submit' || type === 'button' || type === 'reset' || type === 'image') continue;
+      namedControls++;
 
       if (type === 'checkbox' || type === 'radio') {
         if (element.checked) fields.push([element.name, element.value || 'on']);
@@ -1282,7 +1287,8 @@ export async function serialiseForm(
       action: form.getAttribute('action') || window.location.href,
       method: form.getAttribute('method') || 'post',
       enctype: form.getAttribute('enctype') || 'application/x-www-form-urlencoded',
-      fields
+      fields,
+      namedControls
     };
   }).catch(() => null);
 }
