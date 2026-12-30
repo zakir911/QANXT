@@ -397,6 +397,17 @@ async function runOne(key) {
     }))
   };
 
+  // A run of a long journey outlasts the access token: a twelve-page application took over an
+  // hour, every read below answered 401, and the run was scored 0 of 6 with four of the six
+  // plainly in its failures. The token is renewed here, after the wait, and a renewal that
+  // fails stops the run rather than scoring a measurement that never happened.
+  if (tenant.refreshToken) {
+    const renewed = await request('/api/v1/auth/refresh', { method: 'POST', body: { refreshToken: tenant.refreshToken } });
+    if (!renewed.ok) throw new Error(`could not renew the access token before reading the results: ${renewed.status}`);
+    tenant.token = renewed.json.accessToken;
+    tenant.refreshToken = renewed.json.refreshToken;
+  }
+
   // ---- what the engine concluded ------------------------------------------
   // The routes, which cost a round of measurement each time they were guessed: defects are
   // project-scoped and narrowed by application, structural findings hang off the
@@ -416,10 +427,14 @@ async function runOne(key) {
   const coverage = await request(
     `/api/v1/applications/${application.id}/coverage`, { token: tenant.token });
   const gapList = coverage.json?.gaps ?? [];
-  for (const [label, response] of [['defects', defects], ['form findings', findings],
-                                   ['security findings', security], ['coverage', coverage]]) {
-    if (!response.ok) line(`  (${label} could not be read: ${response.status} ${response.text.slice(0, 120)})`);
+  const unread = [['defects', defects], ['form findings', findings],
+                  ['security findings', security], ['coverage', coverage]].filter(([, r]) => !r.ok);
+  for (const [label, response] of unread) {
+    line(`  (${label} could not be read: ${response.status} ${response.text.slice(0, 120)})`);
   }
+  // A result that could not be read is not a result: scoring it reads every planted defect as
+  // missed. Stop before a run-result.json can be written over a valid one.
+  if (unread.length > 0) throw new Error('the results could not be read, so this run is not scored');
   line(`  concluded: ${defectList.length} defect(s), ${findingList.length} structural finding(s), `
     + `${securityList.length} security finding(s)`);
   result.stages.conclusions = {

@@ -51,10 +51,11 @@ const tests = json(`
          (select s.url from test_steps s where s.test_case_id = tc.id and s.action = 0 order by s."order" limit 1) as first_url,
          (select count(*) from test_steps s where s.test_case_id = tc.id
             and s."order" <= (select min(p."order") from test_steps p where p.test_case_id = tc.id and p.action = 72)) as arrival_at,
+         (select p.url from test_steps p where p.test_case_id = tc.id and p.action = 72 and p.url is not null order by p."order" limit 1) as arrival_url,
          e.status, e.steps_passed
   from test_cases tc
   left join test_executions e on e.test_case_id = tc.id and e.test_run_id = ${quote(runId)}
-  where tc.application_id = ${quote(applicationId)} and tc.deleted_at is null and tc.application_form_id is not null`);
+  where tc.application_id = ${quote(applicationId)} and tc.deleted_at is null`);
 
 // ExecutionStatus as stored: Passed 10, Failed 11, Healed 14, Flaky 15 ran their question;
 // Skipped 12 and Blocked 13 did not.
@@ -70,10 +71,13 @@ for (const journey of target.journeys) {
     pages++;
     const at = visitKey(page);
     const onPage = forms.filter(f => visitKey(f.page_url) === at);
-    const own = tests.filter(t => onPage.some(f => f.id === t.form));
+    // A page's tests: those of its forms, and page-level tests whose arrival check names it. A
+    // journey's review page has no form, and its tests arrive by completing the pages before it.
+    const own = tests.filter(t => onPage.some(f => f.id === t.form)
+      || (t.arrival_url && visitKey(t.arrival_url) === at && !t.form));
     let verdict, detail;
-    if (onPage.length === 0) {
-      verdict = 'unmapped'; detail = 'no form was mapped on this page';
+    if (own.length === 0) {
+      verdict = 'unmapped'; detail = 'no test was designed for this page';
     } else if (index === 0) {
       const done = own.filter(ran);
       verdict = done.length ? 'reached' : 'blocked';
