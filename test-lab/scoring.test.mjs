@@ -320,3 +320,32 @@ test('routeFromName reads the screen out of the product naming convention', () =
   assert.equal(routeFromName('Book: refuses End before Start', forms), '/schedule');
   assert.equal(routeFromName('Unknown: whatever', forms), null);
 });
+
+test('a screen whose own name holds a colon is still the route of its tests', () => {
+  // The long journey's pages are named "Onboarding: References" and so on. Reading up to the
+  // first colon found no screen called "Onboarding", and every failure on them went routeless.
+  const forms = [
+    { name: 'Onboarding', route: '/onboard' },
+    { name: 'Onboarding: References', route: '/onboard/references' },
+    { name: 'Onboarding: Referees', route: '/onboard/referees' }
+  ];
+  assert.equal(routeFromName('Onboarding: References: refuses an address with no @ in Referee email', forms), '/onboard/references');
+  assert.equal(routeFromName('Onboarding: opens', forms), '/onboard', 'the shorter name still answers for its own tests');
+  assert.equal(routeFromName('Onboarding: References', forms), '/onboard/references');
+  assert.equal(routeFromName('Onboarding: Referencesx: whatever', forms), '/onboard', 'a name is matched whole, never as a prefix of a word');
+});
+
+test('an accessibility finding credits only an accessibility defect', () => {
+  const validation = { id: 'CS_D01', class: 'validation', routes: ['/schedule'], keywords: ['end', 'start', 'before'] };
+  const screenReader = { kind: 'test failure', route: '/schedule', name: 'Schedule: announces what it says after a submission (WCAG 4.1.3)',
+    message: '1 of 1 message shown after submitting reaches no screen reader: "patient, start and end are required".' };
+  const theDefect = { kind: 'defect', route: '/schedule', message: 'Schedule: accepts an invalid end (a cross-field rule)' };
+  assert.equal(matches(validation, screenReader), null, 'the quoted labels are not evidence of a validation defect');
+  const [verdict] = scoreDefects([validation], [screenReader, theDefect], []);
+  assert.equal(verdict.detected, true);
+  assert.equal(verdict.evidence.message, theDefect.message);
+
+  // The paired control: the same finding still credits the defect it is about.
+  const announced = { id: 'NB_D32', class: 'accessibility', routes: ['/schedule'], keywords: ['screen reader', 'announce'] };
+  assert.equal(matches(announced, screenReader)?.strength, 'route and wording');
+});

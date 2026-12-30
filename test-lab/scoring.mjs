@@ -118,6 +118,14 @@ export function matches(defect, evidence) {
       .replace(/\u0000/g, '[^/]+');
     return new RegExp(`^${pattern}$`).test(route.split('?')[0]);
   });
+  // An accessibility finding is a claim about accessibility, and credits only an accessibility
+  // defect. It quotes what the screen showed — clinic-spa's "patient, start and end are
+  // required", carried by a failure saying that message reaches no screen reader — and those
+  // quoted labels are exactly a validation defect's keywords. CS_D01, an end time accepted
+  // before the start, was credited to that screen-reader failure on "start" and "end" over the
+  // finding that is CS_D01, "Schedule: accepts an invalid end", which names one of them. This
+  // can only take a credit away, never give one.
+  if (defect.class !== 'accessibility' && /\bwcag\b|screen reader|assistive technolog/.test(raw)) return null;
   const keywordHits = defect.keywords.filter(k => text.includes(k.toLowerCase()));
 
   // A defect may name the weakness its evidence has to carry, and when it does that is the
@@ -180,10 +188,19 @@ export function pathOf(endpoint) {
 }
 
 export function routeFromName(name, forms) {
-  const subject = String(name ?? '').split(':')[0]?.trim() ?? '';
-  const page = /^Page\s+(\S+)/.exec(subject);
+  const text = String(name ?? '').trim();
+  const page = /^Page\s+([^\s:]+)/.exec(text);
   if (page) return page[1];
-  const form = forms.find(f => f.name === subject);
+  // The longest screen name the test's name starts with. A screen's own name can hold a colon
+  // — a journey's pages are "Onboarding: References", "Onboarding: Consents" — and reading up
+  // to the first colon looked for a screen called "Onboarding", found none, and left every
+  // failure on those pages without a route. A failure without a route can never be a
+  // detection, so the long journey's two server-side validation defects were credited to an
+  // autocomplete note and an anti-forgery finding instead, while the failures that are those
+  // defects sat unread.
+  const form = forms
+    .filter(f => f.name && (text === f.name || text.startsWith(`${f.name}:`)))
+    .sort((a, b) => b.name.length - a.name.length)[0];
   return form?.route ?? null;
 }
 
@@ -273,4 +290,58 @@ export function scoreDefects(defects, evidence, gapEvidence) {
     v.contestedWith = others;
   }
   return verdicts;
+}
+
+/**
+ * What the product concluded, in the shape the join reads: its defects, structural findings,
+ * security findings and coverage gaps, as the API returned them. One copy, used by the driver
+ * after a run and by `rescore.mjs` over a run already finished, so a change to how evidence is
+ * read can be measured against every saved run before it is trusted.
+ */
+export function conclusionsFrom({ defectList, findingList, securityList, gapList, screens }) {
+return {
+  // A defect carries the form it was correlated to, which is the route it is about.
+  // Reading a `route` field it does not have left every defect routeless, and the two
+  // reflected-input defects the engine had correctly raised as critical went uncredited.
+  defects: defectList.map(d => ({
+    severity: d.severity,
+    route: screens.find(f => f.id === d.applicationFormId)?.route
+      ?? routeFromName(d.title, screens),
+    message: (d.title ?? d.summary ?? d.message ?? '').slice(0, 300)
+  })),
+  structural: findingList.map(f => ({ code: f.code, severity: f.severity, route: f.route ?? null,
+    message: (f.message ?? '').slice(0, 300) })),
+  // A security finding names its endpoint and the parameter it was found on; the route
+  // is the endpoint's path.
+  security: securityList.map(s => ({
+    severity: s.severity,
+    checkId: s.category ?? s.checkId ?? s.code,
+    route: pathOf(s.endpoint),
+    parameter: s.parameter ?? null,
+    message: [s.title, s.parameter ? `parameter "${s.parameter}"` : null, s.cwe]
+      .filter(Boolean).join(' — ').slice(0, 300)
+  })),
+  gaps: gapList.map(g => ({
+    category: g.category, status: g.status,
+    // A gap names what is missing in prose, and a gap about a route carries the path in
+    // that prose rather than in a field of its own.
+    route: firstPathIn(g.missing) ?? firstPathIn(g.reason) ?? routeFromName(g.formName, screens),
+    message: [g.missing, g.reason].filter(Boolean).join(' — ').slice(0, 400)
+  }))
+};
+}
+
+/** The run's failures and the conclusions as evidence, and the gaps kept apart from it. */
+export function evidenceOf(failures, conclusions) {
+  return {
+    evidence: [
+      ...failures.map(f => ({ ...f, kind: 'test failure' })),
+      ...conclusions.defects.map(d => ({ ...d, kind: 'defect' })),
+      ...conclusions.structural.map(f => ({ ...f, kind: 'structural finding' })),
+      ...conclusions.security.map(s => ({ ...s, kind: 'security finding' }))
+    ],
+    // Gaps are matched separately and never mixed in with evidence, so a gap can never be
+    // read as a detection by accident.
+    gapEvidence: conclusions.gaps.map(g => ({ ...g, kind: 'coverage gap' }))
+  };
 }

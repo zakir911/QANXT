@@ -26,7 +26,7 @@ import {
 } from '../verification/golden-tests/platform.mjs';
 // The join between a planted defect and what the product reported. Its own module because
 // it has been wrong seven times and now has tests: see test-lab/scoring.mjs.
-import { matches, firstPathIn, pathOf, routeFromName, scoreDefects } from './scoring.mjs';
+import { routeFromName, scoreDefects, conclusionsFrom, evidenceOf } from './scoring.mjs';
 
 const argv = process.argv.slice(2);
 const flag = (name, fallback) => {
@@ -437,47 +437,10 @@ async function runOne(key) {
   if (unread.length > 0) throw new Error('the results could not be read, so this run is not scored');
   line(`  concluded: ${defectList.length} defect(s), ${findingList.length} structural finding(s), `
     + `${securityList.length} security finding(s)`);
-  result.stages.conclusions = {
-    // A defect carries the form it was correlated to, which is the route it is about.
-    // Reading a `route` field it does not have left every defect routeless, and the two
-    // reflected-input defects the engine had correctly raised as critical went uncredited.
-    defects: defectList.map(d => ({
-      severity: d.severity,
-      route: screens.find(f => f.id === d.applicationFormId)?.route
-        ?? routeFromName(d.title, screens),
-      message: (d.title ?? d.summary ?? d.message ?? '').slice(0, 300)
-    })),
-    structural: findingList.map(f => ({ code: f.code, severity: f.severity, route: f.route ?? null,
-      message: (f.message ?? '').slice(0, 300) })),
-    // A security finding names its endpoint and the parameter it was found on; the route
-    // is the endpoint's path.
-    security: securityList.map(s => ({
-      severity: s.severity,
-      checkId: s.category ?? s.checkId ?? s.code,
-      route: pathOf(s.endpoint),
-      parameter: s.parameter ?? null,
-      message: [s.title, s.parameter ? `parameter "${s.parameter}"` : null, s.cwe]
-        .filter(Boolean).join(' — ').slice(0, 300)
-    })),
-    gaps: gapList.map(g => ({
-      category: g.category, status: g.status,
-      // A gap names what is missing in prose, and a gap about a route carries the path in
-      // that prose rather than in a field of its own.
-      route: firstPathIn(g.missing) ?? firstPathIn(g.reason) ?? routeFromName(g.formName, screens),
-      message: [g.missing, g.reason].filter(Boolean).join(' — ').slice(0, 400)
-    }))
-  };
+  result.stages.conclusions = conclusionsFrom({ defectList, findingList, securityList, gapList, screens });
 
   // ---- join back to what was planted --------------------------------------
-  const evidence = [
-    ...result.stages.run.failures.map(f => ({ ...f, kind: 'test failure' })),
-    ...result.stages.conclusions.defects.map(d => ({ ...d, kind: 'defect' })),
-    ...result.stages.conclusions.structural.map(f => ({ ...f, kind: 'structural finding' })),
-    ...result.stages.conclusions.security.map(s => ({ ...s, kind: 'security finding' }))
-  ];
-  // Gaps are matched separately and never mixed in with evidence, so a gap can never be
-  // read as a detection by accident.
-  const gapEvidence = result.stages.conclusions.gaps.map(g => ({ ...g, kind: 'coverage gap' }));
+  const { evidence, gapEvidence } = evidenceOf(result.stages.run.failures, result.stages.conclusions);
   const verdicts = scoreDefects(target.defects, evidence, gapEvidence);
 
   result.detection = {
