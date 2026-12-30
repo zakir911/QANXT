@@ -681,11 +681,33 @@ public sealed class DiscoveryIngestService : IDiscoveryIngestService
             }
         }
 
+        // What submitting the form led to is an observation made on whichever copy the crawl
+        // happened to press, and that is rarely the copy kept: a wizard's second step is
+        // reached at ?step=2&payeeId=pay-1 by filling step one and at ?step=2 by a Back link,
+        // and keeping the shorter address dropped the only record of where step two leads.
+        // The bank's payment flow became a one-step chain and none of its 98 tests past step
+        // one could arrive (defect 269). So the kept copy carries it from any copy that has it.
+        var ledTo = new Dictionary<(string Route, string Key, string Hash), (string To, string? By)>();
+        foreach (var payload in completion.Pages)
+        {
+            foreach (var model in payload.Forms)
+            {
+                if (model.SubmittingLedTo is null) continue;
+                var id = (payload.Route ?? string.Empty, FormKeyOf(model), Forms.FormShape.Hash(model));
+                if (!ledTo.ContainsKey(id))
+                    ledTo[id] = (model.SubmittingLedTo, model.SubmittingLedToBy);
+            }
+        }
+
         foreach (var payload in completion.Pages)
         {
             await UpsertElementsAsync(run, existing[payload.NormalizedUrl], payload.Elements, now, ct);
             var ownForms = payload.Forms
                 .Where(m => formHome[(payload.Route ?? string.Empty, FormKeyOf(m), Forms.FormShape.Hash(m))] == payload.NormalizedUrl)
+                .Select(m => m.SubmittingLedTo is null
+                    && ledTo.TryGetValue((payload.Route ?? string.Empty, FormKeyOf(m), Forms.FormShape.Hash(m)), out var seen)
+                        ? m with { SubmittingLedTo = seen.To, SubmittingLedToBy = seen.By }
+                        : m)
                 .ToList();
             await UpsertFormsAsync(run, applicationId, existing[payload.NormalizedUrl], ownForms, now, ct);
         }

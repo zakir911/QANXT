@@ -177,6 +177,50 @@ public class RepeatedControlsTests
     }
 
     [Fact]
+    public async Task Where_a_wizard_step_leads_survives_the_step_being_kept_at_its_shorter_address()
+    {
+        // The bank's payment wizard: filling step one arrives at ?step=2&payeeId=pay-1, which is
+        // where step two was filled and pressed; a Back link reaches it again at ?step=2. The
+        // shorter address is kept, and it had dropped the only record of where step two leads,
+        // so no test past step one could arrive (defect 269).
+        var (service, db, runId) = Create();
+        var step = SearchForm("amount") with { Key = "amount-form", Name = "How much?" };
+
+        await service.CompleteAsync(runId, Crawl(new[]
+        {
+            WithForms(Page("http://127.0.0.1:4900/payments/transfer?step=2&payeeId=pay-1", "/payments/transfer"),
+                step with { SubmittingLedTo = "http://127.0.0.1:4900/payments/transfer?step=3&amount=1", SubmittingLedToBy = "get" }),
+            WithForms(Page("http://127.0.0.1:4900/payments/transfer?step=2", "/payments/transfer"), step)
+        }));
+
+        var kept = db.ApplicationForms.Where(f => f.IsPresent).ToList();
+        kept.Select(f => f.PageUrl).Should().Equal("http://127.0.0.1:4900/payments/transfer?step=2");
+        var model = System.Text.Json.JsonSerializer.Deserialize<QaNxt.Application.Forms.DiscoveredFormModel>(kept[0].ModelJson)!;
+        model.SubmittingLedTo.Should().Be("http://127.0.0.1:4900/payments/transfer?step=3&amount=1");
+        model.SubmittingLedToBy.Should().Be("get");
+    }
+
+    [Fact]
+    public async Task The_kept_copy_keeps_its_own_observation_over_another_copys()
+    {
+        // Paired: where the kept copy was itself pressed, what it saw stands.
+        var (service, db, runId) = Create();
+        var step = SearchForm("amount") with { Key = "amount-form", Name = "How much?" };
+
+        await service.CompleteAsync(runId, Crawl(new[]
+        {
+            WithForms(Page("http://127.0.0.1:4900/payments/transfer?step=2&payeeId=pay-1", "/payments/transfer"),
+                step with { SubmittingLedTo = "http://127.0.0.1:4900/elsewhere", SubmittingLedToBy = "get" }),
+            WithForms(Page("http://127.0.0.1:4900/payments/transfer?step=2", "/payments/transfer"),
+                step with { SubmittingLedTo = "http://127.0.0.1:4900/payments/transfer?step=3", SubmittingLedToBy = "get" })
+        }));
+
+        var model = System.Text.Json.JsonSerializer.Deserialize<QaNxt.Application.Forms.DiscoveredFormModel>(
+            db.ApplicationForms.Single(f => f.IsPresent).ModelJson)!;
+        model.SubmittingLedTo.Should().Be("http://127.0.0.1:4900/payments/transfer?step=3");
+    }
+
+    [Fact]
     public async Task Different_forms_on_two_addresses_of_one_route_are_both_kept()
     {
         // Paired: the same route offering two differently shaped forms is two forms.
