@@ -9627,3 +9627,92 @@ Each long-journey test fills up to eleven pages before its check, so a run holds
 browser state per test than anything the soak exercised. Which half holds it, the worker or the
 browser, is the next measurement. Until then the supported shape is one large journey run at a
 time.
+
+## Defect 273 — one large run held the whole queue, so every other project waited behind it
+
+Defect 272 named this and did not fix it. There is one queue, a Redis stream read in arrival
+order, and starting a run put every test on it at once. long-journey's 2,612 tests went on ahead
+of token-api's 107, so token-api's first test could not start until the long run's last one had.
+The run that arrived second waited for the whole of the first, whatever their sizes.
+
+**What 272 got wrong, corrected here:** the reaper did not starve anybody. `EndUnclaimedAsync`
+already counts activity anywhere on the platform, so a run waiting behind another is never reaped
+while that other run moves. The blocked tests at 12:37 were the worker that had died at 12:07
+(the correction under 272). The unfairness was real, but it made the second run wait, not fail.
+
+**The fix is a dispatch window per run.** A run puts its first 30 tests on the queue
+(`Execution:DispatchWindowPerRun`, from 6 to 100,000) and keeps the rest in Redis under its own
+key (`IHeldJobs`, `RedisHeldJobs`). Every two seconds `HeldJobPump` tops each run back up to its
+window, counting only the tests it put on the queue that no worker has taken yet. Two runs
+therefore hold about 30 tests each on the queue, and a worker reading it in order alternates
+between them. A run finished, cancelled or deleted is forgotten. A held test the run has since
+ended (Cancelled, Blocked) is never queued, because it is put on the queue only if it is still
+Queued with no queue entry. If holding fails, the tests it would have held are marked Error with
+the reason, rather than left looking queued with nothing to deliver them.
+
+Five tests in `HeldJobDispatcherTests`; four of five mutations were caught, and the fifth was a
+redundant clause (`StartedAt == null` beside a Queued status), which was removed. The live
+interleaving is measured below.
+
+## Defect 274 — a worker short of memory kept taking browsers until the kernel killed it
+
+The worker took jobs whenever it had a free slot (`WORKER_CONCURRENCY`, six by default), whatever
+memory was left. On 2026-12-30 it did that at 12:07 until the kernel killed a Chrome and then the
+worker itself, and six of permits-legacy's tests died mid-run.
+
+**Measured alone, the 12-page app does not grow the worker.** Run `e45a00ca`, 2,612 tests, sampled
+every 30 seconds: the worker peaked at 349 MB resident and all of Chrome at 1,616 MB, finishing
+with 2,052 passed, 65 failed, 485 skipped and 10 blocked. A forced garbage collection through the
+inspector took the worker from 351 MB resident (76 MB of heap in use) to 156 MB (51 MB): garbage
+waiting to be collected, not a leak. The 5.3 GB worker and 5.7 GB Chrome of 12:07 were not
+reproduced by that run, and the one process that reached them had run the bank's 2,482 tests,
+the 12-page app and more since it started. **Their root cause is not found**, and it is not
+claimed. The largest input any oracle types, a 100,000-character paste, does not account for
+gigabytes.
+
+**What is fixed is what the worker does when memory runs short.** `MemoryGate` reads
+`MemAvailable` from `/proc/meminfo` (it falls back to `os.freemem`). Below a floor it takes no new
+job until memory comes back. The floor is `WORKER_MEMORY_FLOOR_MB`, or by default 1.5 GB or a
+tenth of the machine, whichever is larger. A job already running finishes. The gate still admits
+one job when none is running, so a worker can never wait forever on memory that something else
+holds. It logs once on stopping and once on resuming, never once per poll. Six tests; three
+mutations, three caught.
+
+## Defect 275 — the scorer read the wrong words, both for and against the product
+
+Re-scoring every saved run (`test-lab/rescore.mjs`, which writes nothing) and checking each credit
+that moved against the failure behind it found seven faults in the scorer:
+
+- **A screen name containing a colon lost its route.** "Onboarding: References" was split at the
+  first colon. LJ_D04 and LJ_D05 were credited to the wrong failures.
+- **An accessibility quote credited a validation defect.** CS_D01 was credited to a screen-reader
+  failure quoting "patient, start and end are required". It is now credited to *"accepts an
+  invalid end"*.
+- **The strip for the test's inputs ran over the joined text.** It removed the clause that starts
+  "the submission:". On the joined text, "accepted the submission:" deleted the test's own name,
+  so LJ_D01's *"refuses 361 (one step above the maximum of 360)"* scored nothing. Each field is
+  now cleaned on its own, and only a sentence that opens with that clause is the inputs.
+- **The screen's own name supplied keywords.** The route already answers for the screen. LJ_D05
+  (a consent the server does not enforce) was credited to *"Onboarding: Consents: carries an
+  anti-forgery token"*, and NB_D33 to a favicon test on *"Payment confirmation"*.
+- **A page test named "Title (/address): …" had no route.** Every page-level business rule failure
+  could never be credited: the bank's negative amount, third decimal, daily limit and
+  simultaneous payments.
+- **Keywords matched inside words, and the security category's run-together words
+  ("BrokenFunctionLevelAuthorization") were never split.** NB_D14's *"race"* matched *"stack
+  trace"* and voided NB_D30. NB_D19's *"authoriz"* only ever matched inside such a category name.
+  Keywords now match from the start of a word, and category names are split before matching.
+- **Two oracle template phrases are now stripped as boilerplate:** *"when this step is completed
+  in order"* and *"the confirmation step it led to"*. NB_D15 was credited on the first and NB_D33
+  claimed NB_D11's truncation through the second.
+
+Re-scored from the saved runs, with no keyword list changed:
+
+| Target | Committed | Re-scored | What moved |
+|---|---|---|---|
+| long-journey | 5/6 | 6/6 | every credit on its own failure |
+| clinic-spa, permits-legacy, token-api | 4/4 | 4/4 | CS_D01 onto the cross-field rule |
+| northwind-bank | 20/34 | 25/34 | NB_D15 dropped as false; NB_D09–D12, D14 and D31 credited |
+
+The bank still reads 28 by hand. NB_D26 and NB_D27 share one finding, and NB_D34's evidence
+matches no keyword. Ten mutations in all, ten caught, one only after a test was added for it.

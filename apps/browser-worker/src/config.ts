@@ -9,6 +9,8 @@ export interface WorkerConfig {
   /** Shared secret used to identify this worker to the control plane. */
   workerToken: string;
   concurrency: number;
+  /** Below this much available memory no new job is taken (defect 274). Unset: the larger of 1.5 GB and a tenth of the machine. */
+  memoryFloorMb: number | undefined;
   headless: boolean;
   defaultBrowser: 'chromium' | 'firefox' | 'webkit';
   actionTimeoutMs: number;
@@ -66,6 +68,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): WorkerConfig {
     // finish rather than the one that finishes fastest on this machine. A host with less
     // memory sets it down; the range allows 1.
     concurrency: int('WORKER_CONCURRENCY', env.WORKER_CONCURRENCY, 6, 1, 32),
+    memoryFloorMb: env.WORKER_MEMORY_FLOOR_MB === undefined || env.WORKER_MEMORY_FLOOR_MB === '' ? undefined : int('WORKER_MEMORY_FLOOR_MB', env.WORKER_MEMORY_FLOOR_MB, 0, 0, 1_000_000),
     headless: (env.WORKER_HEADLESS ?? 'true') !== 'false',
     defaultBrowser: browser,
     actionTimeoutMs: int('WORKER_ACTION_TIMEOUT_MS', env.WORKER_ACTION_TIMEOUT_MS, 15_000, 1_000, 300_000),

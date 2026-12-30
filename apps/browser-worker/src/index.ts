@@ -9,6 +9,7 @@ import { handleSecurityScanJob } from './security/security-handler.js';
 import { classifyFailure } from './queue/permanent-failure.js';
 import { RedisStreamConsumer, type QueuedJob } from './queue/redis-consumer.js';
 import { Logger } from './util/logger.js';
+import { MemoryGate, memoryFloorBytes, readMemory } from './util/memory-gate.js';
 
 /**
  * Browser worker entry point.
@@ -21,6 +22,8 @@ import { Logger } from './util/logger.js';
 
 const config = loadConfig();
 const logger = new Logger(config.logLevel, { workerId: config.workerId });
+// Shared by the three consumers, like the concurrency budget it sits beside (defect 274).
+const memoryGate = new MemoryGate(memoryFloorBytes(config.memoryFloorMb, readMemory().totalBytes), logger);
 
 const pool = new BrowserPool(config.headless, logger);
 const inFlight = new Set<Promise<void>>();
@@ -93,7 +96,7 @@ async function consume(
   while (!shuttingDown) {
     try {
       const capacity = config.concurrency - inFlight.size;
-      if (capacity <= 0) {
+      if (capacity <= 0 || !memoryGate.admits(inFlight.size)) {
         await sleep(250);
         continue;
       }

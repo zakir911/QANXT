@@ -111,13 +111,18 @@ public sealed class TestRunService : ITestRunService
     private readonly IAuditLogger _audit;
     private readonly IExecutionEventPublisher _events;
     private readonly ILogger<TestRunService> _logger;
+    private readonly IHeldJobs? _held;
+    private readonly DispatchWindow _window;
 
     public TestRunService(IQaNxtDbContext db, IJobQueue queue, ICurrentUser currentUser, IClock clock,
         ITokenService tokens, IApplicationService applications,
         Projects.IEnvironmentService environments, ISecretProtector protector,
         ITargetPolicy targetPolicy, ICorrelationContext correlation, IPlatformUrls urls,
-        IAuditLogger audit, IExecutionEventPublisher events, ILogger<TestRunService> logger)
+        IAuditLogger audit, IExecutionEventPublisher events, ILogger<TestRunService> logger,
+        IHeldJobs? held = null, DispatchWindow? window = null)
     {
+        _held = held;
+        _window = window ?? DispatchWindow.From(null);
         _db = db;
         _queue = queue;
         _currentUser = currentUser;
@@ -289,6 +294,7 @@ public sealed class TestRunService : ITestRunService
         var dispatchErrors = new List<string>();
 
         var skipped = 0;
+        var heldPayloads = new List<(TestExecution Execution, string Json)>();
         foreach (var execution in executions)
         {
             var testCase = casesById[execution.TestCaseId];
@@ -319,6 +325,16 @@ public sealed class TestRunService : ITestRunService
                 continue;
             }
 
+            // Past the run's window the payload is held rather than queued, and the pump puts it
+            // on the queue as the run's earlier tests are taken (defect 273). Without a store to
+            // hold it in, every test is queued at once, as before.
+            if (_held is not null && dispatched >= _window.PerRun)
+            {
+                heldPayloads.Add((execution, JsonSerializer.Serialize(payload.Value!, JsonDefaults.Options)));
+                dispatched++;
+                continue;
+            }
+
             try
             {
                 execution.QueueMessageId = await _queue.EnqueueAsync(QueueNames.Execution, "execution", payload.Value!, dispatchCt);
@@ -333,6 +349,27 @@ public sealed class TestRunService : ITestRunService
                 execution.CompletedAt = _clock.UtcNow;
                 dispatchErrors.Add($"{testCase.Reference}: could not be queued.");
                 _logger.LogError(ex, "Failed to queue execution {ExecutionId}", execution.Id);
+            }
+        }
+
+        if (heldPayloads.Count > 0)
+        {
+            try
+            {
+                await _held!.HoldAsync(run.Id, heldPayloads.Select(h => h.Json).ToList(), dispatchCt);
+                _logger.LogInformation("Run {RunId} queued {Window} test(s) and is holding {Held} until they are taken", run.Id, dispatched - heldPayloads.Count, heldPayloads.Count);
+            }
+            catch (Exception ex)
+            {
+                foreach (var (execution, _) in heldPayloads)
+                {
+                    execution.Status = ExecutionStatus.Error;
+                    execution.ErrorMessage = "The execution could not be queued. Check that the job queue is reachable.";
+                    execution.CompletedAt = _clock.UtcNow;
+                }
+                dispatched -= heldPayloads.Count;
+                dispatchErrors.Add($"{heldPayloads.Count} test(s) could not be held for queueing.");
+                _logger.LogError(ex, "Failed to hold {Count} execution(s) of run {RunId}", heldPayloads.Count, run.Id);
             }
         }
 

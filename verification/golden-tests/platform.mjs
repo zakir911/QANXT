@@ -497,8 +497,19 @@ export async function waitForRun(tenant, runId, timeoutMs = 240_000) {
   const deadline = Date.now() + timeoutMs;
   let last = null;
   while (Date.now() < deadline) {
-    const run = await request(`/api/v1/testruns/${runId}`, { token: tenant.token });
-    if (run.json) last = run.json;
+    let run = await request(`/api/v1/testruns/${runId}`, { token: tenant.token });
+    // An hour-long run outlives the access token, and a 401 here has no status in it, so the
+    // wait read "not finished yet" until its own deadline: a twelve-page journey that ended at
+    // 19:12 was still being waited on at 19:52. Renewed once per expiry, as a client would.
+    if (run.status === 401 && tenant.refreshToken) {
+      const renewed = await request('/api/v1/auth/refresh', { method: 'POST', body: { refreshToken: tenant.refreshToken } });
+      if (renewed.ok) {
+        tenant.token = renewed.json.accessToken;
+        tenant.refreshToken = renewed.json.refreshToken;
+        run = await request(`/api/v1/testruns/${runId}`, { token: tenant.token });
+      }
+    }
+    if (run.json && run.ok) last = run.json;
     if (run.json && TERMINAL.has(String(run.json.status).toLowerCase())) return run.json;
     await sleep(2000);
   }

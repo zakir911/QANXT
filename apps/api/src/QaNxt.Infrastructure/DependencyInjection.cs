@@ -78,6 +78,8 @@ public static class DependencyInjection
             return ConnectionMultiplexer.Connect(config);
         });
         services.AddSingleton<IJobQueue, RedisJobQueue>();
+        services.AddSingleton<IHeldJobs, RedisHeldJobs>();
+        services.AddSingleton(DispatchWindow.From(configuration.GetValue<int?>("Execution:DispatchWindowPerRun")));
 
         // Every provider is registered; the factory decides which one answers a request,
         // and falls back to the local rule engine when a key is missing.
